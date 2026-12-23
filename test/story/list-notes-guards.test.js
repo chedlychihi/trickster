@@ -50,3 +50,18 @@ test("hook: fact-guard refuses a subagent's story notes --take, in any flag orde
   assert.equal(run("trickster story notes --for 20").status, 0, "listing is open to a subagent");
   assert.equal(run("trickster story notes --for 20 --take 50.1", false).status, 0, "the main conversation passes");
 });
+
+test("take: after an agent's unrelated shell call the main conversation's passes; an agent's own is refused", { timeout: 120000 }, (t) => {
+  const p = takeWorld(t);
+  const call = (command, agent = {}) => spawnSync(process.execPath, [GUARD], { cwd: p.wt, env: p.env, encoding: "utf8", windowsHide: true,
+    input: JSON.stringify({ cwd: p.wt, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...agent }) });
+  const { logCall, storyText } = require("../../scripts/story/call-log");
+  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story notes --for 20 --take 50.1", undefined, { agent: true }) });
+  const refused = p.cli(["notes", "--for", "20", "--take", "50.1"]);
+  assert.notEqual(refused.status, 0, refused.stdout);
+  assert.match(refused.stderr, /main conversation/i);
+  assert.equal(call("git status", { agent_id: "b-1", agent_type: "trickster:builder" }).status, 0);
+  assert.equal(call("trickster story notes --for 20 --take 50.1 2>&1").status, 0);
+  const done = p.cli(["notes", "--for", "20", "--take", "50.1"]);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+});

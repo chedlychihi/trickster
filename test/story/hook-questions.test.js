@@ -83,3 +83,16 @@ test("orchestrate --fix closes the questions of a story merged before this versi
   assert.deepEqual(made(p, [1]), []);
   assert.ok(JSON.stringify(p.item(1).steps).includes(FINDINGS[0]), "the findings stay readable");
 });
+
+test("a merge applied later (an Inbox repair, a merge left pending) sees the verdict that was recorded", () => {
+  const Sync = require("../../scripts/story/sync");
+  const verdict = { ts: new Date(LATER).toISOString(), story: "1", kind: "verdict", by: "hook", via: "tool", data: { role: "security-reviewer", verdict: "APPROVED", sha: SHA } };
+  const fact = { ts: new Date(LATER).toISOString(), story: "1", kind: "merged", by: "hook", via: "tool", data: { pr: 5, base: "main", sha: SHA } };
+  const item = () => noVerdict(linked(1, 5));
+  const repaired = Sync.repairInbox({ items: [{ ...item(), inbox: true, factsSeen: 2 }] }, [verdict, fact]);
+  const pending = Sync.applyFacts({ items: [{ ...item(), factsSeen: 2, pendingMerge: fact }] }, [verdict, fact]);
+  for (const [name, list] of Object.entries({ repair: repaired, pending: pending.list })) {
+    const step = list.items[0].steps[0];
+    assert.equal(step.answer, "closed by the merge of PR #5", name);
+  }
+});

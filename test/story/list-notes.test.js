@@ -148,3 +148,14 @@ test("two clones: a note taken in one clone leaves the other clone's list as it 
   assert.equal(notesOf(b, 50)[0].closed, undefined);
   assert.deepEqual(offered(b.cli(["notes", "--for", "20"]).stdout).map((one) => one.n), [1], "clone b still offers it");
 });
+
+test("the session hand-off counts each file's open notes when printed and stores none of them", { timeout: 120000 }, (t) => {
+  const p = notesProject(t, [punch(50, [note("src/cart.js: rounds wrong"), note("src/cart.js: second"), note("src/badge.js: old", { closed: "outdated" })]), open(20)]);
+  for (const args of [["handoff", "session", "Next: the cart"], ["handoff", "session"]]) {
+    const shown = p.cli(args);
+    assert.equal(shown.status, 0, shown.stderr);
+    assert.match(shown.stdout, /Open punch-list notes: 2\s+src\/cart\.js: 2/);
+    assert.doesNotMatch(shown.stdout, /badge|rounds wrong/);
+  }
+  assert.doesNotMatch(JSON.stringify(require("../../scripts/story/handoffs").readSession(p.state)), /cart\.js/);
+});

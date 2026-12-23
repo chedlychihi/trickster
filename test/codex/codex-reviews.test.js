@@ -234,3 +234,20 @@ test("Codex approvals settle on green and merge output names their provenance", 
   const line = require("../../scripts/ship/merge").codexVerdicts(p.store, { id: 1 }, p.head());
   assert.match(line, /Codex.*card-reviewer/);
 });
+
+test("lows that cannot be written leave no verdict, so running again reviews again and keeps the find", { timeout: 120000 }, (t) => {
+  const p = fixture(t), flag = path.join(p.dir, "lows fail"), preload = path.join(p.dir, "preload.js");
+  fs.writeFileSync(preload, `const fs = require("node:fs"), Facts = require(${JSON.stringify(path.join(ROOT, "scripts/story/facts"))}), real = Facts.appendFact;
+Facts.appendFact = (file, fact, ...rest) => { if (fact.kind === "low" && fs.existsSync(${JSON.stringify(flag)})) throw new Error("disk full"); return real(file, fact, ...rest); };`);
+  p.env.NODE_OPTIONS = `--require "${preload.replace(/\\/g, "/")}"`;
+  p.fake(answer("APPROVED", { lows: ["src/other.js: stale total"] }));
+  fs.writeFileSync(flag, "x");
+  const failed = p.run("--role", "card");
+  assert.notEqual(failed.status, 0, say(failed));
+  assert.equal(p.facts().length, 0, say(failed));
+  fs.rmSync(flag);
+  const done = p.run("--role", "card");
+  assert.equal(done.status, 0, say(done));
+  assert.equal(p.facts().length, 1);
+  assert.deepEqual(p.facts("low").map((x) => x.data.file), ["src/other.js"]);
+});

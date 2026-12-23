@@ -110,3 +110,23 @@ test("each low takes one answer: an idea or a drop with a reason; a second, a dr
   assert.equal(p.say(["src/a.js: one"]).status, 0);
   assert.equal(p.lows().length, 3, "an answered low is not asked again");
 });
+
+test("after an agent's unrelated shell call the main conversation's story low passes; an agent's own is still refused", { timeout: 240000 }, (t) => {
+  const p = reviewed(t);
+  assert.equal(p.say(["src/a.js: one", "src/b.js: two"]).status, 0);
+  const call = (command, agent = {}) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true,
+    input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...agent }) });
+  const builder = { agent_id: "b-1", agent_type: "trickster:builder" };
+  for (const [id, answer, typed] of [["1.1", "idea", "idea"], ["1.2", "drop not worth it", '"drop not worth it"']]) {
+    assert.equal(call("git status", builder).status, 0);
+    assert.equal(call(`trickster story low ${id} ${typed}`).status, 0);
+    const done = p.low(id, answer);
+    assert.equal(done.status, 0, p.out(done));
+  }
+  const { logCall, storyText } = require("../../scripts/story/call-log");
+  assert.equal(p.say(["src/c.js: three"]).status, 0);
+  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story low 1.3 idea", undefined, { agent: true }) });
+  const refused = p.low("1.3", "idea");
+  assert.notEqual(refused.status, 0, p.out(refused));
+  assert.match(refused.stderr, /main conversation/);
+});
