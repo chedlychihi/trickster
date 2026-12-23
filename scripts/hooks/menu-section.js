@@ -11,6 +11,8 @@ function state(root) {
   const { get, nightOn } = require("../lib/switches");
   const { githubRepo } = require("../dashboard/prs");
   const { shortOf } = require("../story/short");
+  const store = attempt(() => require("../story/store").openStore(root), null);
+  const list = attempt(() => store.read(), null);
   const night = attempt(() => (nightOn(root) ? get(root, "nightRun").entry : null), null);
   return {
     dir: path.resolve(__dirname, "..", ".."),
@@ -18,8 +20,30 @@ function state(root) {
     nightSince: night ? night.at : null,
     autoMerge: attempt(() => get(root, "autoMerge").value === "on", false),
     repo: attempt(() => githubRepo(root), null),
-    titles: attempt(() => Object.fromEntries(require("../story/store").openStore(root).read().items.map((item) => [item.id, shortOf(item)])), {}),
+    titles: attempt(() => Object.fromEntries(list.items.map((item) => [item.id, shortOf(item)])), {}),
+    prs: attempt(() => prsOf(list.items), {}),
+    questions: attempt(() => questionsOf(store, list, attempt(() => get(root, "autoMerge").value === "on", false)), null),
   };
+}
+
+/** { "<pull request>": "<story id>" }; a pull request that more than one story has is left out */
+function prsOf(items) {
+  const found = new Map();
+  for (const item of items) {
+    const pr = item.link?.pr;
+    if (pr) found.set(String(pr), found.has(String(pr)) ? null : String(item.id));
+  }
+  return Object.fromEntries([...found].filter(([, id]) => id));
+}
+
+/** How many are open (value 5): the lines of needsLines, the plan's open notes and the due holds; merge lines only with auto
+ * merge off, because Claude does those itself. Throws on a part it cannot read */
+function questionsOf(store, list, autoMerge) {
+  const { needsLines } = require("../story/needs-you");
+  const { localFacts } = require("../story/tracks");
+  const { due, waitDaysOf } = require("../story/waits");
+  const lines = needsLines(list, localFacts(store)).filter((line) => !(autoMerge && line.source === "merge"));
+  return lines.length + (list.needs || []).length + due(list, { now: store.now(), waitDays: waitDaysOf(store) }).length;
 }
 
 async function answer(request, root) {
