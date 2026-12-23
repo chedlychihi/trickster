@@ -46,7 +46,9 @@ test("after the update today's mains and the open plan are kept, and upkeep only
   assert.equal(mentions(said, 4), false, "not the one with an open part");
   p.ok("watch", "--once");
   assert.deepEqual(p.closed(), [false, false], "nothing closes before the yes");
-  assert.deepEqual(p.list().batch.ids, [4]);
+  const list = p.list(), planned = list.items.find((one) => one.id === 4);
+  assert.equal(list.line?.goal, "Old", "the plan is the line now (#1191)");
+  assert.ok(planned.order < list.line.order, "its story stays above the line");
   assert.deepEqual([2, 4].map((id) => p.item(id).level), ["main", "main"]);
 });
 

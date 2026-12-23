@@ -66,6 +66,9 @@ function daily(root, { now = Date.now() } = {}) {
     const pictures = underUpdateLock(ctx, () => require("./pictures").endWorking(openStore(ctx.root, { config: ctx.config }), { now }));
     if (pictures) out.push(`Upkeep: ${pictures} working pictures of finished stories removed`);
   }
+  // slow tests' causes never fail the daily run: a failure is said, not thrown
+  const unmeasured = (error) => process.stderr.write(`trickster: slow tests' causes not measured: ${error.message}\n`);
+  try { Promise.resolve(require("../lanes/why").startBatch(ctx.root)).catch(unmeasured); } catch (error) { unmeasured(error); }
   writeJson(marker, { day: localDay(now) });
   return out;
 }

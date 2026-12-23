@@ -44,12 +44,20 @@ function designStops(config, text) {
   const line = /^States:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(text)?.[1].replace(/`/g, "") ?? "";
   const states = /^\s*full\s+(.+?\.png)\s*;\s*empty\s+(.+?\.png|none:\s*[^;\s][^;]*?)\s*;\s*narrow\s+(.+?\.png|none:\s*\S[\s\S]*?)\s*$/.exec(line);
   const known = (name) => name.startsWith("none:") || targets.some((one) => one === name || (/^-\d+\.png$/.test(name) && one.endsWith(name)));
-  if (!states || !states.slice(1).every(known)) stops.push('a screen spec needs a "States: full <picture>; empty <picture>|none: <reason>; narrow <picture>|none: <reason>" line, each picture one of "Targets:"');
+  const sheets = (part) => (part.startsWith("none:") ? [part] : part.split(",").map((one) => one.trim()));
+  if (!states || !states.slice(1).flatMap(sheets).every(known)) stops.push('a screen spec needs a "States: full <pictures>; empty <pictures>|none: <reason>; narrow <picture>|none: <reason>" line, several sheets separated by commas, each one of "Targets:"');
   const way = config.ui.uxReviewer === false ? null : /^Way:\s*(long|short)\b/m.exec(text)?.[1];
   if (!way) return stops;
   const { sectionOf } = require("./spec-ready");
   if (way === "long") for (const name of ["Screen brief", "Content"]) if (!sectionOf(text, name)?.trim()) stops.push(`Way: long needs a "## ${name}" section`);
-  if (!/^Components:[ \t]*\S/m.test(text)) stops.push(`Way: ${way} needs a "Components:" line (<name> <picture>@<sha7>; …, or none: <reason>)`);
+  // #1187: the list of parts, one word before each (rule screen-look); the layout note says what no section sheet shows
+  if (way === "long" && !sectionOf(text, "Layout note")?.trim()) stops.push('Way: long needs a "## Layout note" section (order, width, scrolls, folds, space; or "the accepted page")');
+  const listed = /^Components:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(text)?.[1].replace(/`/g, "").trim();
+  if (!listed) stops.push(`Way: ${way} needs a "Components:" line (same|variant|new <name> <picture>@<sha7>; …, or none: <reason>)`);
+  else if (!/^none:/.test(listed)) {
+    const wordless = listed.split(";").map((one) => one.trim()).filter((one) => one && !/^(same|variant|new)\s/.test(one));
+    if (wordless.length) stops.push(`"Components:" entries start with same, variant or new: ${wordless.map((one) => one.split(/\s/)[0]).join(", ")}`);
+  }
   return stops;
 }
 

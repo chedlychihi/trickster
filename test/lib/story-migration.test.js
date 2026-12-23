@@ -155,8 +155,8 @@ test("migration: a FORMAT 1 import converts through the same sort", (t) => {
   assert.ok(imported.log.some((entry) => entry.kind === "decision" && entry.text.includes("keep the old flow")), "the decision went to the log");
   assert.ok(!imported.steps.some((one) => one.text.startsWith("Decided")), "and is no step");
   assert.ok(imported.steps.some((one) => one.text === "Review the change" && one.done), "a to-do stays");
-  assert.equal(JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).version, FORMAT);
-  assert.equal(FORMAT, 3, "#313 part 2: the list's version 3");
+  assert.equal(openStore(p.main).read().version, FORMAT, "the imported list is read as the one list");
+  assert.equal(FORMAT, 4, "#1191: the one list with a line");
 });
 
 // ---------- Migration fixes (#217): the 26-11 update moved these real progress steps into the Inbox

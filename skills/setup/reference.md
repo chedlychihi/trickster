@@ -34,3 +34,8 @@ Each step says one line; a failed step names its command and stops; a rerun cont
 - `empty-origin` (no branch; tags do not count): the owner runs `trickster first-push`. Claude Code asks them to allow it; it creates the base only and never replaces one. The clone stays on the base and the first story branches off it.
 - `has-base`: one setup branch and one PR, merged on GitHub (`trickster merge` needs a config on the base).
 - `other-branches`: name them; offer `branches.base` set to one of them, or the base created on GitHub. `unreadable-origin`: print `git ls-remote --heads origin` to retry. `unsupported-origin`: trickster supports GitHub only; go on with the rest.
+
+## No lane
+Nothing merges without a lane. Ask for the test, build or lint command and write the answer as the first lane. Only documents? Offer
+`git -c core.whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab diff --check 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD`
+(only git needed: it finds merge conflict markers left in a file; a heading underlined with exactly seven `=` is flagged too).

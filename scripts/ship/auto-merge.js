@@ -1,5 +1,6 @@
 // `trickster merge <pr> --auto` and `merge --train --auto` (#978): the one answer to "may this PR merge itself
-// now". It needs the owner's autoMerge switch on; a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
+// now". It needs the owner's autoMerge switch on; a PR that changes the config, a workflow or the
+// permission rules (away-merge.js FORBIDDEN) is the owner's; a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
 // night run (the nightRun switch, which lapses by itself). It only adds refusals: the approved fact and every other gate still run.
 // A plain `merge <pr>` never calls it. Tests: test/merge/auto-merge-switch.test.js.
 const Switches = require("../lib/switches");
@@ -15,7 +16,7 @@ function mayMerge(ctx, gate, pr, got) {
   let files;
   try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so --auto leaves it for the owner (${String(error.message).split("\n")[0]})`); }
   const bad = files.filter(require("./away-merge").FORBIDDEN);
-  if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does`);
+  if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge ${pr.number}`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";
   const AM = require("./away-merge");
   const blocker = Switches.nightOn(ctx.root) && AM.blockerFix(ctx, pr);

@@ -2,7 +2,7 @@
 // { version, next, items, foreign }, a story { id, title, details, kind, needs, agent, link, steps, … } (its stage is derived by
 // stageOf and only read: store.js adds it, never saves it); every change returns { status, list, item } or a refusal { status, error } and nothing is written here (store.js saves).
 // A field this version does not know is kept as it was. Tests: test/story/phase3-stories.test.js.
-const { KINDS, kindOf, groupOf, sortedGroup, isTag, storedStage } = require("./stages");
+const { KINDS, kindOf, groupOf, isTag, storedStage } = require("./stages");
 const { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, refused } = require("./text");
 const links = require("./links");
 const extras = require("./extras");
@@ -11,7 +11,7 @@ const management = require("./management");
 const criteria = require("./criteria");
 const { changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
-const FORMAT = 3; // the newest list format this package writes (3: typed steps and log entries, #313)
+const FORMAT = 4; // the newest list format this package writes (4: one order with a line, #1191)
 const { SIZES } = criteria;
 const MAX_AGENT = 40, BY = ["claude", "you"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
@@ -189,9 +189,7 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
     const open = stage === "done" ? links.openMainLines(list, item) : [];
     if (open.length) return refused(409, `#${item.id} has open Done-when lines: ${open.join("; ")}`);
     if (!SETTABLE.includes(stage)) return refused(400, `A stage is one of: ${SETTABLE.join(", ")}; the others follow the branch and the PR`);
-    const group = groupOf(item);
-    item = moveTo(item, stage, { now, by, why });
-    if (groupOf(item) !== group || item.stage !== previous.stage) { item.order = lastOrder(list) + 1; }
+    item = moveTo(item, stage, { now, by, why }); // its place in the one order stays (#1191)
   }
   if ("seen" in fields) delete item.changedByYou;
   if (by === "you" && ("title" in fields || "details" in fields) && !["todo", "hold", "done"].includes(item.stage)) item.changedByYou = true;
@@ -234,25 +232,4 @@ function removeStory(list, ref) {
   return { status: 200, list: { ...list, items: links.repoint(list.items.filter((entry) => entry.id !== found.item.id), found.item.id) }, item: found.item, unlinked };
 }
 
-/** A story placed before another of its group (null: last); the group's own order numbers dealt again */
-function moveStory(list, ref, before, { now } = {}) {
-  const found = find(list, ref);
-  if (!found.item) return found;
-  const item = found.item, state = groupOf(item);
-  const group = sortedGroup(list.items, state).filter((entry) => entry.id !== item.id);
-  let at = group.length;
-  if (before !== null && before !== undefined && before !== "") {
-    const target = find(list, before);
-    if (!target.item) return target;
-    if (groupOf(target.item) !== state) return refused(400, `#${target.item.id} is in another group: move #${item.id} within its own`);
-    at = group.findIndex((entry) => entry.id === target.item.id);
-  }
-  const slots = [...group, item].map((entry) => entry.order || 0).sort((a, b) => a - b);
-  for (let index = 1; index < slots.length; index += 1) slots[index] = Math.max(slots[index], slots[index - 1] + 1);
-  group.splice(at, 0, item);
-  const orders = new Map(group.map((entry, index) => [entry.id, slots[index]]));
-  const items = list.items.map((entry) => (orders.has(entry.id) ? { ...entry, order: orders.get(entry.id), ...(entry.id === item.id ? { updatedAt: iso(now), touchedAt: iso(now) } : {}) } : entry));
-  return { status: 200, list: { ...list, items }, item: items.find((entry) => entry.id === item.id) };
-}
-
-module.exports = { FORMAT, SIZES, emptyList, normalize, find, moveTo, linkFrom, addStory, setStory, stepStory, withItem, doneStory, undoStory, removeStory, moveStory };
+module.exports = { FORMAT, SIZES, emptyList, normalize, find, moveTo, linkFrom, addStory, setStory, stepStory, withItem, doneStory, undoStory, removeStory };

@@ -51,7 +51,7 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 // ---------- the orchestration check, batch lines, the coordinator
 
 test("orchestration check: merged not moved, ready to ship, work not started, agent silent, stalled; ships first", () => {
-  const { leftOut, batchDoneRefusal } = lib("story", "orchestrate.js");
+  const { leftOut } = lib("story", "orchestrate.js");
   const iso = (ms) => new Date(ms).toISOString();
   const stories = [
     { id: 1, title: "merged", stage: "checks", link: { pr: 10, branch: "feature/a" }, steps: [] },
@@ -70,34 +70,34 @@ test("orchestration check: merged not moved, ready to ship, work not started, ag
   });
   assert.deepEqual(found.map((one) => [one.kind, one.id]), [["ready-to-ship", 2], ["merged-not-moved", 1], ["agent-silent", 4], ["work-not-started", 3], ["stalled", 5]]);
   assert.ok(found.every((one) => one.fix && !GNG_WORDS.test(one.fix)), "each line says its fix, in trickster's commands");
-  assert.match(batchDoneRefusal(found), /Batch done waits: #2/);
-  assert.equal(batchDoneRefusal(found.filter((one) => one.kind !== "ready-to-ship")), null);
 });
 
-test("batch line: the goal and the batch's next open story; nothing without a batch", () => {
+test("batch line: the goal, the count and the line's next open story; nothing without a line", () => {
   const { batchLine } = lib("story", "orchestrate.js");
-  const list = { items: [{ id: 1, title: "done one", stage: "done" }, { id: 2, title: "the cart page with a long title past thirty", stage: "building" }], batch: { name: "24-11", goal: "Ship the cart", ids: [1, 2] } };
-  assert.equal(batchLine(list), "◆ Ship the cart · next: #2 the cart page with a long title");
-  assert.equal(batchLine({ ...list, batch: { ...list.batch, ids: [1] } }), "◆ Ship the cart");
-  assert.equal(batchLine({ items: [] }), "");
+  const items = [{ id: 1, order: 1, title: "done one", stage: "done", resolution: { kind: "done" }, doneAt: "2026-11-24T10:00:00.000Z" }, { id: 2, order: 2, title: "the cart page with a long title past thirty", stage: "building" }];
+  const line = { order: 2.5, goal: "Ship the cart", at: "2026-11-24T00:00:00.000Z" };
+  assert.equal(batchLine({ items, line }), "◆ Ship the cart · 1 of 2 · next: #2 the cart page with a long title");
+  assert.equal(batchLine({ items, line: { ...line, order: 1.5 } }), "◆ Ship the cart · 1 of 1");
+  assert.equal(batchLine({ items }), "");
 });
 
-test("batch: set with a goal, the line printed, cleared; an unknown story refused", (t) => {
+test("line: set with a goal, shown, removed; an unknown story refused; the old batch command says the new one", (t) => {
   const { main } = withStories(t, ["docs", "fix"]);
-  assert.equal(story(main, ["batch", "set", "x", "9"]).status, 1);
-  const set = story(main, ["batch", "set", "24-11", "1", "2", "--goal", "Docs and the fix"]);
+  assert.equal(story(main, ["line", "after", "9"]).status, 1);
+  const set = story(main, ["line", "after", "2", "--goal", "Docs and the fix"]);
   assert.equal(set.status, 0, set.stderr);
-  assert.equal(story(main, ["batch", "line"]).stdout.trim(), "◆ Docs and the fix · next: A docs story (#1)");
-  assert.equal(story(main, ["batch", "clear"]).status, 1, "clear is Batch done now (#438 Fix 8): refused while a batch story is neither Done nor waiting on the owner");
-  for (const id of ["1", "2"]) assert.equal(story(main, ["done", id]).status, 0);
-  assert.equal(story(main, ["batch", "clear"]).status, 0);
-  assert.equal(story(main, ["batch", "line"]).stdout.trim(), "");
+  assert.match(story(main, ["line"]).stdout, /Docs and the fix/);
+  const old = story(main, ["batch", "clear"]);
+  assert.equal(old.status, 1);
+  assert.match(old.stderr, /trickster story line/);
+  assert.equal(story(main, ["line", "none"]).status, 0);
+  assert.doesNotMatch(story(main, ["line"]).stdout, /Docs and the fix/);
 });
 
-test("orchestration check CLI: runs without GitHub, says gh was not read, and passes --batch-done when nothing ships", (t) => {
+test("orchestration check CLI: runs without GitHub, says gh was not read, and passes when nothing ships", (t) => {
   const { main } = withStories(t, ["docs"]);
   const fake = writeFile(path.dirname(main), "gh-down.js", "process.stderr.write('gh down'); process.exit(1);\n");
-  const done = story(main, ["orchestrate", "--batch-done"], { TRICKSTER_GH: fake });
+  const done = story(main, ["orchestrate"], { TRICKSTER_GH: fake });
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /gh couldn't be read/);
   assert.match(done.stdout, /Nothing left out/);

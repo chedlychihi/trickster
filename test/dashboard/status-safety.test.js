@@ -41,15 +41,14 @@ test("status safety: truncation preserves complete UTF-8 characters within 200 K
   assert.ok(!result.text.includes("\uFFFD"));
 });
 
-test("status safety: plan changes and report additions invalidate the live state cache", { timeout: 120000 }, (t) => {
+test("status safety: list changes and report additions invalidate the live state cache", { timeout: 120000 }, (t) => {
   const where = statusProject(t);
   const { createStateCache } = lib("dashboard", "state-cache.js");
   const cache = createStateCache({ root: where.main, gapMs: 0, build: () => lib("dashboard", "data.js").readState(where.main) });
   const first = cache.get();
-  const planFile = path.join(where.store.dir, "plan.json");
-  fs.appendFileSync(planFile, "\n");
+  fs.appendFileSync(where.store.file, "\n"); // the one list holds the plan
   const second = cache.get({ timer: true });
-  assert.notEqual(second, first, "plan.json changed");
+  assert.notEqual(second, first, "the list changed");
   put(where.main, "plan-new.md", "# New report", 0);
   assert.notEqual(cache.get({ timer: true }), second, "a root report appeared");
 });

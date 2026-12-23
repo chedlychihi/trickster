@@ -14,6 +14,7 @@ const { FORMAT, emptyList, normalize } = require("./stories");
 const { parseRef, refIn, titleWithoutRef } = require("./clone");
 const Facts = require("./facts");
 const Archive = require("./archive");
+const OneList = require("./one-list");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
 
@@ -84,8 +85,9 @@ function restoreDamaged(store, copy) {
     const letter = store.clone(), gone = goneIds(facts, letter);
     const list = normalize(copy, { kinds: store.kinds });
     list.items = list.items.filter((item) => !gone.has(item.id));
-    addBack(list, facts, { letter, gone, now: store.now() });
-    return list;
+    const added = { ...list, items: [...list.items] };
+    addBack(added, facts, { letter, gone, now: store.now() });
+    return OneList.settle(list, added).list; // this write skips the store: the added stories take their places here (#1191)
   });
 }
 

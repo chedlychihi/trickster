@@ -62,7 +62,7 @@ purple-pink gradients as decoration; timid default palettes or the browser's def
 
 The definition of done. Every page, and every list on it, shows **empty**, **loading**, **error**, **very long
 text**, **many items** and **0 / 1 / many** (the words follow the count). Each is screenshotted with real data and
-compared with its brief and mockup before anyone sees it.
+compared with its brief and section sheets before anyone sees it.
 
 **Accessibility**: contrast WCAG AA; a visible focus ring; every action by keyboard; colour never alone; targets at
 least 32 px. **Motion**: about 200 ms in, 140 ms out, no bounce; none with `prefers-reduced-motion`.
@@ -75,9 +75,9 @@ shown by its own preview on a free port, never a second copy of a running tool. 
 
 ## A redesign
 
-1. A short brief (direction and references, above) and a mockup picture first, in the chat.
+1. A short brief (direction and references, above), then three rough looks in the chat, the pick, then its sections (`ux-draw.md`).
 2. The owner's OK.
-3. Build it page by page; each page screenshotted (desktop first, then phone), compared with its mockup, fixed where
+3. Build it page by page; each page screenshotted (desktop first, then phone), compared with its section sheets and layout note, fixed where
    it differs.
 4. Two review passes before the owner looks: a **design review** (the focal point: what the eye lands on first;
    hierarchy, type, colour, surfaces, states, motion), then the **clean-up pass** (the banned list over the diff:

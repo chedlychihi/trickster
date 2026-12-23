@@ -1,0 +1,778 @@
+{
+ "before": {
+  "/api/state": {
+   "at": "2026-01-10T12:00:00.000Z",
+   "status": {
+    "stages": {
+     "todo": 9,
+     "done": 1,
+     "inbox": 1
+    },
+    "needs": 0,
+    "needsList": [
+     {
+      "kind": "drift",
+      "id": 2,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 2 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 4,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 4 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 5,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 5 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 9,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 9 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 10,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 10 <track>",
+      "gap": "no-track"
+     }
+    ]
+   },
+   "stories": [
+    {
+     "id": 1,
+     "title": "Cart page",
+     "kind": "docs",
+     "level": "main",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Cart page."
+    },
+    {
+     "id": 2,
+     "title": "Cart totals",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "parent": 1,
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Cart totals."
+    },
+    {
+     "id": 4,
+     "title": "Search box",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "link": {
+      "pr": 4,
+      "branch": "docs/a-4-search"
+     },
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Search box."
+    },
+    {
+     "id": 5,
+     "title": "Print receipt",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Print receipt."
+    },
+    {
+     "id": 6,
+     "title": "Shop front",
+     "kind": "docs",
+     "level": "main",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Shop front."
+    },
+    {
+     "id": 7,
+     "title": "Shop banner",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "parent": 6,
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Shop banner."
+    },
+    {
+     "id": 8,
+     "title": "Gift cards",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Gift cards."
+    },
+    {
+     "id": 9,
+     "title": "Loose colours",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Loose colours."
+    },
+    {
+     "id": 10,
+     "title": "Loose fonts",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Loose fonts."
+    },
+    {
+     "id": 11,
+     "title": "Maybe a wishlist",
+     "kind": "docs",
+     "level": "story",
+     "stage": "inbox",
+     "inbox": true,
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Maybe a wishlist."
+    }
+   ],
+   "agents": [],
+   "checks": [],
+   "plan": {
+    "tracks": [
+     {
+      "id": "shop",
+      "name": "Shop",
+      "direction": "Where Shop goes",
+      "done": 0,
+      "all": 2,
+      "open": 2
+     }
+    ],
+    "done": 0,
+    "all": 3,
+    "startedAt": "2026-01-03T09:00:00.000Z",
+    "next": {
+     "id": 1,
+     "short": "Cart page"
+    },
+    "detoursTotal": 0,
+    "doneTotal": 1,
+    "mergedTotal": 1,
+    "todo": [
+     {
+      "id": 1,
+      "group": "next"
+     },
+     {
+      "id": 2,
+      "group": "next"
+     },
+     {
+      "id": 4,
+      "group": "next"
+     },
+     {
+      "id": 5,
+      "group": "next"
+     },
+     {
+      "id": 6,
+      "group": "next"
+     },
+     {
+      "id": 7,
+      "group": "next"
+     },
+     {
+      "id": 8,
+      "group": "shop"
+     },
+     {
+      "id": 9,
+      "group": "other"
+     },
+     {
+      "id": 10,
+      "group": "other"
+     }
+    ]
+   },
+   "numbers": {
+    "finished": {
+     "today": 0,
+     "days7": 1,
+     "days30": 1
+    },
+    "runs": {
+     "today": 0,
+     "days7": 0,
+     "days30": 0
+    },
+    "caught": {
+     "today": 0,
+     "days7": 0,
+     "days30": 0
+    }
+   },
+   "codex": [],
+   "columns": [
+    {
+     "id": "todo",
+     "label": "To do"
+    },
+    {
+     "id": "spec",
+     "label": "Spec"
+    },
+    {
+     "id": "tests",
+     "label": "Tests"
+    },
+    {
+     "id": "building",
+     "label": "Building"
+    },
+    {
+     "id": "checks",
+     "label": "Checks"
+    },
+    {
+     "id": "look",
+     "label": "Your look"
+    },
+    {
+     "id": "merge",
+     "label": "Waiting merge"
+    }
+   ],
+   "placed": {}
+  },
+  "/api/plan": {
+   "tracks": [
+    {
+     "id": "shop",
+     "name": "Shop",
+     "direction": "Where Shop goes",
+     "done": 0,
+     "all": 2,
+     "open": 2,
+     "stories": [
+      {
+       "id": 6,
+       "short": "Shop front",
+       "stage": "todo",
+       "title": "Shop front"
+      },
+      {
+       "id": 8,
+       "short": "Gift cards",
+       "stage": "todo",
+       "title": "Gift cards"
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "id": 3,
+     "short": "Cart coupons",
+     "title": "Cart coupons",
+     "pr": 3,
+     "at": "2026-01-04T09:00:00.000Z"
+    }
+   ],
+   "all": 3,
+   "startedAt": "2026-01-03T09:00:00.000Z",
+   "next": {
+    "id": 1,
+    "short": "Cart page"
+   },
+   "detoursTotal": 0,
+   "doneTotal": 1,
+   "mergedTotal": 1,
+   "goal": {
+    "title": "Night one",
+    "text": "Safe carts"
+   },
+   "steps": [
+    {
+     "text": "#1 (Cart page) parts 1/2 merged",
+     "done": false,
+     "pr": null,
+     "story": 1,
+     "short": "Cart page",
+     "title": "Cart page",
+     "parts": "parts 1/2 merged",
+     "state": "waiting"
+    },
+    {
+     "text": "#4 (Search box)",
+     "done": false,
+     "pr": 4,
+     "story": 4,
+     "short": "Search box",
+     "title": "Search box",
+     "state": "building"
+    },
+    {
+     "text": "#5 (Print receipt)",
+     "done": false,
+     "pr": null,
+     "story": 5,
+     "short": "Print receipt",
+     "title": "Print receipt",
+     "state": "waiting"
+    },
+    {
+     "text": "#6 (Shop front) parts 0/1 merged",
+     "done": false,
+     "pr": null,
+     "story": 6,
+     "short": "Shop front",
+     "title": "Shop front",
+     "parts": "parts 0/1 merged",
+     "state": "waiting"
+    },
+    {
+     "text": "#8 (Gift cards)",
+     "done": false,
+     "pr": null,
+     "story": 8,
+     "short": "Gift cards",
+     "title": "Gift cards",
+     "state": "waiting"
+    }
+   ],
+   "detours": []
+  }
+ },
+ "after": {
+  "/api/state": {
+   "at": "2026-01-10T12:00:00.000Z",
+   "status": {
+    "stages": {
+     "todo": 8,
+     "done": 2,
+     "inbox": 2
+    },
+    "needs": 0,
+    "needsList": [
+     {
+      "kind": "drift",
+      "id": 2,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 2 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 5,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 5 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 9,
+      "updatedAt": "2026-01-01T09:00:00.000Z",
+      "command": "trickster story track move 9 <track>",
+      "gap": "no-track"
+     },
+     {
+      "kind": "drift",
+      "id": 10,
+      "updatedAt": "<time>",
+      "command": "trickster story track move 10 <track>",
+      "gap": "no-track"
+     }
+    ]
+   },
+   "stories": [
+    {
+     "id": 1,
+     "title": "Cart page",
+     "kind": "docs",
+     "level": "main",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Cart page."
+    },
+    {
+     "id": 2,
+     "title": "Cart totals",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "parent": 1,
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Cart totals."
+    },
+    {
+     "id": 5,
+     "title": "Print receipt",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Print receipt."
+    },
+    {
+     "id": 6,
+     "title": "Shop front",
+     "kind": "docs",
+     "level": "main",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Shop front."
+    },
+    {
+     "id": 7,
+     "title": "Shop banner",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "parent": 6,
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Shop banner."
+    },
+    {
+     "id": 8,
+     "title": "Gift cards",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Gift cards."
+    },
+    {
+     "id": 9,
+     "title": "Loose colours",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Loose colours."
+    },
+    {
+     "id": 10,
+     "title": "Loose fonts",
+     "kind": "docs",
+     "level": "story",
+     "stage": "todo",
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "<time>",
+     "touchedAt": "<time>",
+     "about": "Why Loose fonts."
+    },
+    {
+     "id": 11,
+     "title": "Maybe a wishlist",
+     "kind": "docs",
+     "level": "story",
+     "stage": "inbox",
+     "inbox": true,
+     "by": "you",
+     "addedAt": "2026-01-01T09:00:00.000Z",
+     "updatedAt": "2026-01-01T09:00:00.000Z",
+     "touchedAt": "2026-01-01T09:00:00.000Z",
+     "about": "Why Maybe a wishlist."
+    },
+    {
+     "id": 12,
+     "title": "A darker theme",
+     "kind": "other",
+     "level": "story",
+     "stage": "inbox",
+     "from": 9,
+     "inbox": true,
+     "by": "you",
+     "addedAt": "<time>",
+     "updatedAt": "<time>",
+     "touchedAt": "<time>",
+     "about": "A darker theme Why: Easier at night."
+    }
+   ],
+   "agents": [],
+   "checks": [],
+   "plan": {
+    "tracks": [
+     {
+      "id": "shop",
+      "name": "Shop",
+      "direction": "Where Shop goes",
+      "done": 0,
+      "all": 3,
+      "open": 3
+     }
+    ],
+    "done": 1,
+    "all": 3,
+    "startedAt": "2026-01-03T09:00:00.000Z",
+    "next": {
+     "id": 1,
+     "short": "Cart page"
+    },
+    "detoursTotal": 0,
+    "doneTotal": 2,
+    "mergedTotal": 2,
+    "todo": [
+     {
+      "id": 1,
+      "group": "next"
+     },
+     {
+      "id": 2,
+      "group": "next"
+     },
+     {
+      "id": 5,
+      "group": "next"
+     },
+     {
+      "id": 6,
+      "group": "next"
+     },
+     {
+      "id": 7,
+      "group": "next"
+     },
+     {
+      "id": 8,
+      "group": "next"
+     },
+     {
+      "id": 10,
+      "group": "other"
+     },
+     {
+      "id": 9,
+      "group": "other"
+     }
+    ]
+   },
+   "numbers": {
+    "finished": {
+     "today": 1,
+     "days7": 2,
+     "days30": 2
+    },
+    "runs": {
+     "today": 0,
+     "days7": 0,
+     "days30": 0
+    },
+    "caught": {
+     "today": 0,
+     "days7": 0,
+     "days30": 0
+    }
+   },
+   "codex": [],
+   "columns": [
+    {
+     "id": "todo",
+     "label": "To do"
+    },
+    {
+     "id": "spec",
+     "label": "Spec"
+    },
+    {
+     "id": "tests",
+     "label": "Tests"
+    },
+    {
+     "id": "building",
+     "label": "Building"
+    },
+    {
+     "id": "checks",
+     "label": "Checks"
+    },
+    {
+     "id": "look",
+     "label": "Your look"
+    },
+    {
+     "id": "merge",
+     "label": "Waiting merge"
+    }
+   ],
+   "placed": {}
+  },
+  "/api/plan": {
+   "tracks": [
+    {
+     "id": "shop",
+     "name": "Shop",
+     "direction": "Where Shop goes",
+     "done": 0,
+     "all": 3,
+     "open": 3,
+     "stories": [
+      {
+       "id": 6,
+       "short": "Shop front",
+       "stage": "todo",
+       "title": "Shop front"
+      },
+      {
+       "id": 8,
+       "short": "Gift cards",
+       "stage": "todo",
+       "title": "Gift cards"
+      },
+      {
+       "id": 12,
+       "short": "A darker theme",
+       "stage": "inbox",
+       "title": "A darker theme"
+      }
+     ]
+    }
+   ],
+   "done": [
+    {
+     "id": 4,
+     "short": "Search box",
+     "title": "Search box",
+     "pr": 4,
+     "at": "<time>"
+    },
+    {
+     "id": 3,
+     "short": "Cart coupons",
+     "title": "Cart coupons",
+     "pr": 3,
+     "at": "2026-01-04T09:00:00.000Z"
+    }
+   ],
+   "all": 3,
+   "startedAt": "2026-01-03T09:00:00.000Z",
+   "next": {
+    "id": 1,
+    "short": "Cart page"
+   },
+   "detoursTotal": 0,
+   "doneTotal": 2,
+   "mergedTotal": 2,
+   "goal": {
+    "title": "Night one",
+    "text": "Safe carts"
+   },
+   "steps": [
+    {
+     "text": "#1 (Cart page) parts 1/2 merged",
+     "done": false,
+     "pr": null,
+     "story": 1,
+     "short": "Cart page",
+     "title": "Cart page",
+     "parts": "parts 1/2 merged",
+     "state": "waiting"
+    },
+    {
+     "text": "#4 (Search box)",
+     "done": true,
+     "pr": 4,
+     "story": 4,
+     "short": "Search box",
+     "title": "Search box",
+     "state": "done"
+    },
+    {
+     "text": "#5 (Print receipt)",
+     "done": false,
+     "pr": null,
+     "story": 5,
+     "short": "Print receipt",
+     "title": "Print receipt",
+     "state": "waiting"
+    },
+    {
+     "text": "#6 (Shop front) parts 0/1 merged",
+     "done": false,
+     "pr": null,
+     "story": 6,
+     "short": "Shop front",
+     "title": "Shop front",
+     "parts": "parts 0/1 merged",
+     "state": "waiting"
+    },
+    {
+     "text": "#8 (Gift cards)",
+     "done": false,
+     "pr": null,
+     "story": 8,
+     "short": "Gift cards",
+     "title": "Gift cards",
+     "state": "waiting"
+    }
+   ],
+   "detours": []
+  }
+ }
+}

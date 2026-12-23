@@ -8,7 +8,7 @@
 // plugin is newer: an update stopped halfway) that line instead. It records the payload's
 // transcript_path for `story learn`, and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js).
-// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339).
+// An agent's report that arrives as a message of its own (a frame or another sender, not-the-user.js) gets one news line (#339).
 // Tests: test/unit/short-messages-hooks.test.js, test/story/phase4-tests-first.test.js, test/lib/watch-and-learn-lib.test.js, test/story/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
@@ -27,7 +27,7 @@ const MIN_WORDS_BRIEF = 300;
 const QA_CONTEXT = [
   "GUIDED COLLABORATION: this prompt is a brief or a request for a feature or fix.",
   "Never code from the brief and never commit it as a doc.",
-  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, one drawing for screens),",
+  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, three rough looks for a new screen),",
   "ending in a spec with a Test plan and a Status. The brief's points are answers to those questions, not the spec.",
   "Tests first, then the code, then the PR (trickster rule rule:collaborating).",
   "Use skill orchestrate for the story on the story list, the job card and the agents.",
@@ -76,7 +76,7 @@ function looksLikeBrief(text) {
   return text.length >= MIN_BRIEF && headings >= 1 && steps >= 3;
 }
 
-const { notTheUser } = require("../lib/not-the-user");
+const { notTheOwner } = require("../lib/not-the-user");
 
 /** The session's transcript path, keyed by the payload's cwd (<state>/transcript-path.json), for `story learn` (#329) */
 function recordTranscript(payload) {
@@ -181,7 +181,7 @@ function main(raw) {
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
-  const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
+  const user = typeof payload?.prompt === "string" && !notTheOwner(payload);
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)

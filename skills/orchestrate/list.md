@@ -7,7 +7,7 @@ Story text: `trickster rule rule:story-writing`.
 - Waits on the user = `trickster story set <id> --needs "<what>"`; only what is asked now.
 - Ship first: a built, approved branch ships at once (skill `ship-a-branch`), before a new job.
 - `trickster story orchestrate` lists each story the list misstates; `--fix` applies the facts first. Run it at session
-  start, at every notice and before Batch done, and fix each line.
+  start, at every notice and when the line is reached, and fix each line.
 
 ## The sweep
 
@@ -17,13 +17,12 @@ on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized sto
 and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
 it never writes. Give each proposal a reason. Then **one** round, one question per section, its top 4 as
 options (ticked = accepted; an unticked one gets a second round if needed). The accepted
-ones (`story sweep --json` gives each as an item; add `doneWhen`, `size`, `aim`, `gain`, `track`, `tag`, `reason`, `until`; the batch
-is `{ "kind": "batch", "ids": [...] }`, accepted quick wins first in the batch's ids, then the path) go in a file
+ones (`story sweep --json` gives each as an item; add `doneWhen`, `size`, `aim`, `gain`, `track`, `tag`, `reason`, `until`; accepted quick wins first, then the path) go in a file
 `{ "sweepAt", "goal", "items" }` for `story sweep apply <file>`, which names each dropped item; `story sweep
 apply --auto` does the Auto moves alone. Away: `later` proposals only. A new item between sweeps:
 1. Inbox first: each idea, review follow-up, agent finding or unlinked issue is an Inbox item (`story idea`, which prints the tracks), never a
    step. Split mixed ideas, keep the user's words; propose a rewrite, never change them silently. Place it the same turn, unasked
-   (`story track move <id> <track>` or `story set <id> --parent <main id>`), say `<title>: placed in <home>`; no home fits: leave it.
+   (`story set <id> --track <track>` or `story set <id> --parent <main id>`), say `<title>: placed in <home>`; no home fits: leave it.
    It stays in the Inbox: a home is never an acceptance, and the plan, quick wins and night runs ignore it.
 2. Use `story triage`: accept under a main story, or as a step on an open story whose "Done when" it fits; duplicate
    joins the target's log as `moved-in`; decline resolves `wont-do` with the user's reason; snooze until a date or a
@@ -34,10 +33,10 @@ apply --auto` does the Auto moves alone. Away: `later` proposals only. A new ite
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.
    Work that speeds, cheapens or frees later stories (dev and release flow, checks, review quality): propose the `leverage` tag
    in the triage question (`story set <id> --tag leverage`); the user confirms. The same question proposes an aim, a gain
-   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims, gains, none yet: skill `triage`.
+   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept still holds). Aims: skill `triage`.
    An accepted idea wanted now → replan (`plan.md`); else it waits in the Inbox.
-   A screen change's spec Q&A: compare first (rule `feature-spec`), all differences in one round; no target:
-   the ux-reviewer draws it (`ux-round.md`), the owner's pick confirmed in Targets.
+   Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
+   all differences in one round; no target: looks, then sections, in Targets (`ux-round.md`).
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 

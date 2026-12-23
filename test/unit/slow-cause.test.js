@@ -190,16 +190,16 @@ require('node:fs').writeFileSync(${JSON.stringify(marker)}, JSON.stringify([proc
   assert.deepEqual(traces(), before, "no trace folder survives the limit");
 });
 
-test("story batch done starts the diagnostic in the background and a diagnostic failure cannot fail it", { timeout: 120000 }, (t) => {
-  const roots = [];
-  t.mock.method(why(), "startBatch", (root) => { roots.push(root); return new Promise(() => {}); });
-  const list = { batch: { name: "sample", ids: [] }, items: [] };
-  const store = { root: "sample root", config: {}, now: Date.now, read: () => list, change: (fn) => fn(list) };
-  const run = () => require(path.join(ROOT, "scripts/story/cli-cards")).run("batch", ["done"], { store, out() {}, err() {} });
-  assert.equal(run(), 0, "returns without waiting for the diagnostic");
-  assert.deepEqual(roots, [store.root]);
-  why().startBatch.mock.mockImplementation(() => { throw new Error("diagnostic failed"); });
-  assert.equal(run(), 0, "a failed launch never fails Batch done");
+// the slow-test call of "Batch done" moved to the daily run (#1191)
+for (const ran of [true, false]) test(`the daily run starts the diagnostic in the background ${ran ? "and its failure cannot fail the run" : "in a clone that never ran cleanup"}`, { timeout: 120000 }, (t) => {
+  const p = sample(t, { [NAMES[0]]: QUICK }), state = ctxOf(p).state;
+  fs.mkdirSync(state, { recursive: true });
+  if (ran) fs.writeFileSync(path.join(state, "cleanup-ran.json"), JSON.stringify({ at: "2026-01-01T00:00:00.000Z" }));
+  const start = t.mock.method(why(), "startBatch", () => new Promise(() => {}));
+  const run = () => require(path.join(ROOT, "scripts/story/daily")).daily(p.wt);
+  run(); assert.equal(start.mock.callCount(), 1, "started once, not waited for");
+  start.mock.mockImplementation(() => { throw new Error("diagnostic failed"); });
+  fs.rmSync(path.join(state, "upkeep-day.json"), { force: true }); assert.doesNotThrow(run, "a failed launch never fails the daily run");
 });
 
 const RAN = "require('node:fs').writeFileSync('ran.txt', 'x');\nrequire('node:test')('quick', { timeout: 120000 }, () => {});\n";

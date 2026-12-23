@@ -76,13 +76,13 @@ test("modes.md (Away): a new question is a `later` log entry, a covered choice a
 // #713 part 1 (docs/specs/triage-pass.md values 1, 4-6, 8; each checks that the file says the thing, never the exact wording)
 test("orchestrate list.md: an idea is placed at filing with today's commands and one line, and stays in the Inbox", () => {
   const text = read("skills", "orchestrate", "list.md");
-  assert.match(text, /story track move/);
+  assert.match(text, /story set \S+ --track/);
   assert.match(text, /story set \S+ --parent/);
   assert.match(text, /placed in/);
   assert.match(text, /stays? in the Inbox/i);
 });
 
-test("orchestrate batch.md: the pass runs at Batch done after `story batch done`: pack, the cheapest model, under 5 items no agent, 20 lines a round, apply", () => {
+test("orchestrate batch.md: the pass runs when the line is reached: pack, the cheapest model, under 5 items no agent, 20 lines a round, apply", () => {
   const text = read("skills", "orchestrate", "batch.md");
   assert.match(text, /story triage pack/);
   assert.match(text, /story triage check/);
@@ -127,9 +127,9 @@ test("orchestrate list.md: a home at filing with its one line, a home is no acce
   assert.ok(size("skills", "orchestrate", "list.md") < KB6, "under 6 KB");
 });
 
-test("orchestrate batch.md: the pass follows `story batch done`, never session start or a merge; fewer than 5 items need no agent; under 6 KB", () => {
+test("orchestrate batch.md: the pass follows the line reached, never session start or a merge; fewer than 5 items need no agent; under 6 KB", () => {
   const text = read("skills", "orchestrate", "batch.md");
-  assert.match(text, /story batch done[\s\S]{0,800}story triage pack/);
+  assert.match(text, /## Line reached[\s\S]{0,1800}story triage pack/);
   assert.match(text, /never at session start or after a merge/i);
   assert.match(text, /fewer than 5[^\n]*no agent/i);
   assert.ok(size("skills", "orchestrate", "batch.md") < KB6, "under 6 KB");

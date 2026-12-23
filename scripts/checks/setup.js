@@ -26,6 +26,8 @@ function setupChecks(root, { env = process.env } = {}) {
   if (state.skip) { add("fail", `not set up: ${state.skip}. Fix: type /trickster:setup in Claude Code`); return checks; }
   let config;
   try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
+  const lanes = require("../lanes/no-lanes");
+  if (lanes.noLanes(config)) add("warn", lanes.noLaneLine(state.top)); // #1193
   add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);
   // the desktop app loads a worktree session's plugins from the main checkout (--project-config-root)
   let enabled = false;

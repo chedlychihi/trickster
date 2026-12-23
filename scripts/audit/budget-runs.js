@@ -15,6 +15,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const STUB = path.join(ROOT, "hooks", "pinned.js"); // #825: hooks are counted on the real route
 const COUNTER = path.join(__dirname, "budget-counter.js");
+const LANE = { name: "unit", command: "node --version", files: ["src/**"] }; // #1193: without a lane `check` is red; approved below
 const KEEP = ["PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "SYSTEMDRIVE", "LANG", "LC_ALL"]; // what a program needs to start; nothing else of this PC's environment
 
 /** The sample's environment, built from nothing: its own home, temp, locks and git config */
@@ -43,7 +44,7 @@ function sample() {
   const main = path.join(dir, "my project");
   for (const folder of [main, path.join(dir, "home"), path.join(dir, "tmp"), path.join(dir, "locks"), path.join(dir, "logs")]) fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(dir, "home", ".gitconfig"), "");
-  fs.writeFileSync(path.join(main, "trickster.config.json"), JSON.stringify({ version: 1, trickster: require(path.join(ROOT, "package.json")).version, project: { name: "sample", owner: "sample" }, branches: { base: "main" } }, null, 2));
+  fs.writeFileSync(path.join(main, "trickster.config.json"), JSON.stringify({ version: 1, trickster: require(path.join(ROOT, "package.json")).version, project: { name: "sample", owner: "sample" }, branches: { base: "main" }, lanes: [LANE] }, null, 2));
   fs.writeFileSync(path.join(main, ".gitignore"), ".trickster/\n");
   const env = envOf(dir, main);
   const git = (...args) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: main, env, windowsHide: true, stdio: "ignore" });
@@ -59,6 +60,7 @@ function sample() {
   fs.writeFileSync(path.join(main, ".trickster", "pkg", `v${pin}.json`), JSON.stringify({ version: pin, commit: "0".repeat(40), sha256: hashDir(copy) }));
   const trust = path.join(main, ".git", "trickster"); // the git common dir of a main checkout (scripts/lib/main-checkout.js trustDir)
   fs.mkdirSync(trust, { recursive: true });
+  require("../lanes/approval").record(trust, LANE.command);
   fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ dashboardStart: { value: "off", at: "2026-01-01T00:00:00.000Z", by: "owner" } }));
   run(process.execPath, [CLI, "story", "add", "A sample story", "--kind", "fix", "--size", "S", "--details", "A sample for the budget run."], { cwd: main, env });
   return { dir, main, env };

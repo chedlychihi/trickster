@@ -129,8 +129,8 @@ test("Needs you's old sweep triage count stays zero when an Inbox item wakes (#7
   assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 0);
 });
 
-test("skills: list.md and plan.md put accepted quick wins first in the batch's ids", { timeout: 120000 }, () => {
+test("skills: list.md and plan.md put accepted quick wins first, before the path", { timeout: 120000 }, () => {
   for (const file of [["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "plan.md"]]) {
-    assert.match(read(...file), /quick wins[^.]*first[^.]*batch/i, file.join("/"));
+    assert.match(read(...file), /quick wins first[^.]*path/i, file.join("/"));
   }
 });

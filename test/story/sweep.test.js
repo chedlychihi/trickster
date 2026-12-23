@@ -21,7 +21,7 @@ function applyFile(p, items, goal = "Clean board Ã©") {
 }
 const said = (done) => `${done.stdout}\n${done.stderr}`;
 
-test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path is plan --path's", { timeout: 120000 }, (t) => {
+test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path is the list's order", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Inbox Ã© one", "--why", "Why and what");
@@ -36,7 +36,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   // #713 (triage-pass.md value 15, Contract): the Triage section is the triage pass now; --json keeps `triage` as an empty list for one release
   for (const name of ["Re-home", "Quick wins", "Path", "Auto"]) assert.match(shown, new RegExp(name), name);
   assert.doesNotMatch(shown, /^Triage \(/m, "no Triage section");
-  assert.ok(shown.includes(p.ok("plan", "--path").trim()), `the Path section is plan --path's:\n${shown}`);
+  assert.match(shown, /Path \(the list's order\)[^\n]*\n\s*1\. /, `the Path section is the list's order:\n${shown}`);
   for (const key of ["triage", "rehome", "quickWins", "path", "auto", "counts"]) assert.ok(key in json, key);
   assert.deepEqual(json.triage, []);
   assert.equal(json.counts.triage, 0);
@@ -45,7 +45,7 @@ test("sweep: never writes; --json has the 4 sections, Auto and counts; its Path 
   assert.deepEqual(json.auto.map((entry) => [entry.id, entry.step]), [[3, 2]]);
 });
 
-test("apply: an accept with Done when, a re-home to a new idea, a decline and the batch write together, one log entry each", { timeout: 120000 }, (t) => {
+test("apply: an accept with Done when, a re-home to a new idea, a decline write together, one log entry each, and a batch item is dropped as gone", { timeout: 120000 }, (t) => {
   const p = storyProject(t);
   p.ok("main", "add", "Checkout");
   p.ok("idea", "Accept me", "--why", "Why and what");
@@ -58,15 +58,16 @@ test("apply: an accept with Done when, a re-home to a new idea, a decline and th
     { kind: "triage", id: 2, exit: "accept", main: 1, doneWhen: ["Totals add up"] },
     { kind: "triage", id: 3, exit: "decline", reason: "not needed" },
     { kind: "rehome", id: 4, step: 1, exit: "moved" },
-    { kind: "batch", ids: [1, 5] }]); // a plan takes top-level stories: #2 is a part of #1 (#1093)
-  p.ok("sweep", "apply", file);
+    { kind: "batch", ids: [1, 5] }]);
+  const done = p.ok("sweep", "apply", file);
+  assert.match(done, /batch: gone, the line is the plan \(trickster story line after <id>\)/);
   assert.deepEqual([p.item(2).stage, p.item(2).parent, p.item(2).doneWhen], ["todo", 1, ["Totals add up"]]);
   assert.deepEqual([p.item(3).stage, p.item(3).resolution?.kind], ["done", "wont-do"]);
   const made = p.list().items.find((item) => item.inbox === true && /try a cache/.test(item.title));
   assert.ok(made, "the step's new Inbox item");
   const moved = p.item(4).steps.find((one) => one.id === 1);
   assert.deepEqual([moved.resolution?.kind, moved.resolution?.to], ["moved", made.id]);
-  assert.deepEqual([p.list().batch?.ids, p.list().batch?.goal], [[1, 5], "Clean board Ã©"]);
+  assert.deepEqual([p.list().batch, p.list().line], [undefined, undefined], "no batch and no line is written");
   assert.deepEqual(logs(p, 2, 3, 4), before.map((n) => n + 1), "one log entry per applied item");
 });
 
@@ -179,12 +180,11 @@ test("apply: an accept saves its proposed size and tag; an accept as a step writ
 // text, and its --json Path part carries the clashes and the merged ids.
 const { specProject } = require("../helpers/planner-specs");
 
-test("sweep (#326): the Path text has Merged, not moved and Clashes as plan --path; --json path has clashes and merged", { timeout: 120000 }, (t) => {
+test("sweep (#326): the Path text has Merged, not moved and Clashes in the list's order; --json path has clashes and merged", { timeout: 120000 }, (t) => {
   const p = specProject(t);
   const before = p.snapshot();
   const shown = p.ok("sweep");
-  const plan = p.ok("plan", "--path").trim();
-  assert.ok(shown.includes(plan), `the Path section is plan --path's:\n${shown}`);
+  assert.match(shown, /^Path \(the list's order\)$/m, `the Path section is the list's order:\n${shown}`);
   assert.doesNotMatch(shown, /^Merged, not moved$/m); // #438 Fix 7: the merged fact closes #223 itself, so none is merged and not moved
   assert.match(shown, /^Clashes$/m);
   const json = JSON.parse(p.ok("sweep", "--json"));

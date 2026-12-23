@@ -1,8 +1,6 @@
 // #438 Fix 3 (docs/specs/workflow-simplify.md "Fix 3: findings policy"): every finding that is not must-fix is an Inbox
-// idea with `from` and `expiresAt` (now + findings.inboxDays, default 14); the sweep and the orchestrator decline an idea
-// past its expiry through the Inbox decline exit (a fact by "trickster", never an agent proposal), at most once an hour;
-// accept clears the expiry, snooze stops it; the retro counts expired and promoted; a CHANGES verdict with no must-fix
-// finding is refused by the reviewer's stop hook. The day-15 clock is the file itself (`expiresAt` set in the past).
+// idea with `from`; since #1191 (story-list-line.md value 5) no idea gets an end date and none is applied; the retro
+// counts the promoted; a CHANGES verdict with no must-fix finding is refused by the reviewer's stop hook.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { simplify } = require("../helpers/simplify");
@@ -11,7 +9,6 @@ const { storyProject } = require("../helpers/story-mgmt");
 
 const DAY = 86400000;
 const PAST = "2026-01-01T00:00:00.000Z";
-const near = (iso, days) => Math.abs(Date.parse(iso) - (Date.now() + days * DAY)) < DAY;
 const isIdea = (one) => one.inbox === true || one.stage === "inbox";
 const declines = (p) => p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline");
 
@@ -21,18 +18,17 @@ function ideaFrom(p, text = "Rename the badge é") {
   return p.id(text);
 }
 
-test("`story idea --from <story>` sets `from` and `expiresAt` 14 days out", { timeout: 120000 }, (t) => {
+test("`story idea --from <story>` sets `from` and no end date", { timeout: 120000 }, (t) => {
   const p = simplify(t);
-  const id = ideaFrom(p);
-  const idea = p.item(id);
+  const idea = p.item(ideaFrom(p));
   assert.equal(String(idea.from).replace(/\D/g, ""), "1");
-  assert.ok(near(idea.expiresAt, 14), String(idea.expiresAt));
+  assert.equal(idea.expiresAt ?? null, null);
   assert.equal(isIdea(idea), true);
 });
 
-test("findings.inboxDays sets the days, and a value outside 1-90 is refused by the config", { timeout: 120000 }, (t) => {
+test("findings.inboxDays is still accepted and sets no end date; a value outside 1-90 is refused by the config", { timeout: 120000 }, (t) => {
   const p = simplify(t, { findings: { inboxDays: 30 } });
-  assert.ok(near(p.item(ideaFrom(p)).expiresAt, 30));
+  assert.equal(p.item(ideaFrom(p)).expiresAt ?? null, null);
   for (const days of [0, 91]) {
     const bad = storyProject(t, { findings: { inboxDays: days } }).run("list");
     assert.notEqual(bad.status, 0, `inboxDays ${days}`);
@@ -40,61 +36,18 @@ test("findings.inboxDays sets the days, and a value outside 1-90 is refused by t
   }
 });
 
-test("the sweep declines an idea past its expiry: decided and gone from the Inbox, no proposal", { timeout: 120000 }, (t) => {
+for (const command of ["sweep", "orchestrate"]) test(`\`story ${command}\` keeps a finding idea whose stored end date has passed`, { timeout: 120000 }, (t) => {
   const p = simplify(t);
   const id = ideaFrom(p);
   p.patch(id, { expiresAt: PAST });
-  p.ok("sweep");
-  assert.equal(isIdea(p.item(id)), false, "the idea left the Inbox");
-  const [fact] = declines(p);
-  assert.ok(fact, JSON.stringify(p.facts().map((one) => one.kind)));
-  assert.equal(fact.by, "trickster");
-  assert.match(fact.data.reason, /expired after 14 days/);
-  assert.equal((p.item(id).log || []).some((entry) => entry.type === "proposal"), false, "an agent's decline would be a proposal");
-});
-
-test("`story orchestrate` declines an expired idea the same way", { timeout: 120000 }, (t) => {
-  const p = simplify(t);
-  const id = ideaFrom(p);
-  p.patch(id, { expiresAt: PAST });
-  p.run("orchestrate");
-  assert.equal(declines(p).length, 1);
-  assert.equal(isIdea(p.item(id)), false);
-});
-
-test("an idea not yet past its expiry stays in the Inbox", { timeout: 120000 }, (t) => {
-  const p = simplify(t);
-  const id = ideaFrom(p);
-  assert.ok(p.item(id).expiresAt, "the idea expires");
-  p.ok("sweep");
-  assert.equal(isIdea(p.item(id)), true);
+  p.run(command);
+  assert.equal(isIdea(p.item(id)), true, "no idea gets an end date applied (#1191)");
   assert.equal(declines(p).length, 0);
 });
 
-test("expiry runs at most once an hour: a second sweep right after leaves a newly expired idea", { timeout: 120000 }, (t) => {
-  const p = simplify(t);
-  const first = ideaFrom(p, "First idea é");
-  const second = ideaFrom(p, "Second idea ü");
-  p.patch(first, { expiresAt: PAST });
-  p.ok("sweep");
-  p.patch(second, { expiresAt: PAST });
-  p.ok("sweep");
-  assert.deepEqual([isIdea(p.item(first)), isIdea(p.item(second))], [false, true]);
-});
-
-test("accept clears the expiry, so the promoted idea is never declined", { timeout: 120000 }, (t) => {
-  const p = simplify(t);
-  p.ok("main", "add", "Big theme é");
-  const id = ideaFrom(p);
-  assert.ok(p.item(id).expiresAt, "the idea expires until it is promoted");
-  p.ok("triage", String(id), "accept", "--main", String(p.id("Big theme é")));
-  assert.equal(p.item(id).expiresAt ?? null, null);
-});
-
-test("a snoozed idea is kept: its expiry is stopped", { timeout: 120000 }, (t) => {
+test("a snoozed idea is kept", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   const id = ideaFrom(p);
-  assert.ok(p.item(id).expiresAt, "the idea expires until it is snoozed");
   p.ok("triage", String(id), "snooze", "--until", "2099-01-01");
   p.patch(id, { expiresAt: PAST });
   p.ok("sweep");
@@ -102,15 +55,15 @@ test("a snoozed idea is kept: its expiry is stopped", { timeout: 120000 }, (t) =
   assert.equal(p.item(id).snoozeUntil ? true : false, true, "still snoozed");
 });
 
-test("the retro prints the week's expired and promoted ideas", { timeout: 120000 }, (t) => {
+test("the retro prints the week's promoted ideas, and none expired", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   p.ok("main", "add", "Big theme é");
-  const [gone, kept] = [ideaFrom(p, "Goes away é"), ideaFrom(p, "Is promoted ü")];
+  const [old, kept] = [ideaFrom(p, "Stays é"), ideaFrom(p, "Is promoted ü")];
   p.ok("triage", String(kept), "accept", "--main", String(p.id("Big theme é")));
-  p.patch(gone, { expiresAt: PAST });
+  p.patch(old, { expiresAt: PAST });
   p.ok("sweep");
   const said = p.ok("retro", "gather", "--out", `${p.dir}/gathered.json`);
-  assert.match(said, /expired: 1, promoted: 1/);
+  assert.match(said, /expired: 0, promoted: 1/);
 });
 
 test("a CHANGES verdict with no must-fix finding is refused by the stop hook: a finding, a fail-closed CHANGES fact, no approval", { timeout: 120000 }, (t) => {
