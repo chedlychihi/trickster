@@ -180,6 +180,7 @@ Critic: spec-reviewer 23-12 at a5a5d42a, 6 findings
 - `trickster next` never starts `gh` → value 5: the watch and doctor read, the others use the saved answer.
 - Start rules named roles that `can-start` does not know → values 5 and 6.
 - Two rows called the same builder → place-free is gone, value 8: `startsOf` returns a list.
+Owner: agreed 23-12, values f280c1fa, main 09ea1d061
 
 ## Status
 - 23-12: smaller version after the critique, then widened to the whole chain by the owner, then read as its builder.
