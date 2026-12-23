@@ -233,7 +233,7 @@ Critic: spec-reviewer 23-12 at 8c92fed0, 6 findings, all taken
 - 5: Gaps in the wrapper table (value 4 table; rows 14, 15, 18).
 - 6: Where the replay lives; Part A too big (Test plan; Parts A1, A2).
 
-Owner: recommended answers, unattended 23-12, values 439bdf3b, main e593b228c
+Owner: recommended answers, unattended 23-12, values 608c72df, main e593b228c
 
 ## Status
 - 23-12: both critic reads are in; nothing built.
