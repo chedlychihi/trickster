@@ -11,10 +11,14 @@ const MOST = 20;
 const WORDS = /--test\b|\btest\b|--all\b/; // the cheap word test: nothing else is read without it
 const SHELLS = { bash: /^-[a-z]*c$/, sh: /^-[a-z]*c$/, zsh: /^-[a-z]*c$/, pwsh: /^-c(ommand)?$/i, powershell: /^-c(ommand)?$/i, cmd: /^\/[ck]$/i };
 // node's test flags that take their value as the next word
-const VALUES = new Set("--test-name-pattern --test-skip-pattern --test-reporter --test-reporter-destination --test-concurrency --test-timeout --test-shard --require -r --import --loader".split(" "));
+const VALUES = new Set("--test-name-pattern --test-skip-pattern --test-reporter --test-reporter-destination --test-concurrency --test-timeout --test-shard --test-isolation --test-coverage-include --test-coverage-exclude --test-coverage-lines --test-coverage-branches --test-coverage-functions --test-global-setup --env-file --env-file-if-exists --watch-path --conditions -C --require -r --import --loader".split(" "));
 
+/** The words that are no redirect or its target */
+const plain = (args) => args.filter((arg, at) => !/^\d*>|^<|^>/.test(arg) && !/^\d*>>?$/.test(args[at - 1] || ""));
 /** The words that are no flag and no flag's value */
-const operands = (args) => args.filter((arg, at) => !arg.startsWith("-") && !VALUES.has(args[at - 1]) && !/^\d*>|^<|^>/.test(arg) && !/^\d*>>?$/.test(args[at - 1] || ""));
+const operands = (args) => plain(args).filter((arg, at, all) => !arg.startsWith("-") && !VALUES.has(all[at - 1]));
+/** A word the shell fills in (`$f`, `$(…)`, backticks): what runs is unknown, so it is not judged */
+const filled = (args) => plain(args).some((arg) => /[$`]/.test(arg));
 /** A folder or a pattern, not one named file */
 const pattern = (word, dir) => /[*?{]/.test(word) || /[\\/]$/.test(word) || !path.extname(word) || Boolean(fs.statSync(path.resolve(dir, word), { throwIfNoEntry: false })?.isDirectory());
 
@@ -41,6 +45,7 @@ const scriptOf = (dir) => { try { return String(JSON.parse(fs.readFileSync(path.
 
 /** What one command is: null, { whole: true }, { files } of a `node --test` run, or { all: its args } for `check --all` */
 function judged({ name, args, dir }) {
+  if ((name === "npm" || name === "node") && filled(args)) return null;
   if (name === "npm") {
     const words = operands(args);
     const at = words[0] === "run" && words[1] === "test" ? 2 : words[0] === "test" || words[0] === "t" ? 1 : 0;
@@ -65,10 +70,18 @@ function configOf(root) {
   return require("../lib/settings").apply(base, entries);
 }
 
+const slashed = (file) => file.replace(/\\/g, "/").replace(/^\.\//, "");
+/** A lane's files: its command's, or a testGlob lane's the tracked files of its glob */
+function filesOf(root, lane) {
+  const named = operands(String(lane.command).split(/\s+/).slice(1));
+  if (named.length || !lane.testGlob) return named;
+  const tracked = require("node:child_process").execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 5000 }).split("\0").filter(Boolean);
+  return tracked.filter((file) => require("../lanes/plan").matches(file, [lane.testGlob]));
+}
 /** The lanes of which this line runs every file */
-const wholeLanes = (config, runs) => (config.lanes || []).filter((lane) => {
-  const files = operands(String(lane.command).split(/\s+/).slice(1));
-  return files.length && runs.some((run) => files.every((file) => run.includes(file)));
+const wholeLanes = (root, config, runs) => (config.lanes || []).filter((lane) => {
+  const files = filesOf(root, lane);
+  return files.length && runs.some((run) => { const ran = new Set(run.map(slashed)); return files.every((file) => ran.has(slashed(file))); });
 }).length;
 
 /** `check --all` stays free where GitHub runs it, and as the end check of a `builderCheck: all` profile */
@@ -95,12 +108,12 @@ function refusal(input) {
   const root = process.env.CLAUDE_PROJECT_DIR || cwd, main = mainOf(root);
   const here = found.filter((one) => main && mainOf(one.dir) === main);
   const lanes = here.filter((one) => one.is.files);
-  if (!here.some((one) => one.is.whole || one.is.all) && lanes.length < 2) return null; // one named run: nothing to read
+  if (!here.some((one) => one.is.whole || one.is.all) && lanes.flatMap((one) => one.is.files).length < 2) return null; // one named file: nothing to read
   const config = configOf(root);
   if (config.prGate.ci !== "github") return null;
   if (require("../lib/workflow-mode").profileOf(root, config).wideRun === "allow") return null;
   const wide = here.some((one) => one.is.whole || (one.is.all && !freeCheck(root, config, one.is.all)))
-    || wholeLanes(config, lanes.map((one) => one.is.files)) > 1;
+    || wholeLanes(main, config, lanes.map((one) => one.is.files)) > 1;
   return wide ? `Blocked: a whole test run on this PC. Run the affected files, then ship: GitHub runs the rest. A whole run is the user's, in their own terminal.\nThis project's runner: \`${runner(config)} <test file>\`.\n` : null;
 }
 

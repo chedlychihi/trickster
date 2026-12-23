@@ -12,6 +12,7 @@ function sizeProblems(git, config, files) {
   if (growth === "off") return { growth, lines: [] };
   const name = config.branches.base, ref = remoteBase(name);
   const lines = [];
+  try {
   for (const file of files.filter((one) => one.endsWith(".md") && !NOT_JUDGED.test(one))) {
     const text = git("show", `:${file}`);
     if (!sizeProblem(file, text, null, sizes, name)) continue; // within the limit: nothing more to read
@@ -25,6 +26,10 @@ function sizeProblems(git, config, files) {
     }
     const problem = sizeProblem(file, text, before, sizes, name);
     if (problem) lines.push(problem);
+  }
+  } catch (error) {
+    if (error.code !== "ETIMEDOUT") throw error;
+    return { growth, lines, late: true }; // what was found stands
   }
   return { growth, lines };
 }
@@ -49,7 +54,8 @@ function stagedLint(root, { budget = 3000, now = Date.now, err = (line) => proce
     const size = sizeProblems(git, config, files);
     if (size.growth === "warn") size.lines.forEach(err);
     else problems.push(...size.lines);
-    if (now() > deadline) throw Object.assign(new Error("lint time"), { code: "ETIMEDOUT" });
+    if (size.late) err("doc size not judged: time");
+    else if (now() > deadline) throw Object.assign(new Error("lint time"), { code: "ETIMEDOUT" });
     return problems.length ? `Commit refused by lint:\n${problems.join("\n")}` : null;
   } catch (error) {
     if (error.code !== "ETIMEDOUT") throw error;

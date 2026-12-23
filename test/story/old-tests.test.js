@@ -188,8 +188,9 @@ test("D: --part judges those parts only, and its green run is not the story's bu
     rows: [["`test/sweep.test.js`", "update", "the new verb", "A"], ["`test/tally.test.js`", "update", "the new verb", "B"]],
   });
   // a part's ship judges its own part only, while another part is open
-  const steps = ["A", "B"].map((part) => ({ type: "task", text: `Part ${part}: x`, done: false }));
-  require("../../scripts/story/store").openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 1 ? { ...one, steps } : one)) } }));
+  const ok = (...args) => { const run = p.run("story", args); assert.equal(run.status, 0, run.stderr); };
+  ok("set", "1", "--done-when", "the verbs are new");
+  for (const part of ["A", "B"]) ok("step", "add", "1", "task", `Part ${part}: x`, "--serves", "1");
   const shipped = p.run("ship", [...p.args, "--story", "1", "--part", "A"]);
   const told = `${shipped.stdout}\n${shipped.stderr}`.replace(/\\/g, "/");
   assert.match(told, /sweep\.test\.js:3 still calls/, told);

@@ -48,8 +48,8 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
    The hook records its last report line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
    In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
    Risky cards and builder briefs require the test-writer's fact; Codex jobs keep the test-writer.
-   A visual-only value is screenshot-checked against its target, never unit-tested by reading CSS;
-   behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code (Screen comparison).
+   A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
+   behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code.
 4. **Build** until those tests pass; affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so. the card names PC or GitHub (#956).
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
    user's look (a UI). A behaviour refinement starts with its test; a visual one uses screenshots.

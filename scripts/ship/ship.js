@@ -25,12 +25,12 @@ function options(args) {
   const result = {};
   for (let at = 0; at < args.length; at += 1) {
     const key = args[at].replace(/^--/, "");
-    if (!["title", "body", "story", "base"].includes(key) || !args[at].startsWith("--") || !args[at + 1] || args[at + 1].startsWith("--"))
+    if (!["title", "body", "story", "base", "part"].includes(key) || !args[at].startsWith("--") || !args[at + 1] || args[at + 1].startsWith("--"))
       throw new Error(`unknown or incomplete ship option ${args[at]}`);
     if (Object.hasOwn(result, key)) throw new Error(`duplicate ship option --${key}`);
     result[key] = args[++at];
   }
-  if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>]');
+  if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>] [--part <letters>]');
   return result;
 }
 /** #957 value 5: the draft ran `build`; `pr` has a system it lacks: one full run through the label. An unread variable sets it too */
@@ -142,7 +142,7 @@ async function ship(ctx, opts) {
     const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
-    const old = story && require("../checks/old-tests").settle({ root: ctx.root, store, item: story, base }); // #1208: before any lane or push
+    const old = story && require("../checks/old-tests").settle({ root: ctx.root, store, item: story, base, parts: require("../checks/old-tests").shipParts(story, opts.part) }); // #1208: before any lane or push
     if (old?.note) console.log(old.note);
     if (old?.refusals.length) return stop(4, ["Old tests still call what the spec removes:", ...old.refusals.map((text) => `- ${text}`)].join("\n"));
     const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973

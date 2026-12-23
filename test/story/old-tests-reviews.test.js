@@ -10,8 +10,8 @@ const Old = require("../../scripts/checks/old-tests");
 const specOf = (entry) => `## Touches\n**Gone or changed**: ${entry}\n\n## Parts\n`;
 
 test("C: a bare path in a table row counts, a bullet list is split by line, and a <…> word is not searched", () => {
-  const rows = Old.rowsOf("| Test file | Do | What, or into which test | Part |\n|---|---|---|---|\n| test/story/a.test.js | keep | still true | A |\n");
-  assert.deepEqual(rows.map((row) => row.file), ["test/story/a.test.js"]);
+  const rows = Old.rowsOf("| Test file | Do | What, or into which test | Part |\n|---|---|---|---|\n| test/story/old-tests.test.js | keep | still true | A |\n");
+  assert.deepEqual(rows.map((row) => row.file), ["test/story/old-tests.test.js"]);
   assert.deepEqual(Old.entriesOf(specOf("\n- gone `story sweep` (A)\n- changed `/api/plan` (B)")).map((one) => [one.kind, one.thing, one.parts]),
     [["gone", "story sweep", ["A"]], ["changed", "/api/plan", ["B"]]]);
   assert.equal(Old.matcher("story end <id>").test('p.ok("end", "4")'), true);

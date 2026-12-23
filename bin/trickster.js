@@ -20,7 +20,7 @@ const USAGE = `trickster ${VERSION}
   lanes --unapproved                  show the unapproved lane commands (main conversation); the owner's chat reply "approve lanes" approves them
   check [--light | --all | --lane <name>] [--no-post] [--story <id>]  gates, touched lanes and a UI story's screenshots;
                                       --all is the release run (every lane, no cache with releaseRunsAll)
-  ship --title <title> --body <file> [--story <id>] [--base <branch>]  sync, check, push and PR; prints its checks
+  ship --title <title> --body <file> [--story <id>] [--base <branch>] [--part <x>]  sync, check, push and PR; prints its checks
   merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
   map parts [<folder>] | uses <file or name> | touches [<files>] [--json]  who uses a part, what a change touches, what exists

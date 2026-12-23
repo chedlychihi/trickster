@@ -7,9 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
-const WIDE = 40; // files for one entry: past it the entry is too wide to judge
-const BIG = 3; // build items past which a spec needs the entry
-const BUDGET = 5000;
+const WIDE = 40, BIG = 3, BUDGET = 5000; // files past which one entry is too wide; build items past which a spec needs the entry; ms
 const SIDE = /^(?:Belongs to|Replaced by) \S/m;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -25,15 +23,23 @@ function gitAt(root, deadline = Infinity) {
   };
 }
 
-/** The `**Gone or changed**:` entries of a spec: [{ kind, thing, parts }]; [] for `none: <reason>`; null without the entry */
-function entriesOf(text) {
+/** The entry's segments, split at `;` and at a list line's `- `; null without the entry, [] for `none: <reason>` */
+function segmentsOf(text) {
   const found = /^\*\*Gone or changed\*\*:(.*(?:\n(?![ \t]*$|\*\*|\||#).*)*)/m.exec(lf(text));
   if (!found) return null;
-  const body = found[1].replace(/\s+/g, " ").trim();
+  const body = found[1].split("\n").map((line) => line.replace(/^\s*-\s+/, ";")).join(" ").replace(/\s+/g, " ").trim();
   if (/^none:\s*\S/i.test(body)) return [];
-  const entries = (body.match(/(?:`[^`]*`|[^;`])+/g) || []).flatMap((one) => {
-    const kind = /^\s*(gone|changed)\b/i.exec(one)?.[1].toLowerCase();
-    const parts = list(/\(([A-Z](?:[ ,]+[A-Z])*)\)\s*$/.exec(one.trim())?.[1]);
+  return (body.match(/(?:`[^`]*`|[^;`])+/g) || []).map((one) => one.trim()).filter(Boolean);
+}
+const kindOf = (segment) => (segment.includes("`") ? /^(gone|changed)\b/i.exec(segment)?.[1].toLowerCase() : undefined);
+
+/** The `**Gone or changed**:` entries of a spec: [{ kind, thing, parts }]; [] for `none: <reason>`; null without the entry */
+function entriesOf(text) {
+  const segments = segmentsOf(text);
+  if (!segments?.length) return segments;
+  const entries = segments.flatMap((one) => {
+    const kind = kindOf(one);
+    const parts = list(/\(([A-Z](?:[ ,]+[A-Z])*)\)$/.exec(one)?.[1]);
     return kind ? [...one.matchAll(/`([^`]+)`/g)].map((span) => ({ kind, thing: span[1].trim(), parts })) : [];
   });
   return entries.length ? entries : null;
@@ -49,7 +55,7 @@ function rowsOf(...texts) {
       const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
       if (/^test file$/i.test(cells[0]) && /^do$/i.test(cells[1] || "")) on = true;
       else if (on) {
-        const file = /`([^`]+)`/.exec(cells[0])?.[1];
+        const file = /`([^`]+)`/.exec(cells[0])?.[1] || (/^[^\s<>]+\.\w+$/.test(cells[0]) ? cells[0] : undefined);
         if (file) rows.push({ file, do: (cells[1] || "").toLowerCase(), what: (cells[2] || "").replace(/^-+$/, ""), parts: list(cells[3]) });
       }
     }
@@ -62,7 +68,7 @@ const ofPart = (parts) => (one) => !parts.length || !one.parts.length || one.par
 /** How one thing is found: { needle, test(line) } (refuse-early-data.md, "What counts as a hit") */
 function matcher(thing) {
   const command = /^(?:trickster |story )/.test(thing);
-  const words = thing.replace(/^trickster /, "").replace(/^story /, "").split(/\s+/);
+  const words = thing.replace(/^trickster /, "").replace(/^story /, "").split(/\s+/).filter((word) => !/^<.*>$/.test(word)); // `story end <id>`
   const at = words.findIndex((word) => word.startsWith("--"));
   const exact = (text) => new RegExp(`(?<![\\w-])${esc(text)}(?![\\w-])`);
   if (!command || !words[0]) { const found = exact(thing); return { needle: thing, test: (line) => found.test(line) }; }
@@ -151,9 +157,10 @@ function unlisted(hits, rows) {
 function specStops(root, { text, ref, file, items }) {
   const git = gitAt(root);
   const entries = entriesOf(text);
-  const rows = rowsOf(text, dataOf(git, ref, file));
+  const rows = rowsOf(text, entries?.length ? dataOf(git, ref, file) : ""); // no entries: the start gate reads nothing
   const stops = rows.filter((row) => ["drop", "merge"].includes(row.do) && !row.what)
     .map((row) => `"**Old tests**:" ${row.file}: ${row.do} needs its ${row.do === "drop" ? "reason" : "target"}`);
+  stops.push(...(segmentsOf(text) || []).filter((one) => !kindOf(one)).map((one) => `"**Gone or changed**:" entry "${one}": starts with gone or changed and names the thing in backticks`));
   if (!entries) {
     if (items > BIG) stops.push(`over ${BIG} build items: "## Touches" needs "**Gone or changed**: gone|changed \`<command, flag, field, route or text>\` (<part>); …" or "none: <reason>"`);
     return stops;
@@ -179,6 +186,14 @@ function added(git, root, base) {
     if (range) for (let n = 0; n < Number(range[2] ?? 1); n += 1) found.add(`${file}:${Number(range[1]) + n}`);
   }
   return found;
+}
+
+/** The parts a ship with `--part` judges: "" (all) for the whole story and for its last open part */
+function shipParts(item, parts) {
+  const { partSteps } = require("../story/spec-parts");
+  const mine = list(parts);
+  const open = partSteps(item).filter((step) => !step.done).map((step) => /^Part ([^\s:]+):/.exec(step.text)[1].toUpperCase());
+  return mine.length && open.some((part) => !mine.includes(part)) ? mine.join(",") : "";
 }
 
 /**
@@ -241,4 +256,4 @@ function main([, ref] = [], { cwd = process.cwd(), out = console.log, err = cons
   return lines.length ? 1 : 0;
 }
 
-module.exports = { entriesOf, rowsOf, search, specStops, settle, runRows, main };
+module.exports = { matcher, shipParts, entriesOf, rowsOf, search, specStops, settle, runRows, main };

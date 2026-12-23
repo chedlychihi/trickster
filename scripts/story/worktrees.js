@@ -8,7 +8,7 @@ const { remoteBase } = require("../lib/branches");
 const { isInside } = require("../lib/config");
 const { openStore } = require("./store");
 const { parseRef, refOf, slug } = require("./clone");
-const { judge, local, net } = require("./worktree-rule");
+const { judge, local, net, statusOf } = require("./worktree-rule");
 const { removeFolder } = require("./worktree-do");
 
 const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
@@ -58,13 +58,23 @@ function review(ctx, command, args) {
   const held = trees.some((one) => same(one.path, folder));
   if (command === "remove") {
     if (!held) throw new Error(`#${story.id} has no review copy at ${norm(folder)}`);
-    if (local(folder, "status", "--porcelain").trim()) throw new Error(`${norm(folder)} stays: it holds changed files`);
-    if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has`);
+    // a hand-off written in the copy would go with it: the reviewer's findings live in the main checkout
+    const handoffs = local(folder, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", ".trickster/handoffs").split("\0").filter(Boolean);
+    if (handoffs.length) throw new Error(`${norm(folder)} stays: it holds ${handoffs.join(", ")}; move each to the main checkout's .trickster/handoffs, then remove again`);
+    if (local(folder, "status", "--porcelain").trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
+    if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has; keep it with git branch <name> in that folder, then remove again`);
+    const { ignored } = statusOf(folder);
     removeFolder(ctx.root, folder);
-    console.log(`Removed ${norm(folder)}`);
+    console.log(`Removed ${norm(folder)}${ignored ? `: ${ignored} ignored file${ignored === 1 ? "" : "s"} went with it` : ""}`);
     return 0;
   }
-  if (held) { console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${local(folder, "rev-parse", "HEAD").trim()})`); return 0; }
+  if (held) {
+    const at = local(folder, "rev-parse", "HEAD").trim();
+    // never moved silently: a second round would approve commits it did not read
+    if (!at.startsWith(sha.toLowerCase())) throw new Error(`${norm(folder)} stands at ${at}, not ${sha}: read git diff ${at.slice(0, 9)}..${sha.slice(0, 9)} and move it (git -C "${norm(folder)}" switch --detach ${sha}), or trickster worktree remove ${story.id} --review ${at.slice(0, 9)} --as ${role}${lens ? ` --lens ${lens}` : ""} and add it again`);
+    console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${at})`);
+    return 0;
+  }
   if (folder.length > MAX_PATH) throw new Error(`${folder} is ${folder.length} characters: over ${MAX_PATH}, so Windows paths in it break; choose a shorter devEnv.worktreeRoot`);
   const known = () => { try { local(ctx.root, "cat-file", "-e", `${sha}^{commit}`); return true; } catch { return false; } };
   let why = "";
