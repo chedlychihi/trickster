@@ -8,7 +8,8 @@ const { execFileSync } = require("node:child_process");
 const DAY = 86400000;
 const EXITS = ["home", "accept", "step", "duplicate", "close", "keep"];
 const line = (text) => String(text ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ");
-const plain = ({ stage, history, agentAt, readyAt, closedBy, agreed, ...item }) => item;
+// `order` stays out (#1191): any move renumbers it, so no stamp or undo holds it
+const plain = ({ stage, history, agentAt, readyAt, closedBy, agreed, order, ...item }) => item;
 const canonical = (value) => Array.isArray(value) ? value.map(canonical) : value && typeof value === "object"
   ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])])) : value;
 const hash = (value) => createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");

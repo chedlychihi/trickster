@@ -16,8 +16,8 @@ Silent steps first, said only when one needs you: skill `sync` (this clone on th
 say the mode only when it is not Normal), and `trickster dashboard --ensure` (none running starts one, even in Away; Away keeps a
 running one at any SHA; say its one address or reason line). Then `trickster story orchestrate`: it prints the view of `trickster story status`
 (the saved hand-off under Notes); tell it in at most 12 lines, with no plan line of your own. Ask **one** question (question tool, at most 3 options):
-"Continue the batch, start a new batch, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
-rules wait for Batch done (`batch.md`); an idea during a batch goes to the Inbox at once, its 14 days start at Batch done.
+"Continue the plan, move the line, or look at the Inbox?", then go on the answer (`list.md`, the sweep; `plan.md`). Issue intake and the noted
+rules wait until the line is reached (`batch.md`); a new idea goes to the Inbox at once.
 **An idea or wish is discussed first** (`idea.md`): recording it is not agreeing.
 
 ## The state is the story list
@@ -40,8 +40,7 @@ never the backlog. Triage and spec rounds: `list.md`. A look back answer: `ux-bu
 
 ## Priorities
 
-- The order is the planner's ranking (`plan.md`): ship blockers, then what is in progress (Spec to Waiting merge), then what unblocks most,
-  then the track or gain order with its because; work a foundation in flight would redo waits for it.
+- The order is the list's own (`plan.md`); nothing below the line starts but a ship blocker, a hotfix or a story with its own open PR; work a foundation in flight would redo waits for it.
 - Urgent work may stop a lower job at once: committed, its story says where it stopped, no process left.
 - A step over 30 min: ask the agent what it waits on, then fix the cause or stop it.
 
@@ -54,8 +53,8 @@ When the owner asks "what now": `trickster next`, one line for each story in fli
 
 ## Slots, modes, merging
 
-Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and Batch
-done: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
+Slots per mode: `notice.md`; the modes (Light, Normal, Turbo, Away): `modes.md`. Merging, improvements and the
+line reached: `batch.md`. After each merge: `trickster story catch-up --merged <sha>`, then re-ship and a delta review (`notice.md`, step 3).
 
 ## The playbook loop
 

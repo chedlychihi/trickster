@@ -103,15 +103,6 @@ test("delete leaves its sub-stories without a main story", () => {
   assert.equal(byId(list, 2).parent, undefined);
 });
 
-test("move: a story placed before another of its group; across groups refused", () => {
-  const { moveStory } = lib("stories");
-  let list = listOf({ title: "a" }, { title: "b" }, { title: "c" }, { title: "d", agent: "builder" }); // d is in the working group (the stage is derived, #438)
-  list = ok(moveStory(list, 3, 1, { now: at(1) }));
-  const { statesOf } = lib("stages");
-  assert.deepEqual(statesOf(list.items).find((state) => state.id === "next").items.map((item) => item.id), [3, 1, 2]);
-  assert.equal(moveStory(list, 1, 4, { now: at(2) }).status, 400);
-});
-
 test("links: a sub-story one level only, planned stories uncapped (#313 part 5: the caps count work in flight)", () => {
   const { checkParent } = lib("links");
   const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4", parent: 1 }, { title: "s5", parent: 1 }, { title: "s6" });

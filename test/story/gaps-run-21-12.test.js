@@ -1,5 +1,5 @@
 // #1142 (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md) Parts A and B. Part A: the main conversation is not refused as
-// "a subagent" while an agent runs (`lanes --unapproved`; the `story batch` verbs); Part B: a late verdict is judged against its own
+// "a subagent" while an agent runs (`lanes --unapproved`; the `story line` and `story move` verbs, the batch verbs before #1191); Part B: a late verdict is judged against its own
 // branch and a refusal names the brief form. Parts C to E: gaps-run-21-12-carry/-links/-related.test.js; rules: test/unit/gaps-run-21-12.test.js.
 // Every call is logged by the real fact-guard hook (as the harness runs it) and run through the real CLI or hook, in a temp project with
 // spaces and non-ASCII letters. GUARD marks a test that passes today (it holds the old behaviour); the others are red today.
@@ -32,18 +32,17 @@ test("A1: the main conversation's `trickster lanes --unapproved` is shown while 
   assert.match(done.stdout, /Reply "approve lanes" within 1 hour/);
 });
 
-test("A1: the batch verbs: the main conversation's `story batch add|order|remove` with two reviewers running is accepted (GUARD: the logged text matches today)", { timeout: 60000 }, (t) => {
-  // reproduction of the spec's A1 on the real hook and CLI: it does NOT fail today (see the report): the batch text is logged and matched,
-  // so the batch verbs leave Spec value 2 unless the report's other cases show a refusal; this test holds the accepted behaviour.
+test("A1: the line's verbs: the main conversation's `story move|line` with two reviewers running is accepted (GUARD: the logged text matches today)", { timeout: 60000 }, (t) => {
+  // reproduction of the spec's A1 on the real hook and CLI: it does not fail (see the report); this test holds the accepted behaviour.
   const p = setup(t);
   p.ok("add", "Second é");
-  p.ok("batch", "set", "Night", "1");
+  p.ok("line", "after", "1");
   shell(p, "git status", AGENT);
   shell(p, "git log", { agent_id: "rev-2", agent_type: "trickster:security-reviewer" });
-  for (const args of [["add", "2", "--why", "owner chose it é"], ["order", "2", "1"], ["remove", "2", "--why", "later é"]]) {
-    shell(p, `trickster story batch ${args.join(" ")}`);
-    const done = p.run("batch", ...args);
-    assert.equal(done.status, 0, `${args[0]}: ${done.stderr}`);
+  for (const args of [["move", "2", "above", "--why", "owner chose it é"], ["move", "2", "first"], ["line", "after", "2"]]) {
+    shell(p, `trickster story ${args.join(" ")}`);
+    const done = p.run(...args);
+    assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`);
   }
 });
 
@@ -73,20 +72,12 @@ test("A2: same second, lanes: an agent line and a main line of one verb together
   assert.match(done.stderr, /refused for a subagent/);
 });
 
-test("A2: same second, batch, the agent's line written last: both refused (GUARD: the latest matching line, the agent's, decides today)", { timeout: 60000 }, (t) => {
+for (const [last, who] of [["agent", "the agent's"], ["main", "the main conversation's"]]) test(`A2: same second, move, ${who} line written last: both refused`, { timeout: 60000 }, (t) => {
   const p = setup(t);
-  p.ok("batch", "set", "Night", "1");
-  sameSecond(p, "trickster story batch order 1", "agent");
-  assert.equal(p.run("batch", "order", "1").status, 1);
-});
-
-test("A2: same second, batch, the main conversation's line written last: both refused (red: today the latest matching line, the main's, passes)", { timeout: 60000 }, (t) => {
-  const p = setup(t);
-  p.ok("batch", "set", "Night", "1");
-  sameSecond(p, "trickster story batch order 1", "main");
-  const done = p.run("batch", "order", "1");
+  sameSecond(p, "trickster story move 1 first", last);
+  const done = p.run("move", "1", "first");
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, /only the main conversation changes the plan/);
+  assert.match(done.stderr, /only the main conversation changes order/);
 });
 
 // ---------- Part B: a late verdict is judged against its own branch; the refusal names the brief form

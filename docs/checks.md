@@ -56,8 +56,7 @@ A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `
 much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
-Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
-`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
+`prepareMinutes` (#855; 0 to 1440, default 180) is how much of the path's work counts as prepared before a run; `planOrder` is still accepted and does nothing (#1191). `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass).
 
 Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
@@ -114,7 +113,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
   `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
   story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
-  check's result. At Batch done up to three new slow files are measured in the background and the cause goes on the finding's note; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
+  check's result. The daily run measures up to three new slow files in the background and the cause goes on the finding's note; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs

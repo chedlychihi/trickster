@@ -130,18 +130,16 @@ function gateRefusal(store, item, { route = item.route?.path, for: who = "builde
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
 }
 
-/** New build starts stay in the current batch; exemptions belong to this story only. Reads local state, never gh. */
+/** Nothing starts below the line (#1191 value 6): a blocker, a hotfix and a story with its own open PR still do. Local state, never gh */
 function batchRefusal(store, item) {
-  const list = store.read(), { batch } = list;
-  if (!batch || require("./batch").planned(batch, item) || item.tag === "ship-blocker" || item.kind === "hotfix") return null;
-  if (Date.parse(item.outsideBatch?.at) >= Date.parse(batch.at)) return null;
+  const list = store.read(), { isAbove, blocker } = require("./one-list");
+  if (isAbove(list, item) || blocker(item)) return null;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   const pr = list.facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story))
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  const how = item.inbox && item.parent ? `triage ${item.id} accept --main ${item.parent}` : `batch add ${item.parent ?? item.id}`;
-  return `#${item.id} is outside the open batch: trickster story ${how} --why "<reason>"`;
+  return `#${item.id} is below the line: trickster story ${item.inbox ? `triage ${item.id} accept` : `move ${item.id} above`} --why "<reason>"`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */

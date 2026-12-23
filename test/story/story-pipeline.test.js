@@ -1,5 +1,5 @@
 // docs/specs/story-pipeline.md part A (#1116): a story with parts is a main story, finished mains close by themselves (R1-R3, R8),
-// the plan size is a setting that warns (R4), and the update keeps today's mains and only lists what it would close (R11). Story CLI and watcher; gh is faked.
+// planSize is still accepted and does nothing since #1191 (R4's warning went with the batch), and the update keeps today's mains and only lists what it would close (R11). Story CLI and watcher; gh is faked.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -163,11 +163,11 @@ test("an open Done-when line holds a main until a part meets it", { timeout: 180
   assert.equal(p.stage(held), "done", "every line met");
 });
 
-test("a picked feature closes the same way, and its open Done-when line holds it too", { timeout: 180000 }, (t) => {
+test("a story with parts above the line closes the same way, and its open Done-when line holds it too", { timeout: 180000 }, (t) => {
   const p = pipeline(t);
   const free = p.add("Cart é"), held = p.add("Login é", "--done-when", "reset works é");
   const parts = [p.part(free, "Totals é"), p.part(held, "Reset é")];
-  p.ok("batch", "set", "Night", String(free), String(held));
+  p.ok("line", "after", String(held));
   for (const part of parts) p.ok("done", String(part));
   p.watch();
   assert.equal(p.stage(free), "done");
@@ -188,44 +188,6 @@ test("a wrong close is undone with story reopen: upkeep leaves it open and the r
   assert.notEqual(p.stage(cart), "done", "not closed again");
   assert.ok(p.recorded(cart) >= closed, "the close stays on the record");
   assert.equal(p.item(cart).reopened, 1);
-});
-
-const mentions = (text, pattern) => text.split(/\r?\n/).filter((line) => pattern.test(line));
-const SIZE = /planSize|plan size/i;
-/** `story batch …` that is taken; true when it warned about the plan's size */
-function taken(p, ...args) {
-  const done = p.run("batch", ...args);
-  assert.equal(done.status, 0, `batch ${args.join(" ")}: ${done.stdout}${done.stderr}`);
-  return mentions(`${done.stdout}\n${done.stderr}`, SIZE).length > 0;
-}
-const stories = (p, count) => Array.from({ length: count }, (_, at) => String(p.add(`Feature ${at + 1} é`)));
-
-test("a plan over the default size of 3 warns and is taken, by set and by add", { timeout: 180000 }, (t) => {
-  const p = pipeline(t);
-  const ids = stories(p, 5);
-  assert.equal(taken(p, "set", "Night", ...ids.slice(0, 4)), true);
-  assert.equal(p.list().batch.ids.length, 4);
-  assert.equal(taken(p, "add", ids[4], "--why", "owner é"), true);
-  assert.equal(p.list().batch.ids.length, 5);
-});
-
-test("finished stories and blockers do not count against the plan size", { timeout: 180000 }, (t) => {
-  const p = pipeline(t);
-  const ids = stories(p, 6);
-  assert.equal(taken(p, "set", "Night", ...ids.slice(0, 3)), false);
-  p.ok("set", ids[3], "--tag", "ship-blocker");
-  assert.equal(taken(p, "add", ids[3], "--why", "main is red é"), false, "a blocker stays beside");
-  p.ok("done", ids[0]);
-  assert.equal(taken(p, "add", ids[4], "--why", "next é"), false, "a finished story frees its place");
-  assert.equal(taken(p, "add", ids[5], "--why", "more é"), true);
-});
-
-test("the active profile's planSize sets the size: a plan of 6 over 5 warns and is taken", { timeout: 180000 }, (t) => {
-  const p = pipeline(t, { work: { default: "turbo", profiles: { turbo: { planSize: 5 } } } });
-  const ids = stories(p, 6);
-  assert.equal(taken(p, "set", "Night", ...ids.slice(0, 5)), false);
-  assert.equal(taken(p, "add", ids[5], "--why", "owner é"), true);
-  assert.equal(p.list().batch.ids.length, 6);
 });
 
 test("planSize is 3 to 5 in every work profile, default 3", { timeout: 180000 }, () => {

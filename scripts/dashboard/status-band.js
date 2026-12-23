@@ -6,18 +6,15 @@ const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks 
 const { OF_STATE, WORK, followOf } = require("../story/plan-computed");
 const TRACK_LIMIT = 12, TILE_LIMIT = 12;
 const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
-/** The open batch's two tiles (#1096 value 6): what joined and is still in it, and what finished since its start; newest first */
+/** The stretch's two tiles (#1096 value 6): what came above the line one by one and what finished since its start; newest first */
 function sessionOf(list) {
-  const { batch } = list;
-  if (!batch) return null;
-  const { part, theme } = require("../story/mains"), { planned } = require("../story/batch");
-  const byId = new Map(list.items.map((item) => [item.id, item]));
-  const joined = new Map((batch.changes || []).filter((one) => one.type === "joined").map((one) => [one.id, one])); // twice: the last one
-  const detours = [...joined.values()].flatMap(({ id, why, at }) => {
-    const item = byId.get(id);
-    return item && part(item) && planned(batch, item) ? [{ ...named(item), why, at }] : [];
-  }).sort(newest);
-  const done = list.items.filter((item) => item.resolution?.kind === "done" && !theme(item) && Date.parse(item.doneAt) > Date.parse(batch.at))
+  const { line } = list;
+  if (!line) return null;
+  const { part, theme } = require("../story/mains"), { isAbove } = require("../story/one-list");
+  const since = Date.parse(line.at);
+  const detours = list.items.filter((item) => item.joined && part(item) && isAbove(list, item) && Date.parse(item.joined.at) >= since)
+    .map((item) => ({ ...named(item), why: item.joined.why, at: item.joined.at })).sort(newest);
+  const done = list.items.filter((item) => item.resolution?.kind === "done" && !theme(item) && Date.parse(item.doneAt) > since)
     .map((item) => ({ ...named(item), pr: item.link?.pr ?? item.resolution.pr ?? null, at: item.doneAt })).sort(newest);
   return { detours, done };
 }
@@ -50,7 +47,7 @@ function planData(state, { full = false } = {}) {
       state: step.done ? "done" : !step.hold && (story ? WORK.includes(stageOfStory(kept, story.id))
         : Boolean(OF_STATE[step.state.id]) || (step.state.id === "typed" && /building/i.test(step.state.text))) ? "building" : "waiting" };
   });
-  kept.body = { ...plan, goal: model.goal.title === null ? null : { title: model.goal.title, text: kept.batch?.goal || "" }, steps,
+  kept.body = { ...plan, goal: model.goal.title === null ? null : { title: model.goal.title, text: kept.line?.goal || "" }, steps,
     tracks: model.tracks.map((track, at) => ({ ...plan.tracks[at], stories: storiesOf(kept, track) })),
     // `done` here is the Done tile's list; the count of done steps stays the row's
     ...(session ? { detours: session.detours.slice(0, TILE_LIMIT), done: session.done.slice(0, TILE_LIMIT).map((one) => ({ ...one, ...(repo && one.pr ? { prUrl: `https://github.com/${repo}/pull/${one.pr}` } : {}) })) } : {}) };
@@ -69,11 +66,12 @@ function planOf(state) {
   const lit = (row) => WORK.includes(stageOfStory({ list, items, model }, row.id)); // the bar's highlight: any open story of the track
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
     return { ...(rows.some(lit) ? { work: true } : {}), id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
-  done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,
-  ...(list.batch?.at ? { startedAt: list.batch.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
+  // with a line the one count of value 3, the terminal's (#1191)
+  ...(model.count ? { done: model.count.done, all: model.count.all } : { done: goal.steps.filter((step) => step.done).length, all: goal.steps.length }),
+  ...(list.line ? { startedAt: list.line.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
   const session = sessionOf(list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });
-  const kept = { sig, plan, model, list, items, batch: list.batch, session };
+  const kept = { sig, plan, model, list, items, line: list.line, session };
   planKept.set(dir, kept);
   return kept;
 }

@@ -1,6 +1,6 @@
 ---
 name: recap
-description: "Use when the user types /recap or asks what is new or changed, and when a night run, Away block or batch ends."
+description: "Use when the user types /recap or asks what is new or changed, and when a night run or Away block ends, or the line is reached."
 ---
 
 # Recap
@@ -12,7 +12,7 @@ What is new and what it does for the user, printed by the command. Show its outp
 | When | Command |
 |---|---|
 | A night run or an Away block ends | `trickster story recap --next`, one recap of the whole block |
-| Batch done, only when the user is there | `trickster story recap --next` |
+| Line reached, only when the user is there | `trickster story recap --next` |
 | The user asks | `trickster story recap`, the last 24 hours; `/recap 7d` is `--since 7d` (also `24h`, `handoff`, a date) |
 
 `--all` lists the small fixes and every entry. The work profile's `recap` is `auto` (default) or `ask`: with `ask`,

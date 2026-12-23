@@ -59,25 +59,25 @@ for (const verb of ["accept", "sweep", "pack", "check", "apply", "undo"]) {
 
 // `track <verb>` is matched like `set` (verb, words, flags); only the writing verbs are refused by caller, the reads never
 for (const [who, calls, wanted] of [["the owner's own line beside an agent's line", ["agent", "own"], 0], ["only an agent's line", ["agent"], 1]]) {
-  test(`track move: ${who}`, { timeout: 120000 }, (t) => {
+  test(`set --track: ${who}`, { timeout: 120000 }, (t) => {
     const p = pile(t, [fresh(1)]), now = Date.now();
     if (calls.includes("agent")) logCall(p.state, { agent: "builder", now: now - 5000 });
-    if (calls.includes("own")) logCall(p.state, { agent: null, cmd: storyText("story track move 1 alpha"), now: now - 50 });
-    const done = p.cli(["track", "move", "1", "alpha"]);
+    if (calls.includes("own")) logCall(p.state, { agent: null, cmd: storyText("story set 1 --track alpha"), now: now - 50 });
+    const done = p.cli(["set", "1", "--track", "alpha"]);
     assert.equal(done.status, wanted, done.stdout + done.stderr);
     assert.equal(p.homeOf(1), wanted ? undefined : "alpha");
   });
 }
 
-test("track reads (bare, --json, list, loose) are allowed within an agent's 30 seconds", { timeout: 120000 }, (t) => {
+test("track reads (bare, --json, list) are allowed within an agent's 30 seconds", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1)]);
   logCall(p.state, { agent: "builder", now: Date.now() - 5000 });
-  for (const args of [["track"], ["track", "--json"], ["track", "list"], ["track", "loose"]]) assert.equal(p.cli(args).status, 0, args.join(" "));
+  for (const args of [["track"], ["track", "--json"], ["track", "list"]]) assert.equal(p.cli(args).status, 0, args.join(" "));
 });
 
 test("an agent's own call of a track write is refused by its environment, a read is not", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1)]);
-  assert.equal(p.cli(["track", "move", "1", "alpha"], { TRICKSTER_AGENT: "tracker" }).status, 1);
+  assert.equal(p.cli(["set", "1", "--track", "alpha"], { TRICKSTER_AGENT: "tracker" }).status, 1);
   assert.equal(p.cli(["track", "--json"], { TRICKSTER_AGENT: "tracker" }).status, 0);
 });
 

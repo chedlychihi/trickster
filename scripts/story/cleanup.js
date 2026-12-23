@@ -1,7 +1,7 @@
-// `trickster cleanup [--dry-run]` and the sweep at Batch done (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
+// `trickster cleanup [--dry-run]`, run by hand and when the line is reached (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
 // every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
 // worktrees, saved versions, broken update backups and the archive step (daily.js), listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
-// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone (Batch done) only prints the list.
+// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone only prints the list.
 // Tests: test/ship/own-cleanup-sweep*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -141,8 +141,8 @@ function main(args, cwd = process.cwd()) {
   return out[0].startsWith("Another sweep") ? 1 : 0;
 }
 
-/** At Batch done (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed Batch done */
-function atBatchDone(root, out) {
+/** When the line is reached (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed caller */
+function atLineReached(root, out) {
   try {
     const ctx = context(root), knob = knobOf(ctx);
     if (knob === "off") { const moved = archived(ctx, false); if (!/ 0 stories/.test(moved)) out(moved); return; } // the archive has its own switch: archiveDays 0
@@ -150,4 +150,4 @@ function atBatchDone(root, out) {
   } catch (error) { out(`Sweep stopped: ${first(error)}`); }
 }
 
-module.exports = { main, sweep, atBatchDone };
+module.exports = { main, sweep, atLineReached };

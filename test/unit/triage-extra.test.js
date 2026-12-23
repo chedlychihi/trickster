@@ -71,10 +71,11 @@ test("undo reverses only the last round, including related steps and duplicate l
   assert.equal(p.item(99).log.length, firstLogs);
 });
 
-test("pack keeps five passes; batch done points to a pass without running it at orchestrate", { timeout: 120000 }, (t) => {
+test("pack keeps five passes; orchestrate at a reached line points to a pass without running it", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), open(99, { doneAt: new Date().toISOString(), resolution: { kind: "done", by: "you" } })], { list: { batch: { name: "round", ids: [99] } } });
-  const done = p.cli(["batch", "done"]);
+  const done = p.cli(["orchestrate"]);
   assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /Line reached/);
   assert.match(done.stdout, /story triage pack/);
   assert.deepEqual(p.passFiles(), []);
   for (let at = 0; at < 7; at++) p.pack();
@@ -132,19 +133,18 @@ test("undo names a story changed since its home was set and keeps it", { timeout
   assert.deepEqual([p.homeOf(1), p.homeOf(2)], [undefined, "alpha"]);
 });
 
-test("Batch done still succeeds when its triage line cannot be made", { timeout: 120000 }, (t) => {
+test("orchestrate still succeeds when its triage line cannot be made", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), open(99, { doneAt: new Date().toISOString(), resolution: { kind: "done", by: "you" } })], { list: { batch: { name: "round", ids: [99] } } });
   fs.writeFileSync(p.planFile, "{ not json");
-  const done = p.cli(["batch", "done"]);
+  const done = p.cli(["orchestrate"]);
   assert.equal(done.status, 0, done.stdout + done.stderr);
-  assert.match(done.stdout, /triage not read/i);
 });
 
-test("Away refuses `set --parent` and `track move` with code 1, names that nothing changed, and keeps the other fields and verbs", { timeout: 120000 }, (t) => {
+test("Away refuses `set --parent` and `set --track` with code 1, names that nothing changed, and keeps the other fields and verbs", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), main(10)]);
   p.away();
   const before = p.bytes();
-  for (const args of [["set", "1", "--parent", "10", "--details", "other field"], ["track", "move", "1", "alpha"]]) {
+  for (const args of [["set", "1", "--parent", "10", "--details", "other field"], ["set", "1", "--track", "alpha"]]) {
     const done = p.cli(args);
     assert.equal(done.status, 1, `${args.join(" ")}: ${done.stdout}${done.stderr}`);
     assert.match(done.stderr, /nothing was changed/i);
@@ -218,14 +218,14 @@ test("a bare file name that several tracked files end with proves nothing: `buil
 });
 
 for (const [name, failure] of [["refused", (fn) => { fn(); return { error: "refused" }; }], ["throws", (fn) => { fn(); throw new Error("disk full"); }]]) {
-  test(`plan.json goes back to what it was when the list write is ${name}`, { timeout: 120000 }, (t) => {
+  test(`the list and its tracks stay as they were when the list write is ${name}`, { timeout: 120000 }, (t) => {
     const p = pile(t, [fresh(1)]);
     const store = p.store(), State = require("../../scripts/story/triage-state"), P = require("../../scripts/story/triage-proofs");
-    const before = fs.readFileSync(p.planFile, "utf8"), item = store.read().items[0];
+    const before = p.bytes(), item = store.read().items[0];
     const expected = { 1: P.stamp(item, State.planOf(store)) };
     const real = store.change.bind(store);
     store.change = (fn) => failure(() => real((list) => { fn(list); return { status: 400, error: "not saved" }; }));
     try { State.write(store, [{ id: 1, exit: "home", track: "alpha" }], expected, { prs: [], unread: 0, tracked: [] }); } catch { /* the throwing variant */ }
-    assert.equal(fs.readFileSync(p.planFile, "utf8"), before);
+    assert.deepEqual(p.bytes(), before);
   });
 }

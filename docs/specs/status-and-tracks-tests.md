@@ -85,7 +85,7 @@ Part 1b. Journey tracks (`test/status-tracks.test.js`):
 
 Part 2. Journey readers (`test/status-readers.test.js`):
   27. `story orchestrate` on a project with a batch -> the view is in the output once; no `Checkpoint (`
-      line, no `◆` line, no `Needs you: <n> merge` count line, no `Hand-off (saved` line (the line `Needs
+      line, one `◆` status line at the top (#1191), no `Needs you: <n> merge` count line, no `Hand-off (saved` line (the line `Needs
       you: state changed outside the tool` of another producer is allowed).
   28. Session start with the orchestrate probe made to time out -> the hook's context still holds the
       view; the probe was run with `--no-status`; the view is in the context once.

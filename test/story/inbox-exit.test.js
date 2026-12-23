@@ -146,15 +146,19 @@ test("an idea moved back to the Inbox after work stays there until new work", T,
   left(p, 1, "new work after the return");
 });
 
-test("work on a batch idea keeps the batch's list, and a sub-story under a Done main stays editable", T, (t) => {
+test("work on an idea leaves the line where it was, and a sub-story under a Done main stays editable", T, (t) => {
   const main = idea(3, { level: "main", inbox: undefined, expiresAt: undefined, doneAt: WORKED, resolution: { kind: "done", by: "you", at: WORKED } });
   const p = inbox(t, [idea(1, { filedInBatch: true, expiresAt: undefined }), idea(2, { inbox: undefined }), main, idea(4, { parent: 3 })],
-    { list: { batch: { name: "night", goal: null, ids: [2], at: WORKED } } });
+    {});
+  assert.equal(p.cli(["line", "after", "2", "--goal", "night"]).status, 0);
+  const drawn = p.saved().line;
   p.record(1, "agent-started", { role: "builder" });
   p.record(4, "built");
   left(p, 1, "batch idea");
   left(p, 4, "sub-story");
-  assert.deepEqual(p.saved().batch.ids, [2]);
+  const now = p.saved(), above = now.items.filter((one) => one.order < now.line.order).map((one) => one.id);
+  assert.deepEqual([now.line.goal, now.line.at], [drawn.goal, drawn.at]);
+  assert.ok(above.includes(2), "the planned story stays above the line");
   assert.equal(require("../../scripts/story/typed-set").typedSet(p.store(), 4, { title: "Renamed ü" }).error, undefined);
 });
 

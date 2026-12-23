@@ -44,13 +44,14 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
 
 /** { ids, minutes, hours, line, left }: the ready stories in path order while the sum of their estimates fits the longest
  * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
-function awayPlan({ stories = [], batch, config, ctx = {} }) {
+function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
   const hours = Math.max(...config.modes.awayLengths);
   const ids = [];
   const stale = require("./stale-specs").pending(ctx.store, stories);
   const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
   const skipped = mode === "warn" ? [] : stale;
-  const { all: path } = require("./planner").rankPath({ items: stories, batch }, { ...ctx, config });
+  const above = new Set(require("./one-list").aboveLine({ items: stories, line: drawn }).map((item) => item.id));
+  const path = require("./planner").rankPath({ items: stories }, { ...ctx, config }).all.filter((entry) => above.has(entry.id));
   const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
   const { cap } = require("./mains").storyCap(config, ctx.store?.root);
   const flying = new Set(require("./mains").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
