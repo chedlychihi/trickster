@@ -6,7 +6,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { templateSet } = require("../helpers/project");
-const { pulse } = require("../helpers/agent-pulse");
 const { fixture } = require("../helpers/codex");
 
 const tpls = templateSet();
@@ -150,16 +149,6 @@ test("part 4: the usual time of a role needs five finished jobs, and one agent's
   assert.equal((await stateOf(dashboard)).agents[0].usual, 2400);
   const page = await cards(t, dashboard);
   assert.match(words(need(page, `${AGENTS} [data-agent]`)), /of ~40 min/);
-});
-
-test("part 4: an agent's start keeps the model: the one asked for, else the role's own", { timeout: 120000 }, (t) => {
-  const p = pulse(t, tpls);
-  const start = (id, role, more = {}) => p.feed("agents-status", { hook_event_name: "PreToolUse", session_id: "s1", tool_name: "Agent",
-    tool_input: { subagent_type: `trickster:${role}`, description: `job ${id}`, prompt: "Job card on story #1, branch feature/x.", ...more } });
-  p.agent("a1", "builder");
-  start("a2", "test-writer", { model: "opus" });
-  const { SHIPPED } = lib("lib", "config-work.js");
-  assert.deepEqual(p.listed().map((one) => [one.role, one.model]), [["builder", SHIPPED.builder.model], ["test-writer", "opus"]]);
 });
 
 test("part 4: a Codex job saves the names of at most three changed files, and their total, when it ends", { timeout: 120000 }, (t) => {

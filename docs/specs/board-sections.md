@@ -120,17 +120,12 @@ Only the files named here are claimed, no folder. Everything outside the dashboa
 | File | Part | Change | Why not inside |
 |---|---|---|---|
 | `scripts/lib/gh.js` | 3 | one line: `ghAsync` takes `maxBuffer` | a failed log is over its 1 MB; all GitHub reads start there |
-| agent-slots.js of the hooks (waits, below) | 4 | one line in `take`: the entry keeps `model` | only the start knows it; unknown: the card leaves it out |
 | `scripts/codex/jobs.js` | 4 | one or two lines where `changed` is saved: also `files` | the dashboard would clone the job again (#1175) |
 | `scripts/story/history.js` | 5 | one line at the top of `displayOf`, so its merge branch gets it too: only facts after the last work merge | a reopened story shows its old stage to every reader |
 
 The files of each part, inside the dashboard and its tests: `board-files.md`; they are claimed there.
 
-**Part 4 waits for one file** (main session, 23-12). It is not claimed here until then; claim it again, with main merged in, before part 4 changes it:
-
-| File | Waits for | Then |
-|---|---|---|
-| agent-slots.js in scripts/hooks | #1256 merged; its builder was sent the line that keeps `model` | nothing if the line is in, else add it |
+**An agent's model**: the one line in agent-slots.js of the hooks and its test go with #1256, which holds that file (night of 24-12). Until then a card leaves the model out.
 
 #1199 (a waiting agent) goes before the part that shares its file; #1186 and #1194 build on this one.
 
