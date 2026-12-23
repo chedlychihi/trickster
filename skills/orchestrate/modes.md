@@ -57,4 +57,4 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message, a request included, keeps it.
 
-Sessions are short: a batch ends after 4-6 merges or ~3 hours, then "Batch done: /clear".
+Sessions are short: after 4-6 merges or ~3 hours, "/clear, then orchestrate".

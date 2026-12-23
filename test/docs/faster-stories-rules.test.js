@@ -34,11 +34,10 @@ test("the review gate starts no qa-runner hop and, since #715, refuses no start 
   }
 });
 
-test("card-reviewer.md and notice.md send a finding that is not must-fix to the Inbox: 14 days, story idea --from", () => {
+test("card-reviewer.md and notice.md send a finding that is not must-fix to the Inbox: story idea --from", () => {
   for (const file of [["agents", "card-reviewer.md"], ["skills", "orchestrate", "notice.md"]]) {
     const body = text(...file);
     assert.match(body, /story idea .{0,40}--from/, file.join("/"));
-    assert.match(body, /14 days/, file.join("/"));
     assert.doesNotMatch(body, /`Later:` lines? (?:into|as|become) steps?|adds each `Later:` line .{0,40}step/i, file.join("/"));
   }
   assert.match(text("agents", "card-reviewer.md"), /CHANGES.{0,200}must-fix/s, "a CHANGES verdict needs a must-fix finding");

@@ -1,6 +1,6 @@
-// The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
+// The orchestrator's check (skill orchestrate: session start, every completion notice, the line reached): every story
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
-// batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
+// status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
 const { theme } = require("./mains");
 const { aboveLine, countOf } = require("./one-list");
@@ -190,7 +190,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     if (asked.length) out([require("./needs-you").needsYou({ config: store.config, waits: asked.length }).line, "Waits to ask:", ...asked.slice(0, 5).map((one) => `  ${one.line}`), ...(asked.length > 5 ? [`  +${asked.length - 5} more`] : [])].join("\n"));
     for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, builders: profile.builders, hasCard: store.hasCard, store, config: store.config })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
-    try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }
+    try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch when the line is reached)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);

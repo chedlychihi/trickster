@@ -37,7 +37,7 @@ If gh cannot be read, say so; never call it fine.
 5. Old Inbox items and woken snoozes come up in the pass below, buried steps in the sweep (`list.md`); nothing closes on its
    own. Finish with Next ranked and one line per story as `#id (name)`.
 
-## The pass (Batch done, never at session start or after a merge; or when the user types "triage")
+## The pass (line reached, never at session start or after a merge; or when the user types "triage")
 
 1. You run `trickster story triage pack` (an agent never does); it writes the untreated and due stories to one file, at most 150 lines, oldest first (the rest waits), and prints its
    path. Fewer than 5 items: answer it yourself, no agent. Else one `trickster:tracker` on the cheapest model reads that file only and answers one
