@@ -48,7 +48,7 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   const storage = keyed();
   const dashboard = await serve(t, where.main);
   const one = await board(t, dashboard, { storage });
-  assert.deepEqual(one.$$("[data-strip]").map((el) => el.getAttribute("data-strip")), ["plan", "checks", "agents"]);
+  assert.deepEqual(one.$$("[data-strip]").map((el) => el.getAttribute("data-strip")), ["checks", "agents", "plan"]);
   assert.match(words(one.$('[data-strip="checks"] summary')), /running 2 min/, "its state and one time with its verb");
   assert.match(words(one.$('[data-strip="agents"] summary')), /1 at work/);
   const before = one.requests.length;

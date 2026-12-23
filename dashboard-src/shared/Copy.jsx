@@ -19,7 +19,7 @@ export function Copy({ text, prompt = false, hint, plain, line }) {
     try { await navigator.clipboard.writeText(text); setResult("Copied"); }
     catch { setResult("The browser did not allow copying. Click the text, then press Ctrl C."); }
   };
-  if (line) return <div class="story-copy" data-line>
+  if (line) return <div class="story-copy" data-narrow>
     <div ref={box}><pre data-command tabindex="0">{text}</pre><Button control="copy-command" label="Copy command" onClick={copy}><Icon name={result === "Copied" ? "done" : "copy"} size={13} /></Button></div>
     {result !== "" && <span class={result === "Copied" ? "vh" : "hint"} role="status">{result}</span>}
   </div>;

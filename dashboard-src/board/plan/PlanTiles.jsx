@@ -8,7 +8,7 @@ import { Homeless } from "../../shared/Triage.jsx";
 import { titleOf } from "../../shared/title.js";
 import { ago } from "../../shared/words.js";
 import { PrLink, StoryRow } from "./StoryRow.jsx";
-import { sayOf, askOf, VERBS } from "../data.js";
+import { sayOf, askOf, VERBS } from "../needs/say.js";
 
 // one table: the gap kinds in their order, their head and what a row's second line says
 const GAPS = {

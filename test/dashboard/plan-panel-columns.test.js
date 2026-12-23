@@ -142,7 +142,7 @@ test("with a plan the steps are ship-blockers, then the planned stories, each on
   const row = (await stateOf(dashboard)).plan;
   // #1191 value 3: the row counts what is above the line, so not the blocker outside it
   assert.deepEqual([row.done, row.all, row.next?.id], [1, 4, s.inside]);
-  assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 4 steps done/);
+  assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 4 stories done/);
   assert.match(headOf(page, "[data-plan-steps]"), /^Steps ?4 left$/);
   assert.match(words(stepOf(page, s.waits).querySelector("[data-step-waits]")), new RegExp(`Waits for Track story \\(#${s.tracked}\\)`));
   assert.equal(page.$$("[data-step-waits]").length, 1);

@@ -84,7 +84,8 @@ test("part 1: with fewer rows the height is clamped when drawn, never rewritten;
   for (const [file] of texts) fs.rmSync(file);
   const few = await s.board();
   assert.deepEqual(values(few, EDGE), ["2", "3", "3"]);
-  assert.deepEqual([...s.storage], [...kept], "clamped, not rewritten");
+  const sizes = (map) => [...map].filter(([key]) => !key.startsWith("trickster-seen:")); // every page load writes when it was seen
+  assert.deepEqual(sizes(s.storage), sizes(kept), "clamped, not rewritten");
   few.close();
   for (const [file, text] of texts) fs.writeFileSync(file, text);
   assert.equal(now(await s.board(), EDGE), "20", "the kept height is back with the rows");

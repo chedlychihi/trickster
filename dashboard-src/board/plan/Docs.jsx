@@ -6,6 +6,11 @@ import { Icon } from "../../shared/Icon.jsx";
 import { Head } from "../../shared/Head.jsx";
 import { StoryNumber } from "./PlanSteps.jsx";
 import { planDate } from "./plan.js";
+import { Section } from "../Section.jsx";
+import { CutList } from "../ListFoot.jsx";
+import { useRows, shownOf } from "../sizes.js";
+import { StoryLine } from "../../shared/StoryLine.jsx";
+import { plural } from "../../shared/words.js";
 
 const KINDS = { handoff: "Hand-off", night: "Night report", spec: "Spec", review: "Review", pictures: "Pictures" };
 
@@ -14,7 +19,7 @@ export function useDocs(url) {
   const [state, set] = useState({}), [turn, setTurn] = useState(0);
   useLayoutEffect(() => {
     let stale = false;
-    set({});
+    set((old) => (old.url === url || !old.url ? old : {})); // the same list read again stays drawn; an empty state is not cleared again (it would run this twice)
     if (url) fetch(url).then((answer) => { if (!answer.ok) throw new Error("Read failed"); return answer.json(); })
       .then((data) => { if (!stale) set({ url, data }); }, () => { if (!stale) set({ url, failed: true }); });
     return () => { stale = true; };
@@ -54,13 +59,35 @@ export function Latest({ docs, open }) {
   </section>;
 }
 
-export function AllReports({ docs, open, showAll }) {
-  const rows = docs.data?.rows.slice(0, 5) || [];
+export function AllReports({ docs, open, showAll, size }) {
+  const rows = docs.data?.rows || [];
   return <section class="plan-docs doc-table" data-docs="all">
-    <Head title="All reports" count={rows.length ? `last ${rows.length}` : null} action={rows.length > 0 && <button type="button" class="btn" data-small data-docs-all onClick={showAll}>Show all {docs.data.total}</button>} />
-    {waiting(docs, 5) || (rows.length ? <><div class="doc-columns" aria-hidden="true"><span>Date</span><span>Kind</span><span>Subject</span><span>Story or track</span></div>{rows.map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} />)}</>
+    <Head title="All reports" count={rows.length ? `last ${shownOf(rows.length, size.value)}` : null} action={rows.length > 0 && <button type="button" class="btn" data-small data-docs-all onClick={showAll}>Show all {docs.data.total}</button>} />
+    {waiting(docs, 5) || (rows.length ? <><div class="doc-columns" aria-hidden="true"><span>Date</span><span>Kind</span><span>Subject</span><span>Story or track</span></div><CutList count={rows.length} rows={size.value} row={31}>{rows.map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} />)}</CutList></>
       : <Empty>The first hand-off or night report an agent writes shows here.</Empty>)}
   </section>;
+}
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const two = (n) => String(n).padStart(2, "0");
+/** "Sunday 20-12" */
+const dayOf = (at) => { const date = new Date(at); return Number.isFinite(date.getTime()) ? `${DAYS[date.getDay()]} ${two(date.getDate())}-${two(date.getMonth() + 1)}` : ""; };
+
+/** The Reports section: read with the page, as its header names them while it is closed; read again when it opens */
+export function Reports() {
+  const docs = useDocs("/api/reports");
+  const [doc, setDoc] = useState(null), [list, setList] = useState(null);
+  const rows = docs.data?.rows || [], total = docs.data?.total;
+  const size = useRows("reports", rows.length);
+  const newest = rows[0];
+  const lead = newest && <StoryLine line={false} id={newest.story?.id ?? null} title={newest.title} lead={<span class="h-kind"><Icon name="file" size={18} /></span>}
+    facts={[newest.story && `#${newest.story.id}`, dayOf(newest.at)]} />;
+  return <Section name="reports" title="Reports" inert={total === 0} answer={total === 0 ? "No documents yet" : total > 0 ? plural(total, "document") : docs.failed ? "Not read" : "Reading"}
+    caption={newest ? `newest ${dayOf(newest.at)}` : undefined} lead={{ closed: lead }} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${rows.length} rows`} onOpen={(shown) => { if (shown && docs.data) docs.retry(); }}>
+    <AllReports docs={docs} size={size} open={setDoc} showAll={() => setList({ track: null })} />
+    {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
+    {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
+  </Section>;
 }
 
 export function TrackDocs({ track, open, showAll }) {

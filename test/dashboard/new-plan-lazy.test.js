@@ -117,7 +117,7 @@ test("with 800 stories the Plan read stays short and fast, needs no key and foll
 
 const docReads = (page) => page.requests.filter((one) => /^\/api\/reports(\?|$)/.test(one.path)).length;
 
-test("the document lists are not read before the Plan opens, then at most once a section, with their own skeleton", { timeout: 120000 }, async (t) => {
+test("the documents are read with the page for the Reports header, then at most once more when the Plan opens, with their own skeleton", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   let release;
   const held = new Promise((resolve) => { release = resolve; });
@@ -125,7 +125,7 @@ test("the document lists are not read before the Plan opens, then at most once a
   assert.ok(!JSON.stringify(await stateOf(dashboard)).includes("picture check next"), "no document list in the state read");
   const page = await openPage(t, dashboard, "/new", { storage: keyed(), hold: { "/api/reports": held } });
   await page.until(() => page.$("[data-needs]"), 6000, "the Board");
-  assert.equal(docReads(page), 0);
+  assert.equal(docReads(page), 1, "the Reports section (#965)");
   openPlan(page);
   await page.until(() => page.$("[data-plan-goal]") && page.$("[data-docs-skeleton]"), 6000, "the Plan's body beside the documents' skeleton");
   release();

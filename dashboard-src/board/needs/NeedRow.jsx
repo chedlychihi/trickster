@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../shared/Button.jsx";
 import { Dot } from "../../shared/Dot.jsx";
 import { Icon } from "../../shared/Icon.jsx";
-import { sayOf, VERBS } from "../data.js";
+import { sayOf, VERBS } from "./say.js";
 import { Left } from "../../shared/Left.jsx";
 import { Homeless } from "../../shared/Triage.jsx";
 import { titleOf, cut } from "../../shared/words.js";

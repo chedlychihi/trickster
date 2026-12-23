@@ -3,13 +3,14 @@
 // running part says right now and Stop, which asks first. No check running: the newest one's result. The log of a part is read by the
 // Checks page (#942); "Full log" leads to the old runs page until then.
 import { useState } from "preact/hooks";
-import { Strip } from "../../shared/Strip.jsx";
+import { Section, Segments } from "../Section.jsx";
+import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Button } from "../../shared/Button.jsx";
 import { Dot } from "../../shared/Dot.jsx";
 import { Window } from "../../shared/Window.jsx";
 import { kindOf } from "../../shared/kinds";
 import { write } from "../../shared/write.js";
-import { plural, span, clock } from "../../shared/words.js";
+import { plural, span, clock, titleOf } from "../../shared/words.js";
 import { nameOf, fullNameOf } from "../../checks/data.js";
 
 const dotOf = (lane) => { try { return kindOf("dot", "statuses", lane.status); } catch { return "waiting"; } }; // a part not started has no dot of its own: it waits
@@ -23,26 +24,43 @@ function Lane({ lane }) {
   return <div class="lane" data-lane={lane.name} data-status={lane.status}><Dot status={dotOf(lane)} title={lane.status} /><div><b>{lane.name}</b><span>{time}</span></div></div>;
 }
 
-export function ChecksStrip({ checks, rows, store, off }) {
+const redOf = (run) => !run.running && run.lanes.some((lane) => lane.status === "red");
+/** The header from the newest run of each branch: red first, then running; with neither, how the last one ended */
+function headerOf(checks, rows) {
+  const branchOf = (run) => run.branch || run.id;
+  const newest = checks.filter((run, at) => checks.findIndex((one) => branchOf(one) === branchOf(run)) === at);
+  const open = new Set(Object.values(rows).map((row) => row.link?.branch).filter(Boolean));
+  const red = newest.filter((run) => redOf(run) && (run === checks[0] || open.has(run.branch))), running = checks.filter((run) => run.running);
+  const shown = red[0] || running[0] || checks[0];
+  const row = shown && Object.values(rows).find((one) => one.link?.branch && one.link.branch === shown.branch);
+  const said = shown && (red[0] ? `red for ${span(Date.now() - Date.parse(shown.at))}` : shown.running ? `running ${span(Date.now() - Date.parse(shown.at))}` : `${resultOf(shown).toLowerCase()} ${span(Date.now() - Date.parse(shown.at))} ago`);
+  const sign = shown && (red[0] ? <span class="x-m bad">✕</span> : shown.running ? <span class="x-m work" /> : redOf(shown) ? <span class="x-m bad">✕</span> : <span class="x-m ok">✓</span>);
+  const lead = shown && <StoryLine line={false} id={row?.id ?? null} title={row ? titleOf(row) : nameOf(shown, rows)} full={fullNameOf(shown, rows)} lead={sign}
+    facts={[row && `#${row.id}`, <span class={red[0] ? "t-bad" : undefined}>{said}</span>]} />;
+  const words = [red.length > 0 && <span class="t-bad">{red.length} red</span>, running.length > 0 && `${running.length} running`].filter(Boolean);
+  const answer = words.length ? words.map((word, at) => <>{at > 0 && ", "}{word}</>) : "None running";
+  const tones = words.length ? [...red.map(() => "red"), ...running.map(() => "work")] : shown ? [redOf(shown) ? "red" : "green"] : [];
+  const caption = words.length ? `${tones.length} on this PC` : shown ? `the last one ${resultOf(shown).toLowerCase() === "passed" ? "passed" : resultOf(shown) === "Stopped" ? "was stopped" : "failed"}` : undefined;
+  return { red: red.length > 0, lead, answer, tones, caption };
+}
+
+export function ChecksStrip({ meta, rows, store, off }) {
+  const checks = meta.checks || [];
   const [ask, setAsk] = useState(false), [error, setError] = useState("");
   const run = checks.find((one) => one.running), last = checks.filter((one) => !one.running);
-  const before = (run ? last : last.slice(1)).slice(0, 3);
+  const before = last.slice(0, 3); // idle: the newest one stands first, so there is something to open
   const stop = async () => { setAsk(false); try { await write(`/api/checks/${run.id}/stop`, {}); setError(""); store.reload(); } catch (failed) { setError(failed.message); } };
   const history = before.length > 0 && (
     <div class="before"><h3>{run ? "Before this one" : "Earlier"}</h3>{before.map((one) => (
       <div class="past" key={one.id}><Dot status={one.lanes.some((lane) => lane.status === "red") ? "red" : one.lanes.some((lane) => lane.status === "stopped") ? "stopped" : "green"} /><b title={fullNameOf(one, rows)}>{nameOf(one, rows)}</b><span>{resultOf(one)}, {span(Date.now() - Date.parse(one.at))} ago</span></div>))}</div>
   );
+  const { red, lead, answer, tones, caption } = headerOf(checks, rows);
   if (!run) {
-    const newest = last[0];
-    return (
-      <Strip name="Checks" plain={!history} lead="No check is running" time={newest ? `Last one ${resultOf(newest).toLowerCase()} ${span(Date.now() - Date.parse(newest.at))} ago` : ""}>{history}</Strip>
-    );
+    return <Section name="checks" title="Checks" strip red={red} inert={!history} answer={answer} bar={tones.length > 0 && <Segments tones={tones} />} caption={caption} lead={{ closed: lead }}>{history}</Section>;
   }
-  const passed = run.lanes.filter((lane) => lane.status === "green").length, now = run.lanes.find((lane) => lane.status === "running");
-  const usual = usualOf(run.lanes);
-  const segments = run.lanes.map((lane) => (lane.status === "green" ? "green" : lane.status === "running" ? "amber" : lane.status === "red" ? "red" : null));
+  const now = run.lanes.find((lane) => lane.status === "running");
   return (
-    <Strip name="Checks" segments={segments} said={<><b title={fullNameOf(run, rows)}>{nameOf(run, rows)}</b><span class="soft">{passed} of {run.lanes.length} parts passed{now ? `, now the ${now.name} part` : ""}</span></>} time={`running ${span(Date.now() - Date.parse(run.at))}${usual ? `, usually ${span(usual * 1000)}` : ""}`}>
+    <Section name="checks" title="Checks" strip red={red} answer={answer} bar={<Segments tones={tones} />} caption={caption} lead={{ closed: lead }}>
       <div class="lanes">{groupsOf(run.lanes).map((group, at) => <div class="group" key={at}>{group.map((lane) => <Lane key={lane.name} lane={lane} />)}</div>)}</div>
       {now && (
         <div class="live-log">
@@ -60,6 +78,6 @@ export function ChecksStrip({ checks, rows, store, off }) {
           <div class="btns"><button type="button" class="btn" data-cancel onClick={() => setAsk(false)}>Keep it running</button><button type="button" class="btn" data-tone="red" data-confirm onClick={stop}>Stop the check</button></div>
         </Window>
       )}
-    </Strip>
+    </Section>
   );
 }

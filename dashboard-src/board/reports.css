@@ -1,0 +1,10 @@
+/* The Reports list in a set height (docs/specs/board-lists.md, "Lists"): whole rows, then it scrolls inside; one footer for what is cut */
+.scroll{position:relative;overflow-y:auto;overscroll-behavior:auto}
+.scroll[data-under]{box-shadow:inset 0 10px 8px -8px var(--bg)}
+.k-reports .scroll .doc-row{height:31px;min-height:31px;overflow:hidden}
+.k-reports .scroll :is(.doc-title,.doc-story>span:first-child){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf{display:flex;align-items:center;min-height:36px}
+.lfb{display:inline-flex;align-items:center;gap:14px;height:28px;padding-right:12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap}
+.lfb>i{display:flex;justify-content:center;width:16px;color:var(--muted)}
+.lfb:hover{background:var(--card-h)}
+.lfb>i svg{transform:rotate(90deg)} /* cut rows lie below */

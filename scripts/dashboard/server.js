@@ -24,12 +24,12 @@ const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 const { readReport } = require("./reports");
 const { renderMarkdown } = require("./markdown");
 const { ROUTES, rightOf } = require("./routes");
+const { loadAssets } = require("./assets");
 const { stateData } = require("./rows");
 const { newState } = require("./numbers");
 const { storyData } = require("./story-data");
 const { fileDiff } = require("./story-codex");
 
-const ASSETS = { "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "rows.js": "text/javascript; charset=utf-8" };
 const REDIRECTS = { "/todo": "/", "/changes": "/", "/runs": "/checks", "/sweep": "/", "/inbox": "/", "/new/inbox": "/", "/codex": "/?f=codex" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
@@ -80,17 +80,13 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
   const codes = createCodes({ now });
   const boot = crypto.randomBytes(8).toString("hex"); // the page and the stream's id of this start: a new one tells an open page to reload
   const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
-  // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
-  const assets = new Map(Object.keys(ASSETS).map((name) => {
-    const body = fs.readFileSync(path.join(__dirname, ...(name === "rows.js" ? [] : ["assets"]), name), "utf8"); // rows.js is read by the server and the page
-    return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
-  }));
+  const assets = loadAssets();
   const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
   const send = (res, status, body, type = "application/json; charset=utf-8", headers = {}) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'", ...headers });
-    res.end(typeof body === "string" ? body : JSON.stringify(body));
+    res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
   const page = (res, status, title, active, body, state) => {
     const html = newPage({ title, active, body, registry, state, boot });
@@ -114,8 +110,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
   function get(req, res, route, url) {
     const [name, id, more] = route;
     if (name === "assets" && assets.has(id) && !more) {
-      const { body, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
-      return send(res, same ? 304 : 200, same ? "" : body, ASSETS[id], { "cache-control": "no-cache", etag });
+      const { body, type, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
+      return send(res, same ? 304 : 200, same ? "" : body, type, { "cache-control": "no-cache", etag });
     }
     const destination = REDIRECTS[`/${route.join("/")}`];
     if (destination) return send(res, 302, "", "text/plain", { location: destination });

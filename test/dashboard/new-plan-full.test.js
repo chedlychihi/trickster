@@ -49,14 +49,14 @@ test("the Plan row says how many steps are done, when the goal started and what 
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   const head = page.$('[data-strip="plan"] summary');
-  assert.match(words(head), /3 of 5 steps done/);
+  assert.match(words(head), /3 of 5 stories done/);
   const started = head.querySelector("[data-plan-started]");
   assert.ok(started, "[data-plan-started]");
   assert.match(words(started), /started 2 days ago/);
   assert.ok(started.getAttribute("title"), "the exact date on hover");
   const next = head.querySelector("[data-plan-next]");
   assert.ok(next, "[data-plan-next]");
-  assert.match(words(next), /Next: ?Temp folders/);
+  assert.match(words(next), /Temp folders.*next in the plan/);
   assert.ok(link(next, s.building), "the story's number is the link");
 });
 

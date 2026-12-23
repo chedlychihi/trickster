@@ -72,7 +72,8 @@ test("All reports shows the last 5 by date with their story or the whole goal, a
   const table = page.$('[data-docs="all"]');
   assert.match(words(table), /All reports/);
   const shown = rows(page, '[data-docs="all"]');
-  assert.deepEqual(titles(shown), s.docs.slice(0, 5).map((one) => one.subject));
+  assert.deepEqual(titles(shown).slice(0, 5), s.docs.slice(0, 5).map((one) => one.subject));
+  assert.match(words(table.querySelector("[data-list-foot]")), /^2 more/, "the rest scrolls inside (#965)");
   assert.match(words(shown[0]), /Temp folders/);
   const number = shown[0].querySelector(`a[href="/story/${s.building}"]`);
   assert.equal(words(number), `#${s.building}`, "the story's number is the link");

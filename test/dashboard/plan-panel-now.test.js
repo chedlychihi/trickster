@@ -157,7 +157,7 @@ test("a project with no batch and no track but stories in flight opens a no-plan
   assert.equal(page.$('[data-strip="plan"] summary [role="img"], [data-strip="plan"] summary [data-bar]'), null, "no bar");
   assert.deepEqual(rowsIn(page).sort(), [3, 4]);
   await page.until(() => !page.pending(), 6000, "the panel's reads");
-  for (const gone of ["[data-plan-goal]", ".plan-tracks", "[data-docs]"]) assert.equal(page.$(gone), null, gone);
+  for (const gone of ["[data-plan-goal]", ".plan-tracks", '[data-strip="plan"] [data-docs]']) assert.equal(Boolean(page.$(gone)), false, gone); // the Reports section stands outside the Plan (#965)
 });
 
 test("an open Now section follows the rows live, keeps them on a lost connection and goes when nothing is in flight", { timeout: 120000 }, async (t) => {

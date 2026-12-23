@@ -1,24 +1,24 @@
 // Part B (#974): only the row arrives with the Board. Each open reads its own body; a late reply cannot replace a newer open.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Strip } from "../../shared/Strip.jsx";
 import { keepFold } from "../../shared/keep.js";
-import { Bar } from "../../shared/Bar.jsx";
-import { Icon } from "../../shared/Icon.jsx";
+import { Glyph } from "../../shared/Icon.jsx";
 import { Head } from "../../shared/Head.jsx";
-import { Label } from "../../shared/Label.jsx";
-import { plural } from "../../shared/words.js";
-import { PlanSteps, StoryNumber } from "./PlanSteps.jsx";
+import { PlanSteps } from "./PlanSteps.jsx";
+import { Section } from "../Section.jsx";
+import { StoryLine } from "../../shared/StoryLine.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
 import { PlanNow } from "./PlanNow.jsx";
+import { Icon } from "../../shared/Icon.jsx";
 import { DetoursTile, DoneTile, DriftTile, NeedsTile } from "./PlanTiles.jsx";
-import { AllReports, DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
-import { planDate, segmentsOf } from "./plan.js";
+import { DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
+import { planDate } from "./plan.js";
 
-export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) {
+export function PlanStrip({ meta, now = [], clock, items, queue, open: waiting, drift = [] }) {
+  const plan = meta.plan, waits = { items, open: waiting, queue };
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
   const [doc, setDoc] = useState(null), [list, setList] = useState(null); // list: { track } of the open full list
-  const docs = useDocs(status ? "/api/reports" : null);
+  const docs = useDocs(status ? "/api/reports" : null); // the goal's latest hand-off and night report
   const showAll = (track) => setList({ track: track ?? null });
   const tracks = plan?.tracks || [], bare = !plan?.all && !tracks.length;
   const empty = bare && plan?.detoursTotal == null; // an open batch has its two tiles to read, columns or not
@@ -41,12 +41,11 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
     const toggle = () => {
       if (details.open === wasOpen.current) return;
       wasOpen.current = details.open;
-      onOpen(details.open);
       if (details.open && !empty) load(); else { ++request.current; setBody(null); setStatus(""); }
     };
     details.addEventListener("toggle", toggle);
     keepFold(details); toggle();
-    return () => { ++request.current; wasOpen.current = false; onOpen(false); details.removeEventListener("toggle", toggle); };
+    return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
   }, [empty, shut]);
   // An open panel follows its row: a changed row means a stale body. The old one stays drawn until the new one is here.
   const row = JSON.stringify(plan), seen = useRef(row);
@@ -55,18 +54,17 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
     seen.current = row;
     if (wasOpen.current && !empty) load(true);
   }, [row]);
-  if (shut) return <Strip name="Plan" plain lead="No plan chosen yet" />;
-  const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps><Label tone="red">{plural(drift.length, "gap")}</Label></span>;
-  const left = plan?.all - plan?.done, started = planDate(plan?.startedAt);
-  return <details class="fold" data-fold="strip-plan" data-strip="plan" ref={fold}>
-    <summary>
-      <span class="chev"><Icon name="right" size={14} /></span><b>Plan</b>
-      {plan?.all ? <>
-      <Bar segments={segmentsOf(plan.done, plan.all, left > 0)} label={`Plan: ${plan.done} of ${plan.all} steps done`} />
-      <span class="said"><b>{plan.done} of {plan.all} steps done</b>{started && <span data-plan-started title={started.exact}>started {started.relative}</span>}{gaps}</span>
-      {plan.next ? <span class="plan-next" data-plan-next>Next: <b>{plan.next.short}</b> <StoryNumber id={plan.next.id} /></span> : <span class="when">{left > 0 ? `${left} left` : "All done"}</span>}
-      </> : <><span class="lead">No plan chosen yet</span><span class="said">{now.length > 0 && <span>{now.length} in flight</span>}{gaps}</span></>}
-    </summary>
+  const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps>{drift.length} drift</span>;
+  const started = planDate(plan?.startedAt), unit = plan?.startedAt ? "stories" : "steps";
+  const answer = plan?.all
+    ? <>{plan.done} of {plan.all} {unit} done{gaps && <>, {gaps}</>}</>
+    : <>No plan chosen yet{now.length > 0 && `, ${now.length} in flight`}{gaps && <>, {gaps}</>}</>;
+  const bar = plan?.all > 0 && <span class="h-share" role="img" aria-label={`Plan: ${plan.done} of ${plan.all} ${unit} done`}><i data-tone="green" style={{ width: `${Math.round(plan.done / plan.all * 100)}%` }} /></span>;
+  const next = plan?.next && <span data-plan-next class="plan-next"><StoryLine line={false} id={plan.next.id ?? null} title={plan.next.short} lead={<span class="h-kind"><Glyph stage="todo" /></span>}
+    facts={[plan.next.id != null && `#${plan.next.id}`, "next in the plan"]} /></span>;
+  const goal = body?.goal && <span class="sline"><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
+  return <Section name="plan" title="Plan" strip inert={shut} foldRef={fold} answer={answer} bar={bar}
+    caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: next, open: goal }}>
     <div class="fold-body">
       {now.length > 0 && <PlanNow rows={now} clock={clock} />}
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
@@ -81,9 +79,8 @@ export function PlanStrip({ plan, now = [], clock, waits, drift = [], onOpen }) 
         {body?.detours && <DetoursTile rows={body.detours} total={plan.detoursTotal ?? 0} />}
         {body?.done && plan.doneTotal != null && <DoneTile rows={body.done} total={plan.doneTotal} merged={plan.mergedTotal} clock={clock} />}
       </div>
-      {status !== "" && <AllReports docs={docs} open={setDoc} showAll={() => showAll()} />}
       {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
       {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
     </div>
-  </details>;
+  </Section>;
 }
