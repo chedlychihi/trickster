@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { simplify, story, main } = require("../helpers/simplify");
+const { simplify, story } = require("../helpers/simplify");
 
 const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
 const track = (id, stories = []) => ({ id, name: id, direction: `Why ${id}`, stories, retiredAt: null });
@@ -72,15 +72,6 @@ test("--json keeps merged as the 24-hour { id, title } list and adds mergedCount
   assert.deepEqual(one.merged.map((row) => row.id), [1]);
   assert.deepEqual(Object.keys(one.merged[0]).sort(), ["id", "title"]);
   assert.equal(one.mergedCount, 2);
-});
-
-test("a merged part of an open main is not counted; a merged main counts once, its parts not", { timeout: 120000 }, (t) => {
-  const items = [main(20), merged(21, 1, { parent: 20 }), story(22, { parent: 20 }), merged(30, 1, { level: "main", mainState: "done", title: "Main 30 ü" }), merged(31, 1, { parent: 30 }), merged(32, 2, { parent: 30 })];
-  const p = project(t, items, [track("alpha", [20, 21, 30, 31, 32])]);
-  const text = p.status();
-  assert.deepEqual(rowIds(text), ["#20"]);
-  assert.match(part(text), /\(#20\).*parts 1\/2 merged/);
-  assert.equal(p.json().tracks[0].mergedCount, 1);
 });
 
 test("--since lists no merges as track rows, only the count; the loose Merged line keeps the untracked ones", { timeout: 120000 }, (t) => {

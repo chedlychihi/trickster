@@ -1,5 +1,5 @@
 // The fixture of the sweep's journeys (docs/specs/own-cleanup.md, part 2: values 4 and 5): the part 1 fixture
-// (test/helpers/own-cleanup.js) plus what the sweep reads: PRs merged on "GitHub" by hand, Batch done, saved versions in
+// (test/helpers/own-cleanup.js) plus what the sweep reads: PRs merged on "GitHub" by hand, the line reached, saved versions in
 // <state>/pkg, the list of running agents, an unattended run. Temp folders and the fake gh only; nothing here writes
 // outside the temp project (HOME is the fake home of test/helpers/project.js).
 const assert = require("node:assert/strict");
@@ -10,7 +10,7 @@ const { cleaning, J } = require("./own-cleanup");
 
 const hoursAgo = (n) => new Date(Date.now() - n * 3600e3).toISOString();
 
-/** `cleaning(t, opts)` with sweep helpers: `p.sweep(...args)` is `trickster cleanup`, `p.batchDone()` ends a batch of story #1 */
+/** `cleaning(t, opts)` with sweep helpers: `p.sweep(...args)` is `trickster cleanup`, `p.lineReached()` ends the line's stretch at story #1 */
 function sweeping(t, opts = {}) {
   const p = cleaning(t, opts);
   /** PR #n is merged on GitHub (not by this command); `move: false`: its head is not in the base (a squash merge) */
@@ -21,16 +21,16 @@ function sweeping(t, opts = {}) {
     if (move) p.remoteGit("update-ref", "refs/heads/main", p.heads[n - 1]);
   };
   p.sweep = (...args) => p.run("cleanup", args);
-  /** Batch done for stories 1..n (a story that is neither Done nor waiting would refuse it: the test names the PRs it merged) */
-  p.batchDone = (...ids) => {
+  /** The line under stories ..n is reached: they are merged (#1191), and the main conversation's orchestrate says so */
+  p.lineReached = (...ids) => {
     const list = (ids.length ? ids : [1]).map(String);
-    const set = p.run("story", ["batch", "set", "sweep", ...list]);
-    if (set.status !== 0) throw new Error(`batch set: ${p.say(set)}`);
-    for (const id of list) { // the merge happened on GitHub: the story's fact is what Batch done waits for
+    const set = p.run("story", ["line", "after", list.at(-1)]);
+    if (set.status !== 0) throw new Error(`line after: ${p.say(set)}`);
+    for (const id of list) { // the merge happened on GitHub: the story's fact is what ends it
       const fact = p.run("story", ["fact", id, "merged", "--force", "test setup: merged on GitHub, no tool wrote it", "--data", J({ pr: Number(id) })]);
       if (fact.status !== 0) throw new Error(`story fact: ${p.say(fact)}`);
     }
-    return p.run("story", ["batch", "done"]);
+    return p.run("story", ["orchestrate"]);
   };
   /** an unattended run: the clone's own settings say Away, as `trickster work away` leaves them */
   p.away = () => { p.git("config", "trickster.mode", "away"); p.git("config", "trickster.awayStarted", new Date().toISOString()); };

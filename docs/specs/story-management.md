@@ -1,5 +1,6 @@
 <!-- template: spec -->
 # Feature spec: story management that never loses work (main stories, milestones, steps, a log, resolutions)
+Replaced in part by `docs/specs/story-three-things.md` (#1192): no main stories, parts, triage or sweep.
 
 Feature: the story list gives each thing one job. A project's own main stories (themes) hold its stories; a milestone
   groups stories for a release; a story has "Done when", its steps (the to-dos to build it) and a log; ideas live in

@@ -2,7 +2,7 @@
 //   dayOf(ms, offsetMinutes)                 the calendar day yyyy-mm-dd at a zone's offset east of UTC (the computer's own day)
 //   nextDays(days, waitDays)                 the distance of the next question: null for waitDays 0; the first is waitDays, then twice, at most 28
 //   ends(list, item, { view, now, offsetMinutes }) → { ended, why, question }   `why` "#1 is done"; `question` "#1 was dropped" …
-//   check(list, id, { why, after: [refs], until, words }, { now, offsetMinutes }) → { error } | { line }
+//   check(list, id, { why, after: [refs], until, ask }, { now, offsetMinutes }) → { error } | { line }
 //   freeLines(items, max = 5) → ["Free again: #2 (Title): #1 is done", …, "+<n> more"]
 // and wake(list, counts, now, touched) of management-facts.js frees a hold whose ends are reached, once.
 const test = require("node:test");
@@ -117,7 +117,7 @@ test("a hold whose end is not reached is left alone by wake", { timeout: 120000 
 });
 
 const REFUSALS = [
-  ["names an open story with no end", { why: "waits for #1 to land" }, "the reason names #1: add --after 1, or --words when that is not the wait"],
+  ["names an open story with no end", { why: "waits for #1 to land" }, "the reason names #1: add --after 1, or --ask when that is not the wait"],
   ["waits for itself", { why: "x", after: ["2"] }, /itself/],
   ["waits for one that waits for it", { why: "x", after: ["3"] }, /#3/],
   ["waits for an Inbox idea", { why: "x", after: ["4"] }, /Inbox|idea/i],
@@ -138,7 +138,7 @@ test("check prints what ends the hold: a story, a date, or nothing by itself wit
   const check = (input) => Waits.check(list, 2, input, { now: NOW, offsetMinutes: 0, waitDays: 7 });
   assert.equal(check({ why: "x", after: ["1"] }).line, "Ends when #1 is done");
   assert.equal(check({ why: "x", until: "2027-01-10" }).line, "Ends on 2027-01-10");
-  assert.equal(check({ why: "x", words: true }).line, "Nothing ends this by itself: asked again on 20-12");
+  assert.equal(check({ why: "x", ask: true }).line, "Nothing ends this by itself: asked again on 20-12");
 });
 
 test("the free again lines show at most 5, then +<n> more", { timeout: 120000 }, () => {

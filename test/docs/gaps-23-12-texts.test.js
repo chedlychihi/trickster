@@ -10,8 +10,8 @@ const { storyProject } = require("../helpers/story-mgmt");
 const read = (file) => fs.readFileSync(path.join(ROOT, ...file.split("/")), "utf8").replace(/\r\n/g, "\n");
 const flat = (file) => read(file).replace(/\s+/g, " ");
 
-test("texts A: the orchestrate skill names `story track first`", () => {
-  assert.match(`${read("skills/orchestrate/SKILL.md")}${read("skills/orchestrate/plan.md")}`, /story track first/);
+test("texts A: the orchestrate skill names `story move <id> first`", () => {
+  assert.match(`${read("skills/orchestrate/SKILL.md")}${read("skills/orchestrate/plan.md")}`, /story move <id> first/);
 });
 
 test("texts B: an agent trap sends text that names a command through the Write tool", () => {

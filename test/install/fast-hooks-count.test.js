@@ -39,7 +39,7 @@ function fixture(t) {
   fs.writeFileSync(gh, 'process.stdout.write("[]");\n');
   fs.writeFileSync(counter, COUNTER);
   p.env = { TRICKSTER_GH: gh, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${counter.replace(/\\/g, "/")}"`, FAST_LOG: path.join(p.dir, "log.txt") };
-  const added = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "add", "A sample story", "--kind", "fix", "--size", "S", "--details", "For the count."], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  const added = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "add", "A sample story", "--kind", "fix", "--details", "For the count."], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
   assert.equal(added.status, 0, added.stderr);
   fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify([{ role: "explore-cheap", job: "#1", since: new Date().toISOString(), agentId: "agent-1", session_id: "s1" }]));
   return p;
@@ -66,9 +66,9 @@ const ROWS = [
   ["SubagentStart", ["agents-status"], 15, 1, 0, 0, { hook_event_name: "SubagentStart", ...AGENT }],
   ["SubagentStop", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "SubagentStop", last_assistant_message: "DONE", ...AGENT }],
   ["Stop", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
-  ["PreCompact", ["checkpoint"], 15, 1, 3, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
+  ["PreCompact", ["checkpoint"], 15, 1, 1, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
   ["user prompt", PROMPT, 15, 1, 1, 0, { hook_event_name: "UserPromptSubmit", prompt: "hello" }],
-  ["SessionStart", ["welcome"], 15, 3, 7, 1, { hook_event_name: "SessionStart", source: "startup" }],
+  ["SessionStart", ["welcome"], 15, 3, 5, 1, { hook_event_name: "SessionStart", source: "startup" }],
 ];
 
 /** Fires each row in `dir`; returns "label: got ... want ..." for every row that differs */

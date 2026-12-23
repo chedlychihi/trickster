@@ -11,7 +11,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
-const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess"];
+const SKILLS = ["checkup", "references", "session-end", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess"];
 const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
@@ -163,4 +163,35 @@ test("orchestrate: the security spec pass of a risky route comes after the spec-
   const chain = /- Risky chain:.*/.exec(notice)[0];
   const at = (name) => chain.indexOf(name);
   assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
+});
+
+// ---------- the front door a friend meets (docs/specs/friends-release.md, journey front-door, #451)
+
+test("front door: the problem form sets feedback and warns, before any field, that everyone can read it", { timeout: 120000 }, () => {
+  assert.ok(fs.existsSync(path.join(ROOT, ".github", "ISSUE_TEMPLATE", "problem.yml")), ".github/ISSUE_TEMPLATE/problem.yml");
+  const form = read(".github", "ISSUE_TEMPLATE", "problem.yml").replace(/\r\n/g, "\n");
+  for (const key of ["name", "description", "body"]) assert.match(form, new RegExp(`^${key}:`, "m"), `GitHub shows no form without ${key}`);
+  assert.match(form, /^labels:\s*(?:\[\s*|\n\s*-\s*)?["']?feedback\b/m);
+  const warning = form.search(/^(?!\s*#).*Everyone can read this\. Take out names, paths and secrets\./m);
+  const field = form.search(/^\s*-\s*type:\s*(?:input|textarea)\b/m);
+  assert.ok(warning > form.search(/^body:/m) && field > warning, "the warning is on the form, above its fields");
+});
+
+test("front door: README and onboarding name no private repository and no #main install; README installs #stable", { timeout: 120000 }, () => {
+  for (const file of [["README.md"], ["docs", "onboarding.md"]]) {
+    assert.doesNotMatch(read(...file), /private\s+repository/i, file.join("/"));
+    assert.doesNotMatch(read(...file), /trickster#main\b/, file.join("/"));
+  }
+  assert.match(read("README.md"), /plugin marketplace add chedlychihi\/trickster#stable --scope project/);
+});
+
+test("front door: each claude command of the README is alone in its own code block; .gitignore changes only after .trickster/ is deleted", () => {
+  const text = read("README.md");
+  const blocks = [...text.matchAll(/^ *```sh\n([^]*?)^ *```$/gm)].map((one) => one[1].trim());
+  const commands = text.split("\n").map((line) => line.trim()).filter((line) => /^`?claude plugin /.test(line));
+  assert.equal(commands.length, 4);
+  for (const command of commands) assert.ok(blocks.includes(command), `not alone in a code block: ${command}`);
+  const remove = text.slice(text.indexOf("### Stop or remove"));
+  const deleted = remove.indexOf("delete `.trickster/`");
+  assert.ok(deleted > 0 && deleted < remove.indexOf("`.gitignore`"), "stories stay ignored until they are deleted");
 });

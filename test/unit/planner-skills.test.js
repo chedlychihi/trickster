@@ -21,12 +21,8 @@ test("plan.md: the four parts and the postponed line, asked in the sweep's round
   assert.match(text, /postponed N times/i);
   assert.doesNotMatch(text, /OK \/ change/, "no question of its own");
   assert.match(text, /\bsweep\b/i, "its Path is the sweep's Path question");
-  assert.match(text, /story plan --path/);
-  assert.match(text, /batch set [^\n]*--goal/);
-});
-
-test("list.md triage proposes the leverage tag", T, () => {
-  assert.match(read("skills", "orchestrate", "list.md"), /`?leverage`?/);
+  assert.match(text, /story line\b/);
+  assert.match(text, /story line after [^\n]*--goal/);
 });
 
 test("checkup names replan", T, () => {
@@ -47,10 +43,10 @@ test("plan.md names Depends on, Merged, not moved and Clashes; the Path question
 });
 
 // story #324 (owner 29-11): merge related stories by context; a grown story is built in ordered parts
-test("plan.md merges related stories by context into one round, never only steps on a main story", T, () => {
+test("plan.md merges related stories by context into one round, never separate jobs", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
   assert.match(text, /merged by context into one round/);
-  assert.match(text, /Never only add steps to a main story/);
+  assert.match(text, /Never keep related stories as separate jobs/);
 });
 
 test("plan.md: a story grown by merging 3+ stories or over ~3 h is built in ordered parts, one in flight", T, () => {

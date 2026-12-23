@@ -5,6 +5,8 @@ description: "Use when the user says /session-end, \"wrap up\", \"finish the ses
 
 # Session end
 
+"end the session and the night run" is this skill too: the night is already off.
+
 Leave the story list as the whole state: the next session runs `orchestrate` and picks up from it alone. Read rule
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
 Write the session report by the writing rule: rule `doc-templates`, `## Writing`.
@@ -14,17 +16,17 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    left (servers, test runs, wait loops you started).
 2. **Stories cleaned.** Skill `checkup` (wrong stages fixed); every story in progress has its stage, no agent, its next
    step, and its open to-dos as steps (`trickster story step <id> "<verb …>"`). Notes and decisions use `story log`.
-   Resolve each open step before its story with `story resolve <id>[.<step>] done|moved|duplicate|wont-do|parked`;
-   the user confirms `wont-do` and drops. Old Inbox items and buried steps wait for the next session's sweep
-   (`story sweep`); nothing closes on its own.
-3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch when none is open (`planSize` features of the work profile, default 3), in order:
-   `trickster story batch set "<date> next" <ids…> --goal "<goal>"`.
+   Each open step is ticked with its commit (`story tick <id>.<n> <commit>`), moved (`story step move <id>.<n> --to <story>`)
+   or dropped on the user's yes (`story step drop <id>.<n> --why "<text>"`). Old ideas in the Inbox wait for the next
+   session's sweep; nothing closes on its own.
+3. **Next ranked.** The list's order is the plan: what was agreed stands above the line (`trickster story line`); a story
+   wanted next goes there with `trickster story move <id> first`. Only the user's yes moves the line.
 4. **Cleanup.** The session's problems are already on their stories (retro log entries: a red check, a forced fact,
    a refused brief, each recorded by its tool or hook). A conversation-only one (an owner correction, a
    wrong brief) has its playbook line, told to the user: `Playbook: <file> now says …`.
    No Inbox ideas, no links. Merged worktrees and branches removed (skill `project-cleanup`).
 5. **Hand-off.** `trickster story handoff session "<text>"`, only what `trickster story status` cannot say (the view
-   prints this text under Notes): why the plan stands so, branches and traps, the path left in order ("#id" each: the planner counts a story named twice without a start
+   prints this text under Notes): why the plan stands so, branches and traps, what is left above the line ("#id" each: the planner counts a story named twice without a start
    as postponed), anything the user must do; then two more lines: "Milestones this session: …" (what reached a new
    state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming).
    Then one line to the user (rule `chat-messages`): "Session saved: /clear, then orchestrate".

@@ -1,5 +1,6 @@
 // The new dashboard story writes: edits, steps, notes, pictures, undo and stale-write races.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -47,21 +48,21 @@ test("2. Note: save over another answers was, Undo brings it back; clear, Undo b
   assert.equal(where.item(PANEL).note, undefined);
   ok(await post(dashboard, `/api/stories/${PANEL}/note`, { text: cleared.was, expect: cleared.updatedAt }));
   assert.equal(where.item(PANEL).note.text, "Check the colours");
-  const cli = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "step-done", String(PANEL), "3"], { cwd: where.wt, encoding: "utf8", windowsHide: true, timeout: 30000 });
+  const cli = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "tick", `${PANEL}.3`, commitFor(where.wt, PANEL)], { cwd: where.wt, encoding: "utf8", windowsHide: true, timeout: 30000 });
   assert.notEqual(cli.status, 0);
   assert.match(cli.stderr + cli.stdout, /Step 3 is resolved wont-do: it has no tick/);
   assert.equal(where.item(PANEL).steps[2].resolution.kind, "wont-do");
 });
 
-test("3. Edit: title, Done when, milestone and parent in one Save; branch replacement refused; Undo puts each back", { timeout: 120000 }, async (t) => {
+test("3. Edit: title and Done when in one Save, a sent milestone and parent are not saved (#1192); branch replacement refused; Undo puts each back", { timeout: 120000 }, async (t) => {
   const { where, dashboard, send } = await setup(t);
   const old = where.item(PANEL);
   await refused(send(PANEL, "edit", { fields: { branch: `${BRANCH}-two` } }), 409, /one story, one PR/);
   const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: BRANCH };
   const saved = ok(await send(PANEL, "edit", { fields }));
   const now = where.item(PANEL);
-  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent ?? null, now.link.branch, now.stage], [...Object.values(fields), "building"]);
-  assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, milestone: "v1", parent: 2, branch: BRANCH });
+  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent, now.link.branch, now.stage], [fields.title, fields.doneWhen, "v1", undefined, BRANCH, "building"]);
+  assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, milestone: "v1", parent: null, branch: BRANCH });
   ok(await post(dashboard, `/api/stories/${PANEL}/edit`, { fields: saved.before, expect: saved.updatedAt }));
   const back = where.item(PANEL);
   assert.deepEqual([back.title, back.doneWhen, back.milestone, back.parent, back.link.branch, back.stage], [old.title, old.doneWhen, old.milestone, old.parent, BRANCH, "building"]);

@@ -53,7 +53,7 @@ const merged = (id) => story(id, { link: { pr: id, branch: `feature/m${id}` } })
 const step = (text) => ({ id: 1, type: "task", text, done: false, addedAt: ago(30) });
 const CHECKPOINT = { text: "Checkpoint (auto compact, 2026-11-29T10:00:00.000Z)\nGoal: the old stored one", at: "2026-11-29T10:00:00.000Z", trigger: "auto" };
 
-test("story orchestrate prints the view once, after the left-out rows and before What changed, and no line of its own about the plan", { timeout: 180000 }, (t) => {
+test("story orchestrate prints the view once, after the left-out rows and before What changed, and no line of its own about the plan but the status line", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), merged(2)], batch([1, 2]));
   fs.writeFileSync(p.ghFile, JSON.stringify([{ number: 9, state: "OPEN", headRefName: "feature/x", baseRefName: "main", reviewDecision: "APPROVED", statusCheckRollup: [] }]));
   fs.writeFileSync(`${p.ghFile}.issues`, JSON.stringify([{ number: 71, title: "Search is slow", state: "OPEN" }]));
@@ -65,7 +65,7 @@ test("story orchestrate prints the view once, after the left-out rows and before
   assert.equal(count(out, "Next: the human one"), 1, "the hand-off text is the Notes part only");
   const at = ["[issue-without-story]", STATE, "Next: the human one", "What changed since the last hand-off"].map((part) => out.indexOf(part));
   assert.ok(at.every((place, i) => place >= 0 && (i === 0 || place > at[i - 1])), `order ${JSON.stringify(at)}\n${out}`);
-  assert.doesNotMatch(out, /Checkpoint \(|◆|Needs you: \d+ merge|Hand-off \(saved/);
+  assert.equal(count(out, "◆ Ship the readers"), 1, "#1191: the status line, once, at the top"); assert.doesNotMatch(out, /Checkpoint \(|Needs you: \d+ merge|Hand-off \(saved/);
   const bare = p.orchestrate("--no-status");
   assert.equal(count(bare, STATE), 0, "--no-status leaves the view out");
   assert.match(bare, /\[issue-without-story\]/);

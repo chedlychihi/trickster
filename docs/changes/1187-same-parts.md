@@ -1,0 +1,3 @@
+- A new screen starts from research and three rough looks, then rough sections made of the parts that exist (rule `screen-look`, your own file overrides it); no full page is drawn. Each `Components:` entry says `same`, `variant` or `new`, and `Way: long` asks for a `## Layout note`.
+- A week after such a page is in use, one line asks once what annoys you, what you never look at and what is missing.
+- Faults are found before the critic: the drafter checks first, `trickster shot --breaks` runs before any read and notes a part drawn two ways (`data-part`), and each finding says where it could have been caught.

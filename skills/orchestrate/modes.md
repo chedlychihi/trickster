@@ -14,7 +14,7 @@ Every mode has three usage limits, each on its own (`notice.md` "Slots"):
 | Day estimate | 12.5 | 25 | 37.5 | 50 | 62.5 | 75 | 87.5 | 100 |
 
 At or over the night cap or the weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
-Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`) are config rows, so a project edits them; `trickster settings` lists them all.
+Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows, so a project edits them; `trickster settings` lists them all.
 Away or a night run: the UX round runs and no answer is waited for: breaks and `small` proposals are built, `big` ones are drawn and wait in the return report (`ux-round.md` "Away and night").
 
 - **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
@@ -35,7 +35,7 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
     else `modes.morning`): stories in order with estimates that fit, every spec Q&A done.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both also pass in Away, and a typed "auto merge on" stays.
-  - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner.
+  - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
   - do the batch's gap lists and leftovers yourself; only a big screen change or a hard decision waits;
@@ -46,15 +46,18 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
   - never add `later: …`, `morning: …` or `Decided: …` steps;
   - never approve a lane, restart the user's dashboard or stop a process they started (in a night run no hold stops the
     first two: this rule does);
-  - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes neither
-    `trickster.config.json` nor `.github/**`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
+  - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes no
+    `trickster.config.json`, `.github/**` or `.claude/settings*.json`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
     main conversation only, and after away's time ran out it waits for the owner's next message. A night run also merges
     a risky PR until its time, from the main conversation only, and leaves a ship-blocker's or hotfix's fix for the owner;
     `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), with the list updated and a session hand-off
     saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
+- A night run or an Away block ends with one recap of it (skill `recap`), then the question round, unasked: each open
+  point (proposals, waiting merges and looks), a few per round, each standing alone with the recommended answer first;
+  then what comes next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message, a request included, keeps it.
 
-Sessions are short: a batch ends after 4-6 merges or ~3 hours, then "Batch done: /clear".
+Sessions are short: after 4-6 merges or ~3 hours, "/clear, then orchestrate".

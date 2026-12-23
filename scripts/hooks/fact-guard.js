@@ -46,7 +46,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
   // the key file by its own name only (not a spec, a test, a branch or a source that holds the words), after line continuations are joined
   const keyText = String(command || "").replace(/\\\r?\n|`\r?\n/g, "");
-  if (/dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
+  if (/(?<![\w-])dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
@@ -70,6 +70,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch lists take no new note: a find is one line under Ideas (trickster story idea), or --low with your verdict';
     if (/\bstory\s+batch\s+(?:set|add|remove|order|done|clear)\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
+    if (/\bstory\s+(?:move\b|line\s+(?:after|none)\b|set\b[^\n]*\s--track\b)/i.test(part)) return "only the main conversation changes order, line and track: report it in your hand-off";
     const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
     if (profile) {
       const words = profile[1].trim().split(/\s+/).filter(Boolean);
@@ -95,7 +96,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     if (/\bstory\s+hold\b[^\n]*\s--still-true(?:=|\s|$)/i.test(part)) return "Still true is the owner's answer to a wait, recorded by the main conversation: name the wait in your hand-off";
     if (/\bstory\s+notes\b[^\n]*\s--take(?:=|\s|$)/i.test(part)) return "Taking a punch-list note is the main conversation's: the owner picks it; name the note in your hand-off";
     if (/\bstory\s+triage\b[^\n]*\s--track(?:=|\s|$)/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
-    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
+    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep|todo)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
     if (/\bstory\s+spec-ready\b[^\n]*--(?:agreed|unattended|still-right)\b/i.test(part)) return "the owner's yes to a spec is the main conversation's to write down (trickster story spec-ready --agreed): say in your hand-off that the Q&A round is done";
     if (/\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+lanes\b/i.test(part)) return "only the main conversation shows the lanes to the owner (trickster lanes --unapproved): report the unapproved list in your hand-off"; // #972

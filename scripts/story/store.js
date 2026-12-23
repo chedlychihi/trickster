@@ -15,9 +15,35 @@ const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const Waits = require("./waits");
 const Archive = () => require("./archive"); // loaded only for an archived story: the bash hook's load has a ceiling
-const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
+const { applyFacts, repairInbox, localIdOf, startsWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
+const OneList = () => require("./one-list"); // loaded only to write or to read an old list: `check` has a ceiling on modules
+
+// A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
+function asRead(dir, list, seen, now) {
+  const view = require("./view").readView(dir);
+  list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
+  const mine = new Map();
+  for (const fact of seen.facts) {
+    const id = localIdOf(fact, seen.letter);
+    if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
+  }
+  const own = list.items.map((item) => {
+    const facts = mine.get(item.id) || [];
+    const marks = Facts.marksOf(item, facts, view);
+    const stage = displayOf(stageOf({ ...item, ...marks }, view, { merged: facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
+    const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
+    const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(startsWork); // value 18: agreed until work begins
+    // A draft is only an observation. Do not expose an empty shipped-PR field for it.
+    const { pr: emptyPr, ...branchLink } = item.link || {};
+    const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
+    const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
+    return { ...item, ...marks, ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+  });
+  if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
+  return Object.defineProperties({ ...list, items: own }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
+}
 
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
@@ -42,33 +68,8 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
-  // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
-  const observed = (list, seen = look()) => {
-    const view = require("./view").readView(dir);
-    list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
-    const mine = new Map();
-    for (const fact of seen.facts) {
-      const id = localIdOf(fact, seen.letter);
-      if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
-    }
-    const parents = new Set(list.items.filter(require("./mains").part).map((item) => item.parent));
-    const own = list.items.map(({ leaf: _, ...item }) => {
-      const leaf = Boolean(item.feature) && !parents.has(item.id);
-      const facts = mine.get(item.id) || [];
-      const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged" && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
-      const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
-      const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
-      // A draft is only an observation. Do not expose an empty shipped-PR field for it.
-      const { pr: emptyPr, ...branchLink } = item.link || {};
-      const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
-      const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
-      return { ...item, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
-    });
-    if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
-    const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
-    return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
-  };
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, ...item }) => item) });
+  const observed = (list, seen = look()) => asRead(dir, list, seen, now);
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, specsPr, back, ...item }) => item) });
   // a damaged list names the command that gets it back (#1189)
   const raw = () => {
     try { return readState(file, null); } catch (error) {
@@ -79,7 +80,16 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       throw error;
     }
   };
-  const read = () => { const seen = look(); return observed(floored(normalize(raw(), { kinds }), seen), seen); };
+  // a clone not updated yet: only the update converts its list, a format 4 one is refused (#1192); a format 3 one is still worked out on read (#1191)
+  const notUpdated = () => readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT;
+  const older = () => `${file} is in an older format: run /trickster:update`;
+  const current = (stored) => {
+    const list = normalize(stored, { kinds });
+    if (list.version >= FORMAT) return list;
+    if (list.version >= OneList().VERSION && stored && notUpdated()) throw new Error(older()); // a list of format 4
+    return list.version < OneList().VERSION ? OneList().convert(list, OneList().oldPlan(dir, list)) : list;
+  };
+  const read = () => { const seen = look(); return observed(floored(current(raw()), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
   function change(apply, { lockMs, only, placement, why, agent } = {}) {
@@ -87,18 +97,20 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       return withLock(file, () => {
         const stored = raw();
         if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${stored.version}): update trickster first` };
+        const old = stored ? stored.version < FORMAT : fs.existsSync(path.join(dir, "plan.json"));
+        if (old && notUpdated()) return { status: 409, error: older() };
+        if (old && OneList().oldPlan(dir, stored).unreadable) return { status: 409, error: "plan.json does not parse: fix or delete it" };
         const seen = look();
-        const loaded = floored(normalize(stored, { kinds }), seen);
+        const loaded = floored(current(stored), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
         const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         let result = apply(before);
         if (!result?.list) return result;
-        if (!result.restoring) result = require("./upkeep").promoteParents(before, result, { now: now() });
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
         const added = created.map((item) => Facts.stamp({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
-          data: Object.fromEntries(["title", "details", "kind", "stage", "level", "milestone", "doneWhen", "parent"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
+          data: Object.fromEntries(["title", "details", "kind", "stage", "milestone", "doneWhen"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
         const events = (result.facts || []).map((fact) => Facts.stamp({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
         for (const fact of events) {
           const problem = Facts.problemOf(fact, factKinds);
@@ -122,15 +134,14 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           result.item = applied.list.items.find((item) => item.id === result.item?.id);
         }
         if (!result.restoring) {
-          const joined = require("./batch").recordJoins(before, result.list, { why: why ?? result.why, now: now(), agent });
-          if (joined.error) return joined;
-          result.list = joined.list;
-        }
-        const filingIds = only ? [] : [...new Set([...(result.restoring ? [] : result.list.items.filter((item) => !known.has(item.id)).map((item) => item.id)), ...(result.placement?.ids || [])])];
-        const filingResult = result, filingOptions = { config: settings, ...placement, ...result.placement };
-        if (filingIds.length) {
-          result = require("./placement").prepare(dir, result, filingIds, filingOptions);
-          if (result.error) return result;
+          const ids = only ? [] : [...new Set([...result.list.items.filter((item) => !known.has(item.id)).map((item) => item.id), ...(result.placement?.ids || [])])];
+          if (ids.length) {
+            result = require("./filing").file(result, ids, { config: settings, ...placement, ...result.placement });
+            if (result.error) return result;
+          }
+          const settled = OneList().settle(before, result.list, { agent, why: why ?? result.why, now: now(), lineMoved: result.lineMoved });
+          if (settled.error) return settled;
+          result = { ...result, list: settled.list, ...(result.item ? { item: settled.list.items.find((one) => one.id === result.item.id) || result.item } : {}) };
         }
         result.list = { ...result.list, next: Math.max(result.list.next, before.next) };
         // a copy of the list this write replaces (copies.js); an unchanged write takes none; a copy that fails never fails the write
@@ -142,12 +153,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         let copy = null;
         let outside = false;
         try { outside = Copies.differs(dir); copy = Copies.takeCopy(dir, file, `${JSON.stringify(result.list, null, 2)}\n`, { now: now(), factsFile }); } catch (error) { process.stderr.write(`trickster: no copy of the story list taken: ${error.message}\n`); }
-        if (filingIds.length) { // Re-read and place again just before committing: a changed plan never uses the earlier choice.
-          result = require("./placement").prepare(dir, filingResult, filingIds, filingOptions);
-          if (result.error) return result;
-          result.list = bare({ ...result.list, next: Math.max(result.list.next, before.next) });
-        }
-        // Facts first: a crash after a line loses no story; the list commits each story together with its placement.
+        // Facts first: a crash after a line loses no story; the list commits each story together with its place.
         for (const fact of [...added, ...events]) Facts.appendFact(factsFile, fact, Date.parse(fact.ts) || now());
         // A deleted or merged story leaves its fact, so a restore never brings it back.
         for (const item of result.restoring ? [] : before.items.filter((one) => !kept.has(one.id))) {
@@ -155,7 +161,6 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
           Facts.appendFact(factsFile, Facts.stamp({ story: refOf(item.id, clone()), kind: into ? "merged-into" : "removed", by: "claude", data: into || {} }), now());
         }
         writeJson(file, result.list, { flush: true });
-        if (result.list.trackPlacement) require("./placement").project(dir, result.list.trackPlacement);
         Copies.baseline(dir, undefined, outside && copy ? { outside: true, copy } : {});
         return result;
       }, lockMs ? { timeoutMs: lockMs } : {});
@@ -215,15 +220,21 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       // the check and the append under the list's lock, on the list as the facts already written leave it (a start another process appended and has not reconciled yet counts)
       const done = change((list) => {
         const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone() }).list;
-        held = require("./mains").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
+        held = require("./one-list").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
         const line = held ? { story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } } : { ...fact, story };
         Facts.appendFact(factsFile, Facts.stamp(line), now());
         return { status: 200, list };
       });
       if (done.error) return { status: done.status, error: done.error };
-    } else Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
+    } else {
+      if (fact.kind === "merged") {
+        const item = read().items.find((one) => refOf(one.id, clone()) === story);
+        fact = Facts.withFiles(root, fact, { kind: item?.kind, own: Facts.readFacts(factsFile).facts.filter((one) => one.story === story) });
+      }
+      Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
+    }
     // a merge whose card or spec asks for a real run waits for its first use (owner 29-11)
-    if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
+    if (Facts.isWork(fact) && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     // a typed --force is a problem for the retro (#395); story undo's forced fact is not
     if (fact.via === "forced" && fact.data?.why !== "undo") require("./retro-log").forced(api, fact);
     if (!then) return { status: 200 };
@@ -235,4 +246,4 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   return api;
 }
 
-module.exports = { openStore };
+module.exports = { openStore, asRead };

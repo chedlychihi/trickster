@@ -37,15 +37,13 @@ function idsIn(text) {
   return cards.length ? cards : distinct(text.matchAll(/#(\d+)(?!\d)/g));
 }
 
-/** { story } the open leaf story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why } or { main } (#707); never a guess among several ids */
+/** { story } the open story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why }; never a guess among several ids */
 function storyIn(prompt, items, { done = false } = {}) {
   const ids = idsIn(String(prompt || ""));
   if (!ids.length) return { why: "names no story" };
   if (ids.length > 1) return { why: `names ${ids.length} stories (${ids.slice(0, 5).map((id) => `#${id}`).join(", ")}${ids.length > 5 ? ", …" : ""})` };
   const story = items.find((item) => item.id === ids[0]);
   if (!story) return { why: `names #${ids[0]}, which is not on the story list` };
-  const main = require("../story/cards").mainStoryRefusal(items, story);
-  if (main) return { main };
   return story.stage === "done" && !done ? { why: `names #${ids[0]}, which is Done` } : { story };
 }
 

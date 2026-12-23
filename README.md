@@ -2,88 +2,77 @@
 
 ## Get started
 
-trickster is a workflow for [Claude Code](https://claude.com/claude-code). Each change is a story: a short spec Q&A,
-failing tests first, then agents build and review it, local checks pass, and a merge train merges it. A local
-dashboard shows every story's stage.
+trickster makes Claude Code work like a careful team. You say what you want; Claude asks what is unclear, writes the
+failing tests first, builds, has it reviewed, runs your tests and merges. A local page, the dashboard, shows where everything stands.
 
-### Install (Windows, PowerShell)
+You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 or later and the GitHub CLI
+(`gh auth login`), both signed in; a project folder. GitHub only. No git or GitHub repository yet? Setup offers both.
 
-You need Node 22 or later, git, Claude Code 2.1.275 or later, and the GitHub CLI signed in (`gh auth login`).
-Your project is a git repository with a GitHub `origin`. Setup proposes test commands for JavaScript/TypeScript and
-Python; for another language, tell Claude the command.
+### Install
+1. In a terminal, in your project's folder, one after the other:
 
-1. In PowerShell at your project's root, one of these two pairs
-   (`--sparse` leaves out tests and docs; a Claude Code that refuses it: drop it).
-   The latest stable release (from release 0.1.4 on):
-   ```powershell
+   ```sh
    claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
-   claude plugin install trickster@trickster --scope project
-   # or the newest development version:
-   claude plugin marketplace add chedlychihi/trickster#main --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+   ```
+
+   ```sh
    claude plugin install trickster@trickster --scope project
    ```
-2. Start Claude Code in the project and type `/trickster:setup`. Claude reads the repository and asks about your
-   goals: solo or team, live or not, speed or safety first, where checks run (this PC or GitHub CI). It proposes a
-   check profile from the answers, then shows one summary (branches, test commands); nothing is written before your OK.
-   It then writes `trickster.config.json`, saves the pinned copy, installs the git safety hooks (if the project has its
-   own hooks, it asks before chaining them) and asks you to Allow each test command once (and whether to allow
-   trickster's own commands). From a development version, it sets the dev channel.
-3. Check it: ask Claude to run `trickster doctor --setup`; every line should be `ok`. Setup offers to put `trickster`
-   on your own PATH (`trickster setup --shim`) so you can run `trickster doctor` in PowerShell too.
-4. Commit `trickster.config.json`, `.gitignore`, `.claude/settings.json`, `CLAUDE.md` and both playbooks in one PR and
-   merge it on GitHub.
 
-Setup and update create missing team and owner playbooks: commit them; session start and `trickster doctor` name a deleted one with `Playbook missing: <file>: run trickster update` (owner file on the owner's clone only).
+2. Start Claude Code there and type `/trickster:setup`. Answer its questions; nothing is written before your OK.
+   Claude Code asks you to allow each lane: one test command trickster may run, such as `npm test`.
+3. Merge the setup pull request on GitHub, then `git switch main` (or your main branch) and `git pull`.
+   Until then commits on other branches are refused.
+   A new repository has no pull request: Claude asks you to allow `trickster first-push` instead.
+4. Ask Claude to run `trickster doctor --setup`. No line may start with `fail`; each one names its fix.
 
-With GitHub CI, setup writes `.github/workflows/trickster-ci.yml`: commit it with the config. Update refreshes its
-pin (dev channel: `trickster update --workflow`); commit that diff in a PR. Follow [Checks](docs/checks.md) for the remaining hosted-run setup.
+### Your first story
+A story is one piece of work. Start small:
+1. Type: `Fix: the login form accepts an empty password` (something real in your project).
+2. Answer the questions. Claude writes the failing test, fixes it and opens a pull request.
+3. Say yes to the merge. `Where do things stand?` shows every story.
+More than one: type `orchestrate`. Leaving the PC: say `going afk`.
 
-### How it works
+### Update
+Type `/trickster:update`. Your stories stay.
 
-One story: idea → spec Q&A (Claude asks, you pick) → failing tests committed first → a builder agent writes the code →
-a reviewer agent approves or sends it back → `trickster ship` checks locally and opens the PR → the merge train merges
-the ready PRs. Modes (say the word to switch):
-- **Light**: one story at a time, built by the main conversation.
-- **Normal** (default): up to 2 builder agents at once.
-- **Turbo**: every free slot proposed at once.
-- **Away**: you leave; Claude works on unattended and may merge an approved PR as `work.awayMerge` allows (default `any`; `train`
-  or `none` hold more). Say "away" / "brb" to keep the current plan going (at most 24 h), or pick a length with an end time.
+### Stop or remove
+Stop: ask Claude to stop the dashboard, then close Claude Code.
 
-A **night run** is no mode: type "night run until 12:00" and your own profile runs on, unattended, until that time.
-"night run until 12:00, cap 75%" also stops new work at 75% of the weekly plan limit, for that night only. The weekly stop (85% unless the team
-sets another) can be changed per clone: `trickster set modes.usageCap off` or a number. `trickster story orchestrate --limits` prints both.
+Remove, in this order:
+1. While trickster still runs: ask Claude to stop the dashboard. Said yes to rtk or the PATH shim (they serve all your
+   projects)? In your own terminal: `trickster setup --remove-rtk`, then `trickster setup --remove-shim`.
+   No `trickster` command: `node .trickster/pkg/v<version>/bin/trickster.js setup --remove-rtk`.
+2. In every clone, in your own terminal: `git config core.hooksPath`. Only if it names `.trickster/githooks`, run
+   `git config --unset core.hooksPath`. Had your own hooks folder? `.trickster/githooks/chain.json` names it: set
+   `core.hooksPath` back to it.
+3. In your main folder, one after the other:
 
-Merging by itself is your switch: `trickster switch autoMerge on` lets the session merge a green approved PR with `trickster merge <pr> --auto` (a risky PR waits for you by day); `trickster switch nightRun <HH:MM>` lets risky ones merge too until that time. Both pass in Away. A config or workflow change is always yours to merge.
+   ```sh
+   claude plugin uninstall trickster@trickster --scope project
+   ```
 
-### The daily loop
+   ```sh
+   claude plugin marketplace remove trickster --scope project
+   ```
 
-1. Open Claude Code in the project and type `orchestrate`. Claude says the mode and starts the dashboard
-   (`trickster dashboard --ensure`); open the address it prints (each clone gets its own port from 7777 to 8776; `trickster dashboard --address` prints it).
-2. Answer its questions ("Needs you": merges, specs, triage) with the buttons.
-3. Watch the Board while agents build, review and ship.
-4. Leaving? Say "going afk" or "done for today": Claude runs the Needs-you block, then offers a night run until a clock time, or Away
-   for 1 h / 3 h / 5 h. Say "back", "stop away" or "normal mode" when you return; any other message keeps Away.
+4. In every clone: delete `.trickster/` (your stories are in it), before the next step stops git from ignoring it.
+   Delete the `statusLine` entry in `.claude/settings.local.json` if it names `.trickster`; another one is your own.
+5. Setup made a pull request? Look at `git diff .claude/settings.json`: only trickster's lines there, then
+   `git restore .claude/settings.json`; else keep your own edits aside first. Revert that pull request on GitHub, merge, pull.
+   It did not? Delete `trickster.config.json` and `.github/workflows/trickster-ci.yml`, take trickster's lines out of
+   `CLAUDE.md`, `.claude/settings.json` and `.gitignore`, and commit. The two playbooks in `docs/rules/` are yours:
+   keep or delete them.
+   Both ways: `.gitignore` still needs the line `.claude/settings.local.json`. That file is private; add the line if it is gone.
 
-### Examples
-
-- "Add a CSV export to the report page": a feature story, spec Q&A, failing tests, build, review, ship.
-- "Fix: the login form accepts an empty password": a short spec, one failing regression test, then the fix.
-- "Where do things stand?" (or `/trickster:where`): the stories in flight and what needs you; the dashboard shows the
-  same.
-- `/trickster:update`: Claude moves the plugin to the newest release (dev channel: newest dev tag) and saves the pinned copy; then
-  `/reload-plugins`.
-
-### Help
-
-- `trickster doctor` (and `trickster doctor --setup`) names each problem with its fix.
-- Something wrong with the workflow itself? Open a GitHub issue on `chedlychihi/trickster` labelled `feedback`.
-- Full install guide: [docs/onboarding.md](docs/onboarding.md).
+### Something wrong?
+Open an issue: https://github.com/chedlychihi/trickster/issues/new?template=problem.yml. Everyone can read it.
 
 ## Reference
 
 trickster is a development workflow for [Claude Code](https://claude.com/claude-code) that works on any repository.
 It comes in two parts: a Claude Code plugin (agents, skills, rules, hooks) and an npm package (the `trickster` CLI).
-Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
+Your project keeps its `trickster.config.json`, what the setup pull request shows, and a gitignored `.trickster/` state folder.
 
 ### Commands
 
@@ -112,9 +101,9 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
 ### More
 
 - Checks (PR checks, the local gate, the release run): [docs/checks.md](docs/checks.md)
-- Setup and update guide: [docs/onboarding.md](docs/onboarding.md)
+- A teammate, a second clone, your own git hooks: [docs/onboarding.md](docs/onboarding.md)
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
 - Build history: [CHANGELOG.md](CHANGELOG.md) and the new entries in [docs/changes](docs/changes)
-- Tests: `npm test` (Node 22 or later, no dependencies). The `trickster-ci` workflow runs on every PR, on Ubuntu and Windows (#672);
+- Tests: `npm test` (Node 22.5 or later, no dependencies). The `trickster-ci` workflow runs on every PR, on Ubuntu and Windows (#672);
   a merge waits for the Ubuntu run; the Windows run is not a gate yet ([docs/checks.md](docs/checks.md); [CLAUDE.md](CLAUDE.md), the rules for
   developing trickster).

@@ -7,7 +7,7 @@ const { resolution } = require("./management");
 const MAX_OPEN = 10;
 const MAX_POINTS = 2000;
 const points = (text) => [...text].length;
-const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step (trickster story resolve ${id}.<step> parked --to <story>)`;
+const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step in the track's still to do (trickster story step move ${id}.<step> --to track)`;
 /** A text over 2000 code points: its refusal with its length (never cut), else null */
 const tooLong = (text) => (points(text) > MAX_POINTS ? `A step is ${MAX_POINTS} characters at most (Unicode code points); this one is ${points(text)}: shorten it, the rest goes in the story's details` : null);
 const askLine = (id) => `Answer step ${id}:`;
@@ -88,4 +88,10 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
   return { item: { ...item, steps, nextStep, needs } };
 }
 
-module.exports = { askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
+/** #1192: a line of the checklist: an open task step (a report, a question or an ended step is none) */
+const isLine = (step) => (step?.type ?? "task") === "task" && !step.done && !step.resolution;
+
+/** The lines a merge waits for: the open tasks that are no agent's report */
+const openLines = (item) => (item?.steps || []).filter((step) => isLine(step) && !require("./migrate-steps").AGENT_REPORT.test(String(step.text).trim()));
+
+module.exports = { openLines, isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };

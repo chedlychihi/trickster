@@ -135,7 +135,7 @@ test("the old pages' code is deleted: each file only they imported", { timeout: 
     assert.equal(fs.existsSync(path.join(ROOT, file)), false, `${file} is deleted with its page`);
 });
 
-test("Group by: Bigger story puts each column's cards under their main story, None puts them back, and the address keeps it", { timeout: 120000 }, async (t) => {
+test("Group by: Bigger story puts each column's cards under No bigger story (#1192), None puts them back, and the address keeps it", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const main = add(where, { title: "Dashboard", kind: "feature" }).id;
   patch(where, main, { level: "main", mainState: "active" });
@@ -156,12 +156,12 @@ test("Group by: Bigger story puts each column's cards under their main story, No
   assert.equal(page.$("[data-big-group]"), null, "no grouping unless asked");
   page.$('[data-group-by="big"]').click();
   assert.match(page.url(), /[?&]g=big\b/);
-  assert.equal(groupOf(page, 1), String(main));
-  assert.equal(groupOf(page, 2), String(main));
+  assert.equal(groupOf(page, 1), "none");
+  assert.equal(groupOf(page, 2), "none");
   assert.equal(groupOf(page, 6), "none", "a story with no bigger story");
-  assert.match(words(page.$(`${column} [data-big-group="${main}"]`)), /Dashboard/, "the head names the main story");
+  assert.equal(page.$(`[data-big-group="${main}"]`), null);
   const again = await board(t, dashboard, { address: "/?g=big" });
-  assert.equal(groupOf(again, 1), String(main), "an address with Group by opens with it");
+  assert.equal(groupOf(again, 1), "none", "an address with Group by opens with it");
   page.$('[data-group-by="none"]').click();
   assert.equal(page.$("[data-big-group]"), null);
   assert.doesNotMatch(page.url(), /[?&]g=/);

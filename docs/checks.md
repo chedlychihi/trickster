@@ -3,6 +3,8 @@
 How a change is checked from a branch to a release. The lanes are the project's own commands (`lanes` in
 `trickster.config.json`); `prGate.ci` chooses the developer's machine (`local`, the default) or GitHub (`github`).
 
+Without a lane or own `prGate.localCheck`, `check`, `ship` and `merge` are red ([spec](specs/never-stuck.md)).
+
 ## Choosing a check profile
 
 `trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with
@@ -54,12 +56,10 @@ A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `
 much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
-Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
-`prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
+`prepareMinutes` (#855; 0 to 1440, default 180) is how much of the path's work counts as prepared before a run; `planOrder` is still accepted and does nothing (#1191). `triage` is still accepted and does nothing (#1192).
 
-Updates write the defaults and announce that `standard` selects affected local tests instead of a full run; setting
-`prGate.profiles.default` to `strict` restores the full definition. Part b1 stores choices and records effective
-changes as `profile-set` facts, including knob overrides. Gates read the base's profile table and the clone/story choices.
+Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
+Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
 
 ## Per-clone switches
 
@@ -111,9 +111,9 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - `check` and `ship` keep the last 20 runs of each test file (time, pass or fail, content) in the trust folder
   (`test-history.json`), from Node's runner or from a lane's `junit: "<report.xml>"`: a repository-relative `.xml` path
   git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
-  `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: a note on the
-  story `Punch list: tests`), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
-  check's result. At Batch done up to three new slow files are measured in the background and the cause goes on the finding's note; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
+  `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: one
+  idea per file and kind), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
+  check's result. The daily run measures up to three new slow files in the background and the cause goes on the finding's idea; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
 - On the local route, `trickster ship` runs the light check, pushes and opens the PR; its first red lane stops the rest.
 
 - `prGate.ci` says where the merge gate's checks run: `local` (default) or `github`, which needs
@@ -206,9 +206,10 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 
 ## The release run
 
-- Before a release, `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
-- The release is tagged `v<version>` on the base branch after the merge; projects pin the tag and change version only
-  through `trickster update`.
+- A release is a commit on `stable`, not a tag on the base branch ([steps](specs/friends-release.md#the-day)).
+- The GitHub run on both systems checks that commit, before `stable` and tag `v<version>` move to it.
+- Projects follow `stable`; they change version only through `trickster update`.
+- `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
 - The generated GitHub workflow schedules `check --all --no-post` nightly. Release refusal based on the nightly
   result remains a separate build item in the [CI route spec](specs/ci-route.md).
 - The end check (builderCheck new, touched, all, none) first runs `check --mechanical`; ship runs it only without a green row at the head.

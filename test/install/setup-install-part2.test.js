@@ -11,6 +11,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { project, saveCopy, PIN, ROOT, gitIn, minimalConfig, DEV_CHANNEL } = require("../helpers/project");
+const { tagRepo } = require("../helpers/dev-pin");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const FAKE = path.join(__dirname, "..", "helpers", "fake-claude.js");
@@ -33,7 +34,7 @@ function chatSetup(t, { moves, installed = [], extraEnv = {} }) {
   fs.writeFileSync(files.log, "");
   fs.mkdirSync(path.join(home, ".claude", "plugins"), { recursive: true });
   fs.writeFileSync(path.join(home, ".claude", "plugins", "installed_plugins.json"), JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: "project", projectPath: p.main, version: "0.0.1" }, ...installed.map((projectPath) => ({ scope: "project", projectPath, version: "0.0.1" }))] } }));
-  const env = { ...extraEnv, FAKE_CLAUDE_RECORDS: path.join(home, ".claude", "plugins", "installed_plugins.json"), FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") };
+  const env = { TRICKSTER_SOURCE: tagRepo(t, [`v${PIN}`]), ...extraEnv, FAKE_CLAUDE_RECORDS: path.join(home, ".claude", "plugins", "installed_plugins.json"), FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, ".claude", "settings.json") };
   const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });

@@ -18,11 +18,11 @@ never trust "done" alone.
    Don't touch, "Tests first:" commit before the code. You start beside the check, not after it: your APPROVED counts only once the check at the head is green (until then the hook holds it); run one named test only to probe a claim, never the full suite.
    A brief's `Head: <sha>` line is the commit you review: when the branch has moved on, stop BLOCKED and name both commits.
 2. Read the diff against the card's steps and the linked `Spec` sections, word for word: changed values, texts, limits, names;
-   partial steps; code nobody asked for; swallowed errors; stale docs.
+   partial steps; every ticked line of the story's checklist confirmed against the diff (a tick the diff does not build is blocking); code nobody asked for; swallowed errors; stale docs.
    Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
    first, the rest on demand. Check the build against the spec's Reuse lines `from <name>: <pattern>`; flag a
    departure from a cited pattern without a reason in the spec. Patterns only, no copied implementation.
-   A brief line `main changed <file> …`: read that file whole. A screen change: compare each built part with its component sheet; a `## UX round` line `target X, built Y` is agreed, only when small (same elements, texts and reading order, nothing the Compare list or Spec values name). Measure every target element yourself, never copy the builder's values; glyph, colour, size, row layout (rule `feature-spec`); write "Matches the targets", one table per target.
+   A brief line `main changed <file> …`: read that file whole. A screen change: compare each built part with its component sheet, each section with its sheet and the page with `## Layout note` (who decides what: rule `component-sheet`); a new, renamed or deleted part has its row changed in the parts list (rule `screen-look`); a `## UX round` line `target X, built Y` is agreed, only when small (same elements, texts and reading order, nothing the Compare list or Spec values name). Measure every target element yourself, never copy the builder's values; glyph, colour, size, row layout (rule `feature-spec`); write "Matches the targets", one table per target.
    A difference the builder marked same or an element left out is blocking; remaining differences are blocking or owner decision lines, never taste ideas or silently same.
 3. Two verdicts: **spec** (exactly the card, including targets) and **quality** (bugs, missing tests of a branch, files past 800 lines,
    needless lines, copied helpers, untested data-write or permission paths). On the tiny route, count
@@ -32,7 +32,7 @@ never trust "done" alone.
 On the tiny route, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
 commit>..HEAD`; then the owner rules on each open finding, never a third round. CHANGES needs a blocking finding (a must-fix) or the one last batch (rule `review-buckets`). Only lows: APPROVED.
-Lows go under `Later:`; pass each as `--low "<file>: <text>"` after `--sha`, a risk as `--risk`; a find in a file the story changes is a finding (rule `review-buckets`). Separate ideas: propose `story idea "<text>" --from <id>` (it expires after 14 days unsorted).
+Lows go under `Later:`; pass each as `--low "<file>: <text>"` after `--sha`, a risk as `--risk`; a find in a file the story changes is a finding (rule `review-buckets`). Separate ideas: propose `story idea "<text>" --from <id>`.
 
 Record the verdict with `trickster verdict <APPROVED|CHANGES> --as card-reviewer --sha <full 40-character head sha>` as rule `agent-reports` "Verdicts" says; a repeated bug class needs `--design-fix` (a `Design fix:` line alone counts for nothing) at round 2, and further lows of it go under `Known limits`. The hand-off holds per verdict file:line, problem and fix; commands and results; the targets' "Checked:" line; the probe line (rule design-probe); "Processes left: none". Only the owner confirms targets or answers decisions; never redraw a target to match a build. Unattended (`modes.md`), the orchestrator does the batch's gaps and leftovers; only a big screen change or a hard decision waits.
 

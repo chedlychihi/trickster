@@ -2,7 +2,6 @@
 // … (about N min)" and "Then Away for up to <h> h: #a, #b (about N min)". Pure; `trickster story orchestrate` prints them.
 // A morning step is a `proposal` log entry (kind `later` before #313: a proposal waiting for the user). Minutes: 2 per merge, look or morning step, 3 per triage item, 20 per spec (two rounds of 10).
 // Tests: test/unit/attended-away.test.js, test/lib/attended-away-rules.test.js.
-const { theme } = require("./mains");
 const { statesOf, nextStage, extensionKinds } = require("./stages");
 const { storyEstimate } = require("./estimates");
 const { kindOf } = require("../lib/config-ci");
@@ -36,7 +35,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
     wait: waits, // the holds asked today (waits.js, #931)
   };
   const parts = Object.entries(counts).filter(([, count]) => count > 0);
-  const missing = open.filter((item) => !theme(item) && ["spec", "tests", "building", "checks", "look", "merge"].includes(item.stage) && !item.doneWhen?.length);
+  const missing = open.filter((item) => ["spec", "tests", "building", "checks", "look", "merge"].includes(item.stage) && !item.doneWhen?.length);
   if (missing.length) parts.push(["doneWhen", missing.length]);
   const minutes = parts.reduce((total, [kind, count]) => total + count * MINUTES[kind], 0);
   return { counts, minutes, line: parts.length ? `Needs you: ${parts.map(([kind, count]) => `${count} ${NAMES[kind][count === 1 ? 0 : 1]}`).join(", ")} (about ${minutes} min)` : "" };
@@ -44,16 +43,17 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
 
 /** { ids, minutes, hours, line, left }: the ready stories in path order while the sum of their estimates fits the longest
  * Away length (modes.awayLengths); line "" when none fits. ctx: { facts, clone, kindOf } for the estimates */
-function awayPlan({ stories = [], batch, config, ctx = {} }) {
+function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
   const hours = Math.max(...config.modes.awayLengths);
   const ids = [];
   const stale = require("./stale-specs").pending(ctx.store, stories);
   const mode = ctx.store ? require("./spec-ready").modeOf(ctx.store, "staleSpecs") : config.work?.profiles?.[config.work?.default]?.staleSpecs;
   const skipped = mode === "warn" ? [] : stale;
-  const { all: path } = require("./planner").rankPath({ items: stories, batch }, { ...ctx, config });
+  const above = new Set(require("./one-list").aboveLine({ items: stories, line: drawn }).map((item) => item.id));
+  const path = require("./planner").rankPath({ items: stories }, { ...ctx, config }).all.filter((entry) => above.has(entry.id));
   const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
-  const { cap } = require("./mains").storyCap(config, ctx.store?.root);
-  const flying = new Set(require("./mains").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
+  const { cap } = require("./one-list").storyCap(config, ctx.store?.root);
+  const flying = new Set(require("./one-list").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
   const leftOut = [];
   const open = new Set(path.map((entry) => entry.id));
   let minutes = 0;
@@ -86,7 +86,13 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   const open = list.items.filter((item) => item.stage !== "done");
   const line = (source, item, text) => ({ text: `${title(item)}: ${text}`, story: item.id, source });
   const proposals = (item) => (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length;
+  // #1192: merged past the gate with open lines; a wish that was reopened stands alone again and is not listed
+  const done = new Set(list.items.filter((item) => item.stage === "done").map((item) => item.id));
+  const left = list.items.filter((item) => item.stage === "done" && item.resolution?.merged)
+    .flatMap((item) => require("./steps").openLines(item).filter((step) => step.from === undefined || done.has(step.from))
+      .map((step) => line("checklist", item, `merged with open line ${item.id}.${step.id}: ${clean(step.text, 100)}`)));
   return [
+    ...left,
     ...open.filter((item) => item.needs).map((item) => line("needs", item, clean(item.needs, 100))),
     ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved").map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
     ...open.filter((item) => item.stage === "look").map((item) => line("look", item, "your look")),

@@ -12,7 +12,6 @@ const { refOf } = require("./clone");
 // Loaded when a card is written, not by every gate reader (the module budget)
 const rules = (...args) => require("./card-rules").rules(...args);
 const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
-const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
 const FORS = ["builder", "codex", "either"];
@@ -113,16 +112,9 @@ function chainOf(store, item) {
   return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
 }
 
-/** A main story takes no card or agent (a parent with parts takes part A's until its PR merges, #993): name the sub-stories that can take the work instead */
-function mainStoryRefusal(items, item, view) {
-  const children = childrenOf(items, item.id);
-  const open = children.filter((one) => !["done", "inbox"].includes(one.stage));
-  return open.length && !item.leaf && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${open.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
-}
-
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
 function gateRefusal(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
-  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }) // the spec is ready first (#857)
+  const main = require("./spec-ready").specReady(store, item, { route }) // the spec is ready first (#857)
     || (start ? require("./spec-ready").readRefusal(store, item, { route }) : null); // a start, not a card: read as its builder (#1189)
   if (main) return main;
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
@@ -130,18 +122,16 @@ function gateRefusal(store, item, { route = item.route?.path, for: who = "builde
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
 }
 
-/** New build starts stay in the current batch; exemptions belong to this story only. Reads local state, never gh. */
+/** Nothing starts below the line (#1191 value 6): a blocker, a hotfix and a story with its own open PR still do. Local state, never gh */
 function batchRefusal(store, item) {
-  const list = store.read(), { batch } = list;
-  if (!batch || require("./batch").planned(batch, item) || item.tag === "ship-blocker" || item.kind === "hotfix") return null;
-  if (Date.parse(item.outsideBatch?.at) >= Date.parse(batch.at)) return null;
+  const list = store.read(), { isAbove, blocker } = require("./one-list");
+  if (isAbove(list, item) || blocker(item)) return null;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   const pr = list.facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story))
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  const how = item.inbox && item.parent ? `triage ${item.id} accept --main ${item.parent}` : `batch add ${item.parent ?? item.id}`;
-  return `#${item.id} is outside the open batch: trickster story ${how} --why "<reason>"`;
+  return `#${item.id} is below the line: trickster story ${item.inbox ? `triage ${item.id} accept` : `move ${item.id} above`} --why "<reason>"`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
@@ -241,4 +231,4 @@ function testsFirst(commits) {
 }
 
 
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

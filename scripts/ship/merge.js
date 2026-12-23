@@ -101,7 +101,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   // #1181: a screen story needs its design check; every merge path comes through here
   collect(() => problems.push(require("./design-gate").refusal(ctx.root, { store, config: gate.config, story, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid, files })));
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
-  problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved), story && Refusal.lows(store, story));
+  problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved), story && Refusal.lows(store, story), story && Refusal.lines(store, story, files || undefined));
   // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
   const head = String(pr.headRefOid).toLowerCase(), list = story ? readFacts(store.factsFile).facts : [], refs = story ? refsOf(store, story) : [];
   const accept = AC.latestAccept(list, refs), mine = accept?.by === "orchestrator";
@@ -115,7 +115,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
   if (approved && !standing() && !(mine && AC.forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr })) && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
-  return { story, store, checks, added, carry, profile };
+  return { story, store, checks, added, carry, profile, changed: files || undefined };
 }
 
 /** #715: the approval of the story's verdicts at the PR head, written by the merge (its gates passed: the green is given); never refuses */
@@ -235,7 +235,7 @@ async function main(args, cwd = process.cwd(), cause) {
 
 /** gh pr merge with a merge commit, pinned to `head` (GitHub refuses a head that moved), the PR's body as the message */
 function mergePr(ctx, repo, pr, head, linked) {
-  Refusal.lowsAnswered(linked?.store, linked?.story); // #1151: one may have arrived during the wait; the train asks in stillMay
+  Refusal.stillClear(linked?.store, linked?.story, linked?.changed); // #1151, #1192: a low or a line may have arrived during the wait; the train asks in stillMay
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");
