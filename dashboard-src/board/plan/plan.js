@@ -37,3 +37,14 @@ export function nowRows(meta, rows) {
     return [{ row, record, stage, run: on, asks, rank: asks ? 0 : on || record.check?.state === "running" ? 1 : 2 }];
   }).sort((a, b) => a.rank - b.rank || String(b.row.updatedAt || "").localeCompare(String(a.row.updatedAt || "")));
 }
+
+/** Next: every story with a place, in its order, that stands in no other list of the Plan. "after #n" only while #n is open */
+export function nextRows(meta, rows, now, drift = []) {
+  const taken = new Set([...now.map((item) => item.row.id), ...drift.filter((item) => item.need.gap === "merged-not-done").map((item) => item.need.id)]);
+  const open = new Set(rows.filter((row) => row.stage !== "done").map((row) => row.id));
+  return rows.flatMap((row) => {
+    const record = meta.views?.[row.id];
+    if (!record?.place || record.stage !== "todo" || record.hold || taken.has(row.id)) return [];
+    return [{ row, record, after: (row.after || []).map((entry) => entry.id).filter((id) => open.has(id)) }];
+  }).sort((a, b) => a.record.place - b.record.place);
+}

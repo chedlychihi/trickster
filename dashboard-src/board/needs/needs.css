@@ -25,10 +25,6 @@
 .need-t .said{color:var(--muted);margin-left:8px;overflow:hidden;text-overflow:ellipsis}
 .need[data-state=answered]>summary{min-height:44px}
 .need[data-state=answered] .need-t{display:flex;align-items:baseline;white-space:nowrap}
-.need-home{display:flex;align-items:center;gap:14px;height:50px;padding:0 8px 0 18px;border-top:1px solid var(--line)}
-.need-home::before{content:"!";display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--you) 15%,transparent);color:var(--you);font-weight:700}
-.need-home .home-text{flex:1}
-.need-home .btn{width:120px;justify-content:center;height:32px}
 .act{display:flex;align-items:center;gap:6px;color:var(--you);font-weight:550}
 .need-undo{display:flex;gap:8px;color:var(--muted)}
 .need-undo button{color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px;font-weight:550}

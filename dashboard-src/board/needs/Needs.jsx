@@ -11,14 +11,14 @@ import { useRows, shownOf } from "../sizes.js";
 
 /** "1 answer, 1 look": what kind of work waits */
 const kindsOf = (items) => {
-  const words = items.map((item) => (item.need.kind === "homeless" ? "triage" : (VERBS[item.need.kind] || item.need.kind).toLowerCase()));
+  const words = items.map((item) => (VERBS[item.need.kind] || item.need.kind).toLowerCase());
   return [...new Set(words)].map((word) => `${words.filter((one) => one === word).length} ${word}`).join(", ");
 };
 
 export function Needs({ items, queue, off, why, open, windowId, clock }) {
   const size = useRows("needs", items.length);
   if (!items.length) return null; // nothing waits: no section, the head says so
-  const first = items.find((item) => item.need.kind !== "homeless");
+  const first = items[0];
   const lead = first && <StoryLine line={false} id={first.need.id ?? null} title={first.row ? titleOf(first.row) : "A check is red"} full={first.row?.title}
     lead={<span class="x-m you" role="img" aria-label="Waits for you">!</span>} facts={[first.need.id != null && `#${first.need.id}`, [first.need.kind === "proposal" ? plural(first.need.count || 1, "proposal") : sayOf(first), waitsFor(first.need.since, clock)].filter(Boolean).join(", ")]} />;
   return (
