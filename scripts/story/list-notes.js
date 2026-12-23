@@ -58,14 +58,6 @@ function showText(item, now = Date.now()) {
     ...names.flatMap((name) => [`  ${name}`, ...groups.get(name).map((note) => `    ${note.n}. ${bodyOf(note)}${note.from ? ` (from #${note.from})` : ""}`)])].join("\n");
 }
 
-/** What `story log <list> --kind note` stores: one line, its file; null when the text has a line break */
-function filed(item, text, from) {
-  if (!isPunch(item)) return {};
-  if (/[\r\n]/.test(text)) return refused(400, "A note on a punch list is one line: <file>: <what is wrong>");
-  const file = fileIn(text);
-  return { fields: { ...(file ? { files: [file] } : {}), ...(from === undefined ? {} : { from }) } };
-}
-
 /** The open notes whose files are among `files`, oldest first → [{ list, note }] */
 const related = (list, files) => list.items.filter(isPunch).flatMap((item) => openNotes(item).filter((note) => note.files.some((file) => files.includes(file))).map((note) => ({ list: item.id, note })))
   .sort((a, b) => Date.parse(a.note.at) - Date.parse(b.note.at) || a.list - b.list || a.note.n - b.note.n);
@@ -123,11 +115,8 @@ function run(rest, { store, env = process.env, out, err, local, caller }) {
 
 // --- the pass of part 1 (triage-pass.js, triage-proofs.js, triage-state.js) ---------------------------------------
 
-/** The notes the pass would pack: open, older than the batch's start (the open batch, else the last one) → [{ item, note }] */
-function dueNotes(list) {
-  const start = Date.parse(list.batch?.at || list.lastBatch?.at);
-  return Number.isFinite(start) ? list.items.filter((item) => isPunch(item) && item.stage !== "done").flatMap((item) => openNotes(item).filter((note) => Date.parse(note.at) < start).map((note) => ({ item, note }))) : [];
-}
+/** The pass packs and counts no note any more (#1151: old lists are closed, their content stays until the clean start) */
+const dueNotes = () => [];
 /** The pack's lines, `#<list> note <n> (<file>[, missing]): <text>` */
 const packLines = (due, tracked) => due.map(({ item, note }) => {
   const file = note.files[0];
@@ -200,4 +189,4 @@ function undo(list, entry, stampOf, now) {
   return { list: S.withItem(current, entry.list, reopen, { now }).list, restored: `#${entry.list} notes ${entry.notes.join(", ")}` };
 }
 
-module.exports = { isPunch, notesOf, openNotes, punchList, punchTarget, showText, filed, related, close, run, dueNotes, packLines, packed, validate, prove, labelOf, apply, undo };
+module.exports = { isPunch, notesOf, openNotes, punchList, punchTarget, showText, related, close, run, dueNotes, packLines, packed, validate, prove, labelOf, apply, undo };
