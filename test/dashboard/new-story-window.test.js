@@ -176,7 +176,7 @@ test("Not doing asks first: cancelled, nothing happens; confirmed, the story clo
   await page.until(() => page.$("[data-confirm]"));
   page.$("[data-confirm]").click();
   await page.advance(8500);
-  await page.until(() => story(where, 1).resolution?.kind === "wont-do", 6000, "the story closed as not doing");
+  await page.until(() => story(where, 1).resolution?.kind === "dropped", 6000, "the story closed as not doing");
 });
 
 test("a browser without the key reads the window; its controls are off and one line says why", { timeout: 120000 }, async (t) => {

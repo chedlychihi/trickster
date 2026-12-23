@@ -61,11 +61,11 @@ function file(list, findings, { labels, windows, store, now }) {
     const mine = { category, kind: idea.suggest, words: words(idea.cause) };
     const learnIdeas = next.items.filter((one) => LEARN_TITLE.test(one.title)).map((one) => ({ one, shape: shapeOf(one) }));
     const sameKind = ({ shape }) => shape.category === category && shape.kind === mine.kind;
-    if (learnIdeas.some((entry) => sameKind(entry) && entry.one.resolution?.kind === "wont-do" && now - Date.parse(entry.one.resolution.at) < 30 * DAY)) continue;
+    if (learnIdeas.some((entry) => sameKind(entry) && ["wont-do", "dropped"].includes(entry.one.resolution?.kind) && now - Date.parse(entry.one.resolution.at) < 30 * DAY)) continue;
     const recent = (one) => now - Date.parse(one.addedAt) < 14 * DAY;
     const duplicate = next.items.find((one) => {
       const shape = shapeOf(one);
-      if (shape.category) return recent(one) && one.resolution?.kind !== "wont-do" && (sameKind({ shape }) || alike(mine.words, shape.words));
+      if (shape.category) return recent(one) && !["wont-do", "dropped"].includes(one.resolution?.kind) && (sameKind({ shape }) || alike(mine.words, shape.words));
       return one.stage === "inbox" && alike(mine.words, shape.words);
     });
     if (duplicate) {

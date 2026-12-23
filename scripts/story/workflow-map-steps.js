@@ -8,7 +8,7 @@ const STEPS = [
     command: "trickster story show <id>", yours: null, after: "unknown", settings: [] },
   { id: "filed", kind: "step", name: "file it", line: "File every feature or fix as a story.", actor: "you or the main conversation",
     yours: "say where it goes", after: "no-spec", settings: [`${P}.triage`] },
-  { id: "no-spec", kind: "step", name: "triage it", line: "Sort the Inbox with skill triage: where each story goes and whether it needs a spec.", actor: "the main conversation, with you", skill: "triage",
+  { id: "no-spec", kind: "step", name: "settle the spec", line: "Say whether the story needs a spec; one that does gets it with skill feature-build.", actor: "the main conversation, with you", skill: "feature-build",
     yours: "answer the spec's questions", inRule: false, after: "specced", settings: [`${P}.refinement`, `${P}.specReady`] },
   { id: "specced", kind: "step", name: "write the spec", line: "Agree a spec (skill feature-build); skill orchestrate runs story, card and agents.", actor: "the main conversation, with you",
     skill: "feature-build", agent: "spec-reviewer", command: "trickster story spec-ready <id>", yours: null, after: "tests-written", settings: [`${P}.specReady`, `${P}.specCases`, `${P}.partItems`, `${P}.planSize`],

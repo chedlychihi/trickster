@@ -2,7 +2,6 @@
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
 // status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
-const { theme } = require("./mains");
 const { oneLine } = require("./text");
 const { aboveLine, countOf } = require("./one-list");
 const path = require("node:path");
@@ -43,7 +42,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
     // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
-    if (pr?.state === "MERGED" && !theme(story) && story.stage !== "done") {
+    if (pr?.state === "MERGED" && story.specsPr !== pr.number && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && (!pr || pr.isDraft) && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, ${pr ? `draft PR #${pr.number}` : "no PR"}${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
@@ -138,9 +137,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
     .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
   section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
-  const triage = require("./triage-pass").waitingLine(store);
-  if (triage && lines.length) lines.push(triage);
-  return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
+  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
 /** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
@@ -187,11 +184,10 @@ async function main(rest, { store, env, out, cwd = process.cwd(), caller = () =>
     if (away.line) out(away.line);
     const starts = require("./next-start").lines(list, store);
     for (const text of starts) out(text);
-    // the line reached: the sweep (own-cleanup value 4) and the triage pointer; the session start (--no-status) does neither
+    // the line reached: the sweep (own-cleanup value 4); not at the session start (--no-status)
     if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
       // only the main conversation with the user there removes anything (#1191)
       if (!caller() && require("../lib/workflow-mode").currentMode(cwd, store.config) !== "Away") require("./cleanup").atLineReached(store.root, out);
-      try { const triage = require("./triage-pass").reachedLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); }
     }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list

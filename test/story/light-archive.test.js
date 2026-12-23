@@ -2,6 +2,7 @@
 // and no text is ever lost. `trickster cleanup` is the run that archives. Pinned here: the row's `archived.from` and
 // `archived.bytes` are the line's byte offset and length in archive.jsonl. Every child ends before its test does.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -65,12 +66,10 @@ test("cleanup moves a long-done story's texts to the archive and its copy and le
   assert.equal(fs.readFileSync(p.copy, "utf8"), fs.readFileSync(p.archive, "utf8"), "the copy holds the same lines");
 });
 
-test("a story that is not finished with stays whole: open links, steps and retro entries, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
+test("a story that is not finished with stays whole: open steps and retro entries, an awaited one, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
   const learn = { title: "Learn 2026-01-01: shell x3: quoting", resolution: { kind: "wont-do", by: "you", at: ago(20) } };
   const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "s", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
   const p = fixture(t, [
-    open(10, { level: "main" }), story(11, 20, { parent: 10 }),
-    story(12, 20, { level: "main" }), open(13, { parent: 12 }),
     story(14, 20, { steps: [{ id: 1, type: "task", text: "open", done: false }] }),
     story(15, 20, { log: [retro(false)] }),
     story(16), open(17, { after: [{ id: 16, name: "Story 16" }] }),
@@ -131,14 +130,12 @@ test("writing to an archived story makes it whole in the same write; reopened, i
   const p = fixture(t, [1, 2, 3, 4, 5, 6].map((id) => story(id)));
   p.ok("cleanup");
   assert.ok(p.read().items.every((one) => one.archived), "all archived");
-  p.ok("story", "tick", "1", "1"); // the step it names is in the archive
+  p.ok("story", "tick", "1.1", commitFor(p.main, 1)); // the step it names is in the archive
   has(JSON.stringify(p.row(1)), marks(1), "after ticking a step");
   assert.ok(!p.row(1).archived);
   p.ok("story", "set", "2", "--details", "NEW-DETAILS");
   has(p.whole(2), ["NEW-DETAILS", "LOG-2", "STEP-2"], "after new details");
   assert.doesNotMatch(p.whole(2), /DETAILS-2\b.*first|SECOND-2/, "the new details replace the old ones");
-  p.ok("story", "merge", "3", "4");
-  has(p.whole(4), [...marks(3).filter((word) => word !== "LOG-3"), ...marks(4)], "after merge"); // a merge carries details and steps, not the log
   p.ok("story", "reopen", "5", "one more thing");
   has(JSON.stringify(p.row(5)), marks(5), "after reopen");
   // whoever reopened it: any write of the list makes a row that is not done whole

@@ -26,12 +26,11 @@ test("with a line set, `story idea` writes a plain Inbox idea that `story list` 
   assert.match(p.ok("list"), /Inbox \(1\)[^]*Rename the badge/);
 });
 
-test("with a line set, an idea can be triaged at once", T, (t) => {
+test("with a line set, an idea can be ended at once", T, (t) => {
   const p = lined(t);
   p.ok("idea", "Rename the badge ü", "--why", "Why and what");
-  p.ok("triage", String(p.id("Rename the badge ü")), "decline", "--reason", "not now é");
-  assert.notEqual(p.byTitle("Rename the badge ü").stage, "inbox", "it left the Inbox by the decline");
-  assert.equal(p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline").length, 1);
+  p.ok("end", String(p.id("Rename the badge ü")), "dropped", "--why", "not now é");
+  assert.equal(p.byTitle("Rename the badge ü").resolution?.kind, "dropped", "it left the ideas");
 });
 
 test("with no line an idea is visible: no hidden flag, on the board", T, (t) => {
@@ -62,17 +61,17 @@ test("`story add` refuses while a line is set, pointing to story idea; nothing w
 });
 
 // Guards (#732): what the plan's own views keep, and what the sweep never does
-test("the sweep never declines an old idea by itself, with a line or without", T, (t) => {
+test("no date ends an old idea by itself, with a line or without", T, (t) => {
   const p = lined(t);
   p.ok("idea", "Old idea é", "--why", "Why and what");
   p.ok("idea", "Old finding ü", "--why", "Why and what", "--from", "2");
-  for (const title of ["Old idea é", "Old finding ü"]) p.patch(p.id(title), { touchedAt: "2026-01-01T00:00:00.000Z", expiresAt: "2026-01-15T00:00:00.000Z" });
+  for (const title of ["Old idea é", "Old finding ü"]) p.patch(p.id(title), { touchedAt: "2026-01-01T00:00:00.000Z" });
   for (const line of [true, false]) {
     if (!line) p.ok("line", "none");
-    p.ok("sweep");
+    p.ok("status", "--no-file");
     for (const title of ["Old idea é", "Old finding ü"]) assert.equal(isIdea(p.byTitle(title)), true, title);
   }
-  assert.deepEqual(p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline"), []);
+  assert.deepEqual(p.facts().filter((fact) => fact.kind === "resolved"), []);
 });
 
 test("an idea is no planned step and not counted by the line; it is one more open story in status", T, (t) => {
@@ -91,7 +90,7 @@ test("an idea accepted by an agent does not come above the line", T, (t) => {
   const p = lined(t);
   p.ok("idea", "Sneak é", "--why", "Why and what");
   const id = String(p.id("Sneak é"));
-  p.as("builder", "triage", id, "accept");
+  assert.match(p.as("builder", "accept", id).stderr, /main conversation/);
   const list = p.list();
   assert.ok(isIdea(p.byTitle("Sneak é")) || p.byTitle("Sneak é").order > list.line.order, "still an idea, or below the line");
 });

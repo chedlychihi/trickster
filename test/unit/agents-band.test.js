@@ -180,14 +180,20 @@ test("the band's sources start programs only through $.process.run, read and wri
 test("the module has its own test, and claude plugin test runs it where the claude command exists", { timeout: 120000 }, (t) => {
   assert.ok(fs.existsSync(path.join(ROOT, "hooks", "band", "band.test.tsx")), "hooks/band/band.test.tsx is missing");
   const names = process.platform === "win32" ? ["claude.exe"] : ["claude"];
-  const found = (process.env.PATH || "").split(path.delimiter).flatMap((d) => names.map((n) => path.join(d, n))).find((f) => fs.existsSync(f));
-  if (!found) return t.skip("claude plugin test skipped: no claude command on this machine");
+  // #1206: a claude below 2.1.354 draws nothing for a button that holds a picture; inside a session the app's own claude comes first
+  const all = [process.env.CLAUDE_CODE_EXECPATH, ...(process.env.PATH || "").split(path.delimiter).flatMap((d) => names.map((n) => path.join(d, n)))].filter((f) => f && fs.existsSync(f));
+  const enough = (f) => {
+    const [major, minor, patch] = (/(\d+)\.(\d+)\.(\d+)/.exec(spawnSync(f, ["--version"], { encoding: "utf8", windowsHide: true, timeout: 30000 }).stdout) || []).slice(1).map(Number);
+    return major > 2 || (major === 2 && (minor > 1 || (minor === 1 && patch >= 354)));
+  };
+  const found = all.find(enough);
+  if (!found) return t.skip(`claude plugin test skipped: ${all.length ? "claude is older than 2.1.354" : "no claude command on this machine"}`);
   const ran = spawnSync(found, ["plugin", "test", ROOT], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 120000 });
   assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
 });
 
 test("a failed row's label, opened in the compact view, offers Ask why, whose press holds the job as a question", { timeout: 120000 }, async () => {
-  const out = await drawn([ended("f1", "trickster:retro", 5, "failed", M)], { compact: true, open: "label:failed", width: 115 });
+  const out = await drawn([ended("f1", "trickster:retro", 5, "failed", M)], { compact: true, open: "label:f1", width: 115 });
   const why = out.lines[1].parts.find((part) => part.text === "Ask why");
   assert.match(why.press.why, /^Why did the Retro fail\? Job: "trickster:retro job"/);
 });
@@ -212,22 +218,25 @@ test("scroll correction adds overflow until maxRows changes, then grows back; in
   assert.deepEqual(rows, [4, 3, 1]);
 });
 
-test("compact names two at most, trouble first, and counts the rest; two of a kind share one label with Dismiss all when open", { timeout: 120000 }, async () => {
-  const task = entry({ id: "t", role: undefined, job: "npm test", story: null, backgroundTaskId: "b1" });
-  const failed = (id) => ended(id, "trickster:retro", 5, "failed", M);
-  const out = await drawn([failed("f1"), entry({ id: "a1" }), task], { compact: true });
-  assert.deepEqual(textsOf(out), ["✗ Failed: trickster:retro job ● Working: Build the band 1 background"]);
-  const calm = [entry({ id: "w", status: "waiting", job: "Small findings" }), entry({ id: "a1" }), entry({ id: "a2" }), task];
-  assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2"), ...calm], { compact: true })), ["✗ 2 failed … Standing by: Small findings 2 more, 1 background"]);
-  const one = async (view) => textsOf(await drawn([{ ...failed("f1"), story: "#920" }, ...calm], { compact: true, open: "label:failed", ...view }))[1];
+test("compact shows every agent as its own chip: role, story or job, time; background tasks are one chip; two lines at most, then +N more", { timeout: 120000 }, async () => {
+  const task = (id) => entry({ id, role: undefined, job: `npm test ${id}`, story: null, backgroundTaskId: id });
+  const failed = { ...ended("f1", "trickster:retro", 5, "failed", M), story: "#920" };
+  const calm = [entry({ id: "w", status: "waiting", job: "Small findings", story: null }), ...["a1", "a2"].map((id) => entry({ id, story: null }))];
+  const app = await drawn([failed, ...calm, task("t1"), task("t2")], { compact: true, surface: "desktop", width: 95 });
+  const chips = app.lines.flatMap((line) => line.parts);
+  assert.deepEqual([chips.length, chips[0].text, chips.at(-1).text], [5, "Retro #920 failed", "2 background tasks"]);
+  assert.match(chips[1].text, /^Builder Small find\S* \d+ min$/);
+  assert.ok(chips.every((p) => p.button && !/ more/.test(p.text)));
+  const crowd = Array.from({ length: 12 }, (_, i) => entry({ id: `c${i}`, story: "#920" }));
+  const two = await drawn([...crowd, task("t1"), task("t2")], { compact: true, surface: "desktop", width: 95, open: "label:more" });
+  assert.deepEqual([two.lines.length, two.lines[1].parts.at(-1).text], [3, `+${14 - two.lines[0].parts.length - two.lines[1].parts.length + 1} more`]);
+  assert.match(textOf(two.lines[2]), /^Builder #920, .*2 background tasks/);
+  assert.deepEqual(chips.slice(0, 2).map((p) => p.tone), ["orange", "blue"]);
+  const one = async (view) => textsOf(await drawn([failed, ...calm], { compact: true, open: "label:f1", ...view })).at(-1);
   assert.match(await one({}), /^✗ Failed trickster:retro job #920 Retro failed \d\d:\d\d, ran 5 min Ask why Dismiss$/);
   assert.match(await one({ width: 75 }), /^✗ Failed Retro at \d\d:\d\d, ran 5 min Ask why Dismiss$/);
   assert.match(await one({ open: "label:w", width: 75 }), /^… Standing by Builder 12 min, goes on by itself$/);
-  const app = await drawn([failed("f1"), ...calm], { compact: true, open: "label:failed", surface: "desktop" });
-  assert.deepEqual(app.lines[0].parts.map((p) => [p.text, Boolean(p.svg)]), [["Failed: trickster:retro job", true], ["Standing by: Small findings", true], ["2 more, 1 background", false]]);
-  assert.equal(app.lines[1].parts.filter((p) => p.svg).length, 2, "the opened line has the state's and the role's icon");
-  assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2")], { compact: true, open: "label:failed" })), ["✗ 2 failed", "✗ 2 failed trickster:retro job, trickster:retro job Dismiss all"]);
-  assert.match(textsOf(await drawn([...calm, entry({ id: "a3" })], { compact: true, open: "label:more" }))[1], /^2 working: Build the band, Build the band, 1 background: npm test$/);
+  assert.equal(textsOf(await drawn([task("t1"), task("t2")], { compact: true, open: "label:tasks" })).at(-1), "npm test t1, npm test t2");
 });
 
 test("every line fits a narrow terminal: a failed row, the open group, paging and the compact names", { timeout: 120000 }, async () => {
@@ -237,17 +246,15 @@ test("every line fits a narrow terminal: a failed row, the open group, paging an
   const cells = (line) => line.parts.reduce((n, p) => n + (p.w ?? [...p.text].length) + (p.button ? 4 : 0) + 1, -1);
   const many = [...["f1", "f2", "f3"].map(failed), ...["r1", "r2", "r3", "r4"].map(work), task];
   for (const [list, view] of [[[failed("f1"), work("r1"), task], {}], [many, {}], [many, { open: "group" }], [many, { open: "f1" }],
-    ...["label:failed", "label:more"].map((open) => [many, { compact: true, open }])]) {
+    ...["label:f1", "label:tasks"].map((open) => [many, { compact: true, open }])]) {
     const out = await drawn(list, { width: 75, ...view });
     for (const line of out.lines) assert.ok(cells(line) <= (view.compact ? 75 : 71), `${JSON.stringify(view)} ${cells(line)}: ${textOf(line)}`);
   }
 });
 
-test("a shortened paging button still names the trouble behind it; compact names stay whole while they fit", { timeout: 120000 }, async () => {
+test("a shortened paging button still names the trouble behind it", { timeout: 120000 }, async () => {
   const failed = (id) => ended(id, "trickster:ci-fixer", 5, "failed", M);
   const work = (id, minutes) => entry({ id, job: LONG, started: NOW - minutes * M });
-  const list = [...history(), ...["f1", "f2", "f3"].map(failed), ...["r1", "r2", "r3", "r4"].map((id) => work(id, 5)), work("slow", 200)];
-  for (const id of ["r5", "r6", "r7", "r8"]) list.push(work(id, 5));
+  const list = [...history(), ...["f1", "f2", "f3"].map(failed), ...["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"].map((id) => work(id, 5)), work("slow", 200)];
   assert.match(textOf(lastOf(await drawn(list, { width: 75, open: "f3" }))), /more: 1 taking long…/);
-  assert.equal(textsOf(await drawn([failed("f1"), entry({ id: "a1" })], { compact: true, width: 75 }))[0], "✗ Failed: trickster:ci-fixer job ● Working: Build the band");
 });

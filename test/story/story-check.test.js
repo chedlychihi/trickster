@@ -25,20 +25,16 @@ const steps = (count) => Array.from({ length: count }, (_, at) => ({ id: at + 1,
 const fact = (story, kind, data = {}, extra = {}) => ({ ts: AT, story: String(story), kind, by: "trickster", data, ...extra });
 const pr = (number, state, branch) => ({ number, state, title: `PR ${number}`, headRefName: branch, baseRefName: "main", ...(state === "MERGED" ? { mergedAt: AT, closedAt: AT } : state === "CLOSED" ? { closedAt: AT } : {}) });
 
-/** Each of the 7 invariants that can still break, broken once, by story #<n> for invariant n (invariant 2, a Done story with no record, cannot happen since #438 Fix 7: Done is a resolution or a merge, so #2 is clean); #9 a main at its cap with #10-#14 under it */
+/** Each of the 6 invariants that can still break, broken once, by story #<n> for invariant n (invariant 2, a Done story with no record, cannot happen since #438 Fix 7: Done is a resolution or a merge, so #2 is clean; invariant 7 went with the per-main cap, #1192) */
 const BROKEN = {
   items: [
     item(1, "Merged not moved é", { stage: "merge", link: { pr: 101, branch: "feature/1-merged" } }),
     item(2, "Done without a merge ü", { stage: "done", doneAt: AT }),
     item(3, "Done with a stale needs line", { stage: "done", doneAt: AT, needs: "Merge PR #103 when it is green", link: { pr: 103, branch: "feature/3-merged" }, closedBy: { by: "merge", pr: 103 } }),
     item(4, "Eleven open steps", { steps: steps(11), nextStep: 12 }),
-    item(5, "A step cut at 120", { steps: [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, serves: 1 }], nextStep: 2 }),
+    item(5, "A step cut at 120", { steps: [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: true, at: AT, addedAt: AT, serves: 1 }], nextStep: 2 }),
     item(6, "Tests fact by hand", { stage: "building" }),
-    item(7, "Queued by the cap", { stage: "inbox", parent: 9, stageLog: [{ stage: "inbox", at: AT, by: "you" }] }),
     item(8, "Linked to a closed PR", { stage: "checks", link: { pr: 108, branch: "feature/8-closed" } }),
-    item(9, "Main at its cap", { level: "main", doneWhen: ["the board reads true"] }),
-    ...[10, 11].map((id) => item(id, `In flight ${id}`, { parent: 9, stage: "building" })),
-    ...[12, 13, 14].map((id) => item(id, `Planned ${id}`, { parent: 9 })),
   ],
   facts: [fact(1, "pr", { pr: 101 }), fact(3, "pr", { pr: 103 }), fact(3, "merged", { pr: 103 }),
     fact(6, "tests-written", { branch: "feature/6-hand", commit: "abc1234", failing: 1 }, { by: "claude", via: "hand" })],
@@ -107,17 +103,17 @@ function breaksIn(data) {
   return found.sort();
 }
 
-test("story check: each of the 7 reachable invariants broken once is one line naming its story and a fix command; exit 1; nothing written", (t) => {
+test("story check: each of the 6 reachable invariants broken once is one line naming its story and a fix command; exit 1; nothing written", (t) => {
   const p = checked(t, BROKEN);
   const before = p.bytes();
   const run = p.check();
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  for (const id of [1, 3, 4, 5, 6, 7, 8]) {
+  for (const id of [1, 3, 4, 5, 6, 8]) {
     const named = naming(run.stdout, id);
     assert.equal(named.length, 1, `#${id}: one line\n${run.stdout}`);
     assert.match(named[0], /trickster \S+/, `#${id}: its fix command`);
   }
-  for (const id of [2, 10, 11, 12, 13, 14]) assert.deepEqual(naming(run.stdout, id), [], `#${id} breaks nothing`);
+  for (const id of [2]) assert.deepEqual(naming(run.stdout, id), [], `#${id} breaks nothing`);
   assert.deepEqual(p.bytes(), before, "the check never writes");
 });
 
@@ -127,7 +123,7 @@ test("story check --json: the same breaks as data, invariant n on story #n", (t)
   assert.equal(run.status, 1, run.stderr);
   let data;
   assert.doesNotThrow(() => { data = JSON.parse(run.stdout); }, `--json prints JSON: ${run.stdout}${run.stderr}`);
-  assert.deepEqual(breaksIn(data),[1, 3, 4, 5, 6, 7, 8].map((n) => `${n}:${n}`).sort());
+  assert.deepEqual(breaksIn(data),[1, 3, 4, 5, 6, 8].map((n) => `${n}:${n}`).sort());
 });
 
 test("story check: a clean list prints one line 'story check: clean' and exits 0; nothing written", (t) => {
@@ -144,7 +140,7 @@ test("story check without gh on PATH: invariant 8 skipped with its reason, the o
   const run = p.check([], { gh: false });
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.ok(lines(run.stdout + run.stderr).some((line) => /\b8\b/.test(line) && /skip/i.test(line) && /\bgh\b/.test(line)), `invariant 8 skipped, naming gh\n${run.stdout}`);
-  for (const id of [3, 4, 5, 6, 7]) assert.equal(naming(run.stdout, id).length, 1, `#${id} still checked\n${run.stdout}`);
+  for (const id of [3, 4, 5, 6]) assert.equal(naming(run.stdout, id).length, 1, `#${id} still checked\n${run.stdout}`);
   assert.deepEqual(naming(run.stdout, 1), [], "a merge seen only by gh is not judged without gh");
   assert.deepEqual(naming(run.stdout, 8), [], "the closed PR is not judged without gh");
 });
@@ -159,15 +155,15 @@ const addBreak = (file, id) => {
 
 test("story check --new: only a break added since the last check's snapshot is reported", (t) => {
   const p = checked(t, BROKEN);
-  assert.equal(p.check().status, 1, "the snapshot: the 7 known breaks");
+  assert.equal(p.check().status, 1, "the snapshot: the 6 known breaks");
   let run = p.check(["--new"]);
   assert.equal(run.status, 0, `nothing new\n${run.stdout}${run.stderr}`);
-  for (const id of [1, 3, 4, 5, 6, 7, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is known`);
+  for (const id of [1, 3, 4, 5, 6, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is known`);
   addBreak(path.join(p.state, "stories.json"), 15);
   run = p.check(["--new"]);
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.equal(naming(run.stdout, 15).length, 1, `the new break named\n${run.stdout}`);
-  for (const id of [1, 3, 4, 5, 6, 7, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is not new`);
+  for (const id of [1, 3, 4, 5, 6, 8]) assert.deepEqual(naming(run.stdout, id), [], `#${id} is not new`);
 });
 
 /** stories.json rewritten through fn(list) (a hand edit, as the owner or an old writer leaves it) */
@@ -193,7 +189,7 @@ test("trickster merge refuses a break new on the merging PR's own story, and mer
   assert.equal(run.status, 1, `refused on the new break\n${run.stdout}${run.stderr}`);
   assert.match(run.stdout + run.stderr, /#1\b/);
   assert.equal(read(p.file)[0].state, "OPEN", "nothing merged");
-  editList(store.file, withSteps(1, steps(2)));
+  editList(store.file, withSteps(1, steps(2).map((step) => ({ ...step, done: true }))));
   run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /story check: clean/);
@@ -210,7 +206,7 @@ test("trickster merge with no snapshot yet saves today's breaks as the snapshot 
 
 test("two merges in a row: the first leaves its worktree and a long step, other stories drift, and the second still merges", (t) => {
   const { p, store, snapshot } = shippedStory(t);
-  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, serves: 1 }]));
+  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: true, at: AT, addedAt: AT, serves: 1 }]));
   let run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(fs.existsSync(snapshot), "refreshed after the merge");
@@ -227,7 +223,7 @@ test("session start (story orchestrate, run by the welcome hook) saves the snaps
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(fs.existsSync(snapshot), "the session start saved the snapshot");
   const out = lines(run.stdout);
-  assert.ok(out.some((line) => /Needs you/.test(line) && /\b7\b/.test(line) && /trickster story check/.test(line)), `the count and the command under Needs you\n${run.stdout}`);
+  assert.ok(out.some((line) => /Needs you/.test(line) && /\b6\b/.test(line) && /trickster story check/.test(line)), `the count and the command under Needs you\n${run.stdout}`);
   assert.deepEqual(out.filter((line) => /^- \[\d\] .*\(#\d+\)/.test(line)), [], "not every break line");
   assert.equal(p.check(["--new"]).status, 0, "the saved snapshot holds today's breaks");
   run = checked(t, CLEAN).story(["orchestrate"]);

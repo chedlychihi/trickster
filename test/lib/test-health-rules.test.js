@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const H = require("../helpers/test-health");
 const { check, put } = require("../helpers/lanes");
-const { A, green, red, report, fails, passes, records, finding, punch, punchLists, output, lines } = H;
+const { A, green, red, report, fails, passes, records, finding, found, ideas, output, lines } = H;
 const LONG = { timeout: 300000 };
 
 test("red then green with changed content is not flaky", LONG, (t) => {
@@ -14,7 +14,7 @@ test("red then green with changed content is not flaky", LONG, (t) => {
   H.commit(p, { [A]: "// fixed\n" });
   const fixed = green(report(p, passes()));
   assert.deepEqual(finding(fixed, A, "flaky"), []);
-  assert.deepEqual(punchLists(p), []);
+  assert.deepEqual(ideas(p), []);
   assert.equal(records(p, A).length, 2, "both runs kept");
   const [before, after] = records(p, A);
   assert.notEqual(after.fingerprint, before.fingerprint);
@@ -25,7 +25,7 @@ test('tests.onFinding "report" prints the finding and files no story', LONG, (t)
   red(report(p, fails()));
   const second = green(report(p, passes()));
   assert.equal(finding(second, A, "flaky").length, 1, output(second));
-  assert.deepEqual(punchLists(p), []);
+  assert.deepEqual(ideas(p), []);
   red(report(p, fails()));
   const again = green(report(p, passes()));
   assert.deepEqual(finding(again, A, "flaky"), [], "a reported finding is not said again");
@@ -36,7 +36,7 @@ test('tests.onFinding "off" prints and files nothing, and still keeps the histor
   red(report(p, fails()));
   const second = green(report(p, passes()));
   assert.deepEqual(finding(second, A, "flaky"), []);
-  assert.deepEqual(punchLists(p), []);
+  assert.deepEqual(ideas(p), []);
   assert.deepEqual(records(p, A).map((one) => one.ok), [false, true]);
 });
 
@@ -115,5 +115,5 @@ test("a broken history file never turns the check red", LONG, (t) => {
   put(path.dirname(file), path.basename(file), "{ not json");
   green(report(p, passes()));
   assert.equal(records(p, A).length, 1, "a new history");
-  assert.deepEqual(punchLists(p), []);
+  assert.deepEqual(ideas(p), []);
 });

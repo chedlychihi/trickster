@@ -53,7 +53,9 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
     `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), with the list updated and a session hand-off
     saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
-- A night run or an Away block ends with one recap of it (skill `recap`).
+- A night run or an Away block ends with one recap of it (skill `recap`), then the question round, unasked: each open
+  point (proposals, waiting merges and looks), a few per round, each standing alone with the recommended answer first;
+  then what comes next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message, a request included, keeps it.

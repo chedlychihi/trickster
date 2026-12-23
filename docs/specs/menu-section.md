@@ -64,7 +64,7 @@ From code or type file (2.1.354), not tried live.
 | Agent row | sign ›, state, title, role, time; Dismiss at the right edge |
 | Last line | background tasks left, paging button right |
 | Block | over the two calmest lines; without agents over the button row |
-| Label (compact) | second line, two at most, then the count |
+| Label (compact) | under the button row, one chip per agent, two lines at most, then "+N more" (the user, 23-12) |
 
 - Space: 4 px between buttons, 7 px between button row, line and rows, columns aligned. Terminal: one space between buttons, no empty line.
 
@@ -97,9 +97,9 @@ From code or type file (2.1.354), not tried live.
    - Taking long: twice the usual time or more, known after two ended agents of that role.
    - Several failures share one row ("3 failed"); opened, each has Dismiss, and the last line "Dismiss all". A pressed row shows job, model and story in the line below it.
    - A paging button names what it hides ("8 more: 7 working, 1 done"); "Back" names the trouble.
-2. **Height.** 42 px quiet, 179 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
+2. **Height.** About 54 px quiet (42 in the sheets; the app's round frame adds 12), 191 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
 3. **How long.** Failed, background tasks too: until Dismiss. Stopped: until the next `prompt.submit` with origin `composer`, `bridge` or `unclassified`; that hook is built in part A. Value 7 (sending) stays strict. Done: 3 minutes. Dismissed ones stay away after a reload (`$.store`, one key per session, the newest 20 sessions).
-4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact: 34 px, with agents 64 px, with a label open 96 px. Several failures share one label, with "Dismiss all" when open; several long ones too ("2 taking long"). An open block stays open.
+4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact, without a frame: about 28 px, with agents 58 px, with a label open 90 px. Each agent has its own chip in its role's colour: role, story or job, time (an ended one its state's word); background tasks share one; two lines at most, then "+N more", whose press names the rest (the user, 23-12, #1207). An open block stays open.
 5. **Dashboard and GitHub** act at once, in the default browser (Windows, macOS, Linux).
    - Dashboard: "Dashboard starting…" cannot be pressed; a fresh `menu-section` answer names the copy (none: "did not answer"); `--ensure` with a limit of 120 s, then `--link`. On failure: its reason, Try again, Close.
    - GitHub: this project's `origin` on github.com; else no button.
@@ -149,7 +149,7 @@ From code or type file (2.1.354), not tried live.
 Uncovered: 12 agents and a question, low window → Spec value 2.
 General form: actions, a list by urgency, one block.
 Wins: no missed failure, few typed words.
-Cost: 42 px quiet (34 compact); a program a minute.
+Cost: 54 px quiet (28 compact); a program a minute.
 Changeability: a new button is one entry.
 
 ## Rollout
@@ -209,6 +209,7 @@ Owner: recommended answers, unattended 23-12, values d5625a3e, main 6808d869d
 - 23-12: parts A, B and C (C1 night, status, End session; C2 Recap, Ask why) built; the unit tests and `claude plugin test .` are green.
 - 23-12: the picture check of the built section (5 findings) fixed. Left as it is: "Less" (no arrow) beside a block.
 - 23-12: the card review's findings fixed: compact names two labels, the opened line and the questions as sheets 6 to 9, the pressed button lit until Enter, the thin line, the tint and the icons.
+- 23-12: seen in the real app, every button stood too large; fixed by #1206 (`section-small-buttons.md`).
 - Not tried live, app or terminal: every item of "First real run" (Test plan), the hover names, the button pictures, `$.command.run` for the recap,
   whether `prompt.edit`/`prompt.change` redraw after a changed box, and whether the app's Enter has `origin.kind` `composer`.
   In the app also: the letter widths at 520 px ("Night to 12:00", row titles), whether a two-line question is as tall as the rows it covers,

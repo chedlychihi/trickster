@@ -6,6 +6,7 @@ import { ROLE_ICONS, STATE_ICONS } from "./icons.mjs";
 import { pageOf } from "./pages.mjs";
 import { compactLines } from "./compact.mjs";
 import { STATE_WORDS, timeText, sentence } from "./sentences.mjs";
+import { chipWidth } from "./letters.mjs";
 
 // The status line marks the rows of its agents with this (scripts/hooks/statusline.js AGENT_MARK); the band draws them itself and cuts them
 const AGENT_MARK = "\x1b[22;55m";
@@ -21,7 +22,7 @@ export function scrollCorrection(previous, maxRows, report = {}) {
 // state: [terminal mark, icon, theme colour]
 const MARKS = { failed: ["✗", "x", "error"], long: ["!", "clock", "warning"], wait: ["…", "hourglass"], run: ["●", "dot"], stopped: ["■", "square"], done: ["✓", "check", "success"] };
 const ICON_TONES = { error: "red", warning: "yellow", success: "green" };
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const plain = (s) => clean(s).replace(/[<>]/g, "");
 const size = (text) => [...text].length;
 const widest = (texts) => Math.max(0, ...texts.map(size));
@@ -49,29 +50,38 @@ function build(entries, now, view) {
     press: { why: `Why did the ${r.role.name} fail? Job: "${cut(plain(r.title).replace(/["“”„]/g, "'"), 200)}"${r.story ? ` (story ${plain(r.story)})` : ""}. Answer briefly and change nothing.` } });
   const stateOf = (state, text = STATE_WORDS[state]) => {
     const [sign, mark, color] = MARKS[state];
-    return { text: terminal ? `${sign} ${text}` : text, color, dim: !color, ...(terminal || words ? {} : { svg: stateSvg(mark, color), alt: mark }) };
+    // `icon` and `tone`: the same picture where the part is a button's chip
+    const [path, filled] = STATE_ICONS[mark] || [];
+    return { text: terminal ? `${sign} ${text}` : text, color, dim: !color, ...(terminal || words ? {} : { svg: stateSvg(mark, color), alt: mark, icon: { path, filled, box: 12 }, tone: ICON_TONES[color] || "gray" }) };
   };
   const roleOf = (r) => ({ text: r.role.name, color: `#${r.role.term.map((n) => n.toString(16).padStart(2, "0")).join("")}`,
-    ...(terminal || words ? {} : { svg: iconSvg(ROLE_ICONS[r.role.icon], r.role.tone, 20), alt: r.role.icon }) });
-  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, width: terminal ? columns : Math.floor(columns / 0.8), chips: !terminal, whyButton, stateOf, roleOf }), page: 0, pages: 1, alt };
+    ...(terminal || words ? {} : { svg: iconSvg(ROLE_ICONS[r.role.icon], r.role.tone, 20), alt: r.role.icon, icon: { path: ROLE_ICONS[r.role.icon], box: 20 }, tone: r.role.tone }) });
+  // a cell of an app is as wide as a digit; the table is for bold letters at 12 px: at the app's size they are up to 4 % wider (#1207)
+  const icon = terminal ? 0 : 2.9, spare = terminal ? 0 : 1.3;
+  const cells = (texts) => (terminal ? widest(texts) : Math.ceil((10.4 * Math.max(0, ...texts.map(chipWidth)) / chipWidth("0"))) / 10);
+  const cutTo = (text, room) => {
+    let letters = terminal ? room : Math.min(size(text), Math.ceil(room * 2.5)); // the narrowest letter is under half a digit
+    while (!terminal && letters > 1 && cells([cut(text, letters)]) > room) letters--;
+    return cut(text, letters);
+  };
+  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, columns, chips: !terminal, cells: terminal || words ? undefined : cells, cutTo, icon, whyButton, stateOf, roleOf }), page: 0, pages: 1, alt };
   // a place of maxRows also holds the frame, the button row, the last line and another plugin's line
   const places = Number.isFinite(view.maxRows) ? Math.max(1, Math.min(4, view.maxRows - (view.over || 0) - 4)) : 4;
   const page = pageOf(rows, { page: view.page, open: view.open, size: places });
 
   const singles = page.items.filter((i) => i.row).map((i) => i.row);
   const groupState = (n) => stateOf("failed", `${n} failed`);
-  // an app's letters are narrower than a cell (0.8: an estimate, to check in the real app)
-  const icon = terminal ? 0 : 3, spare = terminal ? 0 : 1, cells = (n) => (terminal ? n : Math.ceil(n * 0.8));
   const col = {
-    state: cells(Math.max(terminal ? 13 : 11, widest(page.items.map((i) => (i.group ? groupState(i.group.length) : stateOf(i.row.state)).text)))) + icon,
-    story: wide ? widest(singles.map((r) => r.story || "")) : 0,
-    role: cells(widest(singles.map((r) => r.role.name))) + icon,
-    time: cells(widest(singles.filter((r) => r.state !== "failed").map((r) => timeText(r, wide)))) + spare,
+    state: Math.max(terminal ? 13 : cells(["Standing by"]), cells(page.items.map((i) => (i.group ? groupState(i.group.length) : stateOf(i.row.state)).text))) + icon,
+    story: wide && singles.some((r) => r.story) ? cells(singles.map((r) => r.story || "")) + spare : 0,
+    role: cells(singles.map((r) => r.role.name)) + icon,
+    time: cells(singles.filter((r) => r.state !== "failed").map((r) => timeText(r, wide))),
   };
-  const inner = Math.max(20, columns - 4);
+  const inner = Math.max(20, columns - (terminal ? 4 : 3));
   // the title gives way: whatever sign, the other columns, the gaps and Dismiss leave, at least 8
-  const fixed = 1 + col.state + col.story + col.role + Math.max(col.time, ...singles.filter((r) => r.state === "failed").map((r) => cells(size(timeText(r, wide))) + 12)) + (col.story ? 5 : 4);
-  col.title = Math.min(cells(widest(singles.map(titleOf))) + spare, Math.max(8, inner - fixed));
+  const fixed = 1 + col.state + col.story + col.role + Math.max(col.time, ...singles.filter((r) => r.state === "failed").map((r) => cells([timeText(r, wide)]) + (terminal ? 12 : 9))) + (col.story ? 5 : 4);
+  // an app gives a short title the sheet's 32 cells too, so the columns stand apart
+  col.title = Math.min(Math.max(terminal ? 0 : 32, cells(singles.map(titleOf)) + spare), Math.max(8, inner - fixed));
 
   const sign = (id, open) => ({ w: 1, key: `sign:${id}`, text: open ? "⌄" : "›", press: { open: id } });
   const rowLine = (r, open) => {
@@ -80,7 +90,7 @@ function build(entries, now, view) {
     return { key: r.id, id: r.id, parts: [
       sign(r.id, open),
       { w: col.state, ...stateOf(r.state) },
-      { w: col.title, key: `title:${r.id}`, text: cut(titleOf(r), terminal ? col.title : Math.floor(col.title / 0.8)), bold: true, press: { open: r.id } },
+      { w: col.title, key: `title:${r.id}`, text: cutTo(titleOf(r), col.title), bold: true, press: { open: r.id } },
       ...(col.story ? [{ w: col.story, text: r.story || "", dim: true }] : []),
       { w: col.role, ...roleOf(r) },
       { w: r.state === "failed" ? undefined : col.time, text: timeText(r, wide), color: r.state === "long" ? "warning" : undefined, dim: r.state !== "long" },

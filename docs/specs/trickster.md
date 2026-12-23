@@ -249,7 +249,7 @@ The owner's answers (24-11), worded for any project:
   through it; PR titles, branches and facts carry the clone prefix, `cloneId` lives in `.trickster/`; the Windows base
   env below; an unapproved `devEnv.perWorktree` in an agent session stops the worktree's creation.
 - Phase 1 rulings (24-11): the hooks check a SHA-256 of the saved copy's files, the commit is kept for the moved-tag
-  check; Node >= 22; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
+  check; Node >= 22.5; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
   CLI's importer is generic (`import --from <adapter>`), its adapters are extensions.
 
 How later answers settle earlier ones (no question needed): round 6's config lanes replace round 1's "no lanes" (round 1
@@ -300,7 +300,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   reuses a lane on the merged tip only when its files hold the same content there.
   Changed-files planning of the check (part 3) comes later.
   Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
-- "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
+- "Before a release" = the GitHub run on both systems; `check --all` is every lane, no cache. A project's release tooling is
   its own extension. The checks in one page: [checks](../checks.md).
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
 - Dashboard: `dashboard.port` null (each clone derives its own port in 7777 to 8776, #1065), bound to 127.0.0.1, no auth (local only).

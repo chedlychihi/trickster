@@ -93,7 +93,7 @@ const WRITTEN = (sha, branch = "feature/s") => report(`branch=${branch} commit=$
 function parts(t, last = [["A/b.test.js", "Tests first: part 12 (failing)"]]) {
   const p = gating(t);
   assert.equal(p.run("story", ["add", "Part main é", "--kind", "chore"], { cwd: p.main }).status, 0); // story 2
-  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore", "--parent", "2"], { cwd: p.main }).status, 0); // story 3, a part of 2
+  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore"], { cwd: p.main }).status, 0); // story 3
   p.shas = branchOf(p, "feature/s", [["A/a.test.js", "Tests first: part A (failing)"], ["src/a.js", "Part A code"], ...last]);
   assert.equal(p.start("test-writer", { story: 3, branch: "feature/s" }).status, 0);
   return p;
@@ -111,13 +111,13 @@ test("R3: a tests-only Tests first: commit after a sibling's code is recorded as
 test("R3: story refact of the main story records the part's evidence line once its branch exists", { timeout: 300000 }, (t) => {
   const p = gating(t);
   assert.equal(p.run("story", ["add", "Part main é", "--kind", "chore"], { cwd: p.main }).status, 0);
-  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore", "--parent", "2"], { cwd: p.main }).status, 0);
+  assert.equal(p.run("story", ["add", "Part B é", "--kind", "chore"], { cwd: p.main }).status, 0);
   const shas = branchOf(p, "feature/s2", [["A/a.test.js", "Tests first: part A (failing)"], ["src/a.js", "Part A code"], ["A/b.test.js", "Tests first: part 12 (failing)"]]);
   assert.equal(p.start("test-writer", { story: 3, branch: "feature/s" }).status, 0); // feature/s is missing: the line is refused, its evidence kept
   stopOf(p, WRITTEN(shas[2]), "tw-later", "test-writer");
   p.branch("feature/s", shas[2]);
   assert.equal(p.factsOf("tests-written", 3).length, 0);
-  const done = refact(p, ["2"]);
+  const done = refact(p, ["3"]);
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.factsOf("tests-written", 3).map((one) => [one.via, one.data.commit]), [["refact", shas[2]]]);
 });
