@@ -42,7 +42,8 @@ function renamed(text, items) {
     stories.set(Number(item.id), item);
     if (item.link?.pr) prs.set(Number(item.link.pr), item);
   }
-  const protectedSpans = [...text.matchAll(SKIPPED)].map((hit) => [hit.index, hit.index + hit[0].length]);
+  const protectedSpans = [...text.matchAll(SKIPPED)].filter((hit) => !/^[ \t]*Next: /.test(hit[0])).map( // "Next: #1" is a person's hand-off, "next: #1" the machine's line
+    (hit) => [hit.index, hit.index + hit[0].length]);
   const mentions = [...text.matchAll(MENTION)], labels = new Map();
   const labelOf = (item) => {
     if (!labels.has(item)) {

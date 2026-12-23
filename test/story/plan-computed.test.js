@@ -128,3 +128,9 @@ test("parts n/m merged counts no Inbox find and no dropped story", () => {
   const model = require("../../scripts/story/status").statusModel({ list: { items, next: 9 }, plan: { tracks: [{ id: "a", name: "a", direction: "", stories: [1], retiredAt: null }] }, withStates: true });
   assert.equal(model.parts[1], "parts 1/2 merged");
 });
+
+test("a story above the line without a track is a step too; one below the line is not", { timeout: 180000 }, (t) => {
+  const p = project(t, [story(1), story(2), story(3)], [track("alpha", [1])]);
+  p.ok("line", "after", "2", "--goal", "Ship it");
+  assert.deepEqual(p.ids(), [1, 2]);
+});

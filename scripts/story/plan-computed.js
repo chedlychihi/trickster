@@ -1,4 +1,4 @@
-// The next steps are computed (#981): open ship-blockers, then every open story of the active tracks in the one order
+// The next steps are computed (#981): open ship-blockers, then every open story of the active tracks or above the line, in the one order
 // (#1191); a story once. Nothing computed is stored.
 // Tests: test/story/plan-computed.test.js.
 const { theme, part } = require("./mains");
@@ -19,7 +19,7 @@ function computedSteps({ list, active, typed = [], specs, states, rowOf, nameOf,
   const blockers = list.items.filter((item) => item.tag === "ship-blocker" && !theme(item) && live(item) && item.stage !== "done");
   const seen = new Set([...blockers.map((item) => item.id), ...typed.map((row) => row.story).filter(Boolean)]);
   const own = typed.filter((row) => !blockers.some((item) => item.id === row.story));
-  const wanted = active.flatMap((track) => track.stories).map((id) => byId.get(id)).sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)).flatMap(({ id }) => {
+  const wanted = [...new Set([...active.flatMap((track) => track.stories), ...(list.line ? aboveLine(list).map((item) => item.id) : [])])].map((id) => byId.get(id)).sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)).flatMap(({ id }) => {
     const item = byId.get(id), main = byId.get(item?.parent)?.level === "main" ? byId.get(item.parent) : item; // a main story is one row
     if (!live(main) || seen.has(main.id)) return [];
     seen.add(main.id);

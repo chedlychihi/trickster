@@ -162,7 +162,7 @@ test("the cuts of value 12: 12 steps (#981), 8 rows, 8 needs; the 24-hour Merged
   const many = Array.from({ length: 13 }, (_, i) => item(i + 30));
   const out = text(model([...open, ...many, merged(20, 23), merged(21, 25)], { plan: tracked(many) }));
   assert.equal(rowsOf(section(out, "## B:")).length, 12);
-  assert.match(section(out, "## B:"), /^\+1 more\b/m);
+  assert.match(section(out, "## B:"), /^\+10 more\b/m); // the 9 running stories stand above the line too, in no track
   assert.equal(rowsOf(section(out, "## In flight")).length, 8);
   assert.match(out, /^Merged:.*#20\b/m);
   assert.doesNotMatch(out.split("\n").find((line) => line.startsWith("Merged:")) || "", /#21\b/);
