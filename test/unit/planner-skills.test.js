@@ -21,8 +21,8 @@ test("plan.md: the four parts and the postponed line, asked in the sweep's round
   assert.match(text, /postponed N times/i);
   assert.doesNotMatch(text, /OK \/ change/, "no question of its own");
   assert.match(text, /\bsweep\b/i, "its Path is the sweep's Path question");
-  assert.match(text, /story plan --path/);
-  assert.match(text, /batch set [^\n]*--goal/);
+  assert.match(text, /story line\b/);
+  assert.match(text, /story line after [^\n]*--goal/);
 });
 
 test("list.md triage proposes the leverage tag", T, () => {

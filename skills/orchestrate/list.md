@@ -17,7 +17,7 @@ on a Done story; `later:`, `Queued`, `Parked` steps), Quick wins (an unsized sto
 and Auto (steps with an agent-name prefix or `auto:`: every apply moves them to their log as reports, not in Away);
 it never writes. Give each proposal a reason. Then **one** round, one question per section, its top 4 as
 options (ticked = accepted; an unticked one gets a second round if needed). The accepted
-ones (`story sweep --json` gives each as an item; add `doneWhen`, `size`, `aim`, `gain`, `track`, `tag`, `reason`, `until`) go in a file
+ones (`story sweep --json` gives each as an item; add `doneWhen`, `size`, `aim`, `gain`, `track`, `tag`, `reason`, `until`; accepted quick wins first, then the path) go in a file
 `{ "sweepAt", "goal", "items" }` for `story sweep apply <file>`, which names each dropped item; `story sweep
 apply --auto` does the Auto moves alone. Away: `later` proposals only. A new item between sweeps:
 1. Inbox first: each idea, review follow-up, agent finding or unlinked issue is an Inbox item (`story idea`, which prints the tracks), never a
