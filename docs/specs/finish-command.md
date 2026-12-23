@@ -8,7 +8,7 @@ Goal: after a build nobody has to remember which reviewers, when, and what to ru
 Who: the main conversation. Notifications: none new. Settings: none.
 Grouped in: none.
 Not included: starting the builder; fixing findings or conflicts; starting a reviewer (the conversation does); the choice of the next story (the list).
-Built after `story-list-line.md` (the order) and `story-three-things.md` (the checklist).
+B and value 3 need the checklist check (`story-three-things.md`) and the one story order (`story-list-line.md`) of #1191: the build waits for it. Order A, B, C; D any time.
 
 ## Measured
 This project, 17-12 to 23-12, 90 merged PRs.
@@ -19,7 +19,7 @@ This project, 17-12 to 23-12, 90 merged PRs.
 | Last reviewer's word to the merge | median 6 min, one in ten over 30 min, longest 70 min |
 | `pr-shipper` runs, most of them one command and its report | 75 since 20-12, 3.9% of all cost |
 
-Left: the hand-overs between steps.
+Left: hand-overs between steps.
 
 ## What is wrong today
 
@@ -72,7 +72,8 @@ Leaving and off:
 
    - **No story**: a PR that needs a reader is refused, code too: `PR #12 has no story, so nobody can review it. Run trickster story add "<title>", then trickster story set <id> --branch <branch>`. A short, steering or strict one keeps today's text.
    - One message names every missing reader, for a plain merge, `--auto` and the train.
-   - A lens approval stays over a clean merge of the base, by the card-reviewer's rule.
+   - `rolesNeeded({ found, story, strict, reviewed, review })` → role names, pure; one caller-side helper builds the inputs for merge, ship and `next`.
+   - A lens approval stays over a clean merge of the base, by the card-reviewer's rule: `atGate` returns carried lenses as its own field `lenses` (`carryOf` with role "card"), never in `roles` or `fact`.
    - The `approved` fact is written as today, without the lenses: `READERS` stays two and `review-settle.js` does not change. The merge check asks for the lenses itself; that fact never stands in for them.
    - The user's accept covers the card-reviewer and both lenses, never the security-reviewer. New: today it also covers a steering text (`review-refusal.js:39`).
    - A screen story: ship names the picture check first, then the readers, as the start check demands today.
@@ -83,23 +84,26 @@ Leaving and off:
      |---|---|
      | on hold, or waits for the user's answer | that ends |
      | open lines (value 3) | the last one closes |
-     | an open CHANGES | it is answered |
+     | a CHANGES at its current head | a new head is shipped |
      | a red required check at its head | the check is green |
      | risky, approved, waits for the user's merge | it is merged |
 
    - Ship ends with two lines:
      `Readers for "search" at 3f2a91c04: card-reviewer, security-reviewer`
      `Its turn: after "login form" (PR 12)` or `Its turn: now, start them`
+   - A passed-over story: `Its turn: none yet, <reason>`. GitHub unread: `Its turn: unknown, GitHub not read`.
+   - `trickster next <id>` prints Readers, never the turn.
    - Readers whose approval counts are left out. None left: `Readers: none missing`.
    - It is a line, not a gate.
-3. **Open lines first**: checklist lines and unanswered small findings (`Refusal.lows`). Ship asks the merge's checks; with open lines it ships and prints their commands, no readers: `No review yet: 2 lines open`. Once all are closed, ship or `trickster next <id>` names the readers.
+3. **Open lines first**: checklist lines and unanswered small findings (`Refusal.lows`). Ship asks only the checklist check and `Refusal.lows`; a missing review, a CHANGES or a check is no open line. With open lines it ships and prints their commands, no readers: `No review yet: 2 lines open`. Once all are closed, ship or `trickster next <id>` names the readers.
 4. **The merge does the catch-up**, after it released its lock: after the last queued merge, or at the end of the train. In between it would move the next queued PR's branch and keep its worktree.
+   - Only the outermost `around` (no `cause.fromQueue`) runs `after-merge.js`, after its queue. `merge.js` and both trains only push `{pr, sha}` to one array, `cause.landed`, right after the merge and before the tag; `again()` and `train.main()` get that array.
    - Once per different merge sha (a GitHub train has one, a local train one per PR), read from GitHub (`mergeCommit`) as the train does. Then one Next line.
    - `trickster merge <pr>` on a merged PR merges nothing: `PR #12: already merged`, the catch-up, the Next line, exit 0. A closed PR is refused as today.
    - A failure after the merge (tag, install) still runs the catch-up, then reports its error with today's code.
    - It prints the catch-up's lines word for word: with `syncScope: none` "skipped: syncScope none".
    - A conflict, a dirty folder or a failure never makes the merge fail: `catch-up not finished: trickster story catch-up --merged <sha>`.
-   - The Next line: `Next: "search" (PR 14), start card-reviewer`, or `ship it again first` when the catch-up moved its branch.
+   - The Next line: `Next: "search" (PR 14), start card-reviewer`, or `ship it again first` when the catch-up moved its branch. None waiting: `Next: nothing waits`.
 5. **A reviewer that stopped without a verdict** is named again at every such stop. The stop hook queues one line for the conversation:
 
    | Case | Line |
@@ -127,29 +131,21 @@ One PR; the parts are its checklist. D's texts can ship first.
 **Files and callers**:
 - A: `scripts/checks/short-path.js` (home of `rolesNeeded`; callers `scripts/ship/approval-carry.js`, `scripts/story/next.js`, `scripts/story/mains.js`, `scripts/story/overlap.js`); `scripts/ship/review-refusal.js`; `scripts/ship/approval-carry.js`
 - B: `scripts/ship/ship.js`; new `scripts/ship/turn.js` (order in, whose turn out)
-- C: new `scripts/ship/after-merge.js` (catch-up, Next line), called from `scripts/ship/merge-queue.js`, `scripts/ship/train.js` and `scripts/ship/train-github.js`; `scripts/ship/merge.js` (a merged PR)
+- C: new `scripts/ship/after-merge.js` (catch-up, Next line), called from `scripts/ship/merge-queue.js`; `merge.js` (a merged PR), `train.js`, `train-github.js` (`cause.landed`)
 - D: `scripts/hooks/agent-gates.js`; `scripts/story/agent-pulse.js` (the row's agent id)
 - `train.js`, `merge.js`, `train-github.js`, `agent-gates.js` and `ship.js` have 247 to 259 lines: they only get calls
 
 **Texts**: `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `docs/checks.md`; new `docs/changes/1157-built-to-merged.md`
-**Old tests**: `test/unit/`: `short-path`, `gaps-run-21-12`, `phase5c-checks-router`; `test/story/guardrails-rounds.test.js`; `test/ship/dropped-verdicts.test.js`; `test/docs/`: `orchestrate-skill`, `phase4b-docs`, `phase4b-docs-targets`, `switch-part-f`; the merge tests below
-**Lanes**: ship, merge, story, unit, docs
+**Old tests**: `test/unit/`: `short-path`, `gaps-run-21-12`, `phase5c-checks-router`; `test/story/guardrails-rounds.test.js`; `test/ship/dropped-verdicts.test.js`; `test/docs/`: `orchestrate-skill`, `phase4b-docs`, `phase4b-docs-targets`, `switch-part-f`; the merge tests below**Lanes**: ship, merge, story, unit, docs
 **Build items**: 8
 **Route**: risky (the merge check)
-**In flight**: the two specs named at the top; #1190 edits `notice.md` too
+**In flight**: #1190 edits `notice.md` too
 
 **Reuse**: `readersOf`, `askedOf`, `verdictAt`, `Refusal.lows`, `catchUp`, the merge queue's loop, the hook's queue to the conversation. New: whose turn it is.
 
-**Merge tests without a card-reviewer's verdict**, measured 23-12 with value 1's check for a never reviewed story: 84 tests in 29 files turn red. They get an approval.
-
-| Get it from | Files (red tests) |
-|---|---|
-| `test/helpers/secured.js`, changed to record the card-reviewer too | `test/merge/`: `ci-route-merge` 2, `ci-route-review` 2, `gates-read-profile-ci` 4, `lane-folder-gate` 1, `lane-reuse-guards` 10, `lane-reuse-review` 1, `local-gate-switch-merge` 6, `local-gate-switch-prints` 1, `merge-wait` 6, `profile-proof-compare` 2, `profile-proof-merge` 1, `required-ci-run-merge` 5, `ship-merge-fixes` 4, `ship-merge` 4; `test/unit/lane-reuse-3` 1 |
-| their own setup | `test/merge/`: `design-gate` 6, `gates-read-profile` 3, `look-ok-stale-merge` 6, `merge-pipeline` 1, `phase5b-merge` 3, `profile-proof-merge` 1, `ship-merge-test-only` 2; `test/story/`: `story-check` 3, `story` 2, `words-only` 1; `test/unit/`: `import` 1, `look-ok-chat-guards` 1, `look-ok-chat` 2, `review-approval-head` 1, `ui-look` 1 |
-
-**Merge tests of code without a story**, measured 23-12 with the refusal of value 1, first 28 of 61 files of `test/merge/`: 48 tests in 10 files turn red. They get a story and an approval: `ci-result` 9, `ci-route-merge` 9, `dev-pin-merge` 15, `gaps-run-22-12-lint` 4, `gates-read-profile` 1, `gates-read-profile-ci` 1, `gates-read-profile-line` 1, `lane-reuse-guards` 1, `lane-reuse-provenance` 2, `lane-reuse-review` 5.
-
-Not measured: that refusal in the other 33 files and in `test/ship/` (part A does it first); lens approvals.
+**Merge tests** (lists: `finish-command-tests.md`), measured 23-12: without a card-reviewer's verdict 84 tests in 29 files turn red; code without a story, first 28 of 61 files of `test/merge/`, 48 tests in 10 files. Not measured: that refusal in the other 33 files and in `test/ship/` (part A does it first); lens approvals.
+- All get story and both approvals from `secured(p, { branch, sha })` (`test/helpers/secured.js`), once per PR, where the file makes it. Today: security-reviewer and story 1 only; it takes `story` too (`add: false` where the fixture has one).
+- First commit of A: the helper and its calls, still green; then the check.
 
 ## Not taken
 | What the bigger version adds | Reason |
@@ -185,7 +181,7 @@ Journey ship-to-merge (`test/ship/ship-to-merge.test.js`), fake `gh`, real git:
   1. Each row of value 1: ship's names and the merge's missing names are the same list; all approved → merged
   2. No story, code change → refused with both commands; linked and approved → merged
   3. Risky story, one lens missing → plain merge, `--auto` and train all refuse and name it; the user's accept → no lens asked, the security-reviewer still
-  4. Two shipped stories → "now" and "after …"; the first merges → "Next: …". One row per line of value 2's table: the first is passed over, the second's turn is now
+  4. Two shipped stories → "now" and "after …"; the first merges → "Next: …". One row per line of value 2's table: the first is passed over, the second's turn is now; CHANGES, fix shipped → its turn: now
   5. An open line, an unanswered finding → shipped, no readers; closed, `next` → them
   6. Merge with `syncScope` touching, none, a conflict, a dirty folder → merged each time, the catch-up's own words
   7. Killed between merge and catch-up → the same command again: same end, no second merge; the tag fails → catch-up, then today's error and code
@@ -221,4 +217,12 @@ Critic: spec-reviewer 23-12 at 7a452869, 8 findings, all taken
 - 6: the silent reviewer's line did not always come, its command was not known → taken, value 5, Touches D, reader-again 1 to 3.
 - 7: lens names, the approved fact and the accept were open → taken, value 1, test 3.
 - 8: files near 260 lines, the helper's record → taken, Touches C and the table of merge tests.
+
+Critic: spec-reviewer 23-12 at 14c03677, 6 findings, all taken
+- 1: a CHANGES stayed open, so the re-review never got a turn → value 2's table, test 4.
+- 2: "the merge's own check" could mean every check → value 3.
+- 3: the catch-up had no single caller → value 4, Touches C.
+- 4: the inputs of `rolesNeeded()` and carried lenses were open → value 1.
+- 5: outputs for no turn, unread GitHub and nothing waiting; `next` → values 2 and 4.
+- 6: how the red tests get approvals → Touches; the helper also needs `story`, it is fixed to story 1 today.
 Owner: recommended answers, unattended 23-12, values 098c252d, main 571073bcd
