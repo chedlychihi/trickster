@@ -39,22 +39,3 @@ Each step says one line; a failed step names its command and stops; a rerun cont
 Nothing merges without a lane. Ask for the test, build or lint command and write the answer as the first lane. Only documents? Offer
 `git -c core.whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab diff --check 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD`
 (only git needed: it finds merge conflict markers left in a file; a heading underlined with exactly seven `=` is flagged too).
-
-## How trickster works for you
-
-Questions, options and values come from `trickster settings --ready [<set>] --json`; keep no copy. Each question keeps the option order; add
-"(Recommended)" to the `recommended` one, "(now)" to the `now` one.
-
-1. **The set** (question tool, one choice): "How should trickster work for you? Only this copy of the project changes. You can change it at any
-   time." Options: each of `sets`, its `line` under it;
-   offer `balanced` as "Balanced (Recommended)".
-2. **"Want to adjust something?"** (multi-select, none is fine): the `topics` labels. Then one round for each ticked topic, from
-   `trickster settings --ready <set> --json`. After the pace round, one text, no question: `Only you can type these, at any time: "auto merge on"
-   (approved work merges by itself), "night run until 08:00".`
-3. **Show.** `trickster settings --ready [<set>] [<id>=<option> …]` writes nothing: show its lines.
-4. **Write.** Run the same words with `trickster set --ready …`: Claude Code's permission prompt is the yes, one for all answers. Declined:
-   nothing is written; say so and go on. Report its lines. `in effect`: a script enforces it. `saved; Claude follows it`: a rule you follow,
-   never call it in effect. No git yet: say in one line that this was skipped, and that `/trickster:setup how` does it later.
-
-**Later** ("/trickster:setup how", or plain words like "make trickster faster", "shorter messages"): go straight to the topic, else the first
-question. A single wish is one answer (no set), then steps 3 and 4, not a round.
