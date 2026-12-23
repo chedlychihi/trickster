@@ -203,6 +203,7 @@ Critic: spec-reviewer 23-12 at d7cf0d53 (builder pass), 6 findings, all taken
 - 5: a shared failure chip opened: value 7
 - 6: names and titles of the status line: value 8
 - Its simpler rule is taken: a start closes the same work that failed before it
+Owner: agreed 23-12, values 43bb765a, main 09ea1d061
 
 ## Status
 - 23-12: spec written, the drawing is final. Not built.
