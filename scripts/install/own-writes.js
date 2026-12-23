@@ -29,17 +29,23 @@ function foreign(main, files) {
   return files.filter((name) => !own.includes(name));
 }
 
-/** The bytes of `files` now, for `record` to compare with after the update wrote them */
-const snapshot = (files) => files.map(bytes);
+const quietGit = (cwd, ...args) => spawnSync("git", args, { cwd, windowsHide: true }).status === 0;
+/** Tracked and equal to HEAD; a failed read is no */
+const atHead = (file) => fs.existsSync(path.dirname(file)) && quietGit(path.dirname(file), "ls-files", "--error-unmatch", "--", path.basename(file))
+  && quietGit(path.dirname(file), "diff", "--quiet", "HEAD", "--", path.basename(file));
 
-/** Records the sha256 of every file of `files` the update changed since `before`; drops the record of a file equal to HEAD */
+/** The bytes of `files` now and whether each is nobody's work (absent, or at HEAD), for `record` after the update wrote them */
+const snapshot = (files) => files.map((file) => { const now = bytes(file); return { bytes: now, clean: !now || atHead(file) }; });
+
+/** Records the sha256 of every file of `files` the update changed since `before`, never one the owner had edited (#1184); drops the record of a tracked file equal to HEAD */
 function record(state, top, files, before) {
   const file = path.join(state, RECORDS);
   const old = readJson(file, {}, quiet), records = { ...old };
   files.forEach((one, i) => {
     const now = bytes(one), name = key(top, one);
-    if (now && !(before[i] && now.equals(before[i]))) records[name] = sha(now);
-    if (name in records && spawnSync("git", ["diff", "--quiet", "HEAD", "--", name], { cwd: top, windowsHide: true }).status === 0) delete records[name];
+    const was = before[i];
+    if (now && !(was.bytes && now.equals(was.bytes)) && (was.clean || old[name] === sha(was.bytes))) records[name] = sha(now);
+    if (name in records && atHead(one)) delete records[name];
   });
   if (JSON.stringify(records) !== JSON.stringify(old)) writeJson(file, records);
 }

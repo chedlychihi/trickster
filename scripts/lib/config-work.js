@@ -1,14 +1,38 @@
 // Work profiles (#813): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
+// #1101 (docs/specs/agents-per-profile.md): the kinds of trickster's agents with their shipped model and effort (equal to
+// the agents' files, a test) and the setting `agents.<kind>`; here, not a file of its own, for the hooks' module budget
+const MODELS = ["haiku", "sonnet", "opus", "fable"];
+const EFFORTS = ["low", "medium"];
+const SHIPPED = Object.fromEntries([
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer"]],
+  ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
+  ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
+  ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],
+].flatMap(([model, effort, kinds]) => kinds.map((kind) => [kind, { model, effort }])));
+
+const most = (kind) => (kind === "builder"
+  ? { type: "custom", check: (_, at) => [`${at}: the builders' number is work.profiles.<name>.builders`] }
+  : { type: "integer", min: 1, max: 8 });
+const one = (kind) => ({ type: "object", required: [], keys: { model: { type: "enum", values: MODELS }, effort: { type: "enum", values: EFFORTS }, most: most(kind) } });
+const AGENTS = { type: "object", required: [], keys: Object.fromEntries(Object.keys(SHIPPED).map((kind) => [kind, one(kind)])),
+  test: (value) => Object.keys(value).every((kind) => Object.hasOwn(SHIPPED, kind)), says: `the kinds are ${Object.keys(SHIPPED).join(", ")}` };
+
+/** The lines that say what to start with, so the first start is right: one per set kind (`only`: that kind's alone) */
+function startLines(agents, only) {
+  return Object.entries(agents || {}).filter(([kind, set]) => (!only || kind === only) && (set?.model || set?.effort))
+    .map(([kind, set]) => `start ${kind} with ${[set.model && `model: ${set.model}`, set.effort && `effort: ${set.effort}`].filter(Boolean).join(", ")}`);
+}
+
 const NAMES = ["light", "normal", "turbo", "night"];
 const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3, archiveDays: 14 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
-    light: { shortLines: 150, builders: 1, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { big: 3, small: 3 } },
-    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
-    turbo: { shortLines: 150, builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { big: 10, small: 5 } },
-    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { big: 10, small: 5 }, until: "12:00", weeklyCap: 85 },
+    light: { shortLines: 150, builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
+    normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
+    turbo: { shortLines: 150, builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
+    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00", weeklyCap: 85 },
   },
 };
 for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [] });
@@ -36,12 +60,13 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857
   staleSpecs: { type: "enum", values: ["block", "warn"] }, // #894
-  lessonMin, uxFindings: { type: "object", required: [], keys: { big: { type: "integer", min: 0, max: 20 }, small: { type: "integer", min: 0, max: 20 } } }, // #892
+  lessonMin, uxFindings: { type: "object", required: [], keys: { proposals: { type: "integer", min: 1, max: 10 }, rounds: { type: "integer", min: 0, max: 3 } } }, // #892, #1181
   docs: { type: "object", required: [], keys: { growth: { type: "enum", values: ["block", "warn", "off"] }, // #910
     fold: { type: "enum", values: ["on", "ask", "off"] }, // #906
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
   codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
   codexReviews: { type: "array", items: { type: "enum", values: ["card", "security"] } }, // #1025: local, off by default
+  agents: AGENTS, // #1101: model, effort and number per kind of agent
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
@@ -78,6 +103,34 @@ const REPAIR_ISOLATION = {
   },
 };
 
+/** Format 21 (#1181): { big, small } counted faults, { proposals, rounds } replaces them; both 0 stays off. The same object when nothing to do */
+function uxKnob(value) {
+  if (value?.big === undefined && value?.small === undefined) return value;
+  const { big = 3, small = 3, ...rest } = value;
+  const most = Math.max(big, small);
+  return most ? { ...rest, proposals: Math.min(most, 3), rounds: 1 } : { ...rest, rounds: 0 };
+}
+const oldProfiles = (raw) => Object.entries(raw?.work?.profiles || {}).filter(([, one]) => uxKnob(one?.uxFindings) !== one?.uxFindings);
+const UX_FINDINGS = {
+  to: 21,
+  notice: (raw) => oldProfiles(raw).map(([name, one]) => { const next = uxKnob(one.uxFindings); return `work.profiles.${name}.uxFindings is now { proposals: ${next.proposals ?? 3}, rounds: ${next.rounds} }`; }).join("; ") || null,
+  config: (raw) => {
+    if (!oldProfiles(raw).length) return raw;
+    const next = structuredClone(raw);
+    for (const [name] of oldProfiles(raw)) next.work.profiles[name].uxFindings = uxKnob(next.work.profiles[name].uxFindings);
+    return next;
+  },
+  state: (dir) => { // this clone's own values (settings.json)
+    const Store = require("./main-checkout").cloneSettings;
+    const old = (entries) => Object.entries(entries).filter(([key, entry]) => key.endsWith(".uxFindings") && uxKnob(entry?.value) !== entry?.value);
+    const state = Store.readState(dir);
+    if (state.why) return `${state.why}: left as it is (check uxFindings in settings.json)`;
+    if (!old(state.entries).length) return null;
+    try { Store.update(dir, (entries) => { for (const [, entry] of old(entries)) entry.value = uxKnob(entry.value); }); } catch (error) { return `settings.json not migrated (${error.message})`; }
+    return "this clone's uxFindings settings are now proposals and rounds";
+  },
+};
+
 /** The table with every default; `storiesSet` names the profiles whose `stories` the file sets (the cap's precedence, value 13) */
 function withDefaults(raw = {}) {
   const work = structuredClone(DEFAULTS);
@@ -98,4 +151,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION };
+module.exports = { MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, UX_FINDINGS };

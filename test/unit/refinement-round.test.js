@@ -41,8 +41,9 @@ test("nothing is committed on the branch until the ux-reviewer's draft read stop
   assert.match(`${specStep()} ${screen}`, /(nothing (is )?committed|commits? nothing|no commit)[^.]*until[^.]*stop/i);
 });
 
-test("notice.md's slot line allows 2 spec-reviewers", { timeout: 10000 }, () => {
-  assert.match(block(notice(), /^## Slots[\s\S]*?(?=^## On every)/m), /\b2 (`?trickster:)?spec-reviewer/);
+test("2 spec-reviewers run by default and notice.md's slot line names the knob", { timeout: 10000 }, () => {
+  assert.equal(require("../../scripts/hooks/agent-slots").SEVERAL["spec-reviewer"], 2);
+  assert.match(block(notice(), /^## Slots[\s\S]*?(?=^## On every)/m), /`agents\.<kind>`/);
 });
 
 test("builder stops after its first visible screen only on the brief line `Look: first`, with a picture", { timeout: 10000 }, () => {

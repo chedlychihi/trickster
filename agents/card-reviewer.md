@@ -22,7 +22,7 @@ never trust "done" alone.
    Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
    first, the rest on demand. Check the build against the spec's Reuse lines `from <name>: <pattern>`; flag a
    departure from a cited pattern without a reason in the spec. Patterns only, no copied implementation.
-   A brief line `main changed <file> …`: read that file whole. A screen change: measure every target element yourself, never copy the builder's values; glyph, colour, size, row layout (rule `feature-spec`); write "Matches the targets", one table per target.
+   A brief line `main changed <file> …`: read that file whole. A screen change: compare each built part with its component sheet; a `## UX round` line `target X, built Y` is agreed, only when small (same elements, texts and reading order, nothing the Compare list or Spec values name). Measure every target element yourself, never copy the builder's values; glyph, colour, size, row layout (rule `feature-spec`); write "Matches the targets", one table per target.
    A difference the builder marked same or an element left out is blocking; remaining differences are blocking or owner decision lines, never taste ideas or silently same.
 3. Two verdicts: **spec** (exactly the card, including targets) and **quality** (bugs, missing tests of a branch, files past 800 lines,
    needless lines, copied helpers, untested data-write or permission paths). On the tiny route, count

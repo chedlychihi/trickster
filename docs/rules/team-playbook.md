@@ -47,6 +47,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Save the card before every builder brief. Create agent worktrees with `git worktree add --no-track`.
 - Every report is ticked against its brief; a skipped item goes back with "why" the same turn.
 - A CHANGES verdict goes back to the same builder, tests first.
+- A change to the drawing critic's text (`agents/ux-reviewer.md`, the draft read in `skills/orchestrate/ux-read.md`) is tested first: old and new text each read at least 3 logged drawings (retro subject `ux-round <n> …`), the user's remarks hidden, at most 12 findings each; the text that finds more is kept. Only this repository's drawings, never another project's.
 - Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
 - Custom agents only when the user asks.
 - A built, approved branch is shipped and merged by `trickster:pr-shipper` (or the merge train), never by the main conversation running `trickster ship` and `trickster merge`; the main conversation starts reviews and reads reports (owner 21-12).

@@ -14,10 +14,10 @@ Every mode has three usage limits, each on its own (`notice.md` "Slots"):
 | Day estimate | 12.5 | 25 | 37.5 | 50 | 62.5 | 75 | 87.5 | 100 |
 
 At or over the night cap or the weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
-Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`) are config rows, so a project edits them; `trickster settings` lists them all.
-Away: no UX round before the merge; its numbers become one story `UX round: <screen>` per screen (`ux-round.md`).
+Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`) are config rows, so a project edits them; `trickster settings` lists them all.
+Away or a night run: the UX round runs and no answer is waited for: breaks and `small` proposals are built, `big` ones are drawn and wait in the return report (`ux-round.md` "Away and night").
 
-- **Light** (`light`): one `trickster:builder`, one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
+- **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
   or merge lane). On a tiny-route card the failing-test and fix commits come one after the other, then one review at the end.
   Meanwhile the next 2-3 specs are prepared, each on its own local branch.
 - **Normal** (`normal`): the slots of `notice.md` (2 `trickster:builder` agents, up to 6 stories in flight); a stronger model for features and

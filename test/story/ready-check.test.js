@@ -16,8 +16,8 @@ const SCREEN = "- `src/cart.html`";
 const sheet = (...items) => ["| Part | One concern | Build items |", "|---|---|---|", ...items.map((count, at) => `| ${"ABCD"[at]} | Concern ${"ABCD"[at]} | ${count} |`)].join("\n");
 
 /** A project with story #1 and its critic's fact; p.spec(options) commits the spec (no Owner line unless `owner`) */
-function scene(t, knobs) {
-  const p = inbox(t, [story(1, { kind: "feature", link: { branch: BRANCH } })], { config: { ui: UI, ...(knobs ? { work: { profiles: { normal: knobs } } } : {}) } });
+function scene(t, knobs, ui = {}) {
+  const p = inbox(t, [story(1, { kind: "feature", link: { branch: BRANCH } })], { config: { ui: { ...UI, ...ui }, ...(knobs ? { work: { profiles: { normal: knobs } } } : {}) } });
   fs.mkdirSync(path.join(p.main, path.dirname(PIC)), { recursive: true });
   fs.writeFileSync(path.join(p.main, PIC), "picture é");
   const hash = p.git("hash-object", PIC).trim().slice(0, 7);
@@ -27,14 +27,19 @@ function scene(t, knobs) {
   const draft = readySpec(p, 1, { branch: BRANCH, critique: false });
   assert.equal(critic(p, draft, { findings: 1 }).status, 0);
   /** `targets`: "confirmed" | "unconfirmed" | null; `parts`: see specText */
-  p.spec = ({ targets = null, owner = null, parts } = {}) => {
+  const FULL = `States: full ${PIC}; empty none: the cart is never empty; narrow none: one column anyway`;
+  p.spec = ({ targets = null, owner = null, parts, states = FULL, way = [], sections = "" } = {}) => {
     let text = specText(1, { at: draft.sha.slice(0, 9), owner, parts });
-    if (targets) text = text.replace("Not included: a dashboard view", `$&\nTargets: ${PIC}@${hash}${targets === "confirmed" ? " (owner confirmed); on 17-12" : ""}`);
+    if (targets) text = text.replace("Not included: a dashboard view", [`$&`, `Targets: ${PIC}@${hash}${targets === "confirmed" ? " (owner confirmed); on 17-12" : ""}`, states, ...way].filter(Boolean).join("\n"));
+    if (sections) text = text.replace("## Critique", `${sections}\n## Critique`);
     return readySpec(p, 1, { branch: BRANCH, text });
   };
   p.ready = (...args) => { const done = p.cli(["spec-ready", "1", ...args]); return { status: done.status, text: `${done.stdout}${done.stderr}` }; };
   p.file = path.join(p.wt, "docs", "specs", "ready-1.md");
   p.head = () => p.git("-C", p.wt, "rev-parse", "HEAD").trim();
+  p.component = `Components: row ${PIC}@${hash}`;
+  /** a ux-reviewer's draft read of the pictures at the head */
+  p.read = () => p.record(1, "verdict", { role: "ux-reviewer", verdict: "APPROVED", sha: p.head() });
   return p;
 }
 /** One line of the output holds every pattern: the wording is free, what it names is not */
@@ -112,4 +117,61 @@ test("ready-check: partItems 0 sets no limit", { timeout: 300000 }, (t) => {
   p.spec({ parts: { Parts: sheet(9) } });
   const done = p.ready("--agreed");
   assert.equal(done.status, 0, done.text);
+});
+
+// #1181 (docs/specs/design-polish.md, Spec values 8 and 15, journey target-states)
+const CART = { Touches: SCREEN, Parts: sheet(4) };
+
+test("ready-check: a screen spec without a whole States line, or one naming a picture not in Targets, is a stop", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  for (const states of ["", "States: full none: no rows; empty none: x; narrow none: y", "States: full docs/specs/pictures/other.png; empty none: x; narrow none: y", `States: full ${PIC}`]) {
+    p.spec({ targets: "confirmed", parts: CART, states });
+    refused(p, /States:/);
+  }
+  p.spec({ targets: "confirmed", parts: CART });
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});
+
+test("ready-check: a spec agreed before passes without a States line, a new one does not", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ targets: "confirmed", parts: CART, states: "", owner: "agreed" });
+  assert.equal(p.ready().status, 0, "agreed before");
+  p.spec({ targets: "confirmed", parts: CART, states: "" });
+  names(p.ready().text, /States:/);
+});
+
+test("ready-check: Way: long asks for the screen brief, the content and Components, naming the missing one", { timeout: 300000 }, (t) => {
+  const p = scene(t, undefined, { uxReviewer: true });
+  const BRIEF = "## Screen brief\n\nOpened to pay.\n", CONTENT = "## Content\n\nName, price.\n";
+  for (const [missing, sections, components] of [[/Screen brief/, CONTENT, true], [/## Content/, BRIEF, true], [/Components:/, BRIEF + CONTENT, false]]) {
+    p.spec({ targets: "confirmed", parts: CART, sections, way: ["Way: long", ...(components ? [p.component] : [])] });
+    p.read();
+    refused(p, missing);
+  }
+  p.spec({ targets: "confirmed", parts: CART, sections: BRIEF + CONTENT, way: ["Way: long", p.component] });
+  p.read();
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});
+
+test("ready-check: Way: short asks only for Components (none: with a reason passes)", { timeout: 300000 }, (t) => {
+  const p = scene(t, undefined, { uxReviewer: true });
+  p.spec({ targets: "confirmed", parts: CART, way: ["Way: short"] });
+  p.read();
+  refused(p, /Components:/);
+  p.spec({ targets: "confirmed", parts: CART, way: ["Way: short", "Components: none: no data and no control changes"] });
+  p.read();
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});
+
+test("ready-check: no Way: line, or ui.uxReviewer off, asks for none of the way's parts", { timeout: 300000 }, (t) => {
+  for (const [ui, way] of [[{ uxReviewer: true }, []], [{}, ["Way: long"]]]) {
+    const p = scene(t, undefined, ui);
+    p.spec({ targets: "confirmed", parts: CART, way });
+    p.read();
+    const done = p.ready("--agreed");
+    assert.equal(done.status, 0, done.text);
+  }
 });

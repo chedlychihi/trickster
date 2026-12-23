@@ -196,6 +196,7 @@ test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, 
 
 test("agents-status: a role that is not gated starts with no story, or with two, and is listed by its description", (t) => {
   const { main } = withStories(t, ["docs", "docs"]);
+  require("../helpers/project").twoAtOnce([main], "explore-cheap", "module-reviewer");
   for (const role of ["explore-cheap", undefined, "module-reviewer"]) {
     for (const prompt of ["look around", "compare #1 with #2"]) {
       const done = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { ...(role ? { subagent_type: role } : {}), description: "scan é", prompt } });

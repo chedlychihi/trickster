@@ -6,7 +6,8 @@
 //     APPROVED is recorded before the build, so it never counts;
 //   - the refusal is exit 2 and its text names the picture check and the ux-reviewer (the next step);
 //   - the screen file is web/page.html (`ui.files` **/*.html); the spec is docs/specs/screen.md on the branch, `Targets:` over one picture;
-//   - `uxFindings` is off when both of its numbers are 0; the unreadable diff is a base branch that does not exist.
+//   - `uxFindings` is off at `rounds: 0` (#1181); the unreadable diff is a base branch that does not exist.
+//   - #1181: the screen files decide, so a spec without Targets and a story without a spec are held too.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -136,16 +137,20 @@ const OFF = {
   "the diff is no screen change": { file: "notes/page.txt" },
   "the project has no ui rows": { ui: null },
   "ui.uxReviewer is off": { ui: { files: ["**/*.html"], uxReviewer: false } },
-  "uxFindings is 0 in the profile": { work: { default: "light", profiles: { light: { uxFindings: { big: 0, small: 0 } } } } },
+  "uxFindings.rounds is 0 in the profile": { work: { default: "light", profiles: { light: { builders: 1, uxFindings: { proposals: 3, rounds: 0 } } } } },
   "the route is tiny": { route: "tiny" },
-  "the spec has no Targets line": { targets: false },
-  "the story has no spec to read": { targets: "none" },
   "the diff cannot be read (the base branch is gone)": { base: "no-such-base" },
 };
 for (const [why, options] of Object.entries(OFF)) {
   test(`no hold when ${why}: the card-reviewer starts as today`, { timeout: 180000 }, (t) => {
     const p = screen(t, options);
     assert.equal(p.start("card-reviewer").status, 0);
+  });
+}
+
+for (const [why, targets] of [["the spec has no Targets line", false], ["the story has no spec to read", "none"]]) {
+  test(`a screen change is held also when ${why} (#1181)`, { timeout: 180000 }, (t) => {
+    refused(screen(t, { targets }).start("card-reviewer"));
   });
 }
 

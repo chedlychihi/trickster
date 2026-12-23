@@ -56,7 +56,7 @@ test("trustFile names switches.json, in any case, as an alias whose real name it
 test("fact-guard: a Write of another file named switches.json, outside the trust folder, is allowed", T, (t) => {
   const p = switchProject(t);
   for (const file of [path.join(p.wt, "switches.json"), path.join(p.main, "docs", "switches.json"), path.join(p.state, "switches.json")]) {
-    for (const agent of [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
+    for (const agent of file.startsWith(p.state) ? [false] : [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`); // #1184: the state folder is closed to a subagent
   }
 });
 
