@@ -6,7 +6,7 @@ Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/spec
 Way: long
 Shared look: `board-cards-1` to `-5` and `board-sections-*` of #965; where they differ, board-cards. No other dashboard spec or picture is a target, and nothing of the old look stays for its own sake.
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
-Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@b456922; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
+Components: variant top docs/specs/pictures/story-window-checks-part-top.png@d93a14c (the Now card, says once what the story waits for); new text docs/specs/pictures/story-window-checks-part-text.png@17a3c85 (nearest the reader of a document: a whole window, not a part of the Story tab); variant lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613 (checklist and history of today's window, open lines first, days as heads); variant documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3 (today's documents and reader, one list with where the work is); variant checks docs/specs/pictures/story-window-checks-part-checks.png@b456922 (the board's check row and lines view, with days and GitHub's runs); variant story docs/specs/pictures/story-window-checks-part-story.png@779aab4 (today's groups of the Story tab: pictures, last check, Codex change, note)
 Threat model: a sloppy agent, never a hostile one: data file.
 Who: the user, many times a day. Settings, notifications: none.
 Family: the accepted board (#965), its parts unchanged. Built after it and after the Done section (#1194).
@@ -26,6 +26,9 @@ In the parts file.
 ## Content
 
 In the parts file.
+
+## Layout note
+`story-window-checks-parts.md`, "Layout note for the builder".
 
 ## Use cases
 
