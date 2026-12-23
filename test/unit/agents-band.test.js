@@ -212,13 +212,22 @@ test("scroll correction adds overflow until maxRows changes, then grows back; in
   assert.deepEqual(rows, [4, 3, 1]);
 });
 
-test("compact names the trouble and counts the rest; two of a kind share one label with Dismiss all when open", { timeout: 120000 }, async () => {
+test("compact names two at most, trouble first, and counts the rest; two of a kind share one label with Dismiss all when open", { timeout: 120000 }, async () => {
   const task = entry({ id: "t", role: undefined, job: "npm test", story: null, backgroundTaskId: "b1" });
   const failed = (id) => ended(id, "trickster:retro", 5, "failed", M);
   const out = await drawn([failed("f1"), entry({ id: "a1" }), task], { compact: true });
-  assert.deepEqual(textsOf(out), ["✗ Failed: trickster:retro job 1 more, 1 background"]);
-  assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2")], { compact: true, open: "label:failed" })), ["✗ 2 failed", "trickster:retro job, trickster:retro job Dismiss all"]);
-  assert.match(textsOf(await drawn([entry({ id: "a1" }), task], { compact: true, open: "label:more" }))[1], /^1 working: Build the band, 1 background: npm test$/);
+  assert.deepEqual(textsOf(out), ["✗ Failed: trickster:retro job ● Working: Build the band 1 background"]);
+  const calm = [entry({ id: "w", status: "waiting", job: "Small findings" }), entry({ id: "a1" }), entry({ id: "a2" }), task];
+  assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2"), ...calm], { compact: true })), ["✗ 2 failed … Standing by: Small findings 2 more, 1 background"]);
+  const one = async (view) => textsOf(await drawn([{ ...failed("f1"), story: "#920" }, ...calm], { compact: true, open: "label:failed", ...view }))[1];
+  assert.match(await one({}), /^✗ Failed trickster:retro job #920 Retro failed \d\d:\d\d, ran 5 min Ask why Dismiss$/);
+  assert.match(await one({ width: 75 }), /^✗ Failed Retro at \d\d:\d\d, ran 5 min Ask why Dismiss$/);
+  assert.match(await one({ open: "label:w", width: 75 }), /^… Standing by Builder 12 min, goes on by itself$/);
+  const app = await drawn([failed("f1"), ...calm], { compact: true, open: "label:failed", surface: "desktop" });
+  assert.deepEqual(app.lines[0].parts.map((p) => [p.text, Boolean(p.svg)]), [["Failed: trickster:retro job", true], ["Standing by: Small findings", true], ["2 more, 1 background", false]]);
+  assert.equal(app.lines[1].parts.filter((p) => p.svg).length, 2, "the opened line has the state's and the role's icon");
+  assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2")], { compact: true, open: "label:failed" })), ["✗ 2 failed", "✗ 2 failed trickster:retro job, trickster:retro job Dismiss all"]);
+  assert.match(textsOf(await drawn([...calm, entry({ id: "a3" })], { compact: true, open: "label:more" }))[1], /^2 working: Build the band, Build the band, 1 background: npm test$/);
 });
 
 test("every line fits a narrow terminal: a failed row, the open group, paging and the compact names", { timeout: 120000 }, async () => {
@@ -240,5 +249,5 @@ test("a shortened paging button still names the trouble behind it; compact names
   const list = [...history(), ...["f1", "f2", "f3"].map(failed), ...["r1", "r2", "r3", "r4"].map((id) => work(id, 5)), work("slow", 200)];
   for (const id of ["r5", "r6", "r7", "r8"]) list.push(work(id, 5));
   assert.match(textOf(lastOf(await drawn(list, { width: 75, open: "f3" }))), /more: 1 taking long…/);
-  assert.equal(textsOf(await drawn([failed("f1"), entry({ id: "a1" })], { compact: true, width: 75 }))[0], "✗ Failed: trickster:ci-fixer job 1 more");
+  assert.equal(textsOf(await drawn([failed("f1"), entry({ id: "a1" })], { compact: true, width: 75 }))[0], "✗ Failed: trickster:ci-fixer job ● Working: Build the band");
 });

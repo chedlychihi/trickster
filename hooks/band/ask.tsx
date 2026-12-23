@@ -23,6 +23,13 @@ type Redraw = () => unknown
 const note = (title: string, reason?: string, again?: boolean) => { asking.open = { q: 'note', title, reason, again } }
 const typeIt = (kind: Kind) => note(`Type "${WORDS[kind]}" in the message box.`)
 
+/** The question whose button stays lit: while it is asked, until the user's Enter, and while a refused one offers Try again */
+export function litQuestion() {
+  const open = asking.open
+  if (open?.q === 'press') return open.kind
+  return open?.q === 'note' ? (open.again ? 'session' : undefined) : open?.q
+}
+
 /** The button of a question opens it; the same button again closes it */
 export function question(q: 'session' | 'start' | 'stop', redraw: Redraw) {
   asking.open = asking.open?.q === q ? null : { q, until: menu.state?.night ?? undefined }
@@ -116,8 +123,18 @@ function sessionReason(agents: number, tasks: number) {
   return [stop, menu.state?.night ? 'The night run ends too.' : ''].filter(Boolean).join(' ')
 }
 
-/** The block of drawBlock, or null. `running`: the agents and background tasks at work now */
-export async function askBlock($: any, view: { terminal: boolean; wide: boolean; running: { agents: number; tasks: number }; redraw: Redraw }) {
+/** The same in one clause, for one narrow line: "3 agents, 2 tasks and the night run end." */
+function shortReason(agents: number, tasks: number, task: string) {
+  const all = [counted(agents, 'agent'), counted(tasks, task), menu.state?.night ? 'the night run' : ''].filter(Boolean)
+  if (!all.length) return ''
+  const text = `${[all.slice(0, -1).join(', '), all.at(-1)].filter(Boolean).join(' and ')} ${all.length > 1 || agents + tasks > 1 ? 'end' : 'ends'}.`
+  return text[0].toUpperCase() + text.slice(1)
+}
+
+type View = { terminal: boolean; wide: boolean; compact: boolean; lines: number; width: number; running: { agents: number; tasks: number }; redraw: Redraw }
+
+/** The block of drawBlock, or null. `running`: the agents and background tasks at work now; `lines`: the agents' lines it stands over */
+export async function askBlock($: any, view: View) {
   narrow = view.terminal && !view.wide
   await checkBox($)
   if (asking.open?.q === 'stop' && !menu.state?.night) ended(asking.open.until)
@@ -131,12 +148,23 @@ export async function askBlock($: any, view: { terminal: boolean; wide: boolean;
     const again = { key: 'again', label: 'Try again', primary: true, run: async () => { asking.open = null; await redraw(); await endSession($); await redraw() } }
     return { title: open.title, reason: open.reason, actions: open.again ? [again, ...close] : close }
   }
-  const answer = (long: string) => [{ key: 'yes', label: !wide && long !== 'Yes, start' ? 'Yes, end' : long, primary: true, run: () => yes($, open, redraw) }, shut('No', 'no')]
   const mark = terminal ? '?' : undefined
-  if (open.q === 'session') return { mark, title: wide ? 'End this session?' : 'End session?', reason: sessionReason(view.running.agents, view.running.tasks), actions: answer('Yes, end session') }
+  const { compact, lines, running: { agents, tasks } } = view
+  const say = (title: string, reason: string, label: string) => ({ mark, title, reason, actions: [{ key: 'yes', label, primary: true, run: () => yes($, open, redraw) }, shut('No', 'no')] })
+  // one line only (compact, or fewer than two lines of agents): the longest form that fits, so that asking keeps the height
+  const room = (terminal ? view.width - (compact ? 0 : 4) : view.width / 0.8) - (lines ? 0 : 9)
+  const cells = (b: ReturnType<typeof say>) => 2 + b.title.length + 1 + b.reason.length + b.actions.reduce((n, a) => n + a.label.length + 5, 0)
+  const fitting = (...forms: ReturnType<typeof say>[]) => (!compact && lines > 1 ? forms[0] : forms.find(b => cells(b) <= room) ?? forms[forms.length - 1])
+  const yesEnd = (what: string) => (compact || (!terminal && !wide) ? 'Yes, end' : `Yes, end ${what}`)
+  if (open.q === 'session') {
+    const short = say('End session?', shortReason(agents, tasks, terminal ? 'task' : 'background task'), 'Yes, end')
+    return fitting(say(compact && terminal ? 'End session?' : 'End this session?', sessionReason(agents, tasks), yesEnd('session')), short)
+  }
   if (open.q === 'stop') {
-    return { mark, title: 'End the night run now?', reason: 'Claude asks again before risky merges.', actions: answer('Yes, end night') }
+    const asks = 'Claude asks again before risky merges.', title = 'End the night run now?'
+    const until = narrow && menu.state?.night ? `It runs until ${menu.state.night}. ` : ''
+    return fitting(say(title, until + asks, yesEnd('night')), say(title, asks, yesEnd('night')), say(title, asks, 'Yes, end'), say(title, '', 'Yes, end'))
   }
   const risk = menu.state?.autoMerge === false ? 'Merges still need your yes.' : terminal && !wide ? 'Merges risky work unasked.' : 'Claude may merge risky changes without asking.'
-  return { mark, title: wide ? `Start a night run until ${UNTIL}?` : `Night to ${UNTIL}?`, reason: risk, actions: answer('Yes, start') }
+  return say(wide ? `Start a night run until ${UNTIL}?` : `Night to ${UNTIL}?`, risk, 'Yes, start')
 }

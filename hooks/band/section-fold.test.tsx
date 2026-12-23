@@ -3,7 +3,7 @@ import { agent, buttons, mount, press, screen, startSession, world } from '../..
 
 // #1197 part B (docs/specs/menu-section.md, Spec value 4): full or compact, remembered
 
-test('Less makes the section compact and stores the choice; More makes it full again', { timeout: 120000 }, async ($: any, on: any) => {
+test('Less makes the section compact and stores the choice; More makes it full again', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   w.live = [agent(w, 'Ship and merge', { status: 'failed' })]
   await startSession($)
@@ -17,7 +17,7 @@ test('Less makes the section compact and stores the choice; More makes it full a
   await ui.unmount()
 })
 
-test('a new session starts compact when the stored choice says so', { timeout: 120000 }, async ($: any, on: any) => {
+test('a new session starts compact when the stored choice says so', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { store: { fold: 'compact' } })
   w.live = [agent(w, 'Ship and merge', { status: 'failed' })]
   await startSession($)

@@ -3,10 +3,19 @@
 /** The ground of a pressed button or label: only Yes is a primary button */
 export const LIT = 'userMessageBackground'
 
-/** An icon where the surface draws one, then words or a button; `end` parts stand at the right edge */
-export function drawLine(ui: any, line: any, press: (what: any) => unknown) {
+/** The thin line under the button row, in an app only */
+export const drawRule = (ui: any) => <ui.Box key="rule" height={0.1} backgroundColor="promptBorder" />
+
+/** An icon where the surface draws one, then words or a button; `end` parts stand at the right edge. `pictures`: an icon goes inside its button */
+export function drawLine(ui: any, line: any, press: (what: any) => unknown, pictures = false) {
   const { Box, Text, Button, Svg } = ui
-  const part = (p: any, i: number) => (
+  const part = (p: any, i: number) => p.svg && p.button && pictures ? (
+    <Box key={p.key ?? i} flexShrink={0} backgroundColor={p.lit ? LIT : undefined}>
+      <Button key={p.key} label={p.text} onPress={() => press(p.press)}>
+        <Box flexDirection="row" gap={1}><Svg source={p.svg} alt={p.alt} width={14} height={14} /><Text color={p.color}>{p.text}</Text></Box>
+      </Button>
+    </Box>
+  ) : (
     <Box key={p.key ?? i} flexDirection="row" flexShrink={p.bold ? 1 : 0} width={p.w} gap={p.svg ? 1 : undefined} backgroundColor={p.lit ? LIT : undefined}>
       {p.svg && <Svg source={p.svg} alt={p.alt} width={14} height={14} />}
       {p.press
@@ -25,11 +34,39 @@ export function drawLine(ui: any, line: any, press: (what: any) => unknown) {
   )
 }
 
-/** `title` never gives way, `reason` does (the narrow form leaves a failed start's out before the call); a question's reason wraps */
-export function drawBlock(ui: any, block: { title: string; reason?: string; mark?: string; cut?: boolean; actions: { key: string; label: string; primary?: boolean; run: () => unknown }[] }, height?: number) {
+/** The sentence in two lines of a terminal: the first as wide as the section, the second beside the buttons */
+function twoLines(text: string, room: number) {
+  if (text.length <= room) return [text, '']
+  const at = text.lastIndexOf(' ', room)
+  return at > 0 ? [text.slice(0, at), text.slice(at + 1)] : [text, '']
+}
+
+type Block = { title: string; reason?: string; mark?: string; cut?: boolean; tint?: boolean; split?: number; actions: { key: string; label: string; primary?: boolean; run: () => unknown }[] }
+
+/** `title` never gives way, `reason` does (the narrow form leaves a failed start's out before the call); a question's reason wraps.
+ * Over two lines: an app tints the ground (`tint`), a terminal `split` cells wide puts the buttons on the second line */
+export function drawBlock(ui: any, block: Block, height?: number) {
   const { Box, Text, Button } = ui
+  if (block.split && height === 2) {
+    const lead = block.mark ? 2 : 0
+    const [first, second] = twoLines(`${block.title} ${block.reason ?? ''}`.trim(), block.split - lead)
+    return (
+      <Box key="block" flexDirection="column">
+        <Box flexDirection="row" gap={1}>
+          {block.mark && <Text color="warning">{block.mark}</Text>}
+          <Text wrap="truncate-end"><Text bold>{first.slice(0, block.title.length)}</Text>{first.slice(block.title.length)}</Text>
+        </Box>
+        <Box flexDirection="row" justifyContent="space-between" gap={1}>
+          <Box flexShrink={1} paddingLeft={lead}><Text wrap="truncate-end">{second}</Text></Box>
+          <Box flexDirection="row" flexShrink={0} gap={1}>
+            {block.actions.map(a => <Button key={a.key} variant={a.primary ? 'primary' : undefined} onPress={() => a.run()}>{a.label}</Button>)}
+          </Box>
+        </Box>
+      </Box>
+    )
+  }
   return (
-    <Box key="block" flexDirection="row" justifyContent="space-between" gap={1} minHeight={height}>
+    <Box key="block" flexDirection="row" justifyContent="space-between" gap={1} minHeight={height} backgroundColor={block.tint && height ? LIT : undefined} paddingX={block.tint && height ? 1 : undefined}>
       <Box flexDirection="row" flexShrink={1} gap={1}>
         {block.mark && <Box flexShrink={0}><Text color="warning">{block.mark}</Text></Box>}
         <Text wrap={block.cut ? 'truncate-end' : 'wrap'}><Text bold>{block.title}</Text>{block.reason ? ` ${block.reason}` : ''}</Text>
@@ -39,4 +76,11 @@ export function drawBlock(ui: any, block: { title: string; reason?: string; mark
       </Box>
     </Box>
   )
+}
+
+/** The block takes the two calmest lines; without agents it stands where the button row is, so the height stays */
+export function withBlock(ui: any, head: any, lines: any[], block: any, fold: any, rule: any) {
+  if (!block) return [head, ...rule, ...lines]
+  if (!lines.length) return [drawBlock(ui, { ...block, actions: [...block.actions, fold] })]
+  return [head, ...(block.tint ? rule : []), ...lines.slice(0, Math.max(0, lines.length - 2)), drawBlock(ui, block, Math.min(2, lines.length))]
 }

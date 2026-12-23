@@ -3,7 +3,7 @@ import { STATE, agent, buttons, mount, press, screen, startSession, world } from
 
 // #1197 part B (docs/specs/menu-section.md, Spec value 5 and Contract): Dashboard, GitHub, the short titles
 
-test('Dashboard shows that it is starting, then why it did not start, and Try again starts it again', { timeout: 120000 }, async ($: any, on: any) => {
+test('Dashboard shows that it is starting, then why it did not start, and Try again starts it again', { timeoutMs: 120000 }, async ($: any, on: any) => {
   let release = () => {}, entered = () => {}
   const reached = new Promise<void>(done => { entered = done })
   const w = world(on, { ensure: { exitCode: 1, stdout: 'port 4100 is taken' }, hold: new Promise<void>(done => { release = done }), held: () => entered() })
@@ -26,7 +26,7 @@ test('Dashboard shows that it is starting, then why it did not start, and Try ag
   await ui.unmount()
 })
 
-test('the state comes from the verified copy through pinned.js, and GitHub asks it to open the project', { timeout: 120000 }, async ($: any, on: any) => {
+test('the state comes from the verified copy through pinned.js, and GitHub asks it to open the project', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   await startSession($)
   const ui = await mount($)
@@ -38,7 +38,7 @@ test('the state comes from the verified copy through pinned.js, and GitHub asks 
   await ui.unmount()
 })
 
-test('without a GitHub repository there is no GitHub button, the others stay', { timeout: 120000 }, async ($: any, on: any) => {
+test('without a GitHub repository there is no GitHub button, the others stay', { timeoutMs: 120000 }, async ($: any, on: any) => {
   world(on, { state: { ...STATE, repo: null } })
   await startSession($)
   const ui = await mount($)
@@ -47,7 +47,7 @@ test('without a GitHub repository there is no GitHub button, the others stay', {
   await ui.unmount()
 })
 
-test('agentsBand false takes the section away and starts no program any more', { timeout: 120000 }, async ($: any, on: any) => {
+test('agentsBand false takes the section away and starts no program any more', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   await startSession($)
   const ran = w.runs.length
@@ -60,7 +60,7 @@ test('agentsBand false takes the section away and starts no program any more', {
   await ui.unmount()
 })
 
-test("a row shows the story's short title instead of the job's words", { timeout: 120000 }, async ($: any, on: any) => {
+test("a row shows the story's short title instead of the job's words", { timeoutMs: 120000 }, async ($: any, on: any) => {
   world(on, { state: { ...STATE, titles: { '920': 'Menu section' } } })
   await startSession($)
   await $.agent.spawn({ description: 'Write the failing tests', prompt: 'Job card on story #920', subagentType: 'trickster:test-writer' })
@@ -70,7 +70,7 @@ test("a row shows the story's short title instead of the job's words", { timeout
   await ui.unmount()
 })
 
-test('the phone gets GitHub as a link and no Dashboard button', { timeout: 120000 }, async ($: any, on: any) => {
+test('the phone gets GitHub as a link and no Dashboard button', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   w.live = [agent(w, 'Never stuck')]
   await startSession($)
@@ -80,7 +80,7 @@ test('the phone gets GitHub as a link and no Dashboard button', { timeout: 12000
   await ui.unmount()
 })
 
-test('an answer that cannot be read keeps the last one', { timeout: 120000 }, async ($: any, on: any) => {
+test('an answer that cannot be read keeps the last one', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   await startSession($)
   w.state = 'no answer' as any
@@ -90,7 +90,7 @@ test('an answer that cannot be read keeps the last one', { timeout: 120000 }, as
   await ui.unmount()
 })
 
-test('Dashboard runs only a copy that was checked just now, never the remembered one', { timeout: 120000 }, async ($: any, on: any) => {
+test('Dashboard runs only a copy that was checked just now, never the remembered one', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   await startSession($)
   const ui = await mount($)

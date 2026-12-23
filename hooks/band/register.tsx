@@ -3,9 +3,9 @@ import type { Register } from 'claude-code'
 
 import { render, cutAgentRows, scrollCorrection } from './draw.mjs'
 import { bandOn } from './rows.mjs'
-import { drawBlock, drawLine } from './block.tsx'
+import { drawLine, drawRule, withBlock } from './block.tsx'
 import { asking, askBlock, askWhy, settle, userSent } from './ask.tsx'
-import { buttonRow, engineVersion, menu, readState, startDashboard } from './buttons.tsx'
+import { buttonRow, engineVersion, menu, pictured, readState, startDashboard } from './buttons.tsx'
 
 // The section above the message box (#937, #1197, docs/specs/menu-section.md): who works on what. Thin on purpose: the facts are in rows.mjs and
 // draw.mjs (plain modules that node tests load); this file reads Claude Code's reports, the clock and the config text, and puts the answer on screen.
@@ -164,13 +164,6 @@ async function fold($: any) {
   await update($, opened, () => '')
 }
 
-// The block takes the two calmest lines; without agents it stands where the button row is, so the height stays
-function withBlock(ui: any, head: any, lines: any[], block: any, fold: any) {
-  if (!block) return [head, ...lines]
-  if (!lines.length) return [drawBlock(ui, { ...block, actions: [...block.actions, fold] })]
-  return [head, ...lines.slice(0, Math.max(0, lines.length - 2)), drawBlock(ui, block, Math.min(2, lines.length))]
-}
-
 const running = () => {
   const now = seen.list.filter(x => !DONE.has(x.status))
   return { agents: now.filter(x => !x.backgroundTaskId).length, tasks: now.filter(x => x.backgroundTaskId).length }
@@ -198,16 +191,21 @@ async function abovePrompt($: any, e: any, next: any) {
     const { Box } = ui
     const wide = e.props.bodyColumns >= (terminal ? 115 : 95)
     const redraw = () => update($, tick, (n: number) => n + 1)
-    const block = await askBlock($, { terminal, wide, running: running(), redraw }) ?? (menu.failure ? {
+    const width = e.props.bodyColumns, count = out?.lines.length ?? 0
+    const asked = await askBlock($, { terminal, wide, compact, lines: count, width, running: running(), redraw }) ?? (menu.failure ? {
       title: 'The dashboard did not start.', reason: wide ? menu.failure : undefined, cut: true,
       actions: [{ key: 'retry', label: 'Try again', run: () => startDashboard($, redraw) }, { key: 'close', label: 'Close', run: () => { menu.failure = ''; return redraw() } }],
     } : null)
+    const block = asked && { ...asked, tint: !terminal && !compact, split: terminal && !compact ? width - 4 : undefined }
     const folding = { key: 'fold', label: compact ? 'More' : 'Less', run: () => fold($) }
     const head = buttonRow($, ui, { surface: e.surface, compact, wide, fold: () => fold($), redraw })
-    const lines = (out?.lines ?? []).map((line: any) => drawLine(ui, line, what => press($, what)))
+    const lines = (out?.lines ?? []).map((line: any) => drawLine(ui, line, what => press($, what), pictured(e.surface)))
+    // an app's thin line between the buttons and the rows, in the compact view above an opened label's line
+    const rule = !terminal && count > (compact ? 1 : 0) ? [drawRule(ui)] : []
+    if (compact && !block) lines.splice(1, 0, ...rule.splice(0))
     return (
       <Box flexDirection="column">
-        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}>{withBlock(ui, head, lines, block, folding)}</Box>
+        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}>{withBlock(ui, head, lines, block, folding, rule)}</Box>
         {below}
       </Box>
     )

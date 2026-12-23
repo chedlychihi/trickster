@@ -1,10 +1,9 @@
-// The compact view (#1197, Spec value 4): one line of labels under the button row, trouble by name and the rest as a count;
-// a pressed label opens one line below. Lines and parts as draw.mjs makes them.
+// The compact view (#1197, Spec value 4): one line of labels under the button row, two at most (trouble first, then the next
+// agent by urgency), the rest as a count; a pressed label opens one line below. Lines and parts as draw.mjs makes them.
 import { cut } from "./rows.mjs";
 import { STATE_WORDS, timeText } from "./sentences.mjs";
 
 const NAMES = { failed: "failed", long: "taking long", wait: "standing by", run: "working", stopped: "stopped", done: "done" };
-const TROUBLE = { failed: ["✗", "error"], long: ["!", "warning"] };
 
 const size = (text) => [...text].length;
 /** The names in `room` cells: whole, else each cut to an equal share, else none */
@@ -13,32 +12,41 @@ const named = (names, room) => {
   return size(all) <= room ? all : share < 6 ? "" : names.map((name) => cut(name, share)).join(", ");
 };
 
-/** rows and running background tasks (rowsOf) -> the lines; `open` is "label:failed", "label:long" or "label:more"; `chips`: an app draws labels as buttons */
-export function compactLines(rows, tasks, titleOf, { open = "", wide = false, width = 80, chips = false, whyButton }) {
-  const label = (state, text, color) => ({ key: `label:${state}`, text, color, press: { open: `label:${state}` }, button: chips, lit: open === `label:${state}` });
-  const trouble = Object.keys(TROUBLE).map((state) => [state, rows.filter((r) => r.state === state)]).filter(([, list]) => list.length);
-  const rest = rows.filter((r) => !TROUBLE[r.state]);
-  const count = [rest.length && `${rest.length} ${trouble.length ? "more" : rest.length === 1 ? "agent" : "agents"}`, tasks.length && `${tasks.length} background`].filter(Boolean).join(", ");
-  const textOf = (state, list, room = Infinity) => `${TROUBLE[state][0]} ${list.length > 1 ? `${list.length} ${NAMES[state]}` : `${STATE_WORDS[state]}: ${size(titleOf(list[0])) > room ? cut(titleOf(list[0]), room) : titleOf(list[0])}`}`;
-  // names stay whole while the line fits, else each gets an equal share
-  const whole = trouble.reduce((n, [state, list]) => n + size(textOf(state, list)) + 1, size(count)) <= width;
-  const share = Math.floor((width - size(count)) / Math.max(1, trouble.length)) - 6;
-  const labels = trouble.map(([state, list]) => {
-    return label(state, textOf(state, list, whole ? undefined : Math.max(8, share - size(STATE_WORDS[state]) - 4)), TROUBLE[state][1]);
-  });
-  if (count) labels.push(label("more", count));
+/** rows and running background tasks (rowsOf) -> the lines; `open` is "label:failed", "label:long", "label:<row id>" or "label:more";
+ * `chips`: an app draws labels as buttons; `stateOf` and `roleOf` are the full view's own parts */
+export function compactLines(rows, tasks, titleOf, { open = "", wide = false, width = 80, chips = false, whyButton, stateOf, roleOf }) {
+  const label = (id, part) => ({ key: `label:${id}`, ...part, press: { open: `label:${id}` }, button: chips, lit: open === `label:${id}` });
+  const trouble = ["failed", "long"].map((state) => ({ id: state, list: rows.filter((r) => r.state === state) })).filter((s) => s.list.length);
+  const calm = rows.filter((r) => !["failed", "long"].includes(r.state));
+  const slots = [...trouble, ...calm.map((r) => ({ id: r.id, list: [r] }))].slice(0, 2);
+  const rest = calm.slice(slots.length - trouble.length);
+  const count = [rest.length && `${rest.length} more`, tasks.length && `${tasks.length} background`].filter(Boolean).join(", ");
+  const partOf = ({ list }, room = Infinity) => {
+    const { state } = list[0], title = titleOf(list[0]);
+    return stateOf(state, list.length > 1 ? `${list.length} ${NAMES[state]}` : `${STATE_WORDS[state]}: ${size(title) > room ? cut(title, room) : title}`);
+  };
+  // names stay whole while the line fits, else each gets an equal share; an icon takes about 3 letters
+  const icon = chips ? 3 : 0;
+  const whole = slots.reduce((n, slot) => n + size(partOf(slot).text) + icon + 1, size(count)) <= width;
+  const share = Math.floor((width - size(count)) / Math.max(1, slots.length)) - 6 - icon;
+  const labels = slots.map((slot) => label(slot.id, partOf(slot, whole ? undefined : Math.max(8, share - size(STATE_WORDS[slot.list[0].state]) - 4))));
+  if (count) labels.push(label("more", { text: count }));
 
   const lines = [{ key: "labels", parts: labels }];
-  const shown = trouble.find(([state]) => open === `label:${state}`);
+  const shown = slots.find(({ id }) => open === `label:${id}`);
   if (shown) {
-    const [state, list] = shown;
+    const { list } = shown, one = list[0], failed = one.state === "failed";
     const dismiss = (key, text, ids) => ({ key, text, press: { dismiss: ids }, button: true, end: true });
-    const one = list[0];
-    const parts = list.length > 1
-      ? [{ text: named(list.map(titleOf), width - 17) || `${list.length} ${NAMES[state]}` }, ...(state === "failed" ? [dismiss("dismiss-all", "Dismiss all", list.map((r) => r.id))] : [])]
-      : [{ text: STATE_WORDS[state], color: TROUBLE[state][1] }, ...(wide ? [{ text: titleOf(one), bold: true }] : []), { text: one.role.name }, { text: timeText(one, true), dim: true },
-        ...(state === "failed" ? [whyButton(one), dismiss(`dismiss:${one.id}`, "Dismiss", [one.id])] : [])];
-    lines.push({ key: "open", parts });
+    if (list.length > 1) {
+      const head = stateOf(one.state, `${list.length} ${NAMES[one.state]}`);
+      const names = cut(list.map(titleOf).join(", "), Math.max(8, width - size(head.text) - icon - (failed ? 17 : 1)));
+      lines.push({ key: "open", parts: [head, { text: names, bold: true }, ...(failed ? [dismiss("dismiss-all", "Dismiss all", list.map((r) => r.id))] : [])] });
+    } else {
+      const time = timeText(one, true), late = one.state === "long";
+      lines.push({ key: "open", parts: [stateOf(one.state), ...(wide ? [{ text: titleOf(one), bold: true }, ...(one.story ? [{ text: one.story, dim: true }] : [])] : []), roleOf(one),
+        { text: wide || one.ended === null ? time : time.replace(/^\S+/, "at"), color: late ? "warning" : undefined, dim: !late },
+        ...(failed ? [whyButton(one), dismiss(`dismiss:${one.id}`, "Dismiss", [one.id])] : [])] });
+    }
   } else if (open === "label:more") {
     const groups = Object.entries(NAMES).map(([state, name]) => [name, rest.filter((r) => r.state === state)]);
     const some = [...groups, ["background", tasks]].filter(([, list]) => list.length);

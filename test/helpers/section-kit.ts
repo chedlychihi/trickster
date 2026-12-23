@@ -15,6 +15,7 @@ export type World = {
   box: string
   fill: 'ok' | 'refused' | 'other'
   ensure: { exitCode: number; stdout: string }
+  refuse: boolean
   hold: null | Promise<void>
   held: () => void
   runs: { argv: string[]; stdin: string }[]
@@ -30,7 +31,7 @@ export function world(on: any, more: Partial<World> = {}): World {
   const clock = mock.clock(on, { now: 3600 * M })
   const w = {
     pass: (ms: number) => clock.advance(ms), live: [], config: '{}', state: STATE, version: '2.1.353', store: {}, box: '', fill: 'ok',
-    ensure: { exitCode: 0, stdout: 'http://127.0.0.1:1' }, hold: null, held: () => {}, runs: [], sent: [], fills: [], commands: [], ...more,
+    ensure: { exitCode: 0, stdout: 'http://127.0.0.1:1' }, refuse: false, hold: null, held: () => {}, runs: [], sent: [], fills: [], commands: [], ...more,
   } as World
   Object.defineProperty(w, 'now', { get: () => clock.now() })
   on('agent.list', () => ({ value: w.live }))
@@ -51,7 +52,7 @@ export function world(on: any, more: Partial<World> = {}): World {
     w.box = (e.mode === 'append' ? w.box : '') + (w.fill === 'other' ? 'x ' : '') + e.text
     return { isFilled: true }
   })
-  on('prompt.submit', (_$: any, e: any) => { w.sent.push({ text: e.text, origin: e.origin, byPerson: e.isByPerson === true }); return { text: e.text } })
+  on('prompt.submit', (_$: any, e: any) => { if (w.refuse) return { drop: 'refused' }; w.sent.push({ text: e.text, origin: e.origin, byPerson: e.isByPerson === true }); return { text: e.text } })
   on('command.run', (_$: any, e: any) => { w.commands.push(e.command); return { text: 'ok' } })
   on('process.run', async (_$: any, e: any) => {
     const argv: string[] = [...e.argv]
@@ -92,4 +93,16 @@ export async function press(ui: any, label: RegExp) {
   const [found] = await buttons(ui, label)
   if (!found) throw new Error(`no button ${label} on: ${await screen(ui)}`)
   return ui.press({ key: found.key })
+}
+/** The names of the buttons on the lit ground */
+export const lit = async (ui: any): Promise<string[]> => {
+  const found: string[] = []
+  const walk = (node: any) => {
+    if (Array.isArray(node)) return node.forEach(walk)
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'Box' && node.props?.backgroundColor && node.children?.length === 1 && node.children[0]?.type === 'Button') found.push(words(node).trim())
+    walk(node.children)
+  }
+  walk(await ui.drawn())
+  return found
 }

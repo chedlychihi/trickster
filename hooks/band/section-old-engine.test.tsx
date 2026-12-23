@@ -5,7 +5,7 @@ import { NIGHT, agent, buttons, mount, screen, startSession, world } from '../..
 // The terminal and desktop widths of the Layout note stand here too: they are the same words at another size.
 
 for (const version of ['2.1.353', null]) {
-  test(`(part B) engine ${version ?? 'unreadable'}: Dashboard, GitHub and the fold are word buttons`, { timeout: 120000 }, async ($: any, on: any) => {
+  test(`(part B) engine ${version ?? 'unreadable'}: Dashboard, GitHub and the fold are word buttons`, { timeoutMs: 120000 }, async ($: any, on: any) => {
     world(on, { version })
     await startSession($)
     const ui = await mount($, 'desktop')
@@ -14,7 +14,7 @@ for (const version of ['2.1.353', null]) {
     await ui.unmount()
   })
 
-  test(`(part C) engine ${version ?? 'unreadable'}: the night, its status, Recap and End session are word buttons`, { timeout: 120000 }, async ($: any, on: any) => {
+  test(`(part C) engine ${version ?? 'unreadable'}: the night, its status, Recap and End session are word buttons`, { timeoutMs: 120000 }, async ($: any, on: any) => {
     world(on, { version, state: NIGHT })
     await startSession($)
     const ui = await mount($, 'desktop')
@@ -23,7 +23,7 @@ for (const version of ['2.1.353', null]) {
   })
 }
 
-test('(part C) at 115 columns the night row says it in full; at 75 it says Night and End', { timeout: 120000 }, async ($: any, on: any) => {
+test('(part C) at 115 columns the night row says it in full; at 75 it says Night and End', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { state: NIGHT })
   w.live = [agent(w, 'Never stuck')]
   await startSession($)

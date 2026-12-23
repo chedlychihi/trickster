@@ -3,7 +3,7 @@ import { M, agent, buttons, fails, mount, press, screen, startSession, task, wor
 
 // #1197 part A (docs/specs/menu-section.md, Spec values 1-3): the agent rows
 
-test('a failed background task stays in its row after 3 minutes, until Dismiss takes it away', { timeout: 120000 }, async ($: any, on: any) => {
+test('a failed background task stays in its row after 3 minutes, until Dismiss takes it away', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   await startSession($)
   await task($, 'bgsuite1')
@@ -18,7 +18,7 @@ test('a failed background task stays in its row after 3 minutes, until Dismiss t
   await ui.unmount()
 })
 
-test('a row dismissed before a reload stays away, the other failed one stays', { timeout: 120000 }, async ($: any, on: any) => {
+test('a row dismissed before a reload stays away, the other failed one stays', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { store: { 'dismissed/s1': ['bgdocs11'] } })
   await startSession($)
   await task($, 'bgsuite1')
@@ -32,7 +32,7 @@ test('a row dismissed before a reload stays away, the other failed one stays', {
   await ui.unmount()
 })
 
-test('a running and a waiting agent stand as rows without Details; a pressed row shows its model', { timeout: 120000 }, async ($: any, on: any) => {
+test('a running and a waiting agent stand as rows without Details; a pressed row shows its model', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   w.live = [agent(w, 'Never stuck', { model: 'claude-opus-5-5' }), agent(w, 'Small findings', { status: 'waiting' })]
   await startSession($)
@@ -45,7 +45,7 @@ test('a running and a waiting agent stand as rows without Details; a pressed row
   await ui.unmount()
 })
 
-test('a stopped agent stays past 3 minutes and leaves at the next message of the user, not at a notification', { timeout: 120000 }, async ($: any, on: any) => {
+test('a stopped agent stays past 3 minutes and leaves at the next message of the user, not at a notification', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   w.live = [agent(w, 'Menu section', { status: 'stopped' })]
   await startSession($)
@@ -61,7 +61,7 @@ test('a stopped agent stays past 3 minutes and leaves at the next message of the
   await ui.unmount()
 })
 
-test('seven agents show four rows and a button that names the three behind it', { timeout: 120000 }, async ($: any, on: any) => {
+test('seven agents show four rows and a button that names the three behind it', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on)
   w.live = Array.from({ length: 7 }, (_, i) => agent(w, `Job${i}`, { startTime: w.now - (20 - i) * M }))
   await startSession($)

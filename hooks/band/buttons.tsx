@@ -1,6 +1,6 @@
 import { chipSvg, drawsPictures } from './chips.mjs'
 import { LIT } from './block.tsx'
-import { asking, nightStatus, question, recap } from './ask.tsx'
+import { asking, litQuestion, nightStatus, question, recap } from './ask.tsx'
 
 // The button row (#1197, docs/specs/menu-section.md, Spec values 5 to 10): the night on the left; Dashboard, Recap, End session,
 // GitHub and the fold on the right, and what Dashboard and GitHub ask the program for. Every program gets an argument list; no
@@ -69,15 +69,18 @@ async function openGithub($: any) {
   await readState($, true)
 }
 
+/** Whether this surface draws an icon inside a button */
+export const pictured = (surface: string) => surface === 'desktop' && drawsPictures(menu.version)
+
 type View = { surface: string; compact: boolean; wide: boolean; fold: () => unknown; redraw: () => unknown }
 
 /** The row: the night left; Dashboard, Recap, End session, GitHub (with a repository) and the fold right */
 export function buttonRow($: any, ui: any, view: View) {
   const { Box, Text, Button, Link, Svg } = ui
   const phone = view.surface === 'mobile', terminal = view.surface === 'terminal'
-  const pictures = view.surface === 'desktop' && drawsPictures(menu.version)
+  const pictures = pictured(view.surface)
   const narrowTerminal = terminal && !view.wide
-  const repo = menu.state?.repo, night = menu.state?.night, wait = asking.pending?.kind, open = asking.open?.q
+  const repo = menu.state?.repo, night = menu.state?.night, wait = asking.pending?.kind, open = litQuestion()
   const chip = (key: string, label: string, run: () => unknown, more: { words?: boolean; tone?: string; lit?: boolean; plain?: boolean } = {}) => {
     const props = { key, plain: more.plain ? true : undefined, onPress: () => run() }
     const button = pictures
@@ -98,6 +101,8 @@ export function buttonRow($: any, ui: any, view: View) {
   const gap = terminal ? 1 : 'xs'
   const nightText = narrowTerminal ? 'Night' : view.compact || !view.wide ? `Night to ${night}` : `Night run until ${night}`
   const moon = (text: string) => <Box key="night" flexDirection="row" gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET} wrap="truncate-end">{text}</Text></Box>
+  // what runs now, in its button's place
+  const busy = (key: string, icon: string, text: string) => <Box key={key} flexDirection="row" gap={1}>{pictures && <Svg source={chipSvg(icon)} alt={icon} width={14} height={14} />}<Text dimColor>{text}</Text></Box>
   const left = wait ? [moon(wait === 'start' ? 'Night starting…' : 'Night ending…')]
     : !menu.state ? []
       : !night ? [chip('night', 'Start night', () => question('start', view.redraw), { lit: open === 'start' })]
@@ -112,9 +117,9 @@ export function buttonRow($: any, ui: any, view: View) {
     <Box key="buttons" flexDirection="row" justifyContent="space-between" gap={1}>
       <Box flexDirection="row" gap={gap}>{left}</Box>
       <Box flexDirection="row" flexShrink={0} gap={gap}>
-        {!phone && (menu.starting ? <Text dimColor>{view.wide ? 'Dashboard starting…' : 'Dashboard…'}</Text> : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
+        {!phone && (menu.starting ? busy('dashboard', 'Dashboard', view.wide ? 'Dashboard starting…' : 'Dashboard…') : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
         {chip('recap', 'Recap', () => recap($))}
-        {wait === 'session' ? <Text dimColor>Ending…</Text> : chip('end', narrowTerminal ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session' })}
+        {wait === 'session' ? busy('end', 'End session', 'Ending…') : chip('end', narrowTerminal ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session' })}
         {repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), { words: false }))}
         {chip('fold', view.compact ? 'More' : 'Less', view.fold, { words: false })}
       </Box>

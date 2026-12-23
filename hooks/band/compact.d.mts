@@ -1,1 +1,1 @@
-export function compactLines(rows: unknown[], tasks: unknown[], titleOf: (row: any) => string, view: { open?: string; wide?: boolean; chips?: boolean; whyButton: (row: any) => unknown }): any[]
+export function compactLines(rows: unknown[], tasks: unknown[], titleOf: (row: any) => string, view: { open?: string; wide?: boolean; width?: number; chips?: boolean; whyButton: (row: any) => unknown; stateOf: (state: string, text?: string) => any; roleOf: (row: any) => any }): any[]
