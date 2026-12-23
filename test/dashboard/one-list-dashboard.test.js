@@ -83,6 +83,24 @@ test("GUARD (passes before the change): /api/state and /api/plan answer as befor
   assert.deepEqual(await answers(t, p.main), stable(saved.after));
 });
 
+test("Next in the plan follows the one order: a story moved first comes first, with or without a track", { timeout: 180000 }, async (t) => {
+  const p = storyProject(t);
+  writeOld(p.main, { items: items(), batch: batch([1, 4, 5]), plan, facts, format: 21, version: PIN });
+  updateState(path.join(p.main, ".trickster"));
+  const dashboard = await serve(t, p.main, { now: () => NOW });
+  const first = async () => {
+    const got = await ask(dashboard, "/api/state");
+    assert.equal(got.status, 200, got.body);
+    let todo;
+    JSON.parse(got.body, (key, value) => { if (key === "todo" && Array.isArray(value) && value[0]?.group) todo = value; return value; });
+    return todo?.[0];
+  };
+  for (const id of [10, 8]) { // #10 stands in no track, #8 in the track
+    p.ok("move", String(id), "first");
+    assert.deepEqual(await first(), { id, group: "next" });
+  }
+});
+
 test("GUARD: on this story's branch no screen file (ui.files) differs from main", { timeout: 120000 }, (t) => {
   const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 }).trim();
   const branch = process.env.GITHUB_HEAD_REF || git("rev-parse", "--abbrev-ref", "HEAD");
