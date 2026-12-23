@@ -202,7 +202,7 @@ Critic: spec-reviewer 23-12 at a7a77db0, 6 findings, all taken
 - 5: types of the answer: Contract
 - 6: hover name, no mobile Dashboard: value 10
 Draft read: ux-reviewer 23-12 at 1786b5625f8f06a190ac3b07f8cb8258aaa08901, approved, a quick look at the X only; the sheets before it were read at their own commits
-Owner: agreed 23-12, values 18630df8, main 498a5c4dc
+Owner: recommended answers, unattended 23-12, values d5625a3e, main 6808d869d
 
 ## Status
 - 23-12: both critics' findings in; sheets confirmed at 264c20ad. Nothing built, nothing tried live. Tests first: this branch's "Tests first" commit.
