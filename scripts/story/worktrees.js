@@ -13,7 +13,7 @@ const { removeFolder } = require("./worktree-do");
 
 const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
 
-const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree repair <folder>";
+const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree add|remove <story> --review <sha> --as <role> [--lens <name>] | worktree repair <folder>";
 const norm = (text) => String(text).replace(/\\/g, "/");
 
 /** The worktrees git lists: [{ path, branch }] (the main folder first) */
@@ -32,7 +32,52 @@ function storyOf(ctx, arg) {
   return { story, store };
 }
 
+/** The shared folders of devEnv.linkDirs, linked from the main checkout into `folder` */
+function link(ctx, main, folder) {
+  for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
+    const source = path.join(main, name), target = path.join(folder, name);
+    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.symlinkSync(source, target, "junction");
+  }
+}
+
+/**
+ * #1208: a reviewer's own detached copy, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. `remove` is
+ * refused only for changed files or a commit no branch has; a forgotten one goes with `trickster cleanup`, as any folder
+ */
+function review(ctx, command, args) {
+  const option = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
+  const sha = option("--review"), role = option("--as"), lens = option("--lens");
+  const arg = args.find((one, i) => !one.startsWith("--") && !String(args[i - 1]).startsWith("--"));
+  const word = /^[a-z][a-z0-9-]{0,39}$/;
+  if (!arg || !/^[0-9a-f]{7,40}$/i.test(sha || "") || !word.test(role || "") || (args.includes("--lens") && !word.test(lens || ""))) throw new Error(`usage: ${USAGE}`);
+  const { story, store } = storyOf(ctx, arg), trees = listed(ctx.root), main = trees[0].path;
+  const folder = path.resolve(main, ctx.config.devEnv.worktreeRoot, `${refOf(story.id, store.clone())}-review-${role}${lens ? `-${lens}` : ""}`);
+  const same = (a, b) => { try { return fs.realpathSync.native(a).toLowerCase() === fs.realpathSync.native(b).toLowerCase(); } catch { return false; } };
+  const held = trees.some((one) => same(one.path, folder));
+  if (command === "remove") {
+    if (!held) throw new Error(`#${story.id} has no review copy at ${norm(folder)}`);
+    if (local(folder, "status", "--porcelain").trim()) throw new Error(`${norm(folder)} stays: it holds changed files`);
+    if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has`);
+    removeFolder(ctx.root, folder);
+    console.log(`Removed ${norm(folder)}`);
+    return 0;
+  }
+  if (held) { console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${local(folder, "rev-parse", "HEAD").trim()})`); return 0; }
+  if (folder.length > MAX_PATH) throw new Error(`${folder} is ${folder.length} characters: over ${MAX_PATH}, so Windows paths in it break; choose a shorter devEnv.worktreeRoot`);
+  const known = () => { try { local(ctx.root, "cat-file", "-e", `${sha}^{commit}`); return true; } catch { return false; } };
+  if (!known()) try { net(ctx.root, "fetch", "--quiet", "origin"); } catch { /* said below */ }
+  if (!known()) throw new Error(`worktree: no commit ${sha} here or on origin`);
+  fs.mkdirSync(path.dirname(folder), { recursive: true });
+  local(ctx.root, "worktree", "add", "--detach", folder, sha);
+  link(ctx, main, folder);
+  console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${sha})`);
+  return 0;
+}
+
 function add(ctx, args) {
+  if (args.includes("--review")) return review(ctx, "add", args);
   const at = args.indexOf("--at"), arg = args.find((one, i) => !one.startsWith("--") && args[i - 1] !== "--at");
   if (!arg || (at >= 0 && !args[at + 1])) throw new Error(`usage: ${USAGE}`);
   const { story, store } = storyOf(ctx, arg), branch = story.link?.branch;
@@ -47,18 +92,14 @@ function add(ctx, args) {
   const [from] = known.includes(`refs/heads/${branch}`) ? [null] : known.length ? [`origin/${branch}`] : [remoteBase(base)];
   fs.mkdirSync(path.dirname(folder), { recursive: true });
   local(ctx.root, "worktree", "add", ...(from ? ["-b", branch, folder, from] : [folder, branch]));
-  for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
-    const source = path.join(main, name), target = path.join(folder, name);
-    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.symlinkSync(source, target, "junction");
-  }
+  link(ctx, main, folder);
   console.log(`Worktree of #${story.id}: ${norm(folder)} (${branch})`);
   if (ctx.config.devEnv.perWorktree) console.log(`Per-worktree setup, in that folder once you approve it: ${ctx.config.devEnv.perWorktree}`);
   return 0;
 }
 
 function remove(ctx, args) {
+  if (args.includes("--review")) return review(ctx, "remove", args);
   if (args.length !== 1) throw new Error(`usage: ${USAGE}`);
   const verdict = judge(ctx, args[0]);
   if (!verdict.tree.exists && verdict.tree.exists !== undefined) throw new Error(`#${verdict.id} has no worktree`);
