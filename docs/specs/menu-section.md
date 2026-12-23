@@ -1,14 +1,14 @@
 <!-- template: spec v4 -->
 # One section above the message box: menu and agents, app and terminal (#1197)
 
-Goal: one **control strip**: who works on what, and what a user does most, in one place, in app and terminal.
+Goal: one **control strip**: who works on what, and what a user does most, in one place.
 Who: every trickster user.
-Targets: `docs/specs/pictures/menu-section-looks-1.png@20ab70a`, `-2.png@6dd6507`, `-3.png@4c50678`, `-4.png@24a07bb`, `-5.png@91fe70c`, `-6.png@3247147`, `-7.png@7567c95`, `-8.png@e9db67e`, `-9.png@a525850` (owner confirmed: 6c0f4f70)
+Targets: `docs/specs/pictures/menu-section-looks-1.png@a25a761`, `-2.png@160af8c`, `-3.png@9145fee`, `-4.png@2e648c6`, `-5.png@a3a5a7b`, `-6.png@1c7eb97`, `-7.png@928f31d`, `-8.png@f73c1e9`, `-9.png@62790d5` (owner confirmed: 6c0f4f70)
 Way: look A as full view, look B as compact view; see `menu-section-looks.md`, `menu-section-problems.md`.
 States: quiet, night on, with agents, many agents, several failures, question, press Enter, waiting, not sent, not started, no repository, compact.
 Components: button row, agent row, last line, block, label.
 Not included: an agent that waits for the user's answer; terminals under 80 columns; a frame around other plugins' rows; stopping one agent; choosing the night's end; a night status inside the section.
-Reuse: `hooks/band/` (icons, tones, `cut`, pages), `openUrl`, `githubRepo`, `shortOf`, `nightOn`, `dashboard --ensure` and `--link`, `story status --since`. New: block, label, `scripts/hooks/menu-section.js`.
+Reuse: `hooks/band/` (icons, tones, `cut`, pages), `openUrl`, `githubRepo`, `shortOf`, `nightOn`, `dashboard --ensure` and `--link`, `story status --since`.
 
 ## Use cases
 - Sees who works and what is in trouble → Spec value 1
@@ -41,7 +41,7 @@ Leaving and off:
 
 ## What exists and stays
 
-Read in the code or in Claude Code's type file (2.1.354), not tried live.
+From the code or Claude Code's type file (2.1.354), not tried live.
 
 | Today | Where |
 |---|---|
@@ -69,10 +69,10 @@ Read in the code or in Claude Code's type file (2.1.354), not tried live.
 
 | Width | Night on, then status | Agent row | Gives way, first to last |
 |---|---|---|---|
-| App 760 px | text, "End night", speech-bubble icon 28 px | title with number, "failed 02:14, ran 12 min" | title |
+| App 760 px | text, "End night", speech-bubble icon 28 px, its name beside it on hover | title with number, "failed 02:14, ran 12 min" | title |
 | App 520 px | chip "Night to 12:00", the same icon | no number, "at 02:14" | night's text, number, title, a message's reason |
 | Terminal 120 | text, `[ End night ]`, `[ Status ]` | number in its own column | title |
-| Terminal 80 | `[ Night on ]`, plain `?` (3 columns are free) | no number, "at 02:14" | night's text, number, title, a message's reason |
+| Terminal 80 | `[ Night ]`, plain `Status` | no number, "at 02:14" | night's text, number, title, a message's reason |
 
 - Never gives way: a button, the fold button beside a block, a state word, a count, a time, words to type (there "Try again" goes first).
 
@@ -103,14 +103,14 @@ Read in the code or in Claude Code's type file (2.1.354), not tried live.
    - `menu-section.js` runs through `hooks/pinned.js`, so only the verified copy answers. Read every 60 s and after a press. Unreadable: the last answer stays; with none yet, no night button.
    - Its answer never holds the dashboard key. Programs get argument lists; no text of an agent or a story becomes an argument.
 6. **Asking.** End session and night ask in place; No, or a second press on the same button, closes. Yes works once. The counts stay current. Only a press sends, never an agent, timer or hook.
-7. **Night.** "Start a night run until 12:00?" says "Claude may merge risky changes without asking."; with auto merge off "Merges still need your yes."
+7. **Night.** "Start a night run until 12:00?" says "Claude may merge risky changes without asking."; at 80 columns "Merges risky work unasked."; with auto merge off "Merges still need your yes."
    - **The Enter is the owner's own step** (owner, 23-12). Yes reads the box. Text in it: "Send or clear your text first." Empty: `night run until 12:00` (ending: `night run off`) goes in with mode `append`, done only when the returned text equals these words.
    - Then "Press Enter to start the night run." (ending: "to end") and Close; terminal: "Press Esc, then Enter …". The user changes or empties the box: the block closes. Any refusal: "Type "night run until 12:00" in the message box."
    - Only when the module's `prompt.submit` hook sees these words with `origin.kind` `composer`: "Night starting…", and the state is read at once. No change 60 s after that Enter: "The night run did not start." (ending: "did not end").
    - Ended meanwhile: "The night run has already ended."; nothing goes in the box.
    - **Status icon**, only while a night is on, not while starting or ending. A press sends at once with `$.prompt.submit` (`asUser`, `consent`); the message box is not touched. The answer comes in the chat, after Claude's current one: `Night status, change nothing: run "trickster story status --no-file --since <start>". Answer in at most 6 short lines: on until <end>, on since, merged, being built, failed, waits for me.`
 8. **End session.** Yes sends `end the session` at once. Not sent: "End session was not sent. Try again, or type "end the session" in the message box."
-   - With a night on it goes value 7's way with `end the session and the night run`: "Press Enter to end the session and the night run.", "Ending…" only after that Enter; a failure names these words.
+   - With a night on it goes value 7's way with `end the session and the night run`: "Press Enter to end the session and the night run.", "Night ending…" and "Ending…" only after that Enter; a failure names these words.
    - One new whole-message pattern of the switch hook; it gives only `nightRun` `off`. The night belongs to the clone, so it ends for its other open sessions too.
 9. **Recap and Ask why** send at once. Recap: `$.command.run({ command: "trickster:recap" })`, always; with nothing merged the recap's own sentence says so in the chat. Ask why sends role, job (cleaned, 200 characters) and story as a question; the row says "Reason not known."
 10. **Other surfaces.** VS Code and mobile: one sentence a row, buttons as words ("Night status" for the icon). Mobile has no Dashboard button: the address works on the computer only.
@@ -149,7 +149,7 @@ Cost: 42 px in a quiet session (34 compact); one small program a minute.
 Changeability: a new button is one entry.
 
 ## Rollout
-- No format change; `agentsBand: false` turns all of it off, as today.
+- No format change; `agentsBand: false` turns all of it off.
 
 ## Contract
 - `menu-section.js`: in `{"do":"state"}` or `{"do":"github"}`; out one JSON line `{ dir, night, nightSince, autoMerge, repo, titles }` or `{ ok, reason }`. Any other `do` is refused.
