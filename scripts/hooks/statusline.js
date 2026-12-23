@@ -58,7 +58,7 @@ async function roleTable() {
     const { look, roleOf } = await import(pathToFileURL(path.join(__dirname, "..", "..", "hooks", "band", "rows.mjs")).href);
     return (role) => (/[\\/]/.test(role) ? null : look(roleOf(role)));
   } catch {
-    return () => null;
+    return () => null; /* a copy without the band: the raw name shows */
   }
 }
 
@@ -110,4 +110,4 @@ async function main() {
   process.stdout.write(`${[firstLine(input, cwd, where), ...rows].join("\n")}\n`);
 }
 
-main().catch(() => { /* it never prints an error */ });
+main().catch(() => { process.exitCode = 0; }); // it never prints an error
