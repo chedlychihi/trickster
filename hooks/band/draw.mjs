@@ -99,11 +99,12 @@ function build(entries, now, view) {
   const said = cells([...rows.map((r) => timeText(r, wide)), ...(groups.length ? ["Failed"] : [])]);
   const spoken = Math.max(terminal ? (wide ? 17 : 12) : cells([wide ? "25 min, usually 10" : "Failed 02:14"]), said);
   const number = rows.some((r) => r.story) ? cells(rows.map((r) => r.story || "")) + spare : 0;
-  const room = inner - who - slot - spoken - (number ? number + 1 : 0) - (terminal ? 3 : 2);
+  // three cells are gaps and padding: role to title, title to progress, inside the progress column
+  const room = inner - who - slot - spoken - (number ? number + 1 : 0) - 3;
   const contents = cells(rows.map(titleOf)) + spare;
   // the title gives way; an app gives a short one the sheet's 32 cells, so title and progress stand apart
-  const column = (buttons) => Math.min(Math.max(terminal ? 0 : 32, contents), Math.max(8, room - buttons));
-  const BUTTONS = terminal ? 24 : 18;
+  const column = (buttons) => Math.min(Math.max(terminal ? 0 : 32, contents), Math.max(buttons ? 6 : 8, room - buttons));
+  const BUTTONS = terminal ? 24 : 19; // Ask why, Dismiss and the gap before each
 
   const progress = (r, state = r.state) => {
     const share = state === "failed" ? null : shareOf(r);

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { render } from "../../hooks/band/draw.mjs";
-import { chipWidth } from "../../hooks/band/chips.mjs";
+import { chip, chipWidth } from "../../hooks/band/chips.mjs";
 
 const NOW = 1_800_000_000_000, DIGIT = chipWidth("0");
 const agent = (id, job, status = "running") => ({ id, role: "trickster:builder", job, story: "#1186", status, started: NOW - 720_000, ended: status === "failed" ? NOW - 60_000 : undefined });
@@ -78,5 +78,37 @@ test("in a terminal the longest title leaves its story number whole", { timeout:
     const parts = render([agent("a", "A title that fills the column ".repeat(4))], NOW, { surface: "terminal", width }).lines[0].parts;
     const title = titleOf(parts), story = parts.find((p) => p.text === "#1186");
     assert.ok(title.w + story.room >= [...title.text].length + 1 + story.text.length, `${width}: ${title.w} + ${story.room}`);
+  }
+});
+
+// widths plus gaps, as the lines are laid out: a `join` part stands inside the column of the one before it
+const wideOf = (parts, place) => parts.reduce((sum, p, i) => {
+  if (p.join) return sum;
+  const own = p.w ?? (p.button ? chip({ words: p.text }).width / 7.4 : [...p.text].length);
+  return sum + (i ? 1 : 0) + own + (parts[i + 1]?.join ? parts[i + 1].room : 0);
+}, 0) - place;
+const LONG = "A title that is far too long for any column ".repeat(3);
+const bare = (id, job, status) => ({ ...agent(id, job, status), story: null });
+const command = (id, job, status = "running") => ({ ...bare(id, job, status), role: undefined, backgroundTaskId: id });
+
+test("no line is wider than its place, and the progress column has one width in every line", { timeout: 120000 }, () => {
+  const lists = {
+    numbered: [agent("a", LONG), agent("b", "Docs", "failed"), bare("c", LONG), command("d", LONG)],
+    bare: [bare("a", LONG), bare("b", "Docs", "waiting"), command("c", LONG), command("d", "Docs", "failed")],
+    shared: [agent("a", LONG, "failed"), agent("b", LONG, "failed"), command("c", LONG, "failed"), command("d", LONG, "failed")],
+    sharedBare: [bare("a", LONG, "failed"), bare("b", LONG, "failed")],
+  };
+  const usual = { builder: { runs: [60_000, 60_000, 60_000], at: 1 } };
+  for (const [surface, width] of [["desktop", 101], ["desktop", 69], ["terminal", 115], ["terminal", 75]]) {
+    const place = width - (surface === "terminal" ? 4 : 3);
+    for (const [name, list] of Object.entries(lists)) for (const view of [{}, { usual }, { open: "group" }]) {
+      const lines = render(list, NOW, { surface, width, ...view }).lines.filter((line) => line.parts.some((p) => p.end));
+      for (const line of lines) {
+        const over = wideOf(line.parts, place);
+        assert.ok(over < 1e-6, `${surface} ${width} ${name} ${JSON.stringify(view)} ${line.key}: ${over.toFixed(2)} too wide`);
+      }
+      const columns = new Set(lines.map((line) => line.parts.filter((p) => p.end).reduce((n, p) => n + p.w + 1, -1)));
+      assert.equal(columns.size, 1, `${surface} ${width} ${name}: ${[...columns]}`);
+    }
   }
 });
