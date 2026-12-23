@@ -8,7 +8,7 @@ const { ROOT } = require("../helpers/project");
 const { switchProject, entry } = require("../helpers/switch");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "guided-collab.js");
-const QUESTIONS = /question tool, unasked: first each open point.*then what comes next/;
+const QUESTIONS = /skill `questions`.*then what comes next/; // #1213: the round is the skill's
 /** One message through the hook; returns the context it adds */
 function say(p, prompt) {
   const env = { ...process.env, CLAUDE_PROJECT_DIR: p.wt, TRICKSTER_LOAD_FACTOR: "3" };
@@ -24,7 +24,7 @@ test("a night run that ended: the owner's first message brings the question roun
   assert.doesNotMatch(say(p, "<task-notification>\n<status>completed</status>\n</task-notification>"), QUESTIONS);
   const first = say(p, "morning");
   assert.match(first, QUESTIONS);
-  assert.match(first, /has not done yet, repeat nothing: show its recap.*question tool/, "a round already asked at the night's end is not asked again");
+  assert.match(first, /has not done yet, repeat nothing: show its recap.*skill `questions`/,"a round already asked at the night's end is not asked again");
   assert.doesNotMatch(say(p, "morning"), QUESTIONS, "once per night");
   p.seed({ nightRun: entry("12:00", 29) });
   assert.match(say(p, "hello"), QUESTIONS, "the next night has its own round");
@@ -54,7 +54,7 @@ test("back from Away brings the same round, also when its time ran out", { timeo
   assert.match(say(p, "hello"), QUESTIONS, "ran out");
 });
 
-test("the orchestrate text names the round, for a night ended early too", () => {
+test("modes.md names skill questions for the round, for a night ended early too", { timeout: 120000 }, () => {
   const text = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "modes.md"), "utf8").replace(/\s+/g, " ");
-  assert.match(text, /night run or an Away block ends with one recap of it \(skill `recap`\), then the question round, unasked/);
+  assert.match(text, /night run or an Away block ends with one recap of it \(skill `recap`\), then[^.]*skill `questions`[^.]*then what comes next/);
 });

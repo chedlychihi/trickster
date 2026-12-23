@@ -65,6 +65,7 @@ const MADE_UP = {
   "test/unit/import-map.test.js": ["test/lib/a.test.js", "test/lib/b.test.js", "test/lib/d.test.js", "test/lib/e.test.js"],
   "test/unit/lanes-2.test.js": ["test/a.test.js"],
   "test/unit/spec-use-cases.test.js": ["test/unit/x.test.js"],
+  "test/story/old-tests.test.js": ["test/story/listed.test.js", "test/story/sweep.test.js", "test/story/tag.test.js", "test/story/via-helper.test.js", "test/story/in-data.test.js", "test/story/count.test.js", "test/story/hit-first.test.js", "test/story/hit-array.test.js", "test/story/hit-after-story.test.js", "test/story/miss-event.test.js", "test/story/miss-title.test.js", "test/story/miss-longer.test.js", "test/story/miss-flag.test.js", "test/dashboard/plan.test.js"],
 };
 
 test("no file under scripts/ or test/ names a test path that does not exist", () => {

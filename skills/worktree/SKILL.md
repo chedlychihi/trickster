@@ -19,4 +19,8 @@ the last 2 hours, an agent working on the story, a Claude session active in the 
 stays. A merge removes its own story's worktree and both branches by itself (`work.profiles.<name>.cleanup`, skill
 `project-cleanup`).
 
+Review copy: `trickster worktree add <story> --review <sha> --as <role> [--lens <name>]` makes a detached folder of your
+own, so the builder can commit meanwhile; `worktree remove` with the same flags removes it (kept only for changed files or
+a commit no branch has).
+
 No `git stash` (shared by every worktree): a WIP commit instead. Shell traps: skill `windows-shell`.
