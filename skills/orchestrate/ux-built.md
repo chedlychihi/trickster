@@ -2,7 +2,7 @@
 
 ## The built screen
 1. The ux-reviewer's run, the picture check:
-   - It shoots the screen (`trickster shot <url> <out.png> --breaks --known <the Before picture's lines>`) and compares it with the target (a difference is CHANGES).
+   - It shoots the screen (`trickster shot <url> <out.png> --breaks --known <the Before picture's lines>`) and reads it in three steps: each section with its sheet; the page with `## Layout note`; then what lies between: gaps, edges in one line, heights side by side, two scrollbars, a fact shown twice, what the eye meets first. A difference from a target or the note is CHANGES; nobody saw the whole page before, so a fault between is CHANGES too. An improvement is drawn for its section only. What each of sheet, note and list decides: rule `feature-spec`; a whole-page target is compared as a whole.
    - Each answer of the brief is tried as a task with `trickster shot --steps`, by mouse and by keyboard: done or stuck, and the number of steps. Stuck is a `fix`; more steps than needed is a proposal.
    - It goes through the four lenses (`ux-read.md`) and returns the picture with a numbered mark on each spot, then `Works:` (at most 3 lines, what must stay), one line a number (`<k>. <part>: <what looks wrong> -> <the improvement> (look|behaviour)`) and `Not shown: <points>` for what a picture cannot show.
    - It draws the improved screen at the built width: a static copy of the built page, restyled, in the reviewer's own folder, with no script, no key or token, no form that sends and no live link, on the screens lane's sample data (without it the texts are replaced); one line says which parts it could not draw.
@@ -17,3 +17,7 @@
 7. Every number and its answer (kept, dropped, changed) goes into the spec under `## UX round`, one line each. A kept one is a line in `docs/rules/taste.md` with its concept; the same choice twice becomes a rule line there. A dropped one is not made again on that screen.
 8. Only the user picks and confirms a target. The ux-reviewer changes no code and no `Targets:` line; no agent redraws a confirmed target to match the build. `trickster merge` refuses a screen story whose newest check of the built screen is not APPROVED, at night too; the user's whole message "Skip design check #<id>" lifts the check of that story; an agent cannot.
 9. With a round ahead the first-look question (`Look: first`) is not asked: the picture with the numbers is its picture.
+
+## The look back
+
+The answer to "In use for a week" is kept word for word on the story. A taste ("too much colour") is a dated `taste.md` line; never looked at, an idea "take <part> off <screen>"; missing or annoying, an idea, or a fix story when it hurts now; a fault a read let through, `trickster story retro log <id> --signal correction`.

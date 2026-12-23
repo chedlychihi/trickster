@@ -32,7 +32,7 @@ Done when  <the finish>
 - **Steps**: Change names the function; File holds backticked paths, folders or globs, `(new)` outside them; Test is a test or `none: <why>`. Old tests to update are rows too (git grep the old value or name). The test-writer drafts the rows where it runs.
 - **Know this**, each row only when it applies: `Spec`, `Reuse`, `Traps`, `Don't touch` (other agents' files; `dir/**` covers all under it), `Work in` (branch and worktree; needed unless `--for codex`), `Also run`, `Targets`, `Probe` (rule design-probe).
 - **Risk table** `| Can fail | Test |`, risky jobs only: a `runtime.protected` file needs crash halfway, stale state, two at once, a resumed agent, a manual change; the risky route `First real run`.
-- `Targets`: pictures, part sheets, the drawing's `.html` page; values come from the page, else from the sheet's table (say so), never by eye.
+- `Targets`: section and part sheets, `.html`; values from page or sheet table (say so), never by eye; rule `feature-spec`.
 - The spec is linked, never copied. A screen job: `card brief` appends its `## Compare list` and refuses without confirmed Targets (a confirmed `Words:` line stands in: rule `feature-spec`).
 
 Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`

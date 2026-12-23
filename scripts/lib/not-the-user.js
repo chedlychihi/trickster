@@ -5,4 +5,11 @@ const FRAMES = ["Another Claude session sent a message:", "<task-notification>",
 
 const notTheUser = (prompt) => { const text = String(prompt || "").trimStart(); return FRAMES.some((frame) => text.startsWith(frame)); };
 
-module.exports = { notTheUser };
+// The payload's `source` (#851): only these are the owner. No key at all is an older Claude Code; any other value, a new
+// kind included, is not the owner until it is listed.
+const OWNER_SOURCES = ["user", "sdk"];
+
+/** For a hook that takes the owner's words: the payload is a frame, or names another sender */
+const notTheOwner = (payload) => (Object.hasOwn(payload, "source") && !OWNER_SOURCES.includes(payload.source)) || notTheUser(payload.prompt);
+
+module.exports = { notTheUser, notTheOwner };

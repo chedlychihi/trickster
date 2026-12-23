@@ -9,6 +9,7 @@
 //   round add <round.json> | round previous <area> | round outcome <round> <finding> '<json>'
 //   handoff write <id> --status DONE|DONE_WITH_CONCERNS|BLOCKED --branch <b> --worktree <abs> --pr-body <abs> --tests <n/m>
 //   handoff show <id> | handoff session ["<text>"]
+//   recap <id> new|better|fixed "<what>" "<gives>" | recap [--next | --since <…>] [--all]   (recap.js, #1010)
 //   retro gather | report | page | pick | due | log | close      (retro.js, retro-log.js)
 // Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
@@ -19,7 +20,7 @@ const { storyFor } = require("./check-story");
 const memory = require("./memory");
 const handoffs = require("./handoffs");
 
-const COMMANDS = ["hold", "resume", "estimate", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes", "low", "reopen"];
+const COMMANDS = ["hold", "resume", "estimate", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes", "low", "reopen", "recap"];
 
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
@@ -125,6 +126,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");
     }
+    case "recap": return require("./recap").run(rest, { store, out, err, local }); // #1010
     case "low": return require("./verdict-lows").run(rest, { store, env, out, err, local, caller });
     case "notes": return require("./list-notes").run(rest, { store, env, out, err, local, caller });
     case "catch-up": return require("../ship/base-sync").catchUp(store, { merged: option("--merged"), env, out, err });

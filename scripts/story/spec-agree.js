@@ -38,6 +38,22 @@ function withOwner(text, owner, header) {
   return lines.join(eol);
 }
 
+/** #1187: the trial page (real rows) goes at the yes: `<hand-offs>/<id>-drafts/trial-*.html`, nothing else, in every checkout it may stand in: the state folder's, the story's worktree and the caller's; a linked folder is left alone */
+function dropTrials(store, id, worktree, out) {
+  const roots = [path.dirname(store.dir), store.root, process.cwd(), worktree];
+  const folders = [path.join(store.dir, "handoffs")];
+  for (const root of roots) {
+    folders.push(path.join(root, ".trickster", "handoffs"));
+    try { folders.push(require("./handoff-folder").handoffDir(root, store.config)); } catch (error) { if (error.name !== "ConfigError") throw error; }
+  }
+  for (const folder of new Set(folders.map((one) => path.join(one, `${id}-drafts`)))) {
+    try {
+      if (!fs.lstatSync(folder).isDirectory()) continue;
+      for (const name of fs.readdirSync(folder)) if (/^trial-.*\.html$/i.test(name)) { fs.rmSync(path.join(folder, name), { force: true }); out(`trial page deleted: ${path.join(folder, name)}`); }
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+  }
+}
+
 function run(rest, { store, env, out, err, local, caller }) {
   const fail = (line) => { err(line); return 1; };
   const target = local(rest[0]);
@@ -108,6 +124,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     if (recorded.error) return fail(`#${item.id}: the Owner line is committed (${commit.slice(0, 9)}) but its fact was refused: ${recorded.error}`);
   }
   if (mode === "agreed") for (const one of require("./pictures").attachTargets(store, item.id, text, worktree)) out(one); // #1086 value 1
+  if (mode !== "still-right") dropTrials(store, item.id, worktree, out);
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
   if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);

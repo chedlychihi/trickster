@@ -214,7 +214,7 @@ function update(root, options = {}) {
     if (!holder(error)) throw error;
   }
   try { return withLock(file, run, { timeoutMs: WAIT_MS }); } catch (error) {
-    if (holder(error)) refuse(`another trickster update is running in this clone (pid ${holder(error)}): let it finish, then run update again. Nothing changed.`);
+    if (holder(error)) refuse(`another trickster update is running in this clone (pid ${holder(error)}): let it finish, then run update again (if that process is not trickster, delete ${file}.lock). Nothing changed.`);
     throw error;
   }
 }

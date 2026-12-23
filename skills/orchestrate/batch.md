@@ -44,7 +44,7 @@ First: every in-flight branch, worktree and question in its story, the improveme
 issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
 if gh cannot be read, say so as skill `triage` does), then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).
-Then one line to the user: "Line reached: /clear, then orchestrate".
+Then the recap when the user is there (skill `recap`), and one line to the user: "Line reached: /clear, then orchestrate".
 
 The triage pass (skill `triage`) runs right after, when anything is untreated or due; never at session start or after a merge.
 `trickster story triage pack` writes the pile to one file. Fewer than 5 items: answer it yourself, no agent; else one agent on the cheapest model reads that file only.
