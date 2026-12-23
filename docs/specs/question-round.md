@@ -39,7 +39,7 @@ Leaving and off:
    - Nothing open: the whole answer is `No questions left`. A source that cannot be read is named instead, never "none".
 2. **What counts.** Order: what stops a running agent or a blocker, then merges and looks, holds, other needs lines and notes, proposals.
    - Left out: answered, the same question twice, and lines only an agent can act on (`low`, `red`).
-   - Outdated (merged, done, settled later in chat): not asked, but closed by its row of value 3 with the reason, so no later round finds it.
+   - Outdated (merged, done, settled later in chat): not asked, but closed by its row of value 3 with the reason, so no later round finds it. Never a round-cap question or a look: those are always asked. Closing records what happened or what the user said, never the agent's own pick.
 3. **An answer closes its source** in the same turn:
 
 | Source | Closed by |

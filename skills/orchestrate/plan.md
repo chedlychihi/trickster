@@ -31,7 +31,8 @@ happens and written on the story; one branch and one PR for all parts (steps `Pa
 
 **Flow order** (day and night; specs, builds and ships): first the story that speeds up the next ones (enabler first), then
 shortest job first: ready before not ready, small before big (build items). A big story starts beside the small ones
-and never holds a finished one back. After each merge the rest is ordered again; a new list order is still the user's yes.
+and never holds a finished one back. After each merge, order again which ready story is taken
+next: no replan, the list's order stays the user's.
 
 ## The plan in chat
 

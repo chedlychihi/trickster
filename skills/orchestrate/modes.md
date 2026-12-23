@@ -29,19 +29,20 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - "away until 12": `trickster work --away 12:00` (the profile stays); "away for 3 hours": `--away 3`.
   - "away", "brb" or "continue until I'm back": `trickster work --away open`: open-ended, at most 24 h; no block, no new plan; the
     plan and slots go on (no plan in flight: ask for one, start nothing). Over 24 h is refused.
-- **Night run**: unattended until a clock time, in the clone's own profile (normal unless the owner set another); no Away.
+- **Night run**: unattended until a clock time, in the clone's own profile (normal unless set); no Away.
   - "night", "until morning" or a yes to the offer: the attended block (`SKILL.md`), then in order:
     1. Round, at most 4 questions: focus (tracks or the line), how many stories, until when (else `modes.morning`), what if done
        early; recommend from the line and last night's merges. Answers go on the line (`story line after <id> --goal --until`).
     2. Prep, until the night phrase: spec, critic and answers per story, open points in one round; a table: build order, size, ready.
     3. Build, from the typed phrase: ready stories only; others are specced beside, named.
   - Order (specs, builds, ships), in the focus: enabler first (others wait for it, or it slows every later one), then ready
-    before not ready, small before big (build items). A big one starts beside and holds none back. After each merge, order again.
-  - Phrase with no round: ask at once; unanswered for 10 minutes, take the recommended ones, said in the recap.
+    before not ready, small before big. A big one starts beside and holds none back. After each merge, order again.
+  - Phrase with no round: ask in a message (the question tool blocks), start a background timer of 10 minutes; unanswered
+    at its end, take the recommended ones, said in the recap.
   - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both pass in Away too; a typed "auto merge on" stays.
-  - It lapses at its time, nothing to end; "night run off" ends it sooner, as does "end the session and the night run".
+  - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
   - do gap lists and leftovers yourself; only a big screen change or hard decision waits;
@@ -65,4 +66,4 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message keeps it.
 
-Keep sessions short: after 4-6 merges or ~3 hours, "/clear, then orchestrate".
+Short sessions: after 4-6 merges or ~3 hours, "/clear, then orchestrate".

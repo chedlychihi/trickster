@@ -82,7 +82,7 @@ test("skill questions names its phrases, sources, four at a time, the empty answ
     "story answer <id>.<n>", "story set <id> --needs", "story status need done", "story hold <id> --still-true", "story resume <id>",
     "answer <n>", "story tick <id>.<n>", "story step drop", "story reopen", "story look-shown <id>", "Look OK #<id>",
   ]) assert.ok(text.includes(part), `the skill does not name: ${part}`);
-  for (const rule of [/\b(4|four) at a time/i, /recommended[^.]*first/i, /never a tap/i]) assert.match(text, rule);
+  for (const rule of [/\b(4|four) at a time/i, /recommended[^.]*first/i, /never a tap/i, /never a round-cap question or a look: those are always asked/i]) assert.match(text, rule);
   for (const answer of ["more", "accept", "split", "drop"]) assert.match(text, new RegExp(`\`${answer}\\b`), `the round-cap answer ${answer}`);
   assert.match(fs.readFileSync(path.join(ROOT, "skills", "skills", "SKILL.md"), "utf8"), /\| `\/questions` \|/, "listed for the user");
 });
