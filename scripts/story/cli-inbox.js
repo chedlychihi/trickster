@@ -10,7 +10,7 @@ const { OPTIONS } = require("./log-types");
 function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const fail = (message) => { err(message); return 1; };
-  const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT) };
+  const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT || caller?.()) };
   const mutate = (apply) => {
     const agent = Boolean(env.TRICKSTER_AGENT || caller?.());
     const result = store.change(apply, { why: option("--why"), agent, placement: { agent, track: option("--track") } });

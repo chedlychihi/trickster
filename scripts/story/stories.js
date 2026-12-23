@@ -223,7 +223,7 @@ function undoStory(list, ref, { now } = {}) {
   const result = setStory(list, ref, { stage: "todo" }, { now });
   if (!result.list) return result;
   const { resolution, ...open } = result.item;
-  return saved(result.list, { ...open, reopened: (found.item.reopened || 0) + 1, reopenedAt: iso(now) }, result.item, now);
+  return saved(result.list, { ...open, ...(open.link?.pr ? { reopenedPr: open.link.pr } : {}), reopened: (found.item.reopened || 0) + 1, reopenedAt: iso(now) }, result.item, now);
 }
 
 /** A story deleted; its sub-stories stay, without a main story */
