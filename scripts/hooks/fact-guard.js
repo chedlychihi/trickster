@@ -68,7 +68,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
     if (/\bcodex\s+review\b/i.test(part)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
-    if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch-list notes are filed by trickster verdict with --low "<file>: <text>"; a subagent never types them with story log';
+    if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch lists take no new note: a find is one line under Ideas (trickster story idea), or --low with your verdict';
     if (/\bstory\s+batch\s+(?:set|add|remove|order|done|clear)\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
     const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
     if (profile) {
@@ -100,6 +100,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     if (/\bstory\s+spec-ready\b[^\n]*--(?:agreed|unattended|still-right)\b/i.test(part)) return "the owner's yes to a spec is the main conversation's to write down (trickster story spec-ready --agreed): say in your hand-off that the Q&A round is done";
     if (/\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+lanes\b/i.test(part)) return "only the main conversation shows the lanes to the owner (trickster lanes --unapproved): report the unapproved list in your hand-off"; // #972
     if (/\bstory\s+look-shown\b/i.test(part)) return "a subagent never says the pictures were shown: only the main conversation runs story look-shown, when it puts them before the owner";
+    if (/\bstory\s+low\b/i.test(part)) return "only the main conversation answers a low (trickster story low): name it in your hand-off";
     if (/\bstory\s+answer\b/i.test(part)) return "a subagent never answers a question: the owner does (trickster story answer); put the question in your hand-off";
     if (!found) continue;
     if (/(^|\s)--force\b/.test(part)) return "a subagent never forces: only the main conversation repairs a record, with story fact|set … --force; report the wrong fact in your hand-off";

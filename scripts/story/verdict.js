@@ -1,4 +1,4 @@
-// `trickster verdict <APPROVED|CHANGES> [--as <role>] --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]... [--lens "<lens>: <text>"]...` (#884): a reviewer agent
+// `trickster verdict <APPROVED|CHANGES> [--as <role>] --sha <40-char head> [--classes <a>;<b>] [--design-fix <file|function>] [--low "<file>: <text>"]... [--risk "<file>: <text>"]... [--lens "<lens>: <text>"]...` (#884): a reviewer agent
 // records its own verdict. The caller is the call log's line holding this command's word and sha, else TRICKSTER_AGENT (the fact-guard
 // hook logs it with the agent's id, call-log.js `verdictCaller`); the main conversation, a terminal and an agent's other command match
 // no agent line and are refused, never given "any agent line". The role must be a reviewer; the story is the one of the agent's job
@@ -7,29 +7,29 @@
 // Tests: test/story/verdict-command.test.js.
 const path = require("node:path");
 
-const FLAGS = ["--sha", "--as", "--classes", "--design-fix", "--low", "--lens"];
+const FLAGS = ["--sha", "--as", "--classes", "--design-fix", "--low", "--risk", "--lens"];
 
 function main(args, { cwd = process.cwd(), env = process.env, out = console.log, err = console.error } = {}) {
   const started = Date.now();
   const fail = (message) => { err(`trickster verdict: ${message}`); return 1; };
   const [value, ...rest] = args;
   if (!["APPROVED", "CHANGES"].includes(value)) return fail("the first word is APPROVED or CHANGES: trickster verdict <APPROVED|CHANGES> --sha <40-character head sha> [--classes <a>;<b>] [--design-fix <file|function>]");
-  const given = {}, rawLows = [], lensValues = [];
+  const given = {}, rawLows = [], rawRisks = [], lensValues = [];
   for (let at = 0; at < rest.length; at += 2) {
-    if (rest[at] === "--low") {
-      if (!given.sha) return fail('--sha must come before --low "<file>: <text>"');
-      rawLows.push(rest[at + 1]);
+    if (rest[at] === "--low" || rest[at] === "--risk") {
+      if (!given.sha) return fail(`--sha must come before ${rest[at]} "<file>: <text>"`);
+      (rest[at] === "--low" ? rawLows : rawRisks).push(rest[at + 1]);
       continue;
     }
     if (rest[at] === "--lens" && rest[at + 1] !== undefined) { lensValues.push(rest[at + 1]); continue; }
     if (!FLAGS.includes(rest[at]) || rest[at + 1] === undefined) return fail(`unknown or empty flag ${rest[at]} (flags: ${FLAGS.join(", ")})`);
-    if (rest[at] === "--sha" && rawLows.length) return fail('--sha must come before every --low "<file>: <text>"');
+    if (rest[at] === "--sha" && (rawLows.length || rawRisks.length)) return fail('--sha must come before every --low and --risk "<file>: <text>"');
     given[rest[at].slice(2)] = rest[at + 1];
   }
   if (!/^[0-9a-f]{7,40}$/i.test(given.sha || "")) return fail("--sha <the full 40-character head sha of the story's branch> is needed");
   const lowNotes = require("./verdict-lows");
-  const checked = lowNotes.validate(rawLows);
-  if (checked.error) return fail(checked.error);
+  const checked = lowNotes.validate(rawLows), risked = lowNotes.validate(rawRisks);
+  if (checked.error || risked.error) return fail(checked.error || risked.error);
   let store;
   try { store = require("./store").openStore(cwd); } catch (error) { return fail(error.message); }
   const logged = require("./call-log").verdictCaller(store.dir, started, value, given.sha, given.as);
@@ -56,7 +56,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (lenses.error) return fail(`refused, no verdict recorded: ${lenses.error}`);
   if (lenses.proposals.length) said.proposals = lenses.proposals.length;
   if (lenses.judged) said.lenses = Lens.LENSES.length;
-  const code = require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, fix: given["design-fix"] || "" }, { out, err });
+  const code = require("./verdict-record").record(ctx, { id, role, agentId, mine, said, lows: checked.lows, risks: risked.lows, fix: given["design-fix"] || "" }, { out, err });
   if (code !== 0) return code;
   if (lenses.uncounted && value === "APPROVED") out("this APPROVED is no check of the built screen: that one says every lens with --lens");
   const asked = Lens.ask(store, id, lenses.proposals, ctx.now);

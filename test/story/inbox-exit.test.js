@@ -160,8 +160,9 @@ test("work on a batch idea keeps the batch's list, and a sub-story under a Done 
 
 test("a refused start or a typed fact keeps the idea in the Inbox; an allowed start from a worktree takes it out", T, (t) => {
   const busy = idea(2, { inbox: undefined, expiresAt: undefined, agent: "builder" });
-  const p = inbox(t, [idea(1, { kind: "feature", route: { path: "risky" } }), busy, idea(3), idea(4, { level: "main" }), idea(5, { parent: 4 })], { config: { stories: { caps: { inFlight: 1 } } } });
-  require("../helpers/spec-ready").readySpec(p, 1, { branch: "feature/a-1-ready" }); // #857: the spec is ready, so the tests-first gate (not the spec gate) refuses the builder
+  const p = inbox(t, [idea(1, { kind: "feature", route: { path: "risky" } }), busy, idea(3), idea(4, { level: "main" }), idea(5, { parent: 4 }), idea(6, { parent: 4, inbox: undefined, expiresAt: undefined })], { config: { stories: { caps: { inFlight: 1 } } } });
+  const made = require("../helpers/spec-ready").readySpec(p, 1, { branch: "feature/a-1-ready" }); // #857: the spec is ready, so the tests-first gate (not the spec gate) refuses the builder
+  p.record(1, "critiqued", { branch: made.branch, commit: made.sha, spec: made.file, pass: "builder" }); // #1189: and it was read as its builder
   const start = (role, prompt, root) => p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`, prompt } }, root);
   const card = (id) => `Job card on story #${id}, branch chore/x. Read it with: trickster story card show ${id}`;
   for (const [name, prompt, id] of [["tests-first gate", card(1), 1], ["in-flight cap", card(3), 3], ["main story", card(4), 4], ["two ids", "Build #3 and #1", 3]]) {

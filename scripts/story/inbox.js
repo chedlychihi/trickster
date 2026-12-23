@@ -60,10 +60,11 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
       if (target.error) return target;
       if (target.item.id === item.id || target.item.stage === "done" || theme(target.item)) return refused(400, "Accept as a step needs another open story");
       const step = require("./steps").changeStep(target.item, { add: String(item.details || item.title).split("\n\nWhy: ")[0], // the step is the idea itself; its why stays on the idea (#1118)
-           type: "task", serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
+           type: "task", from: item.id, serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
       if (step.error) return step;
       data.serves = step.item.steps.at(-1).serves;
       data.story = target.item.id;
+      data.folded = true;
     }
   }
   if (exit === "duplicate") {
@@ -71,6 +72,7 @@ function triage(list, id, exit, fields = {}, { by = "you", now, agent = false, a
     if (target.error) return target;
     if (target.item.id === item.id) return refused(400, "An idea can't duplicate itself");
     data.to = target.item.id;
+    if (require("./steps").canFold(target.item, item)) data.folded = true;
   }
   if (exit === "decline") {
     if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, "Decline needs a reason, at most 200 characters");

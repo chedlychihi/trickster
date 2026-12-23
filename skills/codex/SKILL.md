@@ -33,10 +33,10 @@ the risk of a shared blind spot. A branch touching reviewer, prompt or gate code
 Each role runs read-only in a fresh full clone at the pinned sha, without project instructions or network access.
 The prompt uses the verified pinned reviewer text and the saved story card. Only the script records the answer,
 through the same judge as `trickster verdict`, with `by: codex`. Findings, fix rounds, repeat classes and lows use
-the normal gates; approval waits for a green check. Merge output names the verdicts from Codex.
+the normal gates, but a low or risk in the story's own files is recorded, never refused; approval waits for a green check. Merge output names the verdicts from Codex.
 
 The answer must be exactly one JSON object with `verdict` (`APPROVED` or `CHANGES`), `findings` (file:line strings),
-`lows` (file: text strings), `classes` (short names), and `design-fix` (a file/function string or null).
+`lows` and `risks` (file: text strings; `risks` may be left out), `classes` (short names), and `design-fix` (a file/function string or null).
 CHANGES needs findings; APPROVED has none. Empty, malformed, contradictory, failed or timed-out answers record
 nothing, as do a moved head or a disabled role. The review clone and answer file are removed after every run.
 Retry the command after a failure: roles already recorded at the same sha are kept and skipped.

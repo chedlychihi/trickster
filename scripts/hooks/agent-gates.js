@@ -193,6 +193,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if (Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && one.by === "codex" && refs.includes(String(one.story)) && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
       result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, mine, parsed, bad, findings, fixed, agentId, codex });
       if (!result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY };
+      codex.lows();
       added = { story: String(id), kind: "verdict", by: "codex", via: "tool", ts: at, data: result.data };
     }
     const changed = withItem(list, String(id), (current) => {
@@ -209,7 +210,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       } else if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;
-        next = e.item;
+        next = RC.closeByVerdict(e.item, { role, verdict: result.data.verdict, sha: result.data.sha, now: ctx.now });
         if (codex) for (const text of findings) { const finding = logEntry(next, "finding", clip(text, 200), { by: "codex", now: ctx.now, fields: { sha: result.data.sha } }); if (!finding.error) next = finding.item; }
       } else if (report) {
         const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now });

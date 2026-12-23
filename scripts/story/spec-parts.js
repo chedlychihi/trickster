@@ -17,8 +17,8 @@ function stageWithParts(item, items) {
   return Links.groupStage(Links.childrenOf(items, item.id).map((one) => (one.stage === "inbox" ? { ...one, stage: one.resolution ? "done" : "todo" } : one))) || own;
 }
 
-/** Whether a parent takes its own card, brief and agent: it has work of its own or a part child, and its PR (part A) is not merged */
-const ownCard = (children, item, view) => (require("./mains").ownWork(item) || children.some((one) => letterOf(one))) && !item.resolution && view?.prs?.[item.link?.pr]?.state !== "MERGED";
+/** Whether a parent takes its own card, brief and agent: it has work of its own or a part child, and its PR (part A) is not merged, or it was reopened over that PR */
+const ownCard = (children, item, view) => (require("./mains").ownWork(item) || children.some((one) => letterOf(one))) && !item.resolution && (view?.prs?.[item.link?.pr]?.state !== "MERGED" || item.reopenedPr === item.link.pr);
 
 /** What `ship --story <parent>` says once part A is out: `parts 1/3 merged, open: #2, #3` (part A counts, as shipped), or null without an open child */
 function shipLine(items, id) {
@@ -91,7 +91,7 @@ function create(store, item, { key, text }) {
 /** The step text prefix of a part: `Part A:` */
 const PART = /^Part ([^\s:]+):/;
 const partLetter = (step) => PART.exec(String(step.text))?.[1];
-const partSteps = (item) => (item.steps || []).filter((step) => step.type === "task" && partLetter(step));
+const partSteps = (item) => (item.steps || []).filter((step) => !require("./steps").isFolded(step) && step.type === "task" && partLetter(step));
 const ticked = (step) => step.done || require("./steps").noTick(step);
 
 /** `parts n/m done` from the part steps of `item`, or null without any (story #1164 R5) */
