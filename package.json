@@ -12,7 +12,7 @@
     "prepare": "node scripts/install-hooks.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.5"
   },
   "repository": "github:chedlychihi/trickster",
   "license": "UNLICENSED"
