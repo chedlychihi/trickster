@@ -4,6 +4,23 @@ const { git, repoOf } = require("../ship/context");
 const { kindOf } = require("../lib/config-ci");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
+const SHOWN = 20, KEPT = 12, LINE = 500;
+const FAILED = /^\s*(?:✖|not ok \d+)/;
+const COLOUR = /(?:\x1b|\^\[)\[[0-9;]*m/g; // gh prints an escape it does not let through as "^["
+
+/** The first failing test with its indented lines, else the last 20: { test, lines, passed?, failed? }. `github`: a log of `gh run view` */
+function linesOf(text, { github = false } = {}) {
+  const all = String(text || "").split(/\r?\n/).map((line) => (github ? line.replace(/^[^\t]*\t[^\t]*\t\uFEFF?\S+Z ?/, "") : line).replace(COLOUR, ""));
+  const count = (word) => { const found = all.map((line) => new RegExp(`^(?:#|ℹ) ${word} (\\d+)`).exec(line)).filter(Boolean).pop(); return found ? Number(found[1]) : undefined; };
+  const at = all.findIndex((line) => FAILED.test(line));
+  let lines = all.filter((line) => line.trim()).slice(-SHOWN);
+  if (at >= 0) {
+    const rest = all.slice(at + 1), end = rest.findIndex((line) => !/^\s/.test(line));
+    lines = [all[at], ...(end < 0 ? rest : rest.slice(0, end)).filter((line) => line.trim() && !/^\s*(?:---|\.\.\.)\s*$/.test(line)).slice(0, KEPT)];
+  }
+  return { test: at >= 0, lines: lines.map((line) => line.slice(0, LINE)), passed: count("pass"), failed: count("fail") };
+}
+
 const repos = new Map();
 /** owner/repo when origin names github.com, else null. A draw takes the first read; only the PR poll reads again (`fresh`) */
 function githubRepo(root, { fresh = false } = {}) {
@@ -69,7 +86,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     const read = (more) => ghAsync(["run", "view", "--job", job, "--log-failed", "--repo", repo, ...more], { cwd: root, timeout: 30000, maxBuffer: 1 << 24 });
     let out = knowsEscapes ? await read(["--allow-escape-sequences"]) : null;
     if (out === null) { out = await read([]); if (out !== null) knowsEscapes = false; } // this gh does not know the flag
-    return out === null ? null : require("./board-checks").linesOf(out, { github: true });
+    return out === null ? null : linesOf(out, { github: true });
   }
 
   /** The new rows, or the kept object when nothing but the read's time changed: a new object means "draw again" */
@@ -130,4 +147,4 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
   };
 }
 
-module.exports = { createPrs, ciOf, githubRepo };
+module.exports = { createPrs, ciOf, githubRepo, linesOf };

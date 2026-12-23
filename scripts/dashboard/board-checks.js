@@ -1,24 +1,8 @@
 // The Board's Checks section (docs/specs/board-agents-checks.md): this PC's running and red checks, GitHub's (read by prs.js) with their
 // story, and today's passed ones. Its own list: the ten newest in `checks` stay as they are.
 const { isRunning } = require("./run-rows");
+const { linesOf } = require("./prs");
 const { clip, MAX_TITLE } = require("../story/text");
-
-const SHOWN = 20, KEPT = 12, LINE = 500;
-const FAILED = /^\s*(?:✖|not ok \d+)/;
-const COLOUR = /(?:\x1b|\^\[)\[[0-9;]*m/g; // gh prints an escape it does not let through as "^["
-
-/** The first failing test with its indented lines, else the last 20: { test, lines, passed?, failed? }. `github`: a log of `gh run view` */
-function linesOf(text, { github = false } = {}) {
-  const all = String(text || "").split(/\r?\n/).map((line) => (github ? line.replace(/^[^\t]*\t[^\t]*\t\uFEFF?\S+Z ?/, "") : line).replace(COLOUR, ""));
-  const count = (word) => { const found = all.map((line) => new RegExp(`^(?:#|ℹ) ${word} (\\d+)`).exec(line)).filter(Boolean).pop(); return found ? Number(found[1]) : undefined; };
-  const at = all.findIndex((line) => FAILED.test(line));
-  let lines = all.filter((line) => line.trim()).slice(-SHOWN);
-  if (at >= 0) {
-    const rest = all.slice(at + 1), end = rest.findIndex((line) => !/^\s/.test(line));
-    lines = [all[at], ...(end < 0 ? rest : rest.slice(0, end)).filter((line) => line.trim() && !/^\s*(?:---|\.\.\.)\s*$/.test(line)).slice(0, KEPT)];
-  }
-  return { test: at >= 0, lines: lines.map((line) => line.slice(0, LINE)), passed: count("pass"), failed: count("fail") };
-}
 
 const passed = (run) => run.lanes.length > 0 && run.lanes.every((lane) => ["green", "skipped"].includes(lane.status));
 /** The parts that run together (one batch) take the longest one's time; unknown when one part has no usual time */
@@ -58,4 +42,4 @@ function boardChecks(state) {
   };
 }
 
-module.exports = { boardChecks, linesOf };
+module.exports = { boardChecks };
