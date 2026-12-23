@@ -37,6 +37,6 @@ A small find is a risk (loses data, passes a gate) or a fault a user would meet;
 - Report once, all together. The finds in the story's own files are one last batch, asked with CHANGES: fixed, checked,
   then approved.
 - There is one such batch at most. After it only a risk, or a fault the fix itself made, asks for changes again; any
-  other find in the story's own files is a low.
+  other find in the story's own files is a low. A Blocking finding always asks for changes, also when met late.
 - A low goes with the verdict (`--low`, a risk `--risk`) and never makes it CHANGES. The main conversation answers each
   before the merge: `trickster story low <id>.<n> idea` or `"drop <reason>"`; a risk is never dropped.

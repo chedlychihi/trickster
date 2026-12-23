@@ -48,26 +48,29 @@ function ownFiles(store, id, { lows, risks, sha }) {
   return own ? { error: `${own} is changed by this story: name it as a finding with CHANGES` } : {};
 }
 
-/** Each new find one `low` fact, under the list's lock (the same file and text again is not new, a risk over a plain low is) → the given finds that still want an answer */
-function add(store, id, { lows, risks, sha, by, note }) {
+/** Each new find one `low` fact (the same file and text again is not new, a risk over a plain low is); the caller holds the
+ *  list's lock → the given finds that still want an answer */
+function put(store, id, { lows, risks, sha, by, note }) {
   const given = [...lows.map((line) => ({ ...parts(line), risk: false })), ...risks.map((line) => ({ ...parts(line), risk: true }))];
-  if (!given.length) return { open: [] };
-  let open = [];
-  const done = store.change((list) => {
-    const known = lowsOf(Facts.readFacts(store.factsFile).facts, refsOf(store, id));
-    open = [];
-    for (const find of given) {
-      let low = known.find((one) => one.file === find.file && one.text === find.text && (one.risk || !find.risk));
-      if (!low) {
-        const data = { ...find, sha, ...(note ? { note } : {}) };
-        Facts.appendFact(store.factsFile, Facts.stamp({ story: refOf(id, store.clone()), kind: "low", by, data }), store.now());
-        low = { ...data, n: known.length + 1 };
-        known.push(low);
-      }
-      if (!low.answered && !open.includes(low)) open.push(low);
+  const known = lowsOf(Facts.readFacts(store.factsFile).facts, refsOf(store, id)), open = [];
+  for (const find of given) {
+    let low = known.find((one) => one.file === find.file && one.text === find.text && (one.risk || !find.risk));
+    if (!low) {
+      const data = { ...find, sha, ...(note ? { note } : {}) };
+      Facts.appendFact(store.factsFile, Facts.stamp({ story: refOf(id, store.clone()), kind: "low", by, data }), store.now());
+      low = { ...data, n: known.length + 1 };
+      known.push(low);
     }
-    return { status: 200, list };
-  }, { lockMs: 40000 });
+    if (!low.answered && !open.includes(low)) open.push(low);
+  }
+  return open;
+}
+
+/** `put` under the list's lock → { open } | { error } */
+function add(store, id, finds) {
+  if (!finds.lows.length && !finds.risks.length) return { open: [] };
+  let open = [];
+  const done = store.change((list) => { open = put(store, id, finds); return { status: 200, list }; }, { lockMs: 40000 });
   return done.error ? done : { open };
 }
 
@@ -100,4 +103,4 @@ function run(rest, { store, env, out, err, local, caller }) {
   return 0;
 }
 
-module.exports = { validate, lowsOf, openOf, answerWith, ownFiles, add, run, FORM };
+module.exports = { validate, lowsOf, openOf, answerWith, ownFiles, put, add, run, FORM };

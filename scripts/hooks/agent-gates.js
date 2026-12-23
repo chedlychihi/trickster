@@ -193,6 +193,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if (Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && one.by === "codex" && refs.includes(String(one.story)) && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
       result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, mine, parsed, bad, findings, fixed, agentId, codex });
       if (!result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY };
+      codex.lows();
       added = { story: String(id), kind: "verdict", by: "codex", via: "tool", ts: at, data: result.data };
     }
     const changed = withItem(list, String(id), (current) => {

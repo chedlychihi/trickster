@@ -156,7 +156,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
     // the story's own clocks stay: an old merge's log entries must not date it back
-    return { ...applyFact(item, merge, now, list.items, [], view).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
+    return { ...applyFact(item, merge, now, list.items, facts.filter((one) => localIdOf(one, clone) === item.id), view).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
   });
   return { ...list, items, inboxRepaired: true };
 }
@@ -215,7 +215,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = l
   // A merge an older version left pending (open steps) is applied now; no fact is lost or replayed twice.
   for (const item of after.items.filter((one) => one.pendingMerge)) {
     const { pendingMerge, ...ready } = item;
-    const done = applyFact(ready, pendingMerge, now, after.items, [], view);
+    const done = applyFact(ready, pendingMerge, now, after.items, facts.filter((one) => localIdOf(one, clone) === item.id), view);
     changes.push(...done.changes);
     touched.push(item.id);
     const next = { ...done.item, log: [...(done.item.log || []), ...require("./management").reports(done.notes, pendingMerge.by, iso(now))] };
