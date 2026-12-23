@@ -157,6 +157,7 @@ Critic: spec-reviewer 23-12 at bc3afde4, 8 findings, all taken
 - 6: one flag per known test runner; other lanes are not split
 - 7: four rounds, the rest are rows; keeps in one line
 - 8: `--show`, the content compare and two pull request rows dropped
+Owner: agreed 23-12, values c43a127c, main ae7293d90
 
 ## Status
 - 23-12: critic and the user's answers done. Built after #1198.
