@@ -37,90 +37,25 @@ test("score: minutes under 10 count as 10", T, () => {
   assert.ok(score({ gain: "large" }, 11) < score({ gain: "large" }, 10));
 });
 
-const LIST = [story(1, { gain: "small" }), story(2, { gain: "medium" }), story(3, { gain: "large" }), story(4), story(5, { gain: "large" })];
-const TRACKS = [track("a", [1, 2]), track("b", [3])];
-
-test("order track: track order, the score inside a track, then the stories in no track, scored before unscored", T, () => {
-  assert.deepEqual(ids(LIST, { tracks: TRACKS, planOrder: "track" }), [2, 1, 3, 5, 4]);
-});
-
-test("order gain: the score over all tracks, a tie by track order", T, () => {
-  assert.deepEqual(ids(LIST, { tracks: TRACKS, planOrder: "gain" }), [3, 5, 2, 1, 4]);
-});
-
-test("order: track is the default order", T, () => {
-  assert.deepEqual(ids(LIST, { tracks: TRACKS }), [2, 1, 3, 5, 4]);
-});
-
-test("order gain: the score divides by the estimate, so a short story beats a long one of the same gain", T, () => {
-  const items = [story(1, { size: "L", gain: "medium", order: 1 }), story(2, { size: "S", gain: "medium", order: 2 })];
-  assert.deepEqual(ids(items, { tracks: [], planOrder: "gain" }), [2, 1]);
-});
-
-test("order: a story without a gain ranks after the scored ones, in today's order", T, () => {
-  const items = [story(1, { order: 1 }), story(2, { order: 2 }), story(3, { gain: "small", order: 3 })];
-  assert.deepEqual(ids(items, { tracks: [track("a", [1, 2, 3])] }), [3, 1, 2]);
-});
-
-test("order: a story in progress keeps its place before a story others wait on and before scored ones", T, () => {
-  const items = [story(1), story(2, { stage: "building" }), story(3, waits(1)), story(4, waits(1)), story(5, { gain: "large" })];
-  const order = ids(items, { tracks: [track("a", [5])] });
-  assert.equal(order[0], 2, `in progress first: ${order}`);
-  assert.ok(order.indexOf(1) < order.indexOf(5), `a story others wait on before the rest: ${order}`);
-});
-
-test("order: a ship-blocker leads, even before a story in progress", T, () => {
-  const items = [story(1, { stage: "building" }), story(2, { tag: "ship-blocker", gain: "small" }), story(3, { gain: "large" })];
-  assert.equal(ids(items, { tracks: [] })[0], 2);
-});
-
-test("order: a story never comes before one it waits on, whatever its score", T, () => {
-  const items = [story(1, { gain: "large", ...waits(2) }), story(2)];
-  assert.deepEqual(ids(items, { tracks: [track("a", [1, 2])], planOrder: "gain" }), [2, 1]);
-});
-
-test("order: the blocker of a story in a higher track goes first and its line says it jumped that track", T, () => {
-  const items = [story(1, { gain: "large", ...waits(9) }), story(2, { gain: "large" }), story(9, { gain: "small" })];
-  const ctx = { tracks: [track("alpha", [1], "Alpha"), track("beta", [2, 9], "Beta")] };
-  assert.deepEqual(ids(items, ctx), [9, 1, 2]);
-  assert.match(lineOf(items, 9, ctx), /jumps track Alpha/);
-});
-
-test("order: the leverage tag counts only for a story without a gain", T, () => {
-  const items = [story(1, { order: 1 }), story(2, { tag: "leverage", order: 2 }), story(3, { tag: "leverage", gain: "small", order: 3 }), story(4, { gain: "large", order: 4 })];
-  const order = ids(items, { tracks: [] });
-  assert.ok(order.indexOf(4) < order.indexOf(3), `a leverage story with a gain does not jump a larger gain: ${order}`);
-  assert.ok(order.indexOf(2) < order.indexOf(1), `leverage still leads the stories without a gain: ${order}`);
+// The computed rank is gone (#1191 values 1 and 10): the score is kept, it orders nothing and planOrder is read by nothing
+test("order: gain, tracks, planOrder, leverage and a ship-blocker move no story: the path is the list's order", T, () => {
+  const items = [story(1, { gain: "small" }), story(2, { gain: "large", ...waits(5) }), story(3, { tag: "leverage" }), story(4, { tag: "ship-blocker" }), story(5, { gain: "large" })];
+  const tracks = [track("a", [5, 4]), track("b", [3])];
+  for (const planOrder of [undefined, "track", "gain"]) assert.deepEqual(ids(items, { tracks, planOrder }), [1, 2, 3, 4, 5], String(planOrder));
 });
 
 test("because: each path line ends with its reason", T, () => {
-  const items = [story(1, { aim: "ship", gain: "large" }), story(2), story(3, waits(2)), story(4, { stage: "building" })];
-  const ctx = { tracks: [] };
-  const path = rank(items, ctx).path;
-  const base = (id) => path.find((entry) => entry.id === id);
-  assert.match(lineOf(items, 1, ctx), new RegExp(`because ship, large gain for ${base(1).minutes} min$`));
-  assert.match(lineOf(items, 2, ctx), /because it blocks #3$/);
-  assert.match(lineOf(items, 4, ctx), /because it is in progress$/);
-  assert.match(lineOf(items, 3, ctx), /because no gain given$/);
+  const items = [story(1, { tag: "ship-blocker" }), story(2), story(3, waits(2)), story(4, { stage: "building" })];
+  assert.match(lineOf(items, 1), /because it blocks every ship$/);
+  assert.match(lineOf(items, 2), /because it blocks #3$/);
+  assert.match(lineOf(items, 4), /because it is in progress$/);
+  assert.match(lineOf(items, 3), /because it is next in the list$/);
 });
 
-test("head: Path (by track) by default, Path (by gain) when the profile says gain", T, () => {
+test("head: the path's head names the list's order, whatever the old planOrder says", T, () => {
   const list = { items: [story(1, { gain: "small" })] };
-  const text = (planOrder) => lib("story", "planner.js").planText(list, null, { facts: [], now: NOW, tracks: [], ...(planOrder ? { planOrder } : {}) });
-  assert.match(text(), /^Path \(by track\)$/m);
-  assert.match(text("track"), /^Path \(by track\)$/m);
-  assert.match(text("gain"), /^Path \(by gain\)$/m);
-});
-
-test("plan-unchanged: no gains, no tracks, nothing in progress: today's order, each line today's apart from the because", T, () => {
-  const items = [story(1, { size: "L" }), story(2, { size: "S" }), story(3, { size: "M", ...waits(2) })];
-  const path = rank(items, { tracks: [] }).path;
-  assert.deepEqual(path.map((entry) => entry.id), [2, 3, 1], "the unblocking story first, then the smaller estimate");
-  for (const entry of path) {
-    const line = lib("story", "planner.js").pathLine(entry);
-    const today = `#${entry.id} (Story ${entry.id}) · ${entry.minutes} min${entry.unblocks.length ? ` · unblocks ${entry.unblocks.map((id) => `#${id}`).join(", ")}` : ""}${entry.few ? " · few runs" : ""}`;
-    assert.ok(line.startsWith(today), `${line} starts with ${today}`);
-    assert.ok(line.length > today.length, `${line} ends with a because`);
+  for (const planOrder of [undefined, "track", "gain"]) {
+    assert.match(lib("story", "planner.js").planText(list, null, { facts: [], now: NOW, planOrder }), /^Path \(the list's order\)$/m, String(planOrder));
   }
 });
 

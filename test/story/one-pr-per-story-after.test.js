@@ -64,7 +64,7 @@ test("one-pr-per-story: a story with part steps is one row reading `parts 1/3 do
 test("one-pr-per-story: the next list counts a story with part steps once", { timeout: 300000 }, (t) => {
   const p = tracked(t);
   p.patch(1, { link: null });
-  const lines = p.ok("next-list").split("\n").filter(Boolean);
+  const lines = p.ok("sweep").split("Path (")[1].split("Parallel now")[0].split("\n").filter(Boolean);
   assert.equal(lines.filter((one) => /#1\b/.test(one)).length, 1, lines.join("\n"));
   const text = p.ok("status", "--no-file");
   assert.match(text, /\(#1\)[^\n]*parts 1\/3 done/);

@@ -8,25 +8,15 @@ const { PIN } = require("../helpers/project");
 const planner = require("../../scripts/story/planner");
 const config = (work = {}) => require("../../scripts/lib/config").withDefaults({ version: 8, trickster: PIN, work });
 const story = (id, fields = {}) => ({ id, title: `Story ${id}`, stage: "todo", kind: "fix", size: "S", ...fields });
-const track = (id, stories, extra = {}) => ({ id, name: id, direction: id, stories, retiredAt: null, ...extra });
 const rank = (items, ctx = {}) => planner.rankPath({ items }, { facts: [], ...ctx }).path;
-const writePlan = (p, tracks) => fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks, needs: [] }));
 function accepting(t, tracks) {
   const p = simplify(t);
   p.ok("main", "add", "Parent");
   p.ok("idea", "An idea", "--why", "Why and what");
-  writePlan(p, tracks);
+  for (const name of tracks) p.ok("track", "add", name, "--direction", "Why é");
   return p;
 }
 const ACCEPT = ["triage", "3", "accept", "--main", "2", "--aim", "ship", "--gain", "large", "--size", "S"];
-
-test("one list uses both orders, ignores retired tracks and breaks equal gains by active track order", { timeout: 120000 }, () => {
-  const items = [story(1, { gain: "small" }), story(2, { gain: "large" }), story(3, { gain: "large" }), story(4), story(5, { gain: "medium" })];
-  const tracks = [track("retired", [5], { retiredAt: "2026-12-01" }), track("first", [1, 4]), track("second", [3, 2])];
-  for (const [planOrder, expected] of [["track", [1, 4, 2, 3, 5]], ["gain", [2, 3, 5, 1, 4]]]) {
-    assert.deepEqual(rank(items, { tracks, planOrder }).map((entry) => entry.id), expected, planOrder);
-  }
-});
 
 test("the score has a floor of ten minutes, for every aim and gain", { timeout: 120000 }, () => {
   const { score, AIMS } = require("../../scripts/story/criteria");
@@ -37,9 +27,9 @@ test("the score has a floor of ten minutes, for every aim and gain", { timeout: 
 });
 
 test("no gains or tracks keeps today's complete path lines apart from the because", { timeout: 120000 }, () => {
-  const items = [story(1, { size: "L" }), story(2, { size: "M", after: [{ id: 1 }] }), story(3, { tag: "leverage" }), story(4, { size: "M", order: 2 }), story(5)];
+  const items = [story(1, { size: "L" }), story(2, { size: "M", after: [{ id: 1 }] }), story(3, { tag: "leverage" }), story(4, { size: "M" }), story(5)];
   const entries = rank(items);
-  assert.deepEqual(entries.map((entry) => entry.id), [1, 3, 5, 2, 4], "waits beat leverage; the remaining legacy tie breakers hold");
+  assert.deepEqual(entries.map((entry) => entry.id), [1, 2, 3, 4, 5], "the list's order");
   for (const entry of entries) {
     const old = `#${entry.id} (Story ${entry.id}) · ${entry.minutes} min${entry.unblocks.length ? " · unblocks #2" : ""} · few runs`;
     assert.equal(planner.pathLine(entry).split(" · because ")[0], old);
@@ -47,48 +37,31 @@ test("no gains or tracks keeps today's complete path lines apart from the becaus
   }
 });
 
-test("accept survives a gone track with all fields saved and no plan write", { timeout: 120000 }, (t) => {
-  const p = accepting(t, []), file = path.join(p.state, "plan.json"), before = fs.readFileSync(file, "utf8");
+test("accept survives a gone track with all fields saved, in no track", { timeout: 120000 }, (t) => {
+  const p = accepting(t, []);
   const text = p.ok(...ACCEPT, "--track", "gone");
   assert.match(text, /#3.*in no track.*gone|#3.*gone.*in no track/);
   assert.equal(p.item(3).stage, "todo");
   assert.deepEqual([p.item(3).aim, p.item(3).gain, p.item(3).size], ["ship", "large", "S"]);
-  assert.equal(fs.readFileSync(file, "utf8"), before);
+  assert.equal(p.item(3).track, undefined);
 });
 
 test("accept survives a full track; invalid criteria refuse the entire accept", { timeout: 120000 }, (t) => {
-  const p = accepting(t, []);
-  const items = p.list().items;
-  p.seed([...items, ...Array.from({ length: 60 }, (_, i) => stored(i + 10))]);
-  writePlan(p, [track("full", Array.from({ length: 60 }, (_, i) => i + 10))]);
-  const file = path.join(p.state, "plan.json"), before = fs.readFileSync(file, "utf8");
+  const p = accepting(t, ["full"]);
+  const list = p.list();
+  p.seed([...list.items, ...Array.from({ length: 60 }, (_, i) => stored(i + 10, { track: "full" }))], { version: list.version, tracks: list.tracks });
   p.refuses(["triage", "3", "accept", "--main", "2", "--gain", "huge"], /small.*medium.*large/);
   assert.equal(p.item(3).stage, "inbox");
   assert.equal(p.item(3).gain, undefined);
   assert.match(p.ok(...ACCEPT, "--track", "full"), /in no track/);
   assert.equal(p.item(3).stage, "todo");
-  assert.equal(fs.readFileSync(file, "utf8"), before);
-});
-
-test("a loose title with markup prints as text", { timeout: 120000 }, (t) => {
-  const p = simplify(t), title = '<img src=x onerror="bad()"> & <b>story</b>';
-  p.seed([stored(7, { title, aim: "cheap", gain: "small", size: "M" })]);
-  assert.match(p.ok("track", "loose"), new RegExp(`${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\(#7\\)`));
-});
-
-test("unreadable plan refuses decline and keep and cannot lose an accept", { timeout: 120000 }, (t) => {
-  const p = accepting(t, []), file = path.join(p.state, "plan.json"), bad = "{ broken é";
-  fs.writeFileSync(file, bad);
-  for (const args of [["decline", "New angle"], ["keep", "missing"]]) p.refuses(["track", ...args], /plan.json/);
-  assert.match(p.ok(...ACCEPT, "--track", "gone"), /in no track/);
-  assert.equal(p.item(3).gain, "large");
-  assert.equal(fs.readFileSync(file, "utf8"), bad);
+  assert.equal(p.item(3).track, undefined);
 });
 
 test("sweep saves criteria with the accept and leaves an invalid proposal entirely in the Inbox", { timeout: 120000 }, (t) => {
   const p = accepting(t, []);
   p.ok("idea", "Invalid gain", "--why", "Why and what"); // filed before the track exists, so it has no home
-  writePlan(p, [track("good", [])]);
+  p.ok("track", "add", "good", "--direction", "Why é");
   const file = path.join(p.dir, "apply é.json");
   fs.writeFileSync(file, JSON.stringify({ items: [
     { kind: "triage", id: 3, exit: "accept", main: 2, aim: "early", gain: "medium", size: "S", track: "good", updatedAt: p.item(3).updatedAt },
@@ -98,17 +71,18 @@ test("sweep saves criteria with the accept and leaves an invalid proposal entire
   assert.deepEqual([p.item(3).aim, p.item(3).gain, p.item(3).size], ["early", "medium", "S"]);
   assert.equal(p.item(4).stage, "inbox");
   assert.equal(p.item(4).aim, undefined);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(p.state, "plan.json"), "utf8")).tracks[0].stories, [3]);
+  assert.equal(p.item(3).track, "good");
+  assert.equal(p.item(4).track, undefined);
 });
 
-test("Away follows the scored path and cap; a too-long prerequisite also keeps its dependent out", { timeout: 120000 }, () => {
+test("Away follows the list's order and the cap; a too-long prerequisite also keeps its dependent out", { timeout: 120000 }, () => {
   const { awayPlan } = require("../../scripts/story/needs-you");
   const cfg = config({ profiles: { normal: { stories: 1, planOrder: "gain" } } });
   cfg.modes.awayLengths = [1];
   const ready = (id, fields) => story(id, { stage: "checks", ...fields });
   const plan = awayPlan({ stories: [ready(1), ready(2, { gain: "large" }), ready(3)], config: cfg });
-  assert.deepEqual(plan.ids, [2]);
-  assert.match(plan.left, /#1.*cap/);
+  assert.deepEqual(plan.ids, [1], "a gain moves nothing");
+  assert.match(plan.left, /#2.*cap/);
   const blocked = awayPlan({ stories: [ready(1, { size: "L" }), ready(2, { after: [{ id: 1 }] }), ready(3)], config: cfg });
   assert.deepEqual(blocked.ids, [3]);
   assert.match(blocked.left, /#1.*fit/);
@@ -142,22 +116,12 @@ test("rankPath gives the whole ranking next to the capped path, which stays 6 be
   assert.deepEqual(ranked.all.map((entry) => entry.id), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
-test("batch done prints the finished tracks and never the loose list", { timeout: 120000 }, (t) => {
-  const p = simplify(t);
-  p.seed([stored(1, { stage: "done" }), stored(2, { aim: "ship", gain: "small", size: "S" })], { batch: { name: "b1", goal: null, ids: [], at: new Date().toISOString() } });
-  writePlan(p, [track("t", [1], { name: "T" })]);
-  const text = p.ok("batch", "done");
-  assert.match(text, /Track T: all 1 stor/);
-  assert.doesNotMatch(text, /#2\b/);
-  assert.doesNotMatch(text, /loose|in no track/i);
-});
-
 // --- fix round 1 (PR 439): value 11 through accept, one profile read, small ones ---------------------------------------
 const OWNERS = /Tracks and plan notes are the owner's/;
-const bytesOf = (p) => [fs.readFileSync(path.join(p.state, "plan.json"), "utf8"), fs.readFileSync(p.listFile, "utf8")];
+const bytesOf = (p) => fs.readFileSync(p.listFile, "utf8");
 
-test("an agent's triage accept with --track is refused by environment, plan.json and the story unchanged", { timeout: 120000 }, (t) => {
-  const p = accepting(t, [track("t1", [])]), before = bytesOf(p);
+test("an agent's triage accept with --track is refused by environment, the list unchanged", { timeout: 120000 }, (t) => {
+  const p = accepting(t, ["t1"]), before = bytesOf(p);
   const done = p.as("builder", "triage", "3", "accept", "--main", "2", "--track", "t1");
   assert.equal(done.status, 1);
   assert.match(done.stderr, OWNERS);
@@ -166,7 +130,7 @@ test("an agent's triage accept with --track is refused by environment, plan.json
 });
 
 test("a caller found in the call log is refused the same way, in triage and in sweep apply", { timeout: 120000 }, (t) => {
-  const p = accepting(t, [track("t1", [])]), before = bytesOf(p);
+  const p = accepting(t, ["t1"]), before = bytesOf(p);
   const { openStore } = require("../../scripts/story/store");
   const store = openStore(p.main), said = [];
   const ctx = { store, env: {}, out: () => {}, err: (text) => said.push(text), local: (id) => ({ id }), cwd: p.wt, caller: () => "builder" };
@@ -199,15 +163,6 @@ test("one planText reads the profile once, and a complete context reads it never
   reads = 0;
   planner.planText(list, null, { store, facts: [], planOrder: "track", prepareMinutes: 180 });
   assert.equal(reads, 0);
-});
-
-test("a track name in jumps track is one line", { timeout: 120000 }, () => {
-  const items = [story(1, { gain: "small" }), story(2, { gain: "large" })];
-  const tracks = [track("b", [1], { name: "Top\nname" }), track("a", [2], { name: "Low\nline" })];
-  const entries = rank(items, { tracks, planOrder: "gain" });
-  const jumped = entries.map((entry) => entry.because).filter((text) => /jumps track/.test(text));
-  assert.ok(jumped.length, "one story jumps");
-  for (const text of jumped) assert.doesNotMatch(text, /\n/);
 });
 
 test("Away counts the stories already in flight against the cap; one in flight is no new start", { timeout: 120000 }, () => {
