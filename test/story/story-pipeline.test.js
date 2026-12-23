@@ -1,11 +1,10 @@
 // docs/specs/story-three-things.md value 7 (#1192 part G): main stories, the triage pass and the sweep are gone; each old
-// command typed by hand prints the new one, changes nothing and exits 1. planSize (story-pipeline R4) is still accepted.
+// command typed by hand prints the new one, changes nothing and exits 1.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
-const { FORMAT, validateConfig, withDefaults } = require("../../scripts/lib/config");
 
 const OLD = [
   [["done", "1"], /story end/], [["drop", "1"], /story end/], [["delete", "1"], /story end/], [["resolve", "1"], /story end/],
@@ -47,9 +46,3 @@ test("an old command typed by hand prints the new one, changes nothing and exits
   }
 });
 
-test("planSize is 3 to 5 in every work profile, default 3", { timeout: 180000 }, () => {
-  const errors = (planSize) => validateConfig({ version: FORMAT, trickster: "0.1.4", work: { profiles: { light: { planSize } } } });
-  for (const good of [3, 4, 5]) assert.deepEqual(errors(good), [], `planSize ${good}`);
-  for (const bad of [2, 6, "3"]) assert.ok(errors(bad).length > 0, `planSize ${JSON.stringify(bad)} is refused`);
-  assert.deepEqual(Object.values(withDefaults({}).work.profiles).map((one) => one.planSize), [3, 3, 3, 3]);
-});

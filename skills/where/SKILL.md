@@ -26,6 +26,7 @@ Commands you type: /skills, /checkup (where things stand). Next step of one stor
 ## Where things live
 
 - The config: `trickster.config.json` at the project's root (committed); /trickster:setup writes it.
+- How trickster works for you (the settings profile): /trickster:settings.
 - The state: `.trickster/` in the main checkout (gitignored, shared by every worktree): `stories.json`,
   `facts.jsonl` (every change of state, append only), `cards/`, `handoffs/`, `agents-active.json`, `memory.json`,
   `pkg/v<pin>/` (the pinned copy the hooks run), `backups/` (the last update's backup).
@@ -34,6 +35,8 @@ Commands you type: /skills, /checkup (where things stand). Next step of one stor
   `trickster doctor`.
 - The playbooks: the config's `playbook.team` (everyone) and `playbook.owner` (the owner's clone only).
 - The audit ratchets: `.trickster-baselines/` (committed).
+- Audit: `trickster audit` reads how the project works today (before a take over, `takeover.json` beside the ratchets);
+  `trickster doctor --audit` measures its docs and code.
 - Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
 - A new version: update the plugin, then /trickster:update.
 - The dashboard: `trickster dashboard` prints its address.
