@@ -12,6 +12,7 @@ module.exports = { OTHERS: [
   skill("module-review", "reviews one module when the owner agreed to it"),
   skill("pr-format", "a helper: the shape of a PR text"),
   skill("project-cleanup", "tidies temp files, old runs and merged branches on request"),
+  skill("questions", "asks the user everything that waits for them, on request"),
   skill("references", "keeps the picked comparable products"),
   skill("regroup", "moves overlapping open stories into one story on the owner's yes"),
   skill("retro","the weekly look back, no step of one story"),
