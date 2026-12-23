@@ -120,7 +120,8 @@ test("(after #1010) Ask why sends the role, the job cleaned and cut to 200 chara
   w.live = [agent(w, 'f1', { description: job, status: 'failed' })]
   const ui = await open($)
   await press(ui, /Fix story/)
-  expect(await screen(ui)).toMatch(/Reason not known\./)
+  expect(await screen(ui)).toMatch(/Ran 12 min/)
+  expect(await screen(ui)).not.toMatch(/Reason not known|Job:/)
   await press(ui, /Ask why/)
   expect(w.sent).toHaveLength(1)
   expect(w.sent[0].text).toMatch(/Builder/)
