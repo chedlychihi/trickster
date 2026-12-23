@@ -36,10 +36,12 @@ const open = (p, n = 1) => assert.equal(read(p.file).find((pr) => pr.number === 
 const holds = (p, run, pattern) => { assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); open(p); };
 const merges = (p, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[1], "MERGED"); };
 
-test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner, a bad value is refused, an agent cannot set either", { timeout: 300000 }, (t) => {
+test("the switches: autoMerge and riskyMerge on|off and nightRun HH:MM|off are set by the owner, a bad value is refused, an agent cannot set either", { timeout: 300000 }, (t) => {
   const p = train(t, [{}], { template: tpls });
   assert.equal(sw(p, "autoMerge", "on").status, 0);
   assert.equal(saved(p).autoMerge.value, "on");
+  assert.equal(sw(p, "riskyMerge", "on").status, 0);
+  assert.equal(saved(p).riskyMerge.value, "on");
   assert.equal(sw(p, "nightRun", "06:30").status, 0);
   assert.equal(saved(p).nightRun.value, "06:30");
   assert.match(sw(p).stdout, /autoMerge: on[\s\S]*nightRun: 06:30/);
@@ -47,11 +49,12 @@ test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner
   assert.equal(saved(p).nightRun.value, "06:30", "a refused value changes nothing");
   assert.equal(sw(p, "nightRun", "off").status, 0);
   assert.equal(saved(p).nightRun, undefined);
-  for (const args of [["autoMerge", "off"], ["nightRun", "07:00"]]) {
+  for (const args of [["autoMerge", "off"], ["riskyMerge", "off"], ["nightRun", "07:00"]]) {
     const done = cli(["switch", ...args], p.wt, { ...p.env, TRICKSTER_AGENT: "builder" });
     assert.equal(done.status, 1, `a subagent: ${args.join(" ")}: ${say(done)}`);
   }
   assert.equal(saved(p).autoMerge.value, "on");
+  assert.equal(saved(p).riskyMerge.value, "on");
   assert.equal(saved(p).nightRun, undefined);
 });
 
