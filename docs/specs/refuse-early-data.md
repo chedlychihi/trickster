@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # Refuse early: the search and the old tests
 
-Part of `refuse-early.md` (#1208).
+Belongs to `refuse-early.md` (#1208).
 
 ## Spec values
 
