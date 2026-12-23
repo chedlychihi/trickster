@@ -23,6 +23,8 @@ const ASK = ["Bash(trickster approve:*)", "Bash(trickster.cmd approve:*)", "Powe
   "Bash(node *trickster* work*)", "PowerShell(node *trickster* work*)",
   // first-push (#697): the owner's Allow tap is the proof of the one push of a new project's base
   ...["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster first-push:*)`, `${shell}(trickster.cmd first-push:*)`, `${shell}(node *trickster* first-push*)`]),
+  // audit --stories (#1212): the one form of `audit` that writes
+  ...["Bash", "PowerShell"].flatMap((shell) => [`${shell}(trickster audit --stories:*)`, `${shell}(trickster.cmd audit --stories:*)`, `${shell}(node *trickster* audit --stories*)`]),
   "Bash(*trickster* hook lane-ok*)", "PowerShell(*trickster* hook lane-ok*)", // #972: a hand-run lane approval hook asks
   ...SWITCH_ASK]; // switch (#749): the same, from the one list the repair also uses
 // An agent never writes approvals or profile choices itself (file tools; git-flags guards shell write targets).

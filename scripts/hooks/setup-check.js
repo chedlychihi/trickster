@@ -58,7 +58,7 @@ function lockPid(file) {
 }
 
 /** { lines } within the budget, { background: true } past it, { skipped: true } in Away (the runner then runs only `ensure`) */
-async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs = 30000, check = defaultCheck(), ensure = ensureCommand({ root }), ensureTimeoutMs = 120000 }) {
+async function runSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs = 30000, check = defaultCheck(), ensure = ensureCommand({ root }), ensureTimeoutMs = 120000 }) {
   const away = mode === "Away";
   if (away && !ensure) return { skipped: true };
   const until = Date.now() + (away ? 0 : budgetMs);
@@ -82,6 +82,15 @@ async function startSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs =
     }
   }
   return away ? { skipped: true } : { background: true };
+}
+
+/** Agreed git hooks an install switched off are chained again first, in Away too (#1212); its line joins the check's */
+async function startSetupCheck(options) {
+  let was = null;
+  try { was = require("../lib/git-hooks").chainAgain(options.root); } catch (error) { process.stderr.write(`git hooks not chained again: ${error.message}\n`); } // a session start is never blocked
+  const result = await runSetupCheck(options);
+  if (!was) return result;
+  return { ...result, lines: [oneLine(`Git hooks: an install had switched them to ${was}; trickster's run first again, then yours.`), ...(result.lines || [])] };
 }
 
 module.exports = { lockPid, noticeLines, takeSetupLines, startSetupCheck, ensureCommand, oneLine };
