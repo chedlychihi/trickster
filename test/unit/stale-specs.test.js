@@ -90,5 +90,5 @@ test("texts: #857's value 14 loses 'No new critic is needed'; the rule and the p
   const rule = read("rules", "feature-spec.md");
   assert.match(rule, /stale/i);
   assert.match(rule, /--still-right/);
-  assert.match(read("skills", "orchestrate", "plan.md"), /Stale:/);
+  assert.match(read("skills", "orchestrate", "plan.md"), /Specs the base has moved under: compare them in one go/);
 });
