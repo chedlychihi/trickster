@@ -56,7 +56,7 @@ Leaving and off: none: no new state, setting or switch
 ## Spec values
 
 **Part A**
-1. **The permission rules are on the risky list.** Core `riskyPaths` gain `**/.claude/settings.json`, `**/.claude/settings.local.json` and, in `scripts/lib/`, `switches.js`, `switch-rules.js`, `settings-deny.js`, `settings.js`, `workflow-mode.js`. Every merge of them, typed ones too, needs the security-reviewer's APPROVED at the PR head.
+1. **The permission rules are on the risky list.** Core `riskyPaths` gain `**/.claude/settings.json`, `**/.claude/settings.local.json` and, in `scripts/lib/`, `switches.js`, `switch-rules.js`, `settings-deny.js`, `settings.js`, `workflow-mode.js`, `not-the-user.js`, `chat-hook.js` (who counts as the owner), and `scripts/ship/auto-merge.js`, `away-merge.js` (what merges by itself). Every merge of them, typed ones too, needs the security-reviewer's APPROVED at the PR head.
    - Example: `#12 touches .claude/settings.json (strict): run the security-reviewer on PR head 2fb20a1, then merge again`
 
 2. **A settings PR never merges by itself.** The two settings files, at any depth, join `trickster.config.json` and `.github/**` in `FORBIDDEN`: `--auto`, `--train --auto` and away leave them for the user, in a night run too. `web/settings.json` stays free.
@@ -85,7 +85,7 @@ Leaving and off: none: no new state, setting or switch
    - Passing: `user`, `sdk`, or no `source` key at all (older Claude Code). Refused: `system`, `loop_wakeup`, `schedule_wakeup`, `poll_event`, any other value, and `null`, `""` or a non-string: a new kind is not the owner until it is listed.
    - Refused means as today's agent frame: nothing is set, approved, recorded or ended; `guided-collab` keeps its news line.
    - Example: `{"prompt":"auto merge on","source":"schedule_wakeup"}` → the switch stays off.
-   - Evidence: `UserPromptSubmitHookInput.source` in Claude Code's `claude-code.d.ts` (2.1.354), "Payloads may omit it while the field rolls out". No real payload was looked at.
+   - Evidence: `UserPromptSubmitHookInput.source` in Claude Code's `claude-code.d.ts` (2.1.354), "Payloads may omit it while the field rolls out". In one long desktop session's record (23-12) every message the user typed is marked `sdk` (373 of 373) and every agent message or notice `system` (1,162 of 1,162).
 
 ## Touches
 **Files and callers**:
@@ -170,7 +170,7 @@ Security read 23-12 at aebf1000, 6 findings: 1 to 5 end value 6 (five commands r
 Owner: recommended answers, unattended 23-12, values 057ef1fb, main 571073bcd
 
 ## Status
-Tests first, 23-12: the commits "Tests first: safety before the release (failing)" and "Tests first: sender and quoted text (failing)" (quoted text left the story). No code.
+Tests first, 23-12: the commits "Tests first: safety before the release (failing)" and "Tests first: sender and quoted text (failing)" (quoted text left the story).
+Built 23-12, values 1 to 5; the security review added four files to value 1.
 Decided, unattended 23-12: a pull request that changes permission rules always waits for the user's yes.
 After the merge, for the main conversation: close the 18 solved notes of #1114 (1 to 11, 16, 21, 22, 23, 25, 27, 31).
-Next: the build.
