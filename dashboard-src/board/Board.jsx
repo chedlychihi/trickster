@@ -13,7 +13,7 @@ import { PlanStrip } from "./plan/PlanStrip.jsx";
 import { nowRows } from "./plan/plan.js";
 import { ChecksStrip } from "./checks/ChecksStrip.jsx";
 import { Search, FilterRow } from "./tools/Tools.jsx";
-import { Columns, Hold } from "./columns/Columns.jsx";
+import { Columns } from "./columns/Columns.jsx";
 import { Done } from "./done/Done.jsx";
 import { Reports } from "./plan/Docs.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
@@ -31,8 +31,8 @@ export function Board({ state, store, queue, seen, windowId }) {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
     const drawn = columnsOf(meta, rows, state.now);
     return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, rows) };
-  }, [state.rows, meta]);
-  const { rows, facts, columns, hold, items, drift, now } = data;
+  }, [state.rows, meta, state.now]);
+  const { rows, facts, columns, items, drift, now } = data;
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
@@ -43,10 +43,10 @@ export function Board({ state, store, queue, seen, windowId }) {
   useEffect(() => { seen.touch(); }, [state.now]);
   useEffect(() => { if (lostBefore.current && !lost) setBack(true); lostBefore.current = lost; }, [lost]);
   const busy = queue.all().some((entry) => entry.state !== "failed"); // while an answer waits the columns stay (value 3)
-  if (busy && !frozen.current) frozen.current = new Set(columns.filter((column) => column.rows.length || column.ideas?.length).map((column) => column.id));
+  if (busy && !frozen.current) frozen.current = new Set(columns.filter((column) => column.rows.length).map((column) => column.id));
   if (!busy) frozen.current = null;
 
-  const kept = route.f ? columns.map((column) => ({ ...column, rows: column.rows.filter((row) => ON[route.f](row, facts)), ideas: column.ideas?.filter((row) => ON[route.f](row, facts)) })) : columns;
+  const kept = route.f ? columns.map((column) => ({ ...column, rows: column.rows.filter((row) => ON[route.f](row, facts)) })) : columns;
   const counts = Object.fromEntries(FILTERS.map(([id]) => [id, rows.filter((row) => row.stage !== "done" && row.stage !== "inbox" && ON[id](row, facts)).length]));
   const all = { meta, rows: state.rows, clock: state.now, store, queue, off, why, items, drift, open, windowId }; // every section gets all of it
   const jump = () => { setRange("since"); doneRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
@@ -54,7 +54,7 @@ export function Board({ state, store, queue, seen, windowId }) {
     <Frame state={state} store={store} lostNote={lost ? "Answers wait until the connection is back" : undefined} title="Board"
       sub={state.ready && <span class="sub" data-sub data-waits={open > 0 ? "" : undefined}>{said(open)}</span>}
       jump={state.ready && mine > 0 && <button type="button" class="lk" data-jump onClick={jump}>{mine} finished since you left</button>}
-      tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.placed?.[row.id])} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
+      tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
         <div class="sections">
           <Needs {...all} />
@@ -63,9 +63,8 @@ export function Board({ state, store, queue, seen, windowId }) {
           <PlanStrip {...all} now={now} />
           <Reports {...all} />
         </div>
-        <FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} group={route.g} onGroup={(g) => update({ g })} />
-        <Columns columns={kept} rows={rows} group={route.g} facts={facts} now={state.now} frozen={frozen.current} filter={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })} />
-        <Hold rows={hold} />
+        <Columns columns={kept} facts={facts} now={state.now} frozen={frozen.current} line={Boolean(meta.plan?.startedAt)} filter={route.f} filterName={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })}
+          tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} />} />
         <Done total={stages.done || 0} numbers={meta.numbers} base={seen.base} range={range} onRange={setRange} now={state.now} doneRef={doneRef} />
         {back && <Toast ok text="Connected again. The page is up to date." ms={4000} onDone={() => setBack(false)} />}
       </>}

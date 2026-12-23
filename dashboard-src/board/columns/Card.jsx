@@ -11,9 +11,11 @@ const KIND_ICON = { feature: "spark", fix: "wrench", docs: "file" };
 
 /** The labels a card shows, from what the server knows of the story */
 function labelsOf(row, facts, column) {
+  const held = row.stage === "hold";
   const out = [], agent = facts.agents.get(row.id);
+  if (held) out.push(<Label key="hold" tone="muted"><Icon name="clock" size={12} />on hold</Label>);
   if (agent || row.agent) out.push(<Label key="agent" tone="blue"><Icon name="agent" size={12} />{agent?.role || row.agent}</Label>);
-  else if (column === "building") out.push(<Label key="wait" tone="muted"><Icon name="clock" size={12} />waits for a builder</Label>);
+  else if (column === "building" && !held) out.push(<Label key="wait" tone="muted"><Icon name="clock" size={12} />waits for a builder</Label>);
   if (facts.codex.has(row.id)) out.push(<Label key="codex" tone="blue"><Icon name="file" size={12} />codex</Label>);
   if (facts.running.has(row.id)) out.push(<Label key="run" tone="amber"><Icon name="clock" size={12} />check running</Label>);
   if (facts.failed.has(row.id)) out.push(<Label key="red" tone="red"><Icon name="x" size={12} />check failed</Label>);
@@ -21,11 +23,11 @@ function labelsOf(row, facts, column) {
   return out;
 }
 
-function CardView({ row, facts, column, edge, now, place }) {
-  const labels = labelsOf(row, facts, column), about = column === "todo" && row.stage !== "inbox" ? "" : aboutOf(row); // a To do card has no description line (#1160); an idea keeps it
+function CardView({ row, facts, column, edge, tone, now, place }) {
+  const labels = labelsOf(row, facts, column), about = column === "todo" ? "" : aboutOf(row); // a To do card has no description line (#1160)
   return (
-    <a class="card" data-card={row.id} data-edge={edge} href={`/story/${row.id}`}>
-      <div class="top"><span class="pill" style={{ "--c": `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} />#{row.id}</span>{row.stage === "inbox" ? <span class="chip">idea</span> : row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>
+    <a class="card" data-card={row.id} data-edge={edge} data-tone={tone || undefined} href={`/story/${row.id}`}>
+      <div class="top"><span class="pill" style={{ "--c": `var(--stage-${column}, var(--accent))` }}><Glyph stage={column} />#{row.id}</span>{row.tag ? <span class="chip">{row.tag}</span> : null}{place ? <span class="place" data-card-place title="Place in the plan">{place}</span> : null}</div>
       <div class="ti" data-card-title title={row.title}>{titleOf(row)}</div>
       {about ? <div class="ds" data-card-about>{about}</div> : null}
       {labels.length > 0 && <div class="lb" data-card-labels>{labels}</div>}
@@ -35,5 +37,5 @@ function CardView({ row, facts, column, edge, now, place }) {
   );
 }
 
-const same = (a, b) => a.row === b.row && a.edge === b.edge && a.now === b.now && a.place === b.place && a.column === b.column && a.facts.signature(a.row.id) === b.facts.signature(b.row.id);
+const same = (a, b) => a.row === b.row && a.edge === b.edge && a.now === b.now && a.place === b.place && a.column === b.column && a.tone === b.tone && a.facts.signature(a.row.id) === b.facts.signature(b.row.id);
 export const Card = memo(CardView, same);

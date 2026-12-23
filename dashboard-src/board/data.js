@@ -1,8 +1,8 @@
 // The Board's data: what each part draws, worked out once from `rows` (the stories) and `meta` (the rest of /api/state), docs/specs/
 // new-dashboard-data.md. Pure. The one list of what waits for the owner is the server's (`status.needsList`): nothing here counts it a
-// second way. A story the server draws in another column than its stage is named in `meta.placed`.
+// second way. Which stage a story stands in is the server's record (`meta.views`), never worked out here.
 import { titleOf } from "../shared/words.js";
-import { waitingOf, gapsOf } from "../shared/pipeline.js";
+import { WAITS, waitingOf, gapsOf } from "../shared/pipeline.js";
 
 const CORE = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
 const byOrder = (a, b) => (a.order ?? a.id) - (b.order ?? b.id) || a.id - b.id;
@@ -18,33 +18,52 @@ export function aboutOf(row) {
   return [row.title, row.short].some((title) => title && (bare(first(title)) === bare(about) || (about.endsWith("…") && first(title).startsWith(about.slice(0, -1))))) ? "" : about;
 }
 
-/** The columns in order, each with its stories; the stories on hold apart. A finished story stands in no column: Done reads its own */
+/** The record's stage of a row; a row ahead of its record stands in its own, a finished one nowhere (undefined) */
+export function stageOfRow(meta, row) {
+  const own = meta.views?.[row.id];
+  if (!own) return row.stage;
+  return own.from === row.stage || row.stage === "hold" ? own.stage : row.stage;
+}
+
+export const GROUPS = ["next", "loose", "later", "hold"]; // the order they stand in To do
+const TONES = ["red", "quiet", "work"]; // then still, then on hold
+
+/** What moves on a story: "red", "quiet" (every agent silent), "work", or null */
+function toneOf(meta, row, record, now) {
+  const agents = (meta.agents || []).filter((one) => one.story === row.id), codex = (meta.codex || []).some((one) => one.story === row.id);
+  if (row.stage === "hold" && !agents.length && !codex) return null;
+  if (record.check?.state === "failed") return "red";
+  const limit = (meta.quietMinutes ?? 0) * 60000;
+  if (agents.length && !codex && limit > 0 && agents.every((one) => now - Date.parse(one.doingAt) >= limit)) return "quiet";
+  return agents.length || codex || record.check?.state === "running" ? "work" : null;
+}
+
+const asleep = (row, now) => row.snoozeOn || Date.parse(row.snoozeUntil) > now;
+const newest = (a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0) || a.id - b.id;
+
+/** The columns in order, each with its stories as they stand in it, and what the card and the column's head say of each */
 export function columnsOf(meta, rows, now = Date.now()) {
-  const placed = meta.placed || {};
-  const columns = (meta.columns || CORE.map((id) => ({ id }))).map((one) => ({ ...one, rows: [] }));
+  const columns = (meta.columns || ["inbox", ...CORE].map((id) => ({ id }))).map((one) => ({ ...one, rows: [], tones: new Map(), groups: new Map() }));
   const at = new Map(columns.map((one) => [one.id, one]));
-  const hold = [], ideas = [];
   for (const row of rows) {
-    if (row.stage === "inbox") { // a new idea: in To do, left out while it sleeps
-      if (row.level !== "main" && !row.snoozeOn && !(Date.parse(row.snoozeUntil) > now)) ideas.push(row);
-      continue;
-    }
-    const mark = placed[row.id], column = mark && mark[0] === row.stage ? mark[1] : row.stage; // a mark of another stage is out of date
-    if (at.has(column)) at.get(column).rows.push(row);
-    else if (row.stage !== "done" && (row.stage === "hold" || column === null)) hold.push(row);
+    const column = at.get(stageOfRow(meta, row));
+    if (!column || (column.id === "inbox" && asleep(row, now))) continue;
+    const record = meta.views?.[row.id] || {};
+    column.rows.push(row);
+    column.tones.set(row.id, toneOf(meta, row, record, now));
+    if (column.id === "todo") column.groups.set(row.id, row.stage === "hold" ? "hold" : record.group || "later");
   }
-  for (const one of columns) one.rows.sort(byOrder);
-  const order = new Map((meta.plan?.todo || []).map((one, at) => [one.id, { ...one, at }])), todo = at.get("todo");
-  if (todo && order.size) { // the To do column stands in the order of work, as the server worked it out (a story it does not know yet goes last)
-    todo.rows.sort((a, b) => (order.get(a.id)?.at ?? Infinity) - (order.get(b.id)?.at ?? Infinity) || byOrder(a, b));
-    todo.groups = new Map(todo.rows.map((row) => [row.id, order.get(row.id)?.group || "other"]));
-    todo.places = new Map(todo.rows.filter((row) => todo.groups.get(row.id) === "next").map((row, place) => [row.id, place + 1])); // the place in the plan stays when a filter hides others
-    const size = (group) => (meta.plan.todo || []).filter((one) => one.group === group).length; // the server's whole To do list: a filter hides cards, never these counts
-    todo.labels = new Map([["next", `first ${size("next")} of ${meta.plan.todo.length}`], ["other", "no track"], ...(meta.plan.tracks || []).map((track) => [String(track.id), `${size(String(track.id))} more · plan order`])]);
-    todo.names = new Map((meta.plan.tracks || []).map((track) => [String(track.id), track.name]));
+  const asked = new Set((meta.status?.needsList || []).filter((one) => WAITS.includes(one.kind)).map((one) => one.id));
+  for (const one of columns) {
+    const rank = (row) => (one.id === "todo" ? GROUPS.indexOf(one.groups.get(row.id)) : one.tones.get(row.id) ? TONES.indexOf(one.tones.get(row.id)) : row.stage === "hold" ? 4 : 3);
+    one.rows.sort(one.id === "inbox" ? newest : (a, b) => rank(a) - rank(b) || byOrder(a, b));
+    one.places = new Map(one.rows.filter((row) => one.groups.get(row.id) === "next").map((row) => [row.id, meta.views?.[row.id]?.place || 0]));
+    const open = one.rows.filter((row) => row.stage !== "hold");
+    one.queued = open.length > 0 && open.every((row) => meta.views?.[row.id]?.merging);
+    one.asks = open.some((row) => { const record = meta.views?.[row.id] || {}; return asked.has(row.id) && (one.id !== "merge" || (!record.open && !record.lows && !record.merging)); });
+    one.agreed = one.rows.filter((row) => row.agreed).length;
   }
-  if (todo) todo.ideas = ideas.sort((a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0) || a.id - b.id); // newest first
-  return { columns, hold: hold.sort(byOrder) };
+  return { columns };
 }
 
 /** The newest run of each branch: red or green, running or not */

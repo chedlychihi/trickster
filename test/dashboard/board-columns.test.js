@@ -14,7 +14,7 @@ const agent = (id, quiet = 0) => ({ role: "builder", job: `#${id} x`, since: ago
 const building = (w, name) => { const id = w.add(name); w.move(id, "building", { branch: `feature/a-${id}` }); return id; };
 const redRun = (w, id) => {
   const branch = `feature/a-${id}`, sha = w.branch(branch);
-  w.check(`red ${id}`, { branch, story: id, sha, lanes: [{ name: "unit", status: "red", seconds: 1 }] });
+  w.check(`red-${id}`, { branch, story: id, sha, lanes: [{ name: "unit", status: "red", seconds: 1 }] });
 };
 const SIGN_OFF = [{ kind: "fact", name: "signed-off" }, { kind: "stage", name: "Sign-off", after: "tests", endsWith: "signed-off" }];
 
@@ -130,7 +130,7 @@ test("part 7: the new order waits while the pointer is in the column, then appli
   point(page, card);
   point(page, column(page, "building"));
   w.agents([agent(last)]);
-  await page.until(() => need(page, `[data-card="${last}"]`).getAttribute("data-tone") === "work", 6000, "the agent");
+  await page.untilAdvancing(() => need(page, `[data-card="${last}"]`).getAttribute("data-tone") === "work", 40, "the agent");
   assert.deepEqual(cards(page, "building"), [first, last]);
   for (const el of [card, column(page, "building")]) for (const type of ["pointerout", "pointerleave", "mouseleave"]) el.dispatchEvent(new page.doc.defaultView.Event(type, { bubbles: type === "pointerout" }));
   await page.until(() => cards(page, "building").join() === [last, first].join(), 6000, "the new order");
@@ -146,11 +146,11 @@ test("part 7: Merge says it waits for you only without open steps; queued it say
   await page.until(() => head(page, "merge").includes("Waits for you"), 6000, "Waits for you");
   assert.match(head(page, "building"), /All on hold/);
   w.patch(id, { steps: [{ id: 1, text: "one", type: "task", done: false }] });
-  await page.until(() => !head(page, "merge").includes("Waits for you"), 6000, "an open step");
+  await page.untilAdvancing(() => !head(page, "merge").includes("Waits for you"), 40, "an open step");
   assert.match(head(page, "merge"), /Nobody on it/);
   w.patch(id, { steps: [] });
   w.check("train", { kind: "train", prs: [41], pid: process.pid, at: ago(0), lanes: [{ name: "train", status: "running", seconds: 0 }] });
-  await page.until(() => head(page, "merge").includes("Merge is queued"), 6000, "queued");
+  await page.untilAdvancing(() => head(page, "merge").includes("Merge is queued"), 40, "queued");
   assert.doesNotMatch(head(page, "merge"), /Waits for you/);
 });
 
