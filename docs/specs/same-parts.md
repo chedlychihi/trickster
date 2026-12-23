@@ -132,7 +132,7 @@ One PR.
 - C: `trickster.config.json` (one override line, merged by the user after the update); `scripts/hooks/guided-collab.js`, `scripts/hooks/welcome.js` ("one drawing for screens")
 
 **Texts**, new: `rules/screen-look.md`, `docs/changes/1187-same-parts.md`. Changed: the Texts table in `docs/specs/same-parts-data.md`, with the old tests; most in `skills/orchestrate/ux-*.md`
-**Lanes**: story, docs, install
+**Lanes**: story, docs, install, unit
 **Build items**: 11
 **Route**: risky (the config line, two hook texts)
 **In flight**: the new board (#965, `dashboard-look.md`) goes first; #1174 changes the same skill files
