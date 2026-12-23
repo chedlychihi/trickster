@@ -10,18 +10,20 @@ const WORDS = { start: `night run until ${UNTIL}`, stop: 'night run off', sessio
 const ENTER = { start: 'to start the night run.', stop: 'to end the night run.', session: 'to end the session and the night run.' } as const
 
 type Kind = keyof typeof WORDS
+/** A message's words; `shorter`: the same in fewer, for one narrow line */
+type Words = { title: string; reason?: string }
 type Open =
   | { q: 'session' | 'start' | 'stop'; until?: string }
   | { q: 'press'; kind: Kind }
-  | { q: 'note'; title: string; reason?: string; again?: boolean }
+  | { q: 'note'; title: string; reason?: string; again?: boolean; shorter?: Words[] }
 
 /** `open`: the block on screen; `pending`: the user's Enter was seen, the night has not changed yet */
 export const asking = { open: null as null | Open, pending: null as null | { kind: Kind; at: number }, status: false }
 
 type Redraw = () => unknown
 
-const note = (title: string, reason?: string, again?: boolean) => { asking.open = { q: 'note', title, reason, again } }
-const typeIt = (kind: Kind) => note(`Type "${WORDS[kind]}" in the message box.`)
+const note = (title: string, reason?: string, shorter?: Words[], again?: boolean) => { asking.open = { q: 'note', title, reason, again, shorter } }
+const typeIt = (kind: Kind) => note(`Type "${WORDS[kind]}" in the message box.`, undefined, [{ title: `Type "${WORDS[kind]}".` }])
 
 /** The question whose button stays lit: while it is asked, until the user's Enter, and while a refused one offers Try again */
 export function litQuestion() {
@@ -46,16 +48,18 @@ async function fill($: any, kind: Kind) {
   } catch { typeIt(kind) }
 }
 
+const NOT_SENT = ['End session was not sent.', 'Not sent.'].map(title => ({ title, reason: 'Or type "end the session".' }))
+
 async function endSession($: any) {
   try {
     const sent = await $.prompt.submit({ text: 'end the session', asUser: true, consent: 'Pressed "Yes, end session"' })
     if (sent?.drop !== undefined) throw new Error(sent.drop)
-  } catch { note('End session was not sent.', 'Try again, or type "end the session" in the message box.', true) }
+  } catch { note('End session was not sent.', 'Try again, or type "end the session" in the message box.', NOT_SENT, true) }
 }
 
 // a narrow terminal has no room for the time in a sentence
 let narrow = false
-const ended = (until?: string) => note('The night run has already ended.', until && !narrow ? `It ran until ${until}. Nothing was sent.` : 'Nothing was sent.')
+const ended = (until?: string) => note('The night run has already ended.', until && !narrow ? `It ran until ${until}. Nothing was sent.` : 'Nothing was sent.', [{ title: 'The night run has already ended.', reason: 'Nothing was sent.' }])
 
 async function yes($: any, mine: Open, redraw: Redraw) {
   if (asking.open !== mine) return // Yes works once
@@ -143,18 +147,23 @@ export async function askBlock($: any, view: View) {
   const { terminal, wide, redraw } = view
   const shut = (label: string, key: string) => ({ key, label, run: () => { asking.open = null; return redraw() } })
   const close = [shut('Close', 'close')]
-  if (open.q === 'press') return { title: `Press ${terminal ? 'Esc, then ' : ''}Enter ${ENTER[open.kind]}`, actions: close }
+  const { compact, lines, running: { agents, tasks } } = view
+  // one line only (compact, or fewer than two lines of agents): the longest form that fits, so that a press keeps the height
+  const room = (terminal ? view.width - (compact ? 0 : 4) : view.width / 0.8) - (lines ? 0 : 9)
+  type Form = Words & { actions: { label: string }[] }
+  const cells = (b: Form) => 2 + b.title.length + 1 + (b.reason ?? '').length + b.actions.reduce((n, a) => n + a.label.length + 5, 0)
+  const fitting = <B extends Form>(...forms: B[]) => (!compact && lines > 1 ? forms[0] : forms.find(b => cells(b) <= room) ?? forms[forms.length - 1])
+  if (open.q === 'press') {
+    const press = { title: `Press ${terminal ? 'Esc, then ' : ''}Enter ${ENTER[open.kind]}`, actions: close }
+    return open.kind === 'session' && terminal ? fitting(press, { title: 'Esc, then Enter ends session and night.', actions: close }) : press
+  }
   if (open.q === 'note') {
     const again = { key: 'again', label: 'Try again', primary: true, run: async () => { asking.open = null; await redraw(); await endSession($); await redraw() } }
-    return { title: open.title, reason: open.reason, actions: open.again ? [again, ...close] : close }
+    const actions = open.again ? [again, ...close] : close
+    return fitting(...[{ title: open.title, reason: open.reason }, ...(open.shorter ?? [])].map(words => ({ ...words, actions })))
   }
   const mark = terminal ? '?' : undefined
-  const { compact, lines, running: { agents, tasks } } = view
   const say = (title: string, reason: string, label: string) => ({ mark, title, reason, actions: [{ key: 'yes', label, primary: true, run: () => yes($, open, redraw) }, shut('No', 'no')] })
-  // one line only (compact, or fewer than two lines of agents): the longest form that fits, so that asking keeps the height
-  const room = (terminal ? view.width - (compact ? 0 : 4) : view.width / 0.8) - (lines ? 0 : 9)
-  const cells = (b: ReturnType<typeof say>) => 2 + b.title.length + 1 + b.reason.length + b.actions.reduce((n, a) => n + a.label.length + 5, 0)
-  const fitting = (...forms: ReturnType<typeof say>[]) => (!compact && lines > 1 ? forms[0] : forms.find(b => cells(b) <= room) ?? forms[forms.length - 1])
   const yesEnd = (what: string) => (compact || (!terminal && !wide) ? 'Yes, end' : `Yes, end ${what}`)
   if (open.q === 'session') {
     const short = say('End session?', shortReason(agents, tasks, terminal ? 'task' : 'background task'), 'Yes, end')
@@ -163,8 +172,10 @@ export async function askBlock($: any, view: View) {
   if (open.q === 'stop') {
     const asks = 'Claude asks again before risky merges.', title = 'End the night run now?'
     const until = narrow && menu.state?.night ? `It runs until ${menu.state.night}. ` : ''
-    return fitting(say(title, until + asks, yesEnd('night')), say(title, asks, yesEnd('night')), say(title, asks, 'Yes, end'), say(title, '', 'Yes, end'))
+    return fitting(say(title, until + asks, yesEnd('night')), say(title, asks, yesEnd('night')), say(title, asks, 'Yes, end'), say(title, 'Merges ask again.', 'Yes, end'))
   }
-  const risk = menu.state?.autoMerge === false ? 'Merges still need your yes.' : terminal && !wide ? 'Merges risky work unasked.' : 'Claude may merge risky changes without asking.'
-  return say(wide ? `Start a night run until ${UNTIL}?` : `Night to ${UNTIL}?`, risk, 'Yes, start')
+  const brief = menu.state?.autoMerge === false ? 'Merges still need your yes.' : 'Merges risky work unasked.'
+  const risk = menu.state?.autoMerge === false || narrow ? brief : 'Claude may merge risky changes without asking.'
+  const title = wide ? `Start a night run until ${UNTIL}?` : `Night to ${UNTIL}?`
+  return fitting(say(title, risk, 'Yes, start'), say(title, brief, 'Yes, start'), say(title, brief, 'Start'))
 }

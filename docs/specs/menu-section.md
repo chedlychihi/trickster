@@ -4,7 +4,7 @@
 Goal: one **control strip**: who works on what, and what a user does most, in one place.
 Who: every trickster user.
 Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `-2.png@1d4fc3b`, `-3.png@b49a206`, `-4.png@c685690`, `-5.png@e2f15ed`, `-6.png@17f3d98`, `-7.png@c10762b`, `-8.png@0ac8281`, `-9.png@93725c9` (owner confirmed)
-Way: look A as full view, look B as compact view; see `menu-section-looks.md`, `menu-section-problems.md`.
+Way: look A full, look B compact; see `menu-section-looks.md`, `menu-section-problems.md`.
 States: full -3.png; empty -1.png; narrow -8.png
 Other states: night on, many agents, several failures, question, press Enter, waiting, not sent, not started, no repository.
 Components: button row, agent row, last line, block, label.
@@ -89,7 +89,7 @@ From code or type file (2.1.354), not tried live.
 - A: 1 states, order, how long each stays · 2 app rows, open row, pages, frame · 3 terminal rows, texts of the other surfaces. Titles are the job's words until B
 - B: 1 `menu-section.js` and its poll, short titles · 2 the block · 3 button row with Dashboard and GitHub · 4 compact view, remembered
 - C: 1 night with its status icon, End session · 2 Recap, Ask why
-- Each ships alone, in this order: a button is drawn only once it works. After A a quiet session still has no row. C starts after #851 and the first real run, C2 after #1010.
+- Each ships alone, in this order: a button is drawn only once it works. After A a quiet session still has no row.
 
 ## Spec values
 
@@ -97,7 +97,7 @@ From code or type file (2.1.354), not tried live.
    - Taking long: twice the usual time or more, known after two ended agents of that role.
    - Several failures share one row ("3 failed"); opened, each has Dismiss, and the last line "Dismiss all". A pressed row shows job, model and story in the line below it.
    - A paging button names what it hides ("8 more: 7 working, 1 done"); "Back" names the trouble.
-2. **Height.** 42 px quiet, 179 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it. When the place holds less, rows go to the next page; the section never scrolls.
+2. **Height.** 42 px quiet, 179 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
 3. **How long.** Failed, background tasks too: until Dismiss. Stopped: until the next `prompt.submit` with origin `composer`, `bridge` or `unclassified`; that hook is built in part A. Value 7 (sending) stays strict. Done: 3 minutes. Dismissed ones stay away after a reload (`$.store`, one key per session, the newest 20 sessions).
 4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact: 34 px, with agents 64 px, with a label open 96 px. Several failures share one label, with "Dismiss all" when open; several long ones too ("2 taking long"). An open block stays open.
 5. **Dashboard and GitHub** act at once, in the default browser (Windows, macOS, Linux).
@@ -107,11 +107,11 @@ From code or type file (2.1.354), not tried live.
    - Its answer never holds the dashboard key. Programs get argument lists; no text of an agent or a story becomes an argument.
 6. **Asking.** End session and night ask in place; No, or a second press on the same button, closes. Yes works once. The counts stay current. Only a press sends, never an agent, timer or hook.
 7. **Night.** "Start a night run until 12:00?" says "Claude may merge risky changes without asking."; at 80 columns "Merges risky work unasked."; with auto merge off "Merges still need your yes."
-   - **The Enter is the owner's step** (owner, 23-12). Yes reads the box. Text in it: "Send or clear your text first." Empty: `night run until 12:00` (ending: `night run off`) goes in with mode `append`, done only when the returned text equals these words.
+   - **The Enter is the owner's step** (owner, 23-12). Text in the box: "Send or clear your text first." Empty: `night run until 12:00` (ending: `night run off`) goes in with mode `append`, done only when the returned text equals these words.
    - Then "Press Enter to start the night run." (ending: "to end") and Close; terminal: "Press Esc, then Enter …". A changed or emptied box closes the block. Any refusal: "Type "night run until 12:00" in the message box."
    - Only when the module's `prompt.submit` hook sees these words with `origin.kind` `composer`: "Night starting…", and the state is read at once. No change 60 s after that Enter: "The night run did not start." (ending: "did not end").
    - Ended meanwhile: "The night run has already ended."; nothing goes in the box.
-   - **Status icon**, only while a night is on, not while starting or ending. A press sends at once with `$.prompt.submit` (`asUser`, `consent`); the message box is not touched. The answer comes in the chat, after Claude's current one: `Night status, change nothing: run "trickster story status --no-file --since <start>". Answer in at most 6 short lines: on until <end>, on since, merged, being built, failed, waits for me.`
+   - **Status icon**, only while a night is on, not while starting or ending. A press sends at once with `$.prompt.submit` (`asUser`, `consent`); the message box is not touched. The answer comes after Claude's current one: `Night status, change nothing: run "trickster story status --no-file --since <start>". Answer in at most 6 short lines: on until <end>, on since, merged, being built, failed, waits for me.`
 8. **End session.** Yes sends `end the session` at once. Not sent: "End session was not sent. Try again, or type "end the session" in the message box."
    - With a night on it goes value 7's way with `end the session and the night run`: "Press Enter to end the session and the night run.", "Night ending…" and "Ending…" only after that Enter; a failure names these words.
    - One new whole-message pattern of the switch hook; it gives only `nightRun` `off`. The night is the clone's: it ends for other sessions too.
@@ -136,7 +136,7 @@ From code or type file (2.1.354), not tried live.
 **Lanes**: unit, docs, install
 **Build items**: 9
 **Route**: risky (process start, owner switch, hook): security-reviewer, test-writer first.
-**In flight**: #851 (chat hooks check the sender) merges before part C. #1010 (`modes.md`) merges first. #1191 shares the session-end skill.
+**In flight**: #1191 shares the session-end skill.
 
 ## Alternatives and non-goals
 | Rejected | Why |
@@ -211,4 +211,6 @@ Owner: recommended answers, unattended 23-12, values d5625a3e, main 6808d869d
 - 23-12: the card review's findings fixed: compact names two labels, the opened line and the questions as sheets 6 to 9, the pressed button lit until Enter, the thin line, the tint and the icons.
 - Not tried live, app or terminal: every item of "First real run" (Test plan), the hover names, the button pictures, `$.command.run` for the recap,
   whether `prompt.edit`/`prompt.change` redraw after a changed box, and whether the app's Enter has `origin.kind` `composer`.
+  In the app also: the letter widths at 520 px ("Night to 12:00", row titles), whether a two-line question is as tall as the rows it covers,
+  and whether the lit ground shows behind a native button.
 - Not built: the fallbacks for a refused `consent` (waits for the first real run).

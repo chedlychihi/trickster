@@ -200,7 +200,7 @@ for (const [where, surface, columns, compact, session, night] of [
   ['terminal 80', 'terminal', 75, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end session No/, /End the night run now\? It runs until 12:00\. Claude asks again before risky merges\. Yes, end night No/],
   ['app 760', 'desktop', 95, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end session No/, /merges\. Yes, end night No/],
   ['app 520', 'desktop', 65, false, /End this session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end No/, /merges\. Yes, end No/],
-  ['terminal 80 compact', 'terminal', 75, true, /End session\? 3 agents and the night run end\. Yes, end No/, /End the night run now\? Yes, end No/],
+  ['terminal 80 compact', 'terminal', 75, true, /End session\? 3 agents and the night run end\. Yes, end No/, /End the night run now\? Merges ask again\. Yes, end No/],
   ['terminal 120 compact', 'terminal', 115, true, /End session\? 3 agents finish or are stopped\. The night run ends too\. Yes, end No/, /merges\. Yes, end No/],
 ] as const) {
   test(`the end questions in ${where}`, { timeoutMs: 120000 }, async ($: any, on: any) => {
