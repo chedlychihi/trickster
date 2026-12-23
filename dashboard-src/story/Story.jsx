@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { stageOfRow } from "../board/data.js";
 import { Window } from "../shared/Window.jsx";
 import { Label } from "../shared/Label.jsx";
 import { Icon, Glyph } from "../shared/Icon.jsx";
@@ -43,7 +44,7 @@ export function Story({ id, state, store, queue, onClose }) {
     try { await write(`/api/stories/${id}/${verb}`, { ...fields, expect: row.updatedAt }); await store.reload(); await load(); setError(""); }
     catch (reason) { setError(reason.message); throw reason; }
   };
-  const placed = state.meta.placed?.[id], stage = placed && placed[0] === row?.stage ? placed[1] || row?.stage : row?.stage;
+  const stage = !row || row.stage === "hold" ? row?.stage : stageOfRow(state.meta, row) || row.stage;
   const entry = queue.get(id), need = (state.meta.status?.needsList || []).find((one) => one.id === id && WAITS.includes(one.kind)), answer = Boolean(need);
   const checks = (state.meta.checks || []).filter((run) => run.story === id || (row?.link?.branch && run.branch === row.link.branch));
   const short = titleOf(row), title = data?.title || row?.title;

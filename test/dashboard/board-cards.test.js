@@ -32,7 +32,7 @@ test("part 8: in Merge, only a passed check says passed: waits for your merge, o
   github(t, w, [pr(71, "feature/71", [["unit", "SUCCESS"]]), pr(72, "feature/72", [["unit", "SUCCESS"]]), pr(74, "feature/74", [["unit", ""]])]);
   w.check("train", { kind: "train", prs: [72], pid: process.pid, at: ago(0), lanes: [{ name: "train", status: "running", seconds: 0 }] });
   const page = await open(t, await w.server());
-  await page.until(() => words(card(page, passed)).includes("Passed, waits for your merge"), 6000, "the passed card");
+  await page.untilAdvancing(() => words(card(page, passed)).includes("Passed, waits for your merge"), 40, "the passed card"); // GitHub's answer may come after the first read; the page reads on its own clock
   assert.match(words(card(page, queued)), /Passed, merge is queued/);
   assert.doesNotMatch(words(card(page, queued)), /waits for your?\b|!/);
   assert.ok(!page.$(`[data-need="${queued}"]`), "nothing to do: no entry in Needs you");
@@ -121,7 +121,7 @@ test("part 8: in Merge, open steps and unanswered lows are said on the card and 
   const green = [["unit", "SUCCESS"]];
   github(t, w, [81, 82, 83, 85].map((n) => pr(n, `feature/${n}`, green, ["a.js"])).concat(pr(84, "feature/84", green, ["docs/specs/a.md"])));
   const page = await open(t, await w.server());
-  await page.until(() => words(card(page, steps)).includes("Passed, 2 steps still open"), 6000, "the open steps");
+  await page.untilAdvancing(() => words(card(page, steps)).includes("Passed, 2 steps still open"), 40, "the open steps");
   assert.match(words(card(page, low)), /Passed, 1 low unanswered/);
   assert.match(words(card(page, both)), /Passed, 2 steps still open, 1 low unanswered/);
   assert.ok(card(page, steps).querySelector("[data-card-steps]"), "the steps row stays");

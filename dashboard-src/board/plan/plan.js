@@ -25,8 +25,8 @@ export const stagesOf = (meta) => (meta.columns || []).filter((column) => !NO_ST
  * Waiting for the owner first, then at work, then the rest; the newest change first in each */
 export function nowRows(meta, rows) {
   const runs = new Map(); // the first agent of a story names its row, else its Codex job
-  const run = (story, role, since) => { if (story != null && !runs.has(story)) runs.set(story, { role, since }); };
-  for (const one of meta.agents || []) run(one.story, one.role, one.since);
+  const run = (story, role, since, doingAt) => { if (story != null && !runs.has(story)) runs.set(story, { role, since, doingAt }); };
+  for (const one of meta.agents || []) run(one.story, one.role, one.since, one.doingAt);
   for (const one of meta.codex || []) run(one.story, "codex", one.since);
   const asked = new Map((meta.status?.needsList || []).filter((one) => WAITS.includes(one.kind)).map((one) => [one.id, one.kind]));
   return rows.flatMap((row) => {

@@ -121,7 +121,8 @@ A detour is a story that came above the line on its own, after the line was set 
 | `needsList[].since` | waiting since: a question's or proposal's `at`, the newest `look-asked` or `approved` fact, the job's end, the run's time. Not known: left out, no words, last in the order |
 | `plan.shares`, `plan.below` | `{ done, waiting, working, toStart }` of the plan's stories; how many open ones stand below the line |
 | `doneTotal`, `detoursTotal`; `tracks[].waiting`, `.working` | counts |
-| `counts`, `newest` in `/api/reports` | documents by kind; the newest one |
+| `counts`, `newest`, `recent` in `/api/reports` | documents by kind; the newest one; `["<dir>/<name>@<time>", kind]` of the newest ones, for the "new" mark |
+| `owner` in `/api/state` | the config's `project.owner`: its first letter on "Waits for you" |
 
 ## Other places
 

@@ -91,16 +91,17 @@ function checkOf(state, item) {
   if (open) {
     if (!CI[open.ci]) return undefined;
     const row = state.prChecks?.rows.find((one) => one.pr === open.number);
-    const parts = row?.parts || [], part = row?.failed || parts.find((one) => one.state === "running")?.name;
+    const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, part = row?.failed || parts.find((one) => one.state === "running")?.name;
     return { state: CI[open.ci], ...(parts.length ? { done: parts.filter((one) => ["green", "skipped"].includes(one.state)).length, all: parts.length } : {}),
-      ...(part ? { part } : {}), ...(row?.startedAt ? { at: row.startedAt } : {}), from: "github" };
+      ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(row?.startedAt ? { at: row.startedAt } : {}), from: "github" };
   }
   const branch = item.link?.branch, run = branch && state.checks.find((one) => one.branch === branch);
   if (!run) return undefined;
   const running = isRunning(run, state.now), result = running ? "running" : resultOf(run, state.now);
   if (result === "stopped" || (!running && (!run.sha || run.sha !== headOf(state.root, branch)))) return undefined;
+  const failed = run.lanes.filter((lane) => lane.status === "red").length;
   const part = run.lanes.find((lane) => lane.status === (result === "failed" ? "red" : "running"))?.name;
-  return { state: result, done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length, ...(part ? { part } : {}), at: run.at, from: "pc" };
+  return { state: result, done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length, ...(failed ? { failed } : {}), ...(part ? { part } : {}), at: run.at, from: "pc" };
 }
 
 /** The PRs whose merge runs or waits: a live merge lock names them, or their file waits behind it (a queue without one: nobody takes it) */
@@ -160,4 +161,4 @@ function recordsOf(state) {
   return views;
 }
 
-module.exports = { viewsOf };
+module.exports = { viewsOf, counted };

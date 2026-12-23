@@ -10,6 +10,8 @@ import "./board/checks/checks-strip.css";
 import "./board/agents/agents.css";
 import "./board/tools/tools.css";
 import "./board/columns/columns.css";
+import "./board/columns/card.css";
+import "./board/look/look.css";
 import "./board/done/done.css";
 import "./shared/story-parts.css";
 import "./story/story.css";

@@ -22,7 +22,7 @@ Every section below, up to the Test plan.
 | `parts` | `[{ text, done }]` | the lines "Part 2: …" among those steps (`partSteps` of `scripts/story/spec-parts.js`), without that front; at most 120 signs each |
 | `open` | number | steps the merge waits for (`openLines` of `steps.js`), only in Merge. Left out for a pull request of only specs, judged by its changed files as the merge does (`workFile` of `scripts/story/facts.js`, the files from `prs.js`). Files not read: the open steps count |
 | `lows` | number | reviewers' lows without an answer (`lowsOf` of `scripts/story/verdict-lows.js`, from facts already read), only in Merge, for a pull request of only specs too: the merge waits for them |
-| `check` | `{ state, done, all, part, at, from }` | table "Data" |
+| `check` | `{ state, done, all, failed, part, at, from }` | table "Data" |
 | `merging` | true: its merge is queued or running | the merge lock `<git folder>/trickster/merge` is live (its `pid` runs) and names the PR, or a file of it waits in `<git folder>/trickster/merge-queue/`; or it stands in a running train (`heldByTrain`). A queue without a live lock does not count: nobody takes it. Folder: `trustDir`, no git start |
 | `testsAt` | time | newest `tests-written` fact, only in stage Tests |
 

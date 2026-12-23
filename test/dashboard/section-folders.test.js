@@ -10,11 +10,11 @@ const { sources } = require("../helpers/new-sources");
 const TREE = {
   board: ["Board.jsx", "data.js", "route.js", "seen.js", "board.css"],
   "board/needs": ["Needs.jsx", "NeedRow.jsx", "needs.css"],
-  "board/plan": ["PlanStrip.jsx", "PlanNow.jsx", "PlanSteps.jsx", "PlanTracks.jsx", "Docs.jsx", "plan.js", "plan.css"],
+  "board/plan": ["PlanStrip.jsx", "PlanNow.jsx", "PlanNext.jsx", "PlanTracks.jsx", "Docs.jsx", "plan.js", "plan.css"],
   "board/checks": ["ChecksStrip.jsx", "checks-strip.css"],
   "board/agents": ["Strips.jsx", "agents.css"],
   "board/tools": ["Tools.jsx", "tools.css"],
-  "board/columns": ["Columns.jsx", "Card.jsx", "groups.js", "columns.css"],
+  "board/columns": ["Columns.jsx", "Card.jsx", "StageLine.jsx", "Ideas.jsx", "columns.css", "card.css"],
   "board/done": ["Done.jsx", "done.css"],
   checks: ["Checks.jsx", "checks.css"],
   inbox: ["Idea.jsx", "idea.css"],

@@ -19,6 +19,7 @@ module.exports = { OTHERS: [
   skill("reuse-first", "a helper the agents read before the first test or line"),
   skill("session-end", "wraps up a session; no step of one story"),
   skill("setup", "installs trickster in a project"),
+  skill("settings", "the settings profile: the user changes how trickster works"),
   skill("skills", "lists the commands a user types"),
   skill("sync", "a session-start helper: this clone on the latest base"),
   skill("update", "moves the pinned version"),

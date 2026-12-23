@@ -22,7 +22,7 @@ function Story({ story, record, names }) {
   return <div class="kid" data-track-story={story.id} data-line={story.id}>
     {DRAWN.includes(stage) ? <Glyph stage={stage} /> : <Icon name="activity" size={16} />}
     <a class="sl-a" href={`/story/${story.id}`} title={story.title || story.short}>{titleOf(story)}</a>
-    <span class="kw">#{story.id}{word && <> · <span class="kx">{word}</span></>}</span>
+    <span class="kw">#{story.id}{word && <span class="kx"> · {word}</span>}</span>
   </div>;
 }
 

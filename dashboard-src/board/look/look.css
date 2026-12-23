@@ -1,0 +1,54 @@
+/* Quick look (docs/specs/pictures/board-cards.css, "Quick look"). Every rule stays inside .kq: .act and .gl are other parts' names too. */
+.kq{position:fixed;z-index:20;top:12px;left:12px;display:flex;flex-direction:column;box-sizing:border-box;width:860px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);border:1px solid var(--line2);border-radius:12px;background:var(--panel);box-shadow:var(--shadow-pop);overflow:hidden}
+.kq:focus{outline:0}
+.kq.slim{width:388px}
+.kq.full{width:calc(100vw - 24px)}
+.kq .act{display:inline-flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 7px;border-radius:5px;color:var(--text);font-size:12px;font-weight:500}
+.kq .act:hover{background:var(--card-h)}
+.kq .qh{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:10px;align-items:start;flex:none;min-height:56px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line)}
+.kq .qh>.stage-glyph{margin-top:3px}
+.kq .qh .b{grid-column:2;grid-template-rows:none;grid-auto-rows:auto;row-gap:2px}
+.kq .qh .b>:first-child{font-size:15px}
+.kq .qh .b>span:not(:first-child){font-size:12.5px;line-height:18px;color:var(--b-support)}
+.kq.slim .qh .b>:first-child{white-space:normal;text-wrap:balance}
+.kq .qsub{display:flex;align-items:center;gap:12px}
+.kq.slim .qsub{gap:8px}
+.kq .qsub>span:first-child{flex:none}
+.kq .qsub .ktr{flex:0 1 auto}.kq .qsub .ktr>span{color:var(--b-support)}
+.kq .qb{display:grid;grid-template-columns:minmax(0,1fr) 312px;grid-template-rows:minmax(0,1fr);min-height:0}
+.kq.slim .qb{grid-template-columns:minmax(0,1fr)}
+.kq .qp{display:flex;flex-direction:column;min-height:0;background:var(--bg);border-right:1px solid var(--line)}
+.kq .qp img{display:block;flex:1 1 404px;width:100%;height:404px;min-height:0;object-fit:cover;object-position:top;cursor:zoom-in}
+.kq .qn{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 10px 0 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--b-support);background:var(--panel)}
+.kq .qn>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kq .qn>span:first-child b{font-weight:500;color:var(--text)}
+.kq .kfull{min-height:0;overflow:auto;background:var(--bg)}
+.kq .kfull .qn{position:sticky;top:0;border-top:0;border-bottom:1px solid var(--line)}
+.kq .kfull img{display:block;width:100%;cursor:zoom-out}
+.kq .qs{padding:0 16px 12px;min-width:0;min-height:0;overflow-y:auto}
+.kq .qs .gl{height:36px;padding:14px 0 0}
+.kq .kwant{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;align-items:start;padding-top:8px}
+.kq .kwant>.x-m{margin:1px 0 0 2px}
+.kq .kwant b{display:block;font-size:13px;line-height:18px;color:var(--you)}
+.kq .kwant span>span{display:block;font-size:12.5px;line-height:17px;color:var(--b-support);overflow-wrap:anywhere}
+.kq .qs .kw1{height:28px}
+.kq .qck{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;align-items:start;padding-top:6px;font-size:12.5px;line-height:18px;color:var(--b-support)}
+.kq .qck>svg{margin-left:2px}
+.kq .qck span{display:block}
+.kq .qck .segs{display:flex;gap:3px;width:100%;margin:4px 0 4px}
+.kq .qck .segs i[data-tone=red]{background:var(--red)}
+.kq .qck .t-bad{color:var(--red-ink);font-weight:550}
+.kq .qs .kid{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:10px;align-items:center;height:26px;padding:0 0 0 2px}
+.kq .kid .kt{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kq .kid.off .kt{color:var(--b-support)}
+.kq .qs .kpr{display:flex}
+.kq .kpr em{flex:none;font-style:normal;font-size:12px;color:var(--b-support);font-variant-numeric:tabular-nums}
+.kq .say2{margin:6px 0 0;font-size:13px;line-height:19px;font-weight:450;color:var(--b-todo);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
+.kq .by{margin:2px 0 0;font-size:12.5px;color:var(--b-support)}
+.kq .sk{display:block;height:16px;margin-top:10px}
+.kq .qfail{font-size:12.5px;color:var(--b-support)}
+.kq .qf{display:flex;gap:16px;flex:none;align-items:center;height:40px;padding:0 12px 0 16px;border-top:1px solid var(--line);font-size:12px;color:var(--b-support);white-space:nowrap;overflow:hidden}
+.kq .qf kbd{margin-right:5px}
+.kq .qf .act{margin-left:auto}
+.kq .qp .no{display:grid;place-items:center;height:404px;font-size:13px;color:var(--b-support)}
+.kq .qn .act.big{padding:0 9px 0 7px;gap:5px;margin-right:4px}.kq .qn .act:not(.big){padding:0 6px;align-items:center}.kq .qn .act svg{display:block}.kq .qn .turn{display:block;transform:rotate(180deg)}

@@ -139,7 +139,8 @@ test("a track row says the stage of the one record, never the stored one; a held
   page.$('[data-track="shop"] [data-track-more]').click();
   await page.until(() => page.$$('[data-track="shop"] [data-track-story]').length === 5, 6000, "all five");
   const { views, columns } = await stateOf(dashboard);
-  const word = (id) => (views[id].hold ? "On hold" : columns.find((one) => one.id === views[id].stage).label);
+  const named = { look: "Look", merge: "Merge" }; // the columns' own names (docs/specs/board-stages-rest.md)
+  const word = (id) => (views[id].hold ? "On hold" : named[views[id].stage] || columns.find((one) => one.id === views[id].stage).label);
   for (const id of ids) assert.ok(words(page.$(`[data-track-story="${id}"]`)).endsWith(word(id)), `#${id}: the record's word, ${word(id)}`);
 });
 

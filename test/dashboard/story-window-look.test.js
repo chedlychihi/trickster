@@ -160,7 +160,7 @@ test("tab Story keeps what it showed; saving a note from another tab opens it; E
   await tab(page, "history");
   key(page, win(page), "Escape");
   await page.until(() => !win(page), 6000, "Escape to close from tab History");
-  page.$('[data-card="1"]').click();
+  page.$('[data-card="1"] a').click();
   await page.until(() => part(page, '[data-tab="story"]'), 6000, "the window again");
   assert.equal(selected(page), "story");
 });
