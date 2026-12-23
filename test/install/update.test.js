@@ -129,10 +129,10 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   assert.ok(fs.readFileSync(path.join(p.wt, OVERRIDE)).equals(overrideBefore), "the override file unchanged");
   const doctor = run(copy, p.wt, ["doctor"]);
   assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
-  // plugin N, package N+1: an exact pin is refused at session start naming all three; the dev pin runs N+1 until /reload-plugins
+  // N+1 over plugin N, no exact version (#846): not refused, runs until /reload-plugins
   dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
-  assert.ok(DEV_CHANNEL.channel ? !/refused/i.test(start.stdout) : start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
-  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, DEV_CHANNEL.channel ? 0 : 2);
+  assert.doesNotMatch(start.stdout, /refused/i); if (!DEV_CHANNEL.channel) assert.match(start.stdout, /\/reload-plugins/); // a release says so at session start
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 0);
 });
 
 test("journey update: a migration that throws halfway restores the backup and stays on N", async (t) => {
@@ -152,10 +152,9 @@ test("journey update: a migration that throws halfway restores the backup and st
 test("journey update: reverting the pin, N runs on the backup it left", async (t) => {
   const { p, src } = await installed(t);
   assert.equal(update(src.dir, p, src).status, 0);
-  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the pin PR reverted (dev: the config the first update wrote)
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the config the first update wrote, back
   const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")), dev = Boolean(DEV_CHANNEL.channel);
-  assert.equal(before.status, dev ? 0 : 2, "N refuses a state migrated past what it reads; the dev pin runs N+1 until /reload-plugins");
-  if (!dev) assert.match(before.stderr, /trickster update/);
+  assert.equal(before.status, 0, "no exact version in the config (#846): N+1 runs until /reload-plugins");
   const back = update(ROOT, p, src);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.match(back.stdout, /restored/i);

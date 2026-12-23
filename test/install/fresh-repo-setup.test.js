@@ -254,3 +254,6 @@ test("the first commit holds only setup's files: a file staged before stays stag
   assert.ok(!p.git("show", "--name-only", "--format=", "HEAD").split(/\r?\n/).includes("staged.txt"));
   assert.match(p.git("status", "--short"), /^A\s+staged\.txt/m);
 });
+test("redact drops an ssh:// password and keeps the user, cutting at the last @ before the host (#451)", { timeout: 120000 }, () => {
+  assert.deepEqual(["ssh://u:p@w@host/x", "https://u:p@w@host/x", "ssh://git@github.com/o/r"].map(require("../../scripts/install/repo-state").redact), ["ssh://u@host/x", "https://host/x", "ssh://git@github.com/o/r"]);
+});
