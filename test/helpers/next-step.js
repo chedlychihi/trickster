@@ -73,7 +73,7 @@ function world(t, { ci = "github", profile = {}, extra = {}, base = shipping } =
   p.handoff = () => p.story("handoff", "write", "1", "--status", "DONE", "--branch", "feature/x", "--worktree", p.wt, "--pr-body", p.body, "--tests", "1/1");
   /** a fact written `min` minutes ago */
   p.fact = (story, kind, data = {}, min = 0, by = "hook") => appendFact(file("facts.jsonl"), { story: String(story), kind, by, data }, ago(min));
-  p.row = (row, min = 0) => { fs.mkdirSync(p.state, { recursive: true }); fs.appendFileSync(file("runs.jsonl"), `${JSON.stringify({ branch: "feature/x", lanes: [], seconds: 1, at: new Date(ago(min)).toISOString(), ...row })}\n`); };
+  p.row = (row, min = 0) => { const at = new Date(ago(min)).toISOString(); fs.mkdirSync(p.state, { recursive: true }); fs.appendFileSync(file("runs.jsonl"), `${JSON.stringify({ branch: "feature/x", lanes: [], seconds: 1, at: new Date(ago(min)).toISOString(), ...row })}\n`);  if (row.kind === "check" && row.status === "green") put(p.trust, "checks.json", JSON.stringify({ greens: { [row.sha]: { sha: row.sha, at, lanes: [] } } })); }; // a green check is read from checks.json
   p.rows = () => lines("runs.jsonl").filter((one) => one.kind === "ship");
   p.queue = () => { const name = path.join(p.trust, "ship-queue.json"); return fs.existsSync(name) ? read(name).items : []; };
   p.seen = () => { for (const one of p.queue()) ran.add(one.pid); };
