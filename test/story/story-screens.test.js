@@ -111,10 +111,11 @@ test("two agreed drawings need two After pictures: one is refused naming the oth
   accepted(p);
 });
 
-test("an After picture older than the story's tests is not enough", { timeout: 120000 }, (t) => {
+test("an After picture older than the branch's last screen commit is not enough", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`); p.pic(`After: ${BOARD}`);
-  built(p, { testsAt: Date.now() + MINUTE }); // the tests-written fact is newer than both pictures
+  process.env.GIT_COMMITTER_DATE = new Date(Date.now() + MINUTE).toISOString(); // #1086 value 3: the screen commit is newer than both pictures
+  try { built(p); } finally { delete process.env.GIT_COMMITTER_DATE; }
   refused(p, [BOARD]);
 });
 
