@@ -14,13 +14,13 @@ const orchestrate = (p) => spawnSync(process.execPath, [CLI, "story", "orchestra
 const writeSession = (p, session) => { fs.mkdirSync(path.dirname(p.sessionFile), { recursive: true }); fs.writeFileSync(p.sessionFile, JSON.stringify(session)); };
 const CHECKPOINT = { text: "Checkpoint (auto compact, 2026-11-29T10:00:00.000Z)\nGoal: ship it", at: "2026-11-29T10:00:00.000Z", trigger: "auto" };
 
-/** a story in building (a branch, two steps), one in tests (neither), a third not started, a batch and an agent */
+/** a story in building (a branch, two steps), one in tests (neither), a third not started, a line and an agent */
 function busy(t) {
   const p = checkpointProject(t);
   const one = p.add("Build one", { stage: "building", branch: "feature/one", steps: ["write the hook", "ship it"] });
   const two = p.add("Build two", { stage: "tests" });
   const three = p.add("Later one", { stage: "todo" });
-  p.ok("batch", "set", "plan", String(one), String(two), String(three), "--goal", "Ship the checkpoint");
+  p.ok("line", "after", String(three), "--goal", "Ship the checkpoint");
   p.agent("builder", `#${one} Build one`);
   return { p, one, two, three };
 }
@@ -55,13 +55,13 @@ test("compact: 60 stories in flight show 8 rows and count the rest", (t) => {
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   const model = list.items.find((item) => item.title === "Build one");
-  // the plan and its track list the batch stories; "In flight" holds only the 60 added here
+  // no track holds a story: "In flight" lists the two busy ones and the 60 added here, 8 rows of 62 (#1191: a line files nothing into General)
   const extra = Array.from({ length: 60 }, (_, at) => ({ ...model, id: 100 + at, title: `Story ${at}` }));
   fs.writeFileSync(file, JSON.stringify({ ...list, items: [...list.items, ...extra] }));
   const done = p.hook("checkpoint", compactOf("auto"));
   assert.equal(done.status, 0, done.stderr);
   const text = p.statusMd();
-  assert.match(text, /^\+52 more \(trickster story status --json\)$/m);
+  assert.match(text, /^\+54 more \(trickster story status --json\)$/m);
   assert.match(text, /\(Build one\) \|/, "the first rows stay");
 });
 

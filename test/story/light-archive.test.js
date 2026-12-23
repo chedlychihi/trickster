@@ -65,7 +65,7 @@ test("cleanup moves a long-done story's texts to the archive and its copy and le
   assert.equal(fs.readFileSync(p.copy, "utf8"), fs.readFileSync(p.archive, "utf8"), "the copy holds the same lines");
 });
 
-test("a story that is not finished with stays whole: open links, steps and retro entries, punch list, plan, no finish time, recent", { timeout: 120000 }, (t) => {
+test("a story that is not finished with stays whole: open links, steps and retro entries, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
   const learn = { title: "Learn 2026-01-01: shell x3: quoting", resolution: { kind: "wont-do", by: "you", at: ago(20) } };
   const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "s", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
   const p = fixture(t, [
@@ -81,7 +81,7 @@ test("a story that is not finished with stays whole: open links, steps and retro
     story(22, 13),
     story(30, 15), story(31, 40, { ...learn, resolution: { ...learn.resolution, at: ago(40) } }),
     story(32, 20, { resolution: { kind: "wont-do", by: "you", at: ago(20) } }), story(33, 20, { log: [retro(true)] }),
-  ], { batch: { name: "n", goal: null, ids: [19], at: ago(1) } });
+  ], { batch: { name: "n", goal: null, ids: [19], at: ago(25) } }); // the line's stretch holds #19's finish: its count needs it
   p.ok("cleanup");
   assert.deepEqual(p.read().items.filter((one) => one.archived).map((one) => one.id).sort((a, b) => a - b), [30, 31, 32, 33]);
 });
