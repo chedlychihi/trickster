@@ -9,11 +9,11 @@ Data file of the spec `risk-follows-change.md`.
 |---|---|---|---|
 | 1 | A | `atHead` gives its reason and keeps the caller's time limit; `next` and the reviewer's start use it | `atGate` also returns `refused: { role: { file, why } }`; `settle` still reads a result with no kept role as none. The caller's `read` budget goes to every git call; time over means not readable, so the look may start. `next` asks only for a story with an older approval of the card or security reviewer; other reviewers keep today's line. The start asks only when `ctx.asking === true`, before the picture hold; an approval at the head itself refuses too |
 | 2 | A | The merge's refusal names `Look again:` | the lines of `review-refusal.js` |
-| 3 | B | What is ordinary, one file, asked by `carryOf` | `pathsOf` already drops a version-only change and gives mode and blob |
+| 3 | B | What is ordinary, one file, asked by `carryOf` | `pathsOf` already drops a version-only change and gives mode and blob. A new or deleted plain file has no mode on one side: that side does not count |
 | 4 | B | The card reviewer at the new head, and the class that calls the look | in `review-refusal.js`: a normal-route story with no card verdict is not asked for one today. The class stands in the verdict fact's `data.classes`, a lens's too; later means later in the facts file. `has`, `open` in `review-settle.js` and `atGate` read it through one function; `agent-gates.js` does not count it as a repeat |
-| 5 | C | The harmless names and one risky function | `riskyPaths` is the project's own unless the whole list equals the core's. Names are judged as typed, before the lower-casing. `routeOf` calls `riskyHit`, and only it leaves out the settings file's name |
-| 6 | C | The reading list | `trickster next`, and the reviewer's text |
-| 7 | D | The settings change, asked by every caller with two commits | each caller asks from fork to head and leaves `trickster.config.json` out of the names when it is ordinary; the stay asks from the approved commit to the head. A caller with names only: risky. `FORBIDDEN` stays as it is: the exception sits in `mayMerge` alone; the train still leaves such a pull request out; `behindOk` still wants the merge-in |
+| 5 | C | The harmless names and one risky function | `riskyPaths` is the project's own unless the whole list equals the core's. Names are judged as typed, before the lower-casing. `routeOf` calls `riskyHit`; for a card only the core's own entry for the settings file is lifted |
+| 6 | C | The reading list | `trickster next`, and the reviewer's text; the command behind `+n` is `trickster next <id> --json`, which holds them all |
+| 7 | D | The settings change, asked by every caller with two commits | each caller asks from fork to head; an ordinary change lifts only the core's own entry for `trickster.config.json`, the name stays in the list, so `runtime.protected` and a project's `riskyPaths` still hit it. The stay asks from the approved commit to the head with main's own change since then taken out first; when the two cannot be told apart: risky. A `testGlob` that is one text counts as a list of one. A caller with names only: risky. `FORBIDDEN` stays as it is: the exception sits in `mayMerge` alone; the train still leaves such a pull request out; `behindOk` still wants the merge-in |
 | 8 | D | `riskyMerge`: the switch, its chat words, `mayMerge` | not `awayOk`; both stops of the night (ship-blocker, main conversation) hold by day |
 
 ## Test plan
@@ -57,4 +57,4 @@ The forms a sloppy agent meets; the number is the spec value the case belongs to
 Tests: one temporary repository each, in a folder with spaces and non-ASCII letters; no real home, no global git setting, no real `gh` or `codex`; no port.
 
 ## Status
-- 23-12: written from the builder's read and the security look. Next: failing tests.
+- 23-12: written from the builder's read and the security look. Read again as its builder at f8830bc0, 5 wordings, all in the table above. Next: failing tests.
