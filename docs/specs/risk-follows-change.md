@@ -146,7 +146,7 @@ Critic: spec-reviewer 23-12 at e1324e40, 8 findings, all taken; one part of 6 de
 - 8: the missing callers, tests and the true cost
 Builder's read, spec-reviewer 23-12 at 95e522e3, 8 findings, all taken: the class at the head itself, the callers of the settings change, the time limit, eight build items instead of 14.
 Security's spec look 23-12 at 95e522e3, 7 forms, all taken: a lane that hides tests, the judge guards itself, the lost call, Away. Every change makes a value stricter, none looser.
-Owner: agreed 23-12, values ad2e530b, main 110e50e92
+Owner: agreed 23-12, values 95e8d7fa, main e54c9eb41
 
 ## Status
 - 23-12: the user's answers: the approval stays until a risky file changes; tests, drawings and React hooks are harmless; risky work may merge by itself by day; only safety settings stay risky. Next: their yes to this text, then failing tests after automatic hand-offs (#1256) merged.
