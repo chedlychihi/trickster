@@ -40,7 +40,8 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    **Refinement** (work-profile knob `refinement`: `always`, `ask` or `never`; default `ask`, `never` at night): work is big when the route is risky or the spec's
    `**Build items**` line is over 3. `ask` offers it in one question that names each reader and what it looks at: a second `trickster:spec-reviewer` with the
    brief line `Pass: builder` (what a builder would guess or split) and, on a screen story, `trickster:ux-reviewer` (`ui.uxReviewer`: the targets and the picture list).
-   On big work the offer comes first, marked "(Recommended)". Commit nothing on the branch until a started ux-reviewer stops.
+   On big work the offer comes first, marked "(Recommended)": a test-writer, builder or Codex start is refused until the spec was read with `Pass: builder` (`never` only warns).
+   Every spec of the story must be ready; a side spec says `Belongs to <spec>` or `Replaced by <spec>`. Commit nothing on the branch until a started ux-reviewer stops.
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
    one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits

@@ -98,8 +98,10 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     if (taskPrefix && !task.done && taskPrefix.test(task.text)) next = setTask(next, task.id, true, fact.by, now).item;
   }
   for (const step of item.steps || []) {
-    if (taskPrefix && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
+    if (taskPrefix && !require("./steps").isFolded(step) && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
   }
+  // #1151: before the merge's log entries, so "Step home" never names a question the hook wrote
+  if (fact.kind === "merged") next = require("./round-cap").closeByMerge(next, { pr: target.pr, at: Date.parse(target.merge.at) || Date.parse(fact.ts) || now, facts: own, by: fact.by });
   // A merge writes the story's Done (its resolution) unless it already has one, is held, or is a main story
   if (fact.kind === "merged" && !item.resolution && !item.hold) {
     const at = Date.parse(fact.ts) || now;
@@ -154,9 +156,36 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
     // the story's own clocks stay: an old merge's log entries must not date it back
-    return { ...applyFact(item, merge, now, list.items, [], view).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
+    return { ...applyFact(item, merge, now, list.items, facts.filter((one) => localIdOf(one, clone) === item.id), view).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
   });
   return { ...list, items, inboxRepaired: true };
+}
+
+/** A new merge reopens surviving sources from the steps under the list's lock; removed sources keep the step-home question. */
+function reopenFolded(list, item, fact, touched, now) {
+  const { isFolded } = require("./steps");
+  const S = require("./stories"), M = require("./management");
+  for (const step of item.steps.filter((step) => isFolded(step) && !step.done)) {
+    const source = list.items.find((one) => one.id === step.from);
+    // only a wish that was folded away: one reopened by hand and merged by its own PR is built
+    if (!source || stageOf(source) !== "done" || !["moved", "duplicate"].includes(source.resolution?.kind)) continue;
+    // The merged host stays Done: a wish under a closed parent returns as its own story.
+    const closedParent = source.parent && list.items.some((one) => one.id === source.parent && (one.resolution || one.stage === "done"));
+    const detached = closedParent ? S.setStory(list, source.id, { parent: null }, { now }) : { list };
+    const opened = detached.error ? detached : S.undoStory(detached.list, source.id, { now });
+    if (opened.error) continue;
+    const noted = M.logEntry(opened.item, "note", `not built in PR ${fact.data?.pr}`, { by: "trickster", now }).item;
+    list = { ...opened.list, items: opened.list.items.map((one) => one.id === source.id ? noted : one) };
+    touched.push(source.id);
+  }
+  return list;
+}
+
+/** #1151: the hook's questions of the stories a merge closed before it did this itself (orchestrate --fix) */
+function closeSettled(list, facts, clone) {
+  const RC = require("./round-cap");
+  return { ...list, items: list.items.map((item) => (item.stage === "done" && item.resolution?.merged
+    ? RC.closeByMerge(item, { pr: item.resolution.pr, at: Date.parse(item.doneAt), facts: facts.filter((one) => localIdOf(one, clone) === item.id), by: "trickster" }) : item)) };
 }
 
 /** Pure: each story's unseen facts applied, one step for them → { list, changes, touched: [ids] }; nothing new: the same list */
@@ -181,15 +210,17 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = l
     touched.push(id);
     after = { ...after, items: after.items.map((one) => one.id === id ? next : one) };
     after = Management.related(after, item, fact, counts, now);
+    if (fact.kind === "merged" && done.changes.some((change) => change.field === "resolution")) after = reopenFolded(after, next, fact, touched, now);
   }
   // A merge an older version left pending (open steps) is applied now; no fact is lost or replayed twice.
   for (const item of after.items.filter((one) => one.pendingMerge)) {
     const { pendingMerge, ...ready } = item;
-    const done = applyFact(ready, pendingMerge, now, after.items, [], view);
+    const done = applyFact(ready, pendingMerge, now, after.items, facts.filter((one) => localIdOf(one, clone) === item.id), view);
     changes.push(...done.changes);
     touched.push(item.id);
     const next = { ...done.item, log: [...(done.item.log || []), ...require("./management").reports(done.notes, pendingMerge.by, iso(now))] };
     after = { ...after, items: after.items.map((one) => one.id === item.id ? next : one) };
+    if (done.changes.some((change) => change.field === "resolution")) after = reopenFolded(after, next, pendingMerge, touched, now);
   }
   after = Management.wake(after, counts, now, touched);
   return { list: groupChanges(after, now, touched), changes, touched: [...new Set(touched)] };
@@ -200,4 +231,4 @@ function groupChanges(list, now, touched = []) {
   return list;
 }
 
-module.exports = { isWork, AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges };
+module.exports = { isWork, AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges, closeSettled };

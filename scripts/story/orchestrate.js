@@ -9,7 +9,7 @@ const { ghJson } = require("../lib/gh");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
-const { localIdOf } = require("./sync");
+const { localIdOf, closeSettled } = require("./sync");
 const { awayPlan } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
@@ -165,9 +165,12 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   try {
     const session = require("./handoffs").readSession(store.dir);
     for (const text of require("../lib/settings").notes(cwd)) out(text);
+    const profile = require("../lib/workflow-mode").profileOf(cwd, store.config); // #1101
+    for (const text of require("../lib/config-work").startLines(profile.agents)) out(text);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
+    if (rest.includes("--fix")) store.change((current) => ({ status: 200, list: closeSettled(current, data.facts, store.clone()) }));
     const list = store.read();
     const view = { ...list.view, prs: { ...list.view?.prs, ...Object.fromEntries(data.prs.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName }])) } };
     const status = require("./cli-status").build(store, { max: 4000, snapshot: { list, view } });
@@ -192,7 +195,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
     const asked = mode === "Away" ? [] : require("./waits").due(list, { now: store.now(), waitDays: require("./waits").waitDaysOf(store) }); // #931: Away asks nothing
     if (asked.length) out([require("./needs-you").needsYou({ config: store.config, waits: asked.length }).line, "Waits to ask:", ...asked.slice(0, 5).map((one) => `  ${one.line}`), ...(asked.length > 5 ? [`  +${asked.length - 5} more`] : [])].join("\n"));
-    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard, store, config: store.config })) out(text);
+    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, builders: profile.builders, hasCard: store.hasCard, store, config: store.config })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
     try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)

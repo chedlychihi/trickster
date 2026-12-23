@@ -24,6 +24,7 @@ const { pidAlive } = require("../lib/parent-watch");
 const REFS = "refs/trickster-merge";
 const WORKTREES = { prefix: "trickster-merge-", label: "Merge gate" };
 const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json"];
+const { gateWithoutLanes } = require("../lanes/no-lanes");
 const { sourceVersion, VERSION_FILES } = require("../lib/source");
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
 const { failing } = require("../lib/failing-tests");
@@ -147,7 +148,7 @@ async function auditChanged(ctx, gate, { dir, base, files }) {
 async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.proof } = {}) {
   const full = require("./proof").byProfile(gate, proof);
   const { root, trust } = ctx, sha = pr.headRefOid.toLowerCase(), base = pr.baseRefName || gate.config.branches.base;
-  const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7), pass = gate.config.env.pass;
+  const ref = `${REFS}/${process.pid}`, short = sha.slice(0, 7);
   clearStaleRefs(root);
   try {
     if (local) git(root, "update-ref", ref, sha); // the private ref holds the unpushed commit while the gate runs
@@ -161,27 +162,29 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
     // reuseFrom: the PR head (one PR) or every PR head of a train group, whose tip `sha` merges them onto the base
     const heads = [].concat(reuseFrom || []).map((one) => one.toLowerCase());
     const froms = merged ? [sha] : heads.length > 1 ? heads : heads, commit = merged || sha;
+    const own = gateWithoutLanes(root, gate.config, commit); // #1193: a base without a lane
+    const config = own?.config ?? gate.config, pass = config.env.pass, every = full || Boolean(own);
     return await withBase(ctx, base, async (dir) => {
       const filesOf = (head) => git(root, "diff", "--name-only", "--no-renames", "-z", mergeBase(root, base, head), head).split("\0").filter(Boolean);
       const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
-      const reach = require("../lanes/helper-reach").helperReach(dir, allLanes(gate.config)); // #710: the tree judged is the tree scanned
+      const reach = require("../lanes/helper-reach").helperReach(dir, allLanes(config)); // #710: the tree judged is the tree scanned
       const planOf = (changed, head) => {
-        const plan = makePlan(gate.config, changed, { all: full, reach, configLanes: configChanges(root, base, undefined, head) });
+        const plan = makePlan(config, changed, { all: every, reach, configLanes: configChanges(root, base, undefined, head) });
         const empty = plan.empty || !plan.lanes.length;
-        return { ...plan, lanes: (empty ? allLanes(gate.config) : plan.lanes).map(expand),
-          forced: empty ? allLanes(gate.config).map((lane) => lane.name) : plan.forced };
+        return { ...plan, lanes: (empty ? allLanes(config) : plan.lanes).map(expand),
+          forced: empty ? allLanes(config).map((lane) => lane.name) : plan.forced };
       };
       const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: planOf(one.files, one.from).lanes, tip: isBehind(root, base, one.from) ? null : dir })); // a behind head is judged by its diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);
-      const certified = { trust, config: gate.config };
-      const behind = !full && parts.length && behindPlan(root, gate.config, certified, commit, parts);
+      const certified = { trust, config: config };
+      const behind = !every && parts.length && behindPlan(root, config, certified, commit, parts);
       const plan = planOf(files, sha), lanes = behind ? behind.gated.map(expand) : plan.lanes;
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
       require("../lanes/plan").reachLines(plan).forEach((line) => console.log(`Merge gate: ${line}`));
       const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir, lane.testGlob) }))
         .filter((row) => row.why !== null);
-      if (refused.length) throw new Error(unapprovedText(refused, root, `The base's lanes run here: approve from a checkout of ${base}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
+      if (refused.length) throw new Error(unapprovedText(refused, root, `${own?.fromHead ? "The PR's own lanes run here (the base has none): approve from this PR's checkout" : `The base's lanes run here: approve from a checkout of ${base}`}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
       const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
       const reusedFrom = {};
@@ -201,7 +204,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       for (const lane of reused) reusedFrom[lane.name] = behind ? behind.reusedFrom[lane.name] : found.get(lane.name).sha;
       if (!content.dirty && found.size === lanes.length && Status.reusable(certified, commit, lanes, { root: dir })) console.log(`Merge gate: reused green check of ${commit.slice(0, 7)}`);
       else {
-        const cache = cacheFor(trust, gate.config.state.retentionDays);
+        const cache = cacheFor(trust, config.state.retentionDays);
         if (reused.length && !behind) for (const from of new Set(reused.map((lane) => found.get(lane.name).sha)))
           console.log(`Merge gate: reused green ${reused.filter((lane) => found.get(lane.name).sha === from).map((lane) => lane.name).join(", ")} of ${from}; running ${lanes.filter((lane) => !reused.includes(lane)).map((lane) => lane.name).join(", ") || "none"}`);
         for (const lane of reused) {

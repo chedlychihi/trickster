@@ -145,7 +145,16 @@
       "source": {
         "source": "github",
         "repo": "chedlychihi/trickster",
-        "ref": "main"
+        "ref": "main",
+        "sparsePaths": [
+          ".claude-plugin",
+          "agents",
+          "bin",
+          "hooks",
+          "rules",
+          "scripts",
+          "skills"
+        ]
       }
     }
   }
