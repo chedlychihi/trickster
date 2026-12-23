@@ -31,6 +31,7 @@ test("a recorded verdict closes that role's No verdict question and needs line, 
   assert.deepEqual(asked().map((step) => step.text.includes("card-reviewer")), [true], JSON.stringify(p.item().steps));
   assert.ok(!String(p.item().needs).includes("security-reviewer"), p.item().needs);
   assert.match(p.item().needs, /card-reviewer/);
+  assert.match(JSON.stringify(p.item().log), /closed by the security-reviewer verdict APPROVED at /);
 });
 
 test("the story's merge closes both questions with the merge's note, the findings stay readable, no idea is made", { timeout: 120000 }, (t) => {

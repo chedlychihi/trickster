@@ -70,7 +70,9 @@ test("the changed files are read at the verdict's sha, and a git that failed is 
   assert.deepEqual(changedOn(store, sha, git(0, "A/input.txt\n")), ["A/input.txt"]);
   assert.ok(asked[0].endsWith(`...${sha}`), asked[0]);
   assert.deepEqual(changedOn(store, sha, git(0, "")), [], "nothing changed");
-  assert.equal(changedOn(store, sha, git(128, "")), null, "not read");
+  assert.deepEqual(changedOn(store, sha, git(128, "")), null, "not read");
+  const { ownFiles } = require("../../scripts/story/verdict-lows");
+  assert.match(ownFiles(store, 1, { lows: ["A/input.txt: x"], risks: [], sha }).note, /^changed files not read/);
 });
 
 test("the guard hook refuses story low from a subagent's call and lets the main conversation's through", { timeout: 60000 }, (t) => {
@@ -99,7 +101,8 @@ test("each low takes one answer: an idea or a drop with a reason; a second, a dr
   assert.equal(p.low("1.1", "drop not worth it").status, 0);
   assert.deepEqual(made(), []);
   assert.notEqual(p.low("1.1", "idea").status, 0, "one answer only");
-  for (const id of ["1.2", "1.3"]) assert.equal(p.low(id, "idea").status, 0, id);
+  assert.equal(p.low("1.2", "idea").status, 0);
+  assert.match(p.low("1.3", "idea").stdout, /tell the user/);
   assert.deepEqual(made().map((item) => [item.inbox, item.from]), [[true, 1], [true, 1]], "ideas, never stories");
   assert.ok(JSON.stringify(made()[0]).includes("src/b.js: two"));
   assert.match(made()[1].title, /risk/i);
