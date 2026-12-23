@@ -20,8 +20,8 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
 3. **Next ranked.** The confirmed plan's path left (skill `orchestrate`, `plan.md`) saved as the batch when none is open (`planSize` features of the work profile, default 3), in order:
    `trickster story batch set "<date> next" <ids…> --goal "<goal>"`.
 4. **Cleanup.** The session's problems are already on their stories (retro log entries: a red check, a forced fact,
-   a refused brief, each recorded by its tool or hook). Check only the conversation-only ones (an owner correction, a
-   wrong brief) were logged: `trickster story retro log [<id>] --signal correction --subject <rule> --cause "…" --evidence "…"`.
+   a refused brief, each recorded by its tool or hook). A conversation-only one (an owner correction, a
+   wrong brief) has its playbook line, told to the user: `Playbook: <file> now says …`.
    No Inbox ideas, no links. Merged worktrees and branches removed (skill `project-cleanup`).
 5. **Hand-off.** `trickster story handoff session "<text>"`, only what `trickster story status` cannot say (the view
    prints this text under Notes): why the plan stands so, branches and traps, the path left in order ("#id" each: the planner counts a story named twice without a start
