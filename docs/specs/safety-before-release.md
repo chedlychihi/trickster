@@ -174,6 +174,7 @@ Critic: spec-reviewer 23-12 at a48781c3, 7 findings, all taken
 - 5: Risky list, settings at any depth: taken (values 1 and 2; settings-wait 4, 5).
 - 6: Texts: taken (Touches).
 - 7: Wording: taken ("Can still fail"; punch list note 15 open).
+Owner: recommended answers, unattended 23-12, values 56955c43, main ef23761e0
 
 ## Status
 Draft, 23-12. No code, no tests.
