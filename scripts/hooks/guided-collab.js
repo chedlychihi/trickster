@@ -8,7 +8,7 @@
 // plugin is newer: an update stopped halfway) that line instead. It records the payload's
 // transcript_path for `story learn`, and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js).
-// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339).
+// An agent's report that arrives as a message of its own (a frame or another sender, not-the-user.js) gets one news line (#339).
 // Tests: test/unit/short-messages-hooks.test.js, test/story/phase4-tests-first.test.js, test/lib/watch-and-learn-lib.test.js, test/story/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
@@ -76,7 +76,7 @@ function looksLikeBrief(text) {
   return text.length >= MIN_BRIEF && headings >= 1 && steps >= 3;
 }
 
-const { notTheUser } = require("../lib/not-the-user");
+const { notTheOwner } = require("../lib/not-the-user");
 
 /** The session's transcript path, keyed by the payload's cwd (<state>/transcript-path.json), for `story learn` (#329) */
 function recordTranscript(payload) {
@@ -181,7 +181,7 @@ function main(raw) {
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
-  const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
+  const user = typeof payload?.prompt === "string" && !notTheOwner(payload);
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
