@@ -57,6 +57,14 @@ const extensionFacts = (config) => (config?.extensions || []).filter((one) => on
 /** #1192: a merge that is work (Done, count, tick, first use): every merged fact but one of only specs; no files known counts */
 const isWork = (fact) => fact?.kind === "merged" && fact.data?.files !== "specs";
 
+/** Which changed files are work (#1192): not a change note, not a spec, not a version file; kind docs: all but the story's
+ * own spec (`own`: its facts) */
+function workFile(kind, own = []) {
+  const specs = new Set(own.map((one) => one.data?.spec).filter(Boolean));
+  const { VERSION_FILES } = require("../lib/source");
+  return (file) => !file.startsWith("docs/changes/") && (kind === "docs" ? !specs.has(file) : !file.startsWith("docs/specs/") && !VERSION_FILES.includes(file));
+}
+
 /** A merged fact with `files` ("work" | "specs") as git shows the merge (`data.from`, else its first parent, to `data.sha`);
  * git cannot read it: no `files`. Writers pass none. `kind` docs: all but its own spec counts; `own`: this story's facts */
 function withFiles(root, fact, { kind, own = [] } = {}) {
@@ -71,10 +79,7 @@ function withFiles(root, fact, { kind, own = [] } = {}) {
     // a merge made on GitHub is not in this clone yet: fetch once, else the files stay unknown and the merge counts as work
     try { git("fetch", "-q", "origin"); names = diff(); } catch { return { ...fact, data }; }
   }
-  const specs = new Set(own.map((one) => one.data?.spec).filter(Boolean));
-  const { VERSION_FILES } = require("../lib/source");
-  const counts = (file) => !file.startsWith("docs/changes/") && (kind === "docs" ? !specs.has(file) : !file.startsWith("docs/specs/") && !VERSION_FILES.includes(file));
-  return { ...fact, data: { ...data, files: names.some(counts) ? "work" : "specs" } };
+  return { ...fact, data: { ...data, files: names.some(workFile(kind, own)) ? "work" : "specs" } };
 }
 
 /** #1192, read only: `specsPr` the linked PR merged with only specs (it counts for nothing); `back` why the story is Building again */
@@ -192,4 +197,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isWork, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };
+module.exports = { isWork, workFile, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };

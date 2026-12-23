@@ -39,7 +39,7 @@ Leaving and off:
    - Code: a merged PR with a file besides specs, `VERSION_FILES` and `docs/changes/`. Kind docs: any file except its own spec; `docs/changes/` alone never counts.
    - One function `isWork(fact)` in `facts.js` answers every reader of a merged fact. `files: "specs"` ends nothing: no Done, count, tick or first use. The view's MERGED counts only when no fact says "specs".
    - Stories done before this update stay done; those without a PR show "no PR".
-2. **The merge waits for the checklist.** One check beside `lows` in `scripts/ship/review-refusal.js`: `ready()` prints it with the other reasons, and it is asked again right before the merge (`mergePr`, the train's `stillMay`), at night too. It prints each open line with its three commands:
+2. **The merge waits for the checklist.** One check beside `lows` in `scripts/ship/review-refusal.js`: `ready()` prints it with the other reasons, and it is asked again right before the merge (`mergePr`, the train's `stillMay`), at night too. It prints each open line with its three commands (a PR of only specs ends nothing and is not held):
    - `story tick <id>.<n> <commit>`: the commit must be on the story's branch. A tick on the page is "ticked by you", without a commit. The card review confirms the ticked lines against the diff. The merge ticks nothing by itself any more (`tickParts` goes).
    - `story step move <id>.<n> --to <story>` or `--to track`: the main conversation only; a line "from #x" never to a track (`story reopen <x>` instead).
    - `story step drop <id>.<n> --why "<text>"`: the main conversation only, never a line "from #x".

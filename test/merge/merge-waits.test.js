@@ -117,3 +117,12 @@ test("journey merge-waits: a question or a report among the steps does not stop 
   ok(p, "tick", "1.3", p.heads[0]);
   merges(p, 1, p.run("merge", ["1"]));
 });
+
+test("journey merge-waits: a PR of only specs ends nothing, so open lines do not hold it, alone or in the train", { timeout: 300000 }, (t) => {
+  const p = train(t, [1, 2, 3].map((n) => ({ files: { [`docs/specs/part-${n}.md`]: `# Part ${n}\n` } })), { template: tpls });
+  for (const id of [1, 2, 3]) withLine(p, id, `Build the part ${id} é`);
+  merges(p, 1, p.run("merge", ["1"]));
+  const trained = p.train();
+  for (const id of [2, 3]) merges(p, id, trained);
+  assert.equal(item(p, 1).steps.filter((step) => !step.done).length, 1, "the line stays open");
+});

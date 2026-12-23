@@ -51,9 +51,12 @@ function lows(store, story) {
   return open.length ? `#${story.id} has ${open.length === 1 ? "an unanswered low" : "unanswered lows"}: ${open.map((low) => `${Lows.answerWith(story.id, low)} (${low.file}: ${low.text})`).join(", ")}` : null;
 }
 /** #1192: why the merge waits for the story's checklist, each open line with its three commands (a line "from #x" is never
- * dropped: #x is reopened), else null */
-function lines(store, story) {
-  const open = openLines(store.read().items.find((one) => one.id === story.id));
+ * dropped: #x is reopened), else null. A PR of only specs (`changed`: its files, unknown: undefined) ends nothing and passes */
+function lines(store, story, changed) {
+  const item = store.read().items.find((one) => one.id === story.id);
+  const own = [String(story.id), refOf(story.id, store.clone())];
+  const work = () => changed.some(Facts.workFile(item.kind, Facts.readFacts(store.factsFile).facts.filter((one) => own.includes(String(one.story)))));
+  const open = changed?.length && item && !work() ? [] : openLines(item);
   return open.length ? `#${story.id} waits for its checklist: ${open.map((step) => {
     const ref = `${story.id}.${step.id}`;
     const third = step.from === undefined ? `trickster story step drop ${ref} --why "<text>"` : `trickster story reopen ${step.from} "<why>"`;
@@ -61,7 +64,7 @@ function lines(store, story) {
   }).join("; ")}` : null;
 }
 /** Lows and lines asked again right before a merge: thrown */
-const stillClear = (store, story) => { const why = story && [lows(store, story), lines(store, story)].filter(Boolean).join("; "); if (why) throw new Error(why); };
+const stillClear = (store, story, changed) => { const why = story && [lows(store, story), lines(store, story, changed)].filter(Boolean).join("; "); if (why) throw new Error(why); };
 
 /** Added to a refusal that has another reason; pending never hides a red sibling, optional checks never enter. No polling here. */
 function reds(checks, list, repo, github) {
