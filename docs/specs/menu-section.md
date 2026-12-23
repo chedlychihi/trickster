@@ -189,6 +189,7 @@ Critic: spec-reviewer 23-12 at 4f1b7d54, 8 findings, all taken
 - 6: parts are 3, 4 and 2 build items, each ships alone (Parts)
 - 7: the phrase is one whole-message pattern, off only, with its own texts and tests; it ends the night for the whole clone (value 8)
 - 8: "Dismiss all" and "2 taking long" are named; the fold button stays beside a block at every width (values 1, 4, Layout note)
+Draft read: ux-reviewer 23-12 at 1786b5625f8f06a190ac3b07f8cb8258aaa08901, approved, a quick look at the X only; the sheets before it were read at their own commits
 
 ## Status
 - 23-12: critic's findings, the owner's yes to the Enter step and the wish for a night status icon are in. The sheets were corrected to match the same day; the owner confirmed the ones of 6c0f4f70, asked for an X in place of "End night" and confirmed these at 264c20ad. Nothing built, nothing tried live.
