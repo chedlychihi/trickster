@@ -94,3 +94,12 @@ test("each tone of a chip has the colours of a dark and a light app", T, async (
     for (const colour of colours) assert.ok(svg.includes(colour), `${name}: no ${colour}`);
   }
 });
+
+test("a state's tone colours the ground, the icon and the words", T, async () => {
+  const { chip } = await chipsModule();
+  const [dark, light] = chip(chipOf({ words: "4 stopped", tone: "red" })).svg.toLowerCase().split("prefers-color-scheme");
+  for (const [part, ground, letters] of [[dark, "#452727", "#f07e7e"], [light, "#fce7e7", "#ac4040"]]) {
+    assert.ok(part.includes(`rect{fill:${ground}}`), part);
+    assert.ok(part.includes(`path{stroke:${letters}`) && part.includes(`text{fill:${letters}}`), part);
+  }
+});
