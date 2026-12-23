@@ -85,7 +85,9 @@ export function buttonRow($: any, ui: any, view: View) {
     if (pictures) return chipButton(ui, { key, label, run, icon: more.icon === null ? undefined : more.icon ?? label, words: more.words, tone: more.tone, lit: more.lit, spans: more.spans, corners: more.corners })
     // a narrow terminal has no room for the engine's frame: the label alone between brackets
     const bare = terminal && narrow
-    const button = <Button key={key} plain={bare ? true : undefined} onPress={() => run()}>{label}</Button>
+    // a part of the words in amber (the count): the name of the button stays the whole label
+    const said = more.spans ? <Text>{`${more.spans[0][0]} `}<Text color="warning">{more.spans[1][0]}</Text></Text> : label
+    const button = <Button key={key} label={label} plain={bare ? true : undefined} onPress={() => run()}>{said}</Button>
     const ground = more.lit ? <Box key={`lit-${key}`} backgroundColor={LIT}>{button}</Box> : button
     return bare && !label.startsWith('[') ? <Box key={`frame-${key}`} flexDirection="row"><Text>[</Text>{ground}<Text>]</Text></Box> : ground
   }
