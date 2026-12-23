@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Take over: how it is built
+# Take over: how it is built (#1212)
 
 Belongs to `take-over.md`; its tables are in `take-over-data.md`.
 
@@ -69,3 +69,27 @@ See the main spec, [take-over.md](take-over.md).
 
 ## Status
 See the main spec, [take-over.md](take-over.md).
+
+## Touched files
+Touches: the files another story also declares
+  `agents/ux-reviewer.md`
+  `skills/orchestrate/SKILL.md`
+  `skills/session-end/SKILL.md`
+  `skills/setup/SKILL.md`
+  `skills/setup/reference.md`
+  `skills/skills/SKILL.md`
+  `test/docs/phase4b-docs-targets.test.js`
+  `test/docs/phase4b-docs.test.js`
+  `test/helpers/takeover-tree.js`
+  `test/helpers/takeover.js`
+  `test/install/plugin-install.test.js`
+  `test/install/setup-asks.test.js`
+  `test/install/takeover-back.test.js`
+  `test/install/takeover-proof.test.js`
+  `test/install/takeover-secrets.test.js`
+  `test/install/takeover.test.js`
+  `test/lib/hooks-again.test.js`
+  `test/lib/older-branch.test.js`
+  `test/unit/takeover-fixes.test.js`
+  `test/unit/takeover-rules.test.js`
+  `test/unit/workflow-map.test.js`
