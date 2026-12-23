@@ -1,172 +1,177 @@
 <!-- template: spec v4 -->
-# One command from "built" to "merged" (#1157)
+# From "built" to "merged" without steps to remember (#1157)
 
-Feature: `trickster finish <story>` ships the branch, gets the reviews, waits for GitHub, merges and brings the other branches up to date. It stops only where somebody has to think, and says who.
+Feature: `trickster ship` says who must read this PR and when; `trickster merge` does the catch-up itself and says who is next. Two commands, nothing between them to remember.
 Targets: none (no screen change).
-Threat model: a sloppy agent, never a hostile one. Bug classes: a merge asked by an agent, a merge at a head nobody reviewed, "merged" said of a queued merge, two runs for one story, a red check hidden behind a wait.
-Goal: after a build the conversation types about five commands and reads each answer; the steps between them are always the same.
-Who: the main conversation, once or twice a story. The user reads one line at the end. Notifications: none new. Settings: value 9.
+Threat model: a sloppy agent, never a hostile one. Bug classes: a merge without a reader who was needed, a reader started too early whose work is void after the next merge, "done" said of a catch-up that did nothing, a reviewer that died and nobody noticed.
+Goal: after a build the conversation has to know which reviewers, in which order, and what to run after the merge. It forgets some of it.
+Who: the main conversation, once or twice a story. The user sees less waiting. Notifications: none new. Settings: none.
 Grouped in: none.
-Not included: starting the builder; fixing findings or conflicts; several stories in one call (each has its own run, merges queue as today); the choice of the next story (the list with its line).
+Not included: starting the builder; fixing findings or conflicts; starting a reviewer (the conversation does, from the printed line); the choice of the next story (the list with its line).
+Built after `story-list-line.md` (the order) and `story-three-things.md` (the checklist).
 
 ## Measured
-This project, 17-12 to 23-12, 90 merged PRs; cost 20-12 to 23-12, in fresh-input units (a re-read token 0.1, a written one 1.25, an answer token 5).
+This project, 17-12 to 23-12, 90 merged PRs.
 
 | What | Number |
 |---|---|
 | Ships per PR | median 2, one in ten 5 or more |
-| Last reviewer's word to the merge (70 of them) | median 6 min, one in ten over 30 min, longest 70 min |
-| Last green check to the merge | under 1 min: the merge already waits by itself |
-| `pr-shipper` runs, most of them one command and its report | 74 since 20-12, 3.9% of all cost |
+| Last reviewer's word to the merge | median 6 min, one in ten over 30 min, longest 70 min |
+| Last green check to the merge | under 1 min: the merge waits by itself |
+| `pr-shipper` runs, most of them one command and its report | 75 since 20-12, 3.9% of all cost |
 
-So the machine's wait is solved. What is left are the hand-overs between the steps.
+The machine's wait is solved. What is left are the hand-overs between the steps.
 
-## What exists and stays
+## What is wrong today
 
-| Step | Today | Here |
+| Place | Today | Effect |
 |---|---|---|
-| Ship | `trickster ship`; `auto-ship.js` only for a first PR without GitHub checks | called |
-| Which readers a change needs | `review-refusal.js` `reviews`, `short-path.js` `readersOf` | asked, never decided again |
-| Reviews by Codex | `trickster codex review`, roles in `codexReviews` | called |
-| An approval over a clean merge of the base | `approval-carry.js` | used |
-| Wait for GitHub, every gate, the merge, the queue | `trickster merge <pr> --auto` | called |
-| Catch-up | `trickster story catch-up --merged <sha>` | called |
-| Clean-up of the merged story | `worktree-do.js` | runs inside the merge |
+| `review-refusal.js:40` | a normal story that was never reviewed is not asked for its card-reviewer | `ready()` names nobody |
+| The two lens reviews of a risky story | only a line in `notice.md` | no merge check misses them |
+| `notice.md:36` | reviewers start right after each ship | another PR merges first, the review is partly void |
+| `notice.md:41` | the conversation runs the catch-up after each merge | forgotten, or run twice |
+| `notice.md:45` | the conversation never ships; an agent does | 75 agent runs for one command each |
+| An open checklist line | found by the merge, after reviews and checks | the line is built, all reviews start again |
 
 ## Use cases
-- Has a finished build and wants it merged without steering it → Spec value 1
-- Gets the reviewers it still needs named, ready to start → Spec value 3
-- Gets a red check and all findings as one list → Spec value 4
-- Has a risky story by day and wants to be asked once → Spec value 5
-- Comes back after a crash or a closed session → Spec value 2
-- Works without GitHub checks → Spec value 8
-- Runs two stories at the same time → Spec value 7
+- Has shipped and wants to know who reads it → Spec value 1
+- Has two PRs open and starts the reviewers of the right one → Spec value 2
+- Left a checklist line open → Spec value 3
+- Has merged and wants the other branches up to date → Spec value 4
+- Has a reviewer that stopped without an answer → Spec value 5
+- Ships a plain branch without an agent → Spec value 6
+- Works without GitHub checks → Spec value 1
+- Has a profile without reviews → Spec value 1
 
 ## User journeys
 First and daily:
-- 1. "Login form" is built 2. `finish 12` ships it and names two reviewers to start 3. they are started, `finish 12` runs again in the background 4. "login form: merged; 2 branches up to date". → test: finish
+- 1. "Login form" is built, the conversation ships it 2. "Readers: card-reviewer. Its turn: now." 3. it approves 4. `trickster merge 12 --auto` merges, does the catch-up, says who is next. → test: ship-to-merge
+- 1. "Search" is shipped while "login form" waits for its merge 2. "Its turn: after login form" 3. that merge ends with "Next: search, start card-reviewer". → test: ship-to-merge
 Failure and recovery:
-- 1. A reviewer finds a fault while the check is red 2. the run waits for both and ends with one list 3. the builder fixes it 4. `finish 12` starts at the ship again. → test: finish
-- 1. The session closes during the wait 2. `finish 12` later goes on where the facts say. → test: finish
+- 1. A reviewer stops without a verdict 2. the conversation gets "start again: card-reviewer for search at 3f2a91c" at once. → test: reader-again
+- 1. The catch-up meets a conflict 2. the merge stays done, the conflict is named with story and file. → test: ship-to-merge
 Another person or machine:
-- 1. A subagent types it 2. refused, nothing shipped. → test: finish-guards
+- 1. A PR merged by a teammate on GitHub 2. the next ship or merge works out the turn from GitHub's state. → test: ship-to-merge
 Leaving and off:
-- 1. The user's autoMerge is off 2. everything runs up to "ready, waits for you". → test: finish-guards
+- 1. A story on hold keeps its PR 2. it holds up nobody's turn. → test: ship-to-merge
 
 ## Spec values
-1. **The command**: `trickster finish <story> [--dry]`. It does the first step below that is not done, then the next, until one stops it. `--dry` names the step and does nothing.
+1. **Who must read it: one function**, `rolesNeeded()`, asked by ship, by the merge check and by `trickster next`. So what ship names is exactly what the merge asks for.
 
-   | # | Step | Done when | Stops with |
-   |---|---|---|---|
-   | 1 | Ship | the branch head is the PR's head, or only a merge of the base or a version commit is between them | a conflict, an unapproved test group, no PR text |
-   | 2 | Reviews | each needed reader approved this head (carried approvals count) | "start these" or the findings |
-   | 3 | Look | no screen changed, or the user said Look OK | "yours: look at the picture" |
-   | 4 | Merge | GitHub says merged | the merge's own refusal, word for word |
-   | 5 | Catch-up | it ran for this merge | nothing: a conflict is named in the last line |
+   | Change | Readers |
+   |---|---|
+   | normal, never reviewed or reviewed before | card-reviewer |
+   | short text | card-reviewer; a steering text: security-reviewer |
+   | long text with a steering text | both |
+   | strict profile | card-reviewer and security-reviewer |
+   | risky story | card-reviewer, security-reviewer, and card-reviewer with `Lens: windows-process` and with `Lens: performance` |
+   | profile with `review: none` | as today: only the readers of a steering or risky change |
 
-2. **No memory of its own.** The step is worked out from the facts, git and the PR at every start. Only a lock names the running process; a dead one's is taken over.
-3. **Reviews.**
-   - Roles listed in `codexReviews` run at once, one after the other.
-   - For the others it prints one line each (role, model from the agent settings, first line of the brief, the head) and ends: `start: security-reviewer for "login form" at 3f2a91c…`.
-   - Started again while they work, it waits for their verdicts. None running and none given: it prints the line again.
-   - On a screen story the picture check comes first, as today; only then the others are named.
-4. **One fix list.** A CHANGES or a red check does not end the wait: it ends when the check and every started reader have an answer. Then it prints the failing tests and all findings together, with the builder's hand-off file. It never answers a finding.
-5. **The merge is the one of today**, with `--auto`: the switch, the night run, two reviewers on risky work, no merge past a red check, a config or workflow change only by the user, open checklist lines. `finish` has no option that passes one of them. By day a risky story ends "ready, waits for you".
-6. **Only the main conversation.** The caller is read once at the start and handed to ship and merge. A subagent is refused by the guard and by the command.
-7. **Merged means merged.** A merge that was queued behind another is watched until GitHub shows it merged or the queue has dropped it. A second `finish` of the same story answers "already running since 14:02".
-8. **Without GitHub checks** the ship's own local check takes the place of the wait; the steps are the same.
-9. **Setting**: `work.profiles.<name>.finishWait`, minutes it waits for running reviewers, default 60, 0 to 240 (0: never wait, only name them). The wait for GitHub keeps `prGate.ciWaitMinutes`.
-10. **Ends**: one last line, always `<title>: <state>; <who does what>`.
-
-    | Code | Meaning | Example |
-    |---|---|---|
-    | 0 | merged | `login form: merged; 2 branches up to date, "search" has a conflict in src/list.js` |
-    | 3 | the conversation is next | `login form: start security-reviewer` |
-    | 4 | the user is next | `login form: ready, waits for you (risky, by day)` |
-    | 1 | it broke | `login form: ship failed: <the command's own line>` |
-
-11. **The shipper agent stays for work that needs thinking**: a conflict, a red local check. The plain ship is this command, run in the background by the main conversation; the text that forbids it to ship says so.
+   - The merge check refuses with every missing reader in one message, the lenses by their name. A lens approval stays over a clean merge of the base like the other two.
+   - Fixed in `review-refusal.js:40`: a story never reviewed is asked for its card-reviewer. An approval the user gave counts as today.
+   - A diff that cannot be read names card-reviewer and security-reviewer.
+   - A screen story: ship names the picture check first and the readers after it, as the start check demands today.
+2. **When**: a review starts only at the PR's turn to merge. The turn goes by the story order: the first shipped, unmerged story that is not on hold and does not wait for the user.
+   - Ship ends with two lines:
+     `Readers for "search" at 3f2a91c04: card-reviewer, security-reviewer`
+     `Its turn: after "login form" (PR 12)` or `Its turn: now, start them`
+   - Readers who already approved this head, or whose approval still counts, are left out. None left: `Readers: none missing`.
+   - It is a line, not a gate: a reviewer started earlier is not refused.
+3. **Open checklist lines first.** Ship asks the same check as the merge. With open lines it ships, then prints them with their commands instead of the readers: `No review yet: 2 lines open`. After the last tick the next ship, or `trickster next <id>`, names the readers.
+4. **The merge does the catch-up**, after it released its lock, for a single, a queued and a train merge (there once for each merged PR, at the end).
+   - It prints the catch-up's own lines, word for word. In a project with `syncScope: none` that is "skipped: syncScope none", never "branches up to date".
+   - A conflict, a dirty folder or a failure never makes the merge fail: `catch-up not finished: trickster story catch-up --merged <sha>`. Running it again does no harm.
+   - Then one line for the next PR in order: `Next: "search" (PR 14), start card-reviewer`, or `ship it again first` when the catch-up moved its branch.
+5. **A reviewer that stopped without a verdict** is named again at once: the stop hook queues `start again: <role> for <title> at <head>` for the conversation. Not while its own background command still runs. At the second silent stop the question of today comes instead.
+6. **Who ships**: `notice.md` and the skill say: the conversation runs `trickster ship` in the background when nothing is red. `trickster:pr-shipper` is for a conflict or a red check only.
+   - `notice.md:36` says "review only at the PR's turn to merge"; line 41 no longer asks for the catch-up command.
+   - The conversation starts the reviewers and reads each report first, as today.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The step reader: facts, git and PR in, next step out | 1 |
-| B | The command: runs, waits, lock, last line | 2 |
-| C | Guard and caller; the setting | 2 |
-| D | Texts | 1 |
+| A | `rolesNeeded()`, the merge check, the lens approvals | 2 |
+| B | Ship's lines: readers, turn, open lines | 1 |
+| C | Merge: catch-up and next | 1 |
+| D | A silent reviewer is named again; texts | 1 |
 
-One PR. The parts are its checklist.
+One PR. The parts are its checklist. D's texts can ship first: they alone save most shipper runs.
 
 ## Touches
-**Files and callers**: new `scripts/ship/finish.js`, `scripts/ship/finish-step.js`; `bin/trickster.js`; `scripts/ship/merge.js` and `scripts/ship/ship.js` (take the caller, return the PR and sha); `scripts/ship/merge-queue.js` (is this PR still queued); `scripts/hooks/fact-guard.js`; `scripts/lib/config-work.js`; `scripts/story/workflow-map-steps.js` (command of review, shipped, merged)
-**Texts**: `skills/orchestrate/notice.md`, `skills/orchestrate/SKILL.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `docs/checks.md`; new `docs/changes/1157-finish.md`
-**Old tests**: `test/story/workflow-map.test.js`, `test/unit/workflow-map.test.js`, `test/unit/work-profiles.test.js`; those of merge and ship stay as they are
-**Lanes**: ship, merge, story, unit, lib, docs
-**Build items**: 6
-**Route**: risky (it merges)
-**In flight**: agent settings (#1101) gives the model of value 3; the two stories of the story model change the texts and the merge's checklist gate first
+**Files and callers**:
+- A: `scripts/checks/short-path.js` (home of `rolesNeeded`; callers `scripts/hooks/review-settle.js`, `scripts/ship/approval-carry.js`, `scripts/story/next.js`, `scripts/story/mains.js`, `scripts/story/overlap.js`); `scripts/ship/review-refusal.js`; `scripts/ship/approval-carry.js`
+- B: `scripts/ship/ship.js`; new `scripts/ship/turn.js` (order in, whose turn out)
+- C: `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/train-github.js`; `scripts/ship/base-sync.js` is called, not changed
+- D: `scripts/hooks/agent-gates.js`
 
-**Reuse**: `linkedStory`, `readHandoff` (branch, PR text), `waitChecks`, `verdictAt`, `atGate`, `catchUp`, `agent` of `away-merge.js`, the stale lock helper. New: none exists that names the next step from facts and then does it; `trickster next` names it for people and only reads.
+**Texts**: `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `docs/checks.md`; new `docs/changes/1157-built-to-merged.md`
+**Old tests**: `test/unit/short-path.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/unit/phase5c-checks-router.test.js`; `test/story/guardrails-rounds.test.js`, `test/ship/dropped-verdicts.test.js`; `test/docs/orchestrate-skill.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/switch-part-f.test.js`; and each test in `test/merge/` that merges a normal story without any verdict: listed before the test-writer starts
+**Lanes**: ship, merge, story, unit, docs
+**Build items**: 5
+**Route**: risky (the merge check)
+**In flight**: `story-list-line.md` gives the order, `story-three-things.md` the checklist check in `ready()`; #1190 edits `notice.md` too
+
+**Reuse**: `readersOf`, `askedOf`, `verdictAt`, `catchUp`, `afterMerge`'s place in both trains, the hook's queue to the conversation. New: none exists that says whose turn it is; `turn.js`.
+
+## Not taken
+| What the bigger version adds | Reason |
+|---|---|
+| `trickster finish <story>`: one command that ships, waits for reviewers, merges and catches up, with a lock, exit codes, `finishWait` and `--dry` | it has to stop for each reviewer anyway, because the conversation starts them. So it is still typed twice, and needs its own lock, wait, crash recovery and queue rules. Everything it would know is in the two commands |
 
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| A longer `trickster merge` that also ships and reviews | the merge is a gate; a gate that starts work is harder to trust |
-| A hook that starts it after the builder | see question 2 |
-| One run for all stories | one stuck story would hold the others; the merge queue already orders them |
-| A saved list of done steps | it could differ from the facts |
+| The command starts the reviewers | they would run outside the session: not seen, not stoppable from the app |
+| Refuse a review before its turn | sometimes an early read is wanted; a line is enough |
+| A hook that ships when the builder ends | the report is read first |
 
 ## Design probe
-Uncovered: a fix commit by hand between two runs → Spec value 1, step 1 ships it.
-General form: "facts in, next step out" as one function; `trickster next` can read it later.
-Wins: about 70 shipper runs less in three days; one line to read instead of five.
-Cost: one waiting process a story, no tokens while it waits.
-Changeability: a new step is one row in `finish-step.js`.
+Uncovered: a story shipped outside the order (a hotfix) → it goes first when it stands first in the list; the line follows the list.
+General form: each command ends with who does what next.
+Wins: about 70 agent runs fewer in three days; no review that is void before it counts.
+Cost: a merge takes up to a minute longer in projects with a catch-up; a normal story without a review no longer merges.
+Changeability: a new kind of reader is one row in `rolesNeeded()`.
 
 ## Rollout
-- No state or config format change; the setting is optional. An older version does not know the command and works as before.
-- First real run: a docs story, then a normal one, then a risky one at night.
-- Undo: stop using it; the single commands stay.
+- No state, config or format change.
+- PRs open at the update: a normal story without a verdict now needs one; the refusal names it. Lens reviews of a risky story that were given count.
+- Undo: the older version; no data differs.
 
 ## Contract
 | Item | Change |
 |---|---|
-| `trickster finish <story> [--dry]`, exit codes 0, 1, 3, 4, last line | new |
-| `work.profiles.<name>.finishWait` | new, optional |
-| `ship`, `merge`, `codex review`, `story catch-up` | kept: words, codes, output |
+| `trickster ship` | two more lines at the end; codes as today |
+| `trickster merge` | runs the catch-up, two more kinds of lines; codes as today |
+| the merge's refusal | names the card-reviewer of a never reviewed story, and the lenses |
+| `trickster story catch-up --merged <sha>` | kept |
 
 ## Test plan
-Journey finish (`test/ship/finish.test.js`), fake `gh`, fake `codex`, real git:
-  1. Built, not shipped → a PR exists, two start lines, code 3; both verdicts recorded, run again → merged, catch-up ran for that sha, code 0
-  2. Codex allowed for one role → that review ran, only the other is named
-  3. Red check and a CHANGES that comes later → one list with both, code 3; a fix commit → shipped again, only the voided approvals are asked
-  4. Killed during the wait, started again → no second PR, no second review, merged
-  5. A merge queued behind another → no "merged" before GitHub says so; dropped from the queue → code 1 with its line
-  6. Race: two runs of one story → one works, the other says since when
-  7. A screen story → the picture check is named alone, then the readers, then "yours: look at the picture"
-  8. No GitHub checks → the local check decides, merged
-Journey finish-guards (`test/merge/finish-guards.test.js`):
-  1. Refused: a subagent, by the guard and by the command → nothing shipped
-  2. autoMerge off; risky by day; a config change; an open checklist line; a red check → never merged, the merge's own words, code 4 or 3
-  3. An hour of waiting → the caller of the start still counts
-Rules (`test/unit/finish-step.test.js`): each row of value 1 from facts alone; an approval of an older head; a moved head during the wait
-Test files: `test/ship/finish.test.js`, `test/merge/finish-guards.test.js`, `test/unit/finish-step.test.js`
-
-## Decided, not asked
-| Decision | Because |
-|---|---|
-| The name `finish` | `ship` and `merge` are taken and mean one step each |
-| It never sends a fix brief | findings need a look at the code first |
-| A catch-up conflict does not make it fail | the story is merged; the other one has its own next step |
-| `auto-ship.js` stays | projects without GitHub checks still use it |
+Journey ship-to-merge (`test/ship/ship-to-merge.test.js`), fake `gh`, real git:
+  1. Each row of value 1: ship's names and the merge's missing names are the same list; all approved → merged
+  2. Two shipped stories → "now" and "after …"; the first merges → "Next: …"; the first on hold, or waiting for the user → the second's turn is now
+  3. Two open lines → shipped, no readers named; ticked, `next` → the readers
+  4. Merge with `syncScope` touching, none, a conflict, a dirty folder → merged each time, the catch-up's own words
+  5. Killed between merge and catch-up → the command by hand gives the same end; race: two merges at once → each catch-up runs once
+  6. Train of three, one left out → a catch-up for each merged one, none for the other
+Journey reader-again (`test/story/reader-again.test.js`):
+  1. A stop without a verdict → one line with role, title and head; a background command still running → none; the second stop → the question of today
+Rules (`test/unit/roles-needed.test.js`): each row; `review: none`; an unread diff; a lens approval over a clean base merge, and over one that touches the PR's files
+Test files: `test/ship/ship-to-merge.test.js`, `test/story/reader-again.test.js`, `test/unit/roles-needed.test.js`
 
 ## Status
-- 23-12: draft, not read by a critic, not agreed. Next: critic, then the questions. Built after the story model.
+- 23-12: second draft after the critic, not agreed. Next: the question.
+
+## Critique
+Critic: spec-reviewer at 76b2a8531e383a20bfc1057c75c56faeb29f0e76, 7 findings; its smaller version is taken
+- 1 taken: no second queue; the merge's own queue stays, its catch-up runs inside it → value 4.
+- 2 taken: reviews start at the PR's turn → value 2.
+- 3 taken: one `rolesNeeded()`, with never reviewed stories and lenses → value 1.
+- 4 falls away: no exit codes → Not taken.
+- 5 taken: a silent reviewer is named again; the wait falls away → value 5.
+- 6 taken: open lines are read before the reviews → value 3.
+- 7 taken: the catch-up's own words, the text for shipping, no `finishWait`, no `--dry` → values 4 and 6.
 
 ## Questions for the user
-1. **Who starts the Claude reviewers?**
-   - The conversation, from the printed lines (Recommended). You see them run as today. Example: `finish` says "start security-reviewer"; one start, then `finish` again.
-   - The command starts them as Claude processes of its own. One call instead of two, but they run outside the session: you do not see them work and cannot stop them from the app.
-2. **Does it start by itself when a builder says DONE?**
-   - No, the conversation reads the report first (Recommended). Example: "done, but the empty list is not handled" is caught before anybody reviews it.
-   - Yes. A few minutes faster at night; a half-done build then costs two reviews.
+1. **You asked for one command. Two commands with everything in them, or one that does both?**
+   - Two: `ship` and `merge` (Recommended). Example: `ship` ends with "start card-reviewer for login form"; it approves; `merge` merges, brings the other branches up to date and says "next: search".
+   - One: `finish`. Example: `finish login-form` ships and ends with "start card-reviewer"; it approves; you run `finish login-form` again and it merges. The same two calls, one name to remember, about twice as much to build.
