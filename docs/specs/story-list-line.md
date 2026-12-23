@@ -1,0 +1,169 @@
+<!-- template: spec v4 -->
+# One list with a line (#1191)
+
+Feature: all stories stand in one order, and a line in it says how far tonight or this week goes. The batch, the typed goal steps, the computed rank and `plan.json` go.
+Screens: none. The dashboard keeps its look and its code in `dashboard-src`; only the data behind it changes (value 8).
+Threat model: a sloppy agent, never a hostile one. Bug classes: an entry lost or doubled in the update, a line that moves by itself, an agent that moves work into the plan, a start below the line, two orders that disagree.
+Goal: the user, 23-12: "i dont get why story management is so sloppy"; "the one list is the plan".
+Who: the user and the main conversation, every day; agents only read. Notifications: value 7. Settings: value 10.
+Shared rules: `story-model-rules.md`. Tables: `story-list-line-data.md`. Why and what is lost: `story-model.md`. Second story: `story-three-things.md`.
+Reuse: `moveStory`, `slots` of `scripts/story/stories.js`; `clashesOf`, `mergedOf`, `parallelNow` of `planner.js`; `nightOn` of `scripts/lib/switches.js`; the update's `backUp` and `restore`. New: none exists for the line, `scripts/story/one-list.js`.
+Not included: main stories, parts, ideas, triage and small finds stay as they are (`story-three-things.md`); one shared line for two clones; the new board (#965).
+
+## Use cases
+- Puts a story first and sees it start next → Spec value 1
+- Says how far tonight goes → Spec value 2
+- Sees how much of it is done → Spec value 3
+- Sees why a story above the line does not start → Spec value 4
+- Lets it run at night and finds no unplanned build → Spec value 7
+- Is there when the line is reached and picks the next stretch → Spec value 7
+- Files a new story without disturbing the plan → Spec value 5
+- Opens the dashboard and finds everything where it was → Spec value 8
+- Updates a project with an open batch → Spec value 9
+- Goes back to the older version → Spec value 9
+- Types an old batch command → Spec value 6
+
+## User journeys
+First and daily:
+- 1. `story move 12 first` 2. #12 is the next start; the dashboard's Plan names it as Next. → test: one-list
+- 1. `story line after 12 --goal "Safe agents"` 2. "0 of 3 done" 3. one merges: "1 of 3 done", the line has not moved. → test: one-list
+Failure and recovery:
+- 1. The first story above the line is on hold, the second shares a file with running work 2. the third starts; both say why. → test: next-start
+- 1. The update finds other counts than before 2. it puts the copy back and says which count. → test: list-update
+Another person or machine:
+- 1. A subagent moves a story or the line 2. refused, nothing written. → test: one-list
+- 1. A second clone updates later 2. its own list becomes one order with its own line. → test: list-update
+Leaving and off:
+- 1. `story line none` 2. no line: the whole list is the plan, no start is refused. → test: one-list
+- 1. The config PR is reverted and the older version installed 2. the old list, batch and tracks are back. → test: list-update
+
+## Spec values
+1. **One order.** Every entry that is no idea has a different whole number `order`; smaller comes first. Done stories keep theirs. `story list`, the start, ship, the merge train and the dashboard read this one order.
+2. **The line** is `line: { order, goal, until, at }` on the list: `order` lies between two stories, `goal` one sentence (at most 120 characters), `until` free text that is only shown, `at` when this stretch began. Moving the line keeps `at`. A line set when there was none, when nothing open stood above it, or with `--new`, begins a stretch.
+3. **The count**: "38 of 50 done". All: open stories above the line, plus the done ones. Done: above the line, ended as done, finished after `at` (`doneAt`, else the time of its merged fact). Dropped, duplicate and moved ones count nowhere. A main story counts once, its parts not. Same number in the terminal, the status line and the dashboard.
+4. **Next start**: the first story above the line in stage To do or Spec with an agreed spec, that is not held, waits for no open story, shares no file with running work and finds a free place. The others keep their place and say why, the first reason that is true, in this order: "on hold: …", "waits for …", "no agreed spec", "shares <file> with …", "all places taken".
+5. **New stories** go below the line, after the last open story of their track; without a track last. A part goes right after its main story's last part. A story or part that comes above the line one by one after `at` gets `joined: { at, why }` (a detour); stories that come above because the line itself moved do not.
+6. **Commands.** Only the main conversation changes order, line and track, with the batch's refusal today.
+   - `story line` shows it; `line after <id> [--goal "…"] [--until "…"] [--new]`; `line none`.
+   - `story move <id> first`, `--before <id>`, or `above --why "<reason>"` (last place above the line). A main story takes its parts along.
+   - `story set <id> --track <track>` or `--track none`. `track add | set | list | retire` stay.
+   - A start below the line is refused: `#12 is below the line: trickster story move 12 above --why "<reason>"`. Blockers and hotfixes start anyway, as today.
+   - Old commands (`batch …`, `status step …`, `track order | move | remove | loose | keep | decline | first`, `next-list`, `plan --path`, `plan <minutes>`) print the new command, change nothing and exit 1, for one release.
+7. **Line reached** (nothing open above it):
+   - the user is there: "Line reached: 50 of 50 done. Next in the list: <five stories with their estimates>." The main conversation proposes a stretch and asks once.
+   - night run on or Away: "Line reached: no new build. Write the specs of <the next three without an agreed spec>." The start check refuses builders by value 6.
+8. **The dashboard stays the same.** `/api/state` and `/api/plan` keep every field and its meaning; only where it comes from changes (`story-list-line-data.md`, "Dashboard"). Two numbers may differ: the group "Next in the plan" ends at the line instead of after six (without a line six, as today), and a track counts its stories' parts.
+9. **The update** converts the state once (`story-list-line-data.md`, "Conversion"), counts before and after, and refuses its own result when a count differs. The older copy stays in the update's backup.
+10. **Settings that go**: `planSize`, `planOrder`, `prepareMinutes` of each work profile. No new one.
+
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | The new form, worked out on read | 3 |
+| B | What starts next, and line reached | 4 |
+| C | Status text and drift | 3 |
+| D | Dashboard data | 3 |
+| E | Commands write it | 3 |
+| F | The start check, and what else read the batch | 4 |
+| G | The update and the way back | 4 |
+| H | Old code out | 3 |
+| I | Skills, rules, docs | 3 |
+
+**Expand and contract**: A gives both forms on read, readers switch one by one, then writers, then the old form goes. The suite is green after each part.
+
+- A: `convert(list, plan)` pure · `orderOf`, `aboveLine`, `countOf`, `tracksOf` · `store.read` adds the form when the saved list lacks it
+- B: `rankPath` and `nextList` from the order · reasons of value 4 · Away plan, ship and train rank · line reached
+- C: plan rows and count in `status` · status line · drift and doctor
+- D: tracks · To do order and groups · plan tiles
+- E: `line` · `move`, new stories, `joined` · `track` on the story
+- F: start check, blocker test · archive, learning, sweep and triage read the line · the batch's closing jobs (clean-up, causes of slow tests, learning notes) in the daily run · old commands answer
+- G: format step with counts · saved form, `plan.json` goes · config keys · way back
+- H: `batch.js`, `goal-steps.js`, `placement.js` · rank and computed steps · their tests
+- I: `batch.md`, `plan.md`, `list.md` become one text · other skills and rules · change note, old specs marked
+
+**Order:** A, then B + C + D side by side, then E, F, then G + I side by side, then H. Side by side: a local branch each, merged into the story's branch; one PR.
+
+## Touches
+**Files and callers**:
+- A: new `scripts/story/one-list.js`; `scripts/story/store.js`, `scripts/story/stories.js`
+- B: `scripts/story/planner.js`, `scripts/story/next-list.js`, `scripts/story/needs-you.js`, `scripts/story/orchestrate.js`, `scripts/ship/story.js`, `scripts/ship/train.js`
+- C: `scripts/story/status.js`, `scripts/story/plan-computed.js`, `scripts/story/cli-status.js`, `scripts/story/status-print.js`, `scripts/story/drift.js`, `scripts/checks/doctor.js`, `scripts/story/next.js`, `scripts/story/stale-specs.js`
+- D: `scripts/dashboard/data.js`, `scripts/dashboard/new/state.js`, `scripts/dashboard/status-band.js`, `scripts/dashboard/state-cache.js`
+- E: `scripts/story/cli.js`, `scripts/story/cli-cards.js`, `scripts/story/cli-more.js`, `scripts/story/tracks.js`, `scripts/story/typed-set.js`, `scripts/story/inbox.js`
+- F: `scripts/story/cards.js`, `scripts/story/archive.js`, `scripts/story/list-notes.js`, `scripts/story/learn.js`, `scripts/story/daily.js`, `scripts/ship/away-merge.js`, `scripts/story/sweep-apply.js`, `scripts/story/triage-state.js`, `scripts/story/triage-proofs.js`, `scripts/story/cli-inbox.js`, `scripts/story/related.js`, `scripts/story/verdict-lows.js`, `scripts/story/call-log.js`
+- G: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/lib/config-work.js`, `trickster.config.json`, `scripts/story/placement-migration.js`
+- H: deleted `scripts/story/batch.js`, `scripts/story/goal-steps.js`, `scripts/story/placement.js`; the start gate and blocker test move to `one-list.js`, what an old update step needs to `scripts/story/placement-migration.js`
+- I: `skills/orchestrate/batch.md`, `skills/orchestrate/plan.md`, `skills/orchestrate/list.md`, `skills/orchestrate/SKILL.md`, `skills/checkup/SKILL.md`, `skills/session-end/SKILL.md`, `docs/rules/team-playbook.md`, `docs/checks.md`; new `docs/changes/1191-one-list.md`
+
+**Old tests**: about 45 files; by part in `story-list-line-data.md`
+**Lanes**: story, unit, dashboard, ship, merge, lib, docs, install
+**Build items**: 30
+**Route**: risky (state format, start check)
+**In flight**: `story-model-start.md`, "Other stories"
+
+## Alternatives and non-goals
+| Rejected | Why |
+|---|---|
+| Keep the batch and name it "the line" | two orders stay, and they drift: 120 changes in 4 days |
+| The line as a mark on the last story above it | it would have to move when that story merges |
+| A drawn line on the dashboard | the user, 23-12: the look stays; Next ends where the line is |
+
+## Design probe
+Uncovered: two clones with one common line → Not included.
+General form: a prioritised backlog with a cut line, in one file.
+Wins: one answer; the new board (#965) reads its places from it.
+Cost: one read of the order instead of ranking every story; about 1,000 lines fewer.
+Changeability: a new reason not to start is one row and one function.
+
+## Rollout
+- The next config FORMAT and list format 4; one step in `scripts/lib/migrations.js`. Unattended updates wait for the owner, as today.
+- The step runs under the list's lock: read, convert, count, save the list, then remove `plan.json`. A left-over `plan.json` is ignored.
+- A list of format 3 is still read (part A), so a restored copy works.
+- Way back and the trial on the real list: `story-model-start.md`.
+
+## Contract
+| Item | Change |
+|---|---|
+| list | new `line`, `tracks`, `needs`; gone `batch`, `lastBatch`, `trackPlacement`; story: new `track`, `joined`, `order` without doubles; gone `feature`, `filedInBatch`, `outsideBatch` |
+| `plan.json` | gone |
+| commands | value 6 |
+| lines | "Line reached: …", "#n is below the line: …"; status line "◆ <goal> · 38 of 50 · next: #<id> <title>" |
+| `/api/state`, `/api/plan` | kept, every field |
+| config | value 10 |
+
+## Test plan
+Journey one-list (`test/story/one-list.test.js`):
+  1. The main conversation moves #12 first → next start and `story list` begin with it; a main story takes its parts along
+  2. A line, a merge, a drop, a move of the line, a new stretch → the counts of value 3, the line's place unchanged by a merge
+  3. A story added with and without a track, a part above the line → their places; `joined` only for the part
+  4. Refused: a subagent moves story, line or track → the refusal, the file is byte for byte the same
+  5. Race: two moves at the same second → both kept, no double number
+  6. `line none` → no refusal of a start; an old command → the new one is named, exit 1
+Journey next-start (`test/story/next-start.test.js`):
+  1. Held, waiting, no spec, shared file, no free place → each reason, and the first that can start
+  2. A start below the line → refused with the command; a blocker and a hotfix start
+  3. Line reached by day → five stories with estimates; night run and Away → three specs, no build; fewer than three left → those
+Journey list-update (`test/install/list-update.test.js`):
+  1. A project with batch, tracks, parts, notes, typed steps and an idea in the batch → each row of "Conversion", the counts printed
+  2. Failure: a count differs, or the process dies before the save → the old state is back, `plan.json` still there
+  3. No batch, no `plan.json`, an unreadable `plan.json` → no line; no tracks; refused with the file's name
+  4. The older version after the config is reverted → the old list, batch and tracks; a second update converts again
+Journey same-dashboard (`test/dashboard/one-list-dashboard.test.js`):
+  1. The same project before and after → equal `/api/state` and `/api/plan`, but for the group "next", which ends at the line, and a track's number, which includes parts
+Rules (`test/unit/one-list.test.js`): `convert` twice gives the same; no order twice; `countOf` with a done story that has no `doneAt`; ideas never get a place
+Texts (`test/docs/one-list-texts.test.js`): no skill or rule names a gone command
+Test files: `test/story/one-list.test.js`, `test/story/next-start.test.js`, `test/install/list-update.test.js`, `test/dashboard/one-list-dashboard.test.js`, `test/unit/one-list.test.js`, `test/docs/one-list-texts.test.js`
+
+## Critique
+Critic: spec-reviewer at e4ec4b2281ad58cf04b246afb5e799003957868a, 8 findings (of the earlier draft)
+- 1 taken: the pile of small finds → `story-model-rules.md`, "A small find"
+- 2 taken: done but not fully → second story, value 2
+- 3 taken: what counts as done → second story, value 1
+- 4 taken: one story into another → second story, value 3
+- 5 taken: holds that end → second story, value 4
+- 6 taken: the finds part of #1151 first → `story-model-start.md`, "Other stories"
+- 7 taken: count, lost rank and minutes → values 3 and 4, `story-model.md`
+- 8 taken: no tool for the clean start → `story-model-start.md`
+
+## Status
+- 23-12: full form. Next: a critic (none has read this form), then the user's yes.

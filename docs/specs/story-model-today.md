@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story model: where everything of today goes (#1191)
+# Story model: where everything of today goes
 
 Part of `story-model.md`. From reading `scripts/story`; something missing here is a mistake of the draft, not a decision.
 
@@ -137,7 +137,7 @@ The board stays one story, one PR, with eight checklist lines. One record a stor
 |---|---|---|
 | `stage`, `hold` | the one status function and the hold mark | rows about parts of a main story go |
 | `track` | the field on the story | "No track" stays |
-| `place` | position above the line | not cut at six |
+| `place` | position among the To do stories above the line | not cut at six |
 | `group` | `next` above the line, `later` below it, `hold` | `loose` and `punch` go |
 | `steps` | the checklist | each line also gives its running agent |
 | `parts` | goes | "Part of", "Parts opened", "a part under its story", "Group by: Bigger story" go; group by track instead |
@@ -145,12 +145,21 @@ The board stays one story, one PR, with eight checklist lines. One record a stor
 | Detours | stories moved above the line after it was set, from the log | "planned join" goes |
 | Idea column | the ideas | "big ones too" goes |
 
-The board's look and its pictures stay; the line with its count, and a track's "still to do", need a drawn place in the Plan and in To do.
+The look accepted on 23-12 stays, and nothing new is drawn:
+
+| Thing | Where it shows |
+|---|---|
+| The line | where Next ends, in the Plan and in the group "Next in the plan" of To do |
+| Its count | the Plan's head, "34 of 43 stories done": counted since the line was set |
+| Its goal | the Plan's title |
+| A track's "still to do" | not on the board; `story track list` shows it |
+
+Until #965 is built, today's board runs on the new data without a change to its pages: `story-list-line-data.md`, "Dashboard", file by file.
 
 ## Test plan
 
-Covered by the journeys in `story-model.md`; no test of its own.
+Covered by the journeys of the two specs; no test of its own.
 
 ## Status
 
-- 23-12: second draft, after the critic; from reading `scripts/story`, the skills and rules, and the log of #689.
+- 23-12: third draft; from reading `scripts/story`, the skills and rules, and the log of #689.

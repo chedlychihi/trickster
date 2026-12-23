@@ -1,8 +1,8 @@
 <!-- template: spec -->
-# A smaller story model: idea, story, track (#1191)
+# A smaller story model: idea, story, track
 
 Feature: three things instead of ten, and one list with a line.
-State: second draft for a talk, 23-12. Not agreed, not built.
+State: answered 23-12, not agreed, not built. Two stories build it: `story-list-line.md` (#1191), then `story-three-things.md`.
 
 ## The three things
 
@@ -66,19 +66,14 @@ What really happened that day: merged with all four lines unticked, and the list
 - The track "General". A story may have no track.
 - Links to old parent stories, except one line of text. No old entry is deleted.
 
-## Questions for you
+## Answered by the user, 23-12
 
-**1. At night the line is reached at 03:00. Stop, or go on below it?**
-- Recommended: start no new build; write the specs of the next three stories.
-- Example: in the morning three specs wait for your yes, and nothing was built that you did not plan.
-
-**2. What happens to the 392 small finds that are on the lists today?**
-- Recommended: an agent reads them once. Risks and what you would meet in normal use become ideas; the rest is closed as "old list, not carried over" and stays searchable. You see both counts first.
-- Example: "a time-out lets a command through" is kept; 34 finds name a file that no longer exists and are closed.
-
-**3. A result too big for one story: is a track enough above it?**
-- Recommended: yes. The track holds a "still to do" list; only the next few lines are stories.
-- Example: the test clean-up had 43 sub-stories. New: the goal "Tests are fast and tidy", a list of what is left, two stories in work.
+| Question | Answer |
+|---|---|
+| The line is reached: what then? | The user is there: trickster proposes the next stretch of the list and asks. Away or at night: no new build; it writes the specs of the next three stories |
+| The 392 old small finds? | An agent reads them once. Risks and what someone meets in natural use become ideas; the rest is closed and stays searchable. Both counts are shown before anything is closed |
+| A result too big for one story? | The track above it is enough; it holds "still to do" |
+| What changes on the dashboard? | Nothing in its look: "the one list is the plan". Only the data behind it. The line is where Next ends |
 
 ## Decided, not asked
 
@@ -99,36 +94,17 @@ What really happened that day: merged with all four lines unticked, and the list
 
 | File | Holds |
 |---|---|
-| `story-model-rules.md` | the exact rules: list, statuses, ends, finds, folding, holds, who does what |
+| `story-list-line.md` | story 1, the full spec: one list with a line |
+| `story-three-things.md` | story 2, the full spec: idea, story, track |
+| `story-model-rules.md` | the exact rules both name |
 | `story-model-today.md` | every kind, field, command, gate and setting of today and where it goes; the 18 decisions of 05-12; the board |
-| `story-model-start.md` | other projects, the update and the way back, the trial sort, size, build order, risks |
+| `story-model-start.md` | any project, the trial, the way back, the clean start, other stories, size, risks |
 
 ## Test plan
 
-| Journey | Cases |
-|---|---|
-| one-list | order, move, the line and its count; next start skips a held, waiting or clashing story and says why |
-| story-life | each status from facts alone; a specs-only PR is not Done; reverted, reopened, PR closed unmerged; a new empty branch without GitHub is not Done |
-| merge-waits | an open line stops the merge; ticked, moved to a story, moved to the track let it pass; an unanswered find stops it |
-| put-into | X ends, Y gets the line; the spec's yes refuses a named story not yet put in |
-| holds | ends on a story, a date, a question; a merge clears it; free text alone is refused |
-| model-update | today's format with a batch, mains with open and merged parts, finds, another clone's entries; same count before and after; the way back |
-
-## Critique
-
-Critic: spec-reviewer at e4ec4b2281ad58cf04b246afb5e799003957868a, 8 findings
-
-- 1 taken: only risks and natural use are reported, one last batch before the approval, no silent end → `story-model-rules.md`, "A small find"
-- 2 taken: the merge waits for open lines, the unbuilt rest is on the track → `story-model-rules.md`, "Checklist" and "Track"
-- 3 taken: Done needs a real change or a document; rows for reverted, reopened, closed; #64 re-sorted → `story-model-rules.md`, "Status"; `story-model-start.md`, "Trial sort"
-- 4 taken: one command to fold, the spec's yes checks it → `story-model-rules.md`, "Put X into Y"
-- 5 taken: a hold names its end, a merge clears it; #1181 and #1184 out of the sort → `story-model-rules.md`, "Hold"; `story-model-start.md`, "Trial sort"
-- 6 taken: finds part of #1151 first, then the list, then the three things; slow tests stay in the test history → `story-model-start.md`, "Build order"
-- 7 taken: the line counts, a checklist line shows its agent, two losses added, the board is one story → "One list with a line", "What you lose"; `story-model-today.md`, "The board"
-- 8 taken: no clean-start tool, no second origin, no 30-day end → "Decided, not asked"; `story-model-start.md`, "Size"
+In the two specs; no test of its own.
 
 ## Status
 
-- 23-12: second draft after the critic. Open: the three questions.
-- Before a build it still needs use cases, touched files and a contract in the full spec form.
+- 23-12: third draft, with the user's answers.
 - When agreed it replaces `story-truth.md`, `plan-three-features.md`, `plan-computed.md`, `track-criteria.md` and `planner.md` where they differ.

@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story model: the update, the clean start, the size (#1191)
+# Story model: the trial, the way back, the clean start, the size
 
 Part of `story-model.md`.
 
@@ -19,26 +19,34 @@ Every section below, up to the Test plan.
 
 Not proven: a merge without GitHub was only read, not run. `trickster merge` reads the PR through GitHub, so such a project merges in git by hand.
 
-## The update (format change)
+## The update
 
-The update converts, it never judges: no entry is dropped by it.
+- It converts, it never judges: no entry is dropped by it. The rows: `story-list-line-data.md` and `story-three-things.md`, "Conversion".
+- It prints each count before and after; one that differs puts the copy back.
+- Running work keeps number, branch, PR, card and agents.
 
-| Today | After the update |
+## Trial
+
+The first story's conversion, run on 23-12 on a copy of the real list. The copy was held in memory, not in a folder: a hook keeps agents from writing any state folder. The real files had the same checksum before and after.
+
+| Checked | Result |
 |---|---|
-| Open batch in its order | the top of the list; the line under its last open story; the batch's goal is the line's sentence |
-| Other open stories | below the line: track by track, in today's order |
-| Track lists in `plan.json` | the field on each story |
-| Main with open parts, no merged PR | one story; parts without a branch become its checklist, parts with one stay stories |
-| Main with a merged code PR or merged parts | ended as merged; its open parts are stories in its track |
-| Main whose only merged PR held specs | stays open |
-| Main that only groups | ended: "was a theme, see track <name>"; no new track is made by itself |
-| Hold in free text | gets the end "ask the user" |
-| Hold on a merged story | cleared |
-| Small finds | stay as text on their closed list, until question 2 is answered |
-| Closed entries | unchanged, plus "was part of" |
-| Running work | keeps number, branch, PR, card and agents |
+| Entries before / after | 967 / 967; 920 with a place, 47 ideas without; no number twice |
+| Anything else on an entry changed | 0 |
+| Open stories of the batch, their order | the same 11; the 12th is an idea and stays one |
+| Above the line | 19 open: those 11 and 8 open parts of theirs |
+| Count | 39 of 50, the same as today's status (parts not counted) |
+| To do, whole order | the same 30 as today's plan |
+| Running work below the line | none |
+| Entries in a track | none lost; 4 numbers in the track lists have no entry any more; two tracks count one more, a part of theirs |
 
-**The way back** has two halves, and both are needed:
+- Different on purpose: today running stories are listed first and held ones last; now each keeps its place.
+- Seven done stories have no `doneAt`; without the merged fact as a second source the count was wrong (31 of 43).
+- Not tried: writing the file, the backup, the way back, the second story's conversion.
+
+## The way back
+
+Two halves, and both are needed:
 
 1. The config PR of the update is reverted, for every clone. An older version refuses a newer config.
 2. Each clone updates to the older version, which puts back the copy of its state folder made before.
@@ -47,11 +55,13 @@ Stories written after the update are not in that copy and must be entered again;
 
 ## The clean start
 
-Once per project, after the update, with normal commands:
+Once per project, after the update, with normal commands (part of `story-three-things.md`):
 
 1. An agent reads the open entries against the code and writes one table: entry, proposal (keep, idea, put into, drop), reason, and for "already built" a file and line on the main branch.
 2. The user says yes to all, to all but some, or no. Before that nothing changes.
 3. The main conversation runs the ends. A wrong one is taken back with `reopen`.
+
+**The 392 old small finds**, in the same go: an agent reads each once. Risks and what someone meets in natural use become ideas, the rest is closed as "old list, not carried over" and stays searchable. Both counts are in the table before the yes.
 
 ### Trial sort of the 90 open entries
 
@@ -64,7 +74,7 @@ By title, details, steps and holds; **not** checked against the code. #1151 did 
 | Idea | 33 | 261, 327, 426, 632, 695, 709, 716, 766, 779, 796, 814, 816, 848, 851, 852, 879, 882, 927, 930, 933, 963, 975, 976, 999, 1038, 1043, 1106, 1109, 1124, 1130, 1182, 1188, 1190 |
 | Put into another | 18 | 256, 403, 693, 832, 856, 970, 1018, 1026, 1078, 1128, 1131, 1132, 1133, 1137, 1138, 1157, 1167, 1187 |
 | End: a theme, its open parts live on | 5 | 20, 34, 84, 689, 1121 |
-| End: small-find lists (question 2) | 10 | 810, 1029, 1068, 1076, 1077, 1079, 1112, 1114, 1120, 1176 |
+| End: small-find lists, once read | 10 | 810, 1029, 1068, 1076, 1077, 1079, 1112, 1114, 1120, 1176 |
 | Drop | 2 | 349, 1119 |
 
 After it: **22 stories and 33 ideas** instead of 90 entries. Guard fixes (#1184) and Design polish (#1181) are merged and no longer in the list.
@@ -130,14 +140,31 @@ Today `lanes/history.js` writes them as finds on a list of their own. They stay 
 | # | Story, one PR each | Result | Main after it |
 |---|---|---|---|
 | 0 | The sweep story (#1151), cut to its parts A and C; exists, tests written | hook questions close; each find is answered before the merge; only risks and natural use are reported; slow tests keep their own home | old lists are closed to new finds; all else as today |
-| 1 | One list with a line | one answer to "what is next": batch, goal steps, rank, `plan.json` and "General" go | all entries still work, in one order; mains and parts still shown |
-| 2 | Three things | idea, story, track: mains, parts, triage, sweep and typed "done" go; put into, still to do, the merge waits; then the clean start | the whole model; the board (#965) can start |
+| 1 | One list with a line (#1191) | one answer to "what is next": batch, goal steps, rank and `plan.json` go | all entries still work, in one order; mains and parts still shown |
+| 2 | Three things (not filed yet) | idea, story, track: mains, parts, triage, sweep and typed "done" and "General" go; put into, still to do, the merge waits; then the clean start | the whole model; the board (#965) can start |
 
 - **Why 0 is first:** each review verdict with small finds reads the track file and "General" (`verdict-lows.js:32-47`). Removing those first would break it, or rewrite code that is then thrown away.
 - **Why two for the model, not one:** one PR would be about 9,000 changed lines in more than 100 files and mix two results. Two is the smallest number where each has one result and main works after it.
 - Order inside each: conversion and readers, then commands, then removal, then texts. Stories 1 and 2 each remove more than they add.
-- Before 1: Workflow gaps run 23-12 (#1189) merges; it changes the same files, and its fix of the format check is needed here.
 - Each brings its own format step, so a project may stop after 1.
+
+## Other stories
+
+From their branches and specs on 23-12. "Side by side" means: no more than a few lines in the same file.
+
+| Story | One list with a line | Three things | Shared files |
+|---|---|---|---|
+| Workflow gaps run 23-12 (#1189) | before | before | `tracks`, `store`, `stories`, `cli-status`, `related`, `triage-state`; its format-check fix is needed |
+| Sweep story (#1151), cut to A and C | before | before | `verdict-lows`, `list-notes`, `store`, `orchestrate`, `triage-*`; it ends new finds on lists |
+| Agent models per work profile (#1101) | before | before | `planner`, `orchestrate`, `cli-cards`, `config-work` |
+| Skill recap (#1010) | before; else side by side with A to D | before | `cli`, `orchestrate`, `orchestrate/batch.md` |
+| Speedometer (#1178) | after | side by side | `cli-status`, `status-print`, `next`, `orchestrate/batch.md` |
+| Lessons (#982) | side by side, not with part I | side by side, not with part K | `orchestrate`, `config-work`, `orchestrate/batch.md` |
+| Files agents and users read (#1174) | before part I, else after | before part K | all skills, rules, agents, both playbooks |
+| Test suite clean-up, its parts that move test files (#1137, #1138) | after | after | the test files both specs rewrite |
+| The new board (#965) | after | after | `status-band`, `new/state`, `data` |
+
+A screen story keeps its own pictures (#1086) merged on 23-12. The first story's branch starts from a main that has it.
 
 ## Risks
 
@@ -154,8 +181,8 @@ Today `lanes/history.js` writes them as finds on a list of their own. They stay 
 
 ## Test plan
 
-Journey `model-update` in `story-model.md`. Fixture: a small list made up for the test, with every old kind once, never this repo's own state.
+The update journeys of the two specs. Fixture: a small list made up for the test, with every old kind once, never this repo's own state.
 
 ## Status
 
-- 23-12: second draft. Counts from the real list, read only. The sort is a proposal, not checked against the code.
+- 23-12: third draft. Counts from the real list, read only. The sort is a proposal, not checked against the code.

@@ -1,7 +1,7 @@
 <!-- template: spec -->
-# Story model: the exact rules (#1191)
+# Story model: the exact rules
 
-Part of `story-model.md`. "The user" owns the project; "the main conversation" is the Claude session that hands out work.
+Shared by `story-list-line.md` and `story-three-things.md`. "The user" owns the project; "the main conversation" is the Claude session that hands out work.
 
 ## Spec values
 
@@ -26,7 +26,8 @@ Every section below, up to the Test plan.
 | Plan | the stories above the line; nothing else is called a plan |
 | Next start | the first story above the line that is not held, waits for nothing, shares no file with running work, and finds a free place |
 | Cannot start | it keeps its place and says why; the next one starts |
-| Count | "6 of 9 done": 6 merged since the line was set, 3 still above it. The merged ones open from the count |
+| Count | "6 of 9 done": 6 above the line are done since it was set, 3 are open |
+| Line reached | the user is there: the next stretch is proposed, one question. Away or at night: no new build, the specs of the next three |
 | Merged | leaves the list; the line stays |
 | New story | under the line, after the last story of its track |
 | Estimate | shown per story and summed above the line, from the estimates that exist |
@@ -143,8 +144,8 @@ Decisions, said by a person, always with a reason; `reopen` takes one back.
 
 ## Test plan
 
-The journeys in `story-model.md`.
+In the two specs that share this file.
 
 ## Status
 
-- 23-12: written from the first draft and the critic's findings.
+- 23-12: from the first draft, the critic's findings and the user's answers.
