@@ -126,7 +126,9 @@ const cli = (where, ...args) => {
 
 test("the terminal and --json keep the computed steps under a line", { timeout: 120000 }, (t) => {
   const s = planSample(t);
-  assert.deepEqual(JSON.parse(cli(s.where, "--json")).goal.steps.map((one) => one.story), s.computed);
+  // #1191 value 3: every story above the line is a computed step too (the held one is not)
+  const [inside, outside, taken, tracked] = s.computed;
+  assert.deepEqual(JSON.parse(cli(s.where, "--json")).goal.steps.map((one) => one.story), [inside, outside, s.merged, s.open, taken, tracked]);
   const text = cli(s.where);
   assert.match(text, /^## Night\n# \| Feature \| Done \| Added \| Taken out$/m, "the plan table of today");
   assert.match(text, /^1 \| Merged one \(#\d+\) \| 1 of 1 \| 0 \| 0\n2 \| Open one /m);
@@ -141,8 +143,9 @@ test("with a plan the steps are ship-blockers, then the planned stories, each on
   assert.deepEqual(body.steps.filter((one) => one.done).map((one) => one.story), [s.merged]);
   assert.deepEqual(body.steps.filter((one) => one.waits).map((one) => one.story), [s.waits]);
   const row = (await stateOf(dashboard)).plan;
-  assert.deepEqual([row.done, row.all, row.next?.id], [1, 5, s.inside]);
-  assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 5 steps done/);
+  // #1191 value 3: the row counts what is above the line, so not the blocker outside it
+  assert.deepEqual([row.done, row.all, row.next?.id], [1, 4, s.inside]);
+  assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 4 steps done/);
   assert.match(headOf(page, "[data-plan-steps]"), /^Steps ?4 left$/);
   assert.match(words(stepOf(page, s.waits).querySelector("[data-step-waits]")), new RegExp(`Waits for Track story \\(#${s.tracked}\\)`));
   assert.equal(page.$$("[data-step-waits]").length, 1);

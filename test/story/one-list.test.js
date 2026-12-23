@@ -190,3 +190,33 @@ test("journey one-list: a subagent never merges a planned part away", T, (t) => 
   p.ok("line", "after", "3");
   p.refused(["merge", "2", "3"], /main conversation/, { TRICKSTER_AGENT: "builder" });
 });
+
+test("journey one-list: story list keeps the one order when a story's wait has ended", T, (t) => {
+  const p = world(t, 4);
+  p.ok("set", "4", "--after", "1");
+  p.ok("done", "1");
+  assert.deepEqual(p.listed(), [2, 3, 4]);
+});
+
+test("journey one-list: each move keeps who, when and why in the story's log", T, (t) => {
+  const p = world(t, 3);
+  p.ok("move", "3", "first", "--why", "urgent é");
+  p.ok("move", "1", "--before", "3");
+  p.ok("line", "after", "1");
+  p.ok("move", "2", "above", "--why", "asked for é");
+  const last = (id) => p.stored(id).log.at(-1);
+  assert.equal(last(3).text, "Moved first: urgent é");
+  assert.equal(last(1).text, "Moved before #3");
+  assert.equal(last(2).text, "Moved above the line: asked for é");
+  assert.equal(last(3).by, "claude");
+  assert.ok(Date.parse(last(3).at));
+});
+
+test("journey one-list: the status line stands at the top of story orchestrate; a line without a goal is the Plan", T, (t) => {
+  const p = world(t, 2);
+  p.ok("line", "after", "1");
+  assert.match(p.ok("orchestrate", "--no-status"), /^◆ Plan · 0 of 1 · next: Story 1 é \(#1\)$/m);
+  const status = p.ok("status", "--no-file");
+  assert.match(status, /^\*\*Plan\.\*\*$/m);
+  assert.doesNotMatch(status, /No plan set/);
+});

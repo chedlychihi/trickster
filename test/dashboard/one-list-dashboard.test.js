@@ -11,6 +11,7 @@ const { storyProject } = require("../helpers/story-mgmt");
 const { serve, ask, lib } = require("../helpers/dashboard-live");
 const { at, story, track, batch, writeOld } = require("../helpers/old-list");
 
+// #1191 value 3: in the fixture done, all, next and the steps list were changed by hand: every story above the line is a step and counts
 const FIXTURE = path.join(ROOT, "test", "fixtures", "one-list-dashboard.json");
 const NOW = Date.parse(at(10, 12));
 
@@ -99,6 +100,18 @@ test("Next in the plan follows the one order: a story moved first comes first, w
     p.ok("move", String(id), "first");
     assert.deepEqual(await first(), { id, group: "next" });
   }
+});
+
+test("one count: with a line /api/state and /api/plan say what `story line` says", { timeout: 180000 }, async (t) => {
+  const p = storyProject(t);
+  p.ok("track", "add", "Shop", "--direction", "go");
+  for (let n = 1; n <= 6; n += 1) p.ok("add", `Story ${n}`, "--kind", "docs", "--track", "shop");
+  p.ok("line", "after", "2");
+  assert.match(p.ok("line"), /\b0 of 2 done\b/);
+  const dashboard = await serve(t, p.main);
+  const json = async (route) => JSON.parse((await ask(dashboard, route)).body);
+  const row = (await json("/api/state")).plan, panel = await json("/api/plan"); // `done` of /api/plan is the Done tile's list
+  assert.deepEqual([row.done, row.all, panel.all, panel.done.length], [0, 2, 2, 0]);
 });
 
 test("GUARD: on this story's branch no screen file (ui.files) differs from main", { timeout: 120000 }, (t) => {

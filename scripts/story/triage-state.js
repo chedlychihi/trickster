@@ -8,6 +8,7 @@ const M = require("./management");
 const T = require("./tracks");
 const Inbox = require("./inbox");
 const P = require("./triage-proofs");
+const { isAbove, sided } = require("./one-list");
 const { resolve } = require("./resolve");
 const { readFacts } = require("./facts");
 const { applyFacts } = require("./sync");
@@ -24,7 +25,7 @@ function planOf(store) {
   if (plan.unreadable || plan.version > 1) throw new Error("plan.json is unreadable or newer: fix it before story triage pack");
   return plan;
 }
-const snapshot = (item, plan) => ({ before: P.plain(item), homes: P.homes(plan, item.id) });
+const snapshot = (item, plan, list) => ({ before: P.plain(item), homes: P.homes(plan, item.id), above: isAbove(list, item) });
 
 function home(list, plan, entry, options) {
   if (entry.track === undefined) return { ...S.setStory(list, entry.id, { parent: entry.parent }, options), plan };
@@ -94,7 +95,7 @@ function write(store, entries, expected, proofs) {
     }
     for (const item of list.items.filter((one) => !LN.isPunch(one))) {
       const after = running.items.find((one) => one.id === item.id);
-      if (P.stamp(item, initial) !== P.stamp(after, plan)) journal[item.id] = snapshot(item, initial);
+      if (P.stamp(item, initial) !== P.stamp(after, plan)) journal[item.id] = snapshot(item, initial, list);
     }
     if (!Object.keys(journal).length) return { status: 200 };
     return { status: 200, list: P.hash(initial) !== P.hash(plan) ? T.fold(running, plan) : running, facts: events };
@@ -111,14 +112,17 @@ function undo(store, journal) {
     let plan = T.planOf(list);
     const before = plan, now = new Date(store.now()).toISOString();
     const current = new Map(list.items.map((item) => [item.id, item]));
-    const replacements = new Map(), groups = [];
+    const replacements = new Map(), sides = new Map(), groups = [];
     for (const [id, entry] of Object.entries(journal)) {
       if (entry.notes) { groups.push(entry); continue; } // a punch list's group: its made story leaves, its notes reopen (after the stories)
       const item = current.get(Number(id));
       if (P.stamp(item, before) !== entry.after || entry.homes.some((one) => !plan.tracks.some((track) => track.id === one.track && !track.retiredAt))) {
         skipped.push(`#${id}: changed since apply`); continue;
       }
-      replacements.set(Number(id), { ...entry.before, factsSeen: item.factsSeen, updatedAt: now, touchedAt: now });
+      // an old number never comes back (the line has moved since): the story returns to its side of the line, renumbered
+      const { order, ...was } = entry.before;
+      replacements.set(Number(id), { ...was, ...(was.inbox ? {} : { order: item.order }), factsSeen: item.factsSeen, updatedAt: now, touchedAt: now });
+      if (!was.inbox && typeof entry.above === "boolean") sides.set(Number(id), entry.above);
       plan = { ...plan, tracks: plan.tracks.map((track) => {
         const stories = track.stories.filter((one) => one !== Number(id)), old = entry.homes.find((one) => one.track === track.id);
         if (old) stories.splice(Math.min(old.at, stories.length), 0, Number(id));
@@ -133,7 +137,7 @@ function undo(store, journal) {
       const back = require("./list-notes").undo(result, entry, (one) => P.stamp(one, before), store.now());
       if (back.skipped) skipped.push(back.skipped); else { result = back.list; restored.push(back.restored); }
     }
-    return { status: 200, restoring: true, list: result };
+    return { status: 200, restoring: true, list: sided(result, sides) };
   });
   return done.error ? done : { skipped, restored };
 }

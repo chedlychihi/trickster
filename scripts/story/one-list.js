@@ -29,13 +29,13 @@ function countOf(list, facts = list.facts || []) {
   const byId = new Map(list.items.map((item) => [item.id, item]));
   const merged = new Map(facts.filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
   const since = Date.parse(list.line.at);
-  let done = 0, open = 0;
-  for (const item of aboveLine(list)) {
-    if (byId.has(item.parent) && placed(byId.get(item.parent))) continue;
-    if (item.stage !== "done" && !item.resolution) open += 1;
-    else if ((item.resolution?.kind ?? "done") === "done" && Date.parse(item.doneAt || merged.get(String(item.id))) > since) done += 1;
-  }
-  return { done, all: done + open };
+  const stateOf = (item) => (item.stage !== "done" && !item.resolution ? "open"
+    : (item.resolution?.kind ?? "done") === "done" && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);
+  // what counts above the line stands for its main story, wherever that one is: each once, by the main story's own state
+  const units = new Set(aboveLine(list).filter(stateOf).map((item) => (byId.has(item.parent) && placed(byId.get(item.parent)) ? byId.get(item.parent) : item)));
+  const states = [...units].map(stateOf);
+  const done = states.filter((state) => state === "done").length;
+  return { done, all: done + states.filter((state) => state === "open").length };
 }
 
 /** plan.json of a list of format 3; { unreadable } when it does not parse. A committed placement wins while plan.json is as before it */
@@ -169,6 +169,17 @@ function move(list, id, { first, before, above }, { now = Date.now() } = {}) {
   return { status: 200, list: next, item: items.find((one) => one.id === id) };
 }
 
+/** The named stories back on their side of the line (`sides`: id → above), at its edge; every number dealt anew */
+function sided(list, sides) {
+  if (!list.line) return list;
+  const all = sorted(list), wrong = all.filter((one) => sides.has(one.id) && isAbove(list, one) !== sides.get(one.id));
+  const rest = all.filter((one) => !wrong.includes(one)), cut = rest.filter((one) => isAbove(list, one)).length;
+  const up = wrong.filter((one) => sides.get(one.id));
+  rest.splice(cut, 0, ...up, ...wrong.filter((one) => !sides.get(one.id)));
+  const orders = new Map(rest.map((one, index) => [one.id, index + 1]));
+  return { ...list, items: list.items.map((one) => (orders.has(one.id) ? { ...one, order: orders.get(one.id) } : one)), line: { ...list.line, order: cut + up.length + 0.5 } };
+}
+
 /** `line after <id>`: a stretch begins when there was no line, nothing open stood above it, or with `fresh` */
 function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
   const all = sorted(list);
@@ -189,4 +200,4 @@ function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
   return { status: 200, list: { ...list, line }, item, lineMoved: true };
 }
 
-module.exports = { VERSION, placed, blocker, sorted, aboveLine, isAbove, tracksOf, countOf, oldPlan, convert, settle, move, setLine };
+module.exports = { VERSION, placed, blocker, sorted, aboveLine, isAbove, tracksOf, countOf, oldPlan, convert, settle, move, sided, setLine };

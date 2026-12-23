@@ -47,7 +47,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const open = list.items.filter((item) => item.stage !== "done");
   const states = new Map(list.items.map((item) => [item.id, stateFor(item)]));
 
-  const drawn = list.line, goal = drawn?.name || drawn?.goal || null;
+  const drawn = list.line, goal = drawn ? drawn.name || drawn.goal || "Plan" : null; // a line without a goal is still a plan
   const from = since ?? now - DAY;
   const timeOf = (item) => Date.parse(item.doneAt || mergedAt.get(String(item.id)) || item.resolution?.at);
   const byId = new Map(list.items.map((item) => [item.id, item]));

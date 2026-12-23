@@ -150,13 +150,15 @@ function limitLines(store, cwd) {
 }
 
 /** `trickster story orchestrate [--fix] [--no-status] [--limits]` → exit code */
-async function main(rest, { store, env, out, cwd = process.cwd() }) {
+async function main(rest, { store, env, out, cwd = process.cwd(), caller = () => env.TRICKSTER_AGENT }) {
   // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
   if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
   if (rest.includes("--limits")) return 0;
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
+    const head = batchLine(store.read());
+    if (head) out(head);
     const session = require("./handoffs").readSession(store.dir);
     for (const text of require("../lib/settings").notes(cwd)) out(text);
     const profile = require("../lib/workflow-mode").profileOf(cwd, store.config); // #1101
@@ -187,7 +189,8 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     for (const text of starts) out(text);
     // the line reached: the sweep (own-cleanup value 4) and the triage pointer; the session start (--no-status) does neither
     if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
-      require("./cleanup").atLineReached(store.root, out);
+      // only the main conversation with the user there removes anything (#1191)
+      if (!caller() && require("../lib/workflow-mode").currentMode(cwd, store.config) !== "Away") require("./cleanup").atLineReached(store.root, out);
       try { const triage = require("./triage-pass").reachedLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); }
     }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
