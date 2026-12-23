@@ -1,13 +1,12 @@
 <!-- template: spec v4 -->
-# The roles that exist work, before any new one (#1190, parts E to G)
+# The roles that exist work, before any new one (#1190)
 
-Feature: every shipped role has a starter, specs have a role, and the retro shows what slipped past the main roles.
-Belongs to `docs/specs/lowest-cost.md` (parts A to D). Concept: **escaped defects**, the findings a later step made that an earlier role should have made.
+Feature: every shipped role has a starter, and specs have a role.
 Targets: none (no screen change).
-Threat model: a sloppy agent, never a hostile one. Bug classes: a role that is broken and nobody notices, a reminder that never goes away, a number read as a verdict.
+Threat model: a sloppy agent, never a hostile one. Bug classes: a role that is broken and nobody notices, a reminder that never goes away.
 Goal: the user, 23-12: "Yes, quality first".
 Who: every user of trickster; the conversation that starts agents. Notifications: none new. Settings: none new.
-Not included: any other new role; a project's own agents (#1198); a model or effort per role (#1101).
+Not included: cost per step, hand-over by size and what slipped past a role (a story of their own, after the release); any other new role; a project's own agents (#1198); a model or effort per role (#1101).
 
 ## Why three roles do not run
 Measured on this project: `runs.jsonl` from 01-12 (4,742 ends of runs with a role), the facts from 24-11, the session files.
@@ -22,32 +21,11 @@ Measured on this project: `runs.jsonl` from 01-12 (4,742 ends of runs with a rol
 - Its gathered file is too long to read: 538 KB, 1,296 open problem entries.
 - `ci-fixer` and `explore-cheap` are named by no skill or rule either; they run on their description alone.
 
-## What the records can show
-From 09-12 to 23-12: 131 built stories. Only reviews after a story's first `built` fact count.
-
-| Role | Counted from the verdicts | Result | Limit |
-|---|---|---|---|
-| builder | the first card review after `built` says CHANGES | 43 of 126 (34%) | some gaps belong to the tests or the spec |
-| builder | the first security review after `built` says CHANGES | 50 of 113 (44%) | the same |
-| card-reviewer | APPROVED where security says CHANGES | 37 of 259 (14%) | they look for other things: too high |
-| security-reviewer | APPROVED where the card review says CHANGES (same commits) | 22 of 259 (8%) | the same |
-
-**They cannot show:**
-- what the **critic** missed: only its number of findings is kept;
-- what the **test-writer** missed: a gap in tests or in code looks the same;
-- which **reviewer** let a later bug through: a fix story does not name the story that caused it;
-- the **kind** of mistake: 452 of 1,769 verdicts name one, in 678 wordings;
-- whether a finding was right.
-
-The shares count different things: "builder first" is a choice, not a proof.
-
 ## Use cases
 - Wants the weekly look back without asking → Spec value 1
 - Wants the docs true after many merges → Spec value 1
 - Wants to know that a role is dead → Spec value 3
 - Has a spec written with the right tools and rules → Spec value 4
-- Wants to see what slipped past a main role → Spec value 5
-- Wants to see whether a changed role got better, once 100 stories stand on both sides → Spec value 6
 
 ## User journeys
 First and daily:
@@ -88,39 +66,29 @@ Leaving and off:
    - **In each clone**, `trickster doctor` prints one note, exit code as today: `note: roles that should run and did not in the last 30 days: docs-checker (due), retro (due)`.
    - The note covers roles of kind `step` and `due`, not `some` or `request`, nor learn when it is off, nor a retro on another clone. Days from `state.retentionDays`; nothing in a clone whose first record is younger than 14 days.
    - The user agreed that doctor names a role nobody calls: **this note is how it does**. A missing caller is the same for every user, so the test stops it before it ships; doctor shows its effect, no runs.
-4. **The spec writer gets its caller.** Role file, tools and "no agent without a role" are value 2 of the main spec. It replaces the general-purpose agents that write specs (about 114 of 189 starts).
+4. **The spec writer gets its caller.** New `agents/spec-writer.md`, tools Read, Grep, Glob, Bash, PowerShell, Edit, Write, WebFetch. Drawings go to the `ux-reviewer`, wide searches to `explore-cheap`; the texts start no agent without a role any more. It replaces the general-purpose agents that write specs (about 114 of 189 starts).
    - Rule `feature-spec` and skill `feature-build` say: an agent that writes or changes a spec is `trickster:spec-writer`. The conversation may still write a small one itself.
    - Sonnet, medium effort, 3 at once. It gets the story, the branch and the user's answers. It ends with one commit, no push, no agreed mark, and its open questions with a recommendation.
    - Every claim names its file, or says "not tried".
    - **Trial before it ships** (**planted fault**): three briefs from finished stories, each with one false claim about the code. It must name at least two; else its text is improved and tried again.
    - One named exception to "no agent without a role": skill `assess`, whose two agents judge without our rules on purpose.
-5. **What slipped past.** `trickster story retro gather` adds the block `slipped` with `slipBuilder`, `slipCard` and `slipSecurity`, each only as counts: `x of n, before y of m` (this period, the one before).
-   - Builder: per story the first verdict of each role after its first `built` fact; the story counts once when one of them is CHANGES.
-   - Card and security: commits both judged after `built`, approved by one and sent back by the other. A role's last verdict on a commit counts.
-   - Up to ten cases each (story, commit, both verdicts, the classes if named), and the line `not measurable: spec-reviewer, test-writer`.
-   - They stay out of `numbers`, so the trend never judges them.
-6. **The weakest first, one at a time.** One of the retro's five findings is about a main role: first the builder, then the card-reviewer, after that the one with the most confirmed cases.
-   - The retro says for each case whether the role should have found it. Only those are evidence.
-   - The proposal is one change in that role's file, picked by the user like any other.
-   - Its `metric` is the role's `slip` number. **Better or worse is said only with 100 stories built before and 100 after the merge of the change.** Until then, or without a number, the next retro says `not enough cases`, never "did not help".
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | E | Every role has a caller: proof and texts; the retro's file; the due line; test and doctor's note | 4 |
-| F | The spec writer's caller and its trial | 1 |
-| G | What slipped past, in the retro | 1 |
+| F | The spec writer: its role file, its caller, its trial | 1 |
 
-Order: E, F, G, before A to D. F takes the role file of part B along.
+Order: E, F.
 
 ## Touches
 **Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `bin/trickster.js` (at 260 lines: the call joins an existing line); `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
-**Build items**: 6
-**Route**: risky, as the main spec
-**In flight**: #1191 changes `doctor.js` and `bin/trickster.js`; #1198 adds its own note for a project's agents; #1174 rewrites the same texts, whoever merges second keeps the names; main spec, value 8, writes into `retro.js` too: G first
+**Build items**: 5
+**Route**: risky (a role's tools, the slots)
+**In flight**: #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
 
 **Reuse**: the view's triage line, `readAgentRuns`, `readFacts`, `isOwner`, `picksHelped`, doctor's notes. New: one small file, because none knows when a role last ran.
 
@@ -128,14 +96,14 @@ Order: E, F, G, before A to D. F takes the role file of part B along.
 | Rejected | Why |
 |---|---|
 | A story or a scheduled task for each reminder | a story waits unread in a long list; the scheduled-task story was dropped |
-| Reviewers name the guilty role; late spec errors are noted | new data by hand; not now |
 
 ## Design probe
 Uncovered: a clone whose git name is not `project.owner` gets no retro line.
 General form: a part that nothing calls is reported.
-Wins: the retro and the docs check happen; one weak role at a time gets better.
+Wins: the retro and the docs check happen; specs are written by one role with its rules.
+Loop: the due line opens it, a run closes it, doctor's note shows a role that still does not run.
 Cost: a few file reads for each view; one Sonnet run a week for two roles, one Haiku run a day.
-Changeability: a new due role is one row; a new measure is one function.
+Changeability: a new due role is one row.
 
 ## Rollout
 - No config format change. In a clone with older records the line appears at once, in a new project after 7 days.
@@ -147,7 +115,8 @@ Changeability: a new due role is one row; a new measure is one function.
 | `trickster doctor` | at most one more `note:` |
 | `trickster story retro due` | gone: the usage line, exit 1 |
 | `trickster story learn` | prints a path, not the pack |
-| `gathered.json` | grouped problems, `slipped` |
+| `gathered.json` | grouped problems |
+| agent `spec-writer` | new |
 
 ## Test plan
 Journey roles-due (`test/story/roles-due.test.js`):
@@ -157,13 +126,13 @@ Journey roles-due (`test/story/roles-due.test.js`):
   4. Docs: no merge → none. Learn: off → none; each end of `story learn` (nothing new, no transcript, a pack never answered) → silent for a day, and the next run still reads the unanswered messages
 Journey role-notes (`test/unit/role-notes.test.js`):
   1. A `step` or `due` role without a run → named in the one note; `some`, `request`, learn off → not; a young clone → none; torn rows and role `unknown` → left out; exit code 0
-Rules (`test/unit/retro-slipped.test.js`): a CHANGES on the spec before `built` does not count; two verdicts of one role on one commit → the last; an archived story counts; 99 stories on one side → `not enough cases`, 100 on both → better or worse; 1,296 entries → 20 groups, and `close` still closes from the full list; base and live one branch → merges counted
+Rules (`test/unit/retro-gather.test.js`): 1,296 entries → 20 groups, and `close` still closes from the full list; base and live one branch → merges counted
 Texts: `test/unit/workflow-map.test.js` (value 3, with today's three cases as fixtures); `test/docs/role-callers.test.js` (skill and role `retro` name the same steps; no text mentions `retro due`)
-Test files: `test/story/roles-due.test.js`, `test/unit/role-notes.test.js`, `test/unit/retro-slipped.test.js`, `test/unit/workflow-map.test.js`, `test/docs/role-callers.test.js`
+Test files: `test/story/roles-due.test.js`, `test/unit/role-notes.test.js`, `test/unit/retro-gather.test.js`, `test/unit/workflow-map.test.js`, `test/docs/role-callers.test.js`
 
 ## Status
-- 23-12: second draft, the critic's findings are in. Next: ready together with the main spec, whose value 8 changed with this one.
-- Three questions, answered with the recommendation while the user was away: the retro line only on the owner's clone; `assess` stays the one named exception; late spec errors are not recorded now.
+- 23-12: critic's findings in. Cut for the friends release: parts A to D and G went to a story of their own with `lowest-cost.md`. Next: the yes, then the proof step of part E.
+- Two questions, answered with the recommendation while the user was away: the retro line only on the owner's clone; `assess` stays the one named exception.
 - Read only, not tried: a start of each of the three roles; whether a subagent may run `story retro report` and `page`; whether the reports behind the verdicts are still there.
 - From the critic, not counted again: the corrected shares, 0 of 158 session starts, 538 KB and 1,296 entries, 113 merged PRs. "About 114 of 189" came with the job.
 - 3,568 more rows of role `unknown` in `runs.jsonl` are no lost starts: none has an agent file, a story or tokens.
@@ -173,8 +142,7 @@ Critic: spec-reviewer 23-12 at 818fc18e, 8 findings, all taken
 - 1: the line moves into the view and reads files only; tested through the welcome hook → value 1.
 - 2: one try a day, then the next due row; every end of `story learn` is a try → value 1.
 - 3: problems grouped, the 20 most frequent; the zeros go to the proof step; the sentence about `Write` corrected → value 2, Why.
-- 4: only verdicts after the first `built` count; shares corrected → value 5, What the records can show.
-- 5: counts only; better or worse from 100 stories on both sides → values 5 and 6, Use cases.
+- 4 and 5: went with part G.
 - 6: the caller check is a test, doctor keeps one note → value 3.
 - 7: `config-work.js` and `agent-slots.js` added, 3 at once → value 4, Touches.
-- 8: `story learn` prints a path and the role reads the file; the main spec's value 8 keeps only cost → value 2, main spec.
+- 8: `story learn` prints a path and the role reads the file → value 2.
