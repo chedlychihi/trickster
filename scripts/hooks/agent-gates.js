@@ -241,8 +241,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   if (!head) return;
   const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, head, "hook", { role: passed ? role : undefined, agentId });
   if (settled.written || settled.stands) {
-    const line = require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
-    if (line) io.note(line);
+    ctx.shipAsked = true; // the agent's stop does not ask a second time
+    require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
   }
 }
 

@@ -220,7 +220,11 @@ async function collect(root, text, { env = process.env } = {}) {
       const done = { ...job, state: "collected", testsCommit, head, failing, collectedAt: new Date().toISOString() };
       saveJob(store, done);
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
-      record(store, job, "built", { commit: head, report: job.report });
+      record(store, job, "built", { commit: head, report: job.report, ...(/^\W*DONE_WITH_CONCERNS\b/.test(job.report || "") ? { concerns: true } : {}) });
+      try { // #1256 value 2: the ship is asked for at once; a failure never undoes the collect
+        const line = require("../ship/auto-ship").autoShip(root, store, item.id);
+        if (line) console.log(line);
+      } catch (error) { console.error(`auto-ship not asked: ${error.message}`); }
       // A job that changed the config gets no saved status: its lanes need their own check.
       if (!changed.includes(CONFIG_FILE) && checked.lanes.length) Status.save({ trust, config: stageConfig(stage) }, head, checked.lanes, { root: stage, complete: checked.complete });
       return done;

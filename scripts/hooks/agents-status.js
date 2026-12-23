@@ -28,8 +28,7 @@ const { stateDir } = require("../lib/main-checkout");
 const openStore = (root) => require("../story/store").openStore(root);
 const lines = () => require("../story/fact-lines");
 
-const BUILDS = ["builder", "codex"];
-const roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
+const BUILDS = ["builder", "codex"], roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
 
 const refusalCause = (ctx, reason, story = null) => { ctx.cause = { command: HOOK, reason, story }; };
 
@@ -193,22 +192,24 @@ function stopped(input, ctx) {
   const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : lines().strayOf(input.last_assistant_message)[0]);
   if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
+  const concerns = /^\W*DONE_WITH_CONCERNS\b/.test(report || "") ? { concerns: true } : {}; // #1256 value 3: no ship until the main conversation read them
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
     const invalid = refused || (one.kind === "tests-written" ? require("../story/fact-check").factProblem(ctx, id, role, one, message).why : one.kind === "built" ? proof.why : one.kind === "critiqued" ? require("../story/spec-ready").critiqueProblem(ctx.root, one.data) : null);
-    if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data } : {}) });
+    if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data, ...concerns } : {}) });
   }
   const kept = require("./fact-refusals"), last = bad.findLast((one) => ["tests-written", "built"].includes(one.kind)); // #1001: the evidence for `story refact`, the refusal's note
   kept.keep(ctx, id, agentId, [...kept.linesOf(input.last_assistant_message).slice(-8), ...(mine?.lines || [])]);
   if (last && !mine?.handed) kept.logCause(ctx, id, agentId, last.why, false);
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!claimed && !blocked("built") && BUILDS.includes(role) && built().saysDone(report)) {
-    if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data });
+    if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data, ...concerns });
   }
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   if (BUILDS.includes(role) && built().noPictureOf(message) && built().asked(ctx, id)) note(built().noPictureOf(message)); // #892 value 11: the reason stays in the story's log
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
+  try { if (!ctx.shipAsked) require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id); } catch (error) { failed(ctx, error); } // #1256 value 1: at every agent end
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
   // the agent's own verdict command (#884) is what its stop reports as the verdict
