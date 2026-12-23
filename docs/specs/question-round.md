@@ -15,12 +15,15 @@ Not included: a button on the dashboard or above the message box; a new command;
 - Answered once and does not want it again → Spec value 3
 - Has nothing open → Spec value 1
 - Comes back after a night run or Away → Spec value 4
+- Wants to say what a night is for before it starts → Spec value 5
 
 ## User journeys
 First and daily:
 - 1. The user types `/questions` 2. four questions, most urgent first 3. answers 4. each is recorded, the next four follow. → test: round-text
 - 1. A proposal is answered 2. `/questions` later 3. it is not asked. → test: answered-proposal
+- 1. The user says a night is coming 2. one round: focus, how much, until when, what if it is done early 3. specs are prepared, open points in one round 4. the night only builds. → test: night-start
 Failure and recovery:
+- 1. The user types the night phrase with nothing prepared and leaves 2. the night takes the recommended answers, starts with what is ready, names what is not. → test: night-start
 - 1. A question is left unanswered 2. the next round asks it. → test: round-text
 Another person or machine:
 - 1. A new conversation 2. `/questions` reads the list, so Needs you questions are there; chat-only ones are not. → test: round-text
@@ -54,10 +57,22 @@ Leaving and off:
    - Proposals have no closed state today. New: one function leaves out as many of the first proposals, in log order, as the `answer <n>` entries add up to; Needs you, the dashboard, the session start and "New questions:" after Away use it. A proposal logged between the reading and the answer stays open.
 4. **One way.** `QUESTION_ROUND` and `modes.md` say "run skill `questions`, then what comes next" instead of describing the round; steps (a) and (b) of the block before Away (`skills/orchestrate/SKILL.md`) call it too. When they fire stays as today; after a night with nothing open they go straight to what comes next.
 
+5. **A night has three stages before the morning's recap** (`modes.md`, "Night run"):
+
+| Stage | When | What |
+|---|---|---|
+| Round | the user says a night is coming, or accepts the offer | one round of at most 4: focus (tracks or the line), how many stories, until when, what next if it is done early; recommended answers from the line and from what the last night merged |
+| Prep | until the night phrase | each story of the night gets its spec, critic and answers, most urgent first; open points in one round; a table says ready or not |
+| Build | from the typed night phrase | only stories that are ready; the others are specced beside it and named |
+
+   - The answers go on the line (`story line after <id> --goal --until`), so a new conversation knows them.
+   - The phrase typed with no round before: the round comes at once; no answer in 10 minutes: the recommended ones, said in the recap.
+   - The morning recap starts with the goal: "6 planned, 5 merged", and why the rest is not.
+
 ## Touches
 **Files and callers**: new `skills/questions/SKILL.md`; `skills/skills/SKILL.md` (table row), `skills/orchestrate/{SKILL,modes}.md`, `scripts/hooks/guided-collab.js`, `scripts/story/{needs-you,orchestrate,status,cli-status}.js`, `scripts/dashboard/needs.js`.
 **Size**: new name and description at most 70 characters (`Use when asked /questions, a question round or what you need.`); 83 are free (6371 of 6454). If another merge takes them first, shorten the description of `windows-shell`. No ceiling is raised.
-**Gone or changed**: the text of `QUESTION_ROUND`; the round's wording in `modes.md`; the proposals count after a `decision` with source `answer <n>`; steps (a) and (b) of the block before Away; the list of core skills.
+**Gone or changed**: the text of `QUESTION_ROUND`; the round's wording in `modes.md`; the proposals count after a `decision` with source `answer <n>`; steps (a) and (b) of the block before Away; the first lines of "Night run" in `modes.md`; the list of core skills.
 **Old tests** (searched in `test/`):
 
 | Test file | Do | What, or into which test | Part |
@@ -68,13 +83,14 @@ Leaving and off:
 | `test/lib/one-away-mode.test.js`, `test/docs/assess-skill.test.js`, `test/unit/budgets.test.js` | keep | unchanged text, table, ceiling | A |
 | `test/dashboard/dashboard-needs.test.js`, `test/story/status-view.test.js` | keep | unanswered proposals count as before | A |
 
-**Lanes**: story, unit, docs, dashboard. **Build items**: 4. **Route**: normal.
+**Lanes**: story, unit, docs, dashboard. **Build items**: 6. **Route**: normal.
 **In flight**: #1208 changes `orchestrate` texts and may add description characters.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | A | The skill; night and Away point to it; answered proposals close; due holds in the status | 4 |
+| B | A night starts with a round, then prep | 2 |
 
 ## Alternatives and non-goals
 
@@ -82,6 +98,7 @@ Leaving and off:
 |---|---|---|---|
 | A small skill | more text in the hook: no `/questions` | a CLI command: cannot see the chat or ask | the user asks freely: what was skipped stays lost |
 | Proposals closed by a decision entry | today's entry, one source word | a flag per proposal: new command | asked again every round |
+| Round, prep, build | offer a plan at the end of the day: made alone, the user corrects it late | a form on the dashboard: no answers in words | the night builds what nobody asked for |
 | Night round calls the skill | copy the rules into the hook: two ways | the skill quotes the hook: text in code | two rounds drift apart |
 
 ## Design probe
@@ -108,8 +125,10 @@ Journey answered-proposal (`test/story/questions-round.test.js`):
   3. A due hold → in `waits`, also in Away; the call writes nothing and takes no lock.
 Journey round-text (same file):
   1. The skill names phrases, sources, 4 at a time, `No questions left`, closing commands, typed Look OK.
+Journey night-start (`test/lib/night-start.test.js`):
+  1. `modes.md` names the three stages in order, the four questions, the 10 minutes and the goal line of the recap; `SKILL.md` offers the round, not a finished plan.
 Journey night-over-questions (existing): the hook and `modes.md` name skill `questions`.
-Test files: `test/story/questions-round.test.js`, `test/lib/night-over-questions.test.js`
+Test files: `test/story/questions-round.test.js`, `test/lib/night-start.test.js`, `test/lib/night-over-questions.test.js`
 
 ## Critique
 Critic: spec-reviewer 23-12 at f7840f4c, 6 findings, all taken
@@ -122,4 +141,5 @@ Critic: spec-reviewer 23-12 at f7840f4c, 6 findings, all taken
 Owner: agreed 23-12, values 0a74cd8b, main dcc2f53f7
 
 ## Status
+- 23-12: part B added on the user's words ("it starts by question rounds about what to do, what to expect from the night … then prep … then it can start").
 - 23-12: critic and Q&A done. Next: tests, after #1192 is merged.
