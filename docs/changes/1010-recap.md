@@ -1,0 +1,1 @@
+New `/recap [period]` (skill `recap`, `trickster story recap`): what is new, better and fixed, one line a story in the user's words, small fixes as a count. It comes by itself at the end of a night run, in the return from Away (in place of the "Merged:" list) and at Batch done; the work profile's `recap: "ask"` keeps it to requests.

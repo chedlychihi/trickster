@@ -4,7 +4,7 @@
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { find } = require("./stories");
-const { mergedSince, sincePoint } = require("./changes");
+const { mergedSince, sincePoint, storeLines } = require("./changes");
 
 const GROUPS = { new: "New", better: "Better", fixed: "Fixed" };
 const MOST = 12;
@@ -59,8 +59,22 @@ function text(store, entries, since, all) {
   return lines.join("\n");
 }
 
+/** The work profile's knob `recap`: nothing comes by itself */
+const onRequest = (store, cwd) => require("../lib/workflow-mode").profileOf(cwd, store.config).recap === "ask";
+
+/** The recap in the return from Away (orchestrate.js); with `ask`, the list of merges as before */
+function returnLines(store, from, cwd) {
+  if (onRequest(store, cwd)) {
+    const merged = storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => `  - ${line.slice(4)}`);
+    return merged.length ? ["Merged:", ...merged] : [];
+  }
+  const entries = mergedStories(store, from);
+  return entries.length ? text(store, entries, from, false).split("\n") : [];
+}
+
 /** `--next`: what merged since the last one; its time moves only after a whole recap is printed (a crash shows it twice) */
 function next(store, all, out) {
+  if (onRequest(store, store.root)) { out('recap is "ask": nothing comes by itself (/recap shows it)'); return 0; }
   const file = path.join(store.dir, "recap.json");
   return withLock(store.file, () => { // two sessions at once: the second shows only what is new
     const now = store.now();
@@ -106,4 +120,4 @@ function run(rest, { store, out, err, local }) {
   return 0;
 }
 
-module.exports = { run };
+module.exports = { run, returnLines };

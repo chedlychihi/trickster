@@ -175,8 +175,8 @@ test("recap: a long text, a line break, a number, a backslash, a file path or an
 
 test("recap: the profile knob is auto by default, takes ask and refuses another value by its key", { timeout: 120000 }, () => {
   const { withDefaults, validateConfig } = require("../../scripts/lib/config");
-  const work = (value) => minimalConfig({ work: { profiles: { light: { recap: value } } } });
-  assert.equal(withDefaults(minimalConfig()).work.profiles.normal.recap, "auto");
+  const work = (value) => JSON.parse(minimalConfig({ work: { profiles: { light: { recap: value } } } }));
+  assert.equal(withDefaults(JSON.parse(minimalConfig())).work.profiles.normal.recap, "auto");
   assert.deepEqual(validateConfig(work("ask")), []);
   assert.equal(withDefaults(work("ask")).work.profiles.light.recap, "ask");
   assert.ok(validateConfig(work("never")).some((line) => line.startsWith("work.profiles.light.recap: ")), validateConfig(work("never")).join("\n"));
