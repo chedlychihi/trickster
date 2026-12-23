@@ -42,10 +42,10 @@ function keys(command, pass = [], testGlob) {
 // untracked (#1260, `tests run` only): the file need not be in git, and may hold a space (it runs as one argument)
 function pathProblem(root, file, tracked, untracked) {
   if (file.split("/").includes("..")) return "..";
+  if (!untracked && tracked && !tracked.has(file)) return "not tracked"; // said first: a new name may hold a space
   if ((untracked ? /[^\p{L}\p{Nd}._/ -]/u : /[^\p{L}\p{Nd}._/-]/u).test(file)) return "shell character";
   if (!/^test\/.+\.test\.js$/.test(file)) return "not a .test.js under test/";
   if (!tracked && !untracked) return null;
-  if (!untracked && !tracked.has(file)) return "not tracked";
   const missing = untracked ? "no such file" : "not tracked";
   for (let at = file.indexOf("/"); ; at = file.indexOf("/", at + 1)) {
     const part = at < 0 ? file : file.slice(0, at);
