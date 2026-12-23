@@ -113,7 +113,7 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. 
 
 | | |
 |---|---|
-| Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: stories and branches that passed in the end, the sum of the day lines; says that a red one stands in Now · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries in words ("5 tries, 3 failed") and as signs: square passed, cross failed, dash stopped · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
+| Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: stories and branches that passed in the end, the sum of the day lines, names the oldest day read; says that a red one stands in Now · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries in words ("5 tries, 3 failed") and as signs: square passed, cross failed, dash stopped · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
 | From | the board's Checks section and group line; GitLab, Buildkite and GitHub as above |
 | Given up | list beside detail (the row opens in place); tiles; "Stopped" when a part is red; "Not enough runs" |
 | Size and place | rows 51 px; order and number: value 13 |
@@ -173,18 +173,19 @@ A run of GitHub (value 10):
 - The file holds the repository, `readAt`, and per run: id, attempt, branch, commit, workflow, result, times, address, parts (name, system, result, seconds); per red part the first failing test with its lines, at most 20 lines of 200 characters.
 - Skipped jobs are no parts. `plan` and the closing `check (…)` job are none when lane jobs really ran; otherwise each job is a part.
 - A red run is never green: when no part is red, its red job is shown as the red part.
-- A run whose jobs could not be read is not kept and is tried again next round. A run older than the last 100 at the first read is not fetched.
+- A run whose jobs cannot be read is not kept; the next round tries again. The first read fetches the last 100 runs, none older.
 
 A part (value 13):
 
 - `lane <name> (<system>)` on GitHub is part `<name>`; the system is kept. Windows does not clear a red Ubuntu part.
 - A green run on this PC clears a red GitHub part of the same name on Ubuntu.
-- A run on a Windows PC counts as this PC, not as the GitHub Windows run: a red GitHub Windows part stays red until GitHub runs it on Windows again.
+- A run on a Windows PC counts as this PC: a red GitHub Windows part stays red until GitHub runs it on Windows again.
 
 A row (values 12, 13):
 
 - The group line counts its rows: stories, then branches without a story. Main is no row of a night; its line in Now says since when it is red.
 - Red now extends `redChecks` (`scripts/dashboard/needs.js`: main, or the branch of an open story) with open pull requests; an agent at work does not hide it here.
+- Now and Failed look only at the story's newest row.
 
 ## Limits
 
@@ -202,7 +203,7 @@ A row (values 12, 13):
 
 ## Draft read 1
 
-23-12, at `f5c8f212`, by an agent that did not draw.
+23-12, at `f5c8f212`, by another agent.
 
 | # | Finding | Answer |
 |---|---|---|

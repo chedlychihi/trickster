@@ -69,9 +69,9 @@ Words and layout: the sheets; a number in brackets is a piece.
    - Checklist, then Last check (45): one row, opens it on Checks.
    - Codex change (42): files with counts, a file opens its lines. Then Note (43): the latest.
 6. **One checklist** (13-17), no "Done when" and "Steps":
-   - "n of m done", "the merge waits for n"; open lines first; how many: parts file, "Limits".
+   - "n of m done", "the merge waits for n"; in the list's own order while nothing is folded; once lines fold, open first; how many: parts file, "Limits".
    - A ticked line shows its commit, or "ticked by you"; a line in work its agent; a moved line where to.
-   - A tick by hand has Undo.
+   - Undo stands on a line ticked since the window opened.
 7. **History** (18-22): grouped by day.
    - One switch, "n main points of m", starts on **Main points**: your decisions and answers (stronger, "You decided"), stage changes, verdicts, holds.
    - Everything adds the rest and each agent run with time, tokens and words: `line`, the report's first non-empty line, at most 200 characters, checked on read. Runs from before this version say "no words kept".
@@ -91,10 +91,10 @@ Words and layout: the sheets; a number in brackets is a piece.
 12. **Now** (32, 33): what runs or is red now, this PC and GitHub, main first ("red since <time>"), only here; the group line in Earlier says so. Nothing: one line, "All green".
     - Red now: main, the branch of a story that is not done, or a branch with an open pull request. Any other red row stays in Earlier.
 13. **Earlier** (34-37):
-    - Groups "Night to <day>" (18:00-08:00) and "<day>" (08:00-18:00), this PC's clock. A story, else a branch, is one row in the group of its newest try; tries less than 8 hours apart stay in that row.
+    - Groups "Night to <day>" (18:00-08:00) and "<day>" (08:00-18:00), this PC's clock. A story, else a branch, is one row per group; tries less than 8 hours apart stay in one row, in the group of the newest.
     - A try is one check record of this PC, or all GitHub runs of one commit. A cancelled GitHub run is stopped; red wins over "stopped".
     - **The result counts per part**: a part has the result of the newest try, of either source, that ran it to an end. Skipped, reused, stopped or not run is no newer result. One red part makes the row red; a red run always has one. Systems: "Data rules".
-    - Red first, then newest; 5 rows, then "n more". 4 groups are read, "Older days" reads 4 more.
+    - Red first, then newest; 5 rows, then "n more". 4 groups are read, "Older days" reads 4 more; the header sums all groups read, and grows with Older days.
     - Last line (35): the part that fails most on this PC, among parts with 10 runs or more, over their last 100; it opens the list.
 14. **Open row** (39, 40): one at a time, on the last try, failed parts first, "n passed" in one line.
     - The failing test's own lines, with Copy and Full log; a GitHub row has "Open on GitHub" instead. Stop asks once, this PC only.
@@ -125,14 +125,14 @@ Read on origin/main `ef23761e`; again after #965 and #1192 merge.
 
 | Part | Files |
 |---|---|
-| A | `dashboard-src/story/Story.jsx`, `dashboard-src/story/Now.jsx`, `dashboard-src/story/Stage.jsx`, `dashboard-src/story/Actions.jsx`, `dashboard-src/story/story.css`, `scripts/dashboard/story-data.js` |
+| A | in `dashboard-src/story/`: `Story.jsx`, `Now.jsx`, `Stage.jsx`, `Actions.jsx`, `story.css`; `scripts/dashboard/story-data.js` |
 | B | new `dashboard-src/shared/Markdown.jsx`; `scripts/dashboard/markdown.js` (its block reader shared), `dashboard-src/story/Contents.jsx`, `dashboard-src/story/Pictures.jsx`, `dashboard-src/story/Codex.jsx` |
 | C | `dashboard-src/story/Contents.jsx`, `dashboard-src/story/Runs.jsx` (goes), `scripts/dashboard/story-data.js`, `scripts/lib/agent-runs.js` (`appendAgentRun` keeps `line`) |
 | D | `dashboard-src/story/Docs.jsx`, `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `scripts/dashboard/routes.js`, `scripts/dashboard/server.js` |
-| E | new `scripts/dashboard/github-runs.js`, new `scripts/dashboard/check-days.js`; `scripts/dashboard/prs.js`, `scripts/dashboard/routes.js`, `scripts/dashboard/server.js`, `scripts/dashboard/state-cache.js` (the new file in the signature), `scripts/lib/gh.js`, `scripts/lib/failing-tests.js`, `dashboard-src/checks/` (not Log.jsx, use-log.js) |
+| E | in `scripts/dashboard/`: new `github-runs.js`, new `check-days.js`, `prs.js`, `routes.js`, `server.js`, `state-cache.js` (the new file in the signature); `scripts/lib/gh.js`, `scripts/lib/failing-tests.js`, `dashboard-src/checks/` (not Log.jsx, use-log.js) |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css`; new `docs/changes/1186-story-window-checks.md` |
 
-- `scripts/dashboard/server.js` has 258 of 260 lines: new reads go elsewhere.
+- `server.js` has 258 of 260 lines: new reads go elsewhere.
 - **Old tests** in `test/dashboard/`: `new-story-window` (also `-review`, `-codex`), `new-story-actions`, `new-story-data`, `story-window-look`, `story-spec-text`, `what-changed`, `picture-diff`, `new-checks` (also `-edge`), `check-log-address`, `dashboard-check-log`.
 - **Lanes**: dashboard; C and E also lib. **Build items**: 16.
 - **In flight**: #965 (same page, `prs.js`) and #1187 (how screens are built) first; #1192 (story fields).
@@ -195,7 +195,7 @@ Journey checks-days (`test/dashboard/checks-days.test.js`):
   3. `unapproved` and `timeout` → the words and commands of value 15
   4. A story red on GitHub, then a PC check that ran only docs green → still red; the story green on this PC → passed
   5. A red branch without story or open pull request → in Earlier, not in Now
-  6. 7 stories in a night → 5 rows and "2 more"; tries 7 and 9 hours apart → one group, two groups; a part with 9 runs → never "fails most"
+  6. 7 stories in a night → 5 rows and "2 more"; tries 7 and 9 hours apart across 18:00 → one group, two groups; a part with 9 runs → never "fails most"
   7. `?run=` of a PC check and of a GitHub run → that row open; Failed leaves out a story that passed in the end; Stop only on this PC, after one question
   8. Only `plan` red, every lane skipped → red, `plan` is its red part
 Screens: compared with the six sheets (rule `feature-spec`), at 440 and 720 px too.
@@ -214,6 +214,8 @@ Critic: spec-reviewer 2026-12-23 at a57e9fe8, 8 findings, all taken
 - 6: one run list, a rerun is read again, running ones are not kept (value 10); which jobs are parts ("Data rules"); test checks-history 4
 - 7: "Limits" in the parts file; tests checks-days 6 and 7, window-read 3
 - 8: mark spec v4, Use cases, User journeys, Compare list
+
+Draft read: ux-reviewer 23-12 at e91ffb74, 4 findings, all taken
 
 ## Status
 
