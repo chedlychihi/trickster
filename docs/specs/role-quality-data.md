@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Every role gets used: rules for the builder (#1190)
+# Every role gets used: rules for the builder
 
 Belongs to `role-quality.md`.
 
