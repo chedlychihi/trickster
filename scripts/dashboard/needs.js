@@ -1,9 +1,10 @@
 // The one needs list for /api/state: exclude held work, keep every owner answer and finished Codex change.
-const { heldByTrain, isRunning } = require("./run-rows");
+const { isRunning } = require("./run-rows");
 const { mergedByPr } = require("./placement");
 const { isRoundCap } = require("../story/steps");
 const { openProposals } = require("../story/needs-you");
 const { refOf } = require("../story/clone");
+const { viewsOf } = require("./story-view");
 
 const KINDS = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check", "drift"];
 const ANSWERS = ["more", "accept", "split", "drop"];
@@ -42,6 +43,9 @@ function sinceOf(state, kind, item) {
   return (item.steps || []).find((step) => !step.done && (step.type === "question" || isRoundCap(step)))?.at;
 }
 
+/** A merge that waits for something else than the owner: it is queued or running, or the merge would refuse it (open steps, unanswered lows) */
+const mergeWaits = (record) => Boolean(record.merging || record.open || record.lows);
+
 /** [{ kind, id?, run?, since?, updatedAt?, address?, command?, answers? }], the longest wait first, an unknown one last */
 function needsList(state) {
   const items = state.list.items.filter((item) => !["done", "inbox", "hold"].includes(item.stage));
@@ -50,13 +54,14 @@ function needsList(state) {
   const add = (kind, item, more) => rows.push({ kind, id: item.id, updatedAt: item.updatedAt, ...known(sinceOf(state, kind, item)), ...more });
   const drift = state.drift || [], merged = new Set(drift.filter((gap) => gap.gap === "merged-not-done").map((gap) => gap.id));
   const answer = (item) => ({ address: `/api/stories/${item.id}/answer` });
+  let views; // the one record a story, made only when a row could be a merge
+  const recordOf = (item) => (views ??= viewsOf(state))[item.id] || {};
   for (const item of items) {
-    const held = heldByTrain(item, state);
     if (item.needs && !(item.stage === "look" && item.needs.startsWith("your look:"))) {
       const cap = (item.steps || []).some((step) => !step.done && isRoundCap(step));
       add(item.needs.startsWith("Blocker:") ? "blocker" : cap ? "round cap" : "question", item, { ...answer(item), ...(cap ? { answers: ANSWERS } : {}) });
     } else if (item.stage === "look") add("look", item, { address: `/api/story/${item.id}/look` });
-    else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !held && !merged.has(item.id)) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}` });
+    else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !merged.has(item.id) && !mergeWaits(recordOf(item))) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}`, ...(recordOf(item).check?.state === "passed" ? { passed: true } : {}) });
     else if ((state.jobs || []).some((job) => job.id === item.id && job.state === "done" && hasChanges(job))) add("codex", item, { command: `trickster codex collect ${item.id}`, address: `/codex/${item.id}/changes` });
     else if (proposals(item)) add("proposal", item, { address: `/story/${item.id}`, count: proposals(item) });
   }

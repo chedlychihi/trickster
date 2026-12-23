@@ -114,8 +114,15 @@ function mergingPrs(root) {
   return new Set([...(String(lock.prs || "").match(/\d+/g) || []), ...queued].map(Number));
 }
 
+const drawn = new WeakMap(); // state -> its records: the needs list and `views` of one answer read the same
+
 /** { [id]: record } for every row /api/state sends */
 function viewsOf(state) {
+  if (!drawn.has(state)) drawn.set(state, recordsOf(state));
+  return drawn.get(state);
+}
+
+function recordsOf(state) {
   const { stages } = stagesOf(state.config?.extensions || []), extra = extensionKinds(state.config), clone = state.store.clone();
   const mine = new Map();
   for (const fact of state.facts) {

@@ -19,7 +19,7 @@ export function waitsFor(since, now) {
 export function sayOf({ need, row }) {
   const asks = row?.needs ? cut(asked(row.needs), 140) : "";
   if (need.kind === "look") return row?.about || "It waits for your look.";
-  if (need.kind === "merge") return row?.link?.pr ? `PR ${row.link.pr} waits to merge` : "It waits to merge.";
+  if (need.kind === "merge") return row?.link?.pr ? `PR ${row.link.pr} ${need.passed ? "passed, " : ""}waits to merge` : "It waits to merge.";
   if (need.kind === "codex") return "Codex finished the change. It waits to be collected.";
   if (need.kind === "proposal") return `${plural(need.count || 1, "proposal")} to review`;
   if (need.kind === "check") return "The newest check is red and no agent works on it.";

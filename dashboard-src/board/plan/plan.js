@@ -33,8 +33,7 @@ export function nowRows(meta, rows) {
     const own = meta.views?.[row.id], fresh = own?.from === row.stage; // a row ahead of its record stands in its own stage
     const record = fresh ? own : {}, stage = fresh ? own.stage : row.stage, on = runs.get(row.id);
     if (!on && (record.hold || !stage || NO_STAGE.includes(stage))) return [];
-    let asks = asked.get(row.id);
-    if (asks === "merge" && (record.merging || record.open || record.lows)) asks = undefined; // the merge waits for those, not for the owner
+    const asks = asked.get(row.id);
     return [{ row, record, stage, run: on, asks, rank: asks ? 0 : on || record.check?.state === "running" ? 1 : 2 }];
   }).sort((a, b) => a.rank - b.rank || String(b.row.updatedAt || "").localeCompare(String(a.row.updatedAt || "")));
 }
