@@ -93,6 +93,7 @@ function decide(root, store, id, except, dry = false) {
 
 /** Starts the ship of story `id` if one is due, and logs a new line on the story → that line, else null */
 function autoShip(root, store, id, except = null) {
+  require("../story/steps-merge").startMerge(root, store, id); // value 7: the merge is computed like the ship
   const line = decide(root, store, id, except);
   if (!line) return null;
   const Stories = require("../story/stories"), Management = require("../story/management");

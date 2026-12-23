@@ -73,7 +73,10 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
-  else out([stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.", ...openLines(store)].join("\n"));
+  else {
+    const calls = openLines(store), red = calls.filter((line) => line.startsWith("main is red") && !line.includes("holds nothing")); // value 8: before new work
+    out([...red, stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.", ...calls.filter((line) => !red.includes(line))].join("\n"));
+  }
   return 0;
 }
 

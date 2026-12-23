@@ -39,7 +39,8 @@ function openOf(store, session) {
   const seen = read(store.dir).stories || {};
   const list = store.read(), clone = store.clone(), contains = containsIn(root);
   const { localIdOf } = require("./sync");
-  return list.items.flatMap((item) => {
+  const base = require("./steps-merge").openBase(store, session);
+  return [...(base ? [base] : []), ...list.items.flatMap((item) => {
     if (item.stage === "done") return [];
     const facts = list.facts.filter((fact) => localIdOf(fact, clone) === item.id);
     if (session && facts.findLast((fact) => fact.kind === "agent-started")?.data?.session !== session) return [];
@@ -58,7 +59,7 @@ function openOf(store, session) {
     const answer = seen[item.id];
     const ended = answer?.head === snap.head && answer.state !== "open";
     return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
-  });
+  })];
 }
 
 /** GitHub's answer for an open run, saved → its state; null: not read, nothing guessed */

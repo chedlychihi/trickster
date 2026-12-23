@@ -9,9 +9,10 @@ const { localIdOf } = require("./sync");
 const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
 const Cards = require("./cards");
+const Merge = require("./steps-merge");
+const { resultAt, startHead, same } = require("./steps-start");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
-const same = (a, b) => Boolean(a && b) && (String(a).startsWith(b) || String(b).startsWith(a));
 const quietOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
 const nowOf = (store) => Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
 
@@ -20,29 +21,6 @@ function runningOn(store, id) {
   const read = require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
   const { gone } = require("./agent-pulse"), quiet = quietOf(store), now = nowOf(store);
   return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
-}
-
-/** Has `role` (with this lens; a critic with this pass) a result at `head`, so a second start there is refused */
-function resultAt(facts, role, head, { lens = "", pass = false } = {}) {
-  if (!head) return false;
-  if (role === "spec-reviewer") return facts.some((one) => one.kind === "critiqued" && same(one.data?.commit, head) && (one.data.pass === "builder") === pass);
-  if (role === "ci-fixer" || role === "pr-shipper") {
-    const at = facts.findIndex((one) => one.kind === "agent-started" && one.data?.role === role && same(one.data.head, head));
-    return at >= 0 && facts.slice(at + 1).some((one) => one.kind === "agent-stopped" && one.data?.role === role && one.data.done);
-  }
-  const wanted = lens ? `${role}/${lens}` : role;
-  return facts.some((one) => one.kind === "verdict" && one.data?.role === wanted && same(one.data.sha, head));
-}
-
-/** A start through agents-status → { head (saved for a reviewer, ci-fixer and pr-shipper), taken: the line that refuses a
- * second one after its result at that head } */
-function startHead(ctx, role, story, { gate, branch, lens, prompt, reviewer }) {
-  const counted = reviewer || ["ci-fixer", "pr-shipper", "spec-reviewer"].includes(role);
-  const head = gate.head || (counted ? require("../hooks/agent-gates").headOfBrief(ctx, branch || story.link?.branch) : null);
-  if (!counted || !head) return { head };
-  const facts = ctx.store.read().facts.filter((fact) => localIdOf(fact, ctx.store.clone()) === story.id);
-  const pass = /^Pass:[ \t]*builder\b/m.test(prompt);
-  return { head, taken: resultAt(facts, role, head, { lens, pass }) ? `#${story.id}: ${role} already has its result at head ${head.slice(0, 9)}: a second start needs a new head` : null };
 }
 
 const headOf = (store, branch) => (branch ? spawnSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout.trim() : "");
@@ -102,6 +80,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const review = reviewOf(store, facts, head, story.route, running);
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
+    Object.assign(more, Merge.keysOf(store, item, head, story.pr));
     if (story.ci === "github" && story.pr && story.ship?.head === head) {
       const answer = saved[item.id];
       const at = answer?.head === head ? answer.at : sinceOf(facts);
@@ -126,6 +105,7 @@ function stepsOf(store, { budgetMs = null, unread } = {}) {
     stories.set(item.id, { item, story: { ...story, ...more }, facts });
     return more;
   } });
+  Merge.addMerged(store, list, steps, stories);
   // value 8: only the first n of startsOf get their builder's call; the others say why
   const ready = new Set(steps.filter((one) => one.row === "card-saved").map((one) => one.item.id));
   if (ready.size) {
@@ -188,14 +168,14 @@ function textOf(store, { item, story, row, who }, facts, session) {
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
     case "run-missing": return `no run for this head on PR #${story.pr}: check GitHub Actions`;
-    default: return `${row}: ${who === "trickster" ? "trickster does it" : who}`;
+    default: return Merge.textOf(row, who, story, id, card, start);
   }
 }
 
 /** The call lines `session` sees: `"Title" (#id): …`; a red base first */
 function callLines(store, session, options) {
   const { steps, stories } = stepsOf(store, options);
-  const lines = [];
+  const base = Merge.baseLines(store, session), lines = [...base.first]; // a required red first
   for (const [id, { item, story, facts }] of stories) {
     if (!sees(store, session, facts)) continue;
     const name = `"${oneLine(item.title)}" (#${id}): `;
@@ -208,7 +188,7 @@ function callLines(store, session, options) {
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
         if (why?.includes("ship it by hand")) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`);
       }
-      if ((who === "trickster" && row !== "approved") || story.running.some((one) => one.role === who)) continue;
+      if ((who === "trickster" && !step.waits) || story.running.some((one) => one.role === who)) continue;
       let text = textOf(store, step, facts, session);
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
       const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;
@@ -219,14 +199,14 @@ function callLines(store, session, options) {
       lines.push(name + (who === "main" && !text.includes("main conversation") ? "main conversation: " : "") + text);
     }
   }
-  return lines;
+  return [...lines, ...base.last];
 }
 
 const LATE = { // row: [what happened, what did not]
   "spec-committed": ["spec committed", "not read by a critic"], "spec-critiqued": ["critiqued", "findings not answered"], "spec-unread": ["critiqued", "not read as its builder"],
   "spec-ready": ["spec agreed", "not started"], "tests-written": ["tests written", "no job card"], "card-saved": ["card saved", "no builder"],
   built: ["built", "not shipped"], "built-open": ["built", "not shipped"], "ship-stopped": ["ship stopped", "no pr-shipper"], shipped: ["shipped", "not reviewed"],
-  "round-due": ["changes", "no fix started"], "run-red": ["run red", "no fix started"], "run-missing": ["shipped", "no run"],
+  "round-due": ["changes", "no fix started"], "run-red": ["run red", "no fix started"], "run-missing": ["shipped", "no run"], approved: ["approved", "not merged"], "merge-refused": ["merge refused", "not merged"],
 };
 
 /** Value 9: the steps that could start and have not after quietMinutes, at most 5, then `+N more` */
@@ -239,11 +219,12 @@ function overdueLines(store, options) {
     const age = minutesOf(store, sinceOf(facts));
     if (!step || !LATE[step.row] || step.who === "owner" || step.waits || age === null || age < quietOf(store) || story.running.length) continue;
     const { row, who } = step;
+    if (row === "approved" && Merge.running(store, id, story.head)) continue;
     const agent = !["trickster", "main"].includes(who);
     if (agent && waitsFor(store, item, who)) continue;
     const said = row === "built" && who === "trickster" ? require("../ship/auto-ship").whyNot(store.root, store, id) : null;
     const reason = said ? said.replace(/^auto-ship: (?:\S+ skipped: )?/, "")
-      : who === "trickster" ? "no ship started yet" : row === "run-missing" ? `no run for this head on PR #${story.pr}`
+      : who === "trickster" ? (row === "approved" ? "no merge started yet" : "no ship started yet") : row === "run-missing" ? `no run for this head on PR #${story.pr}`
         : agent ? `no ${who} started` : "waits for the main conversation";
     lines.push(`${oneLine(item.title)}: ${LATE[row][0]} ${age} min ago, ${LATE[row][1]}: ${oneLine(reason).slice(0, 200)}`);
   }
@@ -254,6 +235,7 @@ function overdueLines(store, options) {
 function doctorLines(store) {
   const Results = require("./watch-results"), unread = new Set();
   for (const one of Results.openOf(store, null)) if ((one.kind === "run" || one.kind === "ran") && Results.readRun(store, one, quietOf(store)) === null) unread.add(one.id);
+  Merge.readBase(store);
   return overdueLines(store, { unread });
 }
 

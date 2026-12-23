@@ -34,7 +34,7 @@ function ready(t, { on = true, file = "A/input.txt" } = {}) {
 test("approved and green with autoMerge on: the merge starts by itself, once, and the recap is asked for", T, async (t) => {
   const p = ready(t);
   p.next(); // the first run sets the start mark: only merges after it count
-  p.approveIt(); p.approveIt();
+  p.approveIt(); p.again("card-reviewer", { verdict: "APPROVED", sha: p.head() }); // a second start at one head is refused (value 6)
   await until(() => merges(p).length > 0 && p.factsOf("merged").length > 0);
   assert.equal(merges(p).length, 1);
   assert.match(p.next(), /"A change" \(#1\).*story recap 1/);

@@ -48,14 +48,19 @@ async function main(args) {
       if (now - looked >= every) { // #1256 value 1: the watch asks for the ships too
         looked = now;
         for (const one of results.openOf(store, session)) if (one.kind === "run") results.readRun(store, one, quietMinutes);
+        require("./steps-merge").readBase(store);
         try { require("../ship/auto-ship").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);
       open.filter((one) => one.kind === "ship").forEach((one) => shipping.add(one.id));
-      const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "shipped" && shipping.has(one.id)));
+      const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "base" && one.red) || (one.kind === "shipped" && shipping.has(one.id)));
       const news = ended.length ? results.fresh(dir, "told", session, ended.map((one) => one.key)) : [];
-      if (news.length) { console.log(ended.filter((one) => news.includes(one.key)).map(results.lineOf).join("\n")); return 0; }
-      const waiting = open.some((one) => one.kind === "ship" || one.kind === "run");
+      if (news.length) {
+        const said = ended.filter((one) => news.includes(one.key) && one.kind !== "base").map(results.lineOf);
+        console.log([...said, ...require("./steps-plan").callLines(store, session)].join("\n"));
+        return 0;
+      }
+      const waiting = open.some((one) => one.kind === "ship" || one.kind === "run" || one.kind === "base");
       const running = scan(dir, session, now).filter((one) => one.watched);
       if (!quietMinutes && !waiting) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
       if (!running.length && !waiting) return 2;
