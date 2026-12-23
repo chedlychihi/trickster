@@ -58,7 +58,7 @@ function boardExtras(state, registry, data) {
     return item ? { title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}) } : {};
   };
   const checks = data.checks.map((run, at) => { const one = state.checks[at], running = isRunning(one, state.now); return { ...run, ...nameOf(one), id: one.id, branch: one.branch, story: one.story, seconds: one.seconds, result: running ? "running" : resultOf(one, state.now), running }; });
-  return { ...data, plan: { ...data.plan, todo: todoOrder(state, todo) }, columns, placed, checks };
+  return { ...data, ...require("../board-checks").boardChecks(state), plan: { ...data.plan, todo: todoOrder(state, todo) }, columns, placed, checks };
 }
 
 module.exports = { boardExtras, todoOrder };

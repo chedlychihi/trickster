@@ -70,9 +70,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
   // One state per change (state-cache.js); a copy per request, as the query and the PR list differ. A new PR read starts a new drawn Map.
   const cache = createStateCache({ root, now, gapMs: rebuildGapMs, build: () => readState(root, { now: now() }) });
   const read = (options) => {
-    const entry = cache.get(options), list = prs.list();
-    if (entry.prs !== list) { entry.prs = list; entry.drawn = new Map(); }
-    return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
+    const entry = cache.get(options), list = prs.list(), prChecks = prs.checks();
+    if (entry.prs !== list || entry.prChecks !== prChecks) { entry.prs = list; entry.prChecks = prChecks; entry.drawn = new Map(); }
+    return Object.assign({}, entry.state, { prs: list, prChecks, drawn: entry.drawn });
   };
   const parts = createParts({ root, config, registry });
   const dir = stateDir(root, { config });

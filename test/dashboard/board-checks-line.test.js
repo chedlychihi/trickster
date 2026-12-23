@@ -116,5 +116,5 @@ test("part 3: without GitHub there is no prChecks and this PC's check shows; whe
   gh.down();
   await poll(async () => (await stateOf(dashboard)).prChecks?.failed, "a failed read");
   assert.equal((await stateOf(dashboard)).prChecks.rows.length, 1, "what was shown stays");
-  await page.until(() => /GitHub not read since \d\d:\d\d/.test(summary(page, "checks")), 8000, "not read since");
+  await page.untilAdvancing(() => /GitHub not read since \d\d:\d\d/.test(summary(page, "checks")), 40, "not read since"); // the page reads again on its own clock
 });
