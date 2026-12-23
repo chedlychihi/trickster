@@ -15,7 +15,7 @@ function ready(verb, words, { cwd, out }) {
     return Ready.run(root, words, { write: true, out });
   }
   let root = cwd;
-  try { root = topOf(cwd); } catch { /* no git yet: the shipped defaults */ }
+  try { root = topOf(cwd); } catch (error) { if (error.status !== 128) throw error; } // 128: no git yet, the shipped defaults
   const rest = words.filter((word) => word !== "--json");
   if (rest.length === words.length) return Ready.run(root, rest, { write: false, out });
   out(JSON.stringify(Ready.json(root, rest), null, 2));
