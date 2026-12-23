@@ -210,3 +210,26 @@ test("trickster init is gone: it names /trickster:setup; the help, the docs and 
     assert.match(text, says, skill);
   }
 });
+
+test("npm init's placeholder test script gives no lane; a real one beside test:x still does (#451)", { timeout: 120000 }, (t) => {
+  const placeholder = 'echo "Error: no test specified" && exit 1';
+  const lanes = (scripts) => nodeApp(t, { scripts }).detect().answers.lanes.map((lane) => lane.name);
+  assert.deepEqual(lanes({ test: placeholder }), []);
+  assert.deepEqual(lanes({ test: placeholder, "test:x": ok }), ["x"]);
+  assert.deepEqual(lanes({ test: ok, "test:x": ok }), ["unit", "x"]);
+});
+
+test("engines and doctor --setup's Node check name 22.5, where path.matchesGlob came in (#451)", { timeout: 120000 }, (t) => {
+  const p = nodeApp(t);
+  const real = Object.getOwnPropertyDescriptor(process.versions, "node");
+  t.after(() => Object.defineProperty(process.versions, "node", real));
+  const { setupChecks } = require("../../scripts/checks/setup");
+  const check = (value) => {
+    Object.defineProperty(process.versions, "node", { ...real, value });
+    return setupChecks(p.main, { env: { PATH: p.bin, HOME: p.home } })[0];
+  };
+  const found = ["21.7.0", "22.4.1", "22.5.0", "23.0.0"].map((version) => [version, check(version)]);
+  assert.deepEqual(found.map(([version, { level }]) => [version, level]), [["21.7.0", "fail"], ["22.4.1", "fail"], ["22.5.0", "ok"], ["23.0.0", "ok"]]);
+  for (const [version, { text }] of found.slice(0, 2)) assert.match(text, /22\.5/, version);
+  assert.equal(read(path.join(ROOT, "package.json")).engines.node, ">=22.5");
+});

@@ -206,9 +206,10 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 
 ## The release run
 
-- Before a release, `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
-- The release is tagged `v<version>` on the base branch after the merge; projects pin the tag and change version only
-  through `trickster update`.
+- A release is a commit on `stable`, not a tag on the base branch ([steps](specs/friends-release.md#the-day)).
+- The GitHub run on both systems checks that commit, before `stable` and tag `v<version>` move to it.
+- Projects follow `stable`; they change version only through `trickster update`.
+- `trickster check --all` runs every lane with no cached result (`releaseRunsAll`, default true).
 - The generated GitHub workflow schedules `check --all --no-post` nightly. Release refusal based on the nightly
   result remains a separate build item in the [CI route spec](specs/ci-route.md).
 - The end check (builderCheck new, touched, all, none) first runs `check --mechanical`; ship runs it only without a green row at the head.

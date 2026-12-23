@@ -35,7 +35,7 @@ Commands you type: /skills, /checkup (where things stand). Next step of one stor
 - The playbooks: the config's `playbook.team` (everyone) and `playbook.owner` (the owner's clone only).
 - The audit ratchets: `.trickster-baselines/` (committed).
 - Worktrees: the scratchpad of the agent that made them, or `devEnv.worktreeRoot`.
-- A new version: update the plugin, then /trickster:update; the pin moves by a PR.
+- A new version: update the plugin, then /trickster:update.
 - The dashboard: `trickster dashboard` prints its address.
 
 ## Glossary
@@ -48,4 +48,6 @@ Commands you type: /skills, /checkup (where things stand). Next step of one stor
 - **Batch**: the stories a session works on, with its goal.
 - **Work profile and away**: light, normal, turbo or night, and away off or on until a time (`trickster work`).
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
-- **Pin**: the trickster version in the config; the plugin, the package and the pin must match at session start.
+- **Lane**: one test command trickster may run, with the files that trigger it.
+- **Pinned copy**: the saved, SHA-checked copy of trickster in `.trickster/pkg/` that the hooks run.
+- **Pin**: the trickster version this clone runs (`.trickster/pkg/current.json`; a config can fix one with `pin`); after an update the plugin follows with `/reload-plugins`.
