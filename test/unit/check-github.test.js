@@ -33,9 +33,11 @@ const REPO = "acme/shop";
 const HIDDEN = new RegExp("[\\u0000-\\u0008\\u000b-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069\\ufeff]");
 const judged = (checks, extra = {}) => G().judge({ sha: SHA, repo: REPO, required: NAMES, checks, headBefore: SHA, headAfter: SHA, ...extra });
 
-test("the setting: clone beats profile beats pc; github counts only on the github route, else pc with the reason", () => {
+test("the setting: clone beats profile beats the base's route; github counts only on the github route, else pc with the reason", () => {
   const s = (input) => G().settingOf(input);
-  assert.deepEqual({ ...s({ ci: "github" }) }, { value: "pc", set: "pc", from: "default" });
+  assert.deepEqual({ ...s({ ci: "github" }) }, { value: "github", set: "github", from: "default" }); // #1260: nothing set follows prGate.ci
+  assert.deepEqual({ ...s({ ci: "local" }) }, { value: "pc", set: "pc", from: "default" });
+  assert.equal(s({ profile: "pc", ci: "github" }).value, "pc");
   assert.equal(s({ profile: "github", ci: "github" }).value, "github");
   assert.equal(s({ profile: "github", ci: "github" }).from, "profile");
   assert.equal(s({ profile: "github", clone: "pc", ci: "github" }).value, "pc");

@@ -29,7 +29,7 @@ const SILENT = [ // [why no question, knobs]
   ["gate", ["specReady", "specCases", "staleSpecs", "uxFindings.rounds", "builderCheck", "wideRun"]],
   ["team", ["docs.growth", "docs.fold", "docs.sizes.spec", "docs.sizes.rule", "docs.sizes.skill", "docs.sizes.agent", "docs.sizes.doc"]],
   ["risk", ["codexNever", "codexPromptPaths", "codexReviews"]],
-  ["the PC's load decides", ["heavySlots", "heavy", "priority"]],
+  ["the PC's load decides", ["heavySlots", "heavy", "priority", "maxMemory"]],
   ["needs trickster words; Careful sets it to 0", ["shortLines"]],
   ["GitHub runs the rest", ["builderCheckOn"]],
   ["minor", ["waitDays", "chatTitles"]],
@@ -89,7 +89,8 @@ test("every setting of the registry is asked or silent with a reason, and every 
     if (schema.type === "object") for (const [name, child] of Object.entries(schema.keys)) walk(`${key}.${name}`, child);
     else leaves.push(key);
   };
-  for (const [name, schema] of Object.entries(Work.SCHEMA.keys.profiles.keys.normal.keys)) walk(name, schema);
+  for (const [name, schema] of Object.entries(Work.SCHEMA.keys.profiles.keys.normal.keys))   walk(name, schema);
+  assert.ok(leaves.includes("maxMemory"), "maxMemory is a setting, and no question asks it (#1260)");
   assert.deepEqual([...leaves, "modes.usageCap", "heavySlots"].filter((knob) => !isSilent(knob) && !Object.hasOwn(ASKED, knob)), [], "a new setting: ask it, or list it silent with a reason");
   for (const [knob, file] of Object.entries(ASKED)) {
     const word = knob.startsWith("agents.") ? "agents" : knob.split(".").pop();
