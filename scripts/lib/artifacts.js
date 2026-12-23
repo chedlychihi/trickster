@@ -118,8 +118,8 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
     deadline = Date.now() + timeoutMs; // won or lost: without it the second of two waiters fails at once
   }
   try { return fn(); } finally {
-    let now = mine;
-    try { now = fs.readFileSync(lock, "utf8"); } catch { /* gone or unreadable: removed as ours, else a live pid keeps it */ }
+    let now;
+    try { now = fs.readFileSync(lock, "utf8"); } catch { now = mine; } // gone or unreadable: removed as ours, else a live pid keeps it
     if (now === mine) fs.rmSync(lock, { force: true }); // another's lock stays
   }
 }
