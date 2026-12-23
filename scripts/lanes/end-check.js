@@ -36,6 +36,13 @@ async function staticGreen(ctx, opts) {
     mech.shown.forEach((line) => console.log(`mechanical ${line}`));
     problems.unshift(...mech.reds);
   }
+  if (isEndCheck(opts)) { // #1208: what still calls a gone thing, and the old tests with a row
+    const old = require("../checks/old-tests");
+    const found = old.settle({ root: ctx.root, store, item: story, base, parts: opts.part });
+    if (found.note) console.log(found.note);
+    problems.push(...found.refusals, ...(found.hint ? ["a part's check: add --part <letter>"] : []));
+    if (!problems.length) problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
+  }
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));
   return !problems.length;
 }
@@ -50,7 +57,7 @@ function leaveOut(ctx, opts, plan, unapproved) {
 }
 
 /** The end check's own fields of its runs.jsonl row; none for any other form */
-const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.story, ...(dirty ? { dirty: true } : {}), ...(unapproved.length ? { unapproved } : {}) } : {});
+const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.story, ...(opts.part ? { part: opts.part } : {}), ...(dirty ? { dirty: true } : {}), ...(unapproved.length ? { unapproved } : {}) } : {});
 
 /** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
 async function githubCheck(ctx, opts, inSlot) {

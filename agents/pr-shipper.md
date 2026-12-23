@@ -22,7 +22,7 @@ On the GitHub route (`prGate.ci: github`) every round ships before its reviewers
    local check (`prGate.localCheck`; the lanes come in phase 5) is the only full suite run. Red: report the failing
    test and stop; never weaken a test (a red PR is the ci-fixer's).
 4. The PR body in the project's template (skill `pr-format`), with the Test plan's results.
-5. Push and open the PR with trickster ship (it records the PR's fact; never `story fact`); check the PR's state before
+5. Push and open the PR with trickster ship, a part's with `--part <letter>` (it records the PR's fact; never `story fact`); check the PR's state before
    every later push.
 6. Merge only your own green PR, with `trickster merge <pr> --auto` (it refuses unless the owner's autoMerge switch is on, and
    a risky PR by day: report "ready, waits for you"); a plain `trickster merge <pr>` only on the owner's yes.
