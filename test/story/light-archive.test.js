@@ -166,6 +166,17 @@ test("two runs at once write one line and one mark a story, and a note written m
   has(p.whole(8), [...marks(8), "NOTE-8"]);
 });
 
+// the order the two-runs test can meet by chance: the note makes the row whole, the next run archives it again
+test("a note between two runs adds no second line, and both stay readable", { timeout: 120000 }, (t) => {
+  const p = fixture(t, [story(8)]);
+  p.ok("cleanup");
+  p.ok("story", "note", "8", "NOTE-8");
+  p.ok("cleanup");
+  assert.equal(fs.readFileSync(p.archive, "utf8").split("\n").filter(Boolean).length, 1);
+  assert.ok(p.row(8).archived, "archived again");
+  has(p.whole(8), [...marks(8), "NOTE-8"]);
+});
+
 test("a stop after the append, a torn line and an older version's additions lose no text", { timeout: 120000 }, (t) => {
   const p = fixture(t, [story(1), story(2, 1)]);
   const before = fs.readFileSync(p.file);
