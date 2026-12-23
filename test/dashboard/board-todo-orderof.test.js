@@ -57,11 +57,11 @@ test("the page draws Next in the plan first, its cards in orderOf's order, and n
   assert.ok(heads.every((head) => ["next", "loose", "later", "hold"].includes(head.getAttribute("data-group"))), "no heading of a track");
 });
 
-test("To do cards have no description line; a card in another column keeps its first sentence", { timeout: 20000 }, async (t) => {
+test("no card has a description line, in To do or past it (#965)", { timeout: 20000 }, async (t) => {
   const { where } = sample(t);
   patch(where, 3, { details: "A builder works on it. Then more words." });
   const page = await board(t, await serve(t, where.main));
   assert.ok(page.$('[data-column="todo"] [data-card="1"]'), "fixture: story 1 is a To do card with details");
   assert.ok(!page.$('[data-card="1"] [data-card-about]'), "a To do card shows no description line");
-  assert.equal(words(page.$('[data-column="building"] [data-card="3"] [data-card-about]')), "A builder works on it.", "a Building card keeps it");
+  assert.doesNotMatch(words(page.$('[data-column="building"] [data-card="3"]')), /A builder works on it/, "nor a Building card");
 });

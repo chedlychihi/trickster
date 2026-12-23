@@ -8,6 +8,7 @@ import { LOOK, keyOf } from "../shared/write.js";
 import { useQueue } from "../shared/queue.js";
 import { useRoute } from "./route.js";
 import { Needs } from "./needs/Needs.jsx";
+import { askOf } from "./needs/say.js";
 import { AgentsStrip } from "./agents/Strips.jsx";
 import { PlanStrip } from "./plan/PlanStrip.jsx";
 import { nowRows } from "./plan/plan.js";
@@ -66,11 +67,11 @@ export function Board({ state, store, queue, seen, windowId }) {
           <PlanStrip {...all} now={now} />
           <Reports {...all} />
         </div>
-        <CardData.Provider value={{ meta, rows: state.rows }}>
+        <CardData.Provider value={{ meta, rows: state.rows, askOf }}>
         <Columns columns={kept} now={state.now} frozen={frozen.current} line={Boolean(meta.plan?.startedAt)} filter={route.f} filterName={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })}
           tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} />} />
         </CardData.Provider>
-        <QuickLook open={look} onOpen={setLook} meta={meta} rows={state.rows} clock={state.now} />
+        <QuickLook open={look} onOpen={setLook} meta={meta} rows={state.rows} clock={state.now} askOf={askOf} />
         <Done total={stages.done || 0} numbers={meta.numbers} base={seen.base} range={range} onRange={setRange} now={state.now} doneRef={doneRef} />
         {back && <Toast ok text="Connected again. The page is up to date." ms={4000} onDone={() => setBack(false)} />}
       </>}

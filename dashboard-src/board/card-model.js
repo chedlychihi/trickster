@@ -1,9 +1,8 @@
 // What a card says of its story (docs/specs/board-cards.md, "The card, top to bottom" and "States"; #965), read from the server's
 // record (`meta.views`) and the row; Quick look says the same words. Pure, plain data: nothing is counted a second way, and what
 // cannot be known is left out.
-import { titleOf } from "../../shared/title.js";
-import { ago, plural, quietFor, span } from "../../shared/words.js";
-import { askOf } from "../needs/say.js";
+import { titleOf } from "../shared/title.js";
+import { ago, plural, quietFor, span } from "../shared/words.js";
 
 const MINUTE = 60000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -18,8 +17,8 @@ const dayOf = (day) => { const [, month, date] = /^\d{4}-(\d\d)-(\d\d)/.exec(Str
 /** The entry of the one needs list that waits for the owner; a check and a drift are none */
 export const needOf = (meta, id) => (meta.status?.needsList || []).find((one) => one.id === id && !["check", "drift"].includes(one.kind));
 
-/** { title, text }: what is asked, in full */
-export function askedOf(need, row) {
+/** { title, text }: what is asked, in full; `askOf` is the Needs-you texts' own, handed in by Board.jsx */
+export function askedOf(need, row, askOf) {
   return { title: ["question", "blocker", "round cap"].includes(need.kind) ? "Waits for your answer" : need.kind === "merge" ? "Waits for your merge" : need.kind === "look" ? "Waits for your look" : "Waits for you", text: askOf({ need, row }) };
 }
 
@@ -72,10 +71,10 @@ const pieces = (done, all, tone) => {
 };
 
 /** Everything a card shows of `row` in `column`; `tone`: "red", "quiet", "work" or null (data.js) */
-export function cardOf({ meta, rows }, row, column, tone, clock) {
+export function cardOf({ meta, rows, askOf }, row, column, tone, clock) {
   const record = meta.views?.[row.id] || {}, held = row.stage === "hold";
   const workers = workersOf(meta, row.id), busy = workers.length > 0, moving = Boolean(tone);
-  const need = needOf(meta, row.id), asked = need && askedOf(need, row);
+  const need = needOf(meta, row.id), asked = need && askedOf(need, row, askOf);
   // passed in Merge with nobody on it and nothing to tick: the steps are done with
   const settled = column === "merge" && record.check?.state === "passed" && !busy && !record.open;
   const steps = record.steps, parts = record.parts || [], openPart = parts.some((part) => !part.done);

@@ -6,8 +6,8 @@
 //              [data-reason] the words of a refusal; [data-count="needs"] a number (the menu's item, the section's head); [data-sub] the head's sentence;
 //              document.title holds the number; [data-why] the one line that says why the controls are off; [data-jump] "n finished since you left"
 //   strips     [data-strip="plan|checks|agents"] a <details> each, its summary says its state; [data-track] a plan track; [data-lane] a part of the running check
-//   board      [data-columns] > [data-column="<stage>"] (head [data-column-head], cards [data-card="<id>"] with [data-card-title], [data-card-about],
-//              [data-card-labels]; the card is or holds an <a href="/story/<id>">) | [data-rail] with data-stages="spec tests" and an aria-label
+//   board      [data-columns] > [data-column="<stage>"] (head [data-column-head], cards [data-card="<id>"] with [data-card-title], [data-card-agent],
+//              [data-card-steps], [data-card-place]; the card is or holds an <a href="/story/<id>">) | [data-rail] with data-stages="spec tests" and an aria-label
 //   tools      input[data-search] (the address holds q), [data-search-results] > [data-result="<id>"], [data-filter="needs|failed|risky"] (the address holds f)
 //              a round-cap row's four answers: [data-control="round-cap"][data-answer="more|accept|split|drop"]
 //   done       [data-done] > [data-done-range="since|7d|all"] (aria-pressed), [data-day] groups of [data-done-item="<id>"] with [data-done-title],

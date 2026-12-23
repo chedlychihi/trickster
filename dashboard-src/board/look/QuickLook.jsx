@@ -3,8 +3,8 @@
 // open ({ id, picture }) and hands `onOpen` out, so another section can open it on a given picture.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
-import { Box } from "../columns/Card.jsx";
-import { checkOf, needOf, askedOf, ordinal, picturesOf, workersOf } from "../columns/card-model.js";
+import { Box } from "../Box.jsx";
+import { checkOf, needOf, askedOf, ordinal, picturesOf, workersOf } from "../card-model.js";
 import { ago, plural, stageWord, titleOf } from "../../shared/words.js";
 import { stageOfRow } from "../data.js";
 
@@ -93,8 +93,8 @@ function placeBeside(card, el, slim) {
 const Head = ({ name, count, note }) => <div class="gl"><b>{name}</b>{count && <em>{count}</em>}{note && <span>{note}</span>}<i /></div>;
 const Line = ({ done, work, text }) => <div class={done ? "kid off" : "kid"}><Box done={done} work={work} /><span class="kt" title={text}>{text}</span></div>;
 
-function Now({ meta, row, record, column }) {
-  const need = needOf(meta, row.id), asked = need && askedOf(need, row), workers = workersOf(meta, row.id);
+function Now({ meta, row, record, column, askOf }) {
+  const need = needOf(meta, row.id), asked = need && askedOf(need, row, askOf), workers = workersOf(meta, row.id);
   const check = checkOf(record, column, workers.length > 0);
   if (!asked && !workers.length && !check) return null;
   return <><Head name="Now" />
@@ -128,7 +128,7 @@ function Rest({ story, record, column, ideas, now, work }) {
   </>;
 }
 
-export function QuickLook({ open, onOpen, meta, rows, clock }) {
+export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const [full, setFull] = useState(false), [style, setStyle] = useState(null), box = useRef(null);
   const close = useKeys(open, onOpen, full, setFull, box);
   const row = open ? rows[open.id] : null;
@@ -171,7 +171,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock }) {
       {full && picture ? <div class="kfull">{bar}<img src={picture.src} alt={picture.name} onClick={() => setFull(false)} /></div> : <div class="qb">
         {picture && <div class="qp"><img src={picture.src} alt={picture.name} onClick={() => setFull(true)} />{bar}</div>}
         <div class="qs">
-          <Now meta={meta} row={row} record={record} column={column} />
+          <Now meta={meta} row={row} record={record} column={column} askOf={askOf} />
           <Rest story={story} record={record} column={column} ideas={ideas} now={clock} work={work} />
         </div>
       </div>}

@@ -27,17 +27,17 @@ test("one column per stage, ideas first; an empty stage is a slim column of its 
   assert.equal(page.$("[data-card=\"4\"]"), null, "a finished story is no card: it is under Done");
 });
 
-test("a card shows the short title, the first sentence, its labels and leads to the story; text is never markup", { timeout: 120000 }, async (t) => {
+test("a card shows the short title, who works on it and leads to the story; text is never markup", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
   assert.equal(words(page.$("[data-card=\"1\"] [data-card-title]")), "Cart", "the short title, not the whole one");
-  assert.ok(!page.$("[data-card=\"1\"] [data-card-about]"), "a To do card has no description line (tracks-tidy R6; other columns keep it: board-todo-orderof)");
+  assert.ok(!page.$("[data-card=\"1\"] [data-card-about]"), "a card has no description line (#965)");
   assert.equal(words(page.$("[data-card=\"2\"] [data-card-title]")), `${EVIL} title`, "a title with markup is text");
   assert.equal(page.$("img"), null);
   assert.deepEqual(page.$$("[onerror]"), []);
   const cut = words(page.$("[data-card=\"6\"] [data-card-title]"));
   assert.ok(cut.length <= 61 && cut.endsWith("…") && cut.startsWith("A very long technical name"), `no short title: the title cut at a word with an ellipsis (${cut})`);
-  assert.match(words(page.$("[data-card=\"3\"] [data-card-labels]")), /builder/i, "the label of the agent who works on it");
+  assert.match(words(page.$("[data-card=\"3\"] [data-card-agent]")), /builder/i, "the row of the agent who works on it");
   const card = cardOf(page, 3);
   assert.equal((card.localName === "a" ? card : card.querySelector("a[href]")).getAttribute("href"), "/story/3", "a click leads to the story's address");
 });
@@ -65,12 +65,12 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   assert.equal(two.$('[data-need="2"]').hasAttribute("open"), false, "a needs row starts closed");
 });
 
-test("a card of a story with steps shows a small bar and 'n of m'; one without steps shows none", { timeout: 120000 }, async (t) => {
+test("a card of a story with steps shows a bar and 'n of m steps'; one without steps shows none", { timeout: 120000 }, async (t) => {
   const where = sample(t).where;
   patch(where, 1, { steps: [{ id: 1, text: "first", done: true }, { id: 2, text: "second", done: false }, { id: 3, text: "third", done: false }], nextStep: 4 });
   const page = await board(t, await serve(t, where.main));
-  assert.match(words(cardOf(page, 1).querySelector("[data-card-progress]")), /1 of 3/);
-  assert.equal(cardOf(page, 2).querySelector("[data-card-progress]"), null, "no steps, no bar");
+  assert.match(words(cardOf(page, 1).querySelector("[data-card-steps]")), /1 of 3 steps/);
+  assert.ok(!cardOf(page, 2).querySelector("[data-card-steps]"), "no steps, no bar");
 });
 
 test("the plan strip shows its tracks as progress with their numbers", { timeout: 120000 }, async (t) => {
@@ -174,7 +174,7 @@ test("the To do column stands in the order of work: the next six with their plac
     .sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || rows.get(a.id).order - rows.get(b.id).order);
   const shown = ids(page, `${column} [data-card]`);
   assert.deepEqual(shown, todo.map((one) => one.id).slice(0, shown.length), "the order is the server's");
-  assert.deepEqual(page.$$(`${column} [data-card-place]`).map((el) => words(el)), ["1", "2", "3", "4", "5", "6"], "the place of the next ones, as a small number");
+  assert.deepEqual(page.$$(`${column} [data-card-place]`).slice(0, 6).map((el) => words(el)), ["Next", "2nd", "3rd", "4th", "5th", "6th"], "the place of the next ones, as a small chip");
   const every = shown.length;
   const filtered = await board(t, dashboard, { address: "/new?f=needs" });
   const heads = filtered.$$(`${column} [data-group]`);

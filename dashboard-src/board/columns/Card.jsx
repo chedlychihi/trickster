@@ -5,14 +5,11 @@ import { createContext } from "preact";
 import { memo } from "preact/compat";
 import { useContext, useState } from "preact/hooks";
 import { Icon } from "../../shared/Icon.jsx";
-import { cardOf } from "./card-model.js";
+import { Box } from "../Box.jsx";
+import { cardOf } from "../card-model.js";
 
-/** { meta, rows } of the Board, so that the columns between need not hand it on */
+/** { meta, rows, askOf } of the Board, so that the columns between need not hand it on */
 export const CardData = createContext({ meta: {}, rows: {} });
-
-export const Box = ({ done, work }) => <svg class={done ? "kbox ok" : work ? "kbox work" : "kbox"} width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-  <rect x="1.5" y="1.5" width="13" height="13" rx="3" />{done ? <path d="m4.5 8.2 2.4 2.4 4.6-4.8" /> : work ? <path d="M5 8h6" /> : null}
-</svg>;
 
 const Pieces = ({ tones, label }) => <span class="segs" role="img" aria-label={label}>{tones.map((tone, at) => <i key={at} data-tone={tone || undefined} />)}</span>;
 
@@ -47,7 +44,7 @@ function CardView({ card }) {
         <span class="ktop"><em>#{id}</em>
           <span class={card.track ? "ktr" : "ktr none"} title={card.track ? `Track: ${card.track}` : undefined}><Icon name="flag" size={13} /><span>{card.track || "No track"}</span></span>
           <span class="ql" aria-hidden="true"><Icon name="eye" size={15} /><kbd>Space</kbd></span>
-          {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} title="Place in the plan">{card.place.word}</b>}
+          {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} data-card-place title="Place in the plan">{card.place.word}</b>}
           {card.held && <span class="kn pl">{card.held}</span>}
         </span>
         {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact, at) => <span key={fact.text} title={fact.tip || undefined}>{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}

@@ -14,7 +14,7 @@ const TREE = {
   "board/checks": ["ChecksStrip.jsx", "checks-strip.css"],
   "board/agents": ["Strips.jsx", "agents.css"],
   "board/tools": ["Tools.jsx", "tools.css"],
-  "board/columns": ["Columns.jsx", "Card.jsx", "groups.js", "columns.css"],
+  "board/columns": ["Columns.jsx", "Card.jsx", "StageLine.jsx", "Ideas.jsx", "columns.css", "card.css"],
   "board/done": ["Done.jsx", "done.css"],
   checks: ["Checks.jsx", "checks.css"],
   inbox: ["Idea.jsx", "idea.css"],
