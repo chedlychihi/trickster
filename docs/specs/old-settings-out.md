@@ -93,3 +93,4 @@ Owner: recommended answers, unattended 23-12, values ce580d4d, main c505c6c9c
 
 ## Status
 - 23-12: drafted from the owner's answers: "Remove them", then "Yes, merge when green". Critic done. Next: failing tests, build.
+- 23-12: tests first: the commit "Tests first: old settings go out (failing)", `test/unit/old-settings-out.test.js`, 8 failing, 1 guard. Next: build.
