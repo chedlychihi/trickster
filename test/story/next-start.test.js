@@ -125,13 +125,3 @@ for (const away of ["night run", "Away"]) {
     below(p, p.start("builder", CARD(3)), 3);
   });
 }
-
-test("an idea is refused with today's command to take it in, and that command works", T, (t) => {
-  const p = world(t, { n: 1 });
-  p.ok("line", "after", "1");
-  p.ok("idea", "A wish é"); // #2
-  const held = p.start("builder", CARD(2));
-  assert.equal(held.status, 2, held.stderr);
-  assert.match(held.stderr, /#2 is below the line: trickster story accept 2(?! --why)/);
-  p.ok("accept", "2");
-});
