@@ -204,3 +204,4 @@ Critic's findings in, 2026-12-23. Decided unattended (each the recommended answe
 2. Adding text to a core agent is not in this story and not before the friends release: a line in `CLAUDE.md` or the team playbook does it today.
 
 Tests first: the commit "Tests first: own agents and skills (failing)" on this branch.
+Built: values 1 to 9. Not run: the first real run (waits for the account).

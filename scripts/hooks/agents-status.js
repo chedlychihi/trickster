@@ -45,7 +45,7 @@ function start(input, ctx) {
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const gates = require("./agent-gates");
-  const config = require("../lib/own-agents").configFor(ctx.root, ctx.store.config, role); // #1198: the base's own reviewers
+  const config = require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role); // #1198: the base's own reviewers
   const gated = gates.gatedRoles(config).includes(role);
   const notes = [];
   const say = () => { if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: notes.join("\n") } })); return 0; };
@@ -183,7 +183,7 @@ function stopped(input, ctx) {
   const agentId = input.agent_id || mine?.agentId || null;
   // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
   const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
-  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-agents").configFor(ctx.root, ctx.store.config, role)).includes(role);
+  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
   fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong

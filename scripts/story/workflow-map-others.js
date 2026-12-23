@@ -7,6 +7,7 @@ module.exports = { OTHERS: [
   skill("ci-failure", "reads a red PR check before anything is re-run"),
   skill("recap", "tells the user what is new and what it does for them"),
   skill("docs-check", "keeps CLAUDE.md, the docs and the skills current after merges"),
+  skill("extend", "adds a project's own agent or skill, no step of one story"),
   skill("hotfix", "the owner's own emergency fix of what is live, outside the story flow"),
   skill("module-review", "reviews one module when the owner agreed to it"),
   skill("pr-format", "a helper: the shape of a PR text"),

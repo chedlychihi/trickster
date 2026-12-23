@@ -77,7 +77,7 @@ function settle(ctx, id, sha, by, opts = {}) {
       readers = Short.readersOf(Short.pathOf(root, store, sha), story);
     }
     // #1198: every `stop` agent the base asks for at this sha has to have approved too
-    const Own = require("../lib/own-agents"), base = Own.baseConfig(root, store.config, { timeout: gate.budget() });
+    const Own = require("../lib/own-gates"), base = Own.baseConfig(root, store.config, { timeout: gate.budget() });
     const own = FULL.test(sha) && story ? Own.asked(root, base, store.config.branches.base, sha).filter(Own.stops) : [];
     const ready = (item) => open(item, facts(), refs, sha, carry, readers) && !AC.openChanges(facts(), refs, root, sha, { config: base || store.config }).length
       && own.every((entry) => Own.standing(root, base, facts(), refs, entry, sha));

@@ -17,7 +17,7 @@ const { holds, latestAccept, forcedAccept, openChanges } = require("./accept");
 
 const SHA = /^[0-9a-f]{40}$/;
 const MAX_CHAIN = 32;
-const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js"]; // #1142: the files that judge a PR's approval
+const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js"]; // #1142: the files that judge a PR's approval
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 

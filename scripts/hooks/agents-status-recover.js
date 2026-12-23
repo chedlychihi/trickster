@@ -73,7 +73,7 @@ function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = fa
 function recover(ctx, role, brief) {
   if (typeof brief !== "string") return { why: "its brief could not be read" };
   const gates = require("./agent-gates");
-  const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(require("../lib/own-agents").configFor(ctx.root, ctx.store.config, role)).includes(role) });
+  const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role) });
   if (!found.story) return { why: `its brief ${found.why || found.main}` };
   const gate = startGates(ctx, role, found.story, brief, undefined, { recovering: true });
   return gate.why ? { story: null, refused: found.story.id, why: gate.why } : { story: found.story, data: briefFields(brief, found.story.id) };
@@ -124,7 +124,7 @@ function resume(input, ctx) {
   }
   const items = ctx.store.read().items;
   story ||= items.find((one) => one.id === id) || { id, title: "" };
-  const reviewer = require("./agent-gates").reviewersOf(require("../lib/own-agents").configFor(ctx.root, ctx.store.config, role)).includes(role);
+  const reviewer = require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
   const known = reviewer ? lensOf(input, ctx, id) : null;
   const lens = known?.lens || data.lens;
   lib.edit(ctx, (entries) => [...others(entries), lib.entryFor(role, story, since, { agentId: input.agent_id, ...ctx.session, ...(lens ? { lens } : {}), ...(reviewer && !known ? { lensUnknown: true } : {}) })]);

@@ -57,7 +57,7 @@ function take(ctx, args, entry) {
   const high = tooHigh(args.effort);
   try {
     if (!Object.hasOwn(SHIPPED, role) || entry.other) { // not trickster's agent
-      const refused = high || (entry.other ? null : require("../lib/own-agents").effortRefusal(ctx.root, ctx.store.config, role)); // #1198
+      const refused = high || (entry.other ? null : require("../lib/own-gates").effortRefusal(ctx.root, ctx.store.config, role)); // #1198
       if (refused) return { why: refused };
       lib.edit(ctx, add);
       return { notes };
