@@ -1,5 +1,5 @@
 import { chipSvg, drawsPictures } from './chips.mjs'
-import { LIT } from './block.tsx'
+import { LIT, chipButton } from './block.tsx'
 import { asking, litQuestion, nightStatus, question, recap } from './ask.tsx'
 
 // The button row (#1197, docs/specs/menu-section.md, Spec values 5 to 10): the night on the left; Dashboard, Recap, End session,
@@ -82,17 +82,13 @@ export function buttonRow($: any, ui: any, view: View) {
   const narrowTerminal = terminal && !view.wide
   const repo = menu.state?.repo, night = menu.state?.night, wait = asking.pending?.kind, open = litQuestion()
   const chip = (key: string, label: string, run: () => unknown, more: { words?: boolean; tone?: string; lit?: boolean; plain?: boolean } = {}) => {
-    const props = { key, plain: more.plain ? true : undefined, onPress: () => run() }
-    const button = pictures
-      ? <Button {...props} label={label}>
-        <Box flexDirection="row" gap={1}><Svg source={chipSvg(label, more.tone)} alt={label} width={14} height={14} />{more.words !== false && <Text>{label}</Text>}</Box>
-      </Button>
-      : <Button {...props}>{label}</Button>
+    if (pictures) return chipButton(ui, { key, label, run, icon: label, words: more.words, tone: more.tone, lit: more.lit })
+    const button = <Button key={key} plain={more.plain ? true : undefined} onPress={() => run()}>{label}</Button>
     return more.lit ? <Box key={`lit-${key}`} backgroundColor={LIT}>{button}</Box> : button
   }
   // an icon button of the night: words in a terminal and where no picture is drawn; else its name shows after both icons on hover
   const icon = (key: string, name: string, short: string, run: () => unknown, lit = false) => {
-    const more = { words: false, tone: 'purple', lit, plain: narrowTerminal }
+    const more = { words: false, tone: 'night', lit, plain: narrowTerminal }
     if (terminal) return chip(key, short, run, more)
     return pictures ? <Box key={`scope-${key}`} hover={{ scope: key }}>{chip(key, name, run, more)}</Box> : chip(key, name, run, more)
   }

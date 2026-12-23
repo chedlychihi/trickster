@@ -196,7 +196,7 @@ async function abovePrompt($: any, e: any, next: any) {
       title: 'The dashboard did not start.', reason: wide ? menu.failure : undefined, cut: true,
       actions: [{ key: 'retry', label: 'Try again', run: () => startDashboard($, redraw) }, { key: 'close', label: 'Close', run: () => { menu.failure = ''; return redraw() } }],
     } : null)
-    const block = asked && { ...asked, tint: !terminal && !compact, split: terminal && !compact ? width - 4 : undefined }
+    const block = asked && { ...asked, tint: !terminal && !compact, pictures: pictured(e.surface), split: terminal && !compact ? width - 4 : undefined }
     const folding = { key: 'fold', label: compact ? 'More' : 'Less', run: () => fold($) }
     const head = buttonRow($, ui, { surface: e.surface, compact, wide, fold: () => fold($), redraw })
     const lines = (out?.lines ?? []).map((line: any) => drawLine(ui, line, what => press($, what), pictured(e.surface)))
