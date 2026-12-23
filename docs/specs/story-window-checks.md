@@ -2,7 +2,7 @@
 # Story window and Checks page (#1186)
 
 Feature: the story window says once what it waits for, in formatted text; the Checks page shows this PC and GitHub, red first.
-Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@2f9aa00, docs/specs/pictures/story-window-checks-part-documents.png@2011ba3, docs/specs/pictures/story-window-checks-part-checks.png@d4ae296, docs/specs/pictures/story-window-checks-part-story.png@43cd96b (owner confirmed)
+Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@e1f3613, docs/specs/pictures/story-window-checks-part-documents.png@93d91d3, docs/specs/pictures/story-window-checks-part-checks.png@b456922, docs/specs/pictures/story-window-checks-part-story.png@779aab4 (owner confirmed)
 Way: long
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
 Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@b456922; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
@@ -220,5 +220,5 @@ Draft read: ux-reviewer 23-12 at e91ffb74, 4 findings, all taken
 ## Status
 
 - 23-12, decided by the user: yes to the six sheets; GitHub checks from the board's source; Runs moves into History (three tabs); History opens on decisions and stages, agent reports folded; no light look on any page; no full page is drawn.
-- 23-12: the 8 findings of the critic and the 4 of the second drawing read are taken. After the user's yes, corrections changed four sheets (lists, documents, checks, story); `Targets:` keeps the confirmed ids until the user says yes to those four. Nothing is built.
-- Next: the yes to the four corrected sheets, `spec-ready`, then tests after #1187 and #965 have merged.
+- 23-12: the 8 findings of the critic and the 4 of the second drawing read are taken. After the user's yes, corrections changed four sheets (lists, documents, checks, story); the user said yes to those four too. Nothing is built.
+- Next: tests after #1187 and #965 have merged.
