@@ -8,7 +8,7 @@ States: full docs/specs/pictures/done-section-part-row.png; empty docs/specs/pic
 Components: new head docs/specs/pictures/done-section-part-head.png@1acf2b7 (nearest the board's section header: no count since you last looked); new went docs/specs/pictures/done-section-part-went.png@cb1563f (nearest the Plan's Now row: one story, not three things); variant row docs/specs/pictures/done-section-part-row.png@78c6c46 (story line plus what it does for you); new days docs/specs/pictures/done-section-part-days.png@c56c1f7 (nearest an open track: stories, not days)
 Goal: the user, 23-12: what got finished, what does it do for me, did the night go well, where is its report or picture.
 Who: the user of any project, in the morning after a night run and when coming back to the PC. Notifications, settings: none.
-Reuse: `mergedSince` of `scripts/story/changes.js` (the merges `/recap` counts); `allAgentRuns` of `scripts/dashboard/numbers.js`; `ghAsync`; from #965 `viewsOf`, `Section`, `Group`, `ListFoot`, `Splitter`, `StoryLine`, Quick look and the kept list of opened reports.
+Reuse: `mergedSince` of `scripts/story/changes.js` (the merges `/recap` counts); `ghAsync`; from #965 `viewsOf`, `Section`, `Group`, `ListFoot`, `Splitter`, `StoryLine`, Quick look and the kept list of opened reports.
 Not included: writing recap lines (#1010), the story window and the Checks page (#1186), phones, a release line and "Copy as text" (offers without a yes), why a story is not finished.
 
 **Shared look** (header, group line, rows, colours, type): `board-cards-1` to `-5`, then `board-sections-*`, of the board story (#965); where they differ, board-cards wins. They come with its merge, so the line `Targets:` does not name them yet. No older dashboard spec or picture is a target, and nothing of the old Done section is kept for its own sake.
@@ -17,7 +17,7 @@ Not included: writing recap lines (#1010), the story window and the Checks page 
 |---|---|
 | this one | agreement, values, build, tests |
 | `done-section-look.md` | problems, content, references, the four parts, layout |
-| `done-section-data.md` | the server's answers, what opens and closes each thing, old tests |
+| `done-section-data.md` | the server's answers, what opens and closes each thing, main's words, test cases, old tests |
 
 Built after "Board: one column per stage, 20 cards at a time" (#965, `board-sections.md`), before "Story window and Checks page" (#1186).
 
@@ -53,7 +53,7 @@ Failure and recovery:
 - 1. GitHub cannot be read 2. "Main not read", never green. → test: done-went
 - 1. A story has no recap line 2. it stands under "Not described yet" 3. the line is written: it moves to its group. → test: done-section
 Another person or machine:
-- 1. First visit, or another browser 2. "20 in the last 24 hours", no bar. → test: done-visit
+- 1. First visit, or another browser 2. "20 in the last 24 hours", a bar only for unfinished stories. → test: done-visit
 - 1. A new project without GitHub 2. "Nothing finished yet", does not open. → test: done-section
 - 1. Two tabs of one browser 2. both have the same visit. → test: done-visit
 Leaving and off:
@@ -71,13 +71,13 @@ Leaving and off:
    | ended otherwise (`answered`, `done` with a reason) | closed |
    - Closed says "Put into #<id>, <short title>", else its reason as written, else "No reason given".
    - The board's Drift no longer lists "merged, not done"; `trickster story status` still does.
-2. **Time and "new".** The time shown and the order are the newest merge's (`data.at`), for a closed one its end. New is what was written down after you last looked: a merge the watcher saw late still counts as new.
-3. **A visit** is one stay on the Board. It ends after 30 minutes without pointer, key or focus on that page; "you last looked" is the end of the visit before. A reload or a second tab stays in the visit. Kept per project in this browser, sent only to this dashboard. No earlier visit or no storage: the last 24 hours.
+2. **Time and "new".** The time shown and the order are the newest merge's: `data.at`, else the fact's own time; not written down yet: `mergedAt` of `view.json`; a closed one: its end. New is what was written down after you last looked, or is not written down yet: a merge seen late still counts.
+3. **A visit** is one stay on the Board. It ends after 30 minutes without pointer, key or focus on that page; "you last looked" is the end of the visit before. A reload or a second tab stays in the visit. A page opened on a story's address counts once its window is closed. Kept per project in this browser, sent only to this dashboard. No earlier visit or no storage: the last 24 hours.
 4. **Place.** Right under the Plan. The page head's link "n finished since you left" goes. "34 of 43 stories done" in the Plan's header is a button that opens Done and scrolls to it, without opening or closing the Plan. The Plan keeps its own two lists of finished stories.
-5. **Head**: part 1. The number is merged stories only. "Started, not finished": worked on since you last looked by an agent or Codex, and past Spec now, on hold too. Orange: an entry of the needs list that is no check and no drift.
+5. **Head**: part 1. The number is merged stories only. "Started, not finished": past Spec now, on hold too, and worked on: an agent or Codex job runs now, or a start, resume or end was written down since you last looked (the facts: `done-section-data.md`). Nothing new but unfinished ones: "None since 22:30" with only their pieces and words, on a first visit too. Orange: an entry of the needs list that is no check and no drift.
 6. **How it went**: part 2, each block only when it has something to say.
    - Report: the newest `night-report-*.md` written since you last looked, in `session-reports/` of the checkout or of a worktree under `devEnv.worktreeRoot`; one name twice: the newer file.
-   - Main: finished runs of `branches.base` on GitHub. Red when a workflow's newest finished run failed; cancelled and skipped ones say nothing. Green: only when it was red since you last looked, "again since" the first pass after it. The newest 50 runs are read; more in the time: "the last 50 runs, none passed".
+   - Main: finished runs of `branches.base` on GitHub, red or green again. Which runs count, and the words: `done-section-data.md`, "Main's words".
    - GitHub not read: "Main not read". No GitHub: no block.
 7. **Since you last looked**: part 3. Groups and words come from `recap` on the story, unchanged, also when a later merge is newer than the line, as `/recap` does. Pictures: those labelled "After"; the word or Space opens Quick look on them.
 8. **Earlier days**: part 4. A day holds what is not new, by this PC's calendar. Nothing new: the newest day stands open.
@@ -85,36 +85,33 @@ Leaving and off:
 10. **Every state ends**: what opens it, what closes it and who notices if not: `done-section-data.md`, "What opens and closes each thing".
 
 ## Parts
-One builder after the other, one branch, one pull request. The new section stands on the screen after part A; each part brings only the data it shows, and builds `app.js` and `app.css`.
+One builder after the other, one branch, one pull request. After part A the new section stands whole on the screen; each part brings only the data it shows, and builds `app.js` and `app.css`.
 
 | Part | One concern | Build items |
 |---|---|---|
-| A | The new section on the board, its head | 4 |
-| B | Stories since you last looked | 4 |
-| C | Earlier days | 3 |
-| D | How it went | 4 |
-| E | The visit | 2 |
-| F | What the old section leaves behind | 4 |
+| A | The new section: its head and the stories since you last looked | 4 |
+| B | Earlier days | 3 |
+| C | How it went | 4 |
+| D | The visit | 2 |
+| E | What the old section leaves behind | 4 |
 
-- A: section under the Plan, old one and its link go · head in its cases · merged or closed, with time · `doneHead`
-- B: rows with and without a line · small fixes and closed ones open in place · pictures in Quick look · `/api/done` for them
-- C: day rows · an open day · their data
-- D: the line and the list of the unfinished · report, worktrees too · main's runs read · main's words
-- E: keep and end a visit · read again when a new one starts. Until then "last looked" is the time kept today
-- F: the Plan's button · Drift · `numbers` and `doneSince` go · look rules, old specs, change note
+- A: merged or closed, with time, in `doneHead` and `/api/done` · section under the Plan with its head, old one and its link go · groups, rows, small fixes and closed ones · pictures in Quick look
+- B: day rows · an open day · their data
+- C: the line and the list of the unfinished · report, worktrees too · main's runs read · main's words
+- D: keep and end a visit · read again when a new one starts. Until then "last looked" is the time kept today
+- E: the Plan's button · Drift · `numbers` and `doneSince` go · look rules, old specs, change note
 
 ## Touches
 **Files and callers** (names from #965 as its spec gives them)
 
 | Part | Files |
 |---|---|
-| A | `dashboard-src/board/Board.jsx`, `dashboard-src/board/done/Done.jsx`, `dashboard-src/board/done/done.css`, new `dashboard-src/board/done/words.js`, `dashboard-src/shared/Frame.jsx` (`jump` goes); new `scripts/dashboard/finished.js`, `scripts/dashboard/new/state.js` (`doneHead` beside `views`) |
-| B | new `dashboard-src/board/done/Rows.jsx`, `dashboard-src/board/done/use-done.js`, `dashboard-src/board/look/QuickLook.jsx` (starts on a given picture), `scripts/dashboard/done.js` |
-| C | new `dashboard-src/board/done/Days.jsx`; `done.js`, `use-done.js` again |
-| D | new `dashboard-src/board/done/Went.jsx`, new `scripts/dashboard/github-runs.js`, `scripts/dashboard/prs.js` (starts its read), `scripts/dashboard/reports.js`; `done.js` again |
-| E | `dashboard-src/board/seen.js`, `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
-| F | `dashboard-src/board/plan/PlanStrip.jsx`, `scripts/dashboard/needs.js`, `scripts/dashboard/status-band.js` (the Plan's list takes a merged story), `scripts/dashboard/numbers.js` (only Done read `numbersOf`), `scripts/dashboard/rows.js`, `scripts/dashboard/server.js` (same line) |
-| F, docs | `docs/rules/dashboard-look.md`, `docs/rules/taste.md`, new `docs/changes/1194-done-section.md`; a line each: `docs/specs/keep-light.md` (value 3), `docs/specs/new-dashboard.md` (value 5), `docs/specs/board-look.md` ("Order"), `docs/specs/board-lists.md` ("merged, but not done") |
+| A | `dashboard-src/board/Board.jsx`, `dashboard-src/board/done/Done.jsx`, `dashboard-src/board/done/done.css`, new `dashboard-src/board/done/words.js`, `dashboard-src/shared/Frame.jsx` (`jump` goes); new `scripts/dashboard/finished.js`, `scripts/dashboard/new/state.js` (`doneHead` beside `views`); new `dashboard-src/board/done/Rows.jsx`, `dashboard-src/board/done/use-done.js`, `dashboard-src/board/look/QuickLook.jsx` (starts on a given picture), `scripts/dashboard/done.js` |
+| B | new `dashboard-src/board/done/Days.jsx`; `done.js`, `use-done.js` again |
+| C | new `dashboard-src/board/done/Went.jsx`, new `scripts/dashboard/github-runs.js`, `scripts/dashboard/prs.js` (starts its read), `scripts/dashboard/reports.js`; `done.js` again |
+| D | `dashboard-src/board/seen.js`, `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
+| E | `dashboard-src/board/plan/PlanStrip.jsx`, `scripts/dashboard/needs.js`, `scripts/dashboard/status-band.js` (the Plan's list takes a merged story), `scripts/dashboard/numbers.js` (only Done read `numbersOf`), `scripts/dashboard/rows.js`, `scripts/dashboard/server.js` (same line) |
+| E, docs | `docs/rules/dashboard-look.md`, `docs/rules/taste.md`, new `docs/changes/1194-done-section.md`; a line each: `docs/specs/keep-light.md` (value 3), `docs/specs/new-dashboard.md` (value 5), `docs/specs/board-look.md` ("Order"), `docs/specs/board-lists.md` ("merged, but not done") |
 | each, built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 
 No file outside the dashboard, its tests and `docs/` changes.
@@ -123,7 +120,7 @@ No file outside the dashboard, its tests and `docs/` changes.
 
 **Old tests**: `test/dashboard/new-board-done.test.js` goes; the others: `done-section-data.md`, "Old tests".
 **Lanes**: dashboard, unit, story, docs
-**Build items**: 21
+**Build items**: 17
 **In flight**: #965 first. #1186 after it: its `github-runs.js` extends the one made here.
 
 ## Alternatives and non-goals
@@ -155,24 +152,12 @@ Changeability: a new kind of recap line is one row in one list; a new end is one
 New: `doneHead` in `/api/state`, a new shape of `/api/done`. Gone: `doneSince`, `numbers`. Field by field: `done-section-data.md`.
 
 ## Test plan
-Journey done-section (`test/dashboard/done-section.test.js`):
-  1. A story of each row of value 1, one reopened, one in a project's stage after Merge → merged, closed or not there; none twice, none in Drift
-  2. 13 merged and 1 started since the last look → the closed head's words and pieces; 25 → shares; nothing new → "None since"; no story ever → does not open
-  3. Lines of all kinds, some, none → the groups and their order; two names and "and 5 more"; closed ones with target, with reason, with neither
-  4. A line written while the section is open → the story moves; scrolled → only the counts change
-  5. 45 rows → 20, 40, 45, none twice; a failed read → "Try again", the rows stay; markup in a title, a line and a reason stays text
-  6. The Plan's button opens Done and leaves the Plan as it was; every line has one link to its story; Space on a row opens its "After" pictures
-Journey done-visit (`test/dashboard/done-visit.test.js`):
-  1. Reload, second tab, 29 minutes → the same visit; 31 minutes → a new one, read again without a reload; the Checks page counts for none
-  2. First visit, an old number, a broken value, no storage → the last 24 hours
-  3. A merge from before the last look, written down after it → new
-Journey done-went (`test/dashboard/done-went.test.js`):
-  1. A report in the checkout, in a worktree, in both, older than the last look, behind a link → shown, shown, the newer, not, not; opened → "New" is gone
-  2. One and three unfinished, one on hold, one that waits, one in Spec → title; list; its stage; orange; not there
-  3. Fake `gh`: red on one system, on two, a cancelled newest, red then passed, all passed, unread, no GitHub → the words of value 6; one read a minute, none on a redraw; a foreign address is no link
-Journey done-days (`test/dashboard/done-days.test.js`):
-  1. Days across midnight and a change to summer time, only closed ones, no date → one row each, "none merged", "No date" last
-  2. 45 days → 20, 40, 45; one day open at a time: its stories, the rest, its closed ones; names in the day's line open their story
+The cases, numbered: `done-section-data.md`, "Test cases". A case where something is not there stands in one test with a case that must show.
+
+Journey done-section (`test/dashboard/done-section.test.js`): merged or closed, the head, groups, live updates, 45 rows, links
+Journey done-visit (`test/dashboard/done-visit.test.js`): what stays in a visit, what starts one, no earlier visit, late merges
+Journey done-went (`test/dashboard/done-went.test.js`): reports, unfinished stories, main's words
+Journey done-days (`test/dashboard/done-days.test.js`): day rows, an open day
 Rules (`test/unit/done-words.test.js`): day and time words; as many names as fit, at most three
 
 ## Critique
@@ -193,10 +178,20 @@ Draft read: ux-reviewer 23-12 at 31cfdbf94706099ed46e96332abf99994d04c063
 | 10 | Wrong counts of closed stories | Taken: one number, each its own reason when opened |
 | 11 | The cut at eight rows is not shown | Taken as numbers in the layout note; not drawn, because no whole section is drawn any more |
 
+Critic: spec-reviewer 23-12 at dbb4e217, 8 findings
+- 1 taken: an open section missed a new report and main turning red → `done-section-data.md`, "Contract"
+- 2 taken: nothing new but unfinished ones → Spec value 5
+- 3 taken: main's words were open in five cases → `done-section-data.md`, "Main's words"
+- 4 taken: running work was not counted → Spec value 5
+- 5 taken: day names only for part 4 → `done-section-look.md`, "Where picture and text differ"
+- 6 taken: a page opened on a story → Spec value 3
+- 7 taken: merges without a time → Spec value 2
+- 8 taken: no half section → Parts
+
 Small parts: the tick stays (the board's sign for done; older days have none while closed). Taken: 11 pictures, #1094 as the last one, main green since 16:11, "written at" alone, no reason for "not finished".
 Corrected besides: by merge time Sunday has 15 and Saturday 13 merged stories, and Earlier has 28 days (the read confirmed 14, 8 and 27 by finish time).
 
 ## Status
 
 - 23-12: problems, content, references and four parts. Read by a new agent: 11 findings, 6 small ones; all improved once as above. The user agreed to the parts and answered the question.
-- 23-12, evening: brought to today's story model (#1192) and the built recap line (#1010); values, parts, touches, contract and test plan written; the look cut into its own file. Next: the critic on this text, the user's yes, the tests. Build after #965.
+- 23-12, evening: brought to today's story model (#1192) and the built recap line (#1010); values, parts, touches, contract and test plan written; the look cut into its own file. The critic's eight findings are in. Next: the user's yes, the tests. Build after #965.

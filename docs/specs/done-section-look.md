@@ -65,7 +65,7 @@ Dashboard and story list read on 23-12 at 02:15, before the story model of #1192
 | Kind | `recap.kind`: `new`, `better`, `fixed` | one word | the same |
 | Pictures | `pictures` of the story whose label starts with "After" | 1 to 7 / 43 | nearly every story |
 | Night report | `session-reports/night-report-*.md` of the checkout and its worktrees | one a night | days without a night run; a project that writes none |
-| Not finished | stories an agent or Codex worked on in the time, past Spec now | 1 / 5 | often |
+| Not finished | `done-section.md`, value 5 | 1 / 5 | often |
 | Main | finished runs of the base branch on GitHub | 14 a night | project without GitHub |
 | When you last looked | this browser | one time | first visit |
 
@@ -101,7 +101,7 @@ Numbers run on over all four; 12 ("lines open") is gone.
 | Pieces | 1 a parcel, the section's own sign · 2 the number since you last looked, in the accent as in Reports · 3 a piece a story, in the colours of the Plan's bar: green merged, blue started and not finished, orange when it waits for you; the words name only the exception · 4 the newest story of kind New, else the newest |
 | Given up | "881 stories"; agent runs and caught problems; range buttons (part 4) |
 | Behaviour | the whole head opens and closes; open: the last third is empty, as in every section |
-| Any data | all finished: "all finished" · over 20 pieces: shares · nothing new: "None since 22:30" and the last one · first visit: "20 in the last 24 hours", no bar · new project: "Nothing finished yet", does not open |
+| Any data | all finished: "all finished" · over 20 pieces: shares · nothing new: "None since 22:30" and the last one · nothing new but unfinished ones: "None since 22:30" and the bar with only their pieces and words, on a first visit too · first visit: "20 in the last 24 hours", no bar unless something is unfinished · new project: "Nothing finished yet", does not open |
 
 ### 2. How it went (`went`)
 
@@ -159,7 +159,8 @@ Loading, not read, connection lost, focus, resize handle, scroll shade and Quick
 | "Sentences of the recap (#1010) are samples: it is not built yet" | it is built: `recap` on the story |
 | Closed stories: "Double: into #1172", "Moved into #1096" | "Put into #1096, Plan panel": only `put into` names another story now |
 | "Main is red on Windows" | the system is named only when every failed job of the run names the same one, else "Main is red" |
-| Any day name | "Today 23-12", else week day and date, yesterday too |
+| Day rows of part 4 | "Today 23-12", else week day and date, yesterday too |
+| Times in the head and the rows | "today, 05:37", "yesterday 23:00", older "Wednesday 16-12" |
 
 ## Test plan
 
