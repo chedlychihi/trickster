@@ -48,7 +48,7 @@ None here: `story-window-checks.md`.
 | Tab History | switch · days | the days; the switch stays | the same |
 | Checks, the board's page frame | page head 56 px · Now · Earlier | the page; the lines view keeps the board's height | 12 px between sections, 25 px to the frame |
 
-- Narrow: a window under 560 px puts who works on it under the stage bar; tables scroll sideways alone. Checks under 1000 and 720 px folds as the board's Checks section does.
+- Narrow: a window under 560 px puts who works on it under the stage bar, its title takes up to three lines; tables scroll sideways alone. Checks under 1000 and 720 px folds as the board's Checks section does.
 - A section without data is left out, with its name.
 
 ## References
@@ -74,7 +74,7 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. 
 | Pieces | 1 stage sign and whole title, up to two lines · 2 number, track, pull request, one word of risk · 3 six stages with their names, the current one stronger · 4 who works on it (one or more), only while someone does · 5 what waits, in words · 6 the action itself: command, answer field or button · 7 three tabs with counts · 44 start text with Copy, until the story starts |
 | From | Board: Quick look head (1, 2), Plan's Now row (4; 3 is its bar with names under it), Needs you row and command line (5, 6). |
 | Given up | "Life of the story" (dates are in History); You / Next / Waits lines (5); the stage word in the number line (3); kind chip; agent chip (4); Edit in the head (bottom bar) |
-| Size and place | pinned; about 255 px while it waits, 105 to 180 px otherwise |
+| Size and place | pinned; about 255 px while it waits, up to 325 px with two agents and a red check, 105 to 180 px otherwise |
 | Behaviour | Copy says "Copied"; Close or Esc returns to the same spot; pointing at a stage shows its date |
 | Any data | nothing waits: block 5 is gone · done: when and by which pull request, or why it closed without one; no bar · idea: no bar · on hold: stage sign stays, bar grey, pause sign once beside reason, end and since when · look only: one sentence instead of buttons · also drawn: copied, sent, loading, not read, connection lost |
 
@@ -113,7 +113,7 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. 
 
 | | |
 |---|---|
-| Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: how many stories passed in the end, of both sources · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries as small squares · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
+| Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: stories and branches that passed in the end, the sum of the day lines; says that a red one stands in Now · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries in words ("5 tries, 3 failed") and as signs: square passed, cross failed, dash stopped · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
 | From | the board's Checks section and group line; GitLab, Buildkite and GitHub as above |
 | Given up | list beside detail (the row opens in place); tiles; "Stopped" when a part is red; "Not enough runs" |
 | Size and place | rows 51 px; order and number: value 13 |
@@ -129,7 +129,7 @@ How a row counts: "Data rules". Reasons in words: value 15.
 | Pieces | 41 one large picture with its label, Full size, "1 of 8", back and on · 42 Codex change: files with lines added and removed, a file opens its lines · 43 the latest note · 45 the last check as one row, opens it on the Checks page |
 | From | Quick look's picture part (41); checklist rows and the board's lines view (42) |
 | Given up | small preview pictures (back and on do it, as in Quick look); older notes (in History); "What changed" as a card (one line in the head); parts of the last check (on the Checks page) |
-| Behaviour | Full size opens the picture over the window; the group line opens the full change |
+| Behaviour | Full size opens the picture over the window; once collected, the group line opens the full change |
 | Any data | none: left out · Codex works, is finished and waits (`trickster codex collect`), failed (reason, `trickster codex run`) · a flat picture is shown whole |
 
 Not drawn, stay as today on the board's parts: the forms behind Add, Edit and Move to…, "Save or cancel your changes", the full log window.
@@ -171,7 +171,8 @@ A run of GitHub (value 10):
 
 - The newest 500 runs are kept, none older than `state.retentionDays` (30). A broken file or another repository: started again empty.
 - The file holds the repository, `readAt`, and per run: id, attempt, branch, commit, workflow, result, times, address, parts (name, system, result, seconds); per red part the first failing test with its lines, at most 20 lines of 200 characters.
-- Skipped jobs, `plan` and the closing `check (…)` job are no parts when the run has lane jobs; otherwise each job is a part.
+- Skipped jobs are no parts. `plan` and the closing `check (…)` job are none when lane jobs really ran; otherwise each job is a part.
+- A red run is never green: when no part is red, its red job is shown as the red part.
 - A run whose jobs could not be read is not kept and is tried again next round. A run older than the last 100 at the first read is not fetched.
 
 A part (value 13):
@@ -205,19 +206,19 @@ A row (values 12, 13):
 
 | # | Finding | Answer |
 |---|---|---|
-| 1 | a passed story red, midnight cut the night | nights and days, newest try of both sources, tries as squares |
-| 2 | unclear counts, a read limit as a sum | stories are counted; the rows add up to their line |
+| 1 | a passed story red, midnight cut the night | value 13 |
+| 2 | unclear counts, a read limit as a sum | the rows add up to their line |
 | 3 | features without a place | part 6, pieces 44 and 17; the rest "Given up" |
-| 4 | pause sign and "On hold" twice | once; stage sign stays, bar grey |
+| 4 | pause sign and "On hold" twice | part 1 |
 | 5 | stage three times, five unnamed | six names under the bar, not in the number line |
-| 6 | one part: empty half | no list; reason and command take the width |
-| 7 | many, order, page head not drawn | red first, newest, 5 rows, "n more"; Failed drawn |
+| 6 | one part: empty half | part 5 |
+| 7 | many, order, page head not drawn | value 13; Failed drawn |
 | 8 | "fails most" looked like the header | last line of Earlier, with an arrow |
 | 9 | a check opened on an older try | on the last try; an arrow without a target is dimmed |
 | 10 | the blue line touched one edge | same distance on both sides |
 | 11 | History switch belonged to one day | one line above all days, with the count |
 | 12 | report names led nowhere | links; its window is described |
-| a-f | flag, builder's colour, double line, centring, wording, one count | the board's flag, blue, one line, centred, "red since 00:17", 3 and 3 |
+| a-f | small looks and wording | taken |
 
 ## Test plan
 

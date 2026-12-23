@@ -5,7 +5,7 @@ Feature: the story window says once what it waits for, in formatted text; the Ch
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@2f9aa00, docs/specs/pictures/story-window-checks-part-documents.png@2011ba3, docs/specs/pictures/story-window-checks-part-checks.png@d4ae296, docs/specs/pictures/story-window-checks-part-story.png@43cd96b (owner confirmed)
 Way: long
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
-Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@2f9aa00; documents docs/specs/pictures/story-window-checks-part-documents.png@2011ba3; checks docs/specs/pictures/story-window-checks-part-checks.png@d4ae296; story docs/specs/pictures/story-window-checks-part-story.png@43cd96b
+Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@d5b847e; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
 Threat model: a sloppy agent, never a hostile one. Bug classes: "nothing to do" while the user is waited for, red shown as grey or green, old GitHub data as now, text run as markup, a page that waits for GitHub.
 Family: the accepted board (#965, `board-sections.md` on its branch), parts unchanged; words and data of #1191, #1192. Folded in: #1018, #1132, #1133, #989.
 Parts file: `story-window-checks-parts.md`: all else, by heading; pieces 1-45.
@@ -14,11 +14,11 @@ Not included: the forms the sheets leave as today; a light look; making the repo
 
 ## Screen brief
 
-Parts file, "Screen brief".
+In the parts file.
 
 ## Content
 
-Counts: parts file, "Content".
+In the parts file.
 
 ## Use cases
 
@@ -38,15 +38,15 @@ Failure and recovery:
 - 1. GitHub cannot be read. 2. The kept rows stay, with the time → test: checks-history
 Another person or machine:
 - 1. A look-only browser opens a story. 2. Reads what waits, without buttons → test: window-waits
-Leaving and off: none: there is no switch, and the runs file is only a cache
+Leaving and off: none: no switch, the runs file is a cache
 
 ## Spec values
 
-Words and layout: the sheets. A number in brackets is a piece there.
+Words and layout: the sheets; a number in brackets is a piece.
 
 ### Story window
 
-1. **Head** (1-4): whole title in up to two lines; number, track, pull request, one word of risk; the named stages (the board's columns without Ideas, To do, Done); who works on it, if someone does.
+1. **Head** (1-4): whole title in up to two lines, three under 560 px; number, track, pull request, one word of risk; the named stages (the board's columns without Ideas, To do, Done); who works on it, if someone does.
 2. **What waits** (5, 6, 44): one block, the first that fits, else none; down to proposal as the board (`needsList`). Drift shows no block here.
 
    | Case | Shows |
@@ -89,16 +89,16 @@ Words and layout: the sheets. A number in brackets is a piece there.
     - What is kept and which jobs are parts: parts file, "Data rules".
 11. **GitHub cannot be read** (no `gh`, not signed in, offline): kept rows stay, "GitHub not read", "last read <time>"; "All green" is not said. No github.com origin: this PC only, no note.
 12. **Now** (32, 33): what runs or is red now, this PC and GitHub, main first ("red since <time>"), only here; the group line in Earlier says so. Nothing: one line, "All green".
-    - Red now: main, the branch of a story that is not done, or a branch with an open pull request. Any other red row ended red and stays in Earlier.
+    - Red now: main, the branch of a story that is not done, or a branch with an open pull request. Any other red row stays in Earlier.
 13. **Earlier** (34-37):
     - Groups "Night to <day>" (18:00-08:00) and "<day>" (08:00-18:00), this PC's clock. A story, else a branch, is one row in the group of its newest try; tries less than 8 hours apart stay in that row.
     - A try is one check record of this PC, or all GitHub runs of one commit. A cancelled GitHub run is stopped; red wins over "stopped".
-    - **The result counts per part**: a part has the result of the newest try, of either source, that ran it to an end. Skipped, reused, stopped or not run is no newer result. One red part makes the row red. Systems: "Data rules".
+    - **The result counts per part**: a part has the result of the newest try, of either source, that ran it to an end. Skipped, reused, stopped or not run is no newer result. One red part makes the row red; a red run always has one. Systems: "Data rules".
     - Red first, then newest; 5 rows, then "n more". 4 groups are read, "Older days" reads 4 more.
     - Last line (35): the part that fails most on this PC, among parts with 10 runs or more, over their last 100; it opens the list.
 14. **Open row** (39, 40): one at a time, on the last try, failed parts first, "n passed" in one line.
-    - The failing test's own lines, with Copy and Full log ("Open on GitHub" for GitHub). Stop asks once, this PC only.
-15. **Reasons in words**: `unapproved` "waits for your yes" with `trickster approve <part>`; `timeout` "Ran out of time after n min" with the rerun command; `reused green of <sha>` "This code passed before"; none "failed and kept no reason".
+    - The failing test's own lines, with Copy and Full log; a GitHub row has "Open on GitHub" instead. Stop asks once, this PC only.
+15. **Reasons in words**: `unapproved` "waits for your yes" with `trickster approve <part>`; `timeout` "Ran out of time after n min" with the rerun command and Full log; `reused green of <sha>` "This code passed before"; none "failed and kept no reason".
 16. **Kept**: All or Failed (stories red in the end), search, `?run=`, live lines.
 
 ## Compare list
@@ -117,7 +117,7 @@ Words and layout: the sheets. A number in brackets is a piece there.
 
 Split: suggested, one PR a part
 
-Items: parts file. Order: E, A, B, C, D, one after the other. A and B open GitHub checks by E's `?run=`, and B's last check reads E's kept runs. B's "From other stories" and C need #1192.
+Items: parts file. Order: E, A, B, C, D, one by one. A and B use E's `?run=`, B's last check E's kept runs. B's "From other stories" and C need #1192.
 
 ## Touches
 
@@ -141,7 +141,7 @@ Read on origin/main `ef23761e`; again after #965 and #1192 merge.
 
 Rejected:
 
-- Read GitHub when the page opens: it would wait, and show nothing offline.
+- Read GitHub when the page opens: it waits, and shows nothing offline.
 - GitHub runs in the story store: a cache is no story data.
 - HTML strings from the server markdown: the pages take none.
 
@@ -149,7 +149,7 @@ Rejected:
 Uncovered: a forge other than GitHub; CI history before the first read → Not included
 General form: one "what waits" list for board and window; one text node; a check is a try with parts.
 Wins: red is never hidden; documents read in place.
-Cost: one `gh` call a minute with a page open, one for each new run.
+Cost: one `gh` call a minute with a page open, one a new run.
 Changeability: a new check source writes the same try; a new case is one row of value 2.
 
 ## Rollout
@@ -190,14 +190,15 @@ Journey checks-history (`test/dashboard/checks-history.test.js`):
   3. 600 runs, one over 30 days old → 500 kept, that one gone; a broken file → started again
   4. A rerun of a held run → its new result; a job read that fails → read again; a running push on main → in Now
 Journey checks-days (`test/dashboard/checks-days.test.js`):
-  1. Red then green tries of one story across midnight → one row in "Night to", passed, two squares
+  1. Red then green tries of one story across midnight → one row in "Night to", passed, "2 tries, 1 failed"
   2. Main red, a story red on one of a commit's two workflows → both in Now, not in Earlier; the failing test's lines, no passed line
   3. `unapproved` and `timeout` → the words and commands of value 15
   4. A story red on GitHub, then a PC check that ran only docs green → still red; the story green on this PC → passed
   5. A red branch without story or open pull request → in Earlier, not in Now
   6. 7 stories in a night → 5 rows and "2 more"; tries 7 and 9 hours apart → one group, two groups; a part with 9 runs → never "fails most"
   7. `?run=` of a PC check and of a GitHub run → that row open; Failed leaves out a story that passed in the end; Stop only on this PC, after one question
-Screens: compared with the six sheets (rule `feature-spec`), at 440 px and 720 px too.
+  8. Only `plan` red, every lane skipped → red, `plan` is its red part
+Screens: compared with the six sheets (rule `feature-spec`), at 440 and 720 px too.
 
 ## Critique
 
