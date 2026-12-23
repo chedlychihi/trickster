@@ -19,7 +19,7 @@ const { clip } = require("../story/text");
 const { waitingIn } = require("./registry");
 const { prListed } = require("./placement");
 const { isRunning, resultOf, heldByTrain, alive } = require("./run-rows");
-const { commonDir, headOf } = require("./branch-heads");
+const { commonDir, mergeQueue, headOf } = require("./branch-heads");
 
 const NEXT_SIZE = 6, TEXT = 120, KEPT_DIRS = 8;
 const CRITICS = ["spec-reviewer", "ux-reviewer"];
@@ -107,10 +107,10 @@ function checkOf(state, item) {
 function mergingPrs(root) {
   const git = commonDir(root);
   if (!git) return new Set();
-  let lock, queued = [];
+  let lock;
   try { lock = JSON.parse(fs.readFileSync(path.join(git, "trickster", "merge"), "utf8")); } catch { return new Set(); }
   if (!alive(lock?.pid)) return new Set();
-  try { queued = fs.readdirSync(path.join(git, "trickster", "merge-queue")).map((name) => /^\d+-(\d+)\.json$/.exec(name)?.[1]).filter(Boolean); } catch { /* no queue */ }
+  const queued = mergeQueue(git).map((name) => /^\d+-(\d+)\.json$/.exec(name)?.[1]).filter(Boolean);
   return new Set([...(String(lock.prs || "").match(/\d+/g) || []), ...queued].map(Number));
 }
 

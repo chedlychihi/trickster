@@ -9,6 +9,13 @@ const commonDir = (root) => { const trust = trustDir(root); return trust && path
 const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch { return ""; } };
 const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
 
+/** The names in a folder; no such folder: none */
+function namesIn(folder, options) {
+  try { return fs.readdirSync(folder, options); } catch (error) { if (error.code !== "ENOENT") throw error; return []; }
+}
+/** The files of the queued merges (scripts/ship/merge-queue.js) */
+const mergeQueue = (git) => namesIn(path.join(git, "trickster", "merge-queue"));
+
 /** The head of a local branch, or null */
 function headOf(root, branch) {
   const git = commonDir(root), ref = `refs/heads/${branch}`;
@@ -22,9 +29,8 @@ function headsSignature(root) {
   const git = commonDir(root);
   if (!git) return "";
   const heads = path.join(git, "refs", "heads");
-  let names = [];
-  try { names = fs.readdirSync(heads, { recursive: true }); } catch { /* every ref is packed */ }
+  const names = namesIn(heads, { recursive: true }); // none: every ref is packed
   return [stamp(path.join(git, "packed-refs")), ...names.map((name) => `${name}=${stamp(path.join(heads, String(name)))}`)].join(",");
 }
 
-module.exports = { commonDir, headOf, headsSignature };
+module.exports = { commonDir, mergeQueue, headOf, headsSignature };

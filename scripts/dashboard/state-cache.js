@@ -19,12 +19,10 @@ function signature(root, dir, config) {
     parts.push(folder, ...names.map((name) => `${name}=${stamp(path.join(dir, folder, name))}`));
   }
   // a queued merge and a branch that moved change what a story's record says (#965)
-  const { commonDir, headsSignature } = require("./branch-heads");
+  const { commonDir, mergeQueue, headsSignature } = require("./branch-heads");
   const git = commonDir(root);
   if (git) {
-    let queue = [];
-    try { queue = fs.readdirSync(path.join(git, "trickster", "merge-queue")); } catch { /* no queue */ }
-    parts.push(stamp(path.join(git, "trickster", "merge")), ...queue, headsSignature(root));
+    parts.push(stamp(path.join(git, "trickster", "merge")), ...mergeQueue(git), headsSignature(root));
   }
   if (config) { // no config: the state files only (the status band keeps its story model by them)
     try { parts.push(JSON.stringify(require("./reports").listReports(root, config))); }
