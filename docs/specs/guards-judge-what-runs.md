@@ -238,4 +238,7 @@ Owner: recommended answers, unattended 23-12, values 608c72df, main e593b228c
 ## Status
 - 23-12: both critic reads are in; nothing built.
 - 23-12: tests first (A1, A2): commit "Tests first: guards judge what runs (failing) (#1200)"; no product code yet.
+- 23-12: A1 and A2 built on fix/a-1200-hidden-push; the replay over 7 days is still to run (200 calls tried: 0 newly refused).
+- Built differently: a command whose bodies add up past 2 MB is refused as too complex. The rtk unclear test row is written
+  with three quoted levels: `behind-rtk.js` does not unescape `\\"`, so the first form never gave `unclear` and still passes.
 - Open, for the owner: may `git stash list` and `show` pass (Part B)? Recommended yes: both only read. A no changes nothing else.

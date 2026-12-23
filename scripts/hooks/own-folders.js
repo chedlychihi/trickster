@@ -6,7 +6,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { loadConfig } = require("../lib/config");
 const { mainCheckout, stateDir, trustDir, STATE_DIR } = require("../lib/main-checkout");
-const { PREFIXES, unwrapAt, program } = require("./git-flags-parse");
+const { program } = require("./git-flags-parse");
+const { bodiesOf, behindWrapper } = require("./shell-runs");
 const { targetsOf, pathsOf, filterName, REMOVE } = require("./write-targets");
 
 /** The places of the state folder a subagent writes, besides the profile's handoffDir */
@@ -142,29 +143,33 @@ function cleanHit(own, args, at, options) {
   return paths.length ? hitOf(own, paths, { folders: [here], unknown: at.unknown }, { ...options, holder: true }) : "git clean -x";
 }
 
-/** The command of a part's words, past assignments, wrappers and prefixes: [name, args] */
+/** The command of a part's words, past what stands before it (shell-runs.js) and rtk: [name, args] */
 function commandOf(words) {
-  let at = 0;
-  for (let last = -1; last !== at;) {
-    last = at;
-    at = unwrapAt(words, at);
-    const word = program(words[at]);
-    if (/^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at] || "")) at++;
-    else if (PREFIXES.has(word) || word === "sudo" || word === "rtk" || word === "xargs") {
-      at++;
-      while (words[at]?.startsWith("-")) at++;
-    }
+  let rest = behindWrapper(words);
+  while (program(rest[0]) === "rtk") {
+    let at = 1;
+    while (rest[at]?.startsWith("-")) at++;
+    rest = behindWrapper(rest.slice(at));
   }
-  return [program(words[at]), words.slice(at + 1)];
+  return [program(rest[0]), rest.slice(1)];
 }
 
 /**
- * The first write target of `list` (agent-verbs.js parts(): words per simple command, `>` its own word) that reaches a guarded
- * folder, or null. `split(text)` re-reads a shell wrapper's command; `also(name)` names files refused wherever they are.
+ * The first write target of `lists` (agent-verbs.js parts() of each text: words per simple command, `>` its own word) that
+ * reaches a guarded folder, or null; each list starts in cwd. `split(text)` re-reads a shell wrapper's command; `also(name)` names files refused wherever they are.
  */
-function commandHit(list, { root, cwd = root, tool, split, also }) {
-  const at = { folders: new Set([cwd]), here: cwd, unknown: false };
-  let own;
+function commandHit(lists, { root, cwd = root, tool, split, also }) {
+  let own, at;
+  // the bodies of a shell's text: a cd in one stays in it
+  const inBodies = (text, depth, shell) => {
+    for (const body of shell === "cmd" ? [] : bodiesOf(text, shell === "PowerShell")) {
+      const kept = { ...at, folders: new Set(at.folders) };
+      const found = scan(split(`${body.before}\n${body.text}`, shell), depth, shell);
+      at = kept;
+      if (found) return found;
+    }
+    return null;
+  };
   const scan = (commands, depth, shell) => {
     const ps = /^(?:powershell|pwsh)$/i.test(shell || ""), options = { dots: ps };
     let listed; // what a later removal in the pipe takes when it names no path
@@ -175,7 +180,7 @@ function commandHit(list, { root, cwd = root, tool, split, also }) {
         const flagged = SHELLS[name] ? args.findIndex(SHELLS[name]) : -1;
         const text = (SHELLS[name] ? (flagged < 0 ? args.filter((one) => !/^(?:-[a-z]+|\/[a-z])$/i.test(one)) : args.slice(flagged + 1)) : args).join(" ");
         const inner = /^p/.test(name) || name === "iex" ? "PowerShell" : name === "cmd" ? "cmd" : "Bash";
-        const found = depth < 3 && scan(split(text, inner), depth + 1, inner);
+        const found = depth < 3 && (scan(split(text, inner), depth + 1, inner) || inBodies(text, depth + 1, inner));
         if (found) return found;
         // a text that cannot be read but names the state folder next to a removing or writing word: refused
         if ((depth >= 3 || (SHELLS[name] && flagged < 0) || /[$`(]/.test(text)) && TAKES.test(text)) {
@@ -214,7 +219,12 @@ function commandHit(list, { root, cwd = root, tool, split, also }) {
     }
     return null;
   };
-  return scan(list, 0, tool);
+  for (const list of lists) {
+    at = { folders: new Set([cwd]), here: cwd, unknown: false };
+    const found = scan(list, 0, tool);
+    if (found) return found;
+  }
+  return null;
 }
 
 /** A guard that could not finish (a time budget, an odd text): refused only when the command removes or writes and names the state folder */

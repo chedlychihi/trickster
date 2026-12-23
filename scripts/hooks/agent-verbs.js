@@ -1,8 +1,12 @@
 // #1113 (docs/specs/story-agent-guard.md): what fact-guard refuses a subagent: the commands that end a story (R1, R4) and a
-// write into trickster's own folders (R2, R3; own-folders.js, #1184). Limits: a script file, a name built at run time, a launcher behind
-// another program (the sloppy-agent limit).
+// write into trickster's own folders (R2, R3; own-folders.js, #1184). What else the line runs is judged too
+// (#1200, shell-runs.js). Limits: a script file, a name built at run time, `npx -c`, another package runner (the sloppy-agent limit).
 const { commandHit, fileHit, why, resolved } = require("./own-folders");
-const { LAUNCHER } = require("./git-flags-parse");
+const { LAUNCHER, clock, tick } = require("./git-flags-parse");
+const { bodiesOf, cleaned, behindWrapper } = require("./shell-runs");
+const { readings } = require("./behind-rtk");
+
+const UNREAD = "an rtk call in this line could not be read to its end (too many rtk in a row). Read behind rtk; if this is only text, run it without rtk";
 
 /** The command split outside quotes into parts, each a list of unquoted words; `>` is its own word. Heredoc bodies are text */
 function parts(command, tool) {
@@ -37,11 +41,10 @@ function parts(command, tool) {
 }
 
 const baseName = (word) => String(word || "").split(/[\\/]/).pop();
-const fromCommand = (words) => words.slice(words.findIndex((one) => !/^[A-Za-z_]\w*=/.test(one)) >>> 0);
 
 /** The words after the trickster launcher, or null when the part does not begin with it */
 function tricksterArgs(words) {
-  const [first, ...rest] = fromCommand(words);
+  const [first, ...rest] = behindWrapper(words);
   if (LAUNCHER.test(baseName(first))) return rest;
   if (!/^node(?:\.exe)?$/i.test(baseName(first))) return null;
   const script = rest.findIndex((one) => !one.startsWith("-"));
@@ -60,6 +63,29 @@ function endsStory([verb, sub, id, choice, ...more]) {
   return sub === "triage" && (choice === "decline" || choice === "duplicate");
 }
 
+/** The command and every other text it runs: its cleaned line, the rtk readings and the bodies, a body after the text
+ *  before its command (spec value 3); null: an rtk is left unread */
+function texts(command, powershell) {
+  const all = new Set();
+  let unclear = false, size = 0;
+  const behind = (text) => {
+    const found = readings(text, { powershell });
+    unclear ||= found.unclear;
+    return [text, ...found.lines];
+  };
+  for (const line of [...new Set([command, cleaned(command, powershell)])].flatMap(behind)) {
+    all.add(line);
+    for (const { text, before } of bodiesOf(line, powershell)) {
+      for (const one of behind(text)) {
+        tick();
+        if ((size += before.length + one.length) > 2e6) throw new Error("too many bodies"); // each is split again
+        all.add(`${before}\n${one}`);
+      }
+    }
+  }
+  return unclear ? null : [...all];
+}
+
 /** R2: the refusal for a subagent's Write or Edit of this path, or null */
 function fileRefusal(file, { root, cwd = root }) {
   const hit = file && fileHit(file, { root, cwd });
@@ -70,9 +96,13 @@ function fileRefusal(file, { root, cwd = root }) {
 function commandRefusal(command, { root, cwd = root, tool }) {
   // `>|` is a redirect too: its `|` is no pipe
   const split = (text, shell = tool) => parts(String(text || "").replace(/>\|/g, ">"), shell);
-  const list = split(command);
-  if (list.some((words) => { const args = tricksterArgs(words); return args && endsStory(args); })) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
-  const hit = commandHit(list, { root, cwd, tool, split, also: (word) => /(?:^|[\\/])(?:runs\.jsonl|checks\.json)$/i.test(word) });
+  clock.start = performance.now(); // the reading's own time budget (git-flags-parse.js)
+  let all;
+  try { all = texts(String(command || ""), tool === "PowerShell"); } catch { return "the command is too complex to check: run each command as its own call"; }
+  if (!all) return UNREAD;
+  const lists = all.map((text) => split(text));
+  if (lists.some((list) => list.some((words) => { const args = tricksterArgs(words); return args && endsStory(args); }))) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
+  const hit = commandHit(lists, { root, cwd, tool, split, also: (word) => /(?:^|[\\/])(?:runs\.jsonl|checks\.json)$/i.test(word) });
   if (!hit) return null;
   return hit.own ? why(hit.target) : "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json; run `trickster check` to record a result";
 }

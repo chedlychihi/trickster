@@ -1,6 +1,6 @@
 // #1200 (docs/specs/guards-judge-what-runs.md): what a shell line really runs, asked by both shell guards. Requires only
 // git-flags-parse.js, so the nest, agent-verbs.js and own-folders.js can require it without a circle.
-const { tick } = require("./git-flags-parse");
+const { PREFIXES, POWERSHELL, RUNNERS, program, pastOptions, unwrapAt, tick } = require("./git-flags-parse");
 
 const XARGS = new Set("-a -d -E -I -J -L -R -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars".split(" "));
 
@@ -179,4 +179,28 @@ function bodiesOf(line, powershell = false) {
   return out.found;
 }
 
-module.exports = { XARGS, scan, bodiesOf, cleaned, withCleaned };
+/** The words from the program on: past wrappers, assignments, prefixes, runners, xargs and npx, until none is left
+ *  (spec value 4) */
+function behindWrapper(words) {
+  let rest = words, at = 0;
+  for (let last = -1; last !== at;) {
+    tick();
+    last = at;
+    at = unwrapAt(rest, at);
+    const word = rest[at] || "", name = program(word);
+    if (/^(?:\$env:)?[A-Za-z_]\w*=/.test(word)) at += 1;
+    else if (PREFIXES.has(name)) for (at += 1; rest[at]?.startsWith("-");) at += 1;
+    else if (RUNNERS.has(name)) at = pastOptions(rest, at + 1, RUNNERS.get(name), POWERSHELL.has(name));
+    else if (name === "xargs") at = pastOptions(rest, at + 1, XARGS);
+    else if (/^npx(?:\.(?:cmd|ps1))?$/.test(name)) {
+      for (at += 1; rest[at]?.startsWith("-"); at += 1) if (rest[at] === "-p" || rest[at] === "--package") at += 1;
+      rest = rest.slice(at); // a copy: the @<version> of the program goes
+      if (rest.length) rest[0] = rest[0].replace(/(?<=[^\\/])@[^\\/@]*$/, "");
+      at = 0;
+      last = -1;
+    }
+  }
+  return rest.slice(at);
+}
+
+module.exports = { XARGS, scan, bodiesOf, cleaned, withCleaned, behindWrapper };

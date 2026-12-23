@@ -61,9 +61,8 @@ test("refuses a story verb or a state removal inside a substitution", { timeout:
 });
 
 test("refuses a story verb or a state removal behind rtk", { timeout: 120000 }, async (t) => {
-  // each level is quoted once more: an rtk is still left after the three rounds of behind-rtk.js
-  let deep = "rtk git status";
-  for (let level = 0; level < 3; level++) deep = `rtk proxy "${deep.replace(/["\\]/g, "\\$&")}"`;
+  // three quoted levels: an rtk is still left after the three rounds of behind-rtk.js
+  const deep = `rtk proxy "rtk proxy 'rtk proxy \\"rtk git status\\"'"`;
   assert.deepEqual(await judge(t, [
     ...bash(ENDS, `rtk ${DONE}`, `rtk bypass ${DONE}`, `rtk proxy "${DONE}"`, `echo "$(rtk ${DONE})"`),
     ...bash(OWN, `rtk proxy "${RM}"`),
