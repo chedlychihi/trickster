@@ -72,11 +72,26 @@ test("orchestration check: merged not moved, ready to ship, work not started, ag
   assert.ok(found.every((one) => one.fix && !GNG_WORDS.test(one.fix)), "each line says its fix, in trickster's commands");
 });
 
-test("status line: the goal, the count and the next open story above the line; nothing without a line", () => {
+test("batch line: the goal, the count and the line's next open story; nothing without a line", () => {
   const { batchLine } = lib("story", "orchestrate.js");
-  const list = { items: [{ id: 1, title: "done one", stage: "done", order: 1 }, { id: 2, title: "the cart page with a long title past thirty", stage: "building", order: 2 }], line: { order: 2.5, goal: "Ship the cart", at: "2026-11-24T00:00:00.000Z" } };
-  assert.match(batchLine(list), /^◆ Ship the cart · \d+ of \d+ · next: #2 the cart page with a long title$/);
-  assert.equal(batchLine({ items: [] }), "");
+  const items = [{ id: 1, order: 1, title: "done one", stage: "done", resolution: { kind: "done" }, doneAt: "2026-11-24T10:00:00.000Z" }, { id: 2, order: 2, title: "the cart page with a long title past thirty", stage: "building" }];
+  const line = { order: 2.5, goal: "Ship the cart", at: "2026-11-24T00:00:00.000Z" };
+  assert.equal(batchLine({ items, line }), "◆ Ship the cart · 1 of 2 · next: #2 the cart page with a long title");
+  assert.equal(batchLine({ items, line: { ...line, order: 1.5 } }), "◆ Ship the cart · 1 of 1");
+  assert.equal(batchLine({ items }), "");
+});
+
+test("line: set with a goal, shown, removed; an unknown story refused; the old batch command says the new one", (t) => {
+  const { main } = withStories(t, ["docs", "fix"]);
+  assert.equal(story(main, ["line", "after", "9"]).status, 1);
+  const set = story(main, ["line", "after", "2", "--goal", "Docs and the fix"]);
+  assert.equal(set.status, 0, set.stderr);
+  assert.match(story(main, ["line"]).stdout, /Docs and the fix/);
+  const old = story(main, ["batch", "clear"]);
+  assert.equal(old.status, 1);
+  assert.match(old.stderr, /trickster story line/);
+  assert.equal(story(main, ["line", "none"]).status, 0);
+  assert.doesNotMatch(story(main, ["line"]).stdout, /Docs and the fix/);
 });
 
 test("orchestration check CLI: runs without GitHub, says gh was not read, and passes when nothing ships", (t) => {

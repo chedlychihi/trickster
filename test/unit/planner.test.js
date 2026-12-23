@@ -17,46 +17,14 @@ const ranked = (list) => planner().rankPath(list, { facts: [], now: NOW });
 const ids = (list) => ranked(list).path.map((entry) => entry.id);
 const before = (order, a, b) => assert.ok(order.indexOf(a) >= 0 && order.indexOf(a) < order.indexOf(b), `#${a} before #${b} in ${order}`);
 
-test("rank: a story 2 others wait on ranks before one 1 waits on; a ship-blocker ranks first", { timeout: 120000 }, () => {
-  const list = listOf(story(1), story(2), story(3, waits(2)), story(4, waits(2)), story(5, waits(1)), story(6, { tag: "ship-blocker" }));
-  const order = ids(list);
-  assert.equal(order[0], 6, "the ship-blocker leads");
-  before(order, 2, 1);
-  assert.deepEqual(ranked(list).path.find((entry) => entry.id === 2).unblocks, [3, 4], "the stories it unblocks, direct waits");
-});
-
-test("rank: a story others wait on beats leverage; a ship-blocker leads both", { timeout: 120000 }, () => {
-  const order = ids(listOf(story(1, { kind: "feature" }), story(2, waits(1)), story(3, waits(1)), story(4, { tag: "leverage" }), story(5, { tag: "ship-blocker" })));
-  before(order, 5, 4);
-  before(order, 1, 4);
-});
-
-test("rank: two leverage stories keep unblocks, in progress, Next order and estimate between them", { timeout: 120000 }, () => {
-  const lev = (id, fields) => story(id, { tag: "leverage", ...fields });
-  before(ids(listOf(lev(1), lev(2), story(3, waits(2)))), 2, 1);
-  before(ids(listOf(lev(1), lev(2, { stage: "building" }))), 2, 1);
-  before(ids(listOf(lev(1, { order: 5 }), lev(2, { order: 1 }))), 2, 1);
-  before(ids(listOf(lev(1, { size: "L" }), lev(2, { size: "S" }))), 2, 1);
-});
-
-test("rank: a leverage story never precedes a story its after names", { timeout: 120000 }, () => {
-  before(ids(listOf(story(1, { kind: "feature" }), story(2, { tag: "leverage", ...waits(1) }))), 1, 2);
-});
-
-test("rank: same unblocks: in progress before Todo, then the Next order, then the smaller estimate", { timeout: 120000 }, () => {
-  before(ids(listOf(story(1), story(2, { stage: "spec" }))), 2, 1);
-  before(ids(listOf(story(1, { order: 9 }), story(2, { order: 3 }))), 2, 1);
-  before(ids(listOf(story(1, { size: "L" }), story(2, { size: "S" }))), 2, 1);
-});
-
-test("rank: a story never precedes a story its after names, a ship-blocker neither", { timeout: 120000 }, () => {
-  before(ids(listOf(story(1, { tag: "ship-blocker", ...waits(2) }), story(2), story(3, waits(1)), story(4, waits(1)))), 2, 1);
-});
-
-test("rank: ship-blocker, in progress, then the plan's feature position, then as today", { timeout: 120000 }, () => {
-  const list = listOf(story(1, { level: "main" }), story(2, { level: "main" }), story(3, { parent: 1 }), story(4, { parent: 2 }), story(5), story(6, waits(5)), story(7, waits(5)), story(8, { parent: 1, stage: "building" }), story(9, { tag: "ship-blocker" }));
-  list.batch = { ids: [2, 1] };
-  assert.deepEqual(ids(list).slice(0, 5), [9, 8, 4, 3, 5]);
+// One list (#1191 value 1): the path is the list's own order; a tag, a stage, a size or a waiter moves nothing
+test("rank: the list's order is the path's order: a ship-blocker, leverage, stage, size, a wait or a track moves no story", { timeout: 120000 }, () => {
+  const list = listOf(story(1, { size: "L", ...waits(3) }), story(2, { tag: "leverage", size: "S" }), story(3, { stage: "building" }), story(4, waits(3)),
+    story(5, { tag: "ship-blocker" }), story(6));
+  assert.deepEqual(ids(list), [1, 2, 3, 4, 5, 6]);
+  list.items.forEach((item) => { item.order = 7 - item.id; });
+  assert.deepEqual(ids(list), [6, 5, 4, 3, 2, 1], "the stories' own numbers are the order");
+  assert.deepEqual(ranked(list).path.find((entry) => entry.id === 3).unblocks, [1, 4], "the stories it unblocks, direct waits");
 });
 
 test("rank: an after cycle is reported, never looped", { timeout: 120000 }, () => {
@@ -155,14 +123,14 @@ const mergedFact = (id, pr, ts = "2026-11-21T10:00:00Z") => ({ ts, kind: "merged
 const mergeStory = (id, pr = 9, fields = {}) => story(id, { stage: "merge", link: { pr }, history: [{ stage: "merge", at: "2026-11-20T10:00:00Z" }], ...fields });
 const onPath = (list, id, extra) => rankedWith(list, extra).path.some((entry) => entry.id === id);
 
-test("depends: a Depends on id ranks the story after it, even when it ranks higher; an after link beside it counts once", { timeout: 120000 }, () => {
+test("depends: a Depends on id is a wait, moves no story, and counts once beside an after link", { timeout: 120000 }, () => {
   const list = listOf(story(300, { tag: "leverage" }), story(313));
   assert.deepEqual(rankedWith(list).path.map((entry) => entry.id), [300, 313], "without the spec #300 leads");
   const done = rankedWith(list, { specs: specMap({ 300: { depends: [313] } }) });
-  assert.deepEqual(done.path.map((entry) => entry.id), [313, 300]);
-  assert.deepEqual(done.path[0].unblocks, [300]);
-  const both = rankedWith(listOf(story(300, { tag: "leverage", ...waits(313) }), story(313)), { specs: specMap({ 300: { depends: [313] } }) });
-  assert.deepEqual(both.path[0].unblocks, [300], "once");
+  assert.deepEqual(done.path.map((entry) => entry.id), [300, 313], "#300 keeps its place");
+  assert.deepEqual(done.path[1].unblocks, [300]);
+  const both = rankedWith(listOf(story(300, waits(313)), story(313)), { specs: specMap({ 300: { depends: [313] } }) });
+  assert.deepEqual(both.path[1].unblocks, [300], "once");
 });
 
 test("depends: a Done, Inbox, on-hold, merged, missing or own id is ignored", { timeout: 120000 }, () => {
@@ -241,11 +209,10 @@ test("merged (#317): an agent-started fact or a stage move after the merged fact
   assert.ok(onPath(listOf(mergeStory(223)), 223, { facts: [mergedFact(223, 8)] }), "a merged fact of PR #8 is not PR #9's merge");
 });
 
-test("in progress (#317): a story ranked 8th is on the path with its open wait placed before it; the 6 other stories stay", { timeout: 120000 }, () => {
+test("in progress (#317): a story ranked 8th is on the path with its open wait; the 6 other stories stay", { timeout: 120000 }, () => {
   const lever = [1, 2, 3, 4, 5, 6, 7].map((id) => story(id, { tag: "leverage", order: id }));
   const order = ids(listOf(...lever, story(8, { stage: "building", ...waits(9) }), story(9)));
   assert.ok(order.includes(8) && order.includes(9), `${order}`);
-  before(order, 9, 8);
   assert.equal(order.filter((id) => id <= 7).length, 6, `6 other stories: ${order}`);
   assert.equal(order.length, 8);
 });

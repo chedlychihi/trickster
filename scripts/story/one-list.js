@@ -148,6 +148,7 @@ function move(list, id, { first, before, above }, { now = Date.now() } = {}) {
   const item = list.items.find((one) => one.id === id);
   if (!item) return { status: 404, error: `No story #${id}` };
   if (!placed(item)) return { status: 400, error: `#${id} is an idea: it has no place in the list (trickster story idea list)` };
+  if (item.stage === "done") return { status: 409, error: `#${id} is done: it has left the list` };
   const taken = new Set([id, ...list.items.filter((one) => one.parent === id && placed(one)).map((one) => one.id)]);
   const all = sorted(list);
   const block = all.filter((one) => taken.has(one.id)).sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0));
@@ -170,19 +171,21 @@ function move(list, id, { first, before, above }, { now = Date.now() } = {}) {
 
 /** `line after <id>`: a stretch begins when there was no line, nothing open stood above it, or with `fresh` */
 function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
-  const item = sorted(list).find((one) => one.id === id);
+  const all = sorted(list);
+  const item = all.find((one) => one.id === id);
   if (!item) return { status: 404, error: `No story #${id} in the list` };
+  let last = all.indexOf(item); // a main story takes the parts that stand after it
+  while (all[last + 1]?.parent === id) last += 1;
   if (goal !== undefined && (!goal.trim() || [...goal.trim()].length > 120)) return { status: 400, error: "A goal is one sentence of 1 to 120 characters" };
   const old = list.line;
   const begins = fresh || !old || !aboveLine(list).some((one) => one.stage !== "done");
   const line = {
-    order: item.order + 0.5,
     ...(begins ? {} : old),
     ...(goal !== undefined ? { goal: goal.trim(), name: undefined } : {}),
     ...(until !== undefined ? { until } : {}),
     at: begins ? at(Math.max(now, Date.parse(old?.at || 0) + 1 || 0)) : old.at,
   };
-  line.order = item.order + 0.5;
+  line.order = all[last].order + 0.5;
   return { status: 200, list: { ...list, line }, item, lineMoved: true };
 }
 

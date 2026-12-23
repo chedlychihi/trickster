@@ -19,6 +19,12 @@ function waitingLine(store) {
   const found = counts(store);
   return found.items.length || found.notes ? `Triage waits: ${found.items.length} stories, ${found.notes} notes` : "";
 }
+/** At the reached line: what waits and, with someone there, the command that sorts it */
+function reachedLine(store) {
+  const waiting = waitingLine(store);
+  if (!waiting) return "";
+  return require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away" ? waiting : `${waiting}; trickster story triage pack`;
+}
 const print = (state, out) => {
   const round = state.entries.slice(state.cursor, state.cursor + 20);
   round.forEach((one, at) => out(`${at + 1}. #${one.id} ${one.label}`));
@@ -142,4 +148,4 @@ function ownerRefusal(store, { env = process.env, cwd, caller }, { agent, away }
 /** Setting a home (value 13) */
 const homeRefusal = (store, context) => ownerRefusal(store, context, { agent: "Agents propose a home: ask the main conversation to place it", away: "no home is set" });
 
-module.exports = { run, counts, statusLine, waitingLine, homeRefusal, ownerRefusal };
+module.exports = { run, counts, statusLine, waitingLine, reachedLine, homeRefusal, ownerRefusal };

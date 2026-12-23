@@ -52,9 +52,11 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       const id = localIdOf(fact, seen.letter);
       if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
     }
-    const parents = new Set(list.items.filter(require("./mains").part).map((item) => item.parent));
+    const { part } = require("./mains");
+    const parents = new Set(list.items.filter(part).map((item) => item.parent));
+    const emptied = new Set(list.items.filter((item) => !item.inbox && !part(item)).map((item) => item.parent)); // parts it had and dropped
     const own = list.items.map(({ leaf: _, ...item }) => {
-      const leaf = Boolean(item.feature) && !parents.has(item.id);
+      const leaf = item.level === "main" && emptied.has(item.id) && !parents.has(item.id);
       const facts = mine.get(item.id) || [];
       const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged" && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
       const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};

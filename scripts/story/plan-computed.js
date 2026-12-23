@@ -42,10 +42,14 @@ function planView(list, { states, mergedAt, nameOf, clean }) {
   if (!list.line) return null;
   const byId = new Map(list.items.map((item) => [item.id, item]));
   const above = aboveLine(list);
-  const features = above.filter((item) => !part(item) && !blocker(item));
+  // the stretch's own stories: a part stands under its main story, one done before the line began is of an earlier stretch
+  const since = Date.parse(list.line.at);
+  const features = above.filter((item) => !blocker(item) && !above.some((one) => one.id === item.parent)
+    && !(item.stage === "done" && !(Date.parse(item.doneAt || mergedAt.get(String(item.id))) > since)));
   if (!features.length || features.some((item) => item.level !== "main")) return null;
   const inside = (item) => features.some((one) => one.id === item.id || one.id === item.parent);
-  const counted = above.filter((item) => inside(item) && !item.resolution?.kind?.match(/^(?!done)/) && (part(item) || !above.some((one) => one.parent === item.id)));
+  // every live part, and a listed story's own work (a part, a PR or branch of its own, or no live part)
+  const counted = above.filter((item) => inside(item) && part(item) && (item.parent || item.link || !above.some((one) => one.parent === item.id && part(one))));
   const rows = features.map((feature, at) => {
     const parts = counted.filter((item) => item.id === feature.id || item.parent === feature.id);
     return { n: at + 1, id: feature.id, text: nameOf(feature), total: parts.length, added: parts.filter((item) => item.joined).length,

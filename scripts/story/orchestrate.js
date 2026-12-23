@@ -3,6 +3,7 @@
 // status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
 const { theme } = require("./mains");
+const { oneLine } = require("./text");
 const { aboveLine, countOf } = require("./one-list");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -68,14 +69,15 @@ function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
 }
 
 const cut = (text, max) => String(text ?? "").replace(/\s+/g, " ").slice(0, max).trim();
+const shown = (text, max) => cut(oneLine(text), max);
 
 /** The status line: "◆ <goal> · 38 of 50 · next: #<id> <title>"; "" without a line */
 function batchLine(list) {
   if (!list?.line) return "";
   const { done, all } = countOf(list);
   const next = aboveLine(list).find((item) => !["done", "merge", "hold"].includes(item.stage));
-  const head = [`◆ ${cut(list.line.goal || "Plan", 40)}`, `${done} of ${all}`];
-  return [...head, ...(next ? [`next: #${next.id} ${cut(next.title, 32)}`] : [])].join(" · ");
+  const head = [`◆ ${shown(list.line.goal || "Plan", 40)}`, `${done} of ${all}`];
+  return [...head, ...(next ? [`next: #${next.id} ${shown(next.title, 32)}`] : [])].join(" · ");
 }
 
 /** git, gh and the facts of this clone: gh unreadable sets prsRead/issuesRead false, never "fine". */
@@ -180,7 +182,13 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
     const away = awayPlan({ stories: list.items, line: list.line, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
-    for (const text of require("./next-start").lines(list, store)) out(text);
+    const starts = require("./next-start").lines(list, store);
+    for (const text of starts) out(text);
+    // the line reached: the sweep (own-cleanup value 4) and the triage pointer; the session start (--no-status) does neither
+    if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
+      require("./cleanup").atLineReached(store.root, out);
+      try { const triage = require("./triage-pass").reachedLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); }
+    }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;

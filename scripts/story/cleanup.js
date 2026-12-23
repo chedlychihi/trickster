@@ -141,4 +141,13 @@ function main(args, cwd = process.cwd()) {
   return out[0].startsWith("Another sweep") ? 1 : 0;
 }
 
-module.exports = { main, sweep };
+/** When the line is reached (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed caller */
+function atLineReached(root, out) {
+  try {
+    const ctx = context(root), knob = knobOf(ctx);
+    if (knob === "off") { const moved = archived(ctx, false); if (!/ 0 stories/.test(moved)) out(moved); return; } // the archive has its own switch: archiveDays 0
+    sweep(ctx, { dry: false, first: !ranBefore(ctx), knob }).forEach((line) => out(line));
+  } catch (error) { out(`Sweep stopped: ${first(error)}`); }
+}
+
+module.exports = { main, sweep, atLineReached };
