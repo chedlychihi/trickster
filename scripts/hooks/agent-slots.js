@@ -49,26 +49,46 @@ function full(others, entry, profile, most, now) {
   return `${others.length} ${role}${others.length === 1 ? " runs" : "s run"}${on}: ${who}. Start it when one is done.`;
 }
 
-/** Adds the start's entry, unless the profile refuses it → { why } | { notes } */
+const foreign = (entry) => !Object.hasOwn(SHIPPED, entry.role) || entry.other; // not trickster's agent
+const foreignRefusal = (ctx, args, entry) => tooHigh(args.effort) || (entry.other ? null : require("../lib/own-gates").effortRefusal(ctx.root, ctx.store.config, entry.role)); // #1198
+
+/** The profile's rules for this start: { profile, most, wrong, notes } */
+function rulesOf(ctx, args, role) {
+  // which profile is on costs a git call: asked only when the profiles can differ for this role (the hooks' program budget)
+  const { work } = ctx.store.config;
+  const differs = role === "builder" || Object.values(work.profiles).some((one) => one.agents?.[role]);
+  const profile = differs ? require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config) : { name: work.default };
+  const set = profile.agents?.[role] || {};
+  return { profile: profile.name, most: role === "builder" ? profile.builders : set.most ?? SEVERAL[role] ?? 1, ...asked(args, role, set, profile.name) };
+}
+
+/** What `take` would refuse with, read without a lock and writing nothing → { reasons, notes } */
+function wouldTake(ctx, args, entry) {
+  try {
+    if (foreign(entry)) return { reasons: [foreignRefusal(ctx, args, entry)].filter(Boolean), notes: [] };
+    const rules = rulesOf(ctx, args, entry.role), now = Date.now();
+    const read = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
+    const count = args.resume ? null : full(running(Array.isArray(read) ? read : [], entry, now), entry, rules.profile, rules.most, now);
+    return { reasons: [count, ...rules.wrong].filter(Boolean), notes: rules.notes };
+  } catch (error) { // as take: an unreadable setting passes and is told
+    return { reasons: [tooHigh(args.effort)].filter(Boolean), notes: [`this start was not checked against the profile (${lib.clip(error.message, 120)})`] };
+  }
+}
+
+/** Adds the start's entry, unless the profile refuses it → { why, reasons } | { notes } */
 function take(ctx, args, entry) {
-  const { role } = entry;
-  let why = null, added = false, notes = [];
+  let reasons = [], added = false, notes = [];
   const add = (entries) => { added = true; return [...entries, entry]; };
   const high = tooHigh(args.effort);
   try {
-    if (!Object.hasOwn(SHIPPED, role) || entry.other) { // not trickster's agent
-      if (high) return { why: high };
+    if (foreign(entry)) {
+      const refused = foreignRefusal(ctx, args, entry);
+      if (refused) return { why: refused, reasons: [refused] };
       lib.edit(ctx, add);
       return { notes };
     }
-    // which profile is on costs a git call: asked only when the profiles can differ for this role (the hooks' program budget)
-    const { work } = ctx.store.config;
-    const differs = role === "builder" || Object.values(work.profiles).some((one) => one.agents?.[role]);
-    const profile = differs ? require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config) : { name: work.default };
-    const set = profile.agents?.[role] || {};
-    const judged = asked(args, role, set, profile.name);
-    notes = judged.notes;
-    const most = role === "builder" ? profile.builders : set.most ?? SEVERAL[role] ?? 1;
+    const rules = rulesOf(ctx, args, entry.role);
+    notes = rules.notes;
     lib.edit(ctx, (entries, broken) => {
       if (broken) notes.push("the list of running agents could not be read: the number running was not checked");
       // the wall clock, not the start's: ctx.now only dates the entry (a test sets it back)
@@ -76,18 +96,18 @@ function take(ctx, args, entry) {
       // a date in the future counts as now and is saved so, else its place never frees
       let dated = false;
       for (const one of entries) for (const key of ["since", "doingAt"]) if (Date.parse(one[key]) > now) { one[key] = new Date(now).toISOString(); dated = true; }
-      const count = broken || args.resume ? null : full(running(entries, entry, now), entry, profile.name, most, now);
-      const wrong = [count, ...judged.wrong].filter(Boolean);
-      if (wrong.length) { why = wrong.join(" "); return dated ? entries : null; }
+      const count = broken || args.resume ? null : full(running(entries, entry, now), entry, rules.profile, rules.most, now);
+      const wrong = [count, ...rules.wrong].filter(Boolean);
+      if (wrong.length) { reasons = wrong; return dated ? entries : null; }
       return add(entries);
     });
   } catch (error) { // a locked or unwritable list, an unreadable setting: the start passes and is told
     lib.failed(ctx, error);
-    why ||= high;
+    if (!reasons.length && high) reasons = [high];
     notes.push(`this start was not checked against the profile (${lib.clip(error.message, 120)})`);
-    if (!added && !why) try { lib.edit(ctx, add); } catch (again) { lib.failed(ctx, again); }
+    if (!added && !reasons.length) try { lib.edit(ctx, add); } catch (again) { lib.failed(ctx, again); }
   }
-  return why ? { why } : { notes };
+  return reasons.length ? { why: reasons.join(" "), reasons } : { notes };
 }
 
-module.exports = { take, tooHigh, SEVERAL };
+module.exports = { take, wouldTake, tooHigh, SEVERAL };

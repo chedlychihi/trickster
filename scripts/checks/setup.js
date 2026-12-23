@@ -29,6 +29,9 @@ function setupChecks(root, { env = process.env } = {}) {
   try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
   const lanes = require("../lanes/no-lanes");
   if (lanes.noLanes(config)) add("warn", lanes.noLaneLine(state.top)); // #1193
+  const ready = require("../settings/ready"); // #1211
+  add("ok", ready.worksAs(state.top, require("../lib/workflow-mode").profileName(state.top, config)));
+  for (const text of ready.looser(state.top)) add("note", text); // not shown at session start
   add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);
   // the desktop app loads a worktree session's plugins from the main checkout (--project-config-root)
   let enabled = false;
@@ -42,7 +45,7 @@ function setupChecks(root, { env = process.env } = {}) {
   let hooks = "";
   try { hooks = execFileSync("git", ["config", "--get", "core.hooksPath"], { cwd: state.top, encoding: "utf8", windowsHide: true, timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* unset */ }
   const guarded = hooks && same(path.resolve(state.top, hooks), path.join(dir, "githooks"));
-  add(guarded ? "ok" : "fail", guarded ? "core.hooksPath runs the git safety hooks" : "core.hooksPath does not run the git safety hooks. Fix: trickster doctor --git-hooks (in your own terminal)");
+  add(guarded ? "ok" : "fail", guarded ? "core.hooksPath runs the git safety hooks" : `core.hooksPath does not run the git safety hooks. Fix: trickster doctor --git-hooks${fs.existsSync(path.join(dir, "githooks", "chain.json")) ? " --chain" : ""} (in your own terminal)`);
   const ignored = spawnSync("git", ["check-ignore", "-q", `${config.state.dir}/`], { cwd: state.top, windowsHide: true, timeout: 10000 }).status === 0;
   add(ignored ? "ok" : "fail", ignored ? `${config.state.dir}/ is gitignored` : `${config.state.dir}/ is not gitignored. Fix: add ${config.state.dir}/ to .gitignore`);
   // reference pictures are never committed (screen targets): warn when a project that uses them does not ignore them

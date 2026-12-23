@@ -24,6 +24,18 @@ function planned(stories, extra) {
   return { next, ready: next.filter((item) => item.stage !== "look" && !require("./spec-parts").heldBig(item) && !needsSpec(item, extra) && !(item.steps || []).some((step) => !step.done && require("./steps").isRoundCap(step))), specs: next.filter((item) => needsSpec(item, extra)) };
 }
 
+const isProposal = (entry) => entry.type === "proposal" || entry.kind === "later";
+/** #1213: the proposals still open. A `decision` with source `answer <n>` closes the first n open ones, so a later one stays */
+function openProposals(item) {
+  let open = [];
+  for (const entry of item.log || []) {
+    const answered = entry.type === "decision" && /^answer (\d+)$/.exec(entry.source || "");
+    if (answered) open = open.slice(Number(answered[1]));
+    else if (isProposal(entry)) open.push(entry);
+  }
+  return open;
+}
+
 /** { counts, minutes, line }: line "" when nothing needs the user. unlinked: the issues no story links (issue-intake) */
 function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.now(), facts = [], clone = null, repo, waits = 0 }) {
   const extra = extensionKinds(config);
@@ -31,7 +43,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
   const counts = {
     merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length,
     look: open.filter((item) => item.stage === "look").length,
-    step: open.reduce((total, item) => total + (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length, 0),
+    step: open.reduce((total, item) => total + openProposals(item).length, 0),
     wait: waits, // the holds asked today (waits.js, #931)
   };
   const parts = Object.entries(counts).filter(([, count]) => count > 0);
@@ -85,7 +97,7 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   const latest = latestOf(facts);
   const open = list.items.filter((item) => item.stage !== "done");
   const line = (source, item, text) => ({ text: `${title(item)}: ${text}`, story: item.id, source });
-  const proposals = (item) => (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length;
+  const proposals = (item) => openProposals(item).length;
   // #1192: merged past the gate with open lines; a wish that was reopened stands alone again and is not listed
   const done = new Set(list.items.filter((item) => item.stage === "done").map((item) => item.id));
   const left = list.items.filter((item) => item.stage === "done" && item.resolution?.merged)
@@ -100,4 +112,4 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   ];
 }
 
-module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines };
+module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, openProposals };

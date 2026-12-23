@@ -177,19 +177,22 @@ test("front door: the problem form sets feedback and warns, before any field, th
   assert.ok(warning > form.search(/^body:/m) && field > warning, "the warning is on the form, above its fields");
 });
 
-test("front door: README and onboarding name no private repository and no #main install; README installs #stable", { timeout: 120000 }, () => {
+test("front door: README and onboarding name no private repository; the README installs #main first, #stable only once it exists", { timeout: 120000 }, () => {
   for (const file of [["README.md"], ["docs", "onboarding.md"]]) {
     assert.doesNotMatch(read(...file), /private\s+repository/i, file.join("/"));
-    assert.doesNotMatch(read(...file), /trickster#main\b/, file.join("/"));
+    // #1212: friends install from main today; stable is named only in its own "once it exists" section
+    assert.doesNotMatch(read(...file).replace(/^### The release, once it exists$[^]*?(?=^###? )/m, ""), /trickster#stable\b|`stable`/, file.join("/"));
   }
-  assert.match(read("README.md"), /plugin marketplace add chedlychihi\/trickster#stable --scope project/);
+  const readme = read("README.md");
+  const main = readme.indexOf("trickster#main --scope"), release = readme.indexOf("### The release, once it exists"), stable = readme.indexOf("trickster#stable --scope project");
+  assert.ok(main > 0 && main < release && release < stable, "main first, then the release section with stable");
 });
 
 test("front door: each claude command of the README is alone in its own code block; .gitignore changes only after .trickster/ is deleted", () => {
   const text = read("README.md");
   const blocks = [...text.matchAll(/^ *```sh\n([^]*?)^ *```$/gm)].map((one) => one[1].trim());
   const commands = text.split("\n").map((line) => line.trim()).filter((line) => /^`?claude plugin /.test(line));
-  assert.equal(commands.length, 4);
+  assert.equal(commands.length, 6);
   for (const command of commands) assert.ok(blocks.includes(command), `not alone in a code block: ${command}`);
   const remove = text.slice(text.indexOf("### Stop or remove"));
   const deleted = remove.indexOf("delete `.trickster/`");

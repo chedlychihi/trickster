@@ -162,7 +162,7 @@ test("R4: a resumed reviewer's call (an agent id, no agent type) is logged under
 test("R4: a call-log line stays as long as its agent runs, past the old 30 second window", { timeout: 300000 }, (t) => {
   const p = gating(t);
   reviewer(p, "card-reviewer", "card-9");
-  log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
+  log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", from: "trickster", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
   const done = p.run("verdict", ["APPROVED", "--sha", p.head()], { cwd: p.main });
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.verdicts().map((one) => one.data.agentId), ["card-9"]);

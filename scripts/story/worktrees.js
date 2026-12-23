@@ -8,12 +8,12 @@ const { remoteBase } = require("../lib/branches");
 const { isInside } = require("../lib/config");
 const { openStore } = require("./store");
 const { parseRef, refOf, slug } = require("./clone");
-const { judge, local, net } = require("./worktree-rule");
+const { judge, local, net, statusOf } = require("./worktree-rule");
 const { removeFolder } = require("./worktree-do");
 
 const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
 
-const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree repair <folder>";
+const USAGE = "worktree add <story> [--at <folder>] | worktree remove <story> | worktree add|remove <story> --review <sha> --as <role> [--lens <name>] | worktree repair <folder>";
 const norm = (text) => String(text).replace(/\\/g, "/");
 
 /** The worktrees git lists: [{ path, branch }] (the main folder first) */
@@ -32,7 +32,102 @@ function storyOf(ctx, arg) {
   return { story, store };
 }
 
+/** The shared folders of devEnv.linkDirs, linked from the main checkout into `folder` */
+function link(ctx, main, folder) {
+  for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
+    const source = path.join(main, name), target = path.join(folder, name);
+    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.symlinkSync(source, target, "junction");
+  }
+}
+
+/** The hand-off folder as a path inside any checkout: the profile's own setting, asked once, for the move and the status */
+const handoffsIn = (ctx, main) => path.relative(main, require("./handoff-folder").handoffDir(main, ctx.config)).split(path.sep).join("/");
+/** Is `file` of `folder`, or a folder on the way to it, a link? git lists what lies behind a junction as if it were there */
+const linked = (folder, file) => { let at = folder; return file.split("/").some((name) => fs.lstatSync(at = path.join(at, name)).isSymbolicLink()); };
+
+/**
+ * The copy's hand-offs moved to the main checkout's folder, never over one (`-2`) → where each went. All are copied
+ * before any is deleted: a move that fails takes its copies back and throws, so nothing is lost
+ */
+function takeHandoffs(main, folder, handoffs) {
+  const files = local(folder, "ls-files", "--others", "-z", "--", handoffs).split("\0").filter((file) => file && !linked(folder, file));
+  const made = [];
+  for (const file of files) {
+    const { dir, name, ext } = path.parse(path.join(main, file));
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      let to = path.join(dir, `${name}${ext}`);
+      for (let n = 2; fs.existsSync(to); n += 1) to = path.join(dir, `${name}-${n}${ext}`);
+      fs.copyFileSync(path.join(folder, file), to, fs.constants.COPYFILE_EXCL);
+      made.push(to);
+    } catch (error) {
+      for (const one of made) fs.rmSync(one, { force: true });
+      throw new Error(`${norm(folder)} stays: ${file} could not be moved to the main checkout (${error.code || error.message}); nothing was removed`);
+    }
+  }
+  for (const file of files) fs.rmSync(path.join(folder, file));
+  return files.map((file, at) => `Moved ${file} to ${norm(made[at])}`);
+}
+
+const went = (ignored) => (ignored ? `: ${ignored} ignored file${ignored === 1 ? "" : "s"} went with it` : "");
+
+/** The one way out for a detached copy, `remove --review` and `trickster cleanup`: hand-offs moved, then removed → { moved, ignored } */
+function dropFolder(ctx, main, folder, handoffs = handoffsIn(ctx, main)) {
+  const moved = takeHandoffs(main, folder, handoffs);
+  try {
+    const { ignored } = statusOf(folder);
+    removeFolder(ctx.root, folder);
+    return { moved, ignored };
+  } catch (error) { throw Object.assign(new Error([error.message, ...moved].join("\n")), { moved }); } // moved is moved: say where
+}
+
+/**
+ * #1208: a reviewer's own detached copy, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. `remove` is
+ * refused only for changed files or a commit no branch has; a forgotten one goes with `trickster cleanup`, as any folder
+ */
+function review(ctx, command, args) {
+  const option = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
+  const sha = option("--review"), role = option("--as"), lens = option("--lens");
+  const arg = args.find((one, i) => !one.startsWith("--") && !String(args[i - 1]).startsWith("--"));
+  const word = /^[a-z][a-z0-9-]{0,39}$/;
+  if (!arg || !/^[0-9a-f]{7,40}$/i.test(sha || "") || !word.test(role || "") || (args.includes("--lens") && !word.test(lens || ""))) throw new Error(`usage: ${USAGE}`);
+  const { story, store } = storyOf(ctx, arg), trees = listed(ctx.root), main = trees[0].path;
+  const folder = path.resolve(main, ctx.config.devEnv.worktreeRoot, `${refOf(story.id, store.clone())}-review-${role}${lens ? `-${lens}` : ""}`);
+  const same = (a, b) => { try { return fs.realpathSync.native(a).toLowerCase() === fs.realpathSync.native(b).toLowerCase(); } catch { return false; } };
+  const held = trees.some((one) => same(one.path, folder));
+  if (command === "remove") {
+    if (!held) throw new Error(`#${story.id} has no review copy at ${norm(folder)}`);
+    const handoffs = handoffsIn(ctx, main);
+    if (local(folder, "status", "--porcelain", "--", ".", `:(exclude)${handoffs}`).trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
+    if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has; keep it with git branch <name> in that folder, then remove again`);
+    const gone = dropFolder(ctx, main, folder, handoffs);
+    for (const line of gone.moved) console.log(line);
+    console.log(`Removed ${norm(folder)}${went(gone.ignored)}`);
+    return 0;
+  }
+  if (held) {
+    const at = local(folder, "rev-parse", "HEAD").trim();
+    // never moved silently: a second round would approve commits it did not read
+    if (!at.startsWith(sha.toLowerCase())) throw new Error(`${norm(folder)} stands at ${at}, not ${sha}: read git diff ${at.slice(0, 9)}..${sha.slice(0, 9)} and move it (git -C "${norm(folder)}" switch --detach ${sha}), or trickster worktree remove ${story.id} --review ${at.slice(0, 9)} --as ${role}${lens ? ` --lens ${lens}` : ""} and add it again`);
+    console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${at})`);
+    return 0;
+  }
+  if (folder.length > MAX_PATH) throw new Error(`${folder} is ${folder.length} characters: over ${MAX_PATH}, so Windows paths in it break; choose a shorter devEnv.worktreeRoot`);
+  const known = () => { try { local(ctx.root, "cat-file", "-e", `${sha}^{commit}`); return true; } catch { return false; } };
+  let why = "";
+  if (!known()) try { net(ctx.root, "fetch", "--quiet", "origin"); } catch (error) { why = `: ${String(error.stderr || error.message).split(/\r?\n/)[0]}`; }
+  if (!known()) throw new Error(`worktree: no commit ${sha} here or on origin${why}`);
+  fs.mkdirSync(path.dirname(folder), { recursive: true });
+  local(ctx.root, "worktree", "add", "--detach", folder, sha);
+  link(ctx, main, folder);
+  console.log(`Review copy of #${story.id}: ${norm(folder)} (at ${sha})`);
+  return 0;
+}
+
 function add(ctx, args) {
+  if (args.includes("--review")) return review(ctx, "add", args);
   const at = args.indexOf("--at"), arg = args.find((one, i) => !one.startsWith("--") && args[i - 1] !== "--at");
   if (!arg || (at >= 0 && !args[at + 1])) throw new Error(`usage: ${USAGE}`);
   const { story, store } = storyOf(ctx, arg), branch = story.link?.branch;
@@ -47,18 +142,14 @@ function add(ctx, args) {
   const [from] = known.includes(`refs/heads/${branch}`) ? [null] : known.length ? [`origin/${branch}`] : [remoteBase(base)];
   fs.mkdirSync(path.dirname(folder), { recursive: true });
   local(ctx.root, "worktree", "add", ...(from ? ["-b", branch, folder, from] : [folder, branch]));
-  for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
-    const source = path.join(main, name), target = path.join(folder, name);
-    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.symlinkSync(source, target, "junction");
-  }
+  link(ctx, main, folder);
   console.log(`Worktree of #${story.id}: ${norm(folder)} (${branch})`);
   if (ctx.config.devEnv.perWorktree) console.log(`Per-worktree setup, in that folder once you approve it: ${ctx.config.devEnv.perWorktree}`);
   return 0;
 }
 
 function remove(ctx, args) {
+  if (args.includes("--review")) return review(ctx, "remove", args);
   if (args.length !== 1) throw new Error(`usage: ${USAGE}`);
   const verdict = judge(ctx, args[0]);
   if (!verdict.tree.exists && verdict.tree.exists !== undefined) throw new Error(`#${verdict.id} has no worktree`);
@@ -93,4 +184,4 @@ function main(args, cwd = process.cwd()) {
   return ({ add, remove, repair })[command](ctx, rest);
 }
 
-module.exports = { main, add, remove };
+module.exports = { dropFolder, went, main, add, remove };

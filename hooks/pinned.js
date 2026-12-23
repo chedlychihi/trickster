@@ -237,7 +237,7 @@ async function main(names) {
 function gitHook([hook, ...args]) {
   const state = inspect(process.cwd()); // never CLAUDE_PROJECT_DIR: git, not the session, says where the commit is
   const refuse = (why) => { process.stderr.write(`trickster: ${ascii(hook, 40)} refused: ${ascii(why)}\n`); return 1; };
-  if (state.skip) return refuse(`${state.skip}, so the protected branches are unknown. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal`);
+  if (state.skip) return refuse(`${state.skip}, so the protected branches are unknown. Setup pull request not merged yet? Merge it on GitHub first. Then: git merge ${spawnSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { encoding: "utf8", windowsHide: true }).stdout?.trim() || "origin/<your main branch>"}. Else restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal`);
   if (state.problem) return refuse(`${state.problem}. ${fixLine(state.pin)}`);
   const ran = spawnSync(process.execPath, [path.join(state.dir, "scripts", "git-guard.js"), hook, ...args], { stdio: "inherit", windowsHide: true });
   if (ran.error) return refuse(`the guard did not run (${ran.error.message})`);
