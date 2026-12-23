@@ -169,6 +169,7 @@ Critic: spec-reviewer 23-12 at 6ae10f06, 8 findings, all taken
 - 6: "Gone or changed" names the things themselves, table searched again
 - 7: value 1 names the three functions and the gates outside the list
 - 8: the package.json rule dropped (user, 23-12); 7 parts, the ones that carry the goal first
+Owner: agreed 23-12, values 2cc020b3, main dcc2f53f7
 
 ## Status
 - 23-12: critic and Q&A done. Next: tests, after #1192 is merged.
