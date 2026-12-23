@@ -28,6 +28,7 @@ test("review-buckets: a small find is a risk or met in natural use; the story's 
   assert.match(text, /Neither a risk nor met in natural use \| not reported, not filed/);
   assert.match(text, /in files this story changes \| fixed in this story, before the approval/);
   assert.match(text, /in other files \| one line under Ideas/);
+  assert.match(text, /one such batch at most\. After it only a risk, or a fault the fix itself made, asks for changes again/);
   assert.match(text, /story low/);
   assert.doesNotMatch(text, /punch list|Everything else is a low/i);
 });

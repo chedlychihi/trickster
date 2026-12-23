@@ -1,5 +1,5 @@
 // #1151 part A (docs/specs/board-keeps-itself.md values 1 to 3, journey hook-questions): a question the hook wrote closes
-// when a verdict or the story's merge settles it, and a round cap's open findings become ideas in the same change. The seeded
+// when a verdict or the story's merge settles it; a round cap's open findings stay readable in it. The seeded
 // questions are made by round-cap.js itself, so their shape is the hook's.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -33,15 +33,15 @@ test("a recorded verdict closes that role's No verdict question and needs line, 
   assert.match(p.item().needs, /card-reviewer/);
 });
 
-test("the story's merge turns each open finding into an idea and closes both questions with the merge's note", { timeout: 120000 }, (t) => {
+test("the story's merge closes both questions with the merge's note, the findings stay readable, no idea is made", { timeout: 120000 }, (t) => {
   const p = inbox(t, [roundCap(noVerdict(linked(1, 5)))]);
   merged(p, 1, 5);
   assert.deepEqual(open(p, 1), [], JSON.stringify(p.item(1).steps));
   assert.ok(!p.item(1).needs, p.item(1).needs);
   assert.match(JSON.stringify(p.item(1)), /closed by the merge of PR #5/);
-  const ideas = made(p, [1]);
-  assert.deepEqual(ideas.map((item) => [item.inbox, item.from]), [[true, 1], [true, 1]], JSON.stringify(ideas));
-  for (const finding of FINDINGS) assert.ok(JSON.stringify(ideas).includes(finding), finding);
+  assert.deepEqual(made(p, [1]), []);
+  const cap = p.item(1).steps.find((step) => /^Round cap: /.test(step.text));
+  for (const finding of FINDINGS) assert.ok(cap.text.includes(finding), finding);
   assert.deepEqual(factsOf(p, "approved"), [], "a merge records no approval");
   assert.ok(!p.item(1).log.some((entry) => /^Step home/.test(entry.text)), "Step home does not name them");
 });
@@ -70,7 +70,7 @@ test("a merge closes only its own story's hook questions asked before it", { tim
   assert.deepEqual(open(p, 14).map((step) => step.text), ["Which colour?"], "a person's step");
 });
 
-test("orchestrate --fix closes the questions of a story merged before this version, once: one idea per finding", { timeout: 180000 }, (t) => {
+test("orchestrate --fix closes the questions of a story merged before this version, and files nothing", { timeout: 180000 }, (t) => {
   const at = new Date(BEFORE + 1).toISOString();
   const fact = { ts: at, story: "1", kind: "merged", by: "hook", via: "tool", data: { pr: 5, base: "main", sha: SHA } };
   const old = { ...roundCap(noVerdict(linked(1, 5))), stage: "done", doneAt: at, resolution: { kind: "done", pr: 5, by: "hook", at, merged: true } };
@@ -79,5 +79,6 @@ test("orchestrate --fix closes the questions of a story merged before this versi
   for (const run of [1, 2]) assert.equal(p.cli(["orchestrate", "--fix", "--no-status"]).status, 0, `run ${run}`);
   assert.deepEqual(open(p, 1), []);
   assert.match(JSON.stringify(p.item(1)), /closed by the merge of PR #5/);
-  assert.equal(made(p, [1]).length, 2);
+  assert.deepEqual(made(p, [1]), []);
+  assert.ok(JSON.stringify(p.item(1).steps).includes(FINDINGS[0]), "the findings stay readable");
 });

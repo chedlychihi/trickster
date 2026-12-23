@@ -1,9 +1,11 @@
 // #1151 part B (docs/specs/board-keeps-itself.md values 4 to 7, journey lows): a find in a file the story changes is a
-// finding of the last batch; a find elsewhere (`--low`, `--risk`) is its own numbered fact, answered once: idea or drop.
+// finding of the one last batch, after that batch it is a low too; a find elsewhere (`--low`, `--risk`) is its own numbered fact, answered once: idea or drop.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
 const { reviewed } = require("../helpers/lows");
 const { command } = require("../helpers/verdict-command");
 
@@ -38,6 +40,49 @@ test("a low in a file the story changes is refused with either verdict: it is a 
   assert.deepEqual(p.lows(), [], "nothing of a refused verdict is kept");
   assert.equal(p.say(["src/other.js: elsewhere"]).status, 0);
   assert.equal(p.lows().length, 1);
+});
+
+test("one last batch: after a CHANGES at an earlier commit an own-file low is recorded, an own-file risk is still refused", { timeout: 240000 }, (t) => {
+  const p = reviewed(t);
+  p.fix(); // changes A/input.txt on the branch
+  const own = "A/input.txt: rounds wrong";
+  assert.equal(command(p, "card-reviewer", "card-1", ["CHANGES", "--sha", p.head()]).status, 0);
+  assert.equal(p.start("security-reviewer").status, 0);
+  assert.equal(p.hook({ hook_event_name: "SubagentStart", agent_type: "trickster:security-reviewer", agent_id: "sec-1" }).status, 0);
+  const beside = command(p, "security-reviewer", "sec-1", ["APPROVED", "--sha", p.head(), "--low", own]);
+  assert.notEqual(beside.status, 0, "the same commit: its find belongs in the batch that is still open");
+  p.fix();
+  const risk = p.say([], [own]);
+  assert.notEqual(risk.status, 0, "a risk asks for changes again");
+  assert.match(p.out(risk), /A\/input\.txt[\s\S]*CHANGES/);
+  assert.deepEqual(p.lows(), []);
+  const late = p.say([own]);
+  assert.equal(late.status, 0, p.out(late));
+  assert.deepEqual(p.lows().map((low) => [low.file, Boolean(low.risk)]), [["A/input.txt", false]]);
+  assert.match(late.stdout, /story low 1\.1\b/, "it is answered before the merge");
+});
+
+test("the changed files are read at the verdict's sha, and a git that failed is not 'no changes'", { timeout: 60000 }, () => {
+  const { changedOn } = require("../../scripts/story/overlap");
+  assert.equal(typeof changedOn, "function");
+  const store = { root: ROOT, config: { branches: { base: "main" } } }, sha = "b".repeat(40), asked = [];
+  const git = (status, stdout) => (args) => { asked.push(args.at(-1)); return { status, stdout }; };
+  assert.deepEqual(changedOn(store, sha, git(0, "A/input.txt\n")), ["A/input.txt"]);
+  assert.ok(asked[0].endsWith(`...${sha}`), asked[0]);
+  assert.deepEqual(changedOn(store, sha, git(0, "")), [], "nothing changed");
+  assert.equal(changedOn(store, sha, git(128, "")), null, "not read");
+});
+
+test("the guard hook refuses story low from a subagent's call and lets the main conversation's through", { timeout: 60000 }, (t) => {
+  const p = reviewed(t);
+  const call = (command, agent = {}) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true,
+    input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...agent }) });
+  for (const words of ["story low 1.1 idea", 'story low 1.1 "drop not worth it"']) {
+    const refused = call(`trickster ${words}`, { agent_id: "card-1", agent_type: "trickster:card-reviewer" });
+    assert.equal(refused.status, 2, `${words}: ${refused.stdout}${refused.stderr}`);
+    assert.match(refused.stderr, /main conversation/);
+    assert.equal(call(`trickster ${words}`).status, 0, words);
+  }
 });
 
 test("each low takes one answer: an idea or a drop with a reason; a second, a dropped risk, another word and a subagent are refused", { timeout: 240000 }, (t) => {

@@ -2,6 +2,9 @@
 // too, and reads them once more right before it merges. The low facts carry what value 5 names: file, text, sha, risk.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { until } = require("../helpers/ship");
 const { train, say } = require("../helpers/merge-train");
 const { hosted, refused } = require("../helpers/ci-hosted");
 const { both } = require("../helpers/ci-clock");
@@ -47,6 +50,19 @@ test("a low that arrives while the merge waits for CI refuses the merge", { time
   assert.equal(p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main }).status, 0);
   refused(p, p.run("merge", ["1"]), ANSWER);
   assert.ok(p.waits() >= 1, "it did wait");
+});
+
+test("a low that arrives while the train runs takes that one PR out, the others merge", { timeout: 300000 }, async (t) => {
+  const p = train(t, [{}, { files: { "A/pr2.txt": "change 2\n", hold: "1\n" } }, {}]);
+  const common = path.join(p.main, ".git");
+  p.asked("--train");
+  const running = p.start("merge", ["--train"]);
+  await until(() => fs.existsSync(path.join(common, "lane-held"))); // the gate runs: the start's own check is behind it
+  p.fact(2, "low", "codex", low(p.heads[1]));
+  fs.writeFileSync(path.join(common, "lane-release"), "");
+  const ended = await running.done;
+  assert.deepEqual(p.states(), { 1: "MERGED", 2: "OPEN", 3: "MERGED" }, ended.output);
+  assert.match(ended.output, /PR #2 left the train[^\n]*story low 2\.1\b/);
 });
 
 test("after a merge on GitHub, story status names the undecided low until it is answered", { timeout: 120000 }, (t) => {

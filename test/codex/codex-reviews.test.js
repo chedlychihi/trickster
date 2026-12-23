@@ -93,6 +93,16 @@ test("a Codex answer's risks are recorded as lows with risk set", { timeout: 120
   assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/other.js", true]]);
 });
 
+test("Codex is told the rule of the story's own files; a stray own-file low is recorded, the review never refused", { timeout: 120000 }, (t) => {
+  const p = fixture(t);
+  p.fake(answer("APPROVED", { lows: ["src/value.js: rounds wrong"] })); // the branch changes src/value.js
+  const done = p.run("--role", "card");
+  assert.equal(done.status, 0, say(done));
+  assert.deepEqual(p.facts().map(x => x.data.verdict), ["APPROVED"]);
+  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/value.js", false]]);
+  assert.match(p.calls()[0].input.split("Script review contract:")[1], /files? (?:the|this) (?:branch|story) change[sd][\s\S]*finding/i);
+});
+
 test("CHANGES findings, classes, lows and repeat-class design fixes use the shared judge and round cap", { timeout: 120000 }, (t) => {
   const p = fixture(t), finding = "src/value.js:1 stale state", low = "src/other.js: stale total";
   p.fake(answer("CHANGES", { findings: [finding], lows: [low], classes: ["stale state"] }));
