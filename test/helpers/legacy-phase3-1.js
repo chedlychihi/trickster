@@ -103,14 +103,6 @@ test("delete leaves its sub-stories without a main story", () => {
   assert.equal(byId(list, 2).parent, undefined);
 });
 
-test("links: a sub-story one level only, planned stories uncapped (#313 part 5: the caps count work in flight)", () => {
-  const { checkParent } = lib("links");
-  const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4", parent: 1 }, { title: "s5", parent: 1 }, { title: "s6" });
-  assert.equal(checkParent(list.items, 7, 1).ok, true, "5 planned: a sixth fits, no cap on planned stories");
-  assert.match(checkParent(list.items, 1, 2).error, /one level/);
-  assert.match(checkParent(list.items, 7, 7).error, /own main story/);
-});
-
 test("waits: a story waiting for another is ready once that one is Done; a story can't wait for itself", () => {
   const { setStory } = lib("stories");
   const { parseAfter } = lib("links");
@@ -211,15 +203,9 @@ test("the work tag: one short word set by the tracker", () => {
   assert.equal(byId(list, 3).tag, undefined);
 });
 
-test("rules: Done with an open sub-story or task refused; a sub-story open under a Done main refused; a typed Building is gone", () => {
-  const { setStory, addStory } = lib("stories");
+test("rules: Done with an open task refused; a typed Building is gone", () => {
+  const { setStory } = lib("stories");
   const { addTask } = lib("extras");
-  let list = listOf({ title: "main" }, { title: "sub", parent: 1 });
-  assert.match(setStory(list, 1, { stage: "done" }, { by: "you", now: NOW }).error, /sub-story still open/);
-  list = ok(setStory(list, 2, { stage: "done" }, { by: "you", now: NOW }));
-  list = ok(setStory(list, 1, { stage: "done" }, { by: "you", now: NOW }));
-  assert.match(setStory(list, 2, { stage: "todo" }, { now: NOW }).error, /under Done/);
-  assert.match(addStory(list, { title: "late", parent: 1 }, { now: NOW }).error, /under Done/);
   let tasks = listOf({ title: "t", doneWhen: ["x"] });
   tasks = { ...tasks, items: [addTask(byId(tasks, 1), "left", NOW).item] };
   assert.match(setStory(tasks, 1, { stage: "done" }, { by: "you", now: NOW }).error, /sub-task still open/);

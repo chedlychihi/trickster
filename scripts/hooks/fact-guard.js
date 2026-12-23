@@ -96,7 +96,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     if (/\bstory\s+hold\b[^\n]*\s--still-true(?:=|\s|$)/i.test(part)) return "Still true is the owner's answer to a wait, recorded by the main conversation: name the wait in your hand-off";
     if (/\bstory\s+notes\b[^\n]*\s--take(?:=|\s|$)/i.test(part)) return "Taking a punch-list note is the main conversation's: the owner picks it; name the note in your hand-off";
     if (/\bstory\s+triage\b[^\n]*\s--track(?:=|\s|$)/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
-    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
+    if (/\bstory\s+(?:track\s+(?:add|set|order|move|remove|retire|decline|keep|todo)|status\s+(?:need|step)|triage\s+(?:pack|check|apply|undo)|set\b[^\n]*\s--parent\b)\b/i.test(part)) return "Tracks and plan notes are the owner's: report it in your hand-off";
     // the owner answers a question (the round-cap one decides a story's fate, #84 Part 0): a subagent never does
     if (/\bstory\s+spec-ready\b[^\n]*--(?:agreed|unattended|still-right)\b/i.test(part)) return "the owner's yes to a spec is the main conversation's to write down (trickster story spec-ready --agreed): say in your hand-off that the Q&A round is done";
     if (/\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+lanes\b/i.test(part)) return "only the main conversation shows the lanes to the owner (trickster lanes --unapproved): report the unapproved list in your hand-off"; // #972

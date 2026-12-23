@@ -124,7 +124,7 @@ test("dismissed: a declined learn idea blocks the same category", (t) => {
   const p = learnProject(t);
   p.round([SQ, SQ, SQ], { tag: "a" });
   const [first] = p.ideas();
-  p.ok("triage", String(first.id), "decline", "--reason", "not a problem");
+  p.ok("end", String(first.id), "dropped", "--why", "not a problem");
   p.round([SQ, SQ, SQ, SQ, SQ, SQ], { tag: "b", name: "b.jsonl", start: Date.now() + HOUR });
   assert.equal(p.list().items.filter((i) => /^Learn /.test(i.title)).length, 1, "nothing new for 30 days");
 });

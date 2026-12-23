@@ -1,13 +1,13 @@
 // #1005 part A, as the one list keeps it (docs/specs/story-list-line.md value 5, #1191): `story idea` and `story add` put the
 // story in the track named with `--track <id|name>`, else the one the config map names (`tracks.<id>.paths` globs of files
-// the text names, `.words` whole words of the title), else in none; never its main story's. The real CLI in a temp project
+// the text names, `.words` whole words of the title), else in none. The real CLI in a temp project
 // (spaces, non-ASCII letters). Checks the effects (stories.json), never the wording beyond the names the spec gives.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { simplify, story, main } = require("../helpers/simplify");
+const { simplify, story } = require("../helpers/simplify");
 
 const T = { timeout: 240000 };
 const track = (id, stories = [], extra = {}) => ({ id, name: id, direction: `Why ${id}`, stories, retiredAt: null, ...extra });
@@ -65,14 +65,6 @@ test("--track by id or by name wins over the map; an unknown track is refused", 
   assert.equal(p.homeOf(p.byTitleNow("Another hook ü").id), "beta", "by name");
   p.refuses(["idea", "Lost é", "--why", "Why and what", "--track", "nowhere"], /nowhere/);
   assert.equal(p.byTitleNow("Lost é"), undefined);
-});
-
-test("a part takes the track it is filed in, never its main story's", T, (t) => {
-  const p = project(t, { items: [main(2, { track: "alpha" })] });
-  p.ok("idea", "A part é", "--why", "Why and what", "--main", "2");
-  assert.equal(p.homeOf(p.byTitleNow("A part é").id), null, "idea --main");
-  p.ok("add", "Another part ü", "--parent", "2", "--track", "beta");
-  assert.equal(p.homeOf(p.byTitleNow("Another part ü").id), "beta", "add --parent with --track");
 });
 
 test("an agent's call that matches the map goes to that track; an agent cannot choose a track with --track", T, (t) => {

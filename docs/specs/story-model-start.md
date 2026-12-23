@@ -160,7 +160,7 @@ From their branches and specs on 23-12. "Side by side" means: no more than a few
 | Agent models per work profile (#1101) | before | before | `planner`, `orchestrate`, `cli-cards`, `config-work` |
 | Skill recap (#1010) | before | before | `cli`, `orchestrate`, `orchestrate/batch.md` |
 | Speedometer (#1178) | after | side by side | `cli-status`, `status-print`, `next`, `orchestrate/batch.md` |
-| Lessons (#982) | side by side, not with part F | side by side, not with part I | `orchestrate`, `config-work`, `orchestrate/batch.md` |
+| Lessons (#982) | after | side by side, not with part I | `orchestrate`, `config-work`, `orchestrate/batch.md` |
 | Files agents and users read (#1174) | before part F, else after | before part I | all skills, rules, agents, both playbooks |
 | Test suite clean-up, its parts that move test files (#1137, #1138) | after | after | the test files both specs rewrite |
 | The new board (#965) | after | after | `status-band`, `new/state`, `data` |
@@ -172,7 +172,7 @@ A screen story keeps its own pictures (#1086) merged on 23-12. The first story's
 | Risk | Guard |
 |---|---|
 | The conversion loses or doubles an entry | the count per kind must match before and after; else the update puts the copy back |
-| A PR that raises the config format cannot pass today: the installed check before each commit refuses a config newer than itself | #1189 fixes it first |
+| A PR that raises the config format cannot pass today: the installed check before each commit refuses a config newer than itself | fixed by #1189 |
 | Running agents write with old commands | old names answer with the new one for one release; job cards of running work stay valid |
 | One story grows without end | the size warning stays; over the limit the rest goes to the track's "still to do" |
 | Reviewers drop a real fault as "not natural use" | a risk is always reported; for two weeks faults found later are compared with reviews that saw them |

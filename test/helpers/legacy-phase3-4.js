@@ -134,7 +134,7 @@ test("tiny route: tests-written --by builder is recorded on a tiny-route story, 
   const p = project(t);
   const card = path.join(p.dir, "card.md");
   fs.writeFileSync(card, require("./card").smallCard({ files: ["docs/cart.md"], check: "none: docs" }));
-  for (const title of ["Fix the cart total", "Fix the cart badge"]) assert.equal(story(p.main, ["add", title, "--kind", "fix", "--size", "S"]).status, 0);
+  for (const title of ["Fix the cart total", "Fix the cart badge"]) assert.equal(story(p.main, ["add", title, "--kind", "fix"]).status, 0);
   const tiny = story(p.main, ["card", "save", "1", card]);
   assert.equal(tiny.status, 0, tiny.stderr);
   const data = JSON.stringify({ branch: "fix/cart", commit: "abc1234", failing: 2 });

@@ -8,11 +8,9 @@ const links = require("./links");
 const extras = require("./extras");
 const { ruleFor } = require("./rules");
 const management = require("./management");
-const criteria = require("./criteria");
 const { changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
-const FORMAT = 4; // the newest list format this package writes (4: one order with a line, #1191)
-const { SIZES } = criteria;
+const FORMAT = 5; // the newest list format this package writes (5: ideas, stories and tracks, #1192)
 const MAX_AGENT = 40, BY = ["claude", "you"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR
 
@@ -60,7 +58,7 @@ function linkFrom(fields, current = null) {
 
 /** The fields add and set share, put on `item` (a copy); a refusal, else null (kinds: the project's own) */
 function applyFields(list, item, fields, kinds = [], config = {}, move = false) {
-  const managementError = management.applyFields(item, fields, config) || criteria.applyFields(item, fields) || require("./short").applyShort(item, fields); if (managementError) return managementError;
+  const managementError = management.applyFields(item, fields, config) || require("./short").applyShort(item, fields); if (managementError) return managementError;
   if ("title" in fields) {
     const title = clean(fields.title);
     if (!title) return refused(400, "Write the story first");
@@ -109,11 +107,6 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
   const fresh = item.reopenedPr && item.reopenedPr === item.link?.pr && linked.link && linked.link.pr !== item.link.pr && !("branch" in fields); // a new PR on a reopened story leaves the old merged branch
   item.link = fresh ? { ...linked.link, branch: null } : linked.link;
-  if ("parent" in fields) {
-    const parent = links.parentFrom(list.items, item.id, fields.parent);
-    if (parent.error) return parent;
-    if (parent.parent) item.parent = parent.parent; else delete item.parent;
-  }
   if ("after" in fields) {
     const after = links.parseAfter(list, item.id, fields.after, item.after);
     if (after.error) return after;
@@ -132,7 +125,7 @@ function saved(list, item, previous, now) {
   return { status: 200, list: next, item: next.items.find((entry) => entry.id === item.id) };
 }
 
-/** A new story from { title | text, details, kind, stage, needs, agent, pr, branch, steps, parent, after, tag, … } */
+/** A new story from { title | text, details, kind, stage, needs, agent, pr, branch, steps, after, tag, … } */
 function addStory(list, fields = {}, { by = "claude", now, kinds = [], config = {} } = {}) {
   const given = typeof fields === "string" ? { title: fields } : { ...fields };
   if (given.title === undefined && given.text !== undefined) {
@@ -181,13 +174,8 @@ function setStory(list, ref, fields = {}, { by = "claude", now, expect, why, kin
   let item = { ...previous, updatedAt: iso(now) };
   const bad = applyFields(list, item, fields, kinds, config, move);
   if (bad) return bad;
-  if ("parent" in fields && item.parent !== previous.parent) { // an attach and its undo stay on the record (story-pipeline R7)
-    item = management.logEntry(item, "note", item.parent ? `attached to #${item.parent}` : `detached from #${previous.parent}`, { by, now }).item;
-  }
   const stage = fields.stage;
   if (stage !== undefined) {
-    const open = stage === "done" ? links.openMainLines(list, item) : [];
-    if (open.length) return refused(409, `#${item.id} has open Done-when lines: ${open.join("; ")}`);
     if (!SETTABLE.includes(stage)) return refused(400, `A stage is one of: ${SETTABLE.join(", ")}; the others follow the branch and the PR`);
     item = moveTo(item, stage, { now, by, why }); // its place in the one order stays (#1191)
   }
@@ -201,7 +189,7 @@ function stepStory(list, ref, change, options = {}) {
   return withItem(list, ref, (item) => changeStep(item, change, { ...options, lines: stepLines(list, item) }), options);
 }
 
-const stepLines = (list, item) => item.doneWhen?.length ? item.doneWhen : list.items.find((one) => one.id === item.parent)?.doneWhen || [];
+const stepLines = (list, item) => item.doneWhen || [];
 
 /** A story changed by one of the pure functions of extras.js (apply(item) → { item } or a refusal) */
 function withItem(list, ref, apply, { now } = {}) {
@@ -232,4 +220,4 @@ function removeStory(list, ref) {
   return { status: 200, list: { ...list, items: links.repoint(list.items.filter((entry) => entry.id !== found.item.id), found.item.id) }, item: found.item, unlinked };
 }
 
-module.exports = { FORMAT, SIZES, emptyList, normalize, find, moveTo, linkFrom, addStory, setStory, stepStory, withItem, doneStory, undoStory, removeStory };
+module.exports = { FORMAT, emptyList, normalize, find, moveTo, linkFrom, addStory, setStory, stepStory, withItem, doneStory, undoStory, removeStory };

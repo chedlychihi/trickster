@@ -1,5 +1,4 @@
 // The one needs list for /api/state: exclude held work, keep every owner answer and finished Codex change.
-const { theme } = require("../story/mains");
 const { heldByTrain, isRunning } = require("./run-rows");
 const { mergedByPr } = require("./placement");
 const { isRoundCap } = require("../story/steps");
@@ -30,7 +29,7 @@ function redChecks(state) {
 
 /** [{ kind, id?, run?, updatedAt?, address?, command?, answers? }] */
 function needsList(state) {
-  const items = state.list.items.filter((item) => !theme(item) && !["done", "inbox", "hold"].includes(item.stage));
+  const items = state.list.items.filter((item) => !["done", "inbox", "hold"].includes(item.stage));
   const rows = [];
   const add = (kind, item, more) => rows.push({ kind, id: item.id, updatedAt: item.updatedAt, ...more });
   const drift = state.drift || [], merged = new Set(drift.filter((gap) => gap.gap === "merged-not-done").map((gap) => gap.id));
@@ -55,7 +54,8 @@ function needsList(state) {
   }
   for (const gap of drift) { // a new idea has no track yet: it waits in To do, not in Needs you (#1021)
     const item = state.list.items.find((one) => one.id === gap.id);
-    if (item.stage !== "inbox") add("drift", item, { command: gap.command, gap: gap.gap });
+    // no track is no gap (#1192): the page's "stories without a home" row is made from these two
+    if (item.stage !== "inbox" && !["no-track", "general"].includes(gap.gap)) add("drift", item, { command: gap.command, gap: gap.gap });
   }
   return rows.map((row, at) => ({ row, at })).sort((a, b) => KINDS.indexOf(a.row.kind) - KINDS.indexOf(b.row.kind) || a.at - b.at).map((one) => one.row);
 }

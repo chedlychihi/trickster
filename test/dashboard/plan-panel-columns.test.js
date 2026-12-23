@@ -54,14 +54,12 @@ test("a step shows one number with its copy button, PR n without a title, and ho
   }
   assert.ok(titled(row(s.single), TITLE), "the whole title");
   assert.match(words(row(s.single)), new RegExp(`Long one ?#${s.single} · PR 413`), "line 1 the title, line 2 the number, then its facts");
-  assert.match(words(row(s.subs)), new RegExp(`#${s.subs} · parts 1/2 merged`));
   assert.match(words(row(s.single)), /PR ?413/);
   assert.doesNotMatch(words(row(s.single)), /PR ?413 ?\(/, "no title in brackets after the PR");
-  assert.match(words(row(s.subs)), /parts 1\/2 merged/);
   assert.match(words(row(s.steps)), /parts 1\/2 done/);
   assert.doesNotMatch(words(row(s.single)), /parts \d/);
   const parts = Object.fromEntries((await planOf(dashboard)).steps.map((one) => [one.story, one.parts]));
-  assert.deepEqual(parts, { [s.subs]: "parts 1/2 merged", [s.steps]: "parts 1/2 done", [s.single]: undefined });
+  assert.deepEqual(parts, { [s.subs]: undefined, [s.steps]: "parts 1/2 done", [s.single]: undefined });
 });
 
 test("an open track lists open stories with their stage word and highlights the ones in work; a finished track says nothing left", { timeout: 120000 }, async (t) => {
@@ -130,9 +128,8 @@ test("the terminal and --json keep the computed steps under a line", { timeout: 
   const [inside, outside, taken, tracked] = s.computed;
   assert.deepEqual(JSON.parse(cli(s.where, "--json")).goal.steps.map((one) => one.story), [inside, outside, s.merged, s.open, taken, tracked]);
   const text = cli(s.where);
-  assert.match(text, /^## Night\n# \| Feature \| Done \| Added \| Taken out$/m, "the plan table of today");
-  assert.match(text, /^1 \| Merged one \(#\d+\) \| 1 of 1 \| 0 \| 0\n2 \| Open one /m);
-  assert.doesNotMatch(text, /^## Next steps/m, "a plan prints no step list, as today");
+  assert.match(text, /^## Night: 5 steps left$/m, "the computed steps under the line's name");
+  assert.match(text, /^Merged one \(#\d+\) \| merged$/m);
 });
 
 test("with a plan the steps are ship-blockers, then the planned stories, each once, with the wait and Next", { timeout: 120000 }, async (t) => {
@@ -158,47 +155,26 @@ test("with no plan the Plan's steps are the computed ones", { timeout: 120000 },
   assert.deepEqual(body.steps.map((one) => one.story), s.computed);
 });
 
-test("a feature whose open parts are all held is on hold and never Next; with a later part building it is building", { timeout: 120000 }, async (t) => {
-  const where = bare(t);
-  const held = feature(where, "All parts held"), going = feature(where, "Second part builds");
-  const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
-  finish(where, make(where, "Done part", { parent: held }), { pr: 510 });
-  make(where, "Held part one", { parent: held, ...hold("Waiting for the keys") });
-  make(where, "Held part two", { parent: held, ...hold("Later") });
-  make(where, "First part held", { parent: going, ...hold("Not yet") });
-  legacyMove(where.store, make(where, "Second part", { parent: going }), "building");
-  openStretch(where, [held, going]);
-  assert.equal((await stateOf(await serve(t, where.main))).plan.next?.id, going, "Next skips the held one");
-  const { page } = await opened(t, where);
-  assert.ok(stepOf(page, held), "the held feature stays a step");
-  assert.equal(stepOf(page, held).getAttribute("data-state"), "waiting");
-  assert.match(words(stepOf(page, held).querySelector("[data-step-waits]")), /Waiting for the keys/, "the first part's reason");
-  assert.equal(stepOf(page, going).getAttribute("data-state"), "building");
-  assert.equal(stepOf(page, going).querySelector("[data-step-waits]"), null);
-});
-
 /** A built fact of a story whose saved stage nobody moved */
 const built = (where, id) => appendFact(where.store.factsFile, { story: String(id), kind: "built", by: "hook", via: "hook", data: { branch: "feature/a-built", sha: "a".repeat(40) } });
 const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
 
-test("a started or looked-at story reads the same in Steps and in its track row; so do a held one and a feature's parts", { timeout: 120000 }, async (t) => {
+test("a started or looked-at story reads the same in Steps and in its track row; so do a held one", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const branch = feature(where, "Has a branch", { link: { branch: "feature/a-branch" } }), agent = feature(where, "Has an agent", { agent: "builder" });
   const fact = feature(where, "Has a built fact"), held = feature(where, "Held with a branch", { link: { branch: "feature/a-held" }, ...hold("No keys") });
-  const looking = feature(where, "In a look"), parts = feature(where, "Feature whose second part started");
-  make(where, "Part held", { parent: parts, ...hold("Later") });
-  make(where, "Part started", { parent: parts, agent: "builder" });
+  const looking = feature(where, "In a look");
   built(where, fact);
   legacyMove(where.store, looking, "look", { branch: "feature/a-look", pr: 21 });
-  const ids = [branch, agent, fact, held, looking, parts];
+  const ids = [branch, agent, fact, held, looking];
   openStretch(where, ids);
   writePlan(where, { tracks: [track("shop", "Shop", ids)] });
   const { dashboard, page } = await opened(t, where);
   const body = await planOf(dashboard);
   const stages = Object.fromEntries(body.tracks[0].stories.map((one) => [one.id, one.stage]));
-  assert.deepEqual(stages, { [branch]: "building", [agent]: "building", [fact]: "checks", [held]: "hold", [looking]: "look", [parts]: "building" });
+  assert.deepEqual(stages, { [branch]: "building", [agent]: "building", [fact]: "checks", [held]: "hold", [looking]: "look" });
   const steps = Object.fromEntries(body.steps.map((one) => [one.story, one.state]));
-  assert.deepEqual(steps, { [branch]: "building", [agent]: "building", [fact]: "building", [held]: "waiting", [looking]: "building", [parts]: "building" });
+  assert.deepEqual(steps, { [branch]: "building", [agent]: "building", [fact]: "building", [held]: "waiting", [looking]: "building" });
   await openTrack(page, "shop");
   const said = (id) => words(page.$(`[data-track-story="${id}"]`));
   assert.match(said(branch), /Building/);
