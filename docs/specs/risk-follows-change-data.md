@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Risk follows the change: build items, forms and shared state (#1265)
+# Risk follows the change: build items, forms and shared state
 
 Data file of the spec `risk-follows-change.md`.
 
