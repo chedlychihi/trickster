@@ -212,8 +212,8 @@ Part B only, in `test/install/setup-install.test.js`: row 19 passes, every other
 | Guard | Calls | Newly refused | Reason of each |
 |---|---|---|---|
 | `git-flags`, value 1 | 29,854 | 0 | none |
-| `git-flags`, values 1 and 2 | 30,242 | 0 | none |
-| `fact-guard`, values 3 and 4 | 30,242 | 8 | loops that end stories (`for … do trickster story resolve/merge`): the main conversation ran them and still may, a subagent may not |
+| `git-flags`, values 1 and 2 | 30,461 | 0 | none |
+| `fact-guard`, values 3 and 4 | 30,461 | 8 | loops that end stories (`for … do trickster story resolve/merge`): the main conversation ran them and still may, a subagent may not |
 
 Test files: `test/install/shell-runs.test.js`, `test/story/shell-runs-agent.test.js`
 
