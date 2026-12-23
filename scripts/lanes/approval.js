@@ -39,18 +39,20 @@ function keys(command, pass = [], testGlob) {
 }
 
 /** Why a path is not free, or null: `test/<name>.test.js`, letters, digits and `._-/` only, no `..`, tracked, no link */
-function pathProblem(root, file, tracked) {
+// untracked (#1260, `tests run` only): the file need not be in git, and may hold a space (it runs as one argument)
+function pathProblem(root, file, tracked, untracked) {
   if (file.split("/").includes("..")) return "..";
-  if (/[^\p{L}\p{Nd}._/-]/u.test(file)) return "shell character";
+  if ((untracked ? /[^\p{L}\p{Nd}._/ -]/u : /[^\p{L}\p{Nd}._/-]/u).test(file)) return "shell character";
   if (!/^test\/.+\.test\.js$/.test(file)) return "not a .test.js under test/";
-  if (!tracked) return null;
-  if (!tracked.has(file)) return "not tracked";
+  if (!tracked && !untracked) return null;
+  if (!untracked && !tracked.has(file)) return "not tracked";
+  const missing = untracked ? "no such file" : "not tracked";
   for (let at = file.indexOf("/"); ; at = file.indexOf("/", at + 1)) {
     const part = at < 0 ? file : file.slice(0, at);
     let stat;
-    try { stat = fs.lstatSync(path.join(root, part)); } catch { return "not tracked"; } // tracked but deleted
+    try { stat = fs.lstatSync(path.join(root, part)); } catch { return missing; } // tracked but deleted
     if (stat.isSymbolicLink()) return "link"; // a junction too
-    if (at < 0) return stat.isFile() ? null : "not tracked";
+    if (at < 0) return stat.isFile() ? null : missing;
   }
 }
 
@@ -66,7 +68,8 @@ function readSaved(dir) {
 }
 
 /** null when approved; else the reason for the refusal line ("" for none). Free paths count only given `root`, the checkout */
-function refusal(dir, command, pass = [], root, testGlob) {
+// untracked: the file list of a `tests run`, taken as given instead of the command's words
+function refusal(dir, command, pass = [], root, testGlob, untracked) {
   if (HIDING.test(command)) return "";
   const saved = readSaved(dir), [exact, head] = keys(command, pass, testGlob);
   if (saved[exact] === true && !testGlob) return null;
@@ -75,9 +78,10 @@ function refusal(dir, command, pass = [], root, testGlob) {
   if (testGlob && !parts) return null; // unexpanded lane: expansion validates every path before running
   if (!parts) return "";
   if (!testGlob && saved[head] !== true) return "(the runner or flags changed)";
-  const first = (tracked) => parts.paths.map((file) => ({ file, problem: pathProblem(root, file, tracked) })).find((one) => one.problem);
+  if (untracked && command !== [parts.head, ...untracked].join(" ")) return "";
+  const first = (tracked) => (untracked || parts.paths).map((file) => ({ file, problem: pathProblem(root, file, tracked, Boolean(untracked)) })).find((one) => one.problem);
   let bad = first(null); // the shape first: git sees only well-formed paths
-  if (!bad) {
+  if (!bad && !untracked) {
     let tracked;
     try { tracked = new Set(git(root, "--literal-pathspecs", "ls-files", "-z", "--", ...parts.paths).split("\0")); } catch { tracked = new Set(); }
     bad = first(tracked);
@@ -112,8 +116,8 @@ function approveLine(lane, root) {
 }
 
 /** true when approved; otherwise names the command and how the owner approves it (never asks) */
-async function approve(dir, command, { pass = [], lane, root, testGlob, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
-  const why = refusal(dir, command, pass, root, testGlob);
+async function approve(dir, command, { pass = [], lane, root, testGlob, untracked, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
+  const why = refusal(dir, command, pass, root, testGlob, untracked);
   if (why === null) return true;
   const names = passNames(pass);
   const how = lane ? approveLine(lane, root) : "trickster approve <lane>";

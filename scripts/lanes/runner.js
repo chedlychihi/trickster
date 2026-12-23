@@ -78,13 +78,13 @@ function withLoadFactor(env, side) {
 const withoutTimes = ({ fileTimes, failed, ...rest }) => rest; // reporter evidence stays out of the cache and attempts
 
 async function runLane(root, lane, { trust = trustDir(root), pass = [], env = process.env, keep = [],
-  reuse, save, onWait = console.log, signal, onTail, watch, side = 1, log } = {}) {
+  reuse, save, onWait = console.log, signal, onTail, watch, side = 1, log, untracked } = {}) {
   if (!trust) throw new Error(`not in a git checkout: ${root}`);
   if (lane.testGlob && !lane.args) throw new Error(`${lane.name}: a testGlob lane runs only after expandLane (its test files are checked there)`);
   const startedAt = new Date().toISOString();
   const stopped = () => ({ name: lane.name, status: "stopped", startedAt, seconds: 0, attempts: [] });
   if (signal?.aborted) return stopped();
-  if (!await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
+  if (!await approve(trust, lane.command, { pass, lane: lane.name, root, testGlob: lane.testGlob, untracked })) return { name: lane.name, status: "red", reason: "unapproved", startedAt, seconds: 0, attempts: [] };
   const start = performance.now();
   let lock, waited;
   const writer = log ? require("./log-writer").createLogWriter(log, { env }) : null; // the live log of this part (#947)
