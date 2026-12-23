@@ -164,3 +164,23 @@ test("orchestrate: the security spec pass of a risky route comes after the spec-
   const at = (name) => chain.indexOf(name);
   assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
 });
+
+// ---------- the front door a friend meets (docs/specs/friends-release.md, journey front-door, #451)
+
+test("front door: the problem form sets feedback and warns, before any field, that everyone can read it", { timeout: 120000 }, () => {
+  assert.ok(fs.existsSync(path.join(ROOT, ".github", "ISSUE_TEMPLATE", "problem.yml")), ".github/ISSUE_TEMPLATE/problem.yml");
+  const form = read(".github", "ISSUE_TEMPLATE", "problem.yml").replace(/\r\n/g, "\n");
+  for (const key of ["name", "description", "body"]) assert.match(form, new RegExp(`^${key}:`, "m"), `GitHub shows no form without ${key}`);
+  assert.match(form, /^labels:\s*(?:\[\s*|\n\s*-\s*)?["']?feedback\b/m);
+  const warning = form.search(/^(?!\s*#).*Everyone can read this\. Take out names, paths and secrets\./m);
+  const field = form.search(/^\s*-\s*type:\s*(?:input|textarea)\b/m);
+  assert.ok(warning > form.search(/^body:/m) && field > warning, "the warning is on the form, above its fields");
+});
+
+test("front door: README and onboarding name no private repository and no #main install; README installs #stable", { timeout: 120000 }, () => {
+  for (const file of [["README.md"], ["docs", "onboarding.md"]]) {
+    assert.doesNotMatch(read(...file), /private\s+repository/i, file.join("/"));
+    assert.doesNotMatch(read(...file), /trickster#main\b/, file.join("/"));
+  }
+  assert.match(read("README.md"), /plugin marketplace add chedlychihi\/trickster#stable --scope project/);
+});
