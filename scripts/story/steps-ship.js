@@ -2,7 +2,7 @@
 // cannot know alone. The starter is scripts/ship/auto-ship.js. Tests: test/ship/next-step-{github,local}.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { snapshotOf } = require("./open-steps");
+const { snapshotOf, firstOf } = require("./open-steps");
 const { isWork } = require("./facts");
 const { readHandoff } = require("./handoffs");
 
@@ -23,7 +23,7 @@ function triggerOf(store, item, facts) {
   const built = facts.findLast((one) => one.kind === "built");
   const head = String((local ? fact.data?.sha : fact.data?.commit) || "");
   const branch = fact.data?.branch || built?.data?.branch || item.link?.branch || readHandoff(store.dir, item.id)?.branch || "";
-  return head ? { fact, head, branch, concerns: built?.data?.concerns === true } : null;
+  return head ? { fact: firstOf(facts, fact), head, branch, concerns: built?.data?.concerns === true } : null;
 }
 
 /** openSteps' `more` for part A: the open part, the local route's approval, and a ship that died twice (a call) */

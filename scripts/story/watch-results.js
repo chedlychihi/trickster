@@ -5,7 +5,7 @@
 // test/story/watch-result.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
-const { shipsOf, snapshotOf, containsIn } = require("./open-steps");
+const { shipsOf, snapshotOf, containsIn, firstOf } = require("./open-steps");
 
 const FILE = "runs-seen.json";
 const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
@@ -51,7 +51,7 @@ function openOf(store, session) {
     const queued = branch && queue.find((entry) => entry.branch === branch);
     if (queued) return [{ ...one, kind: "ship", key: `ship:${queued.id}` }];
     if (!built || !snap.ship) return [];
-    const last = shipsOf(item.id, built, branch, snap.head, runs, contains).last;
+    const last = shipsOf(item.id, firstOf(facts, built), branch, snap.head, runs, contains).last;
     if (snap.ship.head !== snap.head) return [];
     if (last.status !== "green") return [{ ...one, kind: "red", key: `red:${item.id}:${last.at}`, reason: last.reason }];
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
