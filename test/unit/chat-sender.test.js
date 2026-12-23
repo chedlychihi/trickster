@@ -10,8 +10,8 @@ const { chatProject } = require("../helpers/switch-chat");
 const { laneProject } = require("../helpers/lane-approval-chat");
 const { lookProject } = require("../helpers/look-ok-chat");
 
-// the four machine sources of Claude Code's types, and one a later version could add
-const REFUSED = ["system", "loop_wakeup", "schedule_wakeup", "poll_event", "a_new_source"];
+// the four machine sources of Claude Code's types, one a later version could add, and a key that holds no source name
+const REFUSED = ["system", "loop_wakeup", "schedule_wakeup", "poll_event", "a_new_source", null, "", 42];
 const OWNER = [{ source: "user" }, { source: "sdk" }, {}];
 
 /** guided-collab on one prompt, from the worktree */
@@ -28,8 +28,8 @@ const mode = (p) => spawnSync("git", ["config", "--local", "--get", "trickster.m
 test("auto merge on from a sender that is not the owner sets nothing", { timeout: 120000 }, (t) => {
   const p = chatProject(t);
   for (const source of REFUSED) {
-    assert.equal(p.say("auto merge on", { source }).status, 0, source);
-    p.unchanged(source);
+    assert.equal(p.say("auto merge on", { source }).status, 0, String(source));
+    p.unchanged(String(source));
   }
 });
 
@@ -45,8 +45,8 @@ test("approve lanes from a sender that is not the owner approves nothing", { tim
   const p = laneProject(t);
   assert.equal(p.show().status, 0);
   for (const source of REFUSED) {
-    assert.equal(p.say("approve lanes", { source }).status, 0, source);
-    assert.equal(p.ok(p.cmd("A")), false, source);
+    assert.equal(p.say("approve lanes", { source }).status, 0, String(source));
+    assert.equal(p.ok(p.cmd("A")), false, String(source));
   }
 });
 
@@ -63,8 +63,8 @@ test("Look OK from a sender that is not the owner records nothing", { timeout: 1
   const p = lookProject(t);
   assert.equal(p.shown().status, 0);
   for (const source of REFUSED) {
-    assert.equal(p.say("Look OK", { source }).status, 0, source);
-    assert.deepEqual(p.facts("look-ok"), [], source);
+    assert.equal(p.say("Look OK", { source }).status, 0, String(source));
+    assert.deepEqual(p.facts("look-ok"), [], String(source));
   }
 });
 
@@ -82,7 +82,7 @@ test("back from a sender that is not the owner keeps Away", { timeout: 120000 },
   p.away();
   for (const source of REFUSED) {
     collab(p, "back", { source });
-    assert.equal(mode(p), "away", source);
+    assert.equal(mode(p), "away", String(source));
   }
 });
 
