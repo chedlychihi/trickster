@@ -215,7 +215,7 @@ Critic: spec-reviewer 2026-12-23 at a57e9fe8, 8 findings, all taken
 - 7: "Limits" in the parts file; tests checks-days 6 and 7, window-read 3
 - 8: mark spec v4, Use cases, User journeys, Compare list
 
-Draft read: ux-reviewer 23-12 at e91ffb74, 4 findings, all taken
+Draft read: ux-reviewer 23-12 at 1a6979ad, no findings (the read before, at e91ffb74: 4, all taken)
 
 ## Status
 
