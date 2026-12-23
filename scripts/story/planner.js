@@ -231,9 +231,10 @@ function planText(list, session, ctx = {}) {
  * Pure: "Idle slot: #<id> is ready", one per free builder slot (the profile's `builders`, Away 1, less the running) with a
  * ready story: in parallelNow's agents on the path, then a tiny-route story with a saved card (hasCard) and no agent
  */
-function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config, ...knobs } = {}) {
+function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config, builders, ...knobs } = {}) {
   const profiles = (config?.work || require("../lib/config-work").DEFAULTS).profiles;
-  const free = Math.max(0, (mode === "Away" ? 1 : profiles[mode.toLowerCase()]?.builders ?? SLOTS) - running);
+  const own = builders ?? profiles[mode.toLowerCase()]?.builders ?? SLOTS; // 0: no builder agent, away or not
+  const free = own ? Math.max(0, (mode === "Away" ? 1 : own) - running) : 0;
   if (!free || !openOf(list).length) return [];
   const { path } = rankPath(list, { facts, clone, store, config, ...knobs });
   const ready = parallelNow(path, list, facts, Infinity, clone).agents;

@@ -24,7 +24,9 @@ function parseValue(text) {
 function resolve(key, { profile = "normal" } = {}) {
   const full = /^work\.(?!profiles\.)/.test(key) ? `work.profiles.${profile}.${key.slice(5)}` : key;
   if (schemaOf(full)) return { key: full };
-  const reason = /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
+  const kind = /^work\.profiles\.[a-z]+\.agents\.([^.]+)/.exec(full)?.[1];
+  const reason = kind && !Object.hasOwn(Work.SHIPPED, kind) ? `unknown agent kind; the kinds are ${Object.keys(Work.SHIPPED).join(", ")}`
+    : /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
     : /^(branches|runtime|state|env)(\.|$)/.test(key) ? "safety key"
       : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.(default|awayMerge))(\.|$)/.test(key) ? "gate reads it" : "unknown key";
   return { refusal: `${key}: not tunable: ${reason}` };

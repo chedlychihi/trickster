@@ -210,10 +210,10 @@ test("a resume through the Agent tool passes without naming a model", { timeout:
 
 test("another plugin's agent of the same name is neither counted nor held", { timeout: 120000 }, (t) => {
   const p = world(t);
-  const theirs = p.input("researcher", { effort: "high" });
-  theirs.tool_input.subagent_type = "other:researcher";
+  const theirs = p.input("retro");
+  theirs.tool_input.subagent_type = "other:retro";
   assert.equal(p.hook("agents-status", theirs).status, 0);
-  p.passes("researcher");
+  p.passes("retro");
 });
 
 test("an agent list that cannot be read refuses nothing and says so", { timeout: 120000 }, (t) => {
