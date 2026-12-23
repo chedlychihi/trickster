@@ -39,7 +39,7 @@ Leaving and off:
    - Code: a merged PR with a file besides specs, `VERSION_FILES` and `docs/changes/`. Kind docs: any file except its own spec; `docs/changes/` alone never counts.
    - Stories done before this update stay done; those without a PR show "no PR".
 2. **The merge waits for the checklist.** One check in `ready()` of `scripts/ship/merge.js`, which merge, train and auto-merge share, at night too. It prints each open line with its three commands:
-   - `story tick <id>.<n> <commit>`: the commit must be on the story's branch. The card review confirms the ticked lines against the diff. The merge ticks nothing by itself any more (`tickParts` goes).
+   - `story tick <id>.<n> <commit>`: the commit must be on the story's branch. A tick on the page is "ticked by you", without a commit. The card review confirms the ticked lines against the diff. The merge ticks nothing by itself any more (`tickParts` goes).
    - `story step move <id>.<n> --to <story>` or `--to track`: the main conversation only.
    - A new yes to the spec: a line whose text changed is unticked, a removed one ends as "spec changed".
    - A merge past the gate (by hand on GitHub): its open lines stand under "Needs you".
@@ -150,7 +150,7 @@ Journey track-todo (`test/story/track-todo.test.js`):
 Journey three-update (`test/install/three-things-update.test.js`):
   1. A project with each row of "Conversion", and one main that fits two rows → the first wins; the counts; running work the same; every ended part has its line
   2. A count differs → the old state is back; the older version → the old list
-Page (`test/dashboard/three-things-page.test.js`): "On hold" asks, "Not doing" ends with its reason, a sent milestone changes nothing, a tick gets the branch's last commit; on this story's branch no file under `ui.files` changed
+Page (`test/dashboard/three-things-page.test.js`): "On hold" asks, "Not doing" ends with its reason, a sent milestone changes nothing, a tick is "ticked by you", also without a branch; on this story's branch no file under `ui.files` changed
 Rules (`test/unit/three-things.test.js`): `convert` twice gives the same; Done from files; which steps are lines
 Texts (`test/docs/three-things-texts.test.js`): no skill, rule or agent names a gone command or a main story
 Test files: `test/story/real-done.test.js`, `test/merge/merge-waits.test.js`, `test/story/put-into.test.js`, `test/story/holds-end.test.js`, `test/story/track-todo.test.js`, `test/install/three-things-update.test.js`, `test/dashboard/three-things-page.test.js`, `test/unit/three-things.test.js`, `test/docs/three-things-texts.test.js`

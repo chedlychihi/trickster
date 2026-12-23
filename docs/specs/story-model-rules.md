@@ -43,7 +43,7 @@ Every section below, up to the Test plan.
 
 ## Checklist
 
-- A line has a text and a tick that names its commit. It has no number, status or PR of its own.
+- A line has a text and a tick that names its commit; the user's own tick on the page says "ticked by you". It has no number, status or PR of its own.
 - The spec's parts become the lines; the job card names its line, so the line shows the running agent.
 - Reports, verdicts and questions are never lines; they go to the log or to "Needs you".
 - **The merge waits** while a line is open. Three ways on: tick it, move it to a named story, or move it to the track's "still to do".

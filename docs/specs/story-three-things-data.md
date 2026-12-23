@@ -46,7 +46,7 @@ No page file changes; the server answers.
 | "On hold" in "Move to…" | saved as "ask the user" |
 | "Not doing" | ends the story as dropped, "not doing (owner, at the dashboard)" |
 | its red line while a line is open: `story resolve <id>.<n> <kind>` | the old command answers with `story end <id> dropped --why "<text>"`; it keeps answering until #965 changes the words |
-| the tick of a step | the server names the last commit of the story's branch; without a branch it is refused: `story tick <id>.<n> <commit>` |
+| the tick of a step | recorded as "ticked by you", without a commit: it is the user's own word. No branch is needed. Agents and the main conversation name a commit |
 | "stories without a home" with `/triage` | not shown any more: no track is no gap, so the server sends none |
 
 ## Test plan
