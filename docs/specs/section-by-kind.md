@@ -1,30 +1,24 @@
 <!-- template: spec v4 -->
 # The section above the message box: agent, title, progress (#1258)
 
-Goal: one look at the section says who works on what, how far it is, what is in trouble and what can be done, with nothing that is already taken care of.
+Goal: one look at the section says who works on what, how far it is, what is in trouble and what can be done.
 Who: every trickster user, all day, in the desktop app and in the terminal.
 Way: short (one section, one draft, corrected with the owner)
 Targets: docs/specs/pictures/section-by-kind-1.png@5f54457, docs/specs/pictures/section-by-kind-2.png@f4058e4, docs/specs/pictures/section-by-kind-3.png@52d49b0 (owner confirmed)
 States: full docs/specs/pictures/section-by-kind-1.png; empty docs/specs/pictures/section-by-kind-1.png; narrow docs/specs/pictures/section-by-kind-2.png
 Components: variant button row, new night rectangle, variant agent row, new progress bar, variant chip, variant opened line, same question block, variant status line
-Reuse: `rowsOf`, `pageOf`, `compactLines`, `chip`, `chipButton`, `drawLine`, `withBlock` (`hooks/band/`); `recap` (`ask.tsx`) for Questions; `menu-section.js` for the count; `needsLines` and the due waits (`scripts/story/`).
-Replaces in `menu-section.md`: values 1 to 4 (rows, height, how long, compact) and the row texts of value 7.
+Reuse: `rowsOf`, `pageOf`, `compactLines`, `chip`, `recap` (`hooks/band/`); `menu-section.js`; `needsLines` and the due waits (`scripts/story/`).
 
 ## Screen brief
-- Asked (owner, 23-12): "find how can we display the information better and all the section together: night, close, report, also add /questions next to them, dashboard, recap".
-- Agents first, then background commands, set apart by space (owner, over by state).
-- "The first column should show the agent, then the title and story, then explore how to display the other information" (owner).
-- "I wanted the progress version" (owner, look B over A and C).
-- "No need for coloring the full line in red, the error icon says it" (owner). In compact no red outline either.
-- "No need for dismiss and extra buttons in the line at the end" (owner).
-- "Where is the rectangle for the night run" (owner).
-- "Accept the new version and continue" (owner): this draft with progress and rectangle.
-- Stands from before: dark look; chips on two lines at most, then "+n more"; X and status icon; End session and ending the night ask first.
+- Owner, 23-12: "display the information better and all the section together: night, close, report, also add /questions next to them, dashboard, recap".
+- "The first column should show the agent, then the title and story, then explore how to display the other information"; "I wanted the progress version".
+- "No need for coloring the full line in red, the error icon says it"; "no need for dismiss and extra buttons in the line at the end"; "where is the rectangle for the night run".
+- "Accept the new version and continue": this drawing.
+- Stands from before: dark look; chips on two lines, then "+n more"; End session and ending the night ask first.
 
 ## Use cases
 - Looks up from the chat: who works on what, how far → Spec value 1
-- Something failed and nobody repeats it → Spec value 3
-- Something failed and runs again → Spec value 3
+- Something failed, repeated or not → Spec value 3
 - Wonders whether Claude waits for an answer → Spec value 5
 - Reads the night's state and ends it → Spec value 6
 - Works folded, or in a narrow window → Spec value 7
@@ -32,25 +26,19 @@ Replaces in `menu-section.md`: values 1 to 4 (rows, height, how long, compact) a
 
 ## User journeys
 First and daily:
-- 1. two agents and a command run 2. each row reads agent, title with number, progress 3. a row is pressed and its line opens under the title → test: section-progress
-- 1. an agent ends 2. a new session starts the same role 3. its row has a bar → test: section-progress
+- 1. two agents and a command run 2. each row reads agent, title, progress 3. a pressed row opens → test: section-progress
+- 1. an agent ends 2. in a new session its role has a bar → test: section-progress
 Failure and recovery:
-- 1. a command fails 2. the same command starts again 3. the failed row is gone → test: section-repeat
-- 1. an agent fails and is not repeated 2. it stays over the user's message 3. pressed, Dismiss takes it away → test: section-repeat
+- 1. a command fails 2. it starts again 3. the failed row is gone → test: section-repeat
+- 1. an agent fails 2. it stays over the user's message 3. Dismiss takes it away → test: section-repeat
 Another person or machine:
-- 1. a project without stories 2. Questions has no number, rows have no story number → test: section-progress
-Leaving and off: none, `agentsBand: false` keeps its meaning and the status line's rows take over
+- 1. a project without stories 2. no number on Questions or in the rows → test: section-progress
+Leaving and off: none, `agentsBand: false` keeps its meaning
 
 ## Problems
-| # | What the user sees | Cause |
-|---|---|---|
-| 1 | "3 failed" above the agents that work | `rows.mjs` RANK puts failed first across kinds; only Dismiss clears it |
-| 2 | One merge as failed and as running | nothing links a repeat to its first try |
-| 3 | `cd /c/Users/…` as a name | `register.tsx` `shell`: description, else the raw command |
-| 4 | An agent without its story | `todoOf` knows only "#number"; a pull request's number is taken for a story |
-| 5 | The time is cut ("<1 m…") | the time column is narrower than its text |
-| 6 | The background line has another form | its own last line in `draw.mjs` |
-| 7 | The status line knows role, number and age only | `statusline.js` `cell` |
+1. "3 failed" stands above the agents that work; only Dismiss clears it.
+2. One merge shows as failed and as running: nothing links a repeat to its first try.
+3. `cd /c/Users/…` as a name; an agent without its story; a cut time ("<1 m…").
 
 ## Spec values
 1. **Row**, open view: role icon and name in the role's colour; title bold with its number quiet beside it; progress. Nothing after it: no arrow, Dismiss or other button; no coloured ground.
@@ -106,26 +94,24 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
 ## Layout note
 | Piece | Stands |
 |---|---|
-| Night rectangle | left, on the rows' left edge |
-| Agent, title, progress | three columns with one left edge each, the same calm and in trouble |
-| Bar and time | as drawn in `section-by-kind-1.png` |
-| Opened line | from the title's edge |
+| Night rectangle | on the rows' left edge |
+| Agent, title, progress | three columns, one left edge each |
 
 - Gives way, first to last: "Night to", button icons, "about", "usually 10", titles.
 
 ## Touches
 **Files and callers**:
-- A: `hooks/band/rows.mjs` (`rowsOf`, `usualOf`, order), `hooks/band/register.tsx` (`upsert`, `poll`, `spawned`, `appended`, `submitted`, new hook `agent.report`; at 255 of 260 lines, so `todoOf` and `shell` move out), new `hooks/band/work.mjs` (story of a start text, same work, which failure closes), new `hooks/band/usual.mjs` (remembered times), their `.d.mts`, `scripts/hooks/menu-section.js` (`prs`); `test/helpers/section-kit.ts` (store with versions; ids apart from descriptions; the command's text as a parameter), the store mock of `hooks/band/band.test.tsx`
+- A: `hooks/band/rows.mjs`, `hooks/band/register.tsx`, new `hooks/band/seen.tsx`, `hooks/band/work.mjs`, `hooks/band/usual.mjs`, `scripts/hooks/menu-section.js` (`prs`), `test/helpers/section-kit.ts`
 - B: `hooks/band/draw.mjs`, `hooks/band/compact.mjs`, `hooks/band/pages.mjs`, `hooks/band/sentences.mjs`, `hooks/band/chips.mjs`, `hooks/band/block.tsx`
-- C: `hooks/band/buttons.tsx`, `hooks/band/ask.tsx` (`questions`), `hooks/band/icons.mjs`, `scripts/hooks/menu-section.js` (`questions`)
+- C: `hooks/band/buttons.tsx`, `hooks/band/ask.tsx`, `scripts/hooks/menu-section.js` (`questions`)
 - D: `scripts/hooks/statusline.js`
-- Docs: `docs/specs/menu-section.md`, `docs/specs/status-line.md`, new `docs/changes/1258-section-by-kind.md`
+- Docs: `docs/specs/menu-section.md`, `docs/specs/status-line.md`, `docs/changes/1258-section-by-kind.md`
 
-**Old tests**: `hooks/band/section-rows.test.tsx`, `section-fold.test.tsx`, `section-buttons.test.tsx`, `section-pictures.test.tsx`, `section-spacing.test.tsx`, `section-height.test.tsx`, `section-old-engine.test.tsx`, `band.test.tsx`; `test/unit/agents-band.test.js`, `agents-band-rules.test.js`, `section-columns.test.js`, `menu-section.test.js`, `status-line.test.js`; `test/install/status-line.test.js`
+**Old tests**: `hooks/band/*.test.tsx`; `test/unit/agents-band.test.js`, `agents-band-rules.test.js`, `section-columns.test.js`, `menu-section.test.js`, `status-line.test.js`; `test/install/status-line.test.js`
 **Lanes**: all (the kit is a shared test helper)
 **Build items**: 9
 **Route**: risky (hook code that every user runs): security-reviewer, test-writer first.
-**In flight**: none on these files (open pull requests checked 23-12). The hook that keeps the agents list belongs to #1256 and is not touched.
+**In flight**: none on these files; the hook that keeps the agents list belongs to #1256.
 
 ## Parts
 | Part | One concern | Build items |
@@ -135,52 +121,42 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
 | C | Button row: Questions with its number, night rectangle | 2 |
 | D | The terminal's status line | 1 |
 
-One branch, in this order: A and C both change `menu-section.js` and its test.
-
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| State first (first draft) | the owner wants the agent first |
-| A: status at the right; C: what it does now | the owner chose progress; C has no data for commands |
-| Usual times of this session only (today) | most rows would have no bar |
-| Usual times from trickster's facts log | the section reads no files of the project; `$.store` is already there |
+| State first; status at the right | the owner wants agent first and progress |
+| Usual times of this session only | most rows would have no bar |
+| Usual times from the facts log | `$.store` is already there |
 
-Not included: commands, failures and bars in the status line; a command whose end notice is missed; counting questions asked in the chat; light look.
+Not included: commands, failures and bars in the status line; questions asked only in the chat; light look.
 
 ## Design probe
 Relies on it: `$.store` is shared by all sessions; the version check keeps two writers apart.
-Uncovered: a role whose jobs differ much in length → "about" says it, and late needs more than the longest remembered run (twice the median alone marked 29 % of good runs, measured 23-12); nothing shows that a row can be pressed → First real run.
-General form: a row is agent, title, progress on every surface; one function makes its three parts.
-Wins: fewer lines, no line that is taken care of, one look says if something is late.
-Cost: one small store write per ended run; the count once a minute (about 0.1 s: story list and facts).
-Changeability: a new state is one entry in the state table; the number of remembered runs is one constant.
+Uncovered: jobs of one role differ in length → "about", and late needs more than the longest run (twice the median alone marked 29 % of good runs); nothing shows that a row can be pressed → First real run.
+General form: agent, title, progress on every surface.
+Wins: fewer lines.
+Cost: one store write per ended run; the count once a minute (0.1 s).
+Changeability: one state table.
 
 ## Rollout
-- With the next version, after `/reload-plugins`. Nothing to migrate: without `usual` in the store the rows show times only.
+- With the next version, after `/reload-plugins`. Nothing to migrate.
 
 ## Contract
 - `menu-section.js` `state` adds `questions` (a whole number, or null when not readable) and `prs` ({ "<pull request>": "<story id>" }).
 - `prs` leaves out a pull request that more than one story has.
-- `$.store` `usual`: { "<role>" or "cmd:<hash>": { runs: [ms, …5], at: ms } }; `story/<session>`: { "<agent id>": ["#1256", "PR 634"] }. An unreadable value counts as empty; the newest 20 sessions stay, as for `dismissed/`.
+- `$.store` `usual`: { "<role>" or "cmd:<hash>": { runs: [ms, …5], at: ms } }; `story/<session>`: { "<agent id>": ["#1256", "PR 634"] }; unreadable counts as empty; the newest 20 sessions stay.
 
 ## Test plan
 Journey section-progress (`hooks/band/section-progress.test.tsx`):
-1. two agents and a command → three rows in the order agent, title with number, progress; no button in a row
-2. a role with a remembered time → "2 of about 8 min"; without → "2 min"; over twice the median and over the longest of three runs → "usually"
-3. an agent completes, a new session → remembered; not remembered: failed, first seen ended, gone without a report, a resumed part
-4. a row pressed with 1, 2, 3 and 5 rows → "Ran", model; one line more, one more, same, same
-5. `questions` 2 → "Questions 2"; 0 or null → "Questions"; pressed → `trickster:questions` ran once
-6. night on → X and status inside one block, both still work
+1. two agents and a command → rows in order, no button in a row
+2. a remembered time → "2 of about 8 min"; a run that does not count is not remembered
+3. a pressed row with 1, 2, 3 and 5 rows; Questions; the night block
 Journey section-repeat (`hooks/band/section-repeat.test.tsx`):
-1. a command fails, the same text starts under another description → one row, running; the same description with another text → also
-2. another command starts → the failed row stays; the user's message 10 s later → gone, 5 s later → stays; a notification → stays
-3. an agent fails → stays over a message; same role and story starts 5 s after the notice, then the 15 s look → one row, running; another story → stays; the look first, the report later → the first time stays; a report while the agent is still listed as running → no new run
-   - two builders of one story, one fails, a third starts → the failure stays; a reload → a closed failure stays away
-4. several failures opened → Ask why and Dismiss each, then Dismiss all; five failures → the hidden ones are counted; dismissed ones stay away after a reload
-- Rules: `test/unit/section-rows-rules.test.js`: story from each kind of start text, "PR #634" is never story 634, a number that is no story here shows none, a pull request of two stories gives none; median and rounding (20 of 10, 21 of 10, 40 s), five runs, 60 names, unreadable store; order; no text cut in the progress column at 760 and 520 px (15 min of 10, 65 of 45, 50 of 70), "Security reviewer" whole at 520 px and 80 columns, contrast 4.5 on each chip tone; no raw command outside the opened line
-- Rules: `test/unit/menu-section.test.js`: `questions` (notes yes, `low` and `red` no, `merge` only with auto merge off), `prs`, null on an unreadable list; `test/unit/status-line.test.js`: title, five rows, "+N more", control signs removed
+1. a failed command starts again → one row; the user's message closes it, a notification does not
+2. a failed agent stays over a message; its repeat closes it, another story or a third builder does not
+3. several failures opened; Dismiss holds over a reload
+- Rules: `test/unit/section-rows-rules.test.js` (story sources, rounding, order, widths, contrast), `test/unit/menu-section.test.js` (`questions`, `prs`), `test/unit/status-line.test.js`
 - First real run: the owner's app after the update: heights, the bar, whether pressing a row is found.
-- Test files: `hooks/band/section-progress.test.tsx`, `hooks/band/section-repeat.test.tsx`, `test/unit/section-rows-rules.test.js`, `test/unit/menu-section.test.js`, `test/unit/status-line.test.js`
 
 ## Critique
 Draft read: ux-reviewer 23-12 at 7ae121ad2f18f6e96905362c8c84bed9017b4b2e
@@ -206,4 +182,4 @@ Critic: spec-reviewer 23-12 at d7cf0d53 (builder pass), 6 findings, all taken
 Owner: agreed 23-12, values 43bb765a, main 09ea1d061
 
 ## Status
-- 23-12: spec written, the drawing is final. Not built.
+- 23-12: built on `feature/a-1258-section-kinds` (parts A to D). Open: reviews, the first real run in the app and in a terminal.
