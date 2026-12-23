@@ -14,7 +14,7 @@ Every mode has three usage limits, each on its own (`notice.md` "Slots"):
 | Day estimate | 12.5 | 25 | 37.5 | 50 | 62.5 | 75 | 87.5 | 100 |
 
 At or over the night cap or the weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
-Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`) are config rows, so a project edits them; `trickster settings` lists them all.
+Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows, so a project edits them; `trickster settings` lists them all.
 Away or a night run: the UX round runs and no answer is waited for: breaks and `small` proposals are built, `big` ones are drawn and wait in the return report (`ux-round.md` "Away and night").
 
 - **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
@@ -53,6 +53,7 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
     `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), with the list updated and a session hand-off
     saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
+- A night run or an Away block ends with one recap of it (skill `recap`).
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message, a request included, keeps it.

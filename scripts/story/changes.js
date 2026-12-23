@@ -22,17 +22,23 @@ function mainAbove(item, byId) {
   return null;
 }
 
-/** { items, facts, since (iso), clone } → [{ main: { id, title } | null, lines: [{ text, prs, stories, folded }] }] */
-function whatChanged({ items = [], facts = [], since, clone }) {
+/** The merged facts since a point (iso; none: all), by this clone's story id */
+function mergedSince(facts, since, clone) {
   const from = Date.parse(since) || 0;
-  const byId = new Map(items.map((item) => [item.id, item]));
-  const prsOf = new Map();
+  const found = new Map();
   for (const fact of facts) {
     if (fact.kind !== "merged" || !(Date.parse(fact.ts) >= from)) continue;
     const id = localIdOf(fact, clone);
-    if (id === null || !byId.has(id)) continue;
-    prsOf.set(id, [...(prsOf.get(id) || []), Number(fact.data?.pr)].filter((pr) => pr > 0));
+    if (id !== null) found.set(id, [...(found.get(id) || []), fact]);
   }
+  return found;
+}
+
+/** { items, facts, since (iso), clone } → [{ main: { id, title } | null, lines: [{ text, prs, stories, folded }] }] */
+function whatChanged({ items = [], facts = [], since, clone }) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const prsOf = new Map([...mergedSince(facts, since, clone)].filter(([id]) => byId.has(id))
+    .map(([id, merges]) => [id, merges.map((fact) => Number(fact.data?.pr)).filter((pr) => pr > 0)]));
   const groups = new Map();
   for (const [id, prs] of prsOf) {
     const item = byId.get(id), main = mainAbove(item, byId), key = main?.id ?? null;
@@ -81,4 +87,4 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
   return 0;
 }
 
-module.exports = { whatChanged, changeLines, sincePoint, storeLines, main };
+module.exports = { mergedSince, whatChanged, changeLines, sincePoint, storeLines, main };

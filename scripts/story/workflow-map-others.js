@@ -5,6 +5,7 @@ const agent = (id, reason) => ({ id, kind: "agent", name: id, line: reason, part
 module.exports = { OTHERS: [
   skill("assess", "judges one part from both sides on the owner's word"),
   skill("ci-failure", "reads a red PR check before anything is re-run"),
+  skill("recap", "tells the user what is new and what it does for them"),
   skill("docs-check", "keeps CLAUDE.md, the docs and the skills current after merges"),
   skill("hotfix", "the owner's own emergency fix of what is live, outside the story flow"),
   skill("module-review", "reviews one module when the owner agreed to it"),

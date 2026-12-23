@@ -2,6 +2,7 @@
 // Preserve project settings; one atomic write after the OK on /trickster:setup's summary.
 const fs = require("node:fs");
 const path = require("node:path");
+const { isDeepStrictEqual } = require("node:util");
 const { OWNER } = require("../../hooks/pinned");
 const { writeJson } = require("../lib/artifacts");
 const { REPAIRS } = require("../lib/migrations");
@@ -51,6 +52,33 @@ function prepareSettings(top, version = VERSION, channel = "stable", allow = [])
   try { next = text === null ? {} : JSON.parse(text.trimStart()); } catch (error) {
     throw new Error(`${SETTINGS} is not valid JSON (${error.message}); fix it before installing trickster`);
   }
+  const { next: full, unallowed, add, ask, deny, had } = withTrickster(next, channel, allow);
+  const save = () => {
+    if (text !== null && JSON.stringify(JSON.parse(text.trimStart())) === JSON.stringify(full)) return false;
+    writeJson(file, full);
+    return true;
+  };
+  save.removed = had.filter((rule) => !full.permissions.deny.includes(rule)); // the deny rules the repairs took out
+  // the added allow rules a user ask or deny rule overrides (Claude Code: deny, then ask, beat allow)
+  Object.assign(save, { unallowed, added: add, overridden: add.filter((rule) => ask.includes(rule) || deny.includes(rule)) });
+  return save;
+}
+
+/** #1193: do the two settings texts differ only in trickster's own lines (its marketplace, plugin entry and rules,
+ * lists without order, leftovers of older versions too)? Any other difference is the user's, an allow rule of ALLOW that
+ * `right` no longer has too (an update never adds one unasked). Unreadable: no. */
+function onlyTrickster(left, right) {
+  const full = (text) => {
+    const { next } = withTrickster(JSON.parse(text.trimStart()), "stable", ALLOW);
+    for (const list of ["allow", "ask", "deny"]) next.permissions[list] = [...(next.permissions[list] ?? [])].sort();
+    return next;
+  };
+  const allows = (text) => JSON.parse(text.trimStart()).permissions?.allow ?? [];
+  try { return isDeepStrictEqual(full(left), full(right)) && !ALLOW.some((rule) => allows(left).includes(rule) && !allows(right).includes(rule)); } catch { return false; }
+}
+
+/** `next` (parsed settings) with trickster's entries and rules put in; pure, throws on a malformed shape */
+function withTrickster(next, channel, allow) {
   if (!object(next)) throw new Error(`${SETTINGS} must be an object`);
   for (const key of ["extraKnownMarketplaces", "enabledPlugins"]) {
     if (Object.hasOwn(next, key) && !object(next[key])) throw new Error(`${SETTINGS}: ${key} must be an object`);
@@ -76,15 +104,7 @@ function prepareSettings(top, version = VERSION, channel = "stable", allow = [])
   // Every update prepares settings, even at the same pin. All repairs and additions share one atomic write.
   const had = next.permissions.deny;
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
-  const save = () => {
-    if (text !== null && JSON.stringify(JSON.parse(text.trimStart())) === JSON.stringify(next)) return false;
-    writeJson(file, next);
-    return true;
-  };
-  save.removed = had.filter((rule) => !next.permissions.deny.includes(rule)); // the deny rules the repairs took out
-  // the added allow rules a user ask or deny rule overrides (Claude Code: deny, then ask, beat allow)
-  Object.assign(save, { unallowed, added: add, overridden: add.filter((rule) => ask.includes(rule) || deny.includes(rule)) });
-  return save;
+  return { next, unallowed, add, ask, deny, had };
 }
 
 /** doctor's hint (#383): the rules of ALLOW not yet allowed, read only; malformed settings are named, never thrown */
@@ -96,4 +116,4 @@ function allowHint(top) {
   return missing.length ? [`hint: not allowed yet in ${SETTINGS}: ${missing.join(", ")}; on the owner's yes run: trickster setup --allow`] : [];
 }
 
-module.exports = { prepareSettings, allowHint, SETTINGS, ASK, DENY, ALLOW };
+module.exports = { onlyTrickster, prepareSettings, allowHint, SETTINGS, ASK, DENY, ALLOW };
