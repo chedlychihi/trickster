@@ -30,7 +30,7 @@ is built: its `## Status`, `CHANGELOG.md` and `docs/changes/`.
 
 PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22.5, no dependencies, no build.
 
-- `npm test`: the whole suite; one file: `node --test <file>`.
+- `npm test`: the whole suite; one file: `trickster tests run <file>`.
 - `node --check <file>` for syntax.
 - `node bin/trickster.js <command>`: the CLI from this checkout.
 
@@ -60,7 +60,7 @@ GitHub CI (`trickster-ci`) runs `trickster check` on Ubuntu on every PR; a merge
 Windows runs only on pushes to main, nightly and by hand (#865): its result is shown (dashboard, status, merge output),
 never waited for and never enforced (`docs/checks.md`).
 
-- While building (agents too): the affected test files; the work profile's `builderCheck` chooses the final check. Light, normal and turbo default to `new` (branch-added or changed tests); night to `related`. `none` needs only the branch head commit. Unless the base's `prGate.ci` is `github`, `new` and `none` act as `touched`. `touched` runs `trickster check --no-post --story <id>` over selected lanes; `all` adds `--all`.
+- While building (agents too): the affected test files, with `trickster tests run <file>` (never past `maxMemory`); the final check (`builderCheck`) runs on GitHub, on this PC only with `--here`. Light, normal and turbo default to `new` (branch-added or changed tests); night to `related`. `none` needs only the branch head commit. Unless the base's `prGate.ci` is `github`, `new` and `none` act as `touched`. `touched` runs `trickster check --no-post --story <id>` over selected lanes; `all` adds `--all`.
 - Before the push: with `prGate.ci: github` CI is the gate and no full local run is needed; otherwise `npm test` exits 0
   once. Until `runtime.shortTemp` is on, path, temp or process changes also run it with `TEMP`/`TMP` at an 8.3 short path.
 - Push once, when the required runs are green. A flaky test is fixed, never re-run.
