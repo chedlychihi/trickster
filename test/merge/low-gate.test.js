@@ -10,12 +10,16 @@ const { hosted, refused } = require("../helpers/ci-hosted");
 const { both } = require("../helpers/ci-clock");
 const { inbox, story, line } = require("../helpers/inbox-work");
 const { cli } = require("../helpers/switch");
+const { templateSet } = require("../helpers/project");
+
+const tpls = templateSet(); // the file's fixtures, built once
+test.after(() => { tpls.check(); tpls.dispose(); });
 
 const low = (sha, text = "rounds wrong") => ({ file: "A/pr1.txt", text, sha, risk: true });
 const ANSWER = /story low 1\.1\b/;
 
 test("an undecided low stops merge, auto merge at night and the train, each naming its command; answered, it merges", { timeout: 300000 }, (t) => {
-  const p = train(t, [{}, {}]);
+  const p = train(t, [{}, {}], { template: tpls });
   p.fact(1, "low", "codex", low(p.heads[0]));
   const own = { ...p.env, TRICKSTER_AGENT: "" };
   const holds = (run) => { assert.match(say(run), ANSWER); assert.equal(p.states()[1], "OPEN", say(run)); };
@@ -53,7 +57,7 @@ test("a low that arrives while the merge waits for CI refuses the merge", { time
 });
 
 test("a low that arrives while the train runs takes that one PR out, the others merge", { timeout: 300000 }, async (t) => {
-  const p = train(t, [{}, { files: { "A/pr2.txt": "change 2\n", hold: "1\n" } }, {}]);
+  const p = train(t, [{}, { files: { "A/pr2.txt": "change 2\n", hold: "1\n" } }, {}], { template: tpls });
   const common = path.join(p.main, ".git");
   p.asked("--train");
   const running = p.start("merge", ["--train"]);
@@ -67,8 +71,8 @@ test("a low that arrives while the train runs takes that one PR out, the others 
 
 test("after a merge on GitHub, story status names the undecided low until it is answered", { timeout: 120000 }, (t) => {
   const data = { pr: 5, base: "main", sha: "a".repeat(40) };
-  const p = inbox(t, [story(41, { link: { pr: 5, branch: "feature/s41" } })],
-    { unseen: true, facts: [line(41, "low", { ...low("a".repeat(40)), risk: false }), line(41, "merged", data)] });
+  const merged = [story(41, { link: { pr: 5, branch: "feature/s41" } })];
+  const p = inbox(t, merged, { template: tpls, unseen: true, facts: [line(41, "low", { ...low("a".repeat(40)), risk: false }), line(41, "merged", data)] });
   assert.equal(p.cli(["orchestrate", "--fix", "--no-status"]).status, 0);
   assert.match(p.cli(["status"]).stdout, /\b41\.1\b/);
   const answered = p.cli(["low", "41.1", "drop not worth it"]);
