@@ -45,7 +45,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
    - `trickster:pr-shipper` ships every built, approved branch with trickster ship outside Light; the main conversation never runs the tests, the check or the ship itself (skill `ship-a-branch`), except on the direct path.
 4. A slot is free → the pick question: each job's card (`job-card.md`), then the brief (`trickster story card brief
    <id>`). Split a job over 3 fix items, one phase, or 3 pages or screens; files disjoint. A `trickster:builder` past ~150 turns or
-   40 minutes hands off; a fresh `trickster:builder` starts from its hand-off.
+   40 minutes hands off; a fresh `trickster:builder` starts from its hand-off. Before writing a builder's or test-writer's brief: `trickster story can-start <id> --as <role>` (`--model`, `--effort`, `--stronger` as the start will say) lists every reason it would be refused.
 5. Tell the user by rule `chat-messages` (`trickster rule rule:chat-messages`): only news, one sentence or a table, the question last; a failure, a warning or a question in full. The next action stays the last line.
    A blocker in a report (a needs-you line of kind `blocker`, a story put on hold) → replan (`plan.md`); Away never.
    A merge → no replan: the goal line only says the path moved on.

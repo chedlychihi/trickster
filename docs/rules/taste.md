@@ -26,4 +26,5 @@ instead of what` (`over what` against a recommendation); a taste seen twice beco
 - 30-11 · Dashboard · desktop only: no narrow-screen drafts, shots, CSS or tests · instead of a narrow-screen layout
 - 01-12 · Dashboard look · the mock's picks are in `docs/rules/dashboard-look.md`, added to `web-design` · instead of replacing it
 - 08-12 · Dashboard Board · labels have 4 px corners, not pills; story cards keep a coloured left edge; card footer: kind and risk as icons on the time line (owner 08-12) · over the mock
+- 22-12 · Dashboard Board · a story card has no kind or risk icon; the risk is one word in the number line, only on a story that has one (owner 22-12) · over the icons of 08-12
 - 19-12 · Dashboard · Plan style · over plain → rule

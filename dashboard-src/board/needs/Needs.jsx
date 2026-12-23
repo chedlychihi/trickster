@@ -1,28 +1,36 @@
 // What needs the owner, first on the Board (docs/specs/new-dashboard.md, value 3; dash-1, dash-8, dash-9, dash-13): the server's one list,
-// two columns of lines, each opening in place. While an answer is held (8 s) its line stays and the count already is the new one; the
-// columns and heights stay until the page has settled once. One line says why the answers are off (no key, or no connection).
-import { useState } from "preact/hooks";
-import { Dot } from "../../shared/Dot.jsx";
+// one row a thing, longest wait first, each opening in place. While an answer is held (8 s) its line stays and the count already is the new one; the
+// columns stay until the page has settled once. One line says why the answers are off (no key, or no connection).
 import { NeedRow } from "./NeedRow.jsx";
-import { plural } from "../../shared/words.js";
+import { plural, titleOf } from "../../shared/words.js";
+import { Section, Segments } from "../Section.jsx";
+import { StoryLine } from "../../shared/StoryLine.jsx";
+import { sayOf, waitsFor, VERBS } from "./say.js";
+import { CutList } from "../ListFoot.jsx";
+import { useRows, shownOf } from "../sizes.js";
 
-const SHOWN = 4; // more than this folds behind "Show n more"
+/** "1 answer, 1 look": what kind of work waits */
+const kindsOf = (items) => {
+  const words = items.map((item) => (VERBS[item.need.kind] || item.need.kind).toLowerCase());
+  return [...new Set(words)].map((word) => `${words.filter((one) => one === word).length} ${word}`).join(", ");
+};
 
-export function Needs({ items, queue, off, why, open, windowId, hidden }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? items : items.slice(0, SHOWN);
-  const rows = Math.ceil(shown.length / 2);
+export function Needs({ items, queue, off, why, open, windowId, clock }) {
+  const size = useRows("needs", items.length);
+  if (!items.length) return null; // nothing waits: no section, the head says so
+  const first = items[0];
+  const lead = first && <StoryLine line={false} id={first.need.id ?? null} title={first.row ? titleOf(first.row) : "A check is red"} full={first.row?.title}
+    lead={<span class="x-m you" role="img" aria-label="Waits for you">!</span>} facts={[first.need.id != null && `#${first.need.id}`, [first.need.kind === "proposal" ? plural(first.need.count || 1, "proposal") : sayOf(first), waitsFor(first.need.since, clock)].filter(Boolean).join(", ")]} />;
   return (
-    <section class="needs" data-needs hidden={hidden}>
-      {items.length > 0 && <h2><span>Needs you</span><em class="n" data-count="needs">{open}</em>{why ? <span class="why" data-why>{why}</span> : null}</h2>}
-      {items.length === 0 ? (
-        <div class="calm"><Dot status="green" /><b>Nothing needs you</b><span>No story is waiting for your answer.</span></div>
-      ) : (
-        <div class="need-grid" style={{ "--rows": rows }}>
-          {shown.map((item) => <NeedRow key={item.need.kind + (item.need.id ?? item.need.run)} item={item} entry={queue.get(item.need.id)} queue={queue} off={off} hideUndo={item.need.id === windowId} />)}
-        </div>
-      )}
-      {items.length > SHOWN && <button type="button" class="more" onClick={() => setAll(!all)}>{all ? "Show less" : `Show ${plural(items.length - SHOWN, "more", "more")}`}</button>}
-    </section>
+    <Section name="needs" title="Needs you" data-needs
+      answer={<span class="t-you"><span data-count="needs">{open}</span> waiting</span>}
+      bar={<Segments tones={Array.from({ length: open }, () => "you")} />} caption={kindsOf(items)} lead={{ closed: lead }} size={size} sizeSay={`${shownOf(items.length, size.value)} of ${items.length} rows`}>
+      <div class="needs">
+        {why ? <p class="why" data-why>{why}</p> : null}
+        <CutList count={items.length} rows={size.value}>
+          {items.map((item) => <NeedRow key={item.need.kind + (item.need.id ?? item.need.run)} item={item} entry={queue.get(item.need.id)} queue={queue} off={off} clock={clock} hideUndo={item.need.id === windowId} />)}
+        </CutList>
+      </div>
+    </Section>
   );
 }

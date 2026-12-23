@@ -27,7 +27,10 @@ General form: <shared code used, what else reuses it (`trickster map uses <name>
 Wins: <the step that pays now, later>
 Cost: <time, tokens, CI minutes, attention>
 Changeability: <the one place the next change goes>
+Loop: <what opens it; what closes it; who notices when it stays open | none: <reason>>
 ```
+
+`Loop:` may stand anywhere among the five. The ready check stops a new spec without it; the doc lint leaves it optional.
 
 The template in rule `feature-spec` holds each label's full prompt.
 

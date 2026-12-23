@@ -2,7 +2,7 @@
 // is finished, as four tiles of the open Plan. A real server; the built file in a page without a browser (icons, colours, the 250 px scroll
 // and the one-line command are screenshot checks).
 // HOOKS: [data-tile="needs|drift|detours|done"] with [data-tile-count]; [data-gap] a row of the Drift tile, holding its chip, [data-command]
-// and the copy control [data-control="copy-command"]; [data-gaps] "n gaps" on the Plan row. The block [data-needs] is hidden with `hidden`.
+// and the copy control [data-control="copy-command"]; [data-gaps] "n drift" on the Plan row. The section [data-needs] stays while the Plan is open.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board, words, count, serve, patch, stateOf, ago, keyed, openPage, openRow, answerQuestion, type, row, legacyMove, EVIL } = require("../helpers/new-board-sample");
@@ -19,7 +19,7 @@ const no = (id) => new RegExp(`#${id}(?!\\d)`);
 const press = (box, text) => [...box.querySelectorAll("a, button")].find((one) => words(one) === text).click();
 const gapRows = (page) => [...tile(page, "drift").querySelectorAll("[data-gap]")];
 const HOMELESS = /without a home · needs a track/;
-test("open, the Plan's Needs you tile stands for the block with the same rows and count; closed, the block is back with its draft", { timeout: 120000 }, async (t) => {
+test("open, the Plan's Needs you tile has the same rows and count and the Needs you section stays; its draft is kept", { timeout: 120000 }, async (t) => {
   const s = waitingSample(t);
   for (const title of ["No home one", "No home two"]) make(s.where, title);
   const page = await board(t, await serve(t, s.where.main));
@@ -30,7 +30,7 @@ test("open, the Plan's Needs you tile stands for the block with the same rows an
   type(page, field, "half an answer");
   openPlan(page);
   await page.until(() => tile(page, "needs"), 6000, "the Needs you tile");
-  assert.equal(hidden(page), true, "open Plan: the block is only hidden");
+  assert.equal(hidden(page), false, "Needs you stays while the Plan is open (#965)");
   assert.ok(page.$("[data-needs]") === block);
   // question, look, check and two proposal rows; a story in no track is no gap (#1192)
   assert.equal(tileCount(page, "needs"), "5");
@@ -51,17 +51,17 @@ test("a Needs you row has the block's word on its button and its full text on ho
   const s = waitingSample(t);
   const { dashboard, page } = await panel(t, s.where);
   const box = tile(page, "needs");
-  for (const [text, word] of [[no(2), "Answer"], [no(s.look), "Look"], [/The newest check is red/, "Open"], [/2 proposals wait/, "Review"], [/1 proposal waits/, "Review"]]) {
+  for (const [text, word] of [[no(2), "Answer"], [no(s.look), "Look"], [/The newest check is red/, "Open"], [/2 proposals to review/, "Review"], [/1 proposal to review/, "Review"]]) {
     assert.ok(rowWith(box, text, word), `a row ${text} with "${word}"`);
   }
-  assert.match(words(rowWith(box, /2 proposals wait/, "Review")), no(s.two));
+  assert.match(words(rowWith(box, /2 proposals to review/, "Review")), no(s.two));
   const question = rowWith(box, no(2), "Answer");
   assert.ok(S.titled(question, s.full), "the whole title on hover");
   assert.ok(S.titled(question, LONG_ASK), "the whole question on hover");
   assert.equal(box.querySelector("img"), null, "a title is text");
   const list = (await stateOf(dashboard)).status.needsList.filter((one) => one.kind === "proposal");
   assert.deepEqual(list.map((one) => [one.id, one.count]).sort((a, b) => a[0] - b[0]), [[s.two, 2], [s.one, 1]]);
-  assert.match(words(page.$(`[data-need="${s.two}"]`)), /2 proposals wait/, "the block says it too");
+  assert.match(words(page.$(`[data-need="${s.two}"]`)), /2 proposals to review/, "the block says it too");
 });
 
 test("an answered row says so in the tile with Undo, and a refused answer shows the reason", { timeout: 120000 }, async (t) => {
@@ -105,7 +105,7 @@ test("a story in no track or in General is no gap (#1192): n gaps counts the Dri
   for (const id of [s.merged, s.bareOne, s.outside, loose, general]) assert.doesNotMatch(block, no(id), "no drift row in the block");
   assert.equal(gapRows(page).length, 4);
   assert.equal(tileCount(page, "drift"), "4");
-  assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^4 gaps$/);
+  assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^4 drift$/);
   const drift = words(tile(page, "drift"));
   assert.equal(gapRows(page).filter((el) => no(s.outside).test(words(el))).length, 2, "a story with two gaps has two rows");
   for (const id of [loose, general, idea]) assert.doesNotMatch(drift, no(id));
@@ -164,7 +164,7 @@ test("a gap alone opens the Plan row with the two tiles", { timeout: 120000 }, a
   const { page } = await panel(t, where);
   const summary = words(page.$('[data-strip="plan"] summary'));
   assert.match(summary, /No plan chosen yet/);
-  assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^1 gaps?$/);
+  assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^1 drift$/);
   assert.deepEqual(tiles(page), ["needs", "drift"]);
 });
 

@@ -177,10 +177,11 @@ test("front door: the problem form sets feedback and warns, before any field, th
   assert.ok(warning > form.search(/^body:/m) && field > warning, "the warning is on the form, above its fields");
 });
 
-test("front door: README and onboarding name no private repository and no #main install; README installs #stable", { timeout: 120000 }, () => {
+test("front door: README and onboarding name no private repository; README installs #stable, and #main only in its own section", { timeout: 120000 }, () => {
   for (const file of [["README.md"], ["docs", "onboarding.md"]]) {
     assert.doesNotMatch(read(...file), /private\s+repository/i, file.join("/"));
-    assert.doesNotMatch(read(...file), /trickster#main\b/, file.join("/"));
+    // #1211: the owner keeps the development install in the README, in its own section after the release one
+    assert.doesNotMatch(read(...file).replace(/^### Newest development version$[^]*?(?=^###? )/m, ""), /trickster#main\b/, file.join("/"));
   }
   assert.match(read("README.md"), /plugin marketplace add chedlychihi\/trickster#stable --scope project/);
 });
@@ -189,7 +190,7 @@ test("front door: each claude command of the README is alone in its own code blo
   const text = read("README.md");
   const blocks = [...text.matchAll(/^ *```sh\n([^]*?)^ *```$/gm)].map((one) => one[1].trim());
   const commands = text.split("\n").map((line) => line.trim()).filter((line) => /^`?claude plugin /.test(line));
-  assert.equal(commands.length, 4);
+  assert.equal(commands.length, 6);
   for (const command of commands) assert.ok(blocks.includes(command), `not alone in a code block: ${command}`);
   const remove = text.slice(text.indexOf("### Stop or remove"));
   const deleted = remove.indexOf("delete `.trickster/`");

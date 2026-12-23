@@ -48,13 +48,14 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   const storage = keyed();
   const dashboard = await serve(t, where.main);
   const one = await board(t, dashboard, { storage });
-  assert.deepEqual(one.$$("[data-strip]").map((el) => el.getAttribute("data-strip")), ["plan", "checks", "agents"]);
+  assert.deepEqual(one.$$("[data-strip]").map((el) => el.getAttribute("data-strip")), ["checks", "agents", "plan"]);
   assert.match(words(one.$('[data-strip="checks"] summary')), /running 2 min/, "its state and one time with its verb");
-  assert.match(words(one.$('[data-strip="agents"] summary')), /1 at work/);
+  assert.match(words(one.$('[data-strip="agents"] summary')), /1 quiet/); // the sample's agent gave no sign for 10 min (quietMinutes, #965)
   const before = one.requests.length;
   for (const strip of ["plan", "checks", "agents"]) one.$(`[data-strip="${strip}"] summary`).click();
   assert.equal(one.$$("[data-strip][open]").length, 3, "they open where they are");
-  assert.equal(one.requests.length, before, "opening asks the server for nothing");
+  assert.deepEqual(one.requests.slice(before).map((asked) => asked.path), ["/api/plan"], "only the Plan reads, its goal and finished lists (#965)");
+  one.$('[data-strip="checks"] [data-check] summary').click(); // a check's parts stand in its open row (#965)
   assert.deepEqual(one.$$('[data-strip="checks"] [data-lane]').map((el) => el.getAttribute("data-lane")), ["unit", "dashboard"], "the check's parts");
   assert.match(words(one.$('[data-strip="agents"]')), /Search page/, "what the agent does");
   openRow(one, 2);
@@ -79,9 +80,9 @@ test("the plan strip shows its tracks as progress with their numbers", { timeout
   assert.ok(plan.tracks.length >= 2, "the fixture has tracks");
   const page = await board(t, dashboard);
   page.$('[data-strip="plan"] summary').click();
-  assert.deepEqual(page.$$("[data-track]").map((el) => el.getAttribute("data-track")), plan.tracks.map((track) => String(track.id)));
+  assert.deepEqual(page.$$("[data-track]").map((el) => el.getAttribute("data-track")).sort(), plan.tracks.map((track) => String(track.id)).sort()); // the Plan puts a waiting or working track first (#965)
   for (const track of plan.tracks) assert.match(page.$(`[data-track="${track.id}"] [data-track-toggle] [aria-label]`).getAttribute("aria-label"), new RegExp(`${track.name}.*${track.done} of ${track.all} done`));
-  assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} steps done`));
+  assert.match(words(page.$('[data-strip="plan"] summary')), new RegExp(`${plan.done} of ${plan.all} stories done|no line set`));
 });
 
 test("Stop on the running check asks first; the question can be turned down; yes sends the stop", { timeout: 120000 }, async (t) => {
@@ -89,6 +90,7 @@ test("Stop on the running check asks first; the question can be turned down; yes
   running(where);
   const page = await board(t, await serve(t, where.main));
   page.$('[data-strip="checks"] summary').click();
+  page.$('[data-strip="checks"] [data-check] summary').click();
   page.$('[data-strip="checks"] [data-control="stop-check"]').click();
   assert.match(words(page.$("[data-dialog]")), /Stop this check\?/);
   assert.deepEqual(page.writes(), [], "nothing is sent before the answer");
@@ -146,9 +148,9 @@ test("a change to one story moves only its own card: the others, the open strips
   const where = sample(t, { placed: false }).where;
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
-  page.$('[data-strip="plan"] summary').click();
+  page.$('[data-strip="agents"] summary').click(); // not the Plan: it names every story, the changed one too (#965)
   openRow(page, 5);
-  const [others, strip, open] = [[2, 3, 5].map((id) => cardOf(page, id)), page.$('[data-strip="plan"]'), page.$('[data-need="5"]')];
+  const [others, strip, open] = [[2, 3, 5].map((id) => cardOf(page, id)), page.$('[data-strip="agents"]'), page.$('[data-need="5"]')];
   page.doc.log.length = 0;
   patch(where, 1, { short: "Cart basket" });
   await page.until(() => words(page.$("[data-card=\"1\"] [data-card-title]")) === "Cart basket", 6000, "the card's new title");

@@ -43,7 +43,7 @@ function sample(t, options = {}) {
 /** A page of the sample, with the key (or none), opened and drawn: waits for the Board's own section */
 async function board(t, dashboard, { key = true, storage, address = "/new" } = {}) {
   const page = await openPage(t, dashboard, address, { storage: storage ?? (key ? keyed() : new Map()) });
-  await page.until(() => page.$("[data-needs]"), 6000, "the Board's [data-needs] section (the Board is not built yet)");
+  await page.until(() => page.$("[data-columns]"), 6000, "the Board"); // the Needs you section stands only when something waits (#965)
   return page;
 }
 const row = (page, id) => page.$(`[data-need="${id}"]`);

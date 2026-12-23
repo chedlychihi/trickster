@@ -16,6 +16,7 @@ import "./story/story.css";
 import "./inbox/idea.css";
 import "./checks/checks.css";
 import "./board/plan/plan.css";
+import "./board/reports.css";
 import { render, options } from "preact";
 import { createStore } from "./shared/store.js";
 import { keepFold } from "./shared/keep.js";

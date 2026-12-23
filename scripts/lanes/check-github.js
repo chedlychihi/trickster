@@ -76,7 +76,7 @@ async function run(ctx, opts, { staticGreen }) {
     } catch (error) { return stop(3, `GitHub not reachable: ${error.message}; run the same command again`); }
   } finally {
     appendRun(ctx, "check", { sha, lanes, started, status: code === 0 ? "green" : code === 3 ? "stopped" : "red", reason, story: opts.story,
-      extra: { story: opts.story, on: "github", ...(testedBase ? { base: testedBase } : {}) } });
+      extra: { story: opts.story, on: "github", ...(opts.part ? { part: opts.part } : {}), ...(testedBase ? { base: testedBase } : {}) } });
   }
 }
 

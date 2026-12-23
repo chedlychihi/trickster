@@ -81,7 +81,7 @@ test("a code added to an open new page is exchanged and removed from its address
 });
 
 test("the shipped dashboard contains no retired scripts or styles", { timeout: 120000 }, () => {
-  assert.deepEqual(fs.readdirSync(path.join(ROOT, "scripts/dashboard/assets")).sort(), ["app.css", "app.js"]);
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, "scripts/dashboard/assets")).sort(), ["app.css", "app.js", "inter-OFL.txt", "inter-latin-wght-normal.woff2"]); // the page's font and its licence (#965)
 });
 
 test("an unknown page that accepts HTML is a 404 page with the menu and a way back; an API address stays JSON", { timeout: 120000 }, async (t) => {

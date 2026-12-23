@@ -79,7 +79,7 @@ test("a hand-back with no green check is refused (exit 2) with the line, by fact
     assert.equal(stopped.status, 2, `${form}: ${stopped.stdout}${stopped.stderr}`);
     assert.ok(stopped.stderr.includes(LINE(p)), stopped.stderr);
   }
-  const plain = handBack(p, "DONE_WITH_CONCERNS: the check stays red é\nProcesses left: none");
+  const plain = handBack(p, "DONE_WITH_CONCERNS: the check stays red é\nNot run: none\nProcesses left: none");
   assert.equal(plain.status, 0, plain.stderr);
 });
 
@@ -157,7 +157,7 @@ test("a profile switched to light after the card: the hand-back passes and built
 test("a no row case with an unreadable first line: a report that is not DONE passes the hand-back with no row", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0);
-  assert.equal(handBack(p, "BLOCKED: no check é\nProcesses left: none").status, 0);
+  assert.equal(handBack(p, "BLOCKED: no check é\nNot run: none\nProcesses left: none").status, 0);
 });
 
 test("the built fact carries the unapproved lane names of its row", T, (t) => {

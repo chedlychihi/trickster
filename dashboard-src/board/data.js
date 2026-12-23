@@ -1,7 +1,7 @@
 // The Board's data: what each part draws, worked out once from `rows` (the stories) and `meta` (the rest of /api/state), docs/specs/
 // new-dashboard-data.md. Pure. The one list of what waits for the owner is the server's (`status.needsList`): nothing here counts it a
 // second way. A story the server draws in another column than its stage is named in `meta.placed`.
-import { titleOf, cut, plural } from "../shared/words.js";
+import { titleOf } from "../shared/words.js";
 import { waitingOf, gapsOf } from "../shared/pipeline.js";
 
 const CORE = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
@@ -85,23 +85,6 @@ export function searchRows(rows, facts, query) {
 const withRows = (list, state) => list.map((need) => ({ need, row: need.id != null ? state.rows[need.id] || need.row || null : null })); // a finished story has no row: its entry names it
 export const needsOf = (meta, state) => withRows(waitingOf(meta.status?.needsList), state);
 export const driftOf = (meta, state) => withRows(gapsOf(meta.status?.needsList), state);
-
-/** The word of a needs row's button */
-export const VERBS = { question: "Answer", blocker: "Answer", "round cap": "Pick one", look: "Look", merge: "Merge", codex: "Collect", proposal: "Review", check: "Open" };
-const asked = (text) => String(text || "").replace(/^(Blocker|Answer step \d+):\s*/, "");
-/** The whole of what a row asks, for hover */
-export const askOf = (item) => (["question", "blocker", "round cap"].includes(item.need.kind) && item.row?.needs ? asked(item.row.needs) : sayOf(item));
-
-/** The needs row's second line: what the story asks, or what is ready */
-export function sayOf({ need, row }) {
-  const asks = row?.needs ? cut(asked(row.needs), 140) : "";
-  if (need.kind === "look") return row?.about || "It waits for your look.";
-  if (need.kind === "merge") return `Checks passed${row?.link?.pr ? `, PR #${row.link.pr}` : ""}. It waits to merge.`;
-  if (need.kind === "codex") return "Codex finished the change. It waits to be collected.";
-  if (need.kind === "proposal") return `${plural(need.count || 1, "proposal")} ${(need.count || 1) === 1 ? "waits" : "wait"}`;
-  if (need.kind === "check") return "The newest check is red and no agent works on it.";
-  return asks || row?.about || "";
-}
 
 /** The part's own address: a search and a filter stand in it (value 5) */
 export const FILTERS = [["needs", "Needs you"], ["failed", "Failed"], ["risky", "Risky changes"], ["codex", "Codex"]];

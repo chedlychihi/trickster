@@ -9,7 +9,10 @@ const path = require("node:path");
 const { BRANCH, PIC, scene, names, refused } = require("../helpers/ready-check");
 const { readySpec, start } = require("../helpers/spec-ready");
 
-const SCREEN = "- `src/cart.html`";
+// #1208: over 3 build items a spec names what goes or changes
+const NONE = "**Gone or changed**: none: these samples only add to the cart";
+const SCREEN = `- \`src/cart.html\`\n\n${NONE}`;
+const CODE = `- \`src/cart.js\`\n\n${NONE}`;
 const sheet = (...items) => ["| Part | One concern | Build items |", "|---|---|---|", ...items.map((count, at) => `| ${"ABCD"[at]} | Concern ${"ABCD"[at]} | ${count} |`)].join("\n");
 
 test("ready-check: every failure is listed at once and stops the yes; fixed in the same round, the spec is agreed", { timeout: 300000 }, (t) => {
@@ -64,13 +67,13 @@ test("ready-check: specReady warn prints every failure and lets the yes through"
 
 test("ready-check: the clone's partItems is the limit", { timeout: 300000 }, (t) => {
   const p = scene(t, { partItems: 2 });
-  p.spec({ parts: { Parts: sheet(2, 3) } });
+  p.spec({ parts: { Touches: CODE, Parts: sheet(2, 3) } });
   refused(p, /\bB\b/, /\b3\b/, /\b2\b/);
 });
 
 test("ready-check: partItems 0 sets no limit", { timeout: 300000 }, (t) => {
   const p = scene(t, { partItems: 0 });
-  p.spec({ parts: { Parts: sheet(9) } });
+  p.spec({ parts: { Touches: CODE, Parts: sheet(9) } });
   const done = p.ready("--agreed");
   assert.equal(done.status, 0, done.text);
 });
