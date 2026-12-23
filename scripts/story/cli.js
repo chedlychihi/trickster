@@ -3,8 +3,8 @@
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add --from-track <track>.<n> (a "still to do" line as a story) | add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
 //   put <x> into <y> | end <id> answered|dropped --why "…" | accept <id>   (ends.js; #1192)
-//   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] [--why "<reason>"] --after <id|PR #n>…
-//                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
+//   set <id> [fields] [--force "<reason>"]                     [--why "<reason>"] --after <id|PR #n>…
+//                                                              --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | hold <id> "<why>" --after|--until|--ask | resume <id> | restore [<copy>] (cli-moves.js)
 //   list --all (old Done too)
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
@@ -14,10 +14,9 @@
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json> | estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
-//   upkeep [--yes]; catch-up --merged <sha> after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
+//   catch-up --merged <sha> after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
 //   card, orchestrate: the job card and its tests-first gate, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
-//   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
 //   line [after <id> [--goal] [--until] [--new] | none] | move <id> first|--before <id>|above --why "…" | set <id> --track <track>|none (cli-line.js)
 //   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
@@ -32,7 +31,7 @@ const { parseRef, branchName, prTitle } = require("./clone");
 const pictures = require("./pictures");
 const Facts = require("./facts");
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
-  ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
+  ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--tag", "tag"], ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
 const SWITCHES = [["--force-split", "forceSplit"], ["--seen", "seen"]]; const { typedSet, agentProposal } = require("./typed-set");
 function parse(args) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 || args[at + 1] === undefined ? undefined : args[at + 1]; };
@@ -46,7 +45,7 @@ function parse(args) {
 }
 
 const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", "--step", "--serves", "--by", "--force"];
-const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
+const UNSET = { "--unrelease": "--release none" };
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
 function unknownFlag(args, adding = false) {
   const values = [...VALUE_FLAGS, "--track", ...(adding ? [] : ["--why"])];
@@ -104,13 +103,12 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (["tick", "untick"].includes(command) || (command === "step" && ["move", "drop"].includes(rest[0]))) return require("./checklist").run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "add" && rest.includes("--from-track")) return require("./track-todo").take(option("--from-track"), { store, out, err, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
-  if (command === "upkeep") return require("./upkeep").run(rest, { store, env, out, err, caller }); if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
+  if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "line" || command === "move") return Line.run(command, rest, { store, out, err, local, caller });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
-  if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd, caller });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
   if (command === "lessons") return require("./lessons").run(rest, { store, out, err });
   if (["status", "track"].includes(command)) return require("./cli-status").run(command, rest, { store, env, out, err, local, caller, cwd });
@@ -139,14 +137,13 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return told(store.change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config }), { placement: { agent: Boolean(caller()), track: option("--track") } }), "Added");
     }
     case "set": {
-      if ("parent" in fields) { const refused = require("./triage-pass").homeRefusal(store, { env, cwd, caller }); if (refused) return fail(refused); } // a home: value 13, nothing else of the call is written
       if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story end <id> answered|dropped --why \"<text>\"` ends it");
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: ask the main conversation to force the field (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       const track = option("--track");
       if (rest.includes("--track")) {
         if (!track) return fail("--track needs a track id or name, or none");
         if (caller()) return fail(`story set --track: ${Line.ONLY}`);
-        const home = require("./triage-pass").homeRefusal(store, { env, cwd, caller });
+        const home = require("./waits").ownerRefusal(store, { env, cwd, caller }, { agent: "Agents propose a home: ask the main conversation to place it", away: "no home is set" });
         if (home) return fail(home);
         const moved = Line.setTrack(store, id, track);
         if (moved.error) return fail(moved.error);
@@ -156,7 +153,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now(), why: option("--why") });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
-      const code = told(result, "Updated"); if (!result.error) require("./related").print(store, id, out); return code; // #1142: a main story's related open stories, one table
+      const code = told(result, "Updated"); return code;
     }
     case "show": case "log": {
       const found = S.find(store.read(), id);
@@ -207,7 +204,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       out(`Release: ${result.moved.length} new stories, ${result.linked.length} stories marked`);
       return 0;
     }
-    default: return fail(`trickster story: unknown command ${command} (list, add, set, show, done, fact, watch, …: see scripts/story/cli.js)`);
+    default: return fail(`trickster story: unknown command ${command} (list, add, set, show, end, fact, watch, …: see scripts/story/cli.js)`);
   }
   }, { store, before, command, args: rest, out, err });
 }

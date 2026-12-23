@@ -82,7 +82,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         if (old) out(`#${id} was reopened after PR #${old.pr} merged and is still on its branch ${old.branch}: trickster story set ${id} --branch <new branch>`);
         if (big) {
           out(`#${id} is too big for a night: ${items} code files, at most ${Route.NIGHT_ITEMS} fit; split it (the parent keeps the shared spec):`);
-          for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)} --parent ${id}`);
+          for (let part = 1; part <= Math.ceil(items / Route.NIGHT_ITEMS); part += 1) out(`trickster story add ${JSON.stringify(`${found.item.title} (part ${part})`)}`);
         }
         // a missing `Probe` row is a note, never a refusal (rule design-probe)
         if (!Cards.parseCard(text).know?.Probe && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe row (rule design-probe)`);

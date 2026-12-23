@@ -1,6 +1,4 @@
-// Linked stories and waits. A sub-story has `parent: <main story id>`, one level only, planned stories uncapped (the caps
-// count work in flight, mains.js); a plain main story (no PR of its own) takes its stage
-// from its sub-stories. A story may wait for other stories or PRs (`after`): it is ready once they are all merged
+// Linked stories and waits. A story may wait for other stories or PRs (`after`): it is ready once they are all merged
 // (readyAt, the top of Next). Pure rules on a list. Tests: test/story/phase3-stories.test.js.
 const { WORKFLOW } = require("./stages");
 const { iso } = require("./text");
@@ -46,18 +44,7 @@ function leftBehind(item, view, facts) {
   return merged === item.link.branch ? { pr, branch: merged } : null;
 }
 
-/** A typed Done never waits on a picked feature's lines (#1093); closing by itself does (openLines, story-pipeline R3) */
-const openMainLines = (list, item) => (item.level !== "main" || item.feature ? [] : openLines(list, item));
-
-/** The lines no done part meets: a part meets a line it moves, or one it carries word for word */
-function openLines(list, item) {
-  return (item.doneWhen || []).filter((line, at) => !list.items.some((child) => child.parent === item.id && (child.moves === at + 1 || child.doneWhen?.includes(line)) && (child.stage === "done" || child.resolution?.kind === "done")));
-}
-
-/** The stories whose parent is `id`, by order then number */
-const childrenOf = (items, id) => items.filter((item) => item.parent === id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id);
-
-/** A plain group's stage: null without sub-stories, Done when all are, On hold when all open ones are, else the earliest */
+/** A plain group's stage (the update reads old main stories with it): null without sub-stories, Done when all are, On hold when all open ones are, else the earliest */
 function groupStage(children) {
   if (!children?.length) return null;
   if (children.every((child) => child.stage === "done")) return "done";
@@ -66,39 +53,7 @@ function groupStage(children) {
   return open.map((child) => child.stage).sort((a, b) => WORKFLOW.indexOf(a) - WORKFLOW.indexOf(b))[0];
 }
 
-/** The ids of the loop story `id` under `parent` makes (id, parent, …, id), or null */
-function loopFrom(items, id, parent) {
-  const path = [id];
-  for (let at = parent; at !== undefined && !path.slice(1).includes(at); at = items.find((item) => item.id === at)?.parent) {
-    path.push(at);
-    if (at === id) return path;
-  }
-  return null;
-}
-
-/** { ok: true } or a refusal for story `id` getting `parent` */
-function checkParent(items, id, parent) {
-  const loop = loopFrom(items, id, parent);
-  if (loop) return refusal(400, id === parent ? `#${id} can't be its own main story (a parent loop: #${id} -> #${id})` : `#${id} under #${parent} makes a parent loop: ${loop.map((one) => `#${one}`).join(" -> ")} (one level only)`);
-  const target = items.find((item) => item.id === parent);
-  if (!target) return refusal(404, `No story #${parent}`);
-  if (items.some((item) => item.parent === id)) return refusal(400, `#${id} has sub-stories: a sub-story can't have its own (one level only)`);
-  if (target.parent) return refusal(400, `#${parent} is a sub-story of #${target.parent}: a main story can't be a sub-story (one level only)`);
-  return { ok: true };
-}
-
-/** A parent as given ("none", null, "" clear it): { parent } or a refusal */
-function parentFrom(items, id, value) {
-  if (value === null || value === undefined || value === "" || value === "none") return { parent: null };
-  if (!/^#?\d+$/.test(String(value).trim())) return { status: 400, error: `A main story is its number, not "${value}"` };
-  const named = Number(String(value).trim().replace("#", ""));
-  const up = items.find((item) => item.id === named)?.parent; // one level: a part's parent (story-pipeline R2), unless that is this story: a loop
-  const parent = up && up !== id ? up : named;
-  const checked = checkParent(items, id, parent);
-  return checked.ok ? { parent } : checked;
-}
-
-/** The stories after `id` left: its sub-stories moved to `into`, or unlinked */
+/** The stories after `id` left: its old sub-stories moved to `into`, or unlinked */
 function repoint(items, id, into = null) {
   const target = items.find((item) => item.id === into);
   return items.map((item) => {
@@ -174,4 +129,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { leftBehind, sharedBranch, staleMerge, samePr, movableLink, openMainLines, openLines, loopFrom, childrenOf, groupStage, checkParent, parentFrom, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { leftBehind, sharedBranch, staleMerge, samePr, movableLink, groupStage, repoint, parseAfter, waitsFor, settle, markMerged };

@@ -106,7 +106,6 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         let result = apply(before);
         if (!result?.list) return result;
-        if (!result.restoring) result = require("./upkeep").promoteParents(before, result, { now: now() });
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
@@ -221,7 +220,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       // the check and the append under the list's lock, on the list as the facts already written leave it (a start another process appended and has not reconciled yet counts)
       const done = change((list) => {
         const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone() }).list;
-        held = require("./mains").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
+        held = require("./one-list").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
         const line = held ? { story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } } : { ...fact, story };
         Facts.appendFact(factsFile, Facts.stamp(line), now());
         return { status: 200, list };

@@ -86,7 +86,7 @@ function decide(store, id, files, mine, hits, planner) {
   if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
   if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`], warn: [] };
   const offer = planner.groupSmall !== false;
-  const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}${offer ? `; put #${id} on its branch: trickster story set ${id} --parent ${hit.other}` : ""}`));
+  const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
   if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
   const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story put ${id} into ${other}`) : [];
   return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };

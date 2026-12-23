@@ -35,13 +35,6 @@ function stageWithParts(item, items) {
   return require("./links").groupStage(parts) || own;
 }
 
-/** Step 20: the first run after it asks before finished main stories close */
-function askFirst(dir) {
-  if (!fs.existsSync(path.join(dir, "stories.json"))) return null;
-  writeJson(path.join(dir, "upkeep.json"), { waiting: true });
-  return "stories: finished main stories close by themselves after one yes (trickster story upkeep lists them)";
-}
-
 // ---------- what is merged
 const staleMerge = (item, pr) => item.reopenedPr != null && (pr === item.reopenedPr || pr !== item.link?.pr);
 
@@ -257,4 +250,4 @@ function migrate(dir, backup) {
   });
 }
 
-module.exports = { VERSION, convert, contextOf, migrate, active, openFor, stageWithParts, askFirst };
+module.exports = { VERSION, convert, contextOf, migrate, active, openFor, stageWithParts };

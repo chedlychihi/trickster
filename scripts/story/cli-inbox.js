@@ -1,10 +1,8 @@
-// Main stories, Inbox exits, resolutions, log writes and milestone counts from the CLI.
+// Ideas, answers and log writes from the CLI.
 const S = require("./stories");
 const M = require("./management");
 const Inbox = require("./inbox");
-const { agentProposal } = require("./typed-set");
-const { readFacts } = require("./facts");
-const COMMANDS = ["main", "idea", "triage", "resolve", "answer"];
+const COMMANDS = ["idea", "answer"];
 const { OPTIONS } = require("./log-types");
 
 function run(command, rest, { store, env, out, err, local, cwd, caller }) {
@@ -16,37 +14,17 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const result = store.change(apply, { why: option("--why"), agent, placement: { agent, track: option("--track") } });
     if (result.error) return fail(result.error);
     out(`${command} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
-    if (command === "idea" && require("./triage-proofs").modeOf(store) !== "off") out(`Active tracks: ${require("./tracks").activeOf(require("./tracks").readPlan(store.dir)).map((one) => one.name).join(", ") || "none"}`);
-    if (command === "triage" && rest[1] === "accept" && !options.away && option("--track") !== undefined)
-      out(require("./tracks").fillAccepted(store, result.item.id, option("--track")));
+    if (command === "idea") out(`Active tracks: ${require("./tracks").activeOf(require("./tracks").readPlan(store.dir)).map((one) => one.name).join(", ") || "none"}`);
     return 0;
   };
   const id = (value) => local(value);
-  if (command === "triage" && ["pack", "check", "apply", "undo"].includes(rest[0])) return require("./triage-pass").run(rest, { store, env, out, err, cwd, caller });
-  if (command === "main") {
-    const args = rest.slice(1);
-    const verb = rest[0];
-    for (const index of verb === "merge" ? [0, 1] : verb === "add" ? [] : [0]) {
-      const ref = id(args[index]);
-      if (ref.error) return fail(ref.error);
-      args[index] = ref.id;
-    }
-    if (options.agent) return mutate((list) => {
-      const found = verb === "add" ? Inbox.idea(list, args[0], options) : S.find(list, args[0]);
-      if (found.error) return found;
-      return Inbox.proposal(found.list || list, found.item, `Main ${verb}: ${args.join(" ")}`, options);
-    });
-    return mutate((list) => require("./mains").mainStory(list, verb, args, options));
-  }
   if (command === "idea") {
-    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--why "<what and why>"] [--file <path>]… [--gap] [--main <id>] [--track <id|name>]');
+    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--why "<what and why>"] [--file <path>]… [--gap] [--track <id|name>]');
     const why = String(option("--why") ?? "").trim();
     if (why.startsWith("--") || (rest.includes("--why") && option("--why") === undefined)) return fail('--why needs its text: --why "<what and why>"');
     const files = rest.flatMap((arg, at) => (arg === "--file" ? [rest[at + 1] ?? ""] : []));
     if (files.some((file) => !file.trim() || file.startsWith("--"))) return fail("--file needs a path");
     if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
-    const ref = option("--main") === undefined ? {} : id(option("--main"));
-    if (ref.error) return fail(ref.error);
     if (rest.includes("--probe") && option("--from") === undefined) return fail("--probe needs --from <id>");
     const from = option("--from") === undefined ? {} : id(option("--from"));
     if (from.error) return fail(from.error);
@@ -54,25 +32,15 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const intake = require("./idea-intake");
     intake.closeStories(store.read(), rest[0]).forEach((line) => out(`close: ${line}`));
     return mutate((list) => {
-      const filed = Inbox.idea(list, rest[0], { ...options, short: option("--short"), main: ref.id, from: from.id, probe: rest.includes("--probe"), gap: rest.includes("--gap"), files });
+      const filed = Inbox.idea(list, rest[0], { ...options, short: option("--short"), from: from.id, probe: rest.includes("--probe"), gap: rest.includes("--gap"), files });
       return why ? intake.withWhy(filed, why) : filed;
     });
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
-  if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (!["resolve", "answer"].includes(command) || !/^\d+$/.test(step)))) return fail("Resolve needs <id>[.<step>]; other commands need a story id");
+  if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (command !== "answer" || !/^\d+$/.test(step)))) return fail("answer needs <id>.<step>; log needs a story id");
   if (command === "answer" && step === undefined) return fail('Usage: story answer <id>.<step> "<answer>"');
   const target = id(storyRef);
   if (target.error) return fail(target.error);
-  const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route"), serves: option("--serves") };
-  for (const key of Object.keys(require("./criteria").FIELDS)) if (rest.includes(`--${key}`)) fields[key] = option(`--${key}`) ?? "";
-  for (const key of ["main", "story", "to", "on"]) {
-    const value = command === "triage" && rest[1] === "duplicate" && key === "to" ? rest[2] : option(`--${key}`);
-    if (value === undefined) continue;
-    const ref = id(value);
-    if (ref.error) return fail(ref.error);
-    fields[key] = Number(ref.id);
-  }
-  if (option("--moves") !== undefined) fields.moves = Number(option("--moves"));
   if (command === "answer") {
     // the owner answers: a subagent never does (TRICKSTER_AGENT, or the call log's agent call, #84 Part 0)
     if (options.agent || caller?.()) return fail("trickster story answer: a subagent never answers a question: the owner does");
@@ -117,11 +85,6 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     }
     return done;
   }
-  options.away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
-  if (command === "triage" && rest.includes("--track") && (options.agent || caller?.())) return fail("Tracks and plan notes are the owner's: report it in your hand-off");
-  if (command === "triage") return mutate((list) => Inbox.triage(list, target.id, rest[1], fields, options));
-  const ref = `${target.id}${step === undefined ? "" : `.${step}`}`;
-  return mutate((list) => require("./resolve").resolve(list, ref, rest[1], fields, { ...options, facts: readFacts(store.factsFile).facts, clone: store.clone() }));
 }
 
 module.exports = { COMMANDS, run };
