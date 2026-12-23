@@ -11,12 +11,12 @@ const entries = (dir) => { try { return fs.readdirSync(dir).filter((name) => /^\
 const has = (root, pr) => entries(dirOf(root)).some((name) => name.endsWith(`-${pr}.json`));
 
 /** The PR's merge arguments are queued once, with the agent and the session that asked */
-function add(root, args, by = null, session = process.env.CLAUDE_CODE_SESSION_ID || null) {
+function add(root, args, by = null, session = null) {
   const dir = dirOf(root);
   fs.mkdirSync(dir, { recursive: true });
   if (has(root, args[0])) return;
   const tmp = path.join(dir, `new.${process.pid}.${Date.now()}.tmp`); // written whole, then renamed in: a take never sees half an entry
-  fs.writeFileSync(tmp, JSON.stringify({ args, by, session }));
+  fs.writeFileSync(tmp, JSON.stringify({ args, by, ...(session ? { session } : {}) }));
   fs.renameSync(tmp, path.join(dir, `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`));
 }
 

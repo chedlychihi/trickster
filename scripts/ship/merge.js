@@ -151,7 +151,7 @@ async function main(args, cwd = process.cwd(), cause) {
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
     if (!error.holder) throw error;
-    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : undefined); // the queued run is judged as this caller
+    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID); // the queued run is judged as this caller
     console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")}`);
     cause.queued = true;
     return 0;
