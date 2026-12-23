@@ -38,15 +38,24 @@ They print the new command, change nothing and exit 1: `batch …`, `status step
 
 ## Dashboard
 
-No file of `dashboard-src` changes; the answers of the server keep their shape.
+No file under `ui.files` changes; the answers of the server keep their shape.
 
 | File | Reads today | Reads then |
 |---|---|---|
-| `scripts/dashboard/data.js` | `plan.json`, `storyDrift` with the batch | `tracksOf(list)` in the shape of `plan.json`; gap "outside-batch" = worked on below the line |
-| `scripts/dashboard/new/state.js` | `readPlan`, `orderOf` with its merge | `orderOf` = the one order; `next` = To do above the line |
+| `scripts/dashboard/data.js` | `readPlan`, `storyDrift` with the batch | `readPlan` over the list's tracks; gap "outside-batch" = worked on below the line |
+| `scripts/dashboard/new/state.js` (a screen file, keeps its bytes) | `readPlan`, `localFacts`, `knobsOf`, `filesSignature`, `orderOf`; the first six are `next` | the same five calls, see below |
 | `scripts/dashboard/status-band.js` | `batch.at`, `batch.changes`, plan steps | `line.at`, `joined`, the count of value 3; `goal.title` = the line's goal |
 | `scripts/dashboard/state-cache.js` | signature with `plan.json` | without it |
 | `scripts/dashboard/needs.js`, `placement.js`, `actions.js`, `server.js` | unchanged | unchanged |
+
+These calls keep their name, their arguments and the shape of their answer, also after part E:
+
+| Call | Answer then |
+|---|---|
+| `readPlan(dir)` of `tracks.js` | `{ tracks: [{ id, name, stories, retiredAt }], needs }`, worked out from the list; `stories` in the one order |
+| `orderOf(input, keep)` of `next-list.js` | the ids in the one order, filtered by `keep`; the rest of `input` is not read |
+| `knobsOf(state)` of `planner.js` | `{}` |
+| `localFacts`, `filesSignature` | unchanged; a `plan.json` that is not there is no change |
 
 The words "steps done", "Done this batch" and "Outside the batch" stay until #965 replaces those parts.
 

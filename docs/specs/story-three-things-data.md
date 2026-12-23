@@ -35,6 +35,15 @@ Counts that must match:
 
 What no rule can know goes to the clean start: it reopens the test clean-up (#64), which counts as done by its merged parts, and ends the themes that stayed open.
 
+## Screens
+
+| Control | Changes on the page | Picture |
+|---|---|---|
+| View menu of the Board | "Group by" goes whole: "None" alone is no choice; the chip and the group heads go too | 1: the open menu with "Show only" alone, at 1440 wide; its confirmed picture today is `dash-12.png` |
+| Edit form of a story | the field "Bigger story" goes, "Kind" stands alone | 2: the open form |
+| "Not doing" question | its red line names `story resolve`, which is gone | 3: the question for a story that still holds a wish of another story |
+| "On hold" in "Move to…" | nothing: same word, the server saves it as "ask the user" | none |
+
 ## Test plan
 
 Journey three-update in `story-three-things.md`.

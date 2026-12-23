@@ -53,7 +53,7 @@ Leaving and off:
 7. **Line reached**:
    - the user is there, and nothing above it is open: "Line reached: 50 of 50 done. Next in the list: <five stories with their estimates>." The main conversation proposes a stretch and asks once.
    - night run on or Away, and nothing above it runs or can start: "Line reached: no new build. Write the specs of <the next three without an agreed spec>." The start check refuses builders by value 6.
-8. **The dashboard stays the same.** `/api/state` and `/api/plan` keep every field and its meaning; only where it comes from changes (`story-list-line-data.md`, "Dashboard"). Two numbers may differ: the group "Next in the plan" ends at the line instead of after six (without a line six, as today), and a track counts its stories' parts.
+8. **The dashboard stays the same.** `/api/state` and `/api/plan` keep every field and its meaning; only where it comes from changes (`story-list-line-data.md`, "Dashboard"). No file under `ui.files` changes. "Next in the plan" stays the first six To do stories. One number may differ: a track counts its stories' parts.
 9. **The update** alone converts the saved state (`story-list-line-data.md`, "Conversion"). It counts before and after and refuses its own result when a count differs.
    - Other code works the new form out on read and strips it before each save. While `format.json` is older, it refuses to write: "run /trickster:update".
    - At night it stops and waits, as for every format step. In the morning the user runs `/trickster:update` and reads the counts (`story-list-line-data.md`, "What the user sees").
@@ -76,7 +76,7 @@ Six parts in a row (**expand and contract**); the suite is green after each. The
 ## Touches
 **Files and callers**:
 - A: new `scripts/story/one-list.js`; `scripts/story/store.js`, `scripts/story/stories.js`
-- B: `scripts/story/planner.js`, `scripts/story/next-list.js`, `scripts/story/needs-you.js`, `scripts/story/orchestrate.js`, `scripts/ship/story.js`, `scripts/ship/train.js`, `scripts/story/status.js`, `scripts/story/plan-computed.js`, `scripts/story/cli-status.js`, `scripts/story/status-print.js`, `scripts/story/drift.js`, `scripts/checks/doctor.js`, `scripts/story/next.js`, `scripts/story/stale-specs.js`, `scripts/dashboard/data.js`, `scripts/dashboard/new/state.js`, `scripts/dashboard/status-band.js`, `scripts/dashboard/state-cache.js`
+- B: `scripts/story/planner.js`, `scripts/story/next-list.js`, `scripts/story/needs-you.js`, `scripts/story/orchestrate.js`, `scripts/ship/story.js`, `scripts/ship/train.js`, `scripts/story/status.js`, `scripts/story/plan-computed.js`, `scripts/story/cli-status.js`, `scripts/story/status-print.js`, `scripts/story/drift.js`, `scripts/checks/doctor.js`, `scripts/story/next.js`, `scripts/story/stale-specs.js`, `scripts/dashboard/data.js`, `scripts/dashboard/status-band.js`, `scripts/dashboard/state-cache.js`
 - C: `scripts/story/cli.js`, `scripts/story/cli-cards.js`, `scripts/story/cli-more.js`, `scripts/story/tracks.js`, `scripts/story/typed-set.js`, `scripts/story/inbox.js`, `scripts/story/findings.js`, `scripts/story/cards.js` (`batchRefusal`; callers `scripts/hooks/agents-status-recover.js`, `scripts/codex/jobs.js`), `scripts/hooks/fact-guard.js`, `scripts/story/archive.js`, `scripts/story/list-notes.js`, `scripts/story/learn.js`, `scripts/story/daily.js`, `scripts/ship/away-merge.js`, `scripts/story/sweep-apply.js`, `scripts/story/triage-state.js`, `scripts/story/triage-proofs.js`, `scripts/story/cli-inbox.js`, `scripts/story/related.js`, `scripts/story/call-log.js`
 - D: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/install/backup.js`, `scripts/story/store.js`, `scripts/story/placement-migration.js`
 - E: deleted `scripts/story/batch.js`, `scripts/story/goal-steps.js`, `scripts/story/placement.js`; start gate and blocker test move to `one-list.js`
@@ -92,7 +92,7 @@ Six parts in a row (**expand and contract**); the suite is green after each. The
 | Rejected | Why |
 |---|---|
 | Keep the batch and name it "the line" | two orders stay, and they drift: 120 changes in 4 days |
-| A drawn line on the dashboard | the user, 23-12: the look stays; Next ends where the line is |
+| A drawn line on the dashboard | the user, 23-12: the look stays |
 
 ## Design probe
 Uncovered: two clones with one common line → Not included.
@@ -136,7 +136,8 @@ Journey list-update (`test/install/list-update.test.js`):
   4. A story filed after the update, two more updates, then the older version → the old list is back, the saved copy holds the new story; a second update converts again
   5. The new version on an older `format.json` → reads work, each write is refused, the file is unchanged
 Journey same-dashboard (`test/dashboard/one-list-dashboard.test.js`):
-  1. The tests-first commit saves today's `/api/state` and `/api/plan` of one project (`test/fixtures/one-list-dashboard.json`) → the same after the change, and again after an add, a move and a merge, but for the two numbers of value 8
+  1. The tests-first commit saves today's `/api/state` and `/api/plan` of one project (`test/fixtures/one-list-dashboard.json`) → the same after the change, and again after an add, a move and a merge, but for the one number of value 8
+  2. On this story's branch, the files changed since main → none under `ui.files` (`isScreenChange`); on another branch skipped, an unreadable diff fails
 Rules (`test/unit/one-list.test.js`): `convert` twice gives the same; no order twice; `countOf` with a done story that has no `doneAt`; ideas never get a place
 Texts (`test/docs/one-list-texts.test.js`): no skill or rule names a gone command
 Test files: `test/story/one-list.test.js`, `test/story/next-start.test.js`, `test/install/list-update.test.js`, `test/dashboard/one-list-dashboard.test.js`, `test/unit/one-list.test.js`, `test/docs/one-list-texts.test.js`

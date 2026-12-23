@@ -65,7 +65,7 @@ What really happened that day: merged with all four lines unticked, and the list
 - Tags, quick wins, "remind me later", undo of a whole sorting round.
 - The track "General". A story may have no track.
 - On the board: "Group by: Bigger story". There are no bigger stories any more.
-- A milestone typed in a story's form is ignored.
+- The field "Bigger story" in a story's form. It did nothing any more.
 - Links to old parent stories, except one line of text. No old entry is deleted.
 
 ## Answered by the user, 23-12

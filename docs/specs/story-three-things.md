@@ -2,7 +2,8 @@
 # Idea, story and track are the only things, and a merge leaves nothing behind
 
 Feature: main stories, parts, triage and sweep go; a story has a checklist, a merge waits for it, and Done means built. Filed as #1192; the number joins the title when the story has its own branch. It starts after "One list with a line".
-Screens: one menu entry goes, "Group by: Bigger story", with its picture before and after; nothing else on a page changes. The new board (#965) comes after this.
+Screens: three places change, see "Screens" in `story-three-things-data.md`. The new board (#965) comes after this.
+Targets: not drawn yet: three pictures, listed there; the user confirms them before the build.
 Threat model: a sloppy agent, never a hostile one. Bug classes: a wish lost when stories are put together, a false Done, a merge that waits for ever, an entry lost in the update, a parent link that a reader still expects.
 Goal: the user, 22-12, about a story that counted as done: "I thought it was implemented".
 Who: the user and the main conversation, every day; reviewers and builders by their reports. Notifications: none new. Settings: value 9.
@@ -48,7 +49,7 @@ Leaving and off:
 4. **A hold names its end**: `--after <id>`, `--until <date>` or `--ask`. Free text alone is refused. "On hold" on the page means `--ask`. A merge or an end of the held story clears it.
 5. **A track keeps "still to do"**: up to 30 lines, `story track todo <track> "<text>"`; `story add --from-track <track>.<n>` makes a line a story and ticks it at that story's merge. Shown by `story track list`.
 6. **An idea** needs only its text; `--file` is optional. `story accept <id>` makes it a story below the line. No date ends it; `story status` shows the number of ideas beside the line.
-7. **One way to end** without a merge: `story end <id> answered | dropped --why "<text>"`. "Not doing" on the page ends with "not doing (at the dashboard)", as today; a milestone typed there is ignored.
+7. **One way to end** without a merge: `story end <id> answered | dropped --why "<text>"`. "Not doing" on the page ends with its reason, as today; the field "Bigger story" (`milestone`) goes from the form, and one sent by an old page is ignored.
    - `end`, `put`, `accept` and `step move` are refused for an agent by the guard that refuses `drop` and `resolve` today. In Away an end, a put or an accept is only a proposal, as today.
    - Old commands (`done`, `drop`, `resolve`, `delete`, `triage …`, `sweep …`, `main …`, `upkeep`, `set --parent | --tag | --milestone | --size | --aim | --gain`) print the new one, change nothing and exit 1, for one release.
 8. **The update** alone converts, once (`story-three-things-data.md`), with counts before and after as in the first story. There is no second form on read.
@@ -87,7 +88,7 @@ Leaving and off:
 - C: `scripts/story/cli.js`, `scripts/story/cli-inbox.js`, `scripts/story/cli-more.js`, `scripts/story/resolve.js`, `scripts/story/spec-agree.js`, `scripts/story/extras.js`, `scripts/story/waits.js`, `scripts/hooks/agent-verbs.js`
 - D: `scripts/story/tracks.js`, `scripts/story/inbox.js`
 - E: `scripts/story/mains.js`, `scripts/story/cards.js`, `scripts/story/check-invariants.js`, `scripts/story/management-facts.js`, `scripts/story/status.js`, `scripts/story/stale-specs.js`, `scripts/hooks/agents-status-recover.js`, `scripts/ship/ship.js`
-- F: `scripts/dashboard/needs.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/actions-panel.js`, `scripts/dashboard/status-band.js`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/board/columns/groups.js`
+- F: `scripts/dashboard/needs.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/actions-panel.js`, `scripts/dashboard/status-band.js`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/groups.js` (goes), `dashboard-src/story/Actions.jsx`, the built page in `scripts/dashboard/assets/`
 - G: deleted `triage-pass.js`, `triage-state.js`, `triage-proofs.js`, `sweep.js`, `sweep-apply.js`, `related.js`, `upkeep.js`, `parent-repair.js`, `criteria.js` in `scripts/story`; `scripts/codex/jobs.js`, `scripts/codex/review.js`, `bin/trickster.js`, `scripts/hooks/fact-guard.js`, `scripts/lanes/history.js`, `scripts/story/list-notes.js`. The in-flight limit moves to `one-list.js`
 - H: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/story/one-list.js`, `scripts/story/store.js`
 - I: `skills/triage/SKILL.md` (goes), `skills/regroup/SKILL.md`, `skills/orchestrate/list.md`, `skills/orchestrate/idea.md`, `skills/feature-build/SKILL.md`, `skills/session-end/SKILL.md`, `rules/story-writing.md`, `agents/tracker.md`, `docs/rules/team-playbook.md`; new `docs/changes/three-things.md`
@@ -150,7 +151,7 @@ Journey track-todo (`test/story/track-todo.test.js`):
 Journey three-update (`test/install/three-things-update.test.js`):
   1. A project with each row of "Conversion", and one main that fits two rows → the first wins; the counts; running work the same; every ended part has its line
   2. A count differs → the old state is back; the older version → the old list
-Page (`test/dashboard/three-things-page.test.js`): "On hold" asks, "Not doing" ends with its reason, a milestone changes nothing, no "Bigger story"
+Page (`test/dashboard/three-things-page.test.js`): "On hold" asks, "Not doing" ends with its reason, no "Bigger story" in the menu or the form, a sent milestone changes nothing
 Rules (`test/unit/three-things.test.js`): `convert` twice gives the same; Done from files; which steps are lines
 Texts (`test/docs/three-things-texts.test.js`): no skill, rule or agent names a gone command or a main story
 Test files: `test/story/real-done.test.js`, `test/merge/merge-waits.test.js`, `test/story/put-into.test.js`, `test/story/holds-end.test.js`, `test/story/track-todo.test.js`, `test/install/three-things-update.test.js`, `test/dashboard/three-things-page.test.js`, `test/unit/three-things.test.js`, `test/docs/three-things-texts.test.js`
