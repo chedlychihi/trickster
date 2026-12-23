@@ -60,7 +60,7 @@ Leaving and off:
 6. **The card reviewer can call the look:** when an ordinary file it reads decides what a gate does (a helper a gate calls), it answers CHANGES with the class `needs-security-look`; the next start of the security reviewer is then never refused.
 
 ## Touches
-**Files and callers**: `scripts/ship/approval-carry.js` (247 of 260 lines: the new test of a file goes to new `scripts/ship/approval-subject.js`, which joins `GATE_FILES`), `scripts/lib/config-router.js` (the harmless names, beside the risky ones), `scripts/story/route.js` (`riskyHit` and `routeOf` read them through one function), `scripts/checks/short-path.js` (its steering test exported), `scripts/story/next.js`, `scripts/hooks/review-gate.js`, `agents/security-reviewer.md`, `agents/card-reviewer.md`, `skills/orchestrate/approvals.md`, `docs/checks.md`.
+**Files and callers**: `scripts/ship/approval-carry.js` (247 of 260 lines: the new test of a file goes to new `scripts/ship/approval-subject.js`, which joins `GATE_FILES`), `scripts/lib/config-router.js` (the harmless names, beside the risky ones), `scripts/story/route.js` (`riskyHit` and `routeOf` read them through one function), `scripts/checks/short-path.js` (its steering test exported), `scripts/story/next.js`, `scripts/hooks/review-gate.js`, `agents/security-reviewer.md`, `agents/card-reviewer.md`, `skills/orchestrate/approvals.md`, and last the checks page.
 **Gone or changed**: the last two rows of the table in `approvals.md`; `re-review` without a reason.
 **Old tests**:
 
