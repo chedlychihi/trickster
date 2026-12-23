@@ -5,7 +5,7 @@ Goal: one **control strip**: who works on what, and what a user does most, in on
 Who: every trickster user.
 Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `-2.png@1d4fc3b`, `-3.png@b49a206`, `-4.png@c685690`, `-5.png@e2f15ed`, `-6.png@17f3d98`, `-7.png@c10762b`, `-8.png@0ac8281`, `-9.png@93725c9` (owner confirmed)
 Way: look A as full view, look B as compact view; see `menu-section-looks.md`, `menu-section-problems.md`.
-States: quiet, night on, with agents, many agents, several failures, question, press Enter, waiting, not sent, not started, no repository, compact.
+States: full `menu-section-looks-3.png` (2a); empty `menu-section-looks-1.png` (1a); narrow `menu-section-looks-3.png` (520 px); the others on their sheets.
 Components: button row, agent row, last line, block, label.
 Not included: an agent that waits for the user's answer; terminals under 80 columns; a frame around other plugins' rows; stopping one agent; choosing the night's end; a night status inside the section.
 Reuse: `hooks/band/` (icons, tones, `cut`, pages), `openUrl`, `githubRepo`, `shortOf`, `nightOn`, `dashboard --ensure` and `--link`, `story status --since`.
