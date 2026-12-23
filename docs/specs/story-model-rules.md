@@ -114,6 +114,7 @@ Decisions, said by a person, always with a reason; `reopen` takes one back.
 | The same, in other files | one line under Ideas, with the file; a risk is also told to the user |
 
 - Reviewers report once, all together. The finds in the same files are one last batch: fixed, checked, then approved.
+- There is one such batch at most. After it only a risk, or a fault the fix itself made, asks for changes again; any other find in the story's own files is written down and answered (idea or drop) before the merge.
 - After an approval no find is filed. A real fault seen later is an idea, or a fix story when it hurts now.
 - Each find has an answer before the merge: fixed, idea, or dropped with a reason.
 - A story that starts on a file which ideas name shows them to its spec.
