@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # Safety before the release: settings wait for the user, a dead lock frees itself (#851)
 
-Goal: a pull request that changes the permission rules never merges by itself, and no dead program keeps a clone locked.
+Goal: a pull request that changes the permission rules never merges by itself, and no dead program keeps a clone locked without a named way out.
 Use case: with auto-merge on, a session merges a PR that rewrites `.claude/settings.json`; nobody looked at it for safety.
 Targets: none (no screen change).
 Threat model: a sloppy agent, never a hostile one (`docs/specs/trust-model.md`); the GitHub record is the evidence.
@@ -28,7 +28,7 @@ On `ef23761e`, in throwaway folders, with a fake `gh`. Most of the notes are wee
 | 5c | A bare `git push` | solved | the pre-push hook refuses every `story/*` and protected branch by its remote name |
 | 5d | Hand-edited `storyBranch` | solved | `checkedBranch` refuses a wrong name, GitHub is asked for the rest |
 | 5e | Redacted origin addresses | solved | `https://***@github.com/o/r.git` gives `o/r`; an unreadable one stops with `origin is not a GitHub owner/repo URL` |
-| 6 | 33 open notes of the punch list (#1114) | 18 solved, 15 not worth it | table below |
+| 6 | 33 open notes of the punch list (#1114) | 18 solved, 14 not worth it, 1 open | table below |
 
 **The punch list**, each command given to the guard as a subagent's call:
 
@@ -36,7 +36,8 @@ On `ef23761e`, in throwaway folders, with a fake `gh`. Most of the notes are wee
 |---|---|
 | 1 to 10, 16, 22, 23, 25, 27 | solved by #1184: `rm -rf .trickster`, `trickster.ps1 story done 5`, `cp x .trickster/` are refused; `cp .trickster/stories.json backup.json` passes |
 | 11, 21, 31 | solved, by reading: `test/helpers/project.js:20`, `fact-guard.js:186`, `own-folders.js:61` |
-| 12 to 15, 18, 20, 26, 28, 29, 32, 33 | not worth it: odd spellings (`npx rimraf .trickster`, `rm -rf .[!.]*`) that no agent types by accident; not each was run |
+| 12 to 14, 18, 20, 26, 28, 29, 32, 33 | not worth it: odd spellings (`rm -rf .[!.]*`) that no agent types by accident; not each was run |
+| 15 | open: `npx rimraf .trickster` and other runners pass the guard |
 | 17, 19, 24, 30 | not worth it: a harmless call is refused (`cd sub && git clean -fdx`); the plain spelling passes and nothing is lost |
 
 ## Use cases
@@ -63,10 +64,10 @@ Leaving and off: none: no new state, setting or switch
 ## Spec values
 
 **Part A**
-1. **The permission rules are on the risky list.** `.claude/settings.json`, `.claude/settings.local.json`, `scripts/lib/switches.js` and `scripts/lib/settings-deny.js` join the core `riskyPaths`. Every merge of them, typed ones too, then needs the security-reviewer's APPROVED at the PR head.
+1. **The permission rules are on the risky list.** Core `riskyPaths` gain `**/.claude/settings.json`, `**/.claude/settings.local.json` and, in `scripts/lib/`, `switches.js`, `switch-rules.js`, `settings-deny.js`, `settings.js`, `workflow-mode.js`. Every merge of them, typed ones too, then needs the security-reviewer's APPROVED at the PR head.
    - Example: `merge 7` → `#12 touches .claude/settings.json (strict): run the security-reviewer on PR head 2fb20a1, then merge again`
    - A PR without a story gets today's line, which names each command: `trickster story add "<title>"`, then `story set <id> --branch <branch>`, then the security-reviewer.
-2. **A settings PR never merges by itself.** The two settings files join `trickster.config.json` and `.github/**` in `FORBIDDEN`: `--auto`, `--train --auto` and away leave them for the user, in a night run too. The refusal names the way out.
+2. **A settings PR never merges by itself.** The two settings files, at any depth, join `trickster.config.json` and `.github/**` in `FORBIDDEN`: `--auto`, `--train --auto` and away leave them for the user, in a night run too. A file like `web/settings.json` stays free. The refusal names the way out.
    - Example: `PR #7 changes .claude/settings.json: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge 7`
    - Away: `…: while away only the owner merges a config or workflow change: once back, trickster merge 7`
    - Hooks and gates stay as the user decided on 17-12: they wait by day and merge in a night run with both reviews.
@@ -75,24 +76,31 @@ Leaving and off: none: no new state, setting or switch
 3. **`withLock` sees a reused number.** Windows only, as for the coordinator: when the wait is over and the lock is older than 60 s, it compares the lock's time with the start of the process that has the number now. That process started later: the lock is taken over and the work runs.
    - Example: a lock of 20-12, its number now held by RuntimeBroker: the first `story set` takes about 10 s and works, the next is as fast as ever.
    - A start that cannot be read, a lock without a time, a lock younger than 60 s: held, as today.
+   - **Read again:** the lookup is slow, so the lock is read after it and taken over only when its text is unchanged. This sits in the shared `reusedPid`: the coordinator gets it too.
+   - **One new wait:** after a takeover try, won or lost (a changed text is lost), the waiter waits `timeoutMs` once more. Else the second of two waiters fails at once.
+   - **Long waits only:** `withLock` looks up only when `timeoutMs` is 10 s or more. Shorter waits keep today's behaviour: known-errors, look-ok-chat, retro-log, daily, latest, cleanup, setup, update's first try.
+   - 10 s plus the lookup (up to 20 s) can pass a 15 s hook limit: the agents' list write (`agents-status-lib.js`) uses the default wait. A hook killed during the lookup has moved nothing.
+   - **Own lock only:** on exit `withLock` leaves a lock that reads as another's text; today it removes whatever is there.
 4. **Each lock refusal names its way out**, on every system.
    - `<file> is locked by pid 25880 (if that is not a trickster process, delete <file>.lock)`
    - `Another coordinator (pid 25880) runs on this clone: wait for it (if that is not a trickster process, delete <file>)`
    - `Another coordinator (pid unknown) runs on this clone: wait for it (if no trickster command is running, delete <file>)`
+   - Update: `another trickster update is running in this clone (pid 25880): let it finish, then run update again (if that process is not trickster, delete <file>). Nothing changed.`
+   - Cleanup: `Another sweep is running (pid 25880): nothing removed (if that process is not trickster, delete <file>)`
 
 ## Touches
 **Files and callers**:
 - A: `scripts/lib/config-router.js` (`DEFAULTS.riskyPaths`; read by `riskyHit` and `routeOf` in `scripts/story/route.js`; callers `scripts/lib/profile.js`, `scripts/checks/short-path.js`, `scripts/ship/approval-carry.js`, `scripts/ship/behind-ok.js`: no change in them); `scripts/ship/away-merge.js` (`FORBIDDEN`, `screen`; callers `auto-merge.js`, `merge.js`, `train.js`); `scripts/ship/auto-merge.js` (text)
-- B: `scripts/lib/stale-lock.js` (`reusedPid` moves here from `coordinator.js`; callers `coordinator.js`, `artifacts.js`); `scripts/lib/coordinator.js`; `scripts/lib/artifacts.js` (`withLock`; its `shortcut:` note goes; 245 lines, 3 more; about 60 callers, no change in them: `update.js` reads only `is locked by pid <n>`, which stays)
-- Texts: new `docs/changes/851-safety-before-release.md`
+- B: `scripts/lib/stale-lock.js` (`reusedPid` moves here from `coordinator.js`; callers `coordinator.js`, `artifacts.js`); `scripts/lib/coordinator.js`; `scripts/lib/artifacts.js` (`withLock`; its `shortcut:` note goes; 245 lines, a few more; about 60 callers, no change in them: `update.js` reads only `is locked by pid <n>`, which stays); `scripts/install/update.js` (the refusal at `:227`; 259 lines, so no line more); `scripts/story/cleanup.js` (the refusal at `:127`)
+- Texts: new `docs/changes/851-safety-before-release.md`; `skills/orchestrate/modes.md:49-50` and `README.md:56` (the settings files wait for the user too); the header comments of `away-merge.js` and `auto-merge.js`
 - Not touched: `scripts/ship/train-github.js` keeps its own `FORBIDDEN`: there it means "this PR changes the CI run", which a settings file does not.
 
 **Old tests**: no change expected. A trial of the fix in a throwaway clone was stopped part way: 74 tests passed, none failed, and 12 of the 18 chosen files did not run.
 - Passed on the trial: in `test/lib/`: `night-stays-normal`, `parallel-lanes`, `stale-lock-lows` (covers the moved `reusedPid`), `stale-lock-race`, `state`; and `test/merge/auto-merge-switch`.
-- Still to run by the builder, they read the changed texts or locks: `test/merge/away-merge`, `test/story/story-set-parent`, `test/story/phase4-orchestration`, `test/story/phase4-review-fixes`, `test/unit/usage-limits`, `test/unit/update-lock-race`.
-- Texts that stay because old tests read them: `config or workflow change`, `is locked by pid <n>`, `Another coordinator (pid <n>)`.
+- Still to run by the builder, they read the changed texts or locks: `test/merge/away-merge`, `test/story/story-set-parent`, `test/story/phase4-orchestration`, `test/story/phase4-review-fixes`, `test/unit/usage-limits`, `test/unit/update-lock-race`, `test/merge/dev-pin-merge`, `test/ship/own-cleanup-sweep`.
+- Texts that stay because old tests or code read them: `config or workflow change`, `is locked by pid <n>`, `Another coordinator (pid <n>)`, `another trickster update is running in this clone` (`latest.js`), `Another sweep is running (pid <n>)`.
 
-**Lanes**: ship, merge, lib, story, unit, docs
+**Lanes**: ship, merge, install, lib, story, unit, docs
 **Build items**: 4
 **Route**: risky (merge gate): security-reviewer too.
 **In flight**:
@@ -101,7 +109,8 @@ Leaving and off: none: no new state, setting or switch
 |---|---|---|
 | #1189 (PR 613) | `scripts/lib/artifacts.js`, another function (`writeText`) | #1189, then this story |
 | #1191 (`../w689`) | `scripts/ship/away-merge.js`, another function (`blockerFix`) | this story, it is small |
-| #1193 (`../w1193`), #1151 (`../w1151`) | none | any order |
+| #1193 (`../w1193`) | `scripts/install/update.js` | either; whoever is later merges main in |
+| #1151 (`../w1151`) | none | any order |
 
 ## Alternatives and non-goals
 | Rejected | Why |
@@ -110,7 +119,7 @@ Leaving and off: none: no new state, setting or switch
 | Compare the start time on Linux too | its start is computed from the wall clock, a clock change would free a live lock; macOS cannot read it |
 | Ask for the start time at once, not after the wait | each read starts PowerShell, 0.4 to 14 s, on every short wait |
 
-Not included: `.mcp.json`, a maximum for `caps.inFlight`, the 15 notes left on the punch list.
+Not included: `.mcp.json`, a maximum for `caps.inFlight`, the 15 notes left on the punch list (note 15 stays open).
 
 ## Design probe
 Uncovered: a project keeps permission rules in another file → its own `prGate.router.riskyPaths`.
@@ -120,37 +129,54 @@ Cost: a settings PR needs one more review and a yes; since 1 November this repos
 Changeability: one list, one pattern, one function.
 
 ## Rollout
-No format change, no migration. The next update brings it; a dead lock from before is freed by the first command after it.
+No format change, no migration. The next update brings it; a dead lock from before is freed by the first long wait after it.
 
 ## Contract
 | Item | Change |
 |---|---|
-| core `riskyPaths` | four paths more; a project's own list still adds to it |
+| core `riskyPaths` | seven paths more; a project's own list still adds to it |
 | `--auto` and away refusals | `: with their yes, trickster merge <n>` or `: once back, trickster merge <n>` at the end |
 | `<file> is locked by pid <n> (` | the start stays, the text in the brackets is new |
 | `Another coordinator (pid <n>) runs on this clone: wait for it (` | the same |
+| update and cleanup refusals | the start stays, the file to delete is named |
 
 ## Test plan
 Journey settings-wait (`test/merge/settings-wait.test.js`), a real `trickster merge`, fake `gh`:
   1. Auto-merge on, approved by both reviewers: `--auto` on a PR changing `.claude/settings.json`, by day and in a night run → open, the line with `trickster merge 1`; the plain merge → merged
   2. The same PR in `merge --train --auto` beside a normal one → only the normal one merged
   3. Away with `awayMerge: any` → open; back → merged
-  4. Only the card-reviewer approved: plain merge of each settings file and of `scripts/lib/switches.js` → refused, "run the security-reviewer"
-  5. A PR changing `web/settings.json` → merged by `--auto`, as today
+  4. Only the card-reviewer approved: plain merge of each settings file and of each of the five `scripts/lib/` files → refused, "run the security-reviewer"
+  5. A PR changing `web/.claude/settings.json` → `--auto` leaves it; `web/settings.json` → merged, as today
+
 Journey dead-lock (`test/lib/dead-lock.test.js`), a real second process that holds the number:
   1. Windows: a lock older than that process → `withLock` runs the work, the lock is gone after it
   2. The holder started before the lock; the lock is younger than 60 s; no time in it; the start cannot be read → refused, the lock file unchanged
   3. macOS and Linux (platform faked) → refused, the text names the file; the coordinator's two texts the same
-Can still fail: a PC so busy that PowerShell does not answer in 20 s keeps the lock held; the text then names the file.
+  4. The lock is replaced during the lookup → not taken, not moved
+  5. Two real waiters on one dead lock → both run, one after the other
+  6. `timeoutMs` under 10 s → no lookup, held
+  7. The lock is replaced while the work runs → still there after it
+  8. The update and cleanup refusals name the file
+
+Can still fail:
+- A PC so busy that PowerShell does not answer in 20 s keeps the lock held; the text then names the file.
+- A Windows clock set back between a holder's start and its lock write makes that live lock, once older than 60 s, look reused.
+- A dead lock met only by short waits (cleanup's) stays until a long wait or the user removes it.
+
 Test files: `test/merge/settings-wait.test.js`, `test/lib/dead-lock.test.js`
 
 ## Critique
-None yet: the critic reads this commit.
+The critic on `a48781c3`: seven findings, all taken.
+1. Must, lock replaced during the slow lookup: taken (value 3 "Read again", "Own lock only"; dead-lock 4, 7).
+2. The second waiter fails after the takeover: taken (value 3 "One new wait"; dead-lock 5).
+3. Lookup on short waits: taken (value 3 "Long waits only" and the 15 s line; dead-lock 6).
+4. Update and cleanup refusals: taken (value 4; Touches; In flight; dead-lock 8).
+5. Risky list, settings at any depth: taken (values 1 and 2; settings-wait 4, 5).
+6. Texts: taken (Touches).
+7. Wording: taken ("Can still fail"; punch list note 15 open).
 
 ## Status
 Draft, 23-12. No code, no tests.
-Question for the user (one):
-1. May a PR that changes the permission rules merge in a night run once both reviewers approved it? **No, it always waits for your yes, like the config (Recommended)** / Yes, like a hook.
-
+Decided, unattended 23-12: a pull request that changes permission rules always waits for the user's yes.
 After the merge, for the main conversation: close the 18 solved notes of #1114 (1 to 11, 16, 21, 22, 23, 25, 27, 31).
-Next: the critic, the question, then the failing tests.
+Next: the failing tests.
