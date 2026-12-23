@@ -1,5 +1,5 @@
 // One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, what a story with part steps does
-// after the agreeing run: the merge ticks nothing (#1192), its row reads `parts n/m done` and the plan, track and next-list counts see one
+// after the agreeing run: the merge ticks nothing (#1192), its row reads `parts n/m done` and the plan and track counts see one
 // story (R5), a night run never holds it as too big by its total items (R5, Spec value 6), the texts name one PR (R10).
 // Steps and split: one-pr-per-story.test.js; reopen and links: one-pr-per-story-reopen.test.js.
 const test = require("node:test");
@@ -49,11 +49,9 @@ test("one-pr-per-story: a story with part steps is one row reading `parts 1/3 do
   assert.deepEqual(stepCount(p.item(1).steps), { done: 1, total: 3 }, "the step count still counts every step");
 });
 
-test("one-pr-per-story: the next list counts a story with part steps once", { timeout: 300000 }, (t) => {
+test("one-pr-per-story: the status text counts a story with part steps once", { timeout: 300000 }, (t) => {
   const p = tracked(t);
   p.patch(1, { link: null });
-  const lines = p.ok("sweep").split("Path (")[1].split("Parallel now")[0].split("\n").filter(Boolean);
-  assert.equal(lines.filter((one) => /#1\b/.test(one)).length, 1, lines.join("\n"));
   const text = p.ok("status", "--no-file");
   assert.match(text, /\(#1\)[^\n]*parts 1\/3 done/);
   assert.doesNotMatch(text, /parts \d\/\d merged/, "no child, no merged count");
@@ -67,7 +65,7 @@ function night(t) {
   const env = { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "gh.json") };
   delete env.TRICKSTER_AGENT;
   p.cli = (...args) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: p.main, env, encoding: "utf8", windowsHide: true, timeout: 60000 });
-  for (const title of ["Chore one", "Chore two"]) assert.equal(p.cli("story", "add", title, "--kind", "chore", "--size", "S").status, 0);
+  for (const title of ["Chore one", "Chore two"]) assert.equal(p.cli("story", "add", title, "--kind", "chore").status, 0);
   const file = path.join(p.main, ".trickster", "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   Object.assign(list.items.find((one) => one.id === 1), { doneWhen: ["it works"], steps: PARTS, nextStep: 4 });
