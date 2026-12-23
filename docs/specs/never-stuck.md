@@ -169,7 +169,7 @@ Critic: spec-reviewer 23-12 at fc7bed68, 7 findings, all taken
 - 5: own settings lines stop the pull once another clone pushed → Spec value 6
 - 6: the recovery commands come too late → Spec value 8
 - 7: setup never asks for the lane; no example for documents → Spec values 1 and 4
-Owner: recommended answers, unattended 23-12, values 8c2bff1a, main 6808d869d
+Owner: recommended answers, unattended 23-12, values 0312f098, main 6808d869d
 
 ## Status
 Critic's findings and the user's two answers in, 23-12. Answers: no lane stops the merge and names the step, setup asks, documents get one example check; a newer version is taken and named, a new major never without its own yes.
