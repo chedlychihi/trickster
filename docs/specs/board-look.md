@@ -43,7 +43,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | Now | every story somebody works on or whose stage is past To do, in the plan or not; not on hold unless an agent is on it | waiting for the owner, quiet, at work, nobody on it | number | all, up to 8 |
 | Done in this plan | stories done since the line was set, without the detours | newest first | "76 stories" | one less than Detours shows, at least 3 |
 | Detours | finished stories that came above the line one by one after it was set | newest first | number | up to 4 |
-| Next | every story with a place (`board-cards.md`, "Place"): the plan's in To do; without a line all of To do | places in the plan, as To do's first group | "6 stories" | up to 8 |
+| Next | every story with a place (`board-record.md`, "Place"): the plan's in To do; without a line all of To do | places in the plan, as To do's first group | "6 stories" | up to 8 |
 | Tracks | the active tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Next, 4 to 8 |
 
 | Question | Answer |
@@ -215,22 +215,6 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Half | 480 | Needs you button 24 px, centred on the row |
 | Agent card | 460 | role over story |
 | Section | 786 | halves go under each other in the order of the table above, left before right, no divider (not drawn) |
-
-## Data the board does not have yet
-
-| What | For |
-|---|---|
-| Failed lines of a GitHub part | open check |
-| Time per check part, usual time of a run | parts, "3 of ~18 min" |
-| Waiting since, per item | "1 day"; where it comes from: `board-lists.md`, "Contract" |
-| Quiet since, model, last commits, usual time per role | Agents, Now |
-| Codex job files | Codex card |
-| Stories ready, checks passed today | quiet headers |
-| Steps without questions, parts, one stage, a check a story | `board-cards.md`, "Data" |
-| Which documents are new to the reader | "3 new": the opened ones are kept in the browser |
-| Finished detours apart from Done | the two lists and their counts |
-
-Sample values in the pictures: log lines, commit subjects, usual and quiet times, Codex files, "14:05", which stories have a check running.
 
 ## Checks by the critic
 | Check | Holds when |

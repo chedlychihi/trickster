@@ -38,7 +38,7 @@ Every section below, up to the Test plan.
 | is done since the line was set | Done |
 | is merged, but not done | Drift only |
 | is on hold | its column only |
-| has a place (`board-cards.md`, "Place") | Next, in To do's order |
+| has a place (`board-record.md`, "Place") | Next, in To do's order |
 | is below the line and not started | its column only, group "Later" |
 
 - The Plan's head and bar count the plan's stories. Tracks and Needs you may name a story again. A done story is in Done, so no "Show done" under Next.
