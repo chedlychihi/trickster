@@ -56,11 +56,11 @@ function briefFields(prompt, id) {
 
 /** The start's gates: { why } (refused; `held`: by an in-flight cap), else { head } */
 function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = false } = {}) {
-  const refusal = ["builder", "codex", "test-writer"].includes(role) ? (!recovering && require("../story/round-cap").startRefusal(story)) || gateRefusal(ctx.store, story, { for: role }) || (!recovering && batchRefusal(ctx.store, story)) : null;
+  const refusal = ["builder", "codex", "test-writer"].includes(role) ? (!recovering && require("../story/round-cap").startRefusal(story)) || (!recovering && batchRefusal(ctx.store, story)) || gateRefusal(ctx.store, story, { for: role }) : null;
   mark("card gate");
   if (refusal) return { why: refusal };
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight
-  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
+  const held = ["builder", "test-writer"].includes(role) ? require("../story/one-list").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
   mark("in-flight caps");
   if (held) return { held: true, why: `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise ${held.knob || `stories.caps.${held.cap}`} in trickster.config.json` };
   // #715: a reviewer starts on a built story at once, beside the check (review-gate.js reads no check state); only its brief's branch is refused
@@ -73,7 +73,7 @@ function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = fa
 function recover(ctx, role, brief) {
   if (typeof brief !== "string") return { why: "its brief could not be read" };
   const gates = require("./agent-gates");
-  const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(ctx.store.config).includes(role) });
+  const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role) });
   if (!found.story) return { why: `its brief ${found.why || found.main}` };
   const gate = startGates(ctx, role, found.story, brief, undefined, { recovering: true });
   return gate.why ? { story: null, refused: found.story.id, why: gate.why } : { story: found.story, data: briefFields(brief, found.story.id) };
@@ -124,8 +124,7 @@ function resume(input, ctx) {
   }
   const items = ctx.store.read().items;
   story ||= items.find((one) => one.id === id) || { id, title: "" };
-  if (require("../story/cards").mainStoryRefusal(items, story)) return;
-  const reviewer = require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
+  const reviewer = require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
   const known = reviewer ? lensOf(input, ctx, id) : null;
   const lens = known?.lens || data.lens;
   lib.edit(ctx, (entries) => [...others(entries), lib.entryFor(role, story, since, { agentId: input.agent_id, ...ctx.session, ...(lens ? { lens } : {}), ...(reviewer && !known ? { lensUnknown: true } : {}) })]);

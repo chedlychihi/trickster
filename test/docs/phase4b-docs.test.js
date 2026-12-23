@@ -10,12 +10,12 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
-const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess", "regroup"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages"];
+const SKILLS = ["checkup", "extend", "references", "session-end", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess", "regroup", "recap", "questions"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-look", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init"];
-const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown", "refact"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "extend", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init", "changes"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown", "refact", "sweep"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
 const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
@@ -128,7 +128,7 @@ test("a core text names `trickster story refact` and the story CLI knows the ver
 });
 
 test("every trickster command, story command, rule and skill the markdown names exists", () => {
-  const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
+  const story = [...STORY, "line", "move", ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
   const { resolve } = require(path.join(ROOT, "scripts", "lib", "overrides.js"));
   assert.deepEqual(mechanical(ROOT, coreFiles().map((file) => path.relative(ROOT, file).replace(/\\/g, "/"))), []);
   for (const file of coreFiles()) {

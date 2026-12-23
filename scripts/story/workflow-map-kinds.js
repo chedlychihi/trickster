@@ -7,7 +7,7 @@ const MODES = [
   { id: "away", kind: "mode", name: "Away", line: "A plan for a length agreed before the owner leaves; merges follow work.awayMerge.", skill: "orchestrate" },
 ];
 const PROFILES = [
-  { id: "light", kind: "profile", name: "light", line: "1 builder, 2 stories in flight; before a push, only the new and changed tests." },
+  { id: "light", kind: "profile", name: "light", line: "no builder agent (the main conversation builds), 2 stories in flight; before a push, only the new and changed tests." },
   { id: "normal", kind: "profile", name: "normal", line: "2 builders, 6 stories in flight; before a push, only the new and changed tests." },
   { id: "turbo", kind: "profile", name: "turbo", line: "3 builders, 8 stories in flight." },
   { id: "night", kind: "profile", name: "night", line: "2 builders, 8 stories, no refinement questions. A night run is no profile: its phrase keeps your own, with an optional night cap." },

@@ -2,7 +2,7 @@
 // final report, read by the agent-stop hook (scripts/hooks/agents-status.js), which writes one fact per good line:
 //   fact: tests-written branch=<branch> commit=<sha> failing=<n>     (test-writer, or the builder on a tiny-route card)
 //   fact: built branch=<branch> commit=<sha>                         (builder, Codex)
-//   fact: critiqued branch=<branch> commit=<sha> spec=<path> findings=<n>   (spec-reviewer, #857)
+//   fact: critiqued branch=<branch> commit=<sha> spec=<path> findings=<n> [pass=builder]   (spec-reviewer, #857, #1189)
 // A `verdict:` text line records nothing since #884 (a reviewer runs `trickster verdict`, scripts/story/verdict.js); the parser only
 // reports that one was written (`text`), for the stop hook's "run the command" finding.
 // Only the report's trailing block of such lines counts (a line quoted in the body writes nothing). A line that does
@@ -13,7 +13,7 @@ const BRANCH = /^[\w./-]+$/;
 const FACTS = {
   "tests-written": { roles: ["test-writer", "builder"], keys: { branch: BRANCH, commit: SHA, failing: /^\d+$/ } },
   built: { roles: ["builder", "codex"], keys: { branch: BRANCH, commit: SHA } },
-  critiqued: { roles: ["spec-reviewer"], keys: { branch: BRANCH, commit: SHA, spec: /^docs\/specs\/[\w.-]+\.md$/, findings: /^\d+$/ } }, // #857: the critic read the spec; the hook checks the commit holds the file
+  critiqued: { roles: ["spec-reviewer"], keys: { branch: BRANCH, commit: SHA, spec: /^docs\/specs\/[\w.-]+\.md$/, findings: /^\d+$/ }, optional: { pass: /^builder$/ } }, // #857: the critic read the spec; the hook checks the commit holds the file
 };
 
 /** One `fact:` line → { fact: { kind, data } } or { kind, why } */
@@ -23,9 +23,10 @@ function factOf(line, role) {
   if (!rule) return { kind, why: `unknown fact kind "${kind}" (one of: ${Object.keys(FACTS).join(", ")})` };
   if (!rule.roles.includes(role)) return { kind, why: `a ${role} does not write ${kind} (${rule.roles.join(" or ")} does)` };
   const given = Object.fromEntries(pairs.map((pair) => pair.split(/=(.*)/s).slice(0, 2)));
-  const wrong = Object.entries(rule.keys).filter(([key, pattern]) => !pattern.test(given[key] ?? "")).map(([key]) => key);
+  const optional = Object.keys(rule.optional || {}).filter((key) => given[key] !== undefined);
+  const wrong = [...Object.entries(rule.keys), ...optional.map((key) => [key, rule.optional[key]])].filter(([key, pattern]) => !pattern.test(given[key] ?? "")).map(([key]) => key);
   if (wrong.length) return { kind, why: `${kind} needs ${Object.keys(rule.keys).map((key) => `${key}=<…>`).join(" ")}; missing or wrong: ${wrong.join(", ")}` };
-  return { fact: { kind, data: Object.fromEntries(Object.keys(rule.keys).map((key) => [key, ["failing", "findings"].includes(key) ? Number(given[key]) : given[key]])) } };
+  return { fact: { kind, data: Object.fromEntries([...Object.keys(rule.keys), ...optional].map((key) => [key, ["failing", "findings"].includes(key) ? Number(given[key]) : given[key]])) } };
 }
 
 /** The fact and verdict lines ending a report (its text, or lines already kept), as written: the block after the last other line */

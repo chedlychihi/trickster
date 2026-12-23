@@ -5,6 +5,8 @@ const AC = require("./approval-carry");
 const Short = require("../checks/short-path");
 const { clean, refusal } = require("./pr-checks");
 const { keyed } = require("../lib/config-ci");
+const { openLines } = require("../story/steps");
+const { clip } = require("../story/text");
 
 /** Preserve the strict gate's remedies, but name every missing reviewer in one refusal. */
 function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) {
@@ -17,6 +19,7 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   const found = unread ? null : Short.pathOf(ctx.root, at, head);
   const readers = Short.readersOf(found, story);
   if (found?.why.startsWith("diff not read")) lines.push(`PR #${pr.number}: ${found.why}: run merge again`);
+  lines.push(...require("../lib/own-gates").refusals(ctx.root, gate.config, store, story, pr)); // #1198: in every check profile
   if (!story) {
     if (!strict && (found?.path === "short" || found?.steering)) lines.push(`PR #${pr.number} changes text that needs a reader, and a reader needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
     if (strict) lines.push(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
@@ -42,6 +45,28 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   return lines;
 }
 
+/** #1151: why the merge waits for the story's unanswered lows, each with its command, else null */
+function lows(store, story) {
+  const Lows = require("../story/verdict-lows");
+  const open = Lows.openOf(store, story.id);
+  return open.length ? `#${story.id} has ${open.length === 1 ? "an unanswered low" : "unanswered lows"}: ${open.map((low) => `${Lows.answerWith(story.id, low)} (${low.file}: ${low.text})`).join(", ")}` : null;
+}
+/** #1192: why the merge waits for the story's checklist, each open line with its three commands (a line "from #x" is never
+ * dropped: #x is reopened), else null. A PR of only specs (`changed`: its files, unknown: undefined) ends nothing and passes */
+function lines(store, story, changed) {
+  const item = store.read().items.find((one) => one.id === story.id);
+  const own = [String(story.id), refOf(story.id, store.clone())];
+  const work = () => changed.some(Facts.workFile(item.kind, Facts.readFacts(store.factsFile).facts.filter((one) => own.includes(String(one.story)))));
+  const open = changed?.length && item && !work() ? [] : openLines(item);
+  return open.length ? `#${story.id} waits for its checklist: ${open.map((step) => {
+    const ref = `${story.id}.${step.id}`;
+    const third = step.from === undefined ? `trickster story step drop ${ref} --why "<text>"` : `trickster story reopen ${step.from} "<why>"`;
+    return `${ref} ${clip(step.text, 80)} (trickster story tick ${ref} <commit> | trickster story step move ${ref} --to <story>${step.from === undefined ? "|track" : ""} | ${third})`;
+  }).join("; ")}` : null;
+}
+/** Lows and lines asked again right before a merge: thrown */
+const stillClear = (store, story, changed) => { const why = story && [lows(store, story), lines(store, story, changed)].filter(Boolean).join("; "); if (why) throw new Error(why); };
+
 /** Added to a refusal that has another reason; pending never hides a red sibling, optional checks never enter. No polling here. */
 function reds(checks, list, repo, github) {
   const red = (checks.checks || []).filter((one) => list.includes(one.name) && one.bucket === "fail");
@@ -49,4 +74,4 @@ function reds(checks, list, repo, github) {
 }
 
 const refuse = (lines, added = []) => { if (lines.filter(Boolean).length) throw new Error(keyed([...new Set(lines.filter(Boolean).map(clean))].join("; "), added)); };
-module.exports = { reviews, reds, refuse };
+module.exports = { reviews, reds, refuse, lows, lines, stillClear };

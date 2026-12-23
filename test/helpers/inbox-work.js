@@ -25,8 +25,8 @@ const line = (ref, kind, data = {}, ts = WORKED) => ({ ts, story: String(ref), k
  * items and facts written as they are; each item's factsSeen is its own facts' count (already consumed: only a repair can
  * act on them) unless `unseen`. → p.store(), p.raw(), p.item(id), p.facts(), p.cli(...), p.hook(input), p.env
  */
-function inbox(t, items, { facts = [], config = {}, unseen = false, list = {}, view } = {}) {
-  const p = project(t, { config: minimalConfig(config) });
+function inbox(t, items, { facts = [], config = {}, unseen = false, list = {}, view, template } = {}) {
+  const p = (template || { copy: project }).copy(t, { config: minimalConfig(config) });
   const state = path.join(p.main, ".trickster");
   fs.mkdirSync(state, { recursive: true });
   const file = path.join(state, "stories.json");

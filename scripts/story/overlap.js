@@ -18,14 +18,14 @@ const wide = (file) => isGlob(file) && !/^[^*?[{/]+\//.test(file); // no literal
 const folderOf = (file) => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : file);
 const clash = (a, b, folder) => Cards.covers(a, b) || Cards.covers(b, a) || (folder && !isGlob(a) && !isGlob(b) && folderOf(a) === folderOf(b));
 
-/** The files a branch really changed against origin's base (git diff --name-only); none when git cannot say */
+/** The files a branch (or commit) really changed against origin's base (git diff --name-only); null when git cannot say */
 function changedOn(store, branch, run) {
   const base = store.config?.branches?.base || "main", cwd = fs.realpathSync.native(store.root);
   for (const from of [remoteBase(base), base]) {
     const done = run(["-c", "core.quotepath=off", "diff", "--name-only", `${from}...${branch}`], { cwd, timeout: TIMEOUT });
     if (!done.error && done.status === 0) return lf(done.stdout).split("\n").filter(Boolean);
   }
-  return [];
+  return null;
 }
 
 const specOrTest = (file) => /^docs\/specs\//.test(file) || /(^|\/)(tests?|__tests__)\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
@@ -33,7 +33,7 @@ const specOrTest = (file) => /^docs\/specs\//.test(file) || /(^|\/)(tests?|__tes
 function quiet(store, item, entry, { git, prMap }) {
   if (!item.freed) return false;
   const changed = changedOn(store, entry.branch, git || runGit);
-  if (!changed.length || !changed.every(specOrTest)) return false;
+  if (!changed?.length || !changed.every(specOrTest)) return false;
   const seen = prMap(); // null: gh unread, never "no pull requests"
   return Boolean(seen) && seen.get(entry.branch.replace(/^origin\//, ""))?.state !== "OPEN"; // gh unread: it still counts
 }
@@ -51,7 +51,7 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const prMap = () => (cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);
-  const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && (self.parent === item.id || item.parent === id || (self.parent && self.parent === item.parent))));
+  const others = items.filter((item) => isOpen(item) && item.id !== id);
   const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
   const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
   const mine = unique([...files, ...(exact ? [] : own.flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
@@ -60,7 +60,7 @@ function scan(store, id, files, { git, items = store.read().items, env = process
     const entry = sources.get(item.id);
     if (!entry?.branch || quiet(store, item, entry, { git, prMap })) return [];
     const declared = entry.sources.filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
-    const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit))]).filter((file) => !shared.includes(file));
+    const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit) || [])]).filter((file) => !shared.includes(file));
     return theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
   });
   if (!hits.length) return { mine, hits };
@@ -86,9 +86,9 @@ function decide(store, id, files, mine, hits, planner) {
   if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
   if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`], warn: [] };
   const offer = planner.groupSmall !== false;
-  const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}${offer ? `; put #${id} on its branch: trickster story set ${id} --parent ${hit.other}` : ""}`));
-  if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
-  const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story merge ${id} ${other}`) : [];
+  const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
+  const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story put ${id} into ${other}`) : [];
+  if (planner.overlap === "warn") return { refuse: [], warn: [...lines.map((line) => `Warning: ${line}`), ...folded] };
   return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
 }
 
@@ -130,4 +130,4 @@ function undeclaredChanges(store, id, changed, options) {
   return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }
 
-module.exports = { scan, startCheck, undeclaredChanges, mainChanged };
+module.exports = { changedOn, scan, startCheck, undeclaredChanges, mainChanged };

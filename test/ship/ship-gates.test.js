@@ -157,13 +157,14 @@ test("auto-ship: a built story with an open draft PR is shipped, not skipped (#9
 
 // ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
 
-/** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker: first in the planner's rank */
+/** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
 function lightShip(t) {
   const p = gating(t);
   p.git("config", "trickster.mode", "light");
   const story = (args) => { const done = p.run("story", args, { cwd: p.main }); assert.equal(done.status, 0, p.say(done)); };
   story(["add", "First", "--kind", "chore"]); story(["add", "Second", "--kind", "chore"]);
   story(["add", "Shipped", "--kind", "chore", "--branch", "feature/x", "--tag", "ship-blocker"]);
+  story(["move", "3", "first"]);
   p.commit("A/input.txt", "two");
   return p;
 }

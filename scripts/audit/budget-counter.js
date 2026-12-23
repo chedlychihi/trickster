@@ -38,5 +38,5 @@ if (LOG && ROOT) {
     Object.defineProperties(wrapped, Object.getOwnPropertyDescriptors(real));
     fs[name] = wrapped;
   }
-  process.on("exit", () => { note(`modules ${Object.keys(require.cache).length}`); process.stderr.write(''); fs.appendFileSync(process.env.TRICKSTER_BUDGET_LOG + '.list', Object.keys(require.cache).join('\n') + '\n==\n'); });
+  process.on("exit", () => { note(`modules ${Object.keys(require.cache).length}`); });
 }

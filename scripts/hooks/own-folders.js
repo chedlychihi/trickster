@@ -2,12 +2,13 @@
 // subagent. The one reader of write targets for the guard: the state folder and `<git common dir>/trickster`, only the places
 // in OPEN may be written. Limits (the sloppy-agent limit): a script file, a variable or a name built at run time, `xargs`, braces.
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { loadConfig } = require("../lib/config");
 const { mainCheckout, stateDir, trustDir, STATE_DIR } = require("../lib/main-checkout");
-const { PREFIXES, unwrapAt, program } = require("./git-flags-parse");
+const { program, clock, tick } = require("./git-flags-parse");
+const { bodiesOf, behindWrapper, partsBefore } = require("./shell-runs");
 const { targetsOf, pathsOf, filterName, REMOVE } = require("./write-targets");
+const { resolved, typed, segments, fits } = require("./own-paths");
 
 /** The places of the state folder a subagent writes, besides the profile's handoffDir */
 const OPEN = ["handoffs", "reports", "pictures", "tmp"];
@@ -19,32 +20,8 @@ const SHELLS = { bash: posix, sh: posix, zsh: posix, cmd: (flag) => /^\/\/?[ck]$
 const TAKES = /(?:^|[\s;&|{"'])(?:rm|rmdir|rd|del|erase|ri|remove-item|cp|copy|copy-item|new-item|truncate|clean|mv|move|move-item|ren|rename-item|set-content|add-content|out-file|clear-content|tee)(?=[\s"']|$)|>|-delete\b/i;
 const LIST = new Set(["get-childitem", "gci", "ls", "dir", "get-item", "gi"]);
 const PIPED = /^\$(?:_|psitem)\b/i;
+const NOWHERE = /^(?:\/dev\/null|nul|\$null)$/i; // writing there writes nothing
 const CD = new Set(["cd", "chdir", "pushd", "sl", "set-location", "push-location"]);
-
-/** The path with `..` and 8.3 names resolved (the deepest existing folder through realpath, the rest appended) */
-function resolved(file, cwd) {
-  let head = path.resolve(cwd, file);
-  const tail = [];
-  while (!fs.existsSync(head) && path.dirname(head) !== head) { tail.unshift(path.basename(head)); head = path.dirname(head); }
-  return path.join(fs.realpathSync.native(head), ...tail);
-}
-
-/** A typed path as the system reads it: separators, `~`, Git Bash's /c/, the trailing dots and spaces Windows drops */
-function typed(word) {
-  let text = String(word).replace(/\\(?= )/g, "").replace(/\\/g, "/").replace(/^~(?=\/|$)/, () => os.homedir());
-  if (process.platform === "win32") text = text.replace(/^\/([a-z])(?:\/|$)/i, "$1:/");
-  return text.split("/").map((part) => (part === "." || part === ".." ? part : part.replace(/[. ]+$/, ""))).join("/");
-}
-
-const segments = (file) => file.toLowerCase().split(/[\\/]+/).filter(Boolean);
-
-/** Does one glob segment (or plain name) match this name? Bash's `*` never takes a leading dot, PowerShell's does */
-function fits(pattern, name, dots) {
-  if (!/[*?[]/.test(pattern)) return pattern === name;
-  if (!dots && name.startsWith(".") && !pattern.startsWith(".")) return false;
-  const source = pattern.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-  try { return new RegExp(`^${source}$`).test(name); } catch { return true; } // an odd [ ]: refuse
-}
 
 /** The folders guarded for this project, or null: no trickster project (a config that cannot be read still is one), no git */
 function guarded(root) {
@@ -56,7 +33,7 @@ function guarded(root) {
     if (config === null) return null;
     const state = config ? stateDir(root, { config }) : path.join(main, STATE_DIR);
     const real = (folder) => resolved(folder, main);
-    return { main: real(main), config, state: real(state), trust: real(trustDir(root)) };
+    return { main: real(main), config, state: real(state), trust: real(trustDir(root)), judged: new Map() };
   } catch (error) {
     if (error.code === "ETIMEDOUT") throw error; // a git that hung says nothing about the project: the guard cannot finish
     return null;
@@ -99,7 +76,14 @@ function hitOf(own, words, at, options) {
     const name = segments(path.relative(own.main, own.state));
     const folders = at.unknown && segments(text.replace(/^(?:\.\/)+/, "")).slice(0, name.length).join("/") === name.join("/") ? [...at.folders, own.main] : [...at.folders];
     for (const folder of folders) {
-      try { if (reaches(own, resolved(text, folder), options)) return word; } catch { continue; } // an unreadable folder: the next one
+      tick(); // over the budget the guard refuses: a hook that times out would let the command through
+      const full = path.resolve(folder, text), key = `${options.holder} ${options.dots} ${full}`;
+      let hit = own.judged.get(key); // one look at the disk per path, however often a line names it
+      if (hit === undefined) {
+        try { hit = reaches(own, resolved(full, folder), options); } catch { hit = false; } // an unreadable folder: the next one
+        own.judged.set(key, hit);
+      }
+      if (hit) return word;
     }
   }
   return null;
@@ -142,44 +126,62 @@ function cleanHit(own, args, at, options) {
   return paths.length ? hitOf(own, paths, { folders: [here], unknown: at.unknown }, { ...options, holder: true }) : "git clean -x";
 }
 
-/** The command of a part's words, past assignments, wrappers and prefixes: [name, args] */
+/** The command of a part's words, past what stands before it (shell-runs.js) and rtk: [name, args] */
 function commandOf(words) {
-  let at = 0;
-  for (let last = -1; last !== at;) {
-    last = at;
-    at = unwrapAt(words, at);
-    const word = program(words[at]);
-    if (/^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at] || "")) at++;
-    else if (PREFIXES.has(word) || word === "sudo" || word === "rtk" || word === "xargs") {
-      at++;
-      while (words[at]?.startsWith("-")) at++;
-    }
+  let rest = behindWrapper(words);
+  while (program(rest[0]) === "rtk") {
+    let at = 1;
+    while (rest[at]?.startsWith("-")) at++;
+    rest = behindWrapper(rest.slice(at));
   }
-  return [program(words[at]), words.slice(at + 1)];
+  return [program(rest[0]), rest.slice(1)];
 }
 
+/** Does this part move the folder the later ones run in? */
+const movesFolder = (words) => CD.has(commandOf(words)[0]);
+
 /**
- * The first write target of `list` (agent-verbs.js parts(): words per simple command, `>` its own word) that reaches a guarded
- * folder, or null. `split(text)` re-reads a shell wrapper's command; `also(name)` names files refused wherever they are.
+ * The first write target of `lists` (agent-verbs.js parts() of each text: words per simple command, `>` its own word) that
+ * reaches a guarded folder, or null; each list starts in cwd. `split(text)` re-reads a shell wrapper's command; `also(name)` names files refused wherever they are.
  */
-function commandHit(list, { root, cwd = root, tool, split, also }) {
-  const at = { folders: new Set([cwd]), here: cwd, unknown: false };
-  let own;
+function commandHit(lists, { root, cwd = root, tool, split, also }) {
+  let own, at;
+  // git's time is not the reading's: a slow git start must not refuse an honest command
+  const folders = () => {
+    const start = performance.now();
+    own = guarded(root);
+    clock.start += performance.now() - start;
+    return own;
+  };
+  const known = new Map();
+  const there = (folder) => known.get(folder) ?? known.set(folder, fs.existsSync(folder)).get(folder);
+  // the bodies of a shell's text: a cd in one stays in it
+  const inBodies = (text, depth, shell) => {
+    const before = partsBefore(split, movesFolder);
+    for (const body of shell === "cmd" ? [] : bodiesOf(text, shell === "PowerShell")) {
+      const kept = { ...at, folders: new Set(at.folders) };
+      const found = scan([...before(body.levels, shell), ...split(body.text, shell)], depth, shell);
+      at = kept;
+      if (found) return found;
+    }
+    return null;
+  };
   const scan = (commands, depth, shell) => {
     const ps = /^(?:powershell|pwsh)$/i.test(shell || ""), options = { dots: ps };
     let listed; // what a later removal in the pipe takes when it names no path
     for (const words of commands) {
+      tick();
       const redirected = words.filter((one, i) => words[i - 1] === ">");
       const [name, args] = commandOf(words.filter((one, i) => one !== ">" && words[i - 1] !== ">"));
       if (Object.hasOwn(SHELLS, name)) {
         const flagged = SHELLS[name] ? args.findIndex(SHELLS[name]) : -1;
         const text = (SHELLS[name] ? (flagged < 0 ? args.filter((one) => !/^(?:-[a-z]+|\/[a-z])$/i.test(one)) : args.slice(flagged + 1)) : args).join(" ");
         const inner = /^p/.test(name) || name === "iex" ? "PowerShell" : name === "cmd" ? "cmd" : "Bash";
-        const found = depth < 3 && scan(split(text, inner), depth + 1, inner);
+        const found = depth < 3 && (scan(split(text, inner), depth + 1, inner) || inBodies(text, depth + 1, inner));
         if (found) return found;
         // a text that cannot be read but names the state folder next to a removing or writing word: refused
         if ((depth >= 3 || (SHELLS[name] && flagged < 0) || /[$`(]/.test(text)) && TAKES.test(text)) {
-          own ??= guarded(root);
+          own ??= folders();
           const state = own && path.relative(own.main, own.state).replace(/\\/g, "/").toLowerCase();
           if (state && text.replace(/\\/g, "/").toLowerCase().includes(state)) return { target: state, own: true };
         }
@@ -189,16 +191,17 @@ function commandHit(list, { root, cwd = root, tool, split, also }) {
       if (LIST.has(name)) listed = { words: pathsOf(words_).length ? pathsOf(words_) : ["."], holder: true, names: filterName(args) };
       else if (listed && REMOVE.has(name) && pathsOf(words_).every((one) => PIPED.test(one))) targets.push(listed);
       for (const target of targets) {
-        const other = also && target.words.find((one) => also(one));
-        if (!target.words.length) continue;
-        own ??= guarded(root);
+        const written = target.words.filter((one) => !NOWHERE.test(one));
+        const other = also && written.find((one) => also(one));
+        if (!written.length) continue;
+        own ??= folders();
         if (own && target.names && !matchable(own, target.names)) continue;
-        const found = own && hitOf(own, target.words, at, { ...options, holder: target.holder });
+        const found = own && hitOf(own, written, { folders: [...at.folders, at.here], unknown: at.unknown }, { ...options, holder: target.holder });
         if (found) return { target: found, own: true };
         if (other) return { target: other, own: false };
       }
       if (name === "git" && args.includes("clean")) {
-        own ??= guarded(root);
+        own ??= folders();
         const found = own && cleanHit(own, args, at, options);
         if (found) return { target: found, own: true };
       }
@@ -206,15 +209,26 @@ function commandHit(list, { root, cwd = root, tool, split, also }) {
         const to = args.find((one) => !/^(?:-(?:path|literalpath)|\/d|--)$/i.test(one)) ?? "~";
         if (/[$`%]/.test(to) || to === "-") at.unknown = true;
         else {
-          at.here = path.resolve(at.here, typed(to));
-          // every folder the call may be in by now: a cd that failed leaves the shell where it was
-          for (const folder of [...at.folders].slice(0, 32)) at.folders.add(path.resolve(folder, typed(to)));
+          const dir = typed(to);
+          at.here = path.resolve(at.here, dir);
+          // every folder the call may be in by now: a cd that failed leaves the shell where it was. Past a guess from the
+          // start and the chain of cd's (at.here) only a folder that is there is taken: guesses from guesses grew with each cd
+          for (const folder of [...at.folders].slice(0, 32)) {
+            tick();
+            const next = path.resolve(folder, dir);
+            if (folder === cwd || there(next)) at.folders.add(next);
+          }
         }
       }
     }
     return null;
   };
-  return scan(list, 0, tool);
+  for (const list of lists) {
+    at = { folders: new Set([cwd]), here: cwd, unknown: false };
+    const found = scan(list, 0, tool);
+    if (found) return found;
+  }
+  return null;
 }
 
 /** A guard that could not finish (a time budget, an odd text): refused only when the command removes or writes and names the state folder */
@@ -233,9 +247,11 @@ function fileHit(file, { root, cwd = root }) {
     if (!String(file).replace(/\\/g, "/").toLowerCase().includes(`${STATE_DIR}/`)) return null;
     return `the guard could not finish (${error.message}): ${file}`;
   }
-  return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false });
+  clock.start = performance.now(); // git's time is not the reading's
+  // thrown on, the hook would exit 1, which blocks nothing
+  try { return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false }); } catch (error) { return `the guard could not finish (${error.message}): ${file}`; }
 }
 
 const why = (target) => `${target} is in trickster's own folders, written only by its commands: a subagent writes only into ${OPEN.map((one) => `${one}/`).join(", ")} and the profile's handoffDir of the state folder; report what should change in your hand-off`;
 
-module.exports = { OPEN, resolved, commandHit, fileHit, unfinished, why };
+module.exports = { OPEN, resolved, movesFolder, commandHit, fileHit, unfinished, why };

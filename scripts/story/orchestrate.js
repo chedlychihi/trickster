@@ -1,16 +1,17 @@
-// The orchestrator's check (skill orchestrate: session start, every completion notice, before Batch done): every story
+// The orchestrator's check (skill orchestrate: session start, every completion notice, the line reached): every story
 // the list no longer tells the truth about, ships first, each with its fix, then the view of `story status`. Also the
-// batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
+// status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
-const { theme } = require("./mains");
+const { oneLine } = require("./text");
+const { aboveLine, countOf } = require("./one-list");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { ghJson } = require("../lib/gh");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
-const { localIdOf } = require("./sync");
-const { awayPlan } = require("./needs-you");
+const { localIdOf, closeSettled } = require("./sync");
+const { awayPlan, openProposals } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -41,7 +42,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const once = (entry) => { if (!flagged.has(branch)) { flagged.add(branch); found.push(entry); } };
     // Shippable only once the builder said so (a built fact, any story of the round): a branch holding only the failing tests is ahead too
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
-    if (pr?.state === "MERGED" && !theme(story) && story.stage !== "done") {
+    if (pr?.state === "MERGED" && story.specsPr !== pr.number && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
     } else if (done && (!pr || pr.isDraft) && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, ${pr ? `draft PR #${pr.number}` : "no PR"}${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
@@ -56,12 +57,6 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
   return found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
-/** Why Batch done waits (a built story with no PR), else null */
-function batchDoneRefusal(found) {
-  const blocking = found.filter((item) => item.kind === "ready-to-ship");
-  return blocking.length ? `Batch done waits: ${blocking.map((item) => `#${item.id}`).join(", ")} not shipped (trickster story orchestrate)` : null;
-}
-
 /** The process lines: a hook that failed in the last day, a merge that overrode a manual stage in the last day */
 function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
   const lines = facts.filter((one) => one.kind === "hook-failed" && age(one.ts, now) <= DAY).map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}`);
@@ -73,15 +68,15 @@ function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
 }
 
 const cut = (text, max) => String(text ?? "").replace(/\s+/g, " ").slice(0, max).trim();
-const PAST = ["done", "merge"];
+const shown = (text, max) => cut(oneLine(text), max);
 
-/** The status line's batch line: "◆ <goal> · next: #<id> <title>"; "" without a batch */
+/** The status line: "◆ <goal> · 38 of 50 · next: #<id> <title>"; "" without a line */
 function batchLine(list) {
-  const batch = list?.batch;
-  if (!batch || !Array.isArray(batch.ids)) return "";
-  const next = batch.ids.map((id) => (list.items || []).find((item) => item.id === id)).find((item) => item && !PAST.includes(item.stage));
-  const head = `◆ ${cut(batch.goal || batch.name, 40)}`;
-  return next ? `${head} · next: #${next.id} ${cut(next.title, 32)}` : head;
+  if (!list?.line) return "";
+  const { done, all } = countOf(list);
+  const next = aboveLine(list).find((item) => !["done", "merge", "hold"].includes(item.stage));
+  const head = [`◆ ${shown(list.line.goal || "Plan", 40)}`, `${done} of ${all}`];
+  return [...head, ...(next ? [`next: #${next.id} ${shown(next.title, 32)}`] : [])].join(" · ");
 }
 
 /** git, gh and the facts of this clone: gh unreadable sets prsRead/issuesRead false, never "fine". */
@@ -122,7 +117,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const of = (kinds) => recent.filter((one) => kinds.includes(one.kind)).map((one) => ({ ...one, id: localIdOf(one, store.clone()) })).filter((one) => one.id !== null);
   const lines = [];
   const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
-  section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  lines.push(...require("./recap").returnLines(store, from, cwd)); // #1010: what is new, in place of the list of merges
   if (require("./spec-ready").modeOf(store, "staleSpecs") !== "warn") section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
@@ -136,15 +131,13 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   }
   section("New questions:", items.flatMap((item) => [
     ...(item.steps || []).filter((step) => step.type === "question" && !step.done && since(step.addedAt)),
-    ...(item.log || []).filter((entry) => (entry.type === "proposal" || entry.kind === "later") && since(entry.at)),
+    ...openProposals(item).filter((entry) => since(entry.at)),
   ].map((one) => `${name(item.id)}: ${cut(one.text, 120)}`)));
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).filter((run) => ["check", "ship"].includes(run.kind));
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
     .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
   section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
-  const triage = require("./triage-pass").waitingLine(store);
-  if (triage && lines.length) lines.push(triage);
-  return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
+  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
 /** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
@@ -153,21 +146,24 @@ function limitLines(store, cwd) {
   return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
 }
 
-/** `trickster story orchestrate [--fix] [--batch-done] [--no-status] [--limits]` → exit code */
-async function main(rest, { store, env, out, cwd = process.cwd() }) {
+/** `trickster story orchestrate [--fix] [--no-status] [--limits]` → exit code */
+async function main(rest, { store, env, out, cwd = process.cwd(), caller = () => env.TRICKSTER_AGENT }) {
   // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
   if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
   if (rest.includes("--limits")) return 0;
-  const expired = require("./findings").expireIdeas(store);
-  if (expired.error) { out(expired.error); return 1; }
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
+    const head = batchLine(store.read());
+    if (head) out(head);
     const session = require("./handoffs").readSession(store.dir);
     for (const text of require("../lib/settings").notes(cwd)) out(text);
+    const profile = require("../lib/workflow-mode").profileOf(cwd, store.config); // #1101
+    for (const text of require("../lib/config-work").startLines(profile.agents)) out(text);
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
+    if (rest.includes("--fix")) store.change((current) => ({ status: 200, list: closeSettled(current, data.facts, store.clone()) }));
     const list = store.read();
     const view = { ...list.view, prs: { ...list.view?.prs, ...Object.fromEntries(data.prs.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName }])) } };
     const status = require("./cli-status").build(store, { max: 4000, snapshot: { list, view } });
@@ -179,12 +175,20 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const unlinked = unlinkedIssues(data.issues, list.items);
     const found = [...leftOut({ ...data, stories, now: store.now() }).filter((item) => item.kind !== "merged-not-moved" || !merged.has(item.id)), ...unlinked];
     if (rest.includes("--no-status")) for (const gap of drift) out(gap.line);
+    for (const text of require("./look-back").lines(store, { list, facts: data.facts, cwd, env })) out(text); // #1187
     out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}${item.kind === "issue-without-story" ? "; " : "\n    → "}${item.fix}`).join("\n") : ghRead
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const away = awayPlan({ stories: list.items, batch: list.batch, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    const away = awayPlan({ stories: list.items, line: list.line, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
+    const starts = require("./next-start").lines(list, store);
+    for (const text of starts) out(text);
+    // the line reached: the sweep (own-cleanup value 4); not at the session start (--no-status)
+    if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
+      // only the main conversation with the user there removes anything (#1191)
+      if (!caller() && require("../lib/workflow-mode").currentMode(cwd, store.config) !== "Away") require("./cleanup").atLineReached(store.root, out);
+    }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
@@ -192,9 +196,9 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const mode = require("../lib/workflow-mode").currentMode(cwd, store.config);
     const asked = mode === "Away" ? [] : require("./waits").due(list, { now: store.now(), waitDays: require("./waits").waitDaysOf(store) }); // #931: Away asks nothing
     if (asked.length) out([require("./needs-you").needsYou({ config: store.config, waits: asked.length }).line, "Waits to ask:", ...asked.slice(0, 5).map((one) => `  ${one.line}`), ...(asked.length > 5 ? [`  +${asked.length - 5} more`] : [])].join("\n"));
-    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, hasCard: store.hasCard, store, config: store.config })) out(text);
+    for (const text of require("./planner").idleLines(list, { facts: data.facts, clone: store.clone(), mode, running, builders: profile.builders, hasCard: store.hasCard, store, config: store.config })) out(text);
     // queued agent-trap lines wait for the day's docs PR (switch part D, value 2)
-    try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch at Batch done)`); } catch { /* no queue: no line */ }
+    try { const waiting = require("../lib/traps").queued(store.dir); if (waiting) out(`Traps: ${waiting} waiting (trickster traps flush; --batch when the line is reached)`); } catch { /* no queue: no line */ }
     // the story check at session start: saved as the merge gate's snapshot, its breaks shown, never a block (#313)
     const pulled = { prs: data.prsRead ? data.prs : null, skipped: data.prsRead ? null : GH_UNREADABLE };
     for (const text of require("./check-invariants").sessionLines(store, pulled)) out(text);
@@ -202,10 +206,8 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${status.text}\n`);
     const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
     if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
-    const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
-    if (refusal) { out(refusal); return 1; }
     return 0;
   } finally { release(); }
 }
 
-module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, awayLines, main };
+module.exports = { leftOut, processWarnings, batchLine, gather, awayLines, main };

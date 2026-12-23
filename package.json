@@ -1,6 +1,6 @@
 {
   "name": "trickster",
-  "version": "0.1.4-dev.420",
+  "version": "0.1.4-dev.442",
   "private": true,
   "description": "A development workflow for Claude Code on any repository: stories, facts, spec and tests first, checks, ship and merge gate.",
   "bin": {
@@ -12,7 +12,7 @@
     "prepare": "node scripts/install-hooks.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.5"
   },
   "repository": "github:chedlychihi/trickster",
   "license": "UNLICENSED"

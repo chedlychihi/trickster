@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # The agents band for every user (story #937)
 
+> Since #1197 the rows, the height, how long a row stays and the compact view are in `docs/specs/menu-section.md`, Spec values 1 to 4; they replace Spec values 2 to 4 here.
+
 Feature: above the message box stands who is working, on what and for how long, for every trickster user, in the desktop app, in VS Code and in the terminal, with no setup step.
 Targets: `docs/specs/pictures/agents-band-1.png@f3c3e83`, `-2.png@12d46a8`, `-3.png@1f7f038`, `-4.png@7562cb7` (owner confirmed)
 Pictures: thin, Details, terminal, narrow; sample data; the grey words in brackets belong to the sheet, not to the band

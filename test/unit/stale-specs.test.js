@@ -24,10 +24,10 @@ test("stale-warn: warn prints the stale line and the card save and brief go on",
   assert.equal(p.cli(["card", "brief", "1"]).status, 0);
 });
 
-test("stale-warn: staleSpecs is warn for light and block for the others; an unknown value is refused by the config check", { timeout: 120000 }, () => {
+test("stale-warn: staleSpecs is block for every profile, light too (#1189); an unknown value is refused by the config check", { timeout: 120000 }, () => {
   const { withDefaults, validateConfig } = require("../../scripts/lib/config");
   const { profiles } = withDefaults(raw()).work;
-  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].staleSpecs), ["warn", "block", "block", "block"]);
+  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].staleSpecs), ["block", "block", "block", "block"]);
   assert.deepEqual(validateConfig(raw({ profiles: { normal: { staleSpecs: "warn" } } })), []);
   assert.ok(validateConfig(raw({ profiles: { normal: { staleSpecs: "sometimes" } } })).some((line) => line.startsWith("work.profiles.normal.staleSpecs: ")));
 });
@@ -90,5 +90,5 @@ test("texts: #857's value 14 loses 'No new critic is needed'; the rule and the p
   const rule = read("rules", "feature-spec.md");
   assert.match(rule, /stale/i);
   assert.match(rule, /--still-right/);
-  assert.match(read("skills", "orchestrate", "plan.md"), /Stale:/);
+  assert.match(read("skills", "orchestrate", "plan.md"), /Specs the base has moved under: compare them in one go/);
 });

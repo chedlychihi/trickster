@@ -12,13 +12,13 @@ const { openStore } = require("../story/store");
 const { ensureKey, writeKey, proofOf, same, createCodes, fresh, SHAPE } = require("./key");
 const { esc } = require("./html");
 const { loadRegistry } = require("./registry");
-const { readState } = require("./data");
+const { readState, unparented } = require("./data");
 const { GAP_MS, createStateCache, versionIn } = require("./state-cache");
 const { newPage } = require("./new/page");
 const { boardExtras } = require("./new/state");
 const { createParts } = require("./parts");
 const { createEvents } = require("./events");
-const { action } = require("./actions");
+const { action, askHold } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 const { readReport } = require("./reports");
@@ -140,7 +140,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
       ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
     if (!name || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(state, new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all", since: Number(url.searchParams.get("since")) || 0 }))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all", since: Number(url.searchParams.get("since")) || 0 }))) }); // the pages' state as data, no key (a read)
     if (name === "api" && (id === "done" || id === "find") && !more) return send(res, 200, require("./done")[id](state, url.searchParams)); // finished stories, on request (#1175)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);
@@ -205,7 +205,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (parts.join("/") === "api/stories") result = store.change((list) => idea(list, String(body.text ?? ""), { by: "you", now: now(), config: store.config }));
     else if (parts[0] === "api" && parts[1] === "stories" && /^\d+$/.test(parts[2] || "") && parts[3] === "stage" && parts.length === 4) {
       // the same gate as `trickster story set` (a fact-decided stage refused, the story rules); no force from a page
-      result = typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });
+      result = body.stage === "hold" ? askHold(store, Number(parts[2]), body.expect, now())
+        : typedSet(store, parts[2], { stage: String(body.stage ?? "") }, { by: "you", agent: false, now: now(), expect: body.expect });
     }
     if (!result) return send(res, 404, { error: "Not found" });
     return send(res, result.status, result.error ? { error: result.error, ...(result.code ? { code: result.code } : {}) }

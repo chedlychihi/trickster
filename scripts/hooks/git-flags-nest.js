@@ -1,10 +1,11 @@
 // Hook git-flags, the nesting rule (#391 redesign): a guarded command reached through
 // a runner (a shell, cmd, PowerShell, eval, xargs, an interpreter's -e, a remote starter, a shell inside git or a
-// script block) is refused by the trigger words of the runner's scope, never unwrapped. scan() splits a line into
-// commands and collects its substitution bodies, which the hook reads level by level with the plain checks.
+// script block) is refused by the trigger words of the runner's scope, never unwrapped. scan() (shell-runs.js) splits a
+// line into commands and collects its substitution bodies, which the hook reads level by level with the plain checks.
 // Best effort: the spec's Known limits; the merge gate is the real gate.
 const { PREFIXES, POWERSHELL, RUNNERS, WRAPPERS, GLOBAL_VALUES, program, pastOptions, tick } = require("./git-flags-parse");
 const { flat } = require("./git-flags-flat");
+const { XARGS, scan } = require("./shell-runs");
 
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh", "ash", "mksh", "busybox"]);
 const PWSH = new Set(["powershell", "pwsh"]);
@@ -23,7 +24,6 @@ function splits(args) {
   }
   return false;
 }
-const XARGS = new Set("-a -d -E -I -J -L -R -n -P -s --arg-file --delimiter --max-args --max-lines --max-procs --max-chars".split(" "));
 const GIT = ["git", "git.exe"];
 const GIT_WORDS = new Set(["commit", "push", "merge", "rebase", "am", "cherry-pick", "stash", "config", "alias", "--output"]); // --output: a kept outcome
 const GH = ["gh", "gh.exe"];
@@ -31,83 +31,6 @@ const TRICKSTER = ["trickster", "trickster.cmd", "trickster.ps1", "trickster.js"
 const ENCODED = "encoded";
 const WORD = /(?:[^\s'"]+|'[^']*'?|"[^"]*"?)+/g;
 const bare = (word) => String(word || "").replace(/['"]/g, "");
-
-/** Bash heredoc bodies after a line break at i, each appended to the command that declared it; the index of the line
- *  break ending the last delimiter line */
-function heredocs(s, i, pending) {
-  for (const { delimiter, command } of pending) {
-    while (i < s.length) {
-      tick();
-      const next = s.indexOf("\n", i + 1), stop = next < 0 ? s.length : next;
-      const line = s.slice(i + 1, stop);
-      i = stop;
-      if (line.trim() === delimiter) break;
-      command.body += `${line}\n`;
-    }
-  }
-  pending.length = 0;
-  return i;
-}
-
-/** Split s from i into commands ({ text, body: the heredocs fed to it, pipe: it follows a |}) up to close (")" or "`")
- *  outside quotes and groups; out.levels gets each level's commands, out.bodies each substitution body
- *  ($(…), bash `…`, <(…), >(…), @(…)), scanned in turn. Returns the index of close (or the end). */
-function scan(s, i, close, ps, out) {
-  const escape = ps ? "`" : "\\";
-  const commands = [], pending = [], groups = [];
-  let command = { text: "", body: "", pipe: false }, quote = null;
-  const end = (pipe = false) => {
-    if (command.text.trim() || command.body) commands.push(command);
-    command = { text: "", body: "", pipe };
-  };
-  const body = (start, closer) => {
-    const stop = scan(s, start, closer, ps, out);
-    out.bodies.push(s.slice(start, stop));
-    command.text += s.slice(i, stop + 1);
-    return stop;
-  };
-  for (; i < s.length; i += 1) {
-    if (!(i & 255)) tick();
-    const c = s[i], two = s.slice(i, i + 2);
-    if (quote === "'") { command.text += c; if (c === "'") quote = null; continue; }
-    if (quote?.startsWith("@")) { // a PowerShell here-string, up to the line that starts with its quote and @
-      const ending = c === "\n" && new RegExp(`^[ \\t]*${quote[1]}@`).exec(s.slice(i + 1, i + 40));
-      command.text += c + (ending ? ending[0] : "");
-      if (ending) { i += ending[0].length; quote = null; }
-      continue;
-    }
-    if (c === escape && i + 1 < s.length) { command.text += two; i += 1; continue; }
-    if (two === "$(" || (!quote && /^[<>@]\($/.test(two))) { i = body(i + 2, ")"); continue; }
-    if (c === close && !groups.length &&(!quote || close === "`")) break;
-    if (!ps && c === "`") { i = body(i + 1, "`"); continue; }
-    if (quote) { command.text += c; if (c === "\"") quote = null; continue; }
-    if (c === "'" || c === "\"") { quote = c; command.text += c; continue; }
-    if (c === "@" && /^@['"][ \t]*\r?\n/.test(s.slice(i, i + 40))) { quote = two; command.text += two; i += 1; continue; }
-    if (s.startsWith("<<<", i)) { command.text += "<<<"; i += 2; continue; }
-    const heredoc = two === "<<" && /^<<-?[ \t]*(?:'([^']*)'|"([^"]*)"|([^\s;&|()<>]+))/.exec(s.slice(i, i + 200));
-    if (heredoc) {
-      pending.push({ delimiter: heredoc[1] ?? heredoc[2] ?? heredoc[3], command });
-      command.text += heredoc[0];
-      i += heredoc[0].length - 1;
-    } else if (c === "\n") { end(); i = heredocs(s, i, pending); }
-    else if (c === "(") { // a group at a word's start splits commands; a call's parenthesis (Create('…')) stays in the word
-      const split = !command.text.trim() || /\s$/.test(command.text);
-      groups.push(split);
-      if (split) end(); else command.text += c;
-    } else if (c === ")") { // a call's parenthesis stays; a group, an unmatched ) (a case branch) or a name() head ends it
-      const split = groups.pop();
-      if (split === false && !command.text.endsWith("(")) command.text += c;
-      else end();
-    }
-    else if (c === "|") { if (s[i + 1] === "|") { end(); i += 1; } else { end(true); if (s[i + 1] === "&") i += 1; } }
-    else if (c === "&" && !/[<>]/.test(s[i - 1] || "") && s[i + 1] !== ">") { if (s[i + 1] === "&") i += 1; end(); }
-    else if (c === ";") end();
-    else command.text += c;
-  }
-  end();
-  out.levels.push(commands);
-  return i;
-}
 
 /** The word list of the scope text (basename after / or \ when base), each with its index */
 function tokens(text, base) {
@@ -119,7 +42,7 @@ function tokens(text, base) {
   return list;
 }
 
-/** The refusal for a runner call's scope text when it holds a trigger word (the spec's Behaviour), else null; xargs:
+/** The refusal for a runner call's scope text when it holds a trigger word (the spec's Spec values), else null; xargs:
  *  a git with no literal subcommand after its options is fed from stdin (a kept outcome) */
 function judge(text, runner, xargs = false) {
   const scope = text.replace(/(^|[\s(])(-[A-Za-z]+)(?=['"`])/g, "$1$2 "); // fix round 2: -S'git …', -e'`git …`'
@@ -233,7 +156,7 @@ function call(command, upstream) {
 /** { refusal: ENCODED, a { word, runner, plain } nesting refusal or null, bodies: the substitution bodies to read
  *  with the plain checks } for one reading of a command line */
 function nesting(text, ps) {
-  const out = { levels: [], bodies: [] };
+  const out = { levels: [], bodies: [], found: [] };
   const line = String(text || "");
   scan(line, 0, null, ps, out);
   for (const commands of out.levels) {

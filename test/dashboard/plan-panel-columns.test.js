@@ -9,7 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { words, serve, patch, add, stateOf, ago, legacyMove, ask, json } = require("../helpers/new-board-sample");
 const { appendFact } = require("../../scripts/story/facts");
 const { docsSample, openDocs, put } = require("../helpers/new-docs-sample");
-const { bare, make, feature, finish, openBatch, stepSample, opened, planOf, stepOf, headOf, titled, writePlan, track, step } = require("../helpers/plan-panel-sample");
+const { bare, make, feature, finish, openStretch, stepSample, opened, planOf, stepOf, headOf, titled, writePlan, track } = require("../helpers/plan-panel-sample");
 
 const { TITLE } = require("../helpers/plan-panel-sample");
 const openTrack = async (page, id) => {
@@ -53,16 +53,13 @@ test("a step shows one number with its copy button, PR n without a title, and ho
     assert.ok(["tabindex", "disabled", "hidden"].every((name) => copies[0].getAttribute(name) === null), "reachable by keyboard");
   }
   assert.ok(titled(row(s.single), TITLE), "the whole title");
-  assert.ok([...page.$$("[data-plan-step]")].some((el) => /Call the host ?typed step/.test(words(el))), "a typed step without a story is a step, and says so");
   assert.match(words(row(s.single)), new RegExp(`Long one ?#${s.single} · PR 413`), "line 1 the title, line 2 the number, then its facts");
-  assert.match(words(row(s.subs)), new RegExp(`#${s.subs} · parts 1/2 merged`));
   assert.match(words(row(s.single)), /PR ?413/);
   assert.doesNotMatch(words(row(s.single)), /PR ?413 ?\(/, "no title in brackets after the PR");
-  assert.match(words(row(s.subs)), /parts 1\/2 merged/);
   assert.match(words(row(s.steps)), /parts 1\/2 done/);
   assert.doesNotMatch(words(row(s.single)), /parts \d/);
-  const parts = Object.fromEntries((await planOf(dashboard)).steps.map((one) => [one.story ?? "typed", one.parts]));
-  assert.deepEqual(parts, { typed: undefined, [s.subs]: "parts 1/2 merged", [s.steps]: "parts 1/2 done", [s.single]: undefined });
+  const parts = Object.fromEntries((await planOf(dashboard)).steps.map((one) => [one.story, one.parts]));
+  assert.deepEqual(parts, { [s.subs]: undefined, [s.steps]: "parts 1/2 done", [s.single]: undefined });
 });
 
 test("an open track lists open stories with their stage word and highlights the ones in work; a finished track says nothing left", { timeout: 120000 }, async (t) => {
@@ -99,23 +96,21 @@ test("an open track lists open stories with their stage word and highlights the 
   assert.notEqual(mark(s.building), mark(s.waiting), "the story not in work is not highlighted");
 });
 
-/** A plan of features with every departure, and beside it a ship-blocker, two typed steps and a track story */
+/** A line over three planned stories, one dropped and one ship-blocker, beside it a ship-blocker outside and a track's stories */
 function planSample(t) {
   const where = bare(t);
-  const taken = feature(where, "Taken out"), waits = feature(where, "Held after another"), merged = feature(where, "Merged one");
+  const taken = feature(where, "Below the line"), waits = feature(where, "Held after another"), merged = feature(where, "Merged one");
   const open = feature(where, "Open one"), dropped = feature(where, "Dropped one");
   const inside = make(where, "Blocker in the plan", { tag: "ship-blocker" }), outside = make(where, "Blocker outside", { tag: "ship-blocker" });
-  const typed = make(where, "Typed open"), typedDone = make(where, "Typed done"), tracked = make(where, "Track story");
+  const tracked = make(where, "Track story");
   finish(where, merged, { pr: 501 });
-  finish(where, typedDone, { pr: 502 });
   finish(where, dropped, { kind: "wont-do" });
   patch(where, waits, { hold: { reason: "needs the other", at: ago(1000).slice(0, 10) }, after: [{ id: tracked }] });
-  openBatch(where, [merged, open, waits, inside, dropped], { changes: [{ type: "removed", id: taken, why: "not now", at: ago(1000) }] });
-  writePlan(where, { tracks: [track("shop", "Shop", [taken, tracked])],
-    goal: { batch: "Night", next: 4, steps: [step(1, typed, "Typed open"), step(2, typedDone, "Typed done", true), step(3, inside, "Blocker again")] } });
-  // today's computed steps: ship-blockers, the typed rows (a done one too), then the tracks' open stories
-  const computed = [inside, outside, typed, typedDone, taken, tracked];
-  return { where, merged, open, waits, inside, tracked, computed, steps: [inside, outside, typed, merged, open, waits] };
+  openStretch(where, [merged, open, waits, inside, dropped]);
+  writePlan(where, { tracks: [track("shop", "Shop", [taken, tracked])] });
+  // today's computed steps: ship-blockers, then the tracks' open stories
+  const computed = [inside, outside, taken, tracked];
+  return { where, merged, open, waits, inside, tracked, computed, steps: [inside, outside, merged, open, waits] };
 }
 const cli = (where, ...args) => {
   const gh = path.join(where.dir, "gh prs.json");
@@ -127,16 +122,17 @@ const cli = (where, ...args) => {
   return done.stdout.replace(/\r/g, "");
 };
 
-test("the terminal and --json keep the computed steps of a planned batch", { timeout: 120000 }, (t) => {
+test("the terminal and --json keep the computed steps under a line", { timeout: 120000 }, (t) => {
   const s = planSample(t);
-  assert.deepEqual(JSON.parse(cli(s.where, "--json")).goal.steps.map((one) => one.story), s.computed);
+  // #1191 value 3: every story above the line is a computed step too (the held one is not)
+  const [inside, outside, taken, tracked] = s.computed;
+  assert.deepEqual(JSON.parse(cli(s.where, "--json")).goal.steps.map((one) => one.story), [inside, outside, s.merged, s.open, taken, tracked]);
   const text = cli(s.where);
-  assert.match(text, /^## Night\n# \| Feature \| Done \| Added \| Taken out$/m, "the plan table of today");
-  assert.match(text, /^1 \| Merged one \(#\d+\) \| 1 of 1 \| 0 \| 0\n2 \| Open one /m);
-  assert.doesNotMatch(text, /^## Next steps/m, "a planned batch prints no step list, as today");
+  assert.match(text, /^## Night: 5 steps left$/m, "the computed steps under the line's name");
+  assert.match(text, /^Merged one \(#\d+\) \| merged$/m);
 });
 
-test("with a plan the steps are ship-blockers, open typed steps, then the planned features, each once, with the wait and Next", { timeout: 120000 }, async (t) => {
+test("with a plan the steps are ship-blockers, then the planned stories, each once, with the wait and Next", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const { dashboard, page } = await opened(t, s.where);
   const body = await planOf(dashboard);
@@ -144,61 +140,41 @@ test("with a plan the steps are ship-blockers, open typed steps, then the planne
   assert.deepEqual(body.steps.filter((one) => one.done).map((one) => one.story), [s.merged]);
   assert.deepEqual(body.steps.filter((one) => one.waits).map((one) => one.story), [s.waits]);
   const row = (await stateOf(dashboard)).plan;
-  assert.deepEqual([row.done, row.all, row.next?.id], [1, 6, s.inside]);
-  assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 6 steps done/);
-  assert.match(headOf(page, "[data-plan-steps]"), /^Steps ?5 left$/);
+  // #1191 value 3: the row counts what is above the line, so not the blocker outside it
+  assert.deepEqual([row.done, row.all, row.next?.id], [1, 4, s.inside]);
+  assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 4 steps done/);
+  assert.match(headOf(page, "[data-plan-steps]"), /^Steps ?4 left$/);
   assert.match(words(stepOf(page, s.waits).querySelector("[data-step-waits]")), new RegExp(`Waits for Track story \\(#${s.tracked}\\)`));
   assert.equal(page.$$("[data-step-waits]").length, 1);
 });
 
 test("with no plan the Plan's steps are the computed ones", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
-  s.where.store.change((list) => { const { batch, ...rest } = list; return { status: 200, list: rest }; }, { why: "fixture" });
+  s.where.store.change((list) => { const { line, ...rest } = list; return { status: 200, list: rest }; }, { why: "fixture" });
   const body = await planOf(await serve(t, s.where.main));
   assert.deepEqual(body.steps.map((one) => one.story), s.computed);
-});
-
-test("a feature whose open parts are all held is on hold and never Next; with a later part building it is building", { timeout: 120000 }, async (t) => {
-  const where = bare(t);
-  const held = feature(where, "All parts held"), going = feature(where, "Second part builds");
-  const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
-  finish(where, make(where, "Done part", { parent: held }), { pr: 510 });
-  make(where, "Held part one", { parent: held, ...hold("Waiting for the keys") });
-  make(where, "Held part two", { parent: held, ...hold("Later") });
-  make(where, "First part held", { parent: going, ...hold("Not yet") });
-  legacyMove(where.store, make(where, "Second part", { parent: going }), "building");
-  openBatch(where, [held, going]);
-  assert.equal((await stateOf(await serve(t, where.main))).plan.next?.id, going, "Next skips the held one");
-  const { page } = await opened(t, where);
-  assert.ok(stepOf(page, held), "the held feature stays a step");
-  assert.equal(stepOf(page, held).getAttribute("data-state"), "waiting");
-  assert.match(words(stepOf(page, held).querySelector("[data-step-waits]")), /Waiting for the keys/, "the first part's reason");
-  assert.equal(stepOf(page, going).getAttribute("data-state"), "building");
-  assert.equal(stepOf(page, going).querySelector("[data-step-waits]"), null);
 });
 
 /** A built fact of a story whose saved stage nobody moved */
 const built = (where, id) => appendFact(where.store.factsFile, { story: String(id), kind: "built", by: "hook", via: "hook", data: { branch: "feature/a-built", sha: "a".repeat(40) } });
 const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
 
-test("a started or looked-at story reads the same in Steps and in its track row; so do a held one and a feature's parts", { timeout: 120000 }, async (t) => {
+test("a started or looked-at story reads the same in Steps and in its track row; so do a held one", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const branch = feature(where, "Has a branch", { link: { branch: "feature/a-branch" } }), agent = feature(where, "Has an agent", { agent: "builder" });
   const fact = feature(where, "Has a built fact"), held = feature(where, "Held with a branch", { link: { branch: "feature/a-held" }, ...hold("No keys") });
-  const looking = feature(where, "In a look"), parts = feature(where, "Feature whose second part started");
-  make(where, "Part held", { parent: parts, ...hold("Later") });
-  make(where, "Part started", { parent: parts, agent: "builder" });
+  const looking = feature(where, "In a look");
   built(where, fact);
   legacyMove(where.store, looking, "look", { branch: "feature/a-look", pr: 21 });
-  const ids = [branch, agent, fact, held, looking, parts];
-  openBatch(where, ids);
+  const ids = [branch, agent, fact, held, looking];
+  openStretch(where, ids);
   writePlan(where, { tracks: [track("shop", "Shop", ids)] });
   const { dashboard, page } = await opened(t, where);
   const body = await planOf(dashboard);
   const stages = Object.fromEntries(body.tracks[0].stories.map((one) => [one.id, one.stage]));
-  assert.deepEqual(stages, { [branch]: "building", [agent]: "building", [fact]: "checks", [held]: "hold", [looking]: "look", [parts]: "building" });
+  assert.deepEqual(stages, { [branch]: "building", [agent]: "building", [fact]: "checks", [held]: "hold", [looking]: "look" });
   const steps = Object.fromEntries(body.steps.map((one) => [one.story, one.state]));
-  assert.deepEqual(steps, { [branch]: "building", [agent]: "building", [fact]: "building", [held]: "waiting", [looking]: "building", [parts]: "building" });
+  assert.deepEqual(steps, { [branch]: "building", [agent]: "building", [fact]: "building", [held]: "waiting", [looking]: "building" });
   await openTrack(page, "shop");
   const said = (id) => words(page.$(`[data-track-story="${id}"]`));
   assert.match(said(branch), /Building/);
@@ -231,7 +207,7 @@ test("an idea in a track says Idea", { timeout: 120000 }, async (t) => {
 test("a To do story with only a spec agent on it is Spec in its track and Waiting in Steps", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const specced = feature(where, "Being specced", { agent: "spec-reviewer" });
-  openBatch(where, [specced]);
+  openStretch(where, [specced]);
   writePlan(where, { tracks: [track("shop", "Shop", [specced])] });
   const body = await planOf(await serve(t, where.main));
   assert.deepEqual(body.tracks[0].stories.map((one) => one.stage), ["spec"]);
@@ -243,7 +219,7 @@ test("a done step draws no parts text", { timeout: 120000 }, async (t) => {
   const done = feature(where, "Done with open parts");
   for (const name of ["Part one", "Part two"]) finish(where, make(where, name, { parent: done }));
   finish(where, done, { pr: 530 });
-  openBatch(where, [done]);
+  openStretch(where, [done]);
   const steps = (await planOf(await serve(t, where.main))).steps;
   assert.deepEqual(steps.map((one) => [one.story, one.done, one.parts]), [[done, true, undefined]]);
 });

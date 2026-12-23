@@ -1,6 +1,6 @@
 ---
 name: windows-shell
-description: "Use before running shell commands on Windows, or when a command fails with a mangled path (\"/\" arguments, git show origin/<base>:path, CRLF, \"$var:\", backslashes in node -e) or a missing match."
+description: "Use before shell commands on Windows, or when a command fails with a mangled path (\"/\" arguments, git show origin/<base>:path, CRLF, \"$var:\", backslashes in node -e) or a missing match."
 ---
 
 # Windows shell

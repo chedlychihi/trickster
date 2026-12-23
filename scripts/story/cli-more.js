@@ -1,26 +1,26 @@
 // `trickster story …`, the project's memory around the stories (cli.js keeps the list itself):
 //   spec-ready <id> [--agreed | --unattended]   is the spec ready; write the owner's yes (spec-agree.js, #857)
-//   estimate <id> | plan <minutes>          a story's phases and total; the Next stories that fit in that time
-//   plan --path                             the planner: Path, Parallel now, Parked, Postponed, Clashes (planner.js, specs.js)
+//   estimate <id>                           a story's phases and total
 //   notes --for <id> [--take <list>.<n>,…]  the punch-list notes on a story's files; take closes them (list-notes.js, #917)
+//   low <id>.<n> idea | "drop <reason>"     the main conversation answers a reviewer's low (verdict-lows.js, #1151)
 //   catch-up --merged <sha>                 after a merge: each open story branch merges the new base, never pushes (ship/base-sync.js)
 //   of --branch <b> [--pr <n>]              the open story of a running check (exit 1: none)
 //   decision add "<what>" [--why …] [--asked-by …] [--path <p>]… [--pr n] | decisions [--path <p>]…
 //   round add <round.json> | round previous <area> | round outcome <round> <finding> '<json>'
 //   handoff write <id> --status DONE|DONE_WITH_CONCERNS|BLOCKED --branch <b> --worktree <abs> --pr-body <abs> --tests <n/m>
 //   handoff show <id> | handoff session ["<text>"]
+//   recap <id> new|better|fixed "<what>" "<gives>" | recap [--next | --since <…>] [--all]   (recap.js, #1010)
 //   retro gather | report | page | pick | due | log | close      (retro.js, retro-log.js)
 // Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const { find } = require("./stories");
-const { statesOf } = require("./stages");
 const Facts = require("./facts");
 const estimates = require("./estimates");
 const { storyFor } = require("./check-story");
 const memory = require("./memory");
 const handoffs = require("./handoffs");
 
-const COMMANDS = ["hold", "resume", "estimate", "plan", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes", "reopen"];
+const COMMANDS = ["hold", "resume", "estimate", "of", "decision", "decisions", "round", "handoff", "retro", "catch-up", "spec-ready", "notes", "low", "reopen", "recap"];
 
 const roundLine = (round) => `Round ${round.id} (${round.area}, ${round.kind}): ${round.counts.open} open, ${round.counts.fixed} fixed, ${round.counts.dropped} dropped`;
 const readInput = (value) => JSON.parse(fs.existsSync(value) ? fs.readFileSync(value, "utf8") : value);
@@ -45,18 +45,6 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       if (found.error) return fail(found.error);
       const estimated = estimates.storyEstimate(found.item, ctx());
       out(estimates.storyLine(estimated, estimates.place(estimated, estimates.freshLanes(now), now).end));
-      return 0;
-    }
-    case "plan": {
-      if (rest[0] === "--path") {
-        const list = store.read();
-        out(require("./planner").planText(list, handoffs.readSession(store.dir), { ...ctx(), store, config: store.config, specs: require("./specs").specSources(store, list.items) }));
-        return 0;
-      }
-      const minutes = Number(rest[0]);
-      if (!(minutes > 0)) return fail("Usage: trickster story plan <minutes> | plan --path");
-      const next = statesOf(store.read().items.filter((item) => item.stage !== "done")).find((state) => state.id === "next").items;
-      out(estimates.plan(next, minutes, ctx()).text);
       return 0;
     }
     case "of": {
@@ -138,6 +126,8 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");
     }
+    case "recap": return require("./recap").run(rest, { store, out, err, local }); // #1010
+    case "low": return require("./verdict-lows").run(rest, { store, env, out, err, local, caller });
     case "notes": return require("./list-notes").run(rest, { store, env, out, err, local, caller });
     case "catch-up": return require("../ship/base-sync").catchUp(store, { merged: option("--merged"), env, out, err });
     case "retro": return require("./retro").run(rest, store, { env, out, err, caller });

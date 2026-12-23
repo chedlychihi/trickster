@@ -137,7 +137,7 @@ const OFF = {
   "the diff is no screen change": { file: "notes/page.txt" },
   "the project has no ui rows": { ui: null },
   "ui.uxReviewer is off": { ui: { files: ["**/*.html"], uxReviewer: false } },
-  "uxFindings.rounds is 0 in the profile": { work: { default: "light", profiles: { light: { uxFindings: { proposals: 3, rounds: 0 } } } } },
+  "uxFindings.rounds is 0 in the profile": { work: { default: "light", profiles: { light: { builders: 1, uxFindings: { proposals: 3, rounds: 0 } } } } },
   "the route is tiny": { route: "tiny" },
   "the diff cannot be read (the base branch is gone)": { base: "no-such-base" },
 };

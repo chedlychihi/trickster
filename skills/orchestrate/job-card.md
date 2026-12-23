@@ -2,7 +2,7 @@
 
 After the spec is agreed and `trickster:test-writer`'s fact is recorded (or the card takes the tiny route), the main conversation reads
 the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--route tiny|normal|risky]` saves it and prints its route (refused with a
-part missing, on a main story (use its sub-stories), without a required `tests-written` fact, or a risky card without a `First real run` row). A `trickster:builder` brief is only
+part missing, without a required `tests-written` fact, or a risky card without a `First real run` row). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
 The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and ends its report with the fact line, then the fix commit.
@@ -32,7 +32,7 @@ Done when  <the finish>
 - **Steps**: Change names the function; File holds backticked paths, folders or globs, `(new)` outside them; Test is a test or `none: <why>`. Old tests to update are rows too (git grep the old value or name). The test-writer drafts the rows where it runs.
 - **Know this**, each row only when it applies: `Spec`, `Reuse`, `Traps`, `Don't touch` (other agents' files; `dir/**` covers all under it), `Work in` (branch and worktree; needed unless `--for codex`), `Also run`, `Targets`, `Probe` (rule design-probe).
 - **Risk table** `| Can fail | Test |`, risky jobs only: a `runtime.protected` file needs crash halfway, stale state, two at once, a resumed agent, a manual change; the risky route `First real run`.
-- `Targets`: pictures, part sheets, the drawing's `.html` page; values come from the page, else from the sheet's table (say so), never by eye.
+- `Targets`: section and part sheets, `.html`; values from page or sheet table (say so), never by eye; rule `feature-spec`.
 - The spec is linked, never copied. A screen job: `card brief` appends its `## Compare list` and refuses without confirmed Targets (a confirmed `Words:` line stands in: rule `feature-spec`).
 
 Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`

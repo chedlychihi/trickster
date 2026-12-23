@@ -5,10 +5,9 @@
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 
-/** The owner's switch wins; otherwise size and the card's Files use the screen comparison's matcher. */
+/** The owner's switch wins; otherwise the card's Files use the screen comparison's matcher. */
 function storyBranchOf(story, cardTexts = [], config = {}) {
   if (["on", "off"].includes(story.storyBranch)) return { on: story.storyBranch === "on", why: "owner" };
-  if (story.kind === "feature" && story.size === "L") return { on: true, why: "size L" };
   const { filesOf } = require("./cards");
   const files = cardTexts.flatMap(filesOf);
   return require("../lib/ui-targets").isScreenChange(files, config) ? { on: true, why: "screen files" } : { on: false, why: null };
@@ -107,12 +106,12 @@ function mergeStories(list, { from, into }, now) {
   const pictures = [...(into.pictures || []), ...(from.pictures || []).filter((picture) => !seen.has(picture.path))];
   const tasks = [...(into.tasks || []), ...(from.tasks || []).map((task, at) => ({ ...task, id: Math.max(0, ...(into.tasks || []).map((one) => one.id)) + at + 1 }))];
   const snapshot = Object.fromEntries(Object.entries(from).filter(([key]) => !CARRIED.includes(key)));
-  const merged = {
-    ...into, details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
+  const merged = require("./steps").foldStep({
+    ...into, ...(!into.track && from.track ? { track: from.track } : {}), details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
     after: uniqueWaits([...(into.after || []), ...(from.after || [])].filter((entry) => entry.id !== into.id && entry.id !== from.id)),
     ...(pictures.length ? { pictures } : {}), ...(tasks.length ? { tasks } : {}), ...(into.note || from.note ? { note: into.note || from.note } : {}),
     mergedFrom: [...(into.mergedFrom || []), ...(from.mergedFrom || []), { ...snapshot, mergedAt: iso(now) }], updatedAt: iso(now), touchedAt: iso(now),
-  };
+  }, from, { now }).item;
   const items = list.items.filter((item) => item.id !== from.id).map((item) => {
     if (item.id === into.id) return merged;
     if (!item.after?.some((entry) => entry.id === from.id)) return item;

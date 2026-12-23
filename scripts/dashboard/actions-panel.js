@@ -37,7 +37,7 @@ function addStep(store, id, body, now) {
   if (!text || [...text].length > 2000) return refused(400, "A step is 1 to 2000 characters (Unicode code points): longer words go in the story's details");
   const result = changeOne(store, id, body.expect, now, (item, at) => {
     if (NO_STEP[item.stage]) return refused(409, `#${id} is ${NO_STEP[item.stage]}: a new step goes to the Inbox`);
-    const changed = changeStep(item, { add: text, type: body.type || "task", serves: body.serves ?? 1 }, { now: at, by: "you", lines: item.doneWhen?.length ? item.doneWhen : store.read().items.find((one) => one.id === item.parent)?.doneWhen || [] });
+    const changed = changeStep(item, { add: text, type: body.type || "task", serves: body.serves ?? 1 }, { now: at, by: "you" });
     return changed;
   });
   return result.error ? result : { ...result, step: result.item.nextStep - 1 };
@@ -80,7 +80,9 @@ function edit(store, id, body, now) {
   const item = store.whole(found); // Undo writes these back: an archived story's texts, never its emptied row (#1175)
   const old = stale(item, body.expect);
   if (old) return old;
-  const result = typedSet(store, id, { ...fields }, { by: "you", agent: false, now, expect: body.expect });
+  // the page's "Bigger story" and an older page's parent: accepted, not saved (#1192)
+  const { parent, milestone, ...saved } = fields;
+  const result = Object.keys(saved).length ? typedSet(store, id, saved, { by: "you", agent: false, now, expect: body.expect }) : { status: 200, item };
   return result.error ? result : { ...result, before: before(item, Object.keys(fields)) };
 }
 
@@ -100,7 +102,7 @@ function notDoing(store, id, body, now) {
     if (!item) return refused(404, `No story #${id}`);
     const old = stale(item, body.expect);
     if (old) return old;
-    return resolve(list, id, "wont-do", { reason: "not doing (owner, at the dashboard)" }, { by: "you", now });
+    return resolve(list, id, "dropped", { reason: "not doing (owner, at the dashboard)" }, { by: "you", now });
   });
 }
 

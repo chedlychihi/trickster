@@ -1,6 +1,6 @@
 # Dashboard look (story #404)
 
-This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
+The project's file of rule `screen-look`. This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
 look new work follows. Colours, type, spacing, radius and motion come by name from `scripts/dashboard/tokens.js`, the
 one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12
 (`docs/specs/pictures/dashboard-plan-mock.html`) is history: where it differs from this file, this file holds.
@@ -57,7 +57,7 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Tile | bordered card, icon box, title, big count; 240px list, whole rows | what waits or changed | `board/plan/PlanTiles.jsx` |
 | Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column | progress of a group | `board/plan/PlanTracks.jsx` |
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
-| Homeless row | "n stories without a home", Triage copies `/triage` | stories in no track | `shared/Triage.jsx` |
+| Homeless row | "n stories without a home"; its Triage button still copies `/triage`, a command that is gone (#1192) | stories in no track | `shared/Triage.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 
@@ -65,13 +65,12 @@ Patterns: a page is bordered panels, each with a section header; long bodies scr
 line with a hairline between them; green done, blue in work, amber waits on the owner, red failed or drift.
 ## This dashboard: how a screen is drawn (owner 19-12)
 
-A dashboard draft never starts from a blank page. In order:
+A dashboard draft never starts from a blank page: research and looks, then sections from the list (`ux-draw.md`). In order:
 
 1. Read `docs/rules/dashboard-look.md` (pages, panel style, components and patterns) and `docs/rules/taste.md`.
 2. Look at today's screen (before pictures). What it shows stays unless the spec or the owner drops it.
-3. Copy the `.html` of the nearest confirmed drawing in `docs/specs/pictures/` (`dash-35.html` for panels, or a later
-   confirmed one for the same page) and change it. Build only from the listed components and patterns.
+3. Make the looks, then each section from the listed components and patterns, with the Panel style above.
 4. A chip, badge or bar shows only data that exists today, or the spec says which new data it needs.
 5. A new element is added to the component list in the same PR.
-6. Compare the drawing side by side with `dash-35.png` and today's screen before showing it to the owner.
+6. Compare the sections side by side with today's screen before showing them to the owner.
 

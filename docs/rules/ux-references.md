@@ -9,7 +9,7 @@ kinds (a profile card, a post) in an override of this rule (`trickster doctor` l
 ## Line
 
 `- pattern · tool · link · YYYY-MM-DD · where it is used`; a pick against it ends the line with `not used: <why>`.
-An entry older than 6 months is researched again when its kind is next needed.
+A kind whose newest line is older than `referenceMaxAgeDays` (180) is researched again before its next looks.
 
 ## Settings panel
 

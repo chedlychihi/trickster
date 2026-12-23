@@ -55,7 +55,7 @@ test("update on a new clone: the pinned tag saved, its SHA and commit recorded, 
   fs.writeFileSync(stories, JSON.stringify({ version: 2, items: [{ id: 1, title: "Area", level: "story" }, { id: 2, title: "Part", parent: 1 }] }));
   const done = update(ROOT, p, src);
   assert.equal(done.status, 0, done.stdout + done.stderr);
-  assert.equal(read(stories).items[0].level, "main", "the REPAIRS step promoted the parent story (#217)");
+  assert.equal(read(stories).items[1].resolution?.kind, "put into", "a story with a part counts as a main story: its plain part became a line (#1192)");
   const { hashDir } = require("../../hooks/pinned");
   const record = read(path.join(p.main, ".trickster", "pkg", `v${PIN}.json`));
   assert.equal(record.version, PIN);
@@ -112,8 +112,8 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   assert.equal(fs.existsSync(path.join(p.state, "seen-users.json")), false);
   assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), storiesBefore, "stories untouched");
   const backups = fs.readdirSync(path.join(p.state, "backups")).filter((name) => name !== "list"); // the list's own copies folder (#696)
-  assert.equal(backups.length, 1, backups.join(", "));
-  const backup = path.join(p.state, "backups", backups[0]);
+  assert.equal(backups.length, 2, backups.join(", ")); // the newest one of the older format stays, the way back (#1191)
+  const backup = path.join(p.state, "backups", backups.sort().at(-1));
   assert.equal(fs.readFileSync(path.join(backup, "trickster.config.json"), "utf8"), p.configText);
   assert.ok(fs.existsSync(path.join(backup, "state", "seen-users.json")));
   // new rules active: the saved copy of N+1 serves them
@@ -129,10 +129,10 @@ test("journey update: N to N+1 backs up, migrates config and state with a notice
   assert.ok(fs.readFileSync(path.join(p.wt, OVERRIDE)).equals(overrideBefore), "the override file unchanged");
   const doctor = run(copy, p.wt, ["doctor"]);
   assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
-  // plugin N, package N+1: an exact pin is refused at session start naming all three; the dev pin runs N+1 until /reload-plugins
+  // N+1 over plugin N, no exact version (#846): not refused, runs until /reload-plugins
   dashboardStartOff(p.main); const start = fire(ROOT, p.wt, "welcome", { hook_event_name: "SessionStart" });
-  assert.ok(DEV_CHANNEL.channel ? !/refused/i.test(start.stdout) : start.stdout.includes(`plugin ${PIN}, package ${NEXT}, pin ${NEXT}`), start.stdout);
-  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, DEV_CHANNEL.channel ? 0 : 2);
+  assert.doesNotMatch(start.stdout, /refused/i); if (!DEV_CHANNEL.channel) assert.match(start.stdout, /\/reload-plugins/); // a release says so at session start
+  assert.equal(fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")).status, 0);
 });
 
 test("journey update: a migration that throws halfway restores the backup and stays on N", async (t) => {
@@ -152,10 +152,9 @@ test("journey update: a migration that throws halfway restores the backup and st
 test("journey update: reverting the pin, N runs on the backup it left", async (t) => {
   const { p, src } = await installed(t);
   assert.equal(update(src.dir, p, src).status, 0);
-  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the pin PR reverted (dev: the config the first update wrote)
+  fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the config the first update wrote, back
   const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")), dev = Boolean(DEV_CHANNEL.channel);
-  assert.equal(before.status, dev ? 0 : 2, "N refuses a state migrated past what it reads; the dev pin runs N+1 until /reload-plugins");
-  if (!dev) assert.match(before.stderr, /trickster update/);
+  assert.equal(before.status, 0, "no exact version in the config (#846): N+1 runs until /reload-plugins");
   const back = update(ROOT, p, src);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.match(back.stdout, /restored/i);

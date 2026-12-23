@@ -87,26 +87,18 @@ const finishedAt = (item) => Date.parse(item.doneAt || item.resolution?.at || ""
 
 /** The stories of the list the daily run moves now */
 function eligible(list, { days, now }) {
-  const { planned } = require("./batch");
+  const { isAbove } = require("./one-list");
+  const counted = (item) => Boolean(list.line) && isAbove(list, item) && finishedAt(item) > Date.parse(list.line.at); // the line's count still needs it
   const { isPunch } = require("./list-notes");
   const { LEARN_TITLE } = require("./learn-apply");
-  const byId = new Map(list.items.map((item) => [item.id, item]));
   const open = list.items.filter((item) => item.stage !== "done");
   const awaited = new Set(open.flatMap((item) => [...(item.after || []).map((entry) => entry.id), item.snoozeOn]));
-  const parents = new Set(open.map((item) => item.parent));
-  const under = (item) => {
-    for (let up = byId.get(item.parent), seen = new Set([item.id]); up && !seen.has(up.id); up = byId.get(up.parent)) {
-      if (up.stage !== "done") return true;
-      seen.add(up.id);
-    }
-    return false;
-  };
   return list.items.filter((item) => {
     if (item.stage !== "done" || !item.resolution || !(now - finishedAt(item) >= days * DAY)) return false;
     if (!(item.details || item.log?.length || item.steps?.length)) return false;
-    if (under(item) || parents.has(item.id) || awaited.has(item.id) || isPunch(item) || planned(list.batch, item)) return false;
+    if (awaited.has(item.id) || isPunch(item) || counted(item)) return false;
     if ((item.steps || []).some((step) => !step.done) || (item.log || []).some((entry) => entry.type === "retro" && !entry.closed)) return false;
-    return !(item.resolution.kind === "wont-do" && LEARN_TITLE.test(item.title) && now - Date.parse(item.resolution.at) < 30 * DAY);
+    return !(["wont-do", "dropped"].includes(item.resolution.kind) && LEARN_TITLE.test(item.title) && now - Date.parse(item.resolution.at) < 30 * DAY);
   });
 }
 

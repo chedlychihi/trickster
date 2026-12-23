@@ -9,31 +9,6 @@ async function running($: any, on: any, more: any = {}) {
 }
 const mount = ($: any, surface: 'desktop' | 'terminal') => $.ui.mount({ plugin: 'trickster', component: 'AbovePrompt', surface, props: { hasSurvey: false, bodyColumns: 80 } } as never)
 
-test('Details opens the rows and Less closes them; the choice holds for the session', async ($, on) => {
-  await running($, on)
-  const first = await mount($, 'desktop')
-  expect(Boolean(await first.find({ type: 'Button', label: 'Details' } as never))).toBe(true)
-  await first.press({ key: 'details' } as never)
-  // #954: beside the tall picture the button kept the chat from scrolling: it stands under it, and the picture's size is known before it loads
-  const picture = (await first.find({ type: 'Svg' } as never)) as any
-  expect(picture.props.width > 0 && picture.props.height > 50).toBe(true)
-  expect(Boolean(await first.find({ type: 'Box', key: 'band', props: { flexDirection: 'column' } } as never))).toBe(true)
-  expect(Boolean(await first.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
-  await first.unmount()
-  const again = await mount($, 'desktop')
-  expect(Boolean(await again.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
-  await again.unmount()
-})
-
-test('the terminal gets a plain bar: the marks and the words as text, no button, no picture', async ($, on) => {
-  await running($, on)
-  const ui = await mount($, 'terminal')
-  expect((await ui.find({ type: 'Text', text: /Builder/ }))?.text).toMatch(/Builder.*#920.*Build the band/)
-  expect(await ui.find({ type: 'Svg' } as never)).toBeFalsy()
-  expect(await ui.find({ type: 'Button' } as never)).toBeFalsy()
-  await ui.unmount()
-})
-
 test("another plugin's line in the same place stays, below the band", async ($, on) => {
   on('ui.render', ($: any, e: any) => {
     const { Text } = $.ui.resolve(e)
@@ -60,7 +35,7 @@ test('an error inside draws nothing and stops no agent', async ($, on) => {
   await ui.unmount()
 })
 
-// #955 (docs/specs/agents-band-details-always-fits-its-plac.md): pages and the room of the open band
+// #955, #1197: the pages of the rows and the room of the section
 async function many($: any, on: any, scroll: any = () => ({})) {
   let n = 0
   on('ui.scroll', scroll)
@@ -70,50 +45,39 @@ async function many($: any, on: any, scroll: any = () => ({})) {
   for (let i = 0; i < 7; i++) await $.agent.spawn({ description: `Job number ${i}`, prompt: `story #92${i}`, subagentType: 'trickster:builder' } as never)
 }
 const place = ($: any, maxRows: number) => $.ui.mount({ plugin: 'trickster', component: 'AbovePrompt', surface: 'desktop', props: { hasSurvey: false, bodyColumns: 80, maxRows } } as never)
-const picture = async (ui: any) => (await ui.find({ type: 'Svg' } as never)) as any
-const sizeOf = async (ui: any) => (await picture(ui)).props.height as number
-const rowsOf = async (ui: any) => ((await picture(ui)).props.source.match(/data-row="[^"]+"/g) ?? []).join()
+const buttonsOf = async (ui: any) => (await ui.findAll({ type: 'Button' })) as any[]
+const rowsOf = async (ui: any) => (await buttonsOf(ui)).map(b => b.key).filter((k: string) => k.startsWith('title:')).join()
+const has = async (ui: any, key: string) => (await buttonsOf(ui)).some(b => b.key === key)
 
-test('+N more turns the page and comes round to the first, Less goes back to the first page', async ($, on) => {
+test('the paging button turns the page, Back returns, and the page holds over a new drawing', async ($, on) => {
   await many($, on)
   const ui = await place($, 12)
-  await ui.press({ key: 'details' } as never)
   const first = await rowsOf(ui)
-  expect(Boolean(await ui.find({ type: 'Button', key: 'more' } as never))).toBe(true)
-  await ui.press({ key: 'more' } as never)
-  expect(await rowsOf(ui)).not.toBe(first)
-  let turns = 1
-  while (turns < 8 && (await rowsOf(ui)) !== first) { await ui.press({ key: 'more' } as never); turns++ }
-  expect(await rowsOf(ui)).toBe(first)
   await ui.press({ key: 'more' } as never)
   const second = await rowsOf(ui)
+  expect(second === first).toBe(false)
   await ui.unmount()
   const again = await place($, 12)
   expect(await rowsOf(again)).toBe(second)
-  await again.press({ key: 'less' } as never)
-  expect(Boolean(await again.find({ type: 'Button', label: 'Details' } as never))).toBe(true)
-  await again.press({ key: 'details' } as never)
+  await again.press({ key: 'back' } as never)
   expect(await rowsOf(again)).toBe(first)
   await again.unmount()
 })
 
-test('scroll events pass through unchanged; absent overflow measurements do not shrink the drawing', async ($, on) => {
+test('scroll events pass through unchanged; absent overflow measurements do not take rows away', async ($, on) => {
   const reports: any[] = []
   await many($, on, (_$: any, e: any) => { reports.push(e); return {} as never })
   const ui = await place($, 12)
-  await ui.press({ key: 'details' } as never)
-  const before = await sizeOf(ui)
-  expect(Boolean(await ui.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
-  expect(before <= 12 * 20 - 68).toBe(true)
+  const before = await rowsOf(ui)
   expect(await $.ui.scroll({ in: 'band', to: 'end' } as never)).toEqual({})
   expect(await $.ui.scroll({ in: 'band', to: 'end' } as never)).toEqual({})
   expect(reports.length).toBe(2)
   expect(reports.every(e => e.contentRows == null && e.bodyRows == null)).toBe(true)
-  expect(await sizeOf(ui)).toBe(before)
+  expect(await rowsOf(ui)).toBe(before)
   await ui.unmount()
-  const other = await place($, 14)
-  expect(await sizeOf(other)).toBeGreaterThan(before)
-  await other.unmount()
+  const low = await place($, 6)
+  expect((await rowsOf(low)).split(',')).toHaveLength(2)
+  await low.unmount()
 })
 
 const start = ($: any) => $.session.start({ cwd: '.', surface: 'desktop', isInteractive: true } as never)
@@ -131,14 +95,13 @@ test('agents ending between pages clamp a vanished page to the last one', async 
   reports(on, () => live, () => now)
   await start($)
   const ui = await place($, 12)
-  await ui.press({ key: 'details' } as never)
   await ui.press({ key: 'more' } as never)
   live = live.slice(0, 1)
   await start($)
   now += 4 * 60000
   await ui.redraw()
-  expect(await rowsOf(ui)).toBe('data-row="a0"')
-  expect(await ui.find({ type: 'Button', key: 'more' } as never)).toBeFalsy()
+  expect(await rowsOf(ui)).toBe('title:a0')
+  expect(await has(ui, 'back')).toBe(false)
   await ui.unmount()
 })
 
@@ -149,17 +112,38 @@ test('the poll reads lastRequest.at; old waits vanish and a new request brings o
   reports(on, () => live, () => now)
   await start($)
   const ui = await place($, 12)
-  await ui.press({ key: 'details' } as never)
-  expect(await rowsOf(ui)).toBe('data-row="fresh",data-row="busy"')
-  expect((await picture(ui)).props.alt).toMatch(/2 agents/)
+  expect(await rowsOf(ui)).toBe('title:fresh,title:busy')
   now += 2 * 60000
   await ui.redraw()
-  expect(await rowsOf(ui)).toBe('data-row="busy"')
+  expect(await rowsOf(ui)).toBe('title:busy')
   live = live.map(a => a.id === 'old' ? { ...a, lastRequest: { at: now } } : a)
   await start($)
   await ui.redraw()
-  expect(await rowsOf(ui)).toBe('data-row="old",data-row="busy"')
-  expect((await picture(ui)).props.source).toMatch(/39 h 02/)
+  expect(await rowsOf(ui)).toBe('title:old,title:busy')
+  expect(Boolean(await ui.find({ type: 'Text', text: /39 h 02/ }))).toBe(true)
+  await ui.unmount()
+})
+
+test('a stopped or dismissed agent that works again is one row, not two and not none', async ($, on) => {
+  let live = [agent('s', 720000, { status: 'stopped' }), agent('f', 720000, { status: 'failed' })]
+  const kept: Record<string, unknown> = {}
+  reports(on, () => live, () => 720000)
+  on('session.id', () => ({ value: 's1' }) as never)
+  on('store.get', (_$: any, e: any) => ({ value: kept[e.key] }) as never)
+  on('store.set', (_$: any, e: any) => { kept[e.key] = e.value; return { value: undefined } as never })
+  on('store.keys', () => ({ value: Object.keys(kept) }) as never)
+  on('prompt.submit', (_$: any, e: any) => ({ text: e.text }) as never)
+  await start($)
+  const ui = await place($, 12)
+  await ui.press({ key: 'dismiss:f' } as never)
+  await $.prompt.submit({ text: 'go on', origin: { kind: 'composer' }, wait: false } as never)
+  await ui.redraw()
+  expect(await rowsOf(ui)).toBe('')
+  live = live.map(a => ({ ...a, status: 'running' }))
+  await start($)
+  await ui.redraw()
+  expect((await rowsOf(ui)).split(',').sort().join()).toBe('title:f,title:s')
+  expect(kept['dismissed/s1']).toEqual([])
   await ui.unmount()
 })
 
@@ -167,13 +151,11 @@ test('wheel ticks arriving before the redraw take their overflow off once', asyn
   let id = ''
   on('ui.render', ($: any, e: any, next: any) => { id = e.requestId; return next(e) })
   await many($, on)
-  const ui = await place($, 14)
-  await ui.press({ key: 'details' } as never)
-  const before = await sizeOf(ui)
+  const ui = await place($, 8)
+  expect((await rowsOf(ui)).split(',')).toHaveLength(4)
   const wheel = () => $.ui.scroll({ component: 'AbovePrompt', requestId: id, offset: 0, contentRows: 14, bodyRows: 12 } as never)
   await Promise.all([wheel(), wheel(), wheel()])
   await ui.redraw()
-  const off = before - (await sizeOf(ui))
-  expect(off > 0 && off <= 2 * 20).toBe(true) // 2 rows of 20 px, once
+  expect((await rowsOf(ui)).split(',')).toHaveLength(2) // 2 rows of the place, once
   await ui.unmount()
 })

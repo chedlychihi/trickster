@@ -47,7 +47,8 @@ const file = (file_path, tool_name = "Write") => ({ tool_name, tool_input: { fil
 test("a subagent is refused every verb that ends a story; the main conversation is not", { timeout: 120000 }, async (t) => {
   const p = project(t);
   const verbs = ["story done 5", "story drop 5", "story delete 5", "story merge 5 6", "story resolve 5", "story main merge", "story main retire",
-    "story sweep apply", "story triage 5 decline", "story triage 5 duplicate", "story release-import", "import", "doctor --restore"];
+    "story sweep apply", "story triage 5 decline", "story triage 5 duplicate", "story release-import", "import", "doctor --restore",
+    "story put 5 into 6", "story end 5 dropped", "story accept 5", "story track todo general word"];
   const passes = ["merge 523", "story resolve 5.2", "story show 5", "story triage 5 check", "doctor", 'story log 5 "done"'];
   assert.deepEqual(await judge(p, both(verbs.map((verb) => `trickster ${verb}`)), both(passes.map((verb) => `trickster ${verb}`))), []);
 });

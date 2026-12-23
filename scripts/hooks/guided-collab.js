@@ -8,7 +8,7 @@
 // plugin is newer: an update stopped halfway) that line instead. It records the payload's
 // transcript_path for `story learn`, and adds the context warning once the context
 // reaches handoff.warnPercent of the window (context-size.js).
-// An agent's report that arrives as a message of its own (a frame of not-the-user.js) gets one news line (#339).
+// An agent's report that arrives as a message of its own (a frame or another sender, not-the-user.js) gets one news line (#339).
 // Tests: test/unit/short-messages-hooks.test.js, test/story/phase4-tests-first.test.js, test/lib/watch-and-learn-lib.test.js, test/story/session-checkpoint-warn.test.js.
 const fs = require("node:fs");
 
@@ -27,7 +27,7 @@ const MIN_WORDS_BRIEF = 300;
 const QA_CONTEXT = [
   "GUIDED COLLABORATION: this prompt is a brief or a request for a feature or fix.",
   "Never code from the brief and never commit it as a doc.",
-  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, one drawing for screens),",
+  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, three rough looks for a new screen),",
   "ending in a spec with a Test plan and a Status. The brief's points are answers to those questions, not the spec.",
   "Tests first, then the code, then the PR (trickster rule rule:collaborating).",
   "Use skill orchestrate for the story on the story list, the job card and the agents.",
@@ -43,9 +43,11 @@ const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed
 const LEAVING_CONTEXT = [
   "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
-  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night run starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
+  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night has its question round first (modes.md, \"Night run\"), and starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
 ].join(" ");
 const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
+// #1210: what a night or Away left open is asked, not listed
+const QUESTION_ROUND = "Then run skill `questions`, unasked, then what comes next (nothing open: only what comes next).";
 const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
 const DAY = 24 * 3600e3;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
@@ -58,7 +60,7 @@ const TOUR_CONTEXT = [
 
 // An owner's correction (#395 Spec values): whole English words only; the orchestrator logs it in the same turn
 const CORRECTION = /^\s*(?:no|nope|wrong|stop)\b|\b(?:that['’]s wrong|that is wrong|not what i asked|i said|i told you|you should have|why did you|don['’]t do that|you forgot|that['’]s not right)\b/i;
-const CORRECTION_CONTEXT = 'Owner correction? Log it now: trickster story retro log <id> --signal correction --subject <rule> --cause "<what went wrong>" --evidence "<their words>"';
+const CORRECTION_CONTEXT = 'Owner correction? In this turn fix the playbook line it ran on (rule playbook-loop) and tell them: "Playbook: <file> now says …"';
 // The user did not follow, or was not followed (#1179): whole phrases, ' or ’ or none; it takes the correction line's place
 const NOT_UNDERSTOOD = /\b(?:wdym|wym|what do you mean|what does that mean|not what i (?:mean|meant|wanted)|did you understand|you misunderstood|i don['’]?t get it|i (?:don|didn)['’]?t understand(?!\s+(?:why|how)\b))\b/i;
 const NOT_UNDERSTOOD_CONTEXT = 'Not understood? Only if it is about your last message: say it another way with one example of the result; two readings: show both, ask which. Start nothing new before the answer. Log it: trickster story retro log <id> --signal correction --subject understanding --cause "<what was misread>" --evidence "<their words>"';
@@ -76,7 +78,7 @@ function looksLikeBrief(text) {
   return text.length >= MIN_BRIEF && headings >= 1 && steps >= 3;
 }
 
-const { notTheUser } = require("../lib/not-the-user");
+const { notTheOwner } = require("../lib/not-the-user");
 
 /** The session's transcript path, keyed by the payload's cwd (<state>/transcript-path.json), for `story learn` (#329) */
 function recordTranscript(payload) {
@@ -117,7 +119,7 @@ function endedLine(settingsFor) {
     const at = mode.awayEndedAt(root, Date.now(), {}, settings);
     const from = at && settings.read("trickster.awayEndedFrom"); // read before the marker goes
     mode.clearEnded(root, settings);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA} ${QUESTION_ROUND}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
 }
 
@@ -172,7 +174,23 @@ function endAway(prompt, settingsFor) {
     if (require("../lib/away-back").stillAway(prompt)) return null;
     const from = settings.read("trickster.awayStarted"); // read before the keys go
     mode.endAway(root, settings);
-    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
+    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it. ${QUESTION_ROUND}\n${delta(root, from || Date.now() - DAY)}`;
+  } catch { return null; } // never blocks the prompt
+}
+
+/** A night run ran out: the question round, with the owner's first message after it, once a night (#1210; marker <state>/night-over.json) */
+function nightOver() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const { get, nightOn } = require("../lib/switches");
+    const { entry } = get(root, "nightRun");
+    if (!entry || entry.value === "off" || nightOn(root) || Date.now() - Date.parse(entry.at) > 7 * DAY) return null;
+    const file = require("node:path").join(require("../lib/main-checkout").stateDir(root), "night-over.json");
+    let told = null;
+    try { told = JSON.parse(fs.readFileSync(file, "utf8")).night; } catch { told = null; } // best-effort marker: a lost one only repeats the round
+    if (told === entry.at) return null;
+    require("../lib/artifacts").writeJson(file, { night: entry.at });
+    return `The night run ended at ${entry.value}: do what this conversation has not done yet, repeat nothing: show its recap (skill recap). ${QUESTION_ROUND}`;
   } catch { return null; } // never blocks the prompt
 }
 
@@ -181,11 +199,11 @@ function main(raw) {
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
   recordTranscript(payload);
   // a missing or non-string prompt is no owner's prompt: it keeps Away and awayEndedAt (value 5)
-  const user = typeof payload?.prompt === "string" && !notTheUser(payload.prompt);
+  const user = typeof payload?.prompt === "string" && !notTheOwner(payload);
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

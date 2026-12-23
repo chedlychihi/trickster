@@ -27,7 +27,7 @@ function cardRefusal(store, item, { route, git, warn = () => {} } = {}) {
     const base = store.config?.branches?.base || "main";
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
     const note = found.note ? `; ${safe(found.note)}` : "";
-    return refuse(`no spec found (looked for docs/specs/*.md whose first heading names #${item.id} or its parent, on branch ${branch}, then ${base}; commit the spec on the story's branch first${note})`);
+    return refuse(`no spec found (looked for docs/specs/*.md whose first heading names #${item.id}, on branch ${branch}, then ${base}; commit the spec on the story's branch first${note})`);
   }
   const baseName = store.config?.branches?.base || "main";
   let onBase = null; // the same specs read on the base ref (lazy; unreadable base: none found, so refused)

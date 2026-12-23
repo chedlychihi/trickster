@@ -1,7 +1,7 @@
 // The agents band's facts (#937): roles, looks, times, rows. Plain data in, plain data out:
 // no file, no clock, no program; the module (register.tsx) and the drawing (draw.mjs) stand on it.
 const M = 60000;
-const SHOWN_MS = 3 * M; // failed, stopped and (after more than a minute of work) done labels stay this long
+const SHOWN_MS = 3 * M; // a done row (after more than a minute of work) stays this long; failed and stopped never leave by time
 
 // tone: [dark text, dark ground, light text, light ground, terminal rgb]; the text colours hold 5.0 on their own ground
 export const TONES = {
@@ -35,7 +35,7 @@ export function roleOf(type) {
 
 export function look(role) {
   const own = role.own && Object.hasOwn(ROLES, role.name) ? ROLES[role.name] : undefined;
-  const [tone, icon, name] = own || ["gray", "robot", role.name.charAt(0).toUpperCase() + role.name.slice(1).replace(/-/g, " ")];
+  const [tone, icon, name] = own || ["gray", "robot", role.name === "general-purpose" ? "Helper" : role.name.charAt(0).toUpperCase() + role.name.slice(1).replace(/-/g, " ")];
   const [dt, dg, lt, lg, term] = TONES[tone];
   return { tone, icon, name, dark: { text: dt, ground: dg }, light: { text: lt, ground: lg }, term };
 }
@@ -51,7 +51,7 @@ export function fmtTime(ms) {
 const modelName = (id) => clean(id).replace(/^claude-/, "").replace(/\[.*\]$/, "").replace(/-(\d+)-(\d+).*$/, " $1.$2");
 
 const STATES = { running: "run", pending: "run", waiting: "wait", completed: "done", idle: "done", failed: "failed", stopped: "stopped", killed: "stopped" };
-const RANK = { failed: 0, stopped: 1, wait: 2, run: 3, task: 4, done: 5 };
+const RANK = { failed: 0, long: 1, wait: 2, run: 3, stopped: 4, done: 5 };
 const num = (v) => (Number.isFinite(v) ? v : null);
 
 /** The entries (see the contract in test/unit/agents-band.test.js) as the rows to show, in order. Throws on a malformed entry: the drawing catches */
@@ -69,14 +69,15 @@ export function rowsOf(entries, now) {
     const lastRequest = num(e.lastRequest) ?? started;
     if (!task && state === "wait" && lastRequest !== null && now - lastRequest >= 60 * M) continue;
     const over = ended !== null && now - ended >= SHOWN_MS;
-    if (task ? state !== "run" && state !== "wait" : state === "done" ? over || ended === null || started === null || ended - started <= M : state === "failed" || state === "stopped" ? over : false) continue;
+    if (task ? state === "done" || state === "stopped" : state === "done" && (over || ended === null || started === null || ended - started <= M)) continue;
     const role = task ? { name: "task", own: true } : roleOf(e.role);
     const done = state === "done" || state === "failed" || state === "stopped";
     const usual = task ? null : usualOf(role.name);
-    rows.push({ id: clean(String(e.id)), kind: task ? "task" : "agent", state: task ? "run" : state, role: look(role), title: clean(e.job), story: e.story ? clean(e.story) : null, model: modelName(e.model),
-      started, time: started === null ? "" : fmtTime((done && ended !== null ? ended : now) - started), usual, part: usual && started !== null ? Math.min(1, (now - started) / (usual * M)) : null });
+    const long = !task && state === "run" && usual && started !== null && now - started >= 2 * usual * M;
+    rows.push({ id: clean(String(e.id)), kind: task ? "task" : "agent", state: long ? "long" : task && state === "wait" ? "run" : state, role: look(role), title: clean(e.job), story: e.story ? clean(e.story) : null, model: modelName(e.model),
+      started, ended: done ? ended : null, time: started === null ? "" : fmtTime((done && ended !== null ? ended : now) - started), usual });
   }
-  return rows.sort((a, b) => RANK[a.kind === "task" ? "task" : a.state] - RANK[b.kind === "task" ? "task" : b.state] || (a.started ?? Infinity) - (b.started ?? Infinity));
+  return rows.sort((a, b) => RANK[a.state] - RANK[b.state] || (a.started ?? Infinity) - (b.started ?? Infinity));
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
