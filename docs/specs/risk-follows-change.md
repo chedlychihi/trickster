@@ -77,11 +77,14 @@ Leaving and off:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/merge/merge-pipeline.test.js`, `test/unit/workflow-self-fixes.test.js` | update | the re-review line has its reason | A |
+| `test/merge/merge-pipeline.test.js` | update | the re-review line has its reason | A |
+| `test/unit/workflow-self-fixes.test.js` | keep | the word stands only in an agent's name there | A |
 | `test/unit/approval-subjects.test.js` | update | for security: `docs/guide.md`, `docs/pictures/notes.md`, `scripts/plain.*`, code renamed into test, `test/auth.test.js` | B |
 | `test/ship/review-once.test.js` | keep | an approval of the base still never counts | B |
-| `test/story/work-router.test.js`, `test/unit/phase5c-checks-router.test.js` | keep | `src/git/hooks/pre.js` and the list stay | C |
-| `test/merge/auto-merge-switch.test.js`, `test/unit/local-gate-switch-registry.test.js` | update | the new switch | D |
+| `test/story/work-router.test.js` | keep | `src/git/hooks/pre.js` and the list stay | C |
+| `test/unit/phase5c-checks-router.test.js` | keep | `src/git/hooks/pre.js` and the list stay | C |
+| `test/merge/auto-merge-switch.test.js` | update | the new switch | D |
+| `test/unit/local-gate-switch-registry.test.js` | update | the new switch | D |
 
 **Lanes**: unit, story, merge, ship, hooks. **Build items**: 14. **Route**: risky (the approval gate itself).
 **In flight**: automatic hand-offs (#1256) changes `next.js` and `notice.md` and ships first; pictures apart (#1252) updates `approval-subjects.test.js`.
