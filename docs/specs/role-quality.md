@@ -147,3 +147,4 @@ Critic: spec-reviewer 23-12 at 818fc18e, 8 findings, all taken
 - 6: the caller check is a test, doctor keeps one note → value 3.
 - 7: `config-work.js` and `agent-slots.js` added, 3 at once → value 4, Touches.
 - 8: `story learn` prints a path and the role reads the file → value 2.
+Owner: agreed 23-12, values c3f72f98, main ae7293d90
