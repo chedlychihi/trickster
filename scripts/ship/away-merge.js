@@ -41,7 +41,7 @@ function screen(ctx, gate, pr) {
 function blockerFix(ctx, pr) {
   const { store, story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title });
   const main = story?.parent && store.read().items.find((one) => one.id === story.parent);
-  return story && [story, main].some((one) => one && require("../story/batch").blocker(one)) ? story.id : null;
+  return story && [story, main].some((one) => one && require("../story/one-list").blocker(one)) ? story.id : null;
 }
 
 /** First thing of a merge: away's time ran out unseen holds, before any repository work (away on is judged later, with the base's config) */

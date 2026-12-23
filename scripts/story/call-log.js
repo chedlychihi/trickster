@@ -15,10 +15,10 @@ const ANSWERED = "an unknown caller (the logged merge with these words already a
 /** the merge claims this process made: a run that asks more than once claims once */
 const claimed = new Set();
 
-const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|low|notes|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s#)[^)}])*/gi;
+const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|move|line|low|notes|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s#)[^)}])*/gi;
 const CALLS_MAX = 20;
 /** Where a call starts: STORY without its tail */
-const START = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|low|notes|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes|merge)\b/gi;
+const START = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|move|line|low|notes|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes|merge)\b/gi;
 
 /** #1172 value 8: an agent's line, read with no parser, so nothing hides a call from it: at every place a call starts in the raw
  *  text (quotes, comments, $( ) and here-documents too), each way it could end. Too many only refuses more */
@@ -116,7 +116,7 @@ function matches(cmd, args) {
       const clean = (word) => String(word).replace(/["'`\\]/g, "").replace(/\s+/g, " ");
       return /^story\s+track\s+(\S+)/.exec(part.trim())?.[1] === args[1] && args.slice(2).every((word) => clean(part).includes(clean(word)));
     }
-    const head = /^story\s+(fact|refact|set|undo|restore|reopen|spec-ready|answer|triage)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
+    const head = /^story\s+(fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|move|line)\s+#?(\S+)(?:\s+(\S+))?/.exec(part.trim());
     if (!head || head[1] !== args[0] || head[2] !== String(args[1] ?? "").replace(/^#/, "")) return false;
     if (["fact", "triage"].includes(args[0]) && head[3] !== args[2]) return false;
     return flags.every((flag) => new RegExp(`(^|\\s)${escape(flag)}(?![\\w-])`).test(part));

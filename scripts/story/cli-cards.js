@@ -1,8 +1,7 @@
 // `trickster story …`, the orchestrator's part (cli.js keeps the list, cli-more.js the memory):
-//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud] [--outside --why "<reason>"]
+//   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud]
 //   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
-//   batch …                                   the plan (batch.js)
 //   orchestrate [--fix] [--batch-done] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
 // Tests: test/story/phase4-tests-first.test.js.
@@ -18,7 +17,7 @@ const Branch = require("./branch-setting");
 const { hasSpecStage, extensionKinds } = require("./stages");
 const { logEntry } = require("./management");
 
-const COMMANDS = ["card", "batch", "orchestrate"];
+const COMMANDS = ["card", "orchestrate"];
 const readFile = (file) => (file && fs.existsSync(file) && fs.statSync(file).isFile() ? fs.readFileSync(file, "utf8") : null);
 const saveAgain = (card, why) => `${card} can't be read (${why}): save it again in the new shape (trickster story card save <id> <card.md>)`;
 
@@ -99,9 +98,6 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       return 0;
     }
     case "brief": {
-      const outside = rest.includes("--outside"), why = option("--why")?.trim();
-      if (outside && (env?.TRICKSTER_AGENT || caller?.())) return fail("card brief --outside: only the main conversation chooses an outside start");
-      if (outside && (!why || why.startsWith("--"))) return fail('card brief --outside needs --why "<reason>"');
       const found = storyOf();
       if (found.error) return fail(found.error);
       const gate = Cards.gateRefusal(store, found.item, { start: false });
@@ -122,14 +118,6 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         });
       } catch (error) { return fail(`Story branch: ${error.message}`); }
       if (refused) return 1;
-      if (outside) {
-        const now = store.now();
-        const noted = store.change((list) => withItem(list, found.item.id, (item) => {
-          const result = logEntry(item, "note", `outside the batch: ${why}`, { now });
-          return result.error ? result : { item: { ...result.item, outsideBatch: { at: new Date(now).toISOString(), why } } };
-        }, { now }));
-        if (noted.error) return fail(noted.error);
-      }
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
@@ -180,7 +168,6 @@ function startRefused(store, id, files, { env, err }) {
 
 function run(command, rest, context) {
   if (command === "card") return card(rest, context);
-  if (command === "batch") return require("./batch").run(rest, context);
   return require("./orchestrate").main(rest, context);
 }
 

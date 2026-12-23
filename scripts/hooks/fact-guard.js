@@ -46,7 +46,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
   // the key file by its own name only (not a spec, a test, a branch or a source that holds the words), after line continuations are joined
   const keyText = String(command || "").replace(/\\\r?\n|`\r?\n/g, "");
-  if (/dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
+  if (/(?<![\w-])dashboard\.json|x-trickster-token|(?<![\w.-])dashboard-key(?![\w.-])|\bdashboard\b[^\n;&|]*--(?:link|new-key)\b/i.test(keyText)) return "the dashboard's start token is the owner's: a subagent never reads or sends it; ask the owner";
   // raw and with quotes, escapes and empty $() / ${…} dropped (`traps "flush"`, `fl''ush`, `"trickster.away""EndedAt"`); a
   // variable as the traps command (`traps $T`) is refused; the mode keys would dissolve the marker (switch part D, item 6)
   const text = String(command || "");
@@ -70,6 +70,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch lists take no new note: a find is one line under Ideas (trickster story idea), or --low with your verdict';
     if (/\bstory\s+batch\s+(?:set|add|remove|order|done|clear)\b/i.test(part) || /\bstory\s+card\s+brief\b[^\n]*\s--outside(?:=|\s|$)/i.test(part)) return "only the main conversation chooses batch work or an outside start: report it in your hand-off";
+    if (/\bstory\s+(?:move\b|line\s+(?:after|none)\b|set\b[^\n]*\s--track\b)/i.test(part)) return "only the main conversation changes order, line and track: report it in your hand-off";
     const profile = /trickster(?:\.(?:exe|cmd|ps1|js))?\s+profile(?=\s|$)(.*)/i.exec(part);
     if (profile) {
       const words = profile[1].trim().split(/\s+/).filter(Boolean);

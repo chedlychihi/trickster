@@ -56,7 +56,7 @@ function briefFields(prompt, id) {
 
 /** The start's gates: { why } (refused; `held`: by an in-flight cap), else { head } */
 function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = false } = {}) {
-  const refusal = ["builder", "codex", "test-writer"].includes(role) ? (!recovering && require("../story/round-cap").startRefusal(story)) || gateRefusal(ctx.store, story, { for: role }) || (!recovering && batchRefusal(ctx.store, story)) : null;
+  const refusal = ["builder", "codex", "test-writer"].includes(role) ? (!recovering && require("../story/round-cap").startRefusal(story)) || (!recovering && batchRefusal(ctx.store, story)) || gateRefusal(ctx.store, story, { for: role }) : null;
   mark("card gate");
   if (refusal) return { why: refusal };
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight

@@ -65,6 +65,7 @@ function daily(root, { now = Date.now() } = {}) {
     if (total) out.push(`Upkeep: ${total} old backups, versions, runs and logs removed`);
     const pictures = underUpdateLock(ctx, () => require("./pictures").endWorking(openStore(ctx.root, { config: ctx.config }), { now }));
     if (pictures) out.push(`Upkeep: ${pictures} working pictures of finished stories removed`);
+    try { Promise.resolve(require("../lanes/why").startBatch(ctx.root)).catch(() => undefined); } catch { /* slow tests' causes never fail the daily run */ }
   }
   writeJson(marker, { day: localDay(now) });
   return out;

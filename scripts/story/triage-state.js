@@ -11,7 +11,6 @@ const P = require("./triage-proofs");
 const { resolve } = require("./resolve");
 const { readFacts } = require("./facts");
 const { applyFacts } = require("./sync");
-const { recordJoins } = require("./batch");
 
 const fileOf = (store) => path.join(store.dir, "triage-pass.json");
 const load = (store) => {
@@ -24,16 +23,6 @@ function planOf(store) {
   const plan = T.readPlan(store.dir);
   if (plan.unreadable || plan.version > 1) throw new Error("plan.json is unreadable or newer: fix it before story triage pack");
   return plan;
-}
-/** plan.json is written inside the list change, before the list is saved: a refused or throwing list write puts it back as it was */
-function keepPlan(store, run) {
-  const file = path.join(store.dir, "plan.json");
-  const before = fs.existsSync(file) ? fs.readFileSync(file) : null;
-  const back = () => (before ? fs.writeFileSync(file, before) : fs.rmSync(file, { force: true }));
-  let done;
-  try { done = run((fn) => store.change(fn)); } catch (error) { back(); throw error; }
-  if (done?.error) back();
-  return done;
 }
 const snapshot = (item, plan) => ({ before: P.plain(item), homes: P.homes(plan, item.id) });
 
@@ -67,9 +56,8 @@ function write(store, entries, expected, proofs) {
   const now = store.now(), options = { by: "you", now, config: store.config, kinds: store.kinds, clone: store.clone() };
   const known = readFacts(store.factsFile).facts;
   const applied = [], dropped = [], journal = {};
-  let finalPlan;
-  const done = keepPlan(store, (change) => change((list) => {
-    const initial = planOf(store);
+  const done = store.change((list) => {
+    const initial = T.planOf(list);
     let running = list, plan = initial;
     const events = [];
     const original = new Map(list.items.map((item) => [item.id, P.stamp(item, initial)]));
@@ -93,10 +81,8 @@ function write(store, entries, expected, proofs) {
       if (next.error) { dropped.push(`#${id}: ${next.error}`); continue; }
       const facts = next.facts || [];
       next.list = facts.length ? applyFacts(next.list, [...known, ...events, ...facts], { now, clone: options.clone }).list : next.list;
-      const joined = recordJoins(running, next.list, { why: entry.reason || entry.evidence, now });
-      if (joined.error) { dropped.push(`#${id}: ${joined.error}`); continue; }
       events.push(...facts);
-      running = joined.list;
+      running = next.list;
       plan = next.plan || plan;
       if (entry.exit === "accept" && entry.track !== undefined) {
         // Same move and failure behavior as #855: a failed track fill does not undo the accepted story.
@@ -106,25 +92,23 @@ function write(store, entries, expected, proofs) {
       }
       applied.push(`#${id}: ${entry.label || (entry.exit === "home" ? `home ${entry.track !== undefined ? `in ${entry.track}` : `under #${entry.parent}`}` : entry.exit)}`);
     }
-    finalPlan = plan;
     for (const item of list.items.filter((one) => !LN.isPunch(one))) {
       const after = running.items.find((one) => one.id === item.id);
       if (P.stamp(item, initial) !== P.stamp(after, plan)) journal[item.id] = snapshot(item, initial);
     }
     if (!Object.keys(journal).length) return { status: 200 };
-    if (P.hash(initial) !== P.hash(plan)) writeJson(path.join(store.dir, "plan.json"), plan);
-    return { status: 200, list: running, facts: events };
-  }));
+    return { status: 200, list: P.hash(initial) !== P.hash(plan) ? T.fold(running, plan) : running, facts: events };
+  }, { why: "triage" });
   if (done.error) return done;
   // store.change returns the final, bare list after replay: snapshot that exact result, without another unlocked read.
-  for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === (entry.made ?? Number(id))), done.placementPlan || finalPlan); // the filing's track is part of the undo stamp
+  for (const [id, entry] of Object.entries(journal)) entry.after = P.stamp(done.list.items.find((one) => one.id === (entry.made ?? Number(id))), T.planOf(done.list)); // the filing's track is part of the undo stamp
   return { applied, dropped, journal };
 }
 
 function undo(store, journal) {
   const skipped = [], restored = [];
-  const done = keepPlan(store, (change) => change((list) => {
-    let plan = planOf(store);
+  const done = store.change((list) => {
+    let plan = T.planOf(list);
     const before = plan, now = new Date(store.now()).toISOString();
     const current = new Map(list.items.map((item) => [item.id, item]));
     const replacements = new Map(), groups = [];
@@ -143,14 +127,14 @@ function undo(store, journal) {
       restored.push(`#${id}`);
     }
     if (!restored.length && !groups.length) return { status: 200 };
-    if (P.hash(plan) !== P.hash(before)) writeJson(path.join(store.dir, "plan.json"), plan);
     let result = { ...list, items: list.items.map((item) => replacements.get(item.id) || item) };
+    if (P.hash(plan) !== P.hash(before)) result = T.fold(result, plan);
     for (const entry of groups) {
       const back = require("./list-notes").undo(result, entry, (one) => P.stamp(one, before), store.now());
       if (back.skipped) skipped.push(back.skipped); else { result = back.list; restored.push(back.restored); }
     }
     return { status: 200, restoring: true, list: result };
-  }));
+  });
   return done.error ? done : { skipped, restored };
 }
 

@@ -1,0 +1,71 @@
+// `story line …`, `story move <id> first|--before|above`, `story set <id> --track` and the commands the one list replaced
+// (#1191 value 6). Tests: test/story/one-list.test.js.
+const OneList = require("./one-list");
+const { shortName } = require("./planner");
+
+const ONLY = "only the main conversation changes order, line and track: report it in your hand-off (agent's call in the last 30 s: run it again after the agent stops)";
+const LINE_USAGE = 'Usage: trickster story line [after <id> [--goal "…"] [--until "…"] [--new] | none]';
+
+/** A command the one list replaced: the line that names the new one, or null. It changes nothing, for one release */
+function replaced([command, sub] = []) {
+  const line = "trickster story line after <id>", move = 'trickster story move <id> first | --before <id> | above --why "<reason>"';
+  const by = command === "batch" ? line
+    : command === "status" && sub === "step" ? move
+    : command === "track" && ["order", "move", "remove", "loose", "keep", "decline", "first"].includes(sub) ? `trickster story set <id> --track <track> (or --track none), or ${move}`
+    : command === "next-list" ? "trickster story list"
+    : command === "plan" ? "trickster story line" : null;
+  return by && `trickster story ${[command, sub].filter(Boolean).join(" ")} is gone: ${by}`;
+}
+
+function show({ store, out }) {
+  const list = store.read();
+  if (!list.line) { out("No line: the whole list is the plan"); return 0; }
+  const { done, all } = OneList.countOf(list);
+  out([`◆ ${list.line.goal || "Plan"}`, ...(list.line.until ? [list.line.until] : []), `${done} of ${all} done`].join(" · "));
+  for (const text of require("./next-start").lines(list, store)) out(text);
+  return 0;
+}
+
+/** `line` and `move` */
+function run(command, rest, { store, out, err, local, caller }) {
+  const fail = (text) => { err(text); return 1; };
+  const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1] ?? ""; };
+  const [verb, ref] = rest;
+  if (command === "line" && verb === undefined) return show({ store, out });
+  if (caller()) return fail(`story ${command}: ${ONLY}`);
+  if (command === "line" && verb === "none") {
+    const done = store.change(({ line, ...list }) => ({ status: 200, list, lineMoved: true }));
+    if (done.error) return fail(done.error);
+    out("No line: the whole list is the plan");
+    return 0;
+  }
+  if (command === "line" && (verb !== "after" || ref === undefined)) return fail(LINE_USAGE);
+  const target = local(command === "line" ? ref : verb);
+  if (target.error) return fail(target.error);
+  const id = Number(target.id), now = store.now();
+  let done;
+  if (command === "line") {
+    done = store.change((list) => OneList.setLine(list, id, { goal: option("--goal"), until: option("--until"), fresh: rest.includes("--new") }, { now }));
+  } else {
+    const above = ref === "above", why = option("--why")?.trim();
+    const before = rest.includes("--before") ? local(option("--before")) : null;
+    if (before?.error) return fail(before.error);
+    if (above && !why) return fail('story move <id> above needs --why "<reason>"');
+    done = store.change((list) => OneList.move(list, id, { first: ref === "first", above, ...(before ? { before: Number(before.id) } : {}) }, { now }), { why });
+  }
+  if (done.error) return fail(done.error);
+  out(`${command === "line" ? "Line after" : "Moved"} #${id}: ${shortName(done.item?.title)}`);
+  return 0;
+}
+
+/** `set <id> --track <track>|none` → { error } or { said } */
+function setTrack(store, id, ref) {
+  const T = require("./tracks");
+  const done = T.write(store, (plan, list) => {
+    if (ref !== "none") return T.VERBS.move({ words: [String(id), ref] }, plan, list);
+    return T.activeOf(plan).some((track) => track.stories.includes(Number(id))) ? T.VERBS.remove({ words: [String(id)] }, plan) : { plan, said: `#${id} is in no track` };
+  });
+  return done.error ? { error: done.error } : { said: done.said };
+}
+
+module.exports = { replaced, run, setTrack, ONLY };

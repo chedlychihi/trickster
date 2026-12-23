@@ -5,7 +5,7 @@
 //   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] [--why "<reason>"] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
-//   list --all (old Done too) | delete <id> [--why "<reason>"] | move <id> [--before <id>]
+//   list --all (old Done too) | delete <id> [--why "<reason>"]
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into> [--why "<reason>"]
@@ -14,13 +14,13 @@
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
 //   watch [--once] | clone [<letter>] | pr-name <id> | release-import <gaps.json> | estimate, plan, of, decision, decisions, round, handoff, retro: the project's memory (cli-more.js)
 //   upkeep [--yes]; catch-up --merged <sha> after a merge: each open story branch merges the new base, never pushed (ship/base-sync.js)
-//   card, batch, orchestrate: the job card and its tests-first gate, the batch, the orchestrator's check (cli-cards.js)
+//   card, orchestrate: the job card and its tests-first gate, the orchestrator's check (cli-cards.js)
 //   check [--new] [--json]                the list's 8 invariants, each break with its fix (check-invariants.js)
 //   sweep [--json] | sweep apply <file.json>: the board sweep and its accepted proposals (sweep.js, sweep-apply.js)
-//   next-list                             the shared next 6 To do stories, in order (next-list.js)
+//   line [after <id> [--goal] [--until] [--new] | none] | move <id> first|--before <id>|above --why "…" | set <id> --track <track>|none (cli-line.js)
 //   learn [--transcript <path>] | learn --apply <labels.json> (learn.js) | lessons [--since <date>] (lessons.js): prompts as a pack; repeated refusals
 //   status [--json] [--no-file] [--since <ISO>]  the plan as one view, local data only; written to <state>/status.md (cli-status.js)
-//   track add|set|first|order|move|remove|retire|list, status need add|done: tracks.js; status step …: goal-steps.js
+//   track add|set|retire|list, status need add|done: tracks.js
 // The stage is derived (stageOf: flags, resolution, PR, branch), never typed: `story hold` and `story resume` set the flag. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const fs = require("node:fs");
 const S = require("./stories");
@@ -50,7 +50,7 @@ const VALUE_FLAGS = [...FIELDS.map(([flag]) => flag), "--after", "--done-when", 
 const UNSET = { "--untag": "--tag none", "--unparent": "--parent none", "--unrelease": "--release none" };
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
 function unknownFlag(args, adding = false) {
-  const values = [...VALUE_FLAGS, adding ? "--track" : "--why"];
+  const values = [...VALUE_FLAGS, "--track", ...(adding ? [] : ["--why"])];
   const known = [...values, ...SWITCHES.map(([flag]) => flag)];
   for (let at = 1; at < args.length; at++) {
     if (values.includes(args[at])) { at++; continue; }
@@ -72,7 +72,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     if (error.name === "ConfigError" || /not in a git checkout|has not imported/.test(error.message)) { err(`trickster story: ${error.message}`); return 1; }
     throw error;
   }
-  if (command === "next-list") return require("./next-list").run(rest, { store, out, err }); // preserve the numbered output before presentation
+  const Line = require("./cli-line"), gone = Line.replaced(args);
+  if (gone) { err(gone); return 1; }
   const before = command === "restore" ? null : store.raw(); // refuse before any write; this one takes a damaged list
   return require("./short").printed(({ out, err: print }) => {
   const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised: type it as one plain command"); } };
@@ -105,6 +106,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
+  if (command === "line" || command === "move") return Line.run(command, rest, { store, out, err, local, caller });
   if (command === "check") return require("./check-invariants").main(rest, { store, env, out });
   if (command === "sweep") return require("./sweep-apply").run(rest, { store, env, out, err, cwd, caller });
   if (command === "learn") return require("./learn").run(rest, { store, env, out, err, cwd });
@@ -130,7 +132,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
       if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
-      if (store.read().batch) return fail("Batch open: new work goes through story idea");
+      if (store.read().line) return fail("A line is set: new work goes through story idea");
       if (all("--step").length && caller()) return fail('Agents add ideas, not steps: story idea "<text>" --from <id>');
       return told(store.change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config }), { placement: { agent: Boolean(caller()), track: option("--track") } }), "Added");
     }
@@ -138,6 +140,17 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if ("parent" in fields) { const refused = require("./triage-pass").homeRefusal(store, { env, cwd, caller }); if (refused) return fail(refused); } // a home: value 13, nothing else of the call is written
       if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story done <id>` resolves");
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: ask the main conversation to force the field (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
+      const track = option("--track");
+      if (rest.includes("--track")) {
+        if (!track) return fail("--track needs a track id or name, or none");
+        if (caller()) return fail(`story set --track: ${Line.ONLY}`);
+        const home = require("./triage-pass").homeRefusal(store, { env, cwd, caller });
+        if (home) return fail(home);
+        const moved = Line.setTrack(store, id, track);
+        if (moved.error) return fail(moved.error);
+        out(moved.said);
+        if (!Object.keys(fields).length && !all("--step").length) return 0;
+      }
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now(), why: option("--why") });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));
@@ -158,7 +171,6 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if (result.unlinked?.length) out(`  its sub-stories stay, without a main story: ${result.unlinked.map((one) => `#${one}`).join(", ")}`);
       return code;
     }
-    case "move": return told(change((list) => S.moveStory(list, id, option("--before") ?? null, { now: now() })), "Moved");
     case "step": return told(change((list) => S.stepStory(list, id, { add: rest[3], type: rest[2], serves: option("--serves") }, { now: now(), agent: Boolean(caller()) })), "Step added to");
     case "step-done": case "step-undo": case "tick": case "untick": {
       const who = option("--by") || env.TRICKSTER_AGENT || "claude";
