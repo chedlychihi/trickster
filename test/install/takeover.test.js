@@ -173,6 +173,8 @@ test("--check names every open row of a branch stopped halfway and is green once
 
   assert.match(half.text, /lane unit: not approved: node ".*trickster\.js" approve unit/, "a friend reads what to do next");
 
+  assert.match(half.text, /way back: .*step 2, then step 4; then git switch main && git branch -D chore\/trickster-takeover.*\nstill there after that: the plugin \(README step 3.*\.trickster\/.*step 4.*\nto go on: .*audit --check/);
+
   K.applyRows(p);
   K.prove(p);
   const done = p.audit("--check");
@@ -182,6 +184,8 @@ test("--check names every open row of a branch stopped halfway and is green once
   assert.equal(done.text.split(warning).length - 1, 2, `both ways back say it first:\n${done.text}`);
   assert.match(done.text, /step 2[\s\S]*step 4[\s\S]*git switch main[\s\S]*pull request[\s\S]*branch/i, "before the merge, in this order");
   assert.match(done.text, /steps 1 to 5/i);
+  assert.match(done.text, /Before the merge:[\s\S]*Still there after that: the plugin \(README step 3[\s\S]*\.trickster\/[\s\S]*After the merge:/);
+  assert.match(done.stdout.trimEnd().split("\n").pop(), /how trickster works for you.*`\/trickster:settings`/i, "a finished take over ends there");
 });
 
 test("--check is red and names what was lost: an edited keep file, a gone CLAUDE.md line, a gone hook entry, a deleted file, an uncovered line, a left-over call", LONG, async (t) => {

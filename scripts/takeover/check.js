@@ -140,9 +140,12 @@ function openGates(top, lanes, config, env) {
   return out;
 }
 
+const BRANCH = "chore/trickster-takeover";
+const LEFT = "the plugin (README step 3 removes it) and an untracked .trickster/ folder if it came back (step 4: delete it).";
 const wayBack = (at, main) => {
   const warn = `  Step 4 deletes your stories. The old plan files hold what stood in them on ${at}, nothing newer.`;
   return ["The way back (README \"Stop or remove\")", "Before the merge:", warn, `  step 2, then step 4; then git switch ${main}, close the pull request and delete the branch.`,
+    `  Still there after that: ${LEFT}`,
     "After the merge:", warn, "  steps 1 to 5 as they stand; step 5 is the revert (\"Revert\" on GitHub brings back each file)."].join("\n");
 };
 
@@ -176,8 +179,12 @@ function check(top, { env, out, err }) {
     for (const line of open) out(`open: ${line}`);
     for (const line of left.notes) out(`note: ${line}`);
     out(`files changed: ${changed.length}, named in the table: ${named.length}`);
-    if (open.length) return 1;
-    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, [...parts.values()]), "", wayBack(clean(plan.at), main)].join("\n"));
+    if (open.length) {
+      out([`way back: README "Stop or remove" step 2, then step 4; then git switch ${main} && git branch -D ${BRANCH} (step 4 deletes your stories)`,
+        `still there after that: ${LEFT}`, "to go on: settle each \"open:\" line, then trickster audit --check again"].join("\n"));
+      return 1;
+    }
+    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, [...parts.values()]), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
     return 0;
   } catch (error) { err(`trickster audit --check: ${error.message}`); return 1; }
 }

@@ -27,6 +27,7 @@ They fill gaps of `take-over.md`; where the two differ, this file decides.
 ### The way back, exact order (replaces the order in value 11)
 - Before the merge: README step 2, then step 4, then `git switch <main>`, close the pull request, delete the branch.
 - After the merge: README steps 1 to 5 as they stand; step 5 is the revert.
+- A red `--check` ends with the way back, what stays after it (the plugin: step 3; `.trickster/`: step 4) and how to go on. A green one ends with `/trickster:settings`.
 - Both texts say first: `Step 4 deletes your stories. The old plan files hold what stood in them on <at>, nothing newer.`
 
 ### Stories
