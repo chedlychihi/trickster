@@ -64,7 +64,7 @@ From code or type file (2.1.354), not tried live.
 | Agent row | sign ›, state, title, role, time; Dismiss at the right edge |
 | Last line | background tasks left, paging button right |
 | Block | over the two calmest lines; without agents over the button row |
-| Label (compact) | second line, two at most, then the count |
+| Label (compact) | under the button row, one chip per agent, two lines at most, then "+N more" (the user, 23-12) |
 
 - Space: 4 px between buttons, 7 px between button row, line and rows, columns aligned. Terminal: one space between buttons, no empty line.
 
@@ -99,7 +99,7 @@ From code or type file (2.1.354), not tried live.
    - A paging button names what it hides ("8 more: 7 working, 1 done"); "Back" names the trouble.
 2. **Height.** About 54 px quiet (42 in the sheets; the app's round frame adds 12), 191 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
 3. **How long.** Failed, background tasks too: until Dismiss. Stopped: until the next `prompt.submit` with origin `composer`, `bridge` or `unclassified`; that hook is built in part A. Value 7 (sending) stays strict. Done: 3 minutes. Dismissed ones stay away after a reload (`$.store`, one key per session, the newest 20 sessions).
-4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact, without a frame: about 28 px, with agents 58 px, with a label open 90 px. Several failures share one label, with "Dismiss all" when open; several long ones too ("2 taking long"). An open block stays open.
+4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact, without a frame: about 28 px, with agents 58 px, with a label open 90 px. Each agent has its own chip in its role's colour: role, story or job, time (an ended one its state's word); background tasks share one; two lines at most, then "+N more", whose press names the rest (the user, 23-12, #1207). An open block stays open.
 5. **Dashboard and GitHub** act at once, in the default browser (Windows, macOS, Linux).
    - Dashboard: "Dashboard starting…" cannot be pressed; a fresh `menu-section` answer names the copy (none: "did not answer"); `--ensure` with a limit of 120 s, then `--link`. On failure: its reason, Try again, Close.
    - GitHub: this project's `origin` on github.com; else no button.
