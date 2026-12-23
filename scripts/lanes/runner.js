@@ -32,7 +32,8 @@ function attempt(root, lane, env, signal, onTail, side = 1, log = null, owner = 
   return new Promise((resolve) => {
     const start = performance.now();
     const times = timesSetup(env);
-    env = { ...times.env, TRICKSTER_RUN_WATCHED: "1" };
+    // ownReporters (`tests run`): the lane names its reporters itself; with these beside them node warns of too many (#1260)
+    env = { ...(lane.ownReporters ? { ...times.env, NODE_OPTIONS: env.NODE_OPTIONS ?? "" } : times.env), TRICKSTER_RUN_WATCHED: "1" };
     const run = require("./run-watch").planRun(owner, lane);
     const worker = spawnWorker();
     const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing

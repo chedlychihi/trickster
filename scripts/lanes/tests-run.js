@@ -63,8 +63,9 @@ async function main([, ...args], cwd = process.cwd()) {
     folder = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-ran-"));
     const counted = path.join(folder, "ran");
     const flags = [...names.map((words) => `--test-name-pattern=${literal(words)}`),
+      "--test-reporter=spec", "--test-reporter-destination=stdout",
       `--test-reporter=${pathToFileURL(path.join(__dirname, "tests-reporter.js")).href}`, `--test-reporter-destination=${counted}`];
-    const result = await runLane(root, { ...lane, lock: false, args: [...lane.args.slice(0, -files.length), ...flags, ...files] },
+    const result = await runLane(root, { ...lane, lock: false, ownReporters: true, args: [...lane.args.slice(0, -files.length), ...flags, ...files] },
       { trust: ctx.trust, pass, untracked: files, env: shortTempEnv(process.env, { enabled: ctx.config.runtime.shortTemp }) });
     if (result.output) process.stdout.write(`${result.output.trimEnd()}\n`); // shortcut: the last 64 KB, printed at the end; stream it if a run's wait is missed
     const stopped = result.reason === "memory" || result.reason === "timeout";
