@@ -11,7 +11,7 @@ import { PlanNow } from "./PlanNow.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { DetoursTile, DoneTile, DriftTile, NeedsTile } from "./PlanTiles.jsx";
 import { DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
-import { planDate } from "./plan.js";
+import { planDate, stagesOf } from "./plan.js";
 
 export function PlanStrip({ meta, now = [], clock, items, queue, open: waiting, drift = [] }) {
   const plan = meta.plan, waits = { items, open: waiting, queue };
@@ -66,7 +66,7 @@ export function PlanStrip({ meta, now = [], clock, items, queue, open: waiting, 
   return <Section name="plan" title="Plan" strip inert={shut} foldRef={fold} answer={answer} bar={bar}
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: next, open: goal }}>
     <div class="fold-body">
-      {now.length > 0 && <PlanNow rows={now} clock={clock} />}
+      <PlanNow rows={now} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       {!bare && <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
         {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}

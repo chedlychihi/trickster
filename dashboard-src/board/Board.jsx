@@ -10,7 +10,7 @@ import { useRoute } from "./route.js";
 import { Needs } from "./needs/Needs.jsx";
 import { AgentsStrip } from "./agents/Strips.jsx";
 import { PlanStrip } from "./plan/PlanStrip.jsx";
-import { nowRows } from "./plan/PlanNow.jsx";
+import { nowRows } from "./plan/plan.js";
 import { ChecksStrip } from "./checks/ChecksStrip.jsx";
 import { Search, FilterRow } from "./tools/Tools.jsx";
 import { Columns, Hold } from "./columns/Columns.jsx";
@@ -30,7 +30,7 @@ export function Board({ state, store, queue, seen, windowId }) {
   const data = useMemo(() => {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
     const drawn = columnsOf(meta, rows, state.now);
-    return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, drawn.columns, drawn.hold) };
+    return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, rows) };
   }, [state.rows, meta]);
   const { rows, facts, columns, hold, items, drift, now } = data;
   const lost = Boolean(state.age), off = lost || !keyOf();
