@@ -5,8 +5,8 @@
 // THE INTERFACES these tests assume (the spec leaves the shapes open; a builder follows them, or changes them here first):
 // A  - The place lines, printed by `trickster settings`, `trickster work`, `story card rules builder` and the check:
 //      "end check: on GitHub" | "end check: on this PC (<reason>)" | "end check: no tests (builderCheck none)". With
-//      nothing set and prGate.ci not github the reason is "prGate.ci is not github". `--here` prints "end check: on this PC".
-//    - The built-in defaults hold no builderCheckOn: not set, the place follows the base's prGate.ci.
+//      prGate.ci not github the reason is "prGate.ci is not github", else with nothing set "not chosen: /trickster:settings asks". `--here` prints "end check: on this PC".
+//    - The built-in defaults hold no builderCheckOn: not set, it is this PC and setup asks.
 //    - The rules of the place are tested in test/unit/check-github.test.js (settingOf).
 //    - A `tests run` row in <state>/runs.jsonl (C writes it, A reads it): { kind: "tests", branch, sha (the full commit),
 //      status: "green" | "red", files: ["test/…"], names: [] (the --name words; [] is a whole-file run),

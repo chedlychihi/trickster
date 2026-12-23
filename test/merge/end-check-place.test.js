@@ -33,10 +33,10 @@ const ran = (p, name) => fs.existsSync(path.join(p.wt, `.trickster-count-${name}
 const rows = (p) => (fs.existsSync(path.join(p.state, "runs.jsonl")) ? fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").trim().split("\n").map(JSON.parse) : []);
 const drafts = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "create");
 
-/** story #1 on feature/x; test/kept.test.js (the approved lane) is on the base; no place is set; a draft-capable fake gh */
-function building(t, { builderCheck = "new", ci = "github", lane = LANE, testGlob, files = ["B/only.txt"] } = {}) {
+/** story #1 on feature/x; test/kept.test.js (the approved lane) is on the base; the chosen place is `on` (null: nothing set); a draft-capable fake gh */
+function building(t, { builderCheck = "new", ci = "github", on = "github", lane = LANE, testGlob, files = ["B/only.txt"] } = {}) {
   const one = { name: "unit", command: lane, files: ["test/**", "B/**"], ...(testGlob ? { testGlob } : {}) };
-  const p = parallel(t, { template: templates, prGate: { ci, requiredChecks: NAMES }, lanes: [one], fallbackLane: "unit", work: { profiles: { normal: { builderCheck } } } });
+  const p = parallel(t, { template: templates, prGate: { ci, requiredChecks: NAMES }, lanes: [one], fallbackLane: "unit", work: { profiles: { normal: { builderCheck, ...(on ? { builderCheckOn: on } : {}) } } } });
   p.story({ files, branch: "feature/x", tree: false });
   commit(p.main, { "test/kept.test.js": marks("kept"), ".gitignore": ".trickster/\n.trickster-count-*\n" }, "the lane's test");
   p.git("push", "-q", "origin", "main");
@@ -88,10 +88,11 @@ test("a red run, or GitHub not answering, proves no build; exit 3 says how to ru
   assert.equal(ran(p, "added"), true, "--here runs the added test on this PC");
 });
 
-test("nothing set: the place follows prGate.ci, and settings, work, the card and the check print the same line", { timeout: 360000 }, async (t) => {
+test("the place as chosen, else this PC:  settings, work, the card and the check print the same line", { timeout: 360000 }, async (t) => {
   const cases = [
-    ["GitHub checks", {}, /^end check: on GitHub\b/m],
-    ["no GitHub checks", { ci: "local" }, /^end check: on this PC \(prGate\.ci is not github\)/m],
+    ["GitHub chosen", {}, /^end check: on GitHub\b/m],
+    ["nothing set", { on: null }, /^end check: on this PC \(not chosen: \/trickster:settings asks\)/m],
+    ["no GitHub checks", { ci: "local", on: null }, /^end check: on this PC \(prGate\.ci is not github\)/m],
     ["builderCheck none", { builderCheck: "none" }, /^end check: no tests \(builderCheck none\)/m],
   ];
   for (const [name, options, line] of cases) {
@@ -111,7 +112,7 @@ test("nothing set: the place follows prGate.ci, and settings, work, the card and
 });
 
 for (const amount of ["touched", "all"]) {
-  test(`builderCheck ${amount}, nothing set: the end check goes to GitHub and no lane runs here`, T, (t) => {
+  test(`builderCheck ${amount}, GitHub chosen: the end check goes to GitHub and no lane runs here`, T, (t) => {
     const p = building(t, { builderCheck: amount });
     commit(p.wt, { "B/only.txt": "story work é\n" });
     const done = p.check(...(amount === "all" ? ["--all"] : []));

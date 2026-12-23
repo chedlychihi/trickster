@@ -31,7 +31,7 @@ const SILENT = [ // [why no question, knobs]
   ["risk", ["codexNever", "codexPromptPaths", "codexReviews"]],
   ["the PC's load decides", ["heavySlots", "heavy", "priority", "maxMemory"]],
   ["needs trickster words; Careful sets it to 0", ["shortLines"]],
-  ["GitHub runs the rest", ["builderCheckOn"]],
+  ["asked once, on its own, while nothing is set (test/install/setup-asks.test.js)", ["builderCheckOn"]],
   ["minor", ["waitDays", "chatTitles"]],
   ["technical", ["partItems", "quietMinutes", "lessonMin", "archiveDays", "handoffDir"]],
   ["old, or removed after #1192", ["until"]],

@@ -35,7 +35,7 @@ const judged = (checks, extra = {}) => G().judge({ sha: SHA, repo: REPO, require
 
 test("the setting: clone beats profile beats the base's route; github counts only on the github route, else pc with the reason", () => {
   const s = (input) => G().settingOf(input);
-  assert.deepEqual({ ...s({ ci: "github" }) }, { value: "github", set: "github", from: "default" }); // #1260: nothing set follows prGate.ci
+  assert.deepEqual({ ...s({ ci: "github" }) }, { value: "pc", set: "pc", from: "default" }); // #1260: asked, never assumed
   assert.deepEqual({ ...s({ ci: "local" }) }, { value: "pc", set: "pc", from: "default" });
   assert.equal(s({ profile: "pc", ci: "github" }).value, "pc");
   assert.equal(s({ profile: "github", ci: "github" }).value, "github");
@@ -99,7 +99,7 @@ test("the train skips a draft", () => {
 
 test("builderCheckOn accepts pc or github, no profile holds a default, and rejects other values", () => {
   const { withDefaults, validateConfig, FORMAT } = lib("scripts", "lib", "config.js");
-  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, undefined); // #1260: not set follows prGate.ci
+  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, undefined); // #1260: no default, so setup and the settings skill can ask
   for (const value of ["pc", "github"]) {
     assert.deepEqual(validateConfig({ version: FORMAT, work: { profiles: { normal: { builderCheckOn: value } } } }), []);
   }

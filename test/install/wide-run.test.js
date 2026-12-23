@@ -104,11 +104,10 @@ test("a plain check --all is refused also where GitHub runs the end check; the e
   const pc = repo(t, { base: config(profiles({ builderCheckOn: "pc" })) });
   pc.refused("trickster check --all");
   pc.refused("trickster check --no-post --story 1 --all");
-  for (const set of [{ builderCheckOn: "github" }, {}]) { // #1260: the plain form always runs on this PC
-    const github = repo(t, { base: config(profiles(set)) });
-    github.refused("trickster check --all");
-    github.passes("trickster check --no-post --story 1 --all");
-  }
+  const github = repo(t, { base: config(profiles({ builderCheckOn: "github" })) });
+  github.refused("trickster check --all"); // #1260: the plain form always runs on this PC
+  github.passes("trickster check --no-post --story 1 --all");
+  repo(t).refused("trickster check --no-post --story 1 --all"); // nothing chosen: this PC
   const all = repo(t, { base: config(profiles({ builderCheck: "all" })) });
   all.passes("trickster check --no-post --story 1");
   all.passes("trickster check --no-post --story 1 --all");
