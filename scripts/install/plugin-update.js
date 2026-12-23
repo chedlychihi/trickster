@@ -9,18 +9,23 @@
 // the real run is the gate. Channel dev: no ref in (1); the fallback's remove, add (no #ref) and
 // install use --scope local; after them each main record off the target is uninstalled at its own scope (never the last
 // one on the target) and a final read of installed_plugins.json prints FAIL lines and returns 1 before runUpdate (a
-// user-scope record, no projectPath, counts as on the target and is never uninstalled); then `git checkout --
-// .claude/settings.json` drops the CLI's edits and (1) runs again.
+// user-scope record, no projectPath, counts as on the target and is never uninstalled).
+// #1193 (docs/specs/never-stuck.md, part B): before (1), pull-first's checks and the tags (a higher major stops); after the
+// claude calls the settings file gets back its bytes; a newer version of the same major that landed is taken and named.
 // Tests: test/install/setup-install-part2.test.js.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { gitPaths, OWNER } = require("../../hooks/pinned");
+const { isDeepStrictEqual } = require("node:util");
+const { trustDir } = require("../lib/main-checkout");
+const { gitPaths, ownVersion, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
-const { prepareSettings } = require("./plugin-settings");
+const { onlyTrickster, prepareSettings, SETTINGS } = require("./plugin-settings");
 const { CONFIG_FILE } = require("../lib/config");
-const { FOLDERS, defaultSource, tagCommit, fetchTag, differences } = require("./source");
+const { FOLDERS, defaultSource, checkSource, listTags, tagCommit, fetchTag, differences } = require("./source");
+const { compareVersions, higherMajor, majorOf, isRelease } = require("../lib/dev-version");
+const { checkFirst } = require("./pull-first");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -35,65 +40,128 @@ function worktrees(main) {
   return listed.stdout.split(/\r?\n/).filter((line) => line.startsWith("worktree ")).map((line) => line.slice(9)).filter((dir) => real(dir) !== real(main));
 }
 
+const UNTOUCHED = "The plugin was not touched";
+const newMajor = (version) => `trickster ${version} is out and is a new major: the plugin would move to it. On your yes: /trickster:update --from-chat ${version}`;
+const newer = (found, than) => { try { return compareVersions(found, than) > 0; } catch { return false; } };
+const bytesOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
+const permissionsOf = (bytes) => { try { return JSON.parse(String(bytes).trimStart()).permissions ?? null; } catch { return String(bytes); } };
+
+/** The bytes `file` had go back. The claude calls' own writes cannot be told from an edit the user saved meanwhile, so
+ * other permissions, or any difference not trickster's own, are saved with the update's backups first and named (never
+ * printed); a failed save overwrites nothing */
+function putBack(main, file, bytes, out) {
+  const now = bytesOf(file);
+  if (!bytes || now?.equals(bytes)) return;
+  if (now && (!onlyTrickster(String(bytes), String(now)) || !isDeepStrictEqual(permissionsOf(now), permissionsOf(bytes)))) {
+    const dir = path.join(trustDir(main), "update-reset");
+    fs.mkdirSync(dir, { recursive: true });
+    const saved = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.hrtime.bigint()}.json`);
+    fs.writeFileSync(saved, now, { flag: "wx" });
+    out(`The settings in ${file} changed during the update and were put back; the changed file is saved in ${saved}: copy what you want to keep.`);
+  }
+  fs.writeFileSync(file, bytes);
+}
+
+/** #1193 value 5: why the update must not start, asked before the first write or claude call; null to go on */
+function stopReason({ main, config, channel, version, tags }) {
+  const current = ownVersion(config, path.join(main, config?.state?.dir ?? ".trickster"));
+  if (newer(current, version)) return `trickster update: ${version} is older than ${current}, this clone's version, and an update never moves back; on purpose: trickster update --rollback. ${UNTOUCHED}`;
+  try { checkFirst({ top: main, main }, config); } catch (error) { return `trickster update: ${error.message}. ${UNTOUCHED}`; }
+  let listed = tags;
+  try { listed ??= listTags(checkSource(process.env.TRICKSTER_SOURCE || defaultSource())); } catch (error) {
+    return `trickster update: trickster's repository cannot be read (${String(error.message).trim().split("\n")[0].trim()}). ${UNTOUCHED}`;
+  }
+  const higher = higherMajor(channel, version, listed);
+  return higher ? `${newMajor(higher)}. ${UNTOUCHED}` : null;
+}
+
 const defaultClaude = () => (process.env.TRICKSTER_CLAUDE ? [process.execPath, process.env.TRICKSTER_CLAUDE] : ["claude"]);
 
-function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log, auto = false, failed = () => {} }) {
+function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.homedir(), runUpdate, out = console.log, auto = false, failed = () => {}, tags, landed = () => {} }) {
   const where = gitPaths(cwd);
   if (!where) { out(`trickster update: not in a git checkout: ${cwd}`); return 1; }
   const main = where.main;
   const [command, ...prefix] = claude;
-  const cli = (args, from = main) => { const done = run(command, [...prefix, ...args], from); out(`${done.ok ? "ok  " : "FAIL"} claude ${args.join(" ")}${done.ok ? "" : `: ${done.text}`}`); return done; };
-  const channel = readJson(path.join(main, CONFIG_FILE), {})?.channel;
+  const cli = (args, from = main, bad = "FAIL") => { const done = run(command, [...prefix, ...args], from); out(`${done.ok ? "ok  " : bad} claude ${args.join(" ")}${done.ok ? "" : `: ${done.text}`}`); return done; };
+  const config = readJson(path.join(main, CONFIG_FILE), {});
+  const channel = config?.channel;
   const dev = channel === "dev", scope = dev ? "local" : "project";
+  const stop = stopReason({ main, config, channel: dev ? "dev" : "stable", version, tags });
+  if (stop) { out(stop); return 1; }
   if (!auto) { prepareSettings(main, version, channel)(); out(`.claude/settings.json: the marketplace follows the branch ${dev ? "main" : "stable"}`); } // --auto writes no committed file
   const mine = new Set(worktrees(main).map(real));
   const readRecords = () => readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"), {})?.plugins?.[PLUGIN] || [];
-  for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
-    cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope], record.projectPath);
-    run("git", ["checkout", "--", ".claude/settings.json"], record.projectPath); // the uninstall leaves the tracked settings changed
-  }
-  // a failed update line is not the end: the version check below decides whether the re-register fallback runs
-  if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
-  const shown = run(command, [...prefix, "plugin", "list"], main).stdout || "";
-  // trickster's own entry only: its lines up to the blank line before the next plugin
-  const entry = (shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0];
-  if (!new RegExp(`Version:\\s*${version.replace(/[.+]/g, "\\$&")}(?!\\S)`).test(entry)) {
-    out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : " at the stable branch"} again.`);
-    if (!register(main, { cli, dev, scope, out })) return 1;
-  }
-  // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
+  // value 6: after the claude calls the settings file gets back the bytes it had, the user's own lines with them
+  const settings = path.join(main, SETTINGS), kept = bytesOf(settings);
   const mainRecords = () => readRecords().filter((one) => real(String(one.projectPath)) === real(main));
   const onTarget = () => [...mainRecords(), ...readRecords().filter((one) => !one.projectPath)].some((one) => one.version === version);
-  let removed = false;
-  if (onTarget()) {
-    for (const record of mainRecords().filter((one) => one.version !== version)) { cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope]); removed = true; }
-  }
-  if (dev || removed) { // no CLI edit stays; an untracked settings file has nothing to restore (prepareSettings rewrites it)
-    const settings = ".claude/settings.json", tracked = run("git", ["ls-files", "--error-unmatch", "--", settings], main).ok;
-    const reset = tracked ? run("git", ["checkout", "--", settings], main) : { ok: true };
-    if (!reset.ok) { out(`trickster update: could not drop the claude CLI's edits to .claude/settings.json (git checkout: ${reset.text}); fix that, then run /trickster:update again`); return 1; }
-    if (!auto) prepareSettings(main, version, channel)();
-  }
+  const shownVersion = () => {
+    const shown = run(command, [...prefix, "plugin", "list"], main).stdout || "";
+    // trickster's own entry only: its lines up to the blank line before the next plugin
+    return /Version:\s*(\S+)/.exec((shown.split(PLUGIN)[1] ?? "").split(/\r?\n[ \t]*\r?\n/)[0])?.[1];
+  };
+  const move = () => {
+    for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
+      const theirs = path.join(String(record.projectPath), SETTINGS), before = bytesOf(theirs);
+      cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope], record.projectPath);
+      putBack(main, theirs, before, out); // the uninstall leaves the tracked settings changed
+    }
+    // a failed update line is not the end: the version check below decides whether the re-register fallback runs
+    if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
+    let found = shownVersion();
+    // value 7: a version counts as landed by number, channel (stable: releases only) and direction
+    const landedOn = (one) => newer(one, version) && (dev || isRelease(one));
+    if (found !== version && !landedOn(found)) {
+      out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : " at the stable branch"} again.`);
+      if (!register(main, { cli, dev, scope, out })) return false;
+      found = shownVersion();
+    }
+    // value 7: the plugin follows a branch, so it lands on the newest version there
+    if (landedOn(found)) {
+      if (majorOf(found) > majorOf(version)) {
+        const state = path.join(main, config?.state?.dir ?? ".trickster");
+        out(`${newMajor(found)}. The plugin is on it already, this project stays on ${ownVersion(config, state)}`);
+        return false;
+      }
+      out(isRelease(found) && !isRelease(version) ? `trickster ${found} is a release and newer than ${version}: taking it; the next dev version follows as usual`
+        : `trickster ${found} came out during the update: taking it instead of ${version}`);
+      version = found;
+    }
+    // main-checkout records read again (never the list from the start): an older one goes, never the last one on the target
+    if (onTarget()) for (const record of mainRecords().filter((one) => one.version !== version)) cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope]);
+    return true;
+  };
+  try { if (!move()) return 1; } finally { putBack(main, settings, kept, out); }
   const left = mainRecords(), off = left.filter((one) => one.version !== version);
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
   if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
   if (off.length || !onTarget()) return 1;
+  landed(version);
   return (runUpdate || ((from) => defaultUpdate(from, { version, home, out, auto, failed })))(main);
 }
 
-/** Remove, add, install. A claude that refuses --sparse gets the full package; when the add or the install fails,
- * both settings files' text read before the remove comes back and the two commands are printed. */
+/** Remove, add, install; the two commands are printed before anything is removed. A claude that refuses --sparse gets the
+ * full package; when the add or the install fails both are tried once more, then both settings files' text read before the
+ * remove comes back. */
 function register(main, { cli, dev, scope, out }) {
   const before = ["settings.json", "settings.local.json"].map((name) => path.join(main, ".claude", name))
     .filter((file) => fs.existsSync(file)).map((file) => [file, fs.readFileSync(file)]);
-  cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope]); // never without --scope: that removes it from every scope
   const add = ["plugin", "marketplace", "add", `${OWNER}/trickster${dev ? "" : "#stable"}`, "--scope", scope];
   const install = ["plugin", "install", PLUGIN, "--scope", scope];
-  if ((cli([...add, "--sparse", ...FOLDERS]).ok || cli(add).ok) && cli(install).ok) return true;
-  for (const [file, text] of before) fs.writeFileSync(file, text);
-  out(`trickster update: the plugin is not registered; run these two in ${main}:`);
+  out(`If this stops halfway, run these two in ${main}:`);
   out(`claude plugin marketplace add ${OWNER}/trickster#${dev ? "main" : "stable"} --scope ${scope} --sparse ${FOLDERS.join(" ")}`);
   out(`claude ${install.join(" ")}`);
+  // a scope that never declared the marketplace has nothing to remove: no failure
+  const declared = readJson(path.join(main, ".claude", dev ? "settings.local.json" : "settings.json"), {}, { warn: () => {} })?.extraKnownMarketplaces?.trickster;
+  cli(["plugin", "marketplace", "remove", "trickster", "--scope", scope], main, declared ? "FAIL" : "skip"); // never without --scope: that removes it from every scope
+  let added = false;
+  const attempt = () => {
+    added = cli([...add, "--sparse", ...FOLDERS]).ok || cli(add).ok || added;
+    return added && cli(install).ok;
+  };
+  if (attempt() || attempt()) return true;
+  for (const [file, text] of before) putBack(main, file, text, out);
+  out("trickster update: the plugin is not installed now: run the two commands above");
   return false;
 }
 

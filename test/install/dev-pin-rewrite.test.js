@@ -130,7 +130,7 @@ test("a plain update by a plugin older than the dev pin is refused, naming both 
   const done = p.update();
   assert.equal(done.status, 1, done.text);
   assert.ok(done.text.includes(`this plugin is trickster ${PIN}, older than this clone's pin ${NEWER}`), done.text);
-  assert.ok(done.text.includes("trickster update --from-chat"), done.text);
+  assert.ok(done.text.includes("trickster update --rollback"), done.text);
   assert.equal(state(p), before);
 });
 
@@ -164,7 +164,7 @@ test("update --to another version than the plugin's is refused and changes nothi
 
 test("update --from-chat <version> starts the plugin's update with --to <version>", slow, (t) => {
   const p = dev(t);
-  setCurrent(p.main, NEWER);
+  setCurrent(p.main, PIN); // an older version than the clone's is refused (#1193)
   const claude = claudeHome(t, { main: p.main, from: NEWER, to: PIN });
   const done = run(p.main, ["update", "--from-chat", PIN], { env: claude.env });
   assert.equal(done.status, 0, done.text);
