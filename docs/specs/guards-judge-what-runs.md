@@ -237,4 +237,5 @@ Owner: recommended answers, unattended 23-12, values 608c72df, main e593b228c
 
 ## Status
 - 23-12: both critic reads are in; nothing built.
+- 23-12: tests first (A1, A2): commit "Tests first: guards judge what runs (failing) (#1200)"; no product code yet.
 - Open, for the owner: may `git stash list` and `show` pass (Part B)? Recommended yes: both only read. A no changes nothing else.
