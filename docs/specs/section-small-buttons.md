@@ -93,6 +93,7 @@ Test files: `hooks/band/section-pictures.test.tsx`, `test/unit/menu-section.test
 
 ## Critique
 Critic: spec-reviewer 23-12 at e6b62f13, 8 findings, all taken
+Draft read: ux-reviewer 23-12 at 1786b5625f8f06a190ac3b07f8cb8258aaa08901, the reads of docs/specs/menu-section.md; the same three sheets, unchanged, no new drawing
 - 1: `plain` alone stays native; signs and titles too: root cause, value 1
 - 2: the frame adds 12 px twice: value 5, about 54 px said openly
 - 3: a bordered Box is not measured: chips are `Svg` everywhere, so no trial is needed
