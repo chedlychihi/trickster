@@ -1,5 +1,29 @@
 // Work profiles (#813): the knobs of light, normal, turbo and night, `work.default` and
 // `work.awayMerge`. Optional keys, merged down to each profile's four knobs. Tests: test/unit/work-profiles*.test.js.
+// #1101 (docs/specs/agents-per-profile.md): the kinds of trickster's agents with their shipped model and effort (equal to
+// the agents' files, a test) and the setting `agents.<kind>`; here, not a file of its own, for the hooks' module budget
+const MODELS = ["haiku", "sonnet", "opus", "fable"];
+const EFFORTS = ["low", "medium"];
+const SHIPPED = Object.fromEntries([
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer"]],
+  ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
+  ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
+  ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],
+].flatMap(([model, effort, kinds]) => kinds.map((kind) => [kind, { model, effort }])));
+
+const most = (kind) => (kind === "builder"
+  ? { type: "custom", check: (_, at) => [`${at}: the builders' number is work.profiles.<name>.builders`] }
+  : { type: "integer", min: 1, max: 8 });
+const one = (kind) => ({ type: "object", required: [], keys: { model: { type: "enum", values: MODELS }, effort: { type: "enum", values: EFFORTS }, most: most(kind) } });
+const AGENTS = { type: "object", required: [], keys: Object.fromEntries(Object.keys(SHIPPED).map((kind) => [kind, one(kind)])),
+  test: (value) => Object.keys(value).every((kind) => Object.hasOwn(SHIPPED, kind)), says: `the kinds are ${Object.keys(SHIPPED).join(", ")}` };
+
+/** The lines that say what to start with, so the first start is right: one per set kind (`only`: that kind's alone) */
+function startLines(agents, only) {
+  return Object.entries(agents || {}).filter(([kind, set]) => (!only || kind === only) && (set?.model || set?.effort))
+    .map(([kind, set]) => `start ${kind} with ${[set.model && `model: ${set.model}`, set.effort && `effort: ${set.effort}`].filter(Boolean).join(", ")}`);
+}
+
 const NAMES = ["light", "normal", "turbo", "night"];
 const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3, archiveDays: 14 };
 const DEFAULTS = {
@@ -42,7 +66,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
     sizes: { type: "object", required: [], keys: Object.fromEntries(DOC_KINDS.map((kind) => [kind, { type: "integer", min: 1, max: 1000 }])) } } },
   codexNever: { type: "array", items: { type: "enum", values: ["screen", "prompts", "risky"] } }, codexPromptPaths: { type: "array", items: { type: "string" } }, // #889
   codexReviews: { type: "array", items: { type: "enum", values: ["card", "security"] } }, // #1025: local, off by default
-  agents: require("./agent-knobs").SCHEMA, // #1101: model, effort and number per kind of agent
+  agents: AGENTS, // #1101: model, effort and number per kind of agent
   handoffDir: { type: "string", test: (value) => require("../story/handoff-folder").validFolder(value), says: "must be a relative path inside the repository" },
 } }; // #863, #873
 const SCHEMA = { type: "object", required: [], keys: {
@@ -127,4 +151,4 @@ const docsOf = (work) => {
   return { growth: own?.growth ?? "block", sizes: { ...DOC_SIZES, ...own?.sizes }, fold: own?.fold ?? "on" };
 };
 
-module.exports = { NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, UX_FINDINGS };
+module.exports = { MODELS, SHIPPED, startLines, NAMES, DEFAULTS, SCHEMA, withDefaults, specCasesOf, docsOf, dropKind, dropIsolation, REPAIR_ISOLATION, UX_FINDINGS };

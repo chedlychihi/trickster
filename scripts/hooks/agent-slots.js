@@ -2,7 +2,7 @@
 // its kind. The count and the new entry are one change under the list's lock. When in doubt the start passes and is told;
 // a resumed agent never comes here. Tests: test/story/agents-per-profile.test.js.
 const lib = require("./agents-status-lib");
-const { SHIPPED, MODELS } = require("../lib/agent-knobs");
+const { SHIPPED, MODELS } = require("../lib/config-work");
 
 const MINUTE = 60000;
 const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
@@ -26,11 +26,11 @@ function asked(args, role, set, profile) {
   return { wrong, notes };
 }
 
-/** The entries that hold a place beside `entry` */
+/** The entries that hold a place beside `entry` (a reviewer on no known story: none) */
 function running(entries, entry, now) {
   return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other
     && now - Date.parse(one.doingAt || one.since) < (one.agentId ? SIGN_MS : CLAIM_MS)
-    && (!PER_LENS.includes(entry.role) || (lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
+    && (!PER_LENS.includes(entry.role) || (lib.jobId(entry.job) !== null && lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
 }
 
 function full(others, entry, profile, most, now) {
@@ -49,7 +49,10 @@ function take(ctx, args, entry) {
   const add = (entries) => { added = true; return [...entries, entry]; };
   try {
     if (!Object.hasOwn(SHIPPED, role) || entry.other) { lib.edit(ctx, add); return { notes }; } // not trickster's agent
-    const profile = require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config);
+    // which profile is on costs a git call: asked only when the profiles can differ for this role (the hooks' program budget)
+    const { work } = ctx.store.config;
+    const differs = role === "builder" || Object.values(work.profiles).some((one) => one.agents?.[role]);
+    const profile = differs ? require("../lib/workflow-mode").profileOf(ctx.root, ctx.store.config) : { name: work.default };
     const set = profile.agents?.[role] || {};
     const judged = asked(args, role, set, profile.name);
     notes = judged.notes;

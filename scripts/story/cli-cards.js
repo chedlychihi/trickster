@@ -132,7 +132,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       }
       out(Cards.brief({ id: found.item.id, branch, compare: comparison.compare }));
       const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
-      for (const line of require("../lib/agent-knobs").startLines(profile.agents, "builder")) out(line);
+      for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
       if (!rest.includes("--cloud")) return 0;

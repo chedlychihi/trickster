@@ -110,7 +110,7 @@ test("value 25: a commit after the push is refused until it is pushed too", T, (
   p.commit("A/input.txt", "three é");
   refused(p, "card-reviewer");
   p.push();
-  ok(p.start("card-reviewer"));
+  ok(p.start("card-reviewer", { lens: "edges" })); // #1101: one card-reviewer per story and lens
 });
 
 // guards: each passes today; each fails when the refusal asks more than the spec says
@@ -118,7 +118,7 @@ test("value 25 (guard): an unpushed head passes for a `Spec pass:` brief and for
   const p = built(t);
   ok(p.start("card-reviewer", { text: `${CARD(1)}\nSpec pass: docs/specs/a.md` }));
   p.git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main");
-  ok(p.start("card-reviewer"));
+  ok(p.start("card-reviewer", { lens: "edges" })); // #1101: one card-reviewer per story and lens
 });
 
 test("value 25 (guard): an unpushed head passes when git cannot read the tracking ref", T, (t) => {
