@@ -56,6 +56,8 @@ A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `
 much, `builderCheckOn` where (`pc` or `github`; not set: `github` where the base's `prGate.ci` is, else `pc`), for `new` too; `--here` runs it on this PC once, and `trickster settings` prints the place (#1260). With `prGate.ci: github` on the base, a whole test run on this PC (`npm test`, a bare or folder `node --test`, over 20 named files, two whole lanes, `check --all` on the PC) is refused to an agent and the main conversation; the user runs it in their own terminal, or sets `wideRun: allow` for the profile (#1208). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
+`trickster tests run <file>…` runs named test files under `maxMemory`: [spec](specs/pc-stays-usable.md).
+
 Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
 

@@ -19,7 +19,8 @@ the cause, the fix.
 
 - Diagnose the saved failure first. A flaky test is fixed, or skipped with an issue linked in the skip reason;
   never re-run a flaky test to obtain green. Read rule `test-quality` with `no-shortcuts`.
-- After a fix, verify the failing file with the lane's own runner (`node --test <file>`, `pytest <file>`, …).
+- After a fix, verify the failing file: `trickster tests run <file>` (one test: `--name "<words>"`) for a node:test lane,
+  else the lane's own runner (`pytest <file>`, …). Exit 4 (stopped) is no failing test.
 
 ## 3. Name the cause
 
