@@ -2,7 +2,7 @@
 # One list with a line (#1191)
 
 Feature: all stories stand in one order, and a line in it says how far tonight or this week goes. The batch, the typed goal steps, the computed rank and `plan.json` go.
-Screens: none. The dashboard keeps its look and its code in `dashboard-src`; only the data behind it changes (value 8).
+Targets: none (no screen change). The dashboard keeps its look and its code in `dashboard-src`; only the data behind it changes (value 8).
 Threat model: a sloppy agent, never a hostile one. Bug classes: an entry lost or doubled in the update, a line that moves by itself, an agent that moves work into the plan, a start below the line, two orders that disagree.
 Goal: the user, 23-12: "i dont get why story management is so sloppy"; "the one list is the plan".
 Who: the user and the main conversation, every day; agents only read. Notifications: value 7. Settings: value 10.
