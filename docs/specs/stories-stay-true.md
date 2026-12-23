@@ -164,3 +164,4 @@ Owner: agreed 23-12, values c975391b, main ae7293d90
 
 ## Status
 - 23-12: critic done. Next: the question round. Built after #1192 and #1208 are merged.
+- 23-12: tests first: the branch first test commit (points-net, points-alarm, lessons-close, points-rules).
