@@ -89,6 +89,7 @@ Critic: spec-reviewer 23-12 at 16f1df2f, 4 findings, all taken
 - 2: the clean-up of this computer's settings says what it did, or why not
 - 3: `config.js` and the `triage` test were missing under Touches
 - 4: the tests ask for the newest format, not for the number 25
+Owner: recommended answers, unattended 23-12, values ce580d4d, main c505c6c9c
 
 ## Status
 - 23-12: drafted from the owner's answers: "Remove them", then "Yes, merge when green". Critic done. Next: failing tests, build.
