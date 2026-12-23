@@ -192,3 +192,40 @@ test("journey: an agent's decline is a later proposal and it ends no story; its 
   refused(p.run("end", "1", "dropped", "--why", "skip"), /subagent/);
   assert.notEqual(p.item(1).stage, "done");
 });
+
+// #1192 part E: work has one size, a story; a hand-written `parent` or `level` counts for nothing.
+const { heldBy } = require("../../scripts/story/mains");
+const { storyDrift } = require("../../scripts/story/drift");
+const { countOf } = require("../../scripts/story/one-list");
+const { whatChanged, changeLines } = require("../../scripts/story/changes");
+
+const story = (id, fields = {}) => ({ id, title: `Story ${id}`, details: "why", stage: "todo", order: id, steps: [], ...fields });
+
+test("the limit counts stories: a hand-written parent and inFlightPerMain hold no start", () => {
+  const list = { items: [story(1, { stage: "building", parent: 9 }), story(2, { stage: "building", parent: 9 }), story(3, { parent: 9 }), story(9, { level: "main" })] };
+  const work = { default: "normal", profiles: { normal: { stories: 3 } } };
+  assert.equal(heldBy(list, list.items[2], { work, stories: { caps: { inFlightPerMain: 1 } } }), null);
+});
+
+test("a story with several lines running counts once in the limit", () => {
+  const lines = [1, 2].map((id) => ({ id, type: "task", text: `line ${id}`, done: false }));
+  const list = { items: [story(1, { stage: "building", agent: "builder", steps: lines }), story(2)] };
+  const work = { default: "normal", profiles: { normal: { stories: 2 } } };
+  assert.equal(heldBy(list, list.items[1], { work }), null);
+});
+
+test("no track and General are no gap", () => {
+  const plan = { tracks: [{ id: "general", name: "General", stories: [2] }] };
+  assert.deepEqual(storyDrift({ list: { items: [story(1), story(2)] }, plan }), []);
+});
+
+test("above the line each story counts once, also one with a hand-written parent", () => {
+  const list = { line: { order: 9, at: "2026-01-01T00:00:00.000Z" }, items: [story(1, { level: "main" }), story(2, { parent: 1 })], facts: [] };
+  assert.deepEqual(countOf(list), { done: 0, all: 2 });
+});
+
+test("what changed names no main story", () => {
+  const items = [story(1, { level: "main", title: "Theme" }), story(2, { parent: 1, kind: "feature" })];
+  const facts = [{ kind: "merged", story: "2", ts: "2026-01-02T00:00:00.000Z", data: { pr: 5 } }];
+  assert.deepEqual(changeLines(whatChanged({ items, facts })), ["  - Story 2 (PR #5; #2)"]);
+});
