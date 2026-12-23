@@ -35,7 +35,7 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
     else `modes.morning`): stories in order with estimates that fit, every spec Q&A done.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both also pass in Away, and a typed "auto merge on" stays.
-  - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner.
+  - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
   - do the batch's gap lists and leftovers yourself; only a big screen change or a hard decision waits;
