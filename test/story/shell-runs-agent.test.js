@@ -151,3 +151,13 @@ test("a time budget that runs out inside the folder check refuses", { timeout: 6
   t.after(() => Object.defineProperty(clock, "budget", kept));
   assert.match(commandRefusal("git clean -fdx", { root: p.main, tool: "Bash" }), TOO_COMPLEX);
 });
+
+test("a time budget that runs out while a Write's path is judged refuses", { timeout: 60000 }, (t) => {
+  const p = project(t);
+  const { clock } = require(path.join(ROOT, "scripts", "hooks", "git-flags-parse.js"));
+  const { fileRefusal } = require(path.join(ROOT, "scripts", "hooks", "agent-verbs.js"));
+  const kept = Object.getOwnPropertyDescriptor(clock, "budget");
+  Object.defineProperty(clock, "budget", { configurable: true, get: () => -1 });
+  t.after(() => Object.defineProperty(clock, "budget", kept));
+  assert.match(fileRefusal(path.join(p.main, "notes.md"), { root: p.main }), /could not finish/);
+});
