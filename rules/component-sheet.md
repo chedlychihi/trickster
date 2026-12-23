@@ -40,6 +40,10 @@ The user's words "draw it at once" skip the rough looks, never the sections; the
 | Folds when narrow | under 900 px the panel goes below |
 | Space between | step 4 of the spacing steps |
 
+Who decides what on a built screen: a section sheet decides pieces, order, words, behaviour and data cases; `## Layout note`
+place, width, height and space; rule `screen-look`'s list and style file colour, type, spacing and corners (a rough sheet's
+colour or size is not measured unless a line under it names it).
+
 ## The sheet (named concepts)
 
 The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered. The numbers

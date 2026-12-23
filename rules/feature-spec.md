@@ -24,8 +24,8 @@ and correct. The template below is Claude's own checklist; the user sees only th
   sentence each on what it changes.
 - **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
-  `trickster:ux-reviewer` before the spec is final: research, three rough looks, the pick, then section sheets (never a full page), at
-  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set; the way: `orchestrate/ux-draw`. The owner says what is off in Q&A. Never ship a mock-up as product code.
+  `trickster:ux-reviewer` before the spec is final: section sheets, at
+  `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set; way: `orchestrate/ux-draw`. The owner says what is off in Q&A. Never ship a mock-up as product code.
 - **Never ask** what the project's rules already decide, technical choices or exact wording: pick the default and
   name it in the summary.
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
@@ -154,7 +154,7 @@ Words only: `Words: "<old>" → "<new>"; … (owner confirmed)` replaces `Target
 `- <element> <property>: today <value>, target <value> → <agreed value> (owner DD-MM)`; `no difference` when none.
 The card brief carries it verbatim; when missing, warn `no compare list: compare first was skipped` and continue.
 
-Builder and reviewer independently compare every text block, glyph/icon, pill, button, row and column head. Section sheets: the sheet decides pieces, order, words, behaviour and data cases; `## Layout note` place, width, height and space; rule `screen-look`'s list and style file colour, type, spacing and corners (a rough sheet's colour or size is not measured unless a line under it names it). A whole-page target:
+Builder and reviewer independently compare every text block, glyph/icon, pill, button, row and column head. Section sheets: rule `component-sheet`. Whole page:
 
 - glyph: character/icon and presence; colour: `color`, `background-color`, `border-color`;
 - size: `font-size`, `font-weight`, width, height, `padding`, `gap` (px);

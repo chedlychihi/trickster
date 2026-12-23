@@ -24,10 +24,10 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    from the answers (never ask about tests); show it in the summary before "build it / change something".
    The first round offers what `trickster story notes --for <id>` prints (open punch-list notes on the spec's files); a picked one is taken with `--take <list>.<n>` and its line joins the spec.
    - Two reasonable designs and a choice costly to undo (shared structure, config format, safety gate), not on small or tiny work: suggest `assess` once per story; never start it, the owner says yes.
-   - A new screen starts from research and three rough looks, the user picks, then its sections are drafted, never a full page (`ux-draw.md`, its table of looks). A draft is critiqued before the owner sees it, then improved (`ux-round.md`). The long way (it starts with `Problems:`) runs for a change that adds or replaces a page, a section or a flow; a change inside one existing part keeps the short way. The spec's head says which ran (`Way:`); the user says what's off.
+   - A new screen: research, three rough looks, the user's pick, then section drafts, never a full page (`ux-draw.md`). A draft is critiqued before the owner sees it, then improved (`ux-round.md`). The long way (it starts with `Problems:`) runs for a change that adds or replaces a page, a section or a flow; a change inside one existing part keeps the short way. The spec's head says which ran (`Way:`); the user says what's off.
    - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section
      in `ux-references` (none: skill `ux-research` first, before any drawing); the `trickster:ux-reviewer` makes the
-     looks from that section (3 patterns from 3 products; one draft: at least 2 patterns) and then the sections, saying how they use the space. Never offer a hand-made mock or
+     looks (3 patterns from 3 products; one draft: at least 2) and sections from it, saying how they use space. Never offer a hand-made mock or
      today's screen as the target, and never send a screen story to a builder or test-writer without a confirmed target.
    - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
      the size of each.
