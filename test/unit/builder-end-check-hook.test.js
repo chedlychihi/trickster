@@ -120,7 +120,7 @@ function profile(p, name, knobs) {
 }
 test("profile light (builderCheck related): no check is required; the hand-back passes and built is recorded", T, (t) => {
   const p = gating(t);
-  profile(p, "light", { builderCheck: "related" });
+  profile(p, "light", { builderCheck: "related", builders: 1 }); // #1101: Light ships with no builder agent
   assert.equal(p.start("builder").status, 0);
   assert.equal(handBack(p, REPORTS.fact(p)).status, 0);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
@@ -148,7 +148,7 @@ test("a codex job's built needs no check row", T, (t) => {
 test("a profile switched to light after the card: the hand-back passes and built is recorded with no row", T, (t) => {
   const p = gating(t);
   assert.equal(p.start("builder").status, 0); // started under the normal profile
-  profile(p, "light", { builderCheck: "related" });
+  profile(p, "light", { builderCheck: "related", builders: 1 }); // #1101: Light ships with no builder agent
   for (const form of ["fact", "done"]) assert.equal(handBack(p, REPORTS[form](p)).status, 0, form);
   assert.equal(p.stop("builder", REPORTS.fact(p)).status, 0);
   assert.equal(p.factsOf("built").length, 1);

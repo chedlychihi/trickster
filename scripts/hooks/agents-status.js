@@ -46,14 +46,24 @@ function start(input, ctx) {
   const since = new Date(ctx.now).toISOString();
   const gates = require("./agent-gates");
   const gated = gates.gatedRoles(ctx.store.config).includes(role);
+  const notes = [];
+  const say = () => { if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: notes.join("\n") } })); return 0; };
+  // #1101: the profile's model, effort and number; the entry is added with the count, under one lock
+  const place = (entry, id = null) => {
+    const taken = require("./agent-slots").take(ctx, input.tool_input || {}, entry);
+    if (!taken.why) { notes.push(...taken.notes.map((note) => `trickster: ${note}`)); return false; }
+    process.stderr.write(`Blocked: ${taken.why}\n`); refusalCause(ctx, taken.why, id);
+    return true;
+  };
+  const byDescription = () => ({ role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session });
   const unread = (why) => { // fail open (#707): the agent is listed by its description and the main conversation is told
-    edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session }]);
-    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `trickster: the story list could not be read (${why}): this agent's facts will not be recorded; run trickster doctor` } }));
-    return 0;
+    if (place(byDescription())) return 2;
+    notes.push(`trickster: the story list could not be read (${why}): this agent's facts will not be recorded; run trickster doctor`);
+    return say();
   };
   ctx.mark("away mode");
   let list;
-  try { list = ctx.store.read(); } catch (error) { if (!gated) throw error; failed(ctx, error); return unread(clip(error.message, 120)); }
+  try { list = ctx.store.read(); } catch (error) { if (!gated && !require("./agent-slots").tooHigh(input.tool_input?.effort)) throw error; failed(ctx, error); return unread(clip(error.message, 120)); }
   const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(ctx.store.config).includes(role) }) : {};
   const story = found.story || null;
   ctx.mark("story list");
@@ -68,7 +78,7 @@ function start(input, ctx) {
   }
   // a list that read as empty (set aside) while the facts name stories: the start passes, the main conversation is told
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
-  if (!story) { edit(ctx, (entries) => [...entries, { role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session }]); return 0; }
+  if (!story) return place(byDescription()) ? 2 : say();
   const gate = recover().startGates(ctx, role, story, prompt, ctx.mark);
   if (gate.why) {
     if (gate.held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
@@ -77,12 +87,12 @@ function start(input, ctx) {
   }
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
   const { branch, lens } = recover().briefFields(prompt, story.id);
-  edit(ctx, (entries) => [...entries, entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) })]);
+  if (place(entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) }), story.id)) return 2;
   fact(ctx, story.id, "agent-started", { role, ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
   ctx.mark("start recorded");
   const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
-  if (seen.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.` } }));
-  return 0;
+  if (seen.length) notes.push(`Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.`);
+  return say();
 }
 
 function begin(input, ctx) {
@@ -210,6 +220,8 @@ function main(raw) {
   try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
   // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
+  // another plugin's agent of the same name is listed, never counted or held (#1101)
+  const other = /^(?!trickster:)[\w.-]+:/.test(input.agent_type || input.tool_input?.subagent_type || "");
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
   if (input.tool_input?.subagent_type) input.tool_input.subagent_type = roleOf(input.tool_input.subagent_type);
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
@@ -227,7 +239,7 @@ function main(raw) {
   try {
     if (!loadConfig(root)) return 0; // not a trickster project
     const store = openStore(root);
-    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: input.session_id ? { session_id: String(input.session_id) } : {},
+    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: { ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(other ? { other: true } : {}) },
       asking: input.hook_event_name === "PreToolUse" && input.tool_name === "Agent" }; // a new start, not a resume or recovery
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   ctx.mark = recover().stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });
