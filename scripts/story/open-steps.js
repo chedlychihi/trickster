@@ -7,6 +7,21 @@ const { rowsOf } = require("./workflow-map-events");
 const { isWork } = require("./facts");
 const { localIdOf } = require("./sync");
 
+/** This story's ship rows newer than the fact (an older row counts by its branch) → { done: the latest that contains
+ * `head`, last: that one, else the latest } */
+function shipsOf(id, fact, branch, head, runs, contains) {
+  const own = runs.filter((row) => row.kind === "ship" && (row.story ? String(row.story) === String(id) : row.branch === branch) && Date.parse(row.at) > Date.parse(fact.ts));
+  const done = own.findLast((row) => contains(head, String(row.sha || "")));
+  return { done, last: done || own.at(-1) };
+}
+
+/** Is `sha` the commit `head`, or does it contain it */
+const containsIn = (root) => (head, sha) => {
+  if (!head || !sha) return false;
+  if (sha.startsWith(head)) return true;
+  try { execFileSync("git", ["merge-base", "--is-ancestor", head, sha], { cwd: root, windowsHide: true, timeout: 20000, stdio: "ignore" }); return true; } catch { return false; } // not an ancestor, or not in this clone
+};
+
 /** The story's own keys { route, head?, built?, ship?, pr? }, or null for a closed story. `facts`: this story's, in the
  * log's order; `runs`: the run log; `contains(head, sha)`: the commit `sha` is or contains `head` */
 function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
@@ -19,9 +34,7 @@ function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
   if (facts.slice(at + 1).some(isWork) || now - Date.parse(fact.ts) > retentionDays * 86400000) return null;
   const head = String(fact.data?.commit || "");
   const branch = fact.data?.branch || item.link?.branch;
-  const own = runs.filter((row) => row.kind === "ship" && (row.story ? String(row.story) === String(item.id) : row.branch === branch) && Date.parse(row.at) > Date.parse(fact.ts));
-  const done = own.findLast((row) => contains(head, String(row.sha || "")));
-  const last = done || own.at(-1);
+  const { done, last } = shipsOf(item.id, fact, branch, head, runs, contains);
   return { ...story, head, built: { head, concerns: fact.data?.concerns === true, openPart: false }, ...(last ? { ship: { head: done ? head : last.sha, status: last.status } } : {}) };
 }
 
@@ -36,11 +49,7 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
     autoMerge: require("../lib/switches").get(root, "autoMerge").value === "on",
     unattended: Mode.currentMode(root, config, store.now(), settings) === "Away" || profile.name === "night",
   };
-  const contains = (head, sha) => {
-    if (!head || !sha) return false;
-    if (sha.startsWith(head)) return true;
-    try { execFileSync("git", ["merge-base", "--is-ancestor", head, sha], { cwd: root, windowsHide: true, timeout: 20000, stdio: "ignore" }); return true; } catch { return false; } // not an ancestor, or not in this clone
-  };
+  const contains = containsIn(root);
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl"));
   const clone = store.clone();
   const byId = new Map();
@@ -59,4 +68,4 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   });
 }
 
-module.exports = { openSteps, snapshotOf };
+module.exports = { openSteps, snapshotOf, shipsOf, containsIn };
