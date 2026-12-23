@@ -74,3 +74,15 @@ By a second agent that did not draw the looks. All three keep their product's pa
 - **Changed in A:** "Turn off" had no object, now "End night"; "Night" is "Night run"; "after 12 min" for a failure; "goes on by itself". **B:** "Night 12:00" read as a start, now "Night to 12:00". **C:** "8 others on time" claimed what the band cannot know, now "8 others".
 - **To settle:** "may merge risky changes" is true only while auto merge is on, so the build must read that switch.
 - **Recommendation:** agree with A, but not with C's one line for calm agents: it hides who works on what. If A is too tall, show three rows, then "N more"; take from C the shared line for several failures.
+
+## Spec values
+
+In `docs/specs/menu-section.md`.
+
+## Test plan
+
+As `docs/specs/menu-section.md`.
+
+## Status
+
+As `docs/specs/menu-section.md`.

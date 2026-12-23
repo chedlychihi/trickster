@@ -36,3 +36,15 @@ Source: `hooks/band/register.tsx`, `hooks/band/types.d.ts` (only the three saved
 - **Other plugins**: each has its own row. The frame goes around our rows only, and the band stays away while a survey is shown.
 - **Night and End session**: these stay the user's own act. A press asks first, in the section; only a yes sends the words (`$.prompt.submit` with `consent`, not tried yet), a no sends nothing.
 - **Keep**: role colour and icon, time, failed and stopped as word plus icon, at most two lines of labels, Details inside its place, nothing moving, no word "waits" on a label.
+
+## Spec values
+
+In `docs/specs/menu-section.md`.
+
+## Test plan
+
+As `docs/specs/menu-section.md`.
+
+## Status
+
+As `docs/specs/menu-section.md`.

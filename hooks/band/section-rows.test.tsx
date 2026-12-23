@@ -34,7 +34,7 @@ test('a row dismissed before a reload stays away, the other failed one stays', {
 
 test('a running and a waiting agent stand as rows without Details; a pressed row shows its model', { timeout: 120000 }, async ($: any, on: any) => {
   const w = world(on)
-  w.live = [agent(w, 'Never stuck'), agent(w, 'Small findings', { status: 'waiting' })]
+  w.live = [agent(w, 'Never stuck', { model: 'claude-opus-5-5' }), agent(w, 'Small findings', { status: 'waiting' })]
   await startSession($)
   const ui = await mount($)
   expect(await screen(ui)).toMatch(/Standing by.*Small findings.*Working.*Never stuck/i)
