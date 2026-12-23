@@ -122,10 +122,10 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
 - Docs: `docs/specs/menu-section.md`, `docs/specs/status-line.md`, new `docs/changes/1258-section-by-kind.md`
 
 **Old tests**: `hooks/band/section-rows.test.tsx`, `section-fold.test.tsx`, `section-buttons.test.tsx`, `section-pictures.test.tsx`, `section-spacing.test.tsx`, `section-height.test.tsx`, `section-old-engine.test.tsx`, `band.test.tsx`; `test/unit/agents-band.test.js`, `agents-band-rules.test.js`, `section-columns.test.js`, `menu-section.test.js`, `status-line.test.js`; `test/install/status-line.test.js`
-**Lanes**: all (`test/helpers/**`)
+**Lanes**: all (the kit is a shared test helper)
 **Build items**: 9
 **Route**: risky (hook code that every user runs): security-reviewer, test-writer first.
-**In flight**: none on these files (open pull requests checked 23-12). `scripts/hooks/agents-status.js` belongs to #1256 and is not touched.
+**In flight**: none on these files (open pull requests checked 23-12). The hook that keeps the agents list belongs to #1256 and is not touched.
 
 ## Parts
 | Part | One concern | Build items |
