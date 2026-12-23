@@ -54,3 +54,20 @@ test("everyday lines still pass", { timeout: 120000 }, () => {
   ], "Bash");
   allowsAll(["git commit -m @\"\nDon't break #12 $(Get-Date)\n\"@", "<# a note #> git status"], "PowerShell");
 });
+
+test("refuses a push that a PowerShell assignment or a try, catch or else block holds", { timeout: 120000 }, () => {
+  refusesAll([
+    "$out = ${PUSH}",
+    "$out=${PUSH}",
+    "if ($x) { $o = git commit -n -m x }",
+    "try { ${PUSH} } catch { }",
+    "try { git status } catch { ${PUSH} }",
+    "if ($x) { git status } else { $o = ${PUSH} }",
+  ].map((one) => one.replaceAll("${PUSH}", PUSH)), "PowerShell", /skips git hooks/);
+  allowsAll(["$msg = \"git push --no-verify\"", "$h = @{ a = 'git push --no-verify' }", "$o = git status", "try { git status } finally { Get-Date }"], "PowerShell");
+});
+
+test("refuses a push on the line after an arithmetic shift", { timeout: 120000 }, () => {
+  refusesAll(["echo $((1<<2))\n", "((x = 1<<2))\n", "echo \"$((1<<2))\"\n"].map((text) => text + PUSH), "Bash", FLAG);
+  allowsAll(["echo $((1<<2))\ngit status"], "Bash");
+});

@@ -92,3 +92,30 @@ test("a cd inside a body, a PowerShell backtick and harmless wrapped commands pa
     ...power(null, `"\`${RM}\`"`),
   ]), []);
 });
+
+const TOO_COMPLEX = /too complex to check/;
+
+test("refuses a story verb or a state removal that a PowerShell assignment or a shift hides", { timeout: 120000 }, async (t) => {
+  assert.deepEqual(await judge(t, [
+    ...power(ENDS, `$r = ${DONE}`, `$r=${DONE}`, `try { $r = ${DONE} } catch { }`),
+    ...power(OWN, "$r = Remove-Item .trickster/state/stories.json"),
+    ...bash(ENDS, `echo $((1<<n))\n${DONE}`),
+  ]), []);
+});
+
+test("many substitution lines pass, bodies past the cap are refused", { timeout: 120000 }, async (t) => {
+  const many = 'echo "v=$(date)"\n'.repeat(500);
+  const nested = `echo ${"$(echo ".repeat(100)}${"x".repeat(30000)}${")".repeat(100)}`;
+  assert.deepEqual(await judge(t, [...bash(null, many), ...bash(TOO_COMPLEX, nested)]), []);
+});
+
+test("a time budget that runs out while the words are read refuses", { timeout: 60000 }, (t) => {
+  const p = project(t);
+  const { clock } = require(path.join(ROOT, "scripts", "hooks", "git-flags-parse.js"));
+  const { commandRefusal } = require(path.join(ROOT, "scripts", "hooks", "agent-verbs.js"));
+  const kept = Object.getOwnPropertyDescriptor(clock, "budget");
+  // out of time exactly under tricksterArgs: a real small budget would run out earlier, in the reading of the texts
+  Object.defineProperty(clock, "budget", { configurable: true, get: () => (new Error().stack.includes("tricksterArgs") ? -1 : 1e9) });
+  t.after(() => Object.defineProperty(clock, "budget", kept));
+  assert.match(commandRefusal("git status", { root: p.main, tool: "Bash" }), TOO_COMPLEX);
+});
