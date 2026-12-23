@@ -19,6 +19,7 @@ KINDS.push("workflow-migrated"); // format 8: the migration's changes, with befo
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
 KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
+KINDS.push("look-back"); // #1187: the user was asked about a page in use (look-back.js)
 KINDS.push("design-skipped"); // #1181: the user's own "Skip design check #<id>" (hooks/look-ok-chat.js), never typed by hand
 KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
 const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set"];
@@ -67,7 +68,7 @@ function problemOf(fact, extra = []) {
 }
 
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
-const WRITERS = { "design-skipped": "the user's own message \"Skip design check #<id>\"", merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
+const WRITERS = { "look-back": "the session start (look-back.js)", "design-skipped": "the user's own message \"Skip design check #<id>\"", merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "trickster verdict (a reviewer agent) or trickster codex review (the script's own answer)",
   low: "trickster verdict or trickster codex review (--low, --risk)", "low-answer": "trickster story low <id>.<n> (the main conversation)",

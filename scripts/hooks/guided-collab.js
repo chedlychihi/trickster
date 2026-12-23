@@ -27,7 +27,7 @@ const MIN_WORDS_BRIEF = 300;
 const QA_CONTEXT = [
   "GUIDED COLLABORATION: this prompt is a brief or a request for a feature or fix.",
   "Never code from the brief and never commit it as a doc.",
-  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, one drawing for screens),",
+  "Run skill feature-build first: read the code, then the spec Q&A (question tool, short rounds incl. UX, three rough looks for a new screen),",
   "ending in a spec with a Test plan and a Status. The brief's points are answers to those questions, not the spec.",
   "Tests first, then the code, then the PR (trickster rule rule:collaborating).",
   "Use skill orchestrate for the story on the story list, the job card and the agents.",

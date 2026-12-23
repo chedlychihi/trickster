@@ -73,3 +73,33 @@ test("shot --breaks with no browser says the breaks were not checked", { timeout
   const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "shot", "http://127.0.0.1:9/", "page.png", "--breaks"], { cwd: dir, env, encoding: "utf8", windowsHide: true, timeout: 30000 });
   assert.match(run.stdout + run.stderr, /^breaks: not checked$/m);
 });
+
+// #1187 value 3 of docs/specs/early-findings.md. Choice (the spec leaves it open): each element with data-part is one record
+// { kind: "part", path, text, w, h, part, state, look: { size, weight, corner, space }, kids: [look of each direct child] }.
+const LOOK = { size: "14px", weight: "400", corner: "6px", space: "8px 12px" };
+const piece = (path, facts = {}) => ({ kind: "part", path, text: "Row é", w: 300, h: 40, part: "row", state: "", look: LOOK, kids: [LOOK], ...facts });
+const bigger = { look: { ...LOOK, size: "16px" } };
+
+test("changed part: elements of one part and state that differ, themselves or a direct child, are a note with the part's name, never a break", { timeout: 60000 }, () => {
+  const differs = [...Object.entries({ size: "16px", weight: "600", corner: "0px", space: "2px" }).map(([key, value]) => ({ look: { ...LOOK, [key]: value } })), { kids: [bigger.look] }];
+  for (const facts of differs) {
+    const found = judge([piece("ul>li:nth-of-type(1)"), piece("ul>li:nth-of-type(2)", facts)]);
+    assert.match(found[0], /^note: changed part\b.*\brow\b/, JSON.stringify(facts));
+    assert.equal(found.at(-1), "breaks: 0");
+  }
+});
+
+test("changed part: equal ones, another state and a part that stands once are nothing", { timeout: 60000 }, () => {
+  assert.equal(finds(judge([piece("a"), piece("b", bigger)])).length, 1, "the same pair in one state is the note");
+  assert.deepEqual(finds(judge([piece("a"), piece("b")])), []);
+  assert.deepEqual(finds(judge([piece("a"), piece("b", { ...bigger, state: "selected" })])), []);
+  assert.deepEqual(finds(judge([piece("a")])), []);
+});
+
+test("changed part: a page's part name is printed clean and cut", { timeout: 60000 }, () => {
+  const part = `row\nbreaks: 9\u0007 ${"x".repeat(80)}`;
+  const found = judge([piece("a", { part }), piece("b", { ...bigger, part })]);
+  assert.equal(found.length, 2, found.join(" | "));
+  assert.match(found[0], /^note: changed part\b/);
+  assert.doesNotMatch(found[0], /[\u0000-\u001f]|x{41}/);
+});
