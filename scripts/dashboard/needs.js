@@ -2,10 +2,11 @@
 const { heldByTrain, isRunning } = require("./run-rows");
 const { mergedByPr } = require("./placement");
 const { isRoundCap } = require("../story/steps");
+const { openProposals } = require("../story/needs-you");
 
 const KINDS = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check", "drift"];
 const ANSWERS = ["more", "accept", "split", "drop"];
-const proposals = (item) => (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length;
+const proposals = (item) => openProposals(item).length;
 
 const diffs = new Map(); // job id + start + finish -> has changes; the Changes view's own diff (codex/tree.js) is read once a job
 /** Does the finished job have changes to collect? The Codex pages' own diff says "No changes."; a job whose diff cannot be read is shown (unknown) */
