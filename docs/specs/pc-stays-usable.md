@@ -146,6 +146,7 @@ Builder's read (`Pass: builder`) 23-12 at 33c2abdd, 8 findings, all taken
 - where a file not in git is allowed → Spec value 5
 - how the size is read and a run is ended → Spec value 3
 - what the end check's lines say → Spec value 1, 2 and 5
+Owner: recommended answers, unattended 23-12, values 737d5890, main 70a0be2f3
 
 ## Status
 - 23-12: after the critic and the builder's read; GitHub as the default decided unattended. Next: the yes to the values; tests first after #1208.
