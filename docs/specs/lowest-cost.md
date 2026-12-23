@@ -181,7 +181,7 @@ Critic: spec-reviewer at 92ad14f7d187591f2898762fc76888e119289393, 7 findings
 - 5 taken: one line in `notice.md`, reviewers exempt → value 4.
 - 6 taken: roles named, the existing hook, proof first → value 3, Parts.
 - 7 taken in its smallest form: the user wants it here, so one line in the audit → value 9.
-Owner: agreed 23-12, values f3654523, main fdd08889a
+Owner: recommended answers, unattended 23-12, values 9da84620, main 571073bcd
 
 ## Questions for the user
 1. **May the main conversation be shortened at 250,000 tokens for one week, as a trial?** It is Claude Code's own setting; trickster only measures it.
