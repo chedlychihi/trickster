@@ -8,13 +8,13 @@ Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `docs/specs/pic
 States: full docs/specs/pictures/menu-section-looks-3.png; empty docs/specs/pictures/menu-section-looks-1.png; narrow docs/specs/pictures/menu-section-looks-8.png
 Reuse: `hooks/band/chips.mjs`, `iconSvg`, the sheets of #1197 (no new drawing).
 
-Root cause: a desktop draws its native button around a card unless the Button is `plain` (type file, `ButtonProps.plain`); `buttons.tsx` and `block.tsx` leave it out.
+Root cause: a desktop draws its native button (44 px high) unless the Button is `plain` AND holds a `Box` or `Svg` (type file, `ButtonProps.plain` and `children`). `buttons.tsx` leaves out `plain`; the signs and titles of `block.tsx` are `plain` round bare words.
 Why no check saw it: every section test runs as engine 2.1.353, which gets word buttons; nobody looked at the section in the real app before the merge.
-Improve: the section's tests also draw as 2.1.354, and hold every button to the rule below.
+Improve: one check holds every button of every state to the rule, drawn as engine 2.1.354.
 
 ## Use cases
 - Reads the row at a glance, the chat keeps its room → Spec value 1
-- Dismisses a failed agent or turns a page → Spec value 3
+- Dismisses a failed agent or turns a page → Spec value 2
 
 ## User journeys
 First and daily:
@@ -26,14 +26,25 @@ Another person or machine: an engine below 2.1.354 keeps its word buttons → te
 Leaving and off: none, `agentsBand` stays as it is
 
 ## Spec values
-1. **Row buttons.** On a desktop that draws pictures, Start night, End night, Night status, Dashboard, Recap, End session, GitHub and the fold button are `plain` Buttons whose card is one `Svg`: 28 px high, corners 7 px, icon 14 px, words 12 px semibold, on the sheet's ground. An icon alone is 28 px wide. The label stays the button's name.
-2. **Tones.** Quiet: ground `#2f3034`, icon `#9ea3ac`, words `#f2f2f2`. Night buttons: ground `#2c2a45`, icon `#b3a6ff`. Lit (its question stands): one step lighter, drawn in the picture, no box behind it. Under a light theme the same shapes in light tones, as `iconSvg` does today.
-3. **Buttons in rows and in the block.** Dismiss, Ask why, Dismiss all, the paging button and the compact labels are `plain` too; their card is a `Box` with a round border and the words. Yes stays the primary button, so a question's buttons stay native.
-4. **Unchanged.** Terminal, VS Code, mobile and older engines; every word, press, order and question of #1197.
-5. **Width of words.** The words of value 1 are a fixed list, each with its measured width in `chips.mjs`; a test fails when a button's name has none.
+1. **One rule.** On a desktop that draws pictures every Button of the section is `plain`, has a `label`, and holds exactly one card: a chip (value 2) or a `Box` without border or ground around its words (signs, row titles, the group's title). No native button is left, Yes, No, Close, Try again and the fold beside a block included.
+2. **Chip.** One `Svg` holds ground, icon and words. Height 26 px in the button row and the block, 22 px in a row of agents; corners 7 px; icon 14 px; words 12 px, weight 600, font `'Segoe UI', system-ui, sans-serif`. Width: 26 px with the icon (9 px without), the words, 9 px; an icon alone is 28 px wide. Words are escaped.
+3. **Width of words.** Added up from a table of letter widths (Segoe UI 600, 12 px; an unknown letter counts 8 px), and written as `textLength`, so another font never leaves the chip.
+4. **Tones**, dark app then light app:
+
+| Chip | Ground | Icon | Words |
+|---|---|---|---|
+| Quiet (all others) | #2f3034, #e9e9ec | #9ea3ac, #62666e | #f2f2f2, #1f2023 |
+| Night: End night, Night status | #2c2a45, #ece7fd | #b3a6ff, #6d5aa2 | none |
+| Lit: its question or label is open | #45464d, #d3d4d9 | as before | as before |
+| Yes (primary) | #6d5aa2, #6d5aa2 | none | #ffffff, #ffffff |
+| Compact label | its state's ground in `TONES` | its state's icon | its state's colour in `TONES` |
+
+5. **Height.** Quiet about 54 px, not 42: the app's round frame brings 12 px above and below, measured in the owner's picture; the frame stays, as in the owner's trial row. Compact has no frame: about 28 px. A press never changes the height.
+6. **Pointer and keyboard.** No change under the pointer; the hover names of the night icons stay. Whether Tab shows its place is read in the first real run.
+7. **Unchanged.** Terminal, VS Code, mobile and older engines; every word, press, order and question of the section.
 
 ## Touches
-**Files and callers**: `hooks/band/chips.mjs`, `hooks/band/chips.d.mts`, `hooks/band/buttons.tsx`, `hooks/band/block.tsx`; `docs/specs/menu-section.md` (its Status).
+**Files and callers**: `hooks/band/chips.mjs`, `hooks/band/chips.d.mts`, `hooks/band/buttons.tsx`, `hooks/band/block.tsx`, `hooks/band/register.tsx`, `hooks/band/draw.mjs`, `test/helpers/section-kit.ts`; `docs/specs/menu-section.md` (value 2 and Status).
 **Old tests**: none changes; `hooks/band/section-old-engine.test.tsx` must stay green.
 **Lanes**: unit, docs, install
 **Build items**: 2
@@ -42,19 +53,19 @@ Leaving and off: none, `agentsBand` stays as it is
 ## Alternatives and non-goals
 | Angle | Verdict |
 |---|---|
-| Tune: `plain` and our own small picture | taken; the menu trial used it and stood right in the owner's picture |
-| Another way: a `Box` with a ground colour around words | the ground's corners and height are the app's, not the sheet's; used only where words vary |
+| Tune: `plain` and our own chip | taken; the trial menu used it and stood right in the owner's picture |
+| Another way: a `Box` with a border or ground | the app adds its own inset, 12 px at the frame; how much at a small box is not measured |
 | Drop the icons, word buttons only | native buttons stay large |
 
 Not included: other words, a new layout, background tasks forgotten after `/reload-plugins`.
 
 ## Design probe
 Relies on it: `litQuestion`, the hover names, the compact view; their logic stays.
-Uncovered: how high a native Yes and No stand in the block → First real run.
-General form: a picture inside a button always brings its own ground.
-Wins: the section takes 42 px, as agreed.
-Cost: a list of eight widths.
-Changeability: a new button is one path and one width.
+Uncovered: what a keyboard user sees; whether a card `Box` without border has an inset → First real run.
+General form: a button brings one card and the card is all that shows.
+Wins: one form for every button; no list of words.
+Cost: a table of letter widths; 12 px more than the sheets.
+Changeability: a new button is a name, and a path when it has an icon.
 
 ## Rollout
 With the next version, after `/reload-plugins`. Nothing to migrate.
@@ -63,15 +74,28 @@ With the next version, after `/reload-plugins`. Nothing to migrate.
 None changes.
 
 ## Test plan
-Journey section-pictures (`hooks/band/section-pictures.test.tsx`, new, engine 2.1.354):
-1. night on, nobody works → every Button is `plain`, has a label and one `Svg` 28 high
-2. End session pressed → its picture differs from the quiet one, no lit Box behind it
-3. a failed agent → Dismiss is `plain`, a press takes the row away
-Rule (`test/unit/menu-section.test.js`): every button name has a path and a width.
-First real run: the owner's app after the update; passed when the row looks like sheet 1 and the quiet section is about 42 px high.
+Helper `everyButtonSmall(ui)` in `test/helpers/section-kit.ts`: each Button is `plain`, has a non-empty `label` and exactly one child, an `Svg` or a `Box` without border and ground.
+Journey section-pictures (`hooks/band/section-pictures.test.tsx`, new, desktop, engine 2.1.354), the helper after every step:
+1. quiet → every chip of the row 26 high; night on → its icons are violet
+2. End session pressed → its chip differs, no lit Box behind it; Yes and No are chips; No → the row is as before
+3. a failed agent → Dismiss 22 high; its title pressed → Ask why; Dismiss → the row leaves
+4. three failures and six agents → group, Dismiss all, the paging chip, the next page
+5. compact, a label pressed → its chip is lit; a failed Dashboard start → Try again and Close
+6. the same section on mobile, VS Code and engine 2.1.353 → no chip
+Rule (`test/unit/menu-section.test.js`): width of known words within 1 px (Dashboard 59, Recap 33, End session 63), `textLength` equal to it, `<` and `"` escaped, both themes in each tone.
+First real run: the owner's app after the update; passed when no button is higher than its chip and the row is about 54 px.
 Test files: `hooks/band/section-pictures.test.tsx`, `test/unit/menu-section.test.js`
 
 ## Critique
+Critic: spec-reviewer 23-12 at e6b62f13, 8 findings, all taken
+- 1: `plain` alone stays native; signs and titles too: root cause, value 1
+- 2: the frame adds 12 px twice: value 5, about 54 px said openly
+- 3: a bordered Box is not measured: chips are `Svg` everywhere, so no trial is needed
+- 4: question buttons and the fold beside a block: value 1
+- 5: the helper checks every button in every state: Test plan
+- 6: compact labels keep icon and ground: value 4
+- 7: tones, light theme, widths, fonts: values 2 to 4
+- 8: pointer and keyboard: value 6, First real run
 
 ## Status
 - 23-12: spec written, not built.
