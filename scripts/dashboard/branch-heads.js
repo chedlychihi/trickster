@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { trustDir } = require("../lib/main-checkout");
+const { git: runGit } = require("../ship/context");
 
 /** The git common folder, or null outside a checkout */
 const commonDir = (root) => { const trust = trustDir(root); return trust && path.dirname(trust); };
@@ -33,4 +34,22 @@ function headsSignature(root) {
   return [stamp(path.join(git, "packed-refs")), ...names.map((name) => `${name}=${stamp(path.join(heads, String(name)))}`)].join(",");
 }
 
-module.exports = { commonDir, mergeQueue, headOf, headsSignature };
+const kept = new Map(); // folder and head -> that head's last three commits not on the base
+const KEPT = 100;
+
+/** The branch's last three commits that are on none of `bases`, newest first: [{ text, at }]. One git read a head */
+function commitsOf(root, branch, bases) {
+  const head = headOf(root, branch);
+  if (!head || !/^[0-9a-f]{40,64}$/.test(head)) return [];
+  const key = `${root}|${head}`;
+  if (!kept.has(key)) {
+    let out;
+    try { out = runGit(root, "log", "--ignore-missing", "-n", "3", "--format=%cI%x09%s", head, "--not", ...bases.flatMap((base) => [`refs/heads/${base}`, `refs/remotes/origin/${base}`]), "--"); }
+    catch { return []; } // not kept: the next draw reads again
+    kept.set(key, out.split(/\r?\n/).filter(Boolean).map((line) => { const [at, ...text] = line.split("\t"); return { text: text.join("\t").slice(0, 200), at }; }));
+    while (kept.size > KEPT) kept.delete(kept.keys().next().value);
+  }
+  return kept.get(key);
+}
+
+module.exports = { commonDir, mergeQueue, headOf, headsSignature, commitsOf };

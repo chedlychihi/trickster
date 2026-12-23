@@ -20,7 +20,7 @@ export function Segments({ tones }) {
 }
 
 /** `strip` keeps the name an open state was kept under before the sections; `size` draws the lower edge's grip */
-export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, sizeSay, onOpen, foldRef, children, ...attrs }) {
+export function Section({ name, title, answer, bar, caption, lead, red, inert, strip, size, sizeSay, unit, onOpen, foldRef, children, ...attrs }) {
   const own = useRef(null), ref = foldRef || own, [open, setOpen] = useState(false);
   useLayoutEffect(() => {
     const details = ref.current;
@@ -41,7 +41,7 @@ export function Section({ name, title, answer, bar, caption, lead, red, inert, s
         <span class="h-lead">{open ? lead?.open : lead?.closed}</span>
       </summary>
       <div class={`s-body k-${name}`}>{children}</div>
-      {size && size.max > 0 && <Splitter size={size} label={`Height of ${title}`} say={sizeSay} />}
+      {size && size.max > 0 && <Splitter size={size} label={`Height of ${title}`} say={sizeSay} unit={unit} />}
     </details>
   );
 }

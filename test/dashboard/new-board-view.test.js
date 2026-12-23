@@ -50,7 +50,7 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   const one = await board(t, dashboard, { storage });
   assert.deepEqual(one.$$("[data-strip]").map((el) => el.getAttribute("data-strip")), ["checks", "agents", "plan"]);
   assert.match(words(one.$('[data-strip="checks"] summary')), /running 2 min/, "its state and one time with its verb");
-  assert.match(words(one.$('[data-strip="agents"] summary')), /1 at work/);
+  assert.match(words(one.$('[data-strip="agents"] summary')), /1 quiet/); // the sample's agent gave no sign for 10 min (quietMinutes, #965)
   const before = one.requests.length;
   for (const strip of ["plan", "checks", "agents"]) one.$(`[data-strip="${strip}"] summary`).click();
   assert.equal(one.$$("[data-strip][open]").length, 3, "they open where they are");

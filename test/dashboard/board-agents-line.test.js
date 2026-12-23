@@ -112,7 +112,10 @@ test("part 4: a project's own agent has a card with its model only when known; a
   assert.match(words(card(page, own)), /release-notes/);
   assert.doesNotMatch(words(card(page, own)), /undefined|null|sonnet/);
   assert.match(words(card(page, known)), /sonnet/);
+  const seen = page.events.length;
   w.agents([agent(known, { model: "sonnet" })]);
+  await page.until(() => page.events.slice(seen).includes("changed"), 6000, "the server's word of the change");
+  await page.advance(1500); // the page reads once, 1.5 s after the word
   await page.until(() => page.$$(`${AGENTS} [data-agent]`).length === 1, 6000, "the ended agent's card gone");
   assert.ok(card(page, known));
 });
