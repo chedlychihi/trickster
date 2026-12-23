@@ -199,7 +199,7 @@ const VERBS = {
     while (plan.tracks.some((one) => one.id === `${track.id}-r${n}`)) n += 1;
     const gone = { ...track, id: `${track.id}-r${n}`, stories: [], retiredAt: iso(now) };
     const retired = [...plan.tracks.filter((one) => one.retiredAt), gone].sort((a, b) => String(a.retiredAt).localeCompare(String(b.retiredAt))).slice(-MAX.retired);
-    return { plan: { ...plan, tracks: [...active.filter((one) => one !== track), ...retired] }, said: said(active, track, "retired") };
+    return { plan: { ...plan, tracks: [...active.filter((one) => one !== track), ...retired] }, said: said(active, track, `retired${(track.todo || []).filter((line) => !line.story).map((line) => `\n  still to do, not a story: ${line.text}`).join("")}`) };
   },
 };
 

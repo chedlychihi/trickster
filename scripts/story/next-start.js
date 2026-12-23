@@ -55,15 +55,18 @@ function reachedText(list, { store, config, facts, clone, unattended, now, above
   const running = above.some((item) => item.agent || (RUNNING.includes(item.stage) && item.stage !== "spec"));
   if (unattended ? next || running : above.length) return "";
   const named = (item) => `#${item.id} (${titleOf(item)})`;
+  // #1192 value 6: every open workflow gap is named, before the stories
+  const open = list.items.filter((item) => item.gap && !item.resolution && item.stage !== "done");
+  const gaps = open.length ? ` Open workflow gaps: ${open.map(named).join(", ")}.` : "";
   const rest = sorted(list).filter((item) => item.stage !== "done" && !merged.has(item.id) && !theme(item));
   if (unattended) {
     const specs = rest.filter((item) => needsSpec(item, extra)).slice(0, 3);
-    return `Line reached: no new build.${specs.length ? ` Write the specs of ${specs.map(named).join(", ")}` : ""}`;
+    return `Line reached: no new build.${gaps}${specs.length ? ` Write the specs of ${specs.map(named).join(", ")}` : ""}`;
   }
   const count = countOf(list, facts);
   const ctx = { store, facts, now, clone, kindOf: (id) => list.items.find((item) => item.id === id)?.kind || null, config };
   const five = rest.slice(0, 5).map((item) => `${named(item)} ${storyEstimate(item, ctx).total} min`);
-  return `Line reached: ${count.done} of ${count.all} done.${five.length ? ` Next in the list: ${five.join(", ")}` : ""}`;
+  return `Line reached: ${count.done} of ${count.all} done.${gaps}${five.length ? ` Next in the list: ${five.join(", ")}` : ""}`;
 }
 
 /** Night run on, or Away: nobody is there to pick the next stretch */
