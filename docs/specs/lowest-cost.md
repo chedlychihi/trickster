@@ -110,12 +110,15 @@ Leaving and off:
 | B | Smaller starts: role files, `spec-writer`, texts | 2 |
 | C | `runs --cost`, the retro's line | 2 |
 | D | The size line in the audit | 1 |
-| E to G | Role quality, built first: `docs/specs/role-quality.md` | 6, in that file |
+| E | Every role has a caller (`role-quality.md`, built first) | 4 |
+| F | The spec writer's caller and trial (same file) | 1 |
+| G | What slipped past, in the retro (same file) | 1 |
 
 One PR. **A starts with a proof**: in a live run the hook must reach the agent's own record. Known so far: the record is at `<session>/subagents/agent-<id>.jsonl` while the agent runs, `agents-entry.js` already builds that path, and `contextEntry` returns nothing for it today because it skips every line marked as an agent's. It gets an option for that. If the record is not reachable in a live run, A ends there and the user is told; no substitute by counting calls.
 
 ## Touches
 **Files and callers**: `scripts/hooks/agents-status.js`; `scripts/hooks/context-size.js` (caller `guided-collab`); `scripts/hooks/agents-entry.js` (its path, shared); `scripts/lib/runs.js`; new `scripts/lib/cost.js`; `scripts/story/retro.js`; `scripts/audit/run.js` and `bin/trickster.js` (`audit`); `scripts/lib/config-work.js`
+**Files of E to G**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`, `retro-lenses.js`, `retro-log.js`, `learn.js`, `learn-apply.js`, `facts.js`, `workflow-map-others.js`, `workflow-map-steps.js` (all `scripts/story/`); `scripts/checks/doctor.js`; `scripts/hooks/agent-slots.js`; `hooks/band/rows.mjs`; the rest in `role-quality.md`
 **Texts**: new `agents/spec-writer.md`; the six role files of value 1; `agents/builder.md`; `skills/orchestrate/notice.md`; `skills/feature-build/SKILL.md`; new `docs/changes/1190-lowest-cost.md`
 **Old tests**: `test/docs/phase4b-docs.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/fewer-tokens.test.js` (role files); `test/story/phase4-audits.test.js`; `test/story/session-checkpoint-warn.test.js`; `test/unit/work-profiles.test.js`; `test/unit/budgets.test.js` (hook time)
 **Lanes**: lib, story, unit, docs
