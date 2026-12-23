@@ -29,6 +29,9 @@ function setupChecks(root, { env = process.env } = {}) {
   try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
   const lanes = require("../lanes/no-lanes");
   if (lanes.noLanes(config)) add("warn", lanes.noLaneLine(state.top)); // #1193
+  const ready = require("../settings/ready"); // #1211
+  add("ok", ready.worksAs(state.top, require("../lib/workflow-mode").profileName(state.top, config)));
+  for (const text of ready.looser(state.top)) add("note", text); // not shown at session start
   add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);
   // the desktop app loads a worktree session's plugins from the main checkout (--project-config-root)
   let enabled = false;
