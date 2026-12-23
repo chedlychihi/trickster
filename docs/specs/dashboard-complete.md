@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # The new dashboard, complete
 
+Replaced in part (#965): the new board replaced values 5 and 6; see `docs/specs/board-sections.md`.
+
 Feature: close the gap between the merged new dashboard (0.1.4-dev.309) and its confirmed targets (`docs/specs/pictures/dash-1..29.png`, plan `docs/specs/new-dashboard.md`), found by the all-targets compare of 15-12 (marked pictures in the story). The owner expected a complete dashboard after the finish (#943) and found missing sections and missing design. One round, built in seven parts, each its own PR merged in order.
 Targets: docs/specs/pictures/dash-30.png@89e4ade, -31.png@ad6ba55, -32.png@7fa9d54, -33.png@9ffcdbc, -34.png@a612b4e (owner confirmed)
 Today: the Plan panel shows only the 8 track bars; the Agents panel has no model, steps or Codex job card; titles are long technical sentences cut with "…"; the Checks row and panel lack part icons and story names; the Plan panel links no hand-off, report or spec.

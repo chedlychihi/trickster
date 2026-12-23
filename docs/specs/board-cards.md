@@ -92,7 +92,7 @@ A preview beside the card, read only (a dialog named by the title; the board beh
 | Parts, Ideas | every part with its box; ideas that came from this story (`from`) in their own group with age, never counted |
 | Last event | newest entry of the story's log: whole text, who, when |
 | Left out | a group with nothing |
-| Read | `GET /api/state/story/<id>` when it opens (steps, log); the rest is there already. Grey blocks while it reads; failed: one line with "Try again" |
+| Read | `GET /api/state/story/<id>` when it opens (`checklist`: the record's steps without parts; `log`); the rest is there already. Grey blocks while it reads; failed: one line with "Try again" |
 
 ## Data
 
