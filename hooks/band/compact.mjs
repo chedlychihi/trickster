@@ -1,66 +1,92 @@
-// The compact view (#1197, Spec value 4; #1207): one chip per agent under the button row, on two lines at most, then
-// "+N more"; a pressed chip opens one line below. Lines and parts as draw.mjs makes them.
+// The compact view (#1197; #1258, value 7): one chip per agent and command under the button row, agents first, on two lines
+// at most, then "+N more"; a chip reads role, title, number, progress. A pressed chip opens one line below.
 import { chipWidth } from "./letters.mjs";
 import { cut } from "./rows.mjs";
-import { STATE_WORDS, timeText } from "./sentences.mjs";
+import { itemsOf, fit } from "./pages.mjs";
+import { ROLE_ICONS, STATE_ICONS } from "./icons.mjs";
+import { timeText } from "./sentences.mjs";
 
-/** Where the opened line starts in an app: under its chip's words (18 px) */
-const INDENT = 2.4;
-
+/** Where the opened line starts in an app: under its chip's words (7 px) */
+const INDENT = 1;
+const M = 60000;
 const size = (text) => [...text].length;
+const nameOf = (item) => `${item.group.length} ${item.kind === "agent" ? "agents" : "commands"}`;
+const idOf = (item) => item.key ?? item.row.id;
 
-/** rows and running background tasks (rowsOf) -> the lines; `open` is "label:<row id>", "label:tasks" or "label:more"; `cells`: an app's measured
- * widths, for the columns of the opened line; `chips`: an app draws labels as buttons; `stateOf` and `roleOf` are the full view's own parts */
-export function compactLines(rows, tasks, titleOf, { open = "", wide = false, columns = 80, chips = false, cells, cutTo, icon: pic = 0, whyButton, stateOf, roleOf }) {
-  // role, then the story or the job cut at `cap`, then the time; an ended agent has its state's word
-  const label = (r, cap) => {
-    const what = r.story || cut(titleOf(r), cap), state = stateOf(r.state, ""), ended = r.ended !== null || r.state === "failed";
-    const spans = [[r.role.name], [what, "words"], [ended ? STATE_WORDS[r.state].toLowerCase() : r.time, ended || r.state === "long" ? r.state : "time"]].filter(([text]) => text);
-    const { icon, tone } = roleOf(r);
-    return { key: `label:${r.id}`, text: `${chips ? "" : state.text}${spans.map(([text]) => text).join(" ")}`, spans, icon, tone, color: chips ? undefined : state.color, press: { open: `label:${r.id}` }, button: chips, lit: open === `label:${r.id}` };
+/** rows (rowsOf) -> the lines; `open` is "label:<row id or group key>" or "label:more"; `cells`, `cutTo`: the full view's
+ * measured widths; `chips`: an app draws labels as buttons; the buttons and texts of the opened line are the full view's */
+export function compactLines(all, titleOf, { open = "", wide = false, columns = 80, chips = false, cells, cutTo, detailText, whyButton, dismissButton, colourOf }) {
+  // the progress of a chip: "2 of 8 min", narrow "2 min"; over the usual "25 min, usually 10", narrow the time (with a clock when long)
+  const progress = (r) => {
+    const text = timeText(r, wide);
+    return wide ? text.replace(" of about ", " of ") : r.state === "run" || r.state === "long" ? r.time : text;
   };
-  const background = (cap) => ({ key: "label:tasks", text: tasks.length > 1 ? `${tasks.length} background tasks` : cut(titleOf(tasks[0]), cap), press: { open: "label:tasks" }, button: chips, tone: "gray", lit: open === "label:tasks" });
+  const label = (item, cap) => {
+    const key = `label:${idOf(item)}`, r = item.row, task = item.kind === "task";
+    const failed = item.state === "failed", late = item.state === "long";
+    const who = item.group ? nameOf(item) : task ? "" : r.role.name;
+    const what = cut(item.group ? item.group.map(titleOf).join(", ") : titleOf(r), task ? Math.max(cap, 18) : cap);
+    const ended = r && !failed && r.ended !== null;
+    const tail = failed ? "failed" : ended ? r.state === "done" ? "done" : "stopped" : progress(r);
+    const sign = failed ? "✗" : late && !wide ? "!" : "";
+    const spans = [[who], [what, "words"], [r?.story, "time"], [tail, failed ? "failed" : late ? "long" : ended ? r.state : "time"]].filter(([text]) => text);
+    const usual = r && !failed && !ended && r.usual && r.shown >= 1 ? Math.min(1, r.took / (r.usual * M)) : 0;
+    const role = item.group ? { icon: task ? "run" : "robot", tone: "gray" } : r.role;
+    return { key, spans, press: { open: key }, button: chips, lit: open === key,
+      text: spans.map(([text], i) => (!chips && sign && i === spans.length - 1 ? `${sign} ${text}` : text)).join(" "),
+      ...(chips ? { icon: { path: ROLE_ICONS[role.icon], box: 20 }, accent: role.tone, tone: failed ? "quiet" : role.tone, progress: failed ? undefined : late ? 1 : usual,
+        mark: failed ? { path: STATE_ICONS.x[0], kind: "failed" } : late && !wide ? { path: STATE_ICONS.clock[0], kind: "long" } : undefined }
+        : { color: r ? colourOf(r) : "error" }) };
+  };
+  const items = itemsOf(all).filter((item) => !item.grouped);
   // px in an app (a digit is at least 7.4 px wide, a chip has 35 px beside its words), cells in a terminal
-  const full = chips ? columns * 7.4 : columns, wideOf = (part) => (chips ? chipWidth(part.text) + 35 + 4 : size(part.text) + 1);
-  const wrap = (cap) => {
+  const full = chips ? columns * 7.4 : columns, wideOf = (part) => (chips ? chipWidth(part.text) + 35 + 4 + (part.mark ? 17 : 0) : size(part.text) + 1);
+  const more = (n) => ({ key: "label:more", text: `+${n} more`, press: { open: "label:more" }, button: chips, tone: "gray", lit: open === "label:more" });
+  const wrap = (parts) => {
     const lines = [[]];
     let used = 0;
-    for (const part of [...rows.map((r) => label(r, cap)), ...(tasks.length ? [background(cap)] : [])]) {
+    for (const part of parts) {
       if (used && used + wideOf(part) > full) { lines.push([]); used = 0; }
       lines.at(-1).push(part);
       used += wideOf(part);
     }
     return lines;
   };
-  // the longest jobs that still stand on two lines, else the short ones and the rest as a count
-  let wrapped = [20, 10].map(wrap).find((lines) => lines.length <= 2);
-  const hidden = [];
-  if (!wrapped) {
-    const [first, second, ...rest] = wrap(10);
-    const more = () => {
-      const n = hidden.length + (hidden.some((p) => p.key === "label:tasks") ? tasks.length - 1 : 0);
-      return { key: "label:more", text: `+${n} more`, press: { open: "label:more" }, button: chips, tone: "gray", lit: open === "label:more" };
-    };
-    hidden.push(...rest.flat());
-    while (second.length > 1 && [...second, more()].reduce((sum, part) => sum + wideOf(part), 0) > full) hidden.unshift(second.pop());
-    wrapped = [first, [...second, more()]];
+  // the longest titles that still stand on two lines, else the short ones and the calmest as a count
+  let wrapped = [26, 20, 16, 10].map((cap) => wrap(items.map((item) => label(item, cap)))).find((lines) => lines.length <= 2);
+  let hidden = [];
+  for (let keep = items.length - 1; !wrapped && keep >= 0; keep--) {
+    const kept = fit(items, keep);
+    hidden = items.filter((item) => !kept.includes(item));
+    const lines = wrap([...kept.map((item) => label(item, 10)), more(hidden.length)]);
+    if (lines.length <= 2) wrapped = lines;
   }
-  if (!wrapped[0].length) return [];
-  const lines = wrapped.map((parts, i) => ({ key: `labels${i || ""}`, labels: true, parts }));
+  if (!wrapped?.[0].length) return [];
+  const apart = items.find((item) => item.kind === "task");
+  const lines = wrapped.map((parts, i) => ({ key: `labels${i || ""}`, labels: true,
+    parts: parts.map((part) => (apart && part.key === `label:${idOf(apart)}` && parts[0] !== part ? { ...part, apart: true } : part)) }));
 
-  const short = (text) => (cutTo ? cutTo(text, columns - 1) : cut(text, columns - 1));
-  const one = rows.find((r) => open === `label:${r.id}`);
-  if (one) {
-    const failed = one.state === "failed";
-    const full = timeText(one, true), late = one.state === "long", title = titleOf(one);
-    const time = wide || one.ended === null ? full : full.replace(/^\S+/, "at");
-    // an app gives the line the full view's columns; the title gives way
-    const w = cells && { state: cells(["Standing by"]) + pic, story: one.story ? cells([one.story]) + 1.3 : 0, role: Math.max(cells([one.role.name]) + pic, wide ? 18 : 0) };
-    if (w) w.title = Math.max(8, Math.min(Math.max(32, cells([title]) + 1), columns - INDENT - w.state - w.story - w.role - cells([time]) - (failed ? 18 : 0) - 5));
-    lines.push({ key: "open", ...(w && { indent: INDENT }), parts: [{ w: w?.state, ...stateOf(one.state) }, ...(wide ? [{ w: w?.title, text: w ? cutTo(title, w.title) : title, bold: true }, ...(one.story ? [{ w: w?.story, text: one.story, dim: true }] : [])] : []), { w: w?.role, ...roleOf(one) },
-      { text: time, color: late ? "warning" : undefined, dim: !late },
-      ...(failed ? [whyButton(one), { key: `dismiss:${one.id}`, text: "Dismiss", press: { dismiss: [one.id] }, button: true, end: true }] : [])] });
-  } else if (open === "label:more" && hidden.length) lines.push({ key: "open", parts: [{ text: short(hidden.map((p) => (p.spans ? p.spans.slice(0, -1).map(([text]) => text).join(" ") : p.text)).join(", ")), dim: true }] });
-  else if (open === "label:tasks" && tasks.length) lines.push({ key: "open", parts: [{ text: short(tasks.map(titleOf).join(", ")), dim: true }] });
+  const opened = items.find((item) => open === `label:${idOf(item)}`);
+  const line = (parts) => lines.push({ key: "open", flow: true, ...(chips && { indent: INDENT }), parts });
+  if (opened?.group) {
+    line([{ text: cutTo(opened.group.map(titleOf).join(", "), columns - 16) }, { key: "dismiss-all", text: "Dismiss all", button: true, tone: "gray", press: { dismiss: opened.group.map((r) => r.id) } }]);
+  } else if (opened) {
+    const r = opened.row, failed = r.state === "failed";
+    // `end`: not part of the words' width; a `flow` line draws them right after the words
+    const acts = failed ? [whyButton(r), dismissButton(r)].map((a) => ({ ...a, end: true })) : [];
+    const time = timeText(r, true), story = r.story ? cells([r.story]) : 0, title = titleOf(r);
+    // the title gives way; the command's text takes what it leaves
+    // a button's own width: its picture in an app, `[ label ]` in a terminal
+    const button = (a) => (chips ? (chipWidth(a.text) + 18) / 7.4 : size(a.text) + 4);
+    const beside = cells([time]) + story + acts.reduce((n, a) => n + button(a), 0) + INDENT + 5;
+    // the title gives way first: an agent's down to a word, a command's keeps more, its text is long
+    const said = detailText(r, Math.max(10, columns - beside - Math.min(cells([title]), r.kind === "task" ? 20 : 8)));
+    const w = Math.max(8, Math.min(cells([title]) * 1.04 + 1, columns - beside - cells([said])));
+    line([{ w, text: cutTo(title, w / 1.04 - 0.01), bold: true }, ...(r.story ? [{ text: r.story, dim: true }] : []), { text: time, color: colourOf(r), dim: !colourOf(r) }, { text: said, dim: true }, ...acts]);
+  } else if (open === "label:more" && hidden.length) {
+    // short names, so that many fit: the role and the story, without one the title
+    const names = hidden.map((item) => (item.group ? nameOf(item) : [item.kind === "task" ? "" : item.row.role.name, item.row.story || cut(titleOf(item.row), 18)].filter(Boolean).join(" ")));
+    line([{ text: cutTo(names.join(", "), columns - 4), dim: true }]);
+  }
   return lines;
 }
