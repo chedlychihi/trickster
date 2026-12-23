@@ -113,25 +113,50 @@ function targetEntries(specText) {
   });
 }
 
-/** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
-function readTargets(specText, root) {
+/** The `<picture>@<sha7>` pieces of a `Targets:`, `Components:` or `Built:` line, confirmed or not: [{ file, sha }] */
+function linePieces(specText, name) {
+  const line = new RegExp(`^${name}:([^\\n]*(?:\\n[ \\t]+[^\\n]+)*)`, "m").exec(specText.replace(/\r\n?/g, "\n"));
+  let first;
+  return [...(line?.[1].replace(/`/g, "") ?? "").matchAll(/([^\s;,]+\.(?:png|jpe?g|gif|webp))@([a-f0-9]{7})/gi)].map(([, written, sha]) => {
+    let file = written.replace(/\\/g, "/");
+    if (/^-\d+\.png$/.test(file) && first) file = first.replace(/-\d+\.png$/i, file); // `-2.png` follows the first one's name
+    first ??= file;
+    return { file, sha: sha.toLowerCase() };
+  });
+}
+
+/**
+ * The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. A missing one is
+ * put back by its fingerprint (#1252: git's store, then with `spec` and `fetch` the server's shelf). A `story` that the spec's
+ * heading does not name reads `Built:`, the real screen; the spec's own story does so only when its drawing is gone
+ */
+function readTargets(specText, root, { spec, story, fetch = false } = {}) {
+  const read = (list) => picturesOf(list, root, { spec, fetch });
+  const built = story === undefined ? [] : linePieces(specText, "Built").map((one) => ({ picture: one.file, sha: one.sha }));
+  if (built.length && !heads(specText, story)) return read(built);
   const entries = targetEntries(specText);
   if (entries === undefined) return readWords(specText) ? { pictures: [], words: true } : { reason: "no Targets line" }; // #973: words only
   if (!entries) return { reason: "no owner-confirmed Targets line" };
+  const own = read(entries);
+  return own.reason && built.length ? read(built) : own;
+}
+
+function picturesOf(entries, root, { spec, fetch }) {
   const pictures = [];
   for (const { picture, sha: confirmed } of entries) {
     if (!picture) return { reason: "no confirmed pictures in Targets line" };
     try {
       if (path.win32.isAbsolute(picture) || path.posix.isAbsolute(picture)) throw new Error("outside root");
+      if (!fs.existsSync(path.resolve(root, picture))) require("./shelf").restore(root, picture, confirmed, { spec, fetch });
       const file = fs.realpathSync.native(path.resolve(root, picture));
       const relative = path.relative(fs.realpathSync.native(root), file);
       if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error("outside root");
-      const sha = execFileSync("git", ["hash-object", file], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim().slice(0, 7);
-      if (sha !== confirmed) return { reason: `${picture} changed since confirmed` };
+      const hash = (...flags) => execFileSync("git", ["hash-object", ...flags, file], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim().slice(0, 7);
+      if (hash() !== confirmed && hash("--no-filters") !== confirmed) return { reason: `${picture} changed since confirmed` };
     } catch { return { reason: `${picture} missing` }; }
     pictures.push(picture);
   }
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, targetEntries, wordsRefusal, wordsStory, otherStorys };
+module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, wordsRefusal, wordsStory, otherStorys };

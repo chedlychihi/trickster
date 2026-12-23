@@ -20,8 +20,8 @@ function scene(t, { uxReviewer = false } = {}) {
   const config = { branches: { base: "main" }, ui: { screenshotLane: { command: "node screens.js", url: "http://localhost:1" }, uxReviewer, files: ["src/**/*.html"] } };
   const p = inbox(t, [idea(1, { kind: "feature", link: { branch: "feature/x" } })], { config, template: tpls });
   const main = p.git("rev-parse", "main").trim().slice(0, 9);
-  p.spec = (targets, { confirmed = true, more = [], owner = null } = {}) => {
-    let text = specText(1, { at: main, owner });
+  p.spec = (targets, { confirmed = true, more = [], owner = null, touches = "src/cart.js" } = {}) => {
+    let text = specText(1, { at: main, owner, parts: { Touches: `- \`${touches}\`` } });
     if (targets) {
       const first = targets.split("@")[0];
       text = text.replace(HEAD_LINE, [HEAD_LINE, `Targets: ${targets}${confirmed ? " (owner confirmed)" : ""}`, `States: full ${first}; empty none: never empty; narrow none: one column`, ...more].join("\n"));
@@ -71,7 +71,7 @@ test("an emptied folder is filled again by card save and by a new story folder; 
   assert.deepEqual(bytes(p.wt, "menu.png"), png("not saved yet"), "work that git does not hold stays");
 
   empty(p.wt);
-  p.spec(`${PICS}/menu.png@0000000`);
+  p.spec(`${PICS}/menu.png@0000000`, { touches: "src/menu.html" }); // a screen file: only then the ready check reads pictures
   const refused = p.yes();
   assert.notEqual(refused.status, 0, refused.stdout);
   assert.match(`${refused.stdout}${refused.stderr}`, /menu\.png missing/);
