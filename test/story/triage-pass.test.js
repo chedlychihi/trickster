@@ -114,15 +114,15 @@ test("pass: a story changed between check and apply is dropped and named, the ot
   assert.deepEqual([1, 2, 3].map((id) => p.stage(id)), ["done", "inbox", "done"]);
 });
 
-test("pass: during a plan an accept under a planned feature with no why drops that entry alone", { timeout: 120000 }, (t) => {
+test("pass: during a plan an accept under a planned feature needs no why", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), main(10)]);
   assert.equal(p.cli(["line", "after", "10"]).status, 0);
   p.pack();
   const answers = [{ id: 1, exit: "accept", main: 10, reason: "" }, { id: 2, exit: "accept", main: 10, reason: "same area é" }];
   p.check(answers);
   const applied = p.apply(answers);
-  assert.match(applied.stdout + applied.stderr, /#1\b[^\n]*say why/);
-  assert.deepEqual([p.item(1).parent, p.item(2).parent], [undefined, 10]);
+  assert.equal(applied.status, 0, applied.stdout + applied.stderr);
+  assert.deepEqual([p.item(1).parent, p.item(2).parent], [10, 10]); // parts are a checklist (#1191)
 });
 
 test("pass: undo takes back the homes and closings, and names a story that changed since", { timeout: 120000 }, (t) => {
