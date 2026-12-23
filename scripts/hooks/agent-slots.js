@@ -8,7 +8,7 @@ const MINUTE = 60000;
 const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
 const CLAIM_MS = 5 * MINUTE; // no agent ever claimed the start
 const PER_LENS = ["card-reviewer", "security-reviewer", "ux-reviewer"]; // counted per story and lens
-const TWO = ["test-writer", "spec-reviewer"];
+const SEVERAL = { "test-writer": 2, "spec-reviewer": 2, "explore-cheap": 3 }; // every other kind: 1
 
 /** What is wrong with the model and effort the start asks for */
 function asked(args, role, set, profile) {
@@ -56,7 +56,7 @@ function take(ctx, args, entry) {
     const set = profile.agents?.[role] || {};
     const judged = asked(args, role, set, profile.name);
     notes = judged.notes;
-    const most = role === "builder" ? profile.builders : set.most ?? (TWO.includes(role) ? 2 : 1);
+    const most = role === "builder" ? profile.builders : set.most ?? SEVERAL[role] ?? 1;
     lib.edit(ctx, (entries, broken) => {
       if (broken) notes.push("the list of running agents could not be read: the number running was not checked");
       // the wall clock, not the start's: ctx.now only dates the entry (a test sets it back)

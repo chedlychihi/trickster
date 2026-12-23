@@ -151,13 +151,15 @@ test("reviewers count per story and lens: three lenses pass, the same lens twice
   assert.match(p.refused("card-reviewer", { line: "Lens: security" }), /card-reviewer/);
 });
 
-test("test-writer and spec-reviewer run twice, another kind once, and `most` raises it", { timeout: 120000 }, (t) => {
+test("test-writer and spec-reviewer run twice, explore-cheap three times, another kind once, and `most` raises it", { timeout: 120000 }, (t) => {
   const p = world(t, { stories: 3 });
   for (const kind of ["test-writer", "spec-reviewer"]) {
     p.passes(kind);
     p.passes(kind, { story: 2 });
     assert.match(p.refused(kind, { story: 3 }), new RegExp(`2 ${kind}`));
   }
+  for (let n = 0; n < 3; n += 1) p.passes("explore-cheap");
+  assert.match(p.refused("explore-cheap"), /3 explore-cheap/);
   p.passes("researcher");
   assert.match(p.refused("researcher"), /researcher/);
   p.set("normal.agents.researcher.most", 2);
