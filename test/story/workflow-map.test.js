@@ -49,18 +49,19 @@ function project(t, items, config = {}, extra = {}) {
   const stub = path.join(p.dir, "gh stub.js");
   fs.writeFileSync(stub, `require("node:fs").writeFileSync(${JSON.stringify(p.gh)}, process.argv.slice(2).join(" ")); process.exit(1);\n`);
   p.env.TRICKSTER_GH = stub;
-  p.seed(items, { batch: { name: "N é", goal: "g", ids: items.map((one) => one.id), at: new Date().toISOString() }, ...extra }); // a goal lists every story's state, in flight or not
+  p.seed(items, extra);
   p.view({});
-  // one typed step a story: its row carries the story's state with no track (#981)
-  const steps = items.map((one, at) => ({ n: at + 1, text: `Step of #${one.id}`, story: one.id, pr: null, state: "", done: false }));
-  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks: [], needs: [], goal: { batch: "N é", steps } }));
+  // one track over every story: its rows carry each story's state, in flight or not (#981, #1191)
+  const tracks = [{ id: "all", name: "All", direction: "", stories: items.map((one) => one.id), retiredAt: null }];
+  fs.writeFileSync(path.join(p.state, "plan.json"), JSON.stringify({ version: 1, tracks, needs: [] }));
   t.after(() => assert.equal(fs.existsSync(p.gh), false, "trickster next started gh"));
   return p;
 }
-/** the status state of a story: { id, state: { id, text } }, from the goal's steps (every story of the batch) */
+/** the status state of a story: { id, state: { id, text } }, from the steps or the track's rows */
 function rowOf(p, id) {
   const model = JSON.parse(p.ok("status", "--json"));
-  const step = model.goal.steps.find((one) => String(one.story) === String(id));
+  const rows = [...model.goal.steps, ...model.tracks.flatMap((track) => [...track.rows, ...track.later].map((row) => ({ story: row.id, state: row.state })))];
+  const step = rows.find((one) => String(one.story) === String(id));
   assert.ok(step, `status has no row for #${id}`);
   return { id: step.story, title: `Story ${id} é`, state: step.state };
 }
