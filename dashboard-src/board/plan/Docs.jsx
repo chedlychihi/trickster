@@ -10,7 +10,7 @@ import { StoryLine } from "../../shared/StoryLine.jsx";
 import { plural } from "../../shared/words.js";
 
 const NAMED = { handoff: "hand-off", night: "night report", review: "review" };
-const KINDS = { handoff: "Hand-off", night: "Night report", spec: "Spec", review: "Review", pictures: "Pictures" };
+const KINDS = { handoff: "Hand-off", night: "Night report", review: "Review" };
 
 /** One read per url (null: none); `retry` asks again, `more` appends the next page */
 function useDocs(url) {
@@ -116,21 +116,19 @@ const Foot = ({ onClose, children }) => <div class="doc-window-foot"><span>{chil
 const marked = (text) => text.split(/^([+-])(?= )/m).map((part, n) => (n % 2 ? <span key={n} class="doc-mark" data-mark={part}>{part}</span> : part));
 
 function DocWindow({ doc, onClose }) {
-  const pictures = doc.pictures;
   const [read, set] = useState({});
   useLayoutEffect(() => {
     let stale = false;
-    if (!pictures) fetch(`/api/reports/${doc.dir}/${encodeURIComponent(doc.name)}?text`).then((answer) => { if (!answer.ok) throw new Error(answer.status === 404 ? "Not found: the file is gone or moved" : "Could not load the document"); return answer.json(); })
+    fetch(`/api/reports/${doc.dir}/${encodeURIComponent(doc.name)}?text`).then((answer) => { if (!answer.ok) throw new Error(answer.status === 404 ? "Not found: the file is gone or moved" : "Could not load the document"); return answer.json(); })
       .then((data) => { if (!stale) set({ data }); }, (error) => { if (!stale) set({ error: error.message }); });
     return () => { stale = true; };
   }, []);
   const { data, error } = read;
   return <Window label={doc.title} onClose={onClose} doc>
-    <WindowHead title={doc.title} note="Read only" onClose={onClose}><Chip kind={doc.kind} /><span>{pictures ? doc.story.short : doc.path}</span><When at={doc.at} /></WindowHead>
+    <WindowHead title={doc.title} note="Read only" onClose={onClose}><Chip kind={doc.kind} /><span>{doc.path}</span><When at={doc.at} /></WindowHead>
     <div class="doc-window-body">
-      {pictures ? pictures.map((one) => <figure key={one.name} class="doc-picture"><img src={`/api/pictures/${encodeURIComponent(one.name)}`} alt={one.label} /><figcaption>{one.label}</figcaption></figure>)
-        : error ? <p class="plan-error" role="alert">{error}</p> : data ? <pre data-doc-text tabindex="0">{marked(data.text)}</pre> : <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>}
+      {error ? <p class="plan-error" role="alert">{error}</p> : data ? <pre data-doc-text tabindex="0">{marked(data.text)}</pre> : <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>}
     </div>
-    <Foot onClose={onClose}>{pictures ? "Pictures only" : data ? `Text only, nothing in it runs. ${(data.size / 1024).toFixed(1)} KB${data.truncated ? ", cut at 200 KB" : ""}` : "Text only, nothing in it runs."}</Foot>
+    <Foot onClose={onClose}>{data ? `Text only, nothing in it runs. ${(data.size / 1024).toFixed(1)} KB${data.truncated ? ", cut at 200 KB" : ""}` : "Text only, nothing in it runs."}</Foot>
   </Window>;
 }

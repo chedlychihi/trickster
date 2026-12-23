@@ -74,7 +74,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
   const first = next[0]?.row;
   const lead = first && <span data-plan-next class="plan-next"><StoryLine line={false} id={first.id} title={titleOf(first)} full={first.title} lead={<span class="h-kind"><Glyph stage="todo" /></span>}
     facts={[`#${first.id}`, "next in the plan"]} /></span>;
-  const goal = body?.goal && <span class="sline" data-plan-goal><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
+  const goal = line && body?.goal && <span class="sline" data-plan-goal><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
   const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
   const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
   const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} />;
