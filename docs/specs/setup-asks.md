@@ -107,8 +107,9 @@ Leaving and off:
    - `trickster doctor --setup` prints `ok   works as: turbo, 2 values of your own (change it: /trickster:setup how)`; `trickster work <profile>` prints the same line.
 
 ## Touches
-**Files and callers**: `scripts/settings/cli.js`, `scripts/lib/{settings,main-checkout,workflow-mode}.js`, `scripts/checks/setup.js`, `scripts/work/cli.js`, `bin/trickster.js` (help). New: `scripts/settings/ready.js` (sets, questions, print, compare), loaded only by these commands.
-**Texts**: `skills/setup/SKILL.md` (steps 2 and 8, Teammate, Running it again), `skills/setup/reference.md` (new section), `skills/feature-build/SKILL.md`, `skills/skills/SKILL.md` (one row), `README.md` (one line).
+**Files and callers**: `scripts/settings/cli.js`, `scripts/lib/{settings,main-checkout,workflow-mode}.js`, `scripts/checks/setup.js`, `scripts/work/cli.js`. New: `scripts/settings/ready.js` (sets, questions, print, compare), loaded only by these commands.
+**Texts**: `skills/setup/SKILL.md` (steps 2 and 8, Teammate, Running it again), `skills/setup/reference.md` (new section), `skills/feature-build/SKILL.md`, `README.md` (one line).
+**Last step**, after refuse early and the question round are merged: the help line of the command file, one row of the skills table.
 **Room**: `skills/setup/SKILL.md` has 4 lines and 400 bytes left: pointers only, the rest goes to `reference.md` (2.4 KB free).
 **Gone or changed**: `Speed or safety first?` (B), the setup skill's `description` (B), `doctor --setup` output (B)
 **Old tests**: 7 files, all `keep`; the table stands in `setup-asks-data.md`. Searched in `test/`: none calls something that goes.
