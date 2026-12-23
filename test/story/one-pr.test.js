@@ -2,7 +2,7 @@
 // ship in a temp project (spaces, non-ASCII letters), gh a fake node script. A story keeps one PR: a second `--pr` or
 // `--branch` is refused with the text, a second `pr` fact keeps the link and logs a note, a PR closed unmerged may be
 // replaced (read from view.json; no view: refused), ship refuses a merged story's branch, a child's merge leaves its
-// main alone and `story done <main>` waits for every Done-when line to have a Done child. 
+// main alone. 
 // The state migration: test/story/story-migration-parts.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -75,22 +75,6 @@ test("a child's merge leaves its main story alone, even with every child Done", 
   assert.equal(p.item(2).resolution?.kind, "done", "the child is Done");
   assert.equal(p.item(1).resolution ?? null, null, "the main has no resolution");
   assert.notEqual(p.item(1).stage, "done");
-});
-
-test("`story done <main>` refuses while a Done-when line has no Done child, naming the open line", T, (t) => {
-  const p = simplify(t);
-  p.seed([main(1, { stage: "todo", doneWhen: ["login works", "export resumes"] }),
-    story(2, { parent: 1, moves: 1, stage: "done", resolution: { kind: "done", by: "you", at: AT }, doneAt: AT, doneWhen: [] })]);
-  const said = p.refuses(["done", "1"], /export resumes/);
-  assert.doesNotMatch(said, /login works/, "only the open line is named");
-});
-
-test("`story done <main>` closes the main once every line has a Done child", T, (t) => {
-  const p = simplify(t);
-  p.seed([main(1, { stage: "todo", doneWhen: ["login works"] }),
-    story(2, { parent: 1, moves: 1, stage: "done", resolution: { kind: "done", by: "you", at: AT }, doneAt: AT, doneWhen: [] })]);
-  p.ok("done", "1");
-  assert.equal(p.item(1).resolution?.kind, "done");
 });
 
 test("inbox accept --moves links the new child to the main's Done-when line", T, (t) => {

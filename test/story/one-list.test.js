@@ -57,7 +57,7 @@ test("journey one-list: `move <id> first` puts a story, a main story with its pa
 
 test("journey one-list: the count follows merges and drops, the line does not move by itself, and only a new stretch restarts the count", T, (t) => {
   const p = world(t, 5);
-  p.ok("done", "1"); // finished before the stretch: counts nowhere
+  p.ok("end", "1", "answered", "--why", "built é"); // finished before the stretch: counts nowhere
   p.ok("line", "after", "4", "--goal", "Safe agents", "--until", "Thursday 12:00");
   const { line } = p.list();
   assert.equal(line.goal, "Safe agents");
@@ -68,7 +68,7 @@ test("journey one-list: the count follows merges and drops, the line does not mo
   p.merge(2);
   p.counted(1, 3);
   assert.equal(p.list().line.order, line.order, "a merge does not move the line");
-  p.ok("drop", "3", "--reason", "not needed é");
+  p.ok("end", "3", "dropped", "--why", "not needed é");
   p.counted(1, 2);
   p.ok("line", "after", "5");
   p.counted(1, 3);
@@ -172,29 +172,29 @@ test("journey one-list: `line after` a main story keeps its parts above the line
   p.ok("line", "after", "2");
   assert.ok(p.stored(3).order < p.list().line.order, "the part is above the line with its main story");
   assert.ok(p.stored(4).order > p.list().line.order);
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built é");
   p.refused(["move", "1", "above", "--why", "again é"], /done/);
 });
 
 test("journey one-list: a main story whose only part was dropped is worked itself: its merge ends it", T, (t) => {
   const p = world(t, 2);
   p.ok("set", "2", "--parent", "1", "--why", "a part é");
-  p.ok("drop", "2", "--reason", "not needed é");
+  p.ok("end", "2", "dropped", "--why", "not needed é");
   p.merge(1);
   assert.equal(openStore(p.main).read().items.find((one) => one.id === 1).stage, "done");
 });
 
-test("journey one-list: a subagent never merges a planned part away", T, (t) => {
+test("journey one-list: a subagent never puts a planned part away", T, (t) => {
   const p = world(t, 3);
   p.ok("set", "2", "--parent", "1", "--why", "a part é");
   p.ok("line", "after", "3");
-  p.refused(["merge", "2", "3"], /main conversation/, { TRICKSTER_AGENT: "builder" });
+  p.refused(["put", "2", "into", "3"], /main conversation/, { TRICKSTER_AGENT: "builder" });
 });
 
 test("journey one-list: story list keeps the one order when a story's wait has ended", T, (t) => {
   const p = world(t, 4);
   p.ok("set", "4", "--after", "1");
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built é");
   assert.deepEqual(p.listed(), [2, 3, 4]);
 });
 
