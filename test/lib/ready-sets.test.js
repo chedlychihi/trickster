@@ -219,3 +219,9 @@ test("Careful and Fast at once: a whole file, and values and profile of one set,
   const careful = [key("normal", "builders"), key("normal", "refinement"), key("normal", "shortLines"), key("normal", "stories"), "modes.usageCap"].sort();
   assert.deepEqual(Object.keys(p.saved()).sort(), p.own("work") === "normal" ? careful : [key("turbo", "uxFindings.proposals")]);
 });
+
+test("a value its reader reads differently is named `not in effect` and the exit is 1", () => {
+  const { readBack } = require("../../scripts/settings/ready");
+  const read = (root, profile, knob) => (knob === "stories" ? 8 : 2);
+  assert.deepEqual(readBack("", "normal", { pace: [2, 6] }, read), { code: 1, bad: { pace: "not in effect: jobs at once / stories: this project allows 8" } });
+});
