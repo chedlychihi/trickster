@@ -42,3 +42,16 @@ test("an unknown kind, model or effort is refused with the list; builder.most is
   assert.match(said({ researcher: { effort: "high" } }), /low.*medium/);
   assert.match(said({ builder: { most: 3 } }), /builders/);
 });
+
+test("a profile with no builder gets no idle slot, also when Away", { timeout: 120000 }, () => {
+  const { idleLines } = require(path.join(ROOT, "scripts", "story", "planner.js"));
+  const list = { items: [{ id: 1, title: "A é", kind: "docs", stage: "todo", route: { path: "tiny" } }] };
+  const lines = (builders) => idleLines(list, { mode: "Away", builders, hasCard: () => true });
+  assert.equal(lines(2).length, 1);
+  assert.deepEqual(lines(0), []);
+});
+
+test("the workflow map says Light starts no builder agent", { timeout: 120000 }, () => {
+  const text = fs.readFileSync(path.join(ROOT, "scripts", "story", "workflow-map-kinds.js"), "utf8");
+  assert.match(text, /name: "light", line: "no builder agent/);
+});

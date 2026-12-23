@@ -160,11 +160,52 @@ test("test-writer and spec-reviewer run twice, explore-cheap three times, anothe
   }
   for (let n = 0; n < 3; n += 1) p.passes("explore-cheap");
   assert.match(p.refused("explore-cheap"), /3 explore-cheap/);
-  p.passes("researcher");
-  assert.match(p.refused("researcher"), /researcher/);
-  p.set("normal.agents.researcher.most", 2);
-  p.passes("researcher");
-  p.refused("researcher");
+  p.passes("retro");
+  assert.match(p.refused("retro"), /retro/);
+  p.set("normal.agents.retro.most", 2);
+  p.passes("retro");
+  p.refused("retro");
+  for (let n = 0; n < 3; n += 1) p.passes("researcher"); // one per pick (skills references, ux-research)
+  assert.match(p.refused("researcher"), /3 researchers/);
+});
+
+test("effort above medium is refused for every agent start, also when the list is locked", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const high = (type) => {
+    const input = p.input("x", { effort: "high" });
+    if (type) input.tool_input.subagent_type = type;
+    else delete input.tool_input.subagent_type;
+    const done = p.hook("agents-status", input);
+    assert.equal(done.status, 2, `${type}: ${done.stderr}`);
+    assert.match(done.stderr, /^Blocked: .*above medium/m);
+  };
+  for (const type of [undefined, "general-purpose", "Explore", "my-reviewer", "other:researcher"]) high(type);
+  fs.writeFileSync(path.join(p.state, "agents-active.json.lock"), JSON.stringify({ pid: process.pid })); // held by a live process
+  for (const type of ["Explore", "trickster:researcher"]) high(type);
+});
+
+test("a kind nobody has is refused with the list of kinds", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const done = p.cli("set", "work.profiles.normal.agents.reseacher.model", "haiku");
+  assert.notEqual(done.status, 0);
+  assert.match(done.stderr, /reseacher[\s\S]*builder[\s\S]*researcher/);
+});
+
+test("an entry dated in the future counts as now, so its place frees", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const later = new Date(Date.now() + 5 * 3600000).toISOString();
+  p.write("agents-active.json", ["f1", "f2"].map((agentId) => ({ role: "builder", job: "#1 later", since: later, doingAt: later, agentId })));
+  assert.match(p.refused("builder"), /2 builders run/);
+  for (const one of p.listed()) for (const key of ["since", "doingAt"]) assert.ok(Date.parse(one[key]) <= Date.now(), `${key} ${one[key]}`);
+});
+
+test("a resume through the Agent tool passes without naming a model", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.set("normal.agents.card-reviewer.model", "haiku");
+  const input = p.input("card-reviewer");
+  input.tool_input.resume = "a7";
+  const done = p.hook("agents-status", input);
+  assert.equal(done.status, 0, done.stderr);
 });
 
 test("another plugin's agent of the same name is neither counted nor held", { timeout: 120000 }, (t) => {
