@@ -12,7 +12,7 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const RULES = { ".claude/settings.json": "{ \"permissions\": { \"allow\": [\"Bash(*)\"] } }\n" };
-const project = (t, prs) => train(t, prs.map((files) => ({ files })), { template: tpls });
+const opened = (t, prs) => train(t, prs.map((files) => ({ files })), { template: tpls });
 /** the security-reviewer's APPROVED at PR n's head, beside the fixture's `approved` */
 const secure = (p, n) => p.fact(n, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.heads[n - 1] });
 const auto = (p) => { p.asked("1 --auto"); return p.run("merge", ["1", "--auto"]); };
@@ -30,7 +30,7 @@ function waits(p, run, line) {
 const merged = (p, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[1], "MERGED", say(run)); };
 
 test("--auto leaves a PR that changes .claude/settings.json open, by day and in a night run; the plain merge merges it", T, (t) => {
-  const p = project(t, [RULES]);
+  const p = opened(t, [RULES]);
   secure(p, 1);
   autoMergeOn(p);
   const line = "PR #1 changes .claude/settings.json: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge 1";
@@ -41,7 +41,7 @@ test("--auto leaves a PR that changes .claude/settings.json open, by day and in 
 });
 
 test("an --auto train merges the normal PR and leaves the settings PR", T, (t) => {
-  const p = project(t, [{ ".claude/settings.local.json": "{}\n" }, { "A/two.txt": "two\n" }]);
+  const p = opened(t, [{ ".claude/settings.local.json": "{}\n" }, { "A/two.txt": "two\n" }]);
   secure(p, 1);
   autoMergeOn(p);
   const run = p.train(["--auto"]);
@@ -49,7 +49,7 @@ test("an --auto train merges the normal PR and leaves the settings PR", T, (t) =
 });
 
 test("away with awayMerge any leaves a settings PR open; back, it merges", T, (t) => {
-  const p = project(t, [RULES]);
+  const p = opened(t, [RULES]);
   secure(p, 1);
   autoMergeOn(p);
   p.git("config", "--local", "trickster.mode", "away");
@@ -61,7 +61,7 @@ test("away with awayMerge any leaves a settings PR open; back, it merges", T, (t
 
 test("a plain merge of a settings file or a switch file without the security review is refused", { timeout: 600000 }, (t) => {
   const files = [".claude/settings.json", ".claude/settings.local.json", ...["switches", "switch-rules", "settings-deny", "settings", "workflow-mode"].map((name) => `scripts/lib/${name}.js`)];
-  const p = project(t, files.map((file) => ({ [file]: "{}\n" })));
+  const p = opened(t, files.map((file) => ({ [file]: "{}\n" })));
   const got = files.map((file, at) => {
     const run = p.run("merge", [String(at + 1)]);
     return `${file}: ${run.status === 1 && /run the security-reviewer/.test(say(run)) ? "refused" : `exit ${run.status}`}`;
@@ -71,7 +71,7 @@ test("a plain merge of a settings file or a switch file without the security rev
 
 for (const [file, stays] of [["web/.claude/settings.json", true], ["web/settings.json", false]]) {
   test(`--auto ${stays ? "leaves" : "merges (guard)"} a PR that changes ${file}`, T, (t) => {
-    const p = project(t, [{ [file]: "{}\n" }]);
+    const p = opened(t, [{ [file]: "{}\n" }]);
     secure(p, 1);
     autoMergeOn(p);
     if (stays) waits(p, auto(p), "trickster merge 1");
