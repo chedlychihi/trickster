@@ -1,15 +1,15 @@
 <!-- template: spec v4 -->
 # A finished step starts the next one (#1256)
 
-Feature: event-driven hand-off. trickster runs the mechanical next step; an agent comes only for judgment.
+Feature: event-driven hand-off: trickster runs the mechanical step, an agent comes only for judgment.
 Targets: none (no screen change).
 Threat model: a sloppy agent, never a hostile one. Bug classes: a branch shipped twice, a merge that skips a gate, a step that dies unseen.
 Goal: from a written spec to the next story, no step waits because it was forgotten.
-Who: the main conversation, day and night. Settings: none new.
-Notifications: a call (value 5), an overdue line (value 9).
+Who: the main conversation. Settings: none new.
+Notifications: calls (value 5), overdue lines (value 9).
 Reuse: `autoShip`, the ship queue, `agents --watch`, `readChecks`, `assess` (spec ready), `startsOf` (what starts next), `can-start` (refuse early), "Free again", the run log, the workflow map.
-Not included: writing a spec; a new agent; calls on the dashboard; other harnesses.
-Side file, the table and samples: `docs/specs/next-step-starts-table.md`.
+Not included: writing a spec; calls on the dashboard; other harnesses.
+Data file (table, samples, old tests, build order): `docs/specs/next-step-starts-data.md`.
 
 **Root cause.** The next step is remembered, not given. Automatic shipping was built once and died unseen: it starts at the approval, but with `prGate.ci: github` the pull request is open by then. Last 7 days: 1 started, 84 skipped, said only in a story log.
 
@@ -19,9 +19,9 @@ Side file, the table and samples: `docs/specs/next-step-starts-table.md`.
 - The conversation is idle when a ship or a run ends → Spec value 4
 - A finished step needs the right agent next → Spec value 5
 - A second story needs a pr-shipper; an agent only looks finished → Spec value 6
-- An approved pull request merges within the owner's switch → Spec value 7
+- An approved pull request merges → Spec value 7
 - A story is merged, main is red, a place is free → Spec value 8
-- An automatic step stopped working, or a run never comes → Spec value 9
+- A step stopped, or a run never comes → Spec value 9
 - A spec is written and should reach its builder → Spec value 10
 - Wants one order for a fix → Spec value 12
 
@@ -43,13 +43,14 @@ Leaving and off:
 ## Spec values
 
 Part A, shipping works again:
-1. **The ship's start is computed, not hung on one event.** Question: which story has a last `built` head without a finished ship? On the local route: which approved, green head?
+1. **The ship's start is computed, not hung on one event.** Which story has a last `built` head (local route: an approved, green one) without a finished ship?
    - Asked at every agent end on the story, by the watch and at session start, under the ship queue's lock: no doubles.
-   - Finished: a ship row of this story in the run log, newer than the fact, whose head is or contains the built head. A linked pull request is not enough. A red row becomes a call, never a second start.
-   - A start whose process is gone and that left no row does not count. Two such starts at one head: no third, a call for pr-shipper with the last line of the ship's log.
+   - Finished: a ship row of this story in the run log (the row now keeps its story; an older row counts by its branch), newer than the fact, whose head is or contains the built head. A linked pull request is not enough. A red row becomes a call, never a second start.
+   - A start whose process died without a row does not count. After two at one head: a call for pr-shipper with the ship log's last line.
    - Today's checks stay (no other agent on the story, clean worktree, right branch); new: no `Part` step open. A skip is logged only when its reason changes.
+   - **Old state is silent on the first day.** `openSteps` first drops each story that is done, merged after its last `built`, resolved, on hold or in the Inbox, and a `built` older than `state.retentionDays` (its ship row is gone).
 2. **Every way to `built` counts.** The fact is recorded at the agent's end, by the Codex collect, by the re-read of a report and by the check in Light mode; each asks value 1 right after.
-   - No saved hand-off (14 of 77 stories this week): branch from the fact, worktree from `git worktree list`, text from `<handoffDir>/<id>-pr-body.md`. No text: a call.
+   - No saved hand-off: branch from the fact, worktree from `git worktree list`, text from `<handoffDir>/<id>-pr-body.md`. No text: a call.
    - An open pull request keeps its own text; only a new one takes the file.
    - Light never ships by itself: the call goes to the main conversation.
 3. **"Built with concerns" goes to the main conversation first.** The `built` fact now keeps the status word (`concerns: true`); no ship starts. Settled: a new `built` head, or the main conversation ships it.
@@ -58,63 +59,56 @@ Part A, shipping works again:
    - `Stop` asks for it once per open ship or run, only when no watch of this session runs: `A ship of "Title" runs. Start in the background: trickster agents --watch --session <id>`. Never for a subagent.
 
 Part B, from `built` to the next story:
-5. **One table, one function, one place.** The table names every event, its next step and who does it. `openSteps` computes the open rows from facts, run log and GitHub's checks; nothing is stored. `trickster next` prints them; session start, watch, starter and doctor reuse it.
-   - A call is shown only when `can-start` would allow it. Otherwise its line says what it waits for. It ends when the role starts at that head, or the head moves.
-   - **Whose**: the session that started the story's last agent; the `agent-started` fact now keeps the session id. After `quietMinutes` unanswered every session sees it.
+5. **One table, one function, one place.** The table names every event, its next step and who does it. `openSteps` computes the open rows from facts, run log and the last GitHub answer. `trickster next` prints them; session start, watch, starter and doctor reuse it.
+   - **Who reads GitHub**: only the watch and `trickster doctor`; they save the answer with its time. `trickster next` and session start use it, and say `runs not read` when it is older than `quietMinutes`.
+   - A call is shown only when its start would be allowed: `can-start` for builder and test-writer, the place count for other roles. Otherwise its line says what it waits for. It ends when the role starts at that head, or the head moves.
+   - **Whose**: the session that started the story's last agent; the `agent-started` fact now keeps the session id. After `quietMinutes` unanswered, or with no agent on the story (Light), every session sees it.
    - **One fix round**: while the run or a started reviewer still works, no fix call. Red run and findings: one brief, by message to the builder when its last entry has this session, else to a fresh builder. Red without findings: ci-fixer, then a delta review.
-   - Only "shown to session X" is stored; shown again after a compaction and at a session start.
+   - "Shown to session X" is stored; shown again after a compaction and at a session start.
+   - **Speed**: facts are read once; `assess` runs only for open stories above the line; session start has a time limit.
    - GitHub's text (test names) is cleaned, cut at 200 characters, never a command.
 6. **Places and starts follow the story.** pr-shipper and ci-fixer are counted per story, like the reviewers: two stories can each have one.
-   - A second start of the same role at the same head is refused while the first works or after its result. A lens counts as its own role; an agent that ended without a result may start again.
-   - An agent that stops without its hand-back while its own background command runs still counts as working: no call, no ship, no second start into its folder. Its row keeps the agent's id; 2 hours at most, as today.
+   - Every start saves the head. For reviewers, ci-fixer and pr-shipper a second start at the same head is refused while the first works or after its result. A lens, and a critic's `Pass:`, counts as its own role; an agent that ended without a result may start again.
+   - **Looks finished**: an agent that stops without its hand-back while a background command of its own is listed still counts as working, for places too: no call, no ship, no second start into its folder.
+   - The command's row keeps the agent's id and ends at the agent's next event after its stop. None for `quietMinutes`: the agent counts as gone, one line says `stopped without a report, its command may still run`. The main conversation's own commands keep the 2 hours.
 7. **The merge starts by itself only where `--auto` may.** At the approved, green head, while `autoMerge` is on: `trickster merge <pr> --auto` with `TRICKSTER_AGENT` set, so every gate judges it as asked by an agent. One start per head.
    - Refused as today, and the refusal is the call: risky by day, config or workflow change. Risky at night and Away: a call, only the main conversation may merge there.
    - Features too. No start while something of the user's is open on the story (a due Look OK, a question, an owner-only step): the row names it. `autoMerge` off: a call, for every kind.
 8. **After the merge.**
-   - The recap line is asked for once; the stories that waited are named by today's "Free again" line.
-   - **Main red**: the runs at the merge commit are read once they ended; a red one is a ci-fixer call to the session that merged. Required run: once per commit, before new work. Optional run: at its normal place, once per failing test; it holds nothing.
-   - **Next stories**: above the line, card saved, files free, one call per free place. Order, kept in `startsOf` alone: most open stories wait for it, smallest estimate, the list.
-9. **What is overdue is said, with its reason.** Each row whose next step could start and has not after `quietMinutes` is one line at session start and in `trickster doctor`: `Title: built 40 min ago, not shipped: <reason>`. At most 5 lines, then `+N more`.
+   - The recap line is asked for once; today's "Free again" line names the stories that waited. Only merges after a start mark, set on the first run, count.
+   - **Main red**: a red run at the newest merge commit is a ci-fixer call to the session that merged (the merge stores its id; without one, every session). Older commits are never read. A required run comes before new work, an optional one holds nothing.
+   - **Next stories**: `startsOf` returns the first n stories for n free places; each pick takes a place and its files before the next. Above the line (no line: the whole list), card saved, files free. Order, kept there alone: most open stories wait for it, smallest estimate, the list.
+9. **What is overdue is said, with its reason.** Each row whose next step could start and has not after `quietMinutes` (0: 10) is one line at session start and in `trickster doctor`: `Title: built 40 min ago, not shipped: <reason>`. At most 5 lines, then `+N more`.
    - Silent: a step at work, a parked story, a call that waits for a place, a file or its turn, a step of the owner (under "Needs you" already).
-   - A run "never comes" when GitHub shows none for the pushed head after `quietMinutes`, or it was cancelled. GitHub not reached: `runs not read`, nothing guessed.
-   - `quietMinutes: 0`: 10 minutes count here, so the alarm is not turned off by accident.
 
 Part C, from the written spec to the builder:
-10. **Six more rows, no new mechanism.** Spec committed → critic → the owner's yes (`--unattended` in a night run) → test-writer → job card → builder or Codex. `openSteps` takes the first missing step from `assess`, the job card and `startsOf`.
+10. **Seven more rows, today's gates.** Spec committed → critic → builder's read → the owner's yes (`--unattended` in a night run) → tests → job card → builder or Codex. `openSteps` takes the first missing step from `assess`, `readRefusal`, the job card and `startsOf`.
+    - Builder's read: on the risky route, or over 3 build items.
+    - Tests: the test-writer on the risky route or a started full chain. Normal and tiny: straight to the job card, the builder writes them; Codex there still needs written tests first.
     - Only stories above the line with a spec on their branch.
-    - Tiny route, or a story that needs no tests: no critic and no test-writer, as today.
+    - A committed spec gets the critic whatever its kind (today every kind outside `testsFirst` passes); tiny: none, as today.
 
 All parts:
 11. **A pull request opens at `built`** (A), a feature's too. Reviewers start beside the run, as today.
 12. **One order for a fix** (A), one line in the team playbook: "**Fix order**: root cause with what was read (rule `playbook-loop`), then three angles (Local optimum), then its home: a product gap is fixed in this session on its own branch; anything else new is one line on its story."
 
 ## Touches
-**Files and callers**: `scripts/ship/{auto-ship,ship,merge}.js`, `scripts/codex/collect.js`, `scripts/story/{refact,agents-cli,agent-pulse,workflow-map,next,next-start,orchestrate}.js`, `scripts/checks/{tool-facts,doctor}.js`, `scripts/lanes/check.js`, `scripts/hooks/{agent-gates,agent-slots,agents-status,agents-status-recover,welcome,checkpoint}.js`, `hooks/hooks.json`. New: `scripts/story/{workflow-map-events,open-steps}.js`, `scripts/hooks/watch-ask.js`.
+**Files and callers**: `scripts/ship/{auto-ship,ship,merge}.js`, `scripts/lib/runs.js`, `scripts/codex/collect.js`, `scripts/story/{refact,spec-ready,agents-cli,agent-pulse,workflow-map,next,next-start,orchestrate}.js`, `scripts/checks/{tool-facts,doctor}.js`, `scripts/lanes/check.js`, `scripts/hooks/{agent-gates,agent-slots,agents-status,agents-status-recover,welcome,checkpoint}.js`, `hooks/hooks.json`. New: `scripts/story/{workflow-map-events,open-steps,steps-ship,steps-plan}.js`, `scripts/hooks/watch-ask.js`.
 **Texts**: A: `skills/orchestrate/{notice,pulse}.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `skills/feature-build/SKILL.md`, `rules/feature-spec.md`, `docs/rules/team-playbook.md`. B: `skills/orchestrate/notice.md`, `agents/ci-fixer.md`, `docs/checks.md`.
 **Gone or changed**: changed `already linked` (A); changed `no shippable hand-off saved` (A); changed `PR only when the user says` (A)
-**Old tests** (searched by hand):
-
-| Test file | Do | What, or into which test | Part |
-|---|---|---|---|
-| `test/ship/ship-gates.test.js` | update | linked is not done; missing file is looked up | A |
-| `test/ship/risky-approval.test.js`, `test/helpers/{review-hook,guardrails}.js` | update | the approval ships on the local route only | A |
-| `test/story/story-facts-by-check.test.js`, `test/story/fact-refact-author.test.js`, `test/codex/codex-collect-lanes.test.js` | update | `built` asks for the ship; Light: a call | A |
-| `test/story/agent-pulse.test.js` | update | ends on a result (A); a row names its agent (B) | A, B |
-| `test/docs/{switch-part-f,gaps-23-12-texts}.test.js`, `test/unit/workflow-self-fixes.test.js` | update | pr-shipper is for a stopped ship | A |
-| `test/story/agents-per-profile.test.js` | update | pr-shipper and ci-fixer per story | B |
-| `test/unit/workflow-map.test.js`, `test/story/workflow-map.test.js`, `test/story/next-start.test.js` | update | the event rows; `next` prints calls; several starts | B |
+**Old tests** (searched by hand): the table in `next-step-starts-data.md`
 
 **Lanes**: ship, story, codex, install, unit, docs, merge. **Build items**: 10. **Route**: risky (hooks, process starts, merges).
-**In flight**: #1208 (refuse early) brings `can-start` and changes the agent-end hook, the slots, the ship and the orchestrate notice: the build starts after its merge.
+**In flight**: #1208 (refuse early) brings `can-start` and changes the same hooks, ship and notice: the build starts after its merge.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | A | Shipping works again and wakes the conversation | 4: computed start; every way to `built`, concerns; watch and `Stop`; texts |
 | B | From `built` to the next story, nothing overdue unseen | 4: rows, calls, overdue lines; places, background work; merge start; after the merge |
-| C | From the written spec to the builder | 2: the six rows; one run through the whole chain |
+| C | From the written spec to the builder | 2: the seven rows; one run through the whole chain |
 
-One pull request, in this order. A lays the table and `openSteps` with its own rows; each part works alone.
+One pull request; each part works alone, A lays the table and `openSteps`. Build order: the data file.
 
 ## Alternatives and non-goals
 
@@ -122,33 +116,32 @@ One pull request, in this order. A lays the table and `openSteps` with its own r
 |---|---|
 | Tune: refuse the ship in the main conversation | the step is still remembered |
 | Drop: the builder ships its own branch | it would ship before its hand-back proves `built` |
-| Keep: pr-shipper ships all | the rule held half the time (151 of 306 ships) |
 | **Another way: the finished step starts the next** | won; kept alive by the computed start, a test per route and the overdue line |
 
-Non-goal: `asyncRewake` on `Stop`. The hook runner stops a hook after 50 seconds, so it would die in an idle conversation.
+Non-goal: `asyncRewake` on `Stop`. The hook runner stops a hook after 50 seconds.
 
 ## Design probe
-Relies on it: Yes: every story's way. When it fails, the commands work by hand.
+Relies on it: Yes: every story. When it fails, commands work by hand.
 Uncovered: Writing the spec → Not included
 General form: Event, next step, who: one row. Starter, calls and overdue line read the same row.
-Wins: Part A takes over most of 300 ships a week.
+Wins: Part A takes most of 300 ships a week.
 Cost: One GitHub read a minute while a run is open.
 Changeability: A new step or route is one row of the table; the route test and the overdue line cover it.
-Loop: an event opens it, the next step at that head closes it, the overdue line at session start and in doctor notices when it stays open.
+Loop: an event opens it, the next step at that head closes it, the overdue line notices when it stays open.
 
 ## Rollout
-- No config or state format change; new fact fields are optional, an old fact reads as today.
+- No config or state format change; new fact fields are optional.
 - The hook entry needs one plugin reload; ships start without it. Undo: revert.
 
 ## Contract
-- Kept: every command and gate. A step done by hand counts as the same event.
-- New: calls and overdue lines; the watch also ends on a result.
+- Kept: every command and gate; a step by hand counts the same.
+- New: calls, overdue lines; the watch ends on a result.
 - Changed: a feature's pull request opens at `built`; pr-shipper and ci-fixer have a place per story.
 
 ## Test plan
-Row samples, refusals and races: the side file.
+Row samples, refusals and races: the data file.
 Journey github-route (`test/ship/next-step-github.test.js`):
-  1. Built, a new head too → one ship, no agent.
+  1. Built, a new head too → one ship, no agent. Old state, first run → no ship, no call.
   2. Red and CHANGES → no call until both ended, then one brief to the builder.
 Journey local-route (`test/ship/next-step-local.test.js`):
   1. Built → the reviewers' call, no ship; approved on green → one ship.
@@ -169,7 +162,7 @@ Real run: Windows, idle conversation: a run ends, the watch wakes it.
 Test files: the seven above and `test/unit/workflow-map-events.test.js`
 
 ## Critique
-Critic 23-12 at 8f7f3ac1, 8 findings, all taken:
+Critic: spec-reviewer 23-12 at 8f7f3ac1, 8 findings
 - A start hung on one event is lost when that moment skips → value 1: computed, asked again.
 - `built` has three more writers, and the text's place was wrong → value 2.
 - "Built with concerns" would ship unread → value 3.
@@ -178,10 +171,17 @@ Critic 23-12 at 8f7f3ac1, 8 findings, all taken:
 - Two sessions get the same call, a role starts twice → values 5 and 6: own session first, second start refused.
 - A weekly count of 5 skips speaks too late → value 9: overdue from the first story.
 - A run that never comes had no row → the table, value 9.
-Not read by the critic yet: values 6, 8 and 10 (background work, after the merge, before the build), added on the owner's word.
+
+Critic: spec-reviewer 23-12 at a5a5d42a, 6 findings
+- Builder's read: the rows before the build ignored today's gates → value 10: the test-writer only on the full chain, the row spec-unread.
+- Old built branches and merged stories would all speak on the first day → values 1 and 8.
+- A background command's end is never seen → value 6: the agent's next event ends it.
+- `trickster next` never starts `gh` → value 5: the watch and doctor read, the others use the saved answer.
+- Start rules named roles that `can-start` does not know → values 5 and 6.
+- Two rows called the same builder → place-free is gone, value 8: `startsOf` returns a list.
 
 ## Status
-- 23-12: smaller version after the critique, then widened to the whole chain by the owner. Next: the critic reads the added values, then the owner's yes.
+- 23-12: smaller version after the critique, then widened to the whole chain by the owner, then read as its builder.
 - Owner 23-12: reviewers start beside the run; a CHANGES waits for the run's end, red run and findings are one fix round. A feature's pull request opens at `built`. In scope: before the build, after the merge, main red, an agent that looks finished.
-- To confirm at the owner's yes: value 7 merges a feature without the word "done" while `autoMerge` is on (the standing rule). The owner's answer of 23-12 to the pull request question was "Yes, merge still waits".
+- Owner 23-12: yes to the whole content; a feature merges at once while `autoMerge` is on.
 - Build starts after #1208 (refuse early) merged.
