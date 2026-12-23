@@ -1,12 +1,12 @@
 // #937 agents band, the rules (docs/specs/agents-band.md, Test plan "Rules"; Spec values 3, 4, 5). Contract of hooks/band/rows.mjs
 // (plain ES module, see the choice at the top of test/unit/agents-band.test.js): roleOf(type), look(role), fmtTime(ms),
-// rowsOf(entries, now), headOf(rows), bandOn(configText). #955: the pages and height of the open band (draw.mjs render; contract in the header of
+// rowsOf(entries, now), headOf(rows), bandOn(configText). #955, #1197: the pages of the rows (draw.mjs render; contract in the header of
 // test/unit/agents-band.test.js) stand at the end of this file, the journey file being at its line limit. Look table: the owner's band-look.md, copied into TONES below.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { M, NOW, load, entry, ended, groups, wholePart, bare, room, pagesOf } = require("../helpers/band-view");
+const { M, NOW, load, entry, ended, textsOf, idsOf, buttonsOf } = require("../helpers/band-view");
 const T = { timeout: 120000 };
 const AGENTS = path.join(__dirname, "..", "..", "agents");
 // tone: [dark text, dark ground, light text, light ground, terminal rgb]
@@ -161,94 +161,35 @@ test("#955: a stale waiting agent is not counted in the head, is never shown don
   assert.equal(usual([one, stale]), null, "the stale one is no ended run");
 });
 
-const two = () => [entry({ id: "a1" }), entry({ id: "a2", role: "trickster:security-reviewer", job: "Review the diff", story: "#921", started: NOW - 3 * M })];
-const drawn = async (list, view, now = NOW) => (await load("draw.mjs")).render(list, now, { surface: "desktop", width: 640, ...view });
+const drawn = async (list, view) => (await load("draw.mjs")).render(list, NOW, { surface: "terminal", width: 115, ...view });
 const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:tracker", status: "waiting" }),
   entry({ id: "r1", started: NOW - 30 * M }), entry({ id: "r2", role: "trickster:researcher", started: NOW - 20 * M }), entry({ id: "r3", role: "trickster:qa-runner", started: NOW - 10 * M }), ended("d", "trickster:docs-checker", 5, "completed", M)];
 
-const LONG = "Write the failing tests of the agents band for every user and then some more words to be cut";
-
-test("Details in 12 rows: two agents get two lines each, three or seven get one line each, never taller than the room", { timeout: 120000 }, async () => {
-  const two2 = await drawn(two(), { open: true, maxRows: 12 });
-  assert.deepEqual([two2.more, two2.pages], [0, 1]);
-  assert.ok(groups(two2.source, "data-row").every((g) => g.part("model").length === 1), "two lines: model shown");
-  assert.ok(two2.height <= room(12), `${two2.height} px in ${room(12)}`);
-  for (const list of [SEVEN().slice(0, 3), SEVEN()]) {
-    const out = await drawn(list, { open: true, maxRows: 12 });
-    const rows = groups(out.source, "data-row");
-    assert.ok(rows.length >= 3 && rows.every((g) => g.part("model").length === 0), "one line: no model part");
-    assert.ok(out.height <= room(12), `${out.height} px in ${room(12)}`);
-    assert.equal(out.more, list.length - rows.length);
-    assert.equal(wholePart(out.source, "head").length, 1, "the head stands");
-    for (const g of rows) assert.equal(new Set(g.texts.map((t) => t.y)).size, 1, "all parts of a row on one line");
-  }
-  assert.equal((await drawn(SEVEN().slice(0, 3), { open: true, maxRows: 12 })).pages, 1);
+test("seven agents: four rows and a button that names the rest; the next page keeps the height and names the trouble behind", T, async () => {
+  const first = await drawn(SEVEN(), {}), next = await drawn(SEVEN(), { page: 1 });
+  assert.deepEqual([...idsOf(first), ...idsOf(next)], ["f", "w", "r1", "r2", "r3", "s", "d"]);
+  assert.deepEqual(buttonsOf(first).slice(1), ["3 more: 1 working, 1 stopped, 1 done"]);
+  assert.deepEqual(buttonsOf(next), ["Back: 1 failed"]);
+  assert.equal(next.lines.length, first.lines.length);
+  assert.deepEqual(idsOf(await drawn(SEVEN(), { page: 99 })), idsOf(next), "past the last shows the last");
 });
 
-test("the pages of seven agents hold each agent once, in order, and a page past the last shows the last", { timeout: 120000 }, async () => {
-  const pages = await pagesOf(SEVEN(), { maxRows: 12 });
-  assert.ok(pages.length >= 2);
-  assert.deepEqual(pages.flatMap((p) => p.ids), ["f", "s", "w", "r1", "r2", "r3", "d"]);
-  for (const p of pages) assert.deepEqual([p.more, p.pages, p.height <= room(12)], [7 - p.ids.length, pages.length, true]);
-  const past = await drawn(SEVEN(), { open: true, maxRows: 12, page: 99 });
-  assert.deepEqual(groups(past.source, "data-row").map((g) => g.id), pages.at(-1).ids);
-  const fewer = SEVEN().slice(0, 3);
-  assert.deepEqual(groups((await drawn(fewer, { open: true, maxRows: 12, page: pages.length - 1 })).source, "data-row").map((g) => g.id), fewer.map(e => e.id));
+test("only stopped and done behind the button: their counts alone", T, async () => {
+  const list = [...SEVEN().slice(2, 6), ...SEVEN().filter((e) => ["s", "d"].includes(e.id))];
+  assert.deepEqual(buttonsOf(await drawn(list, {})), ["1 stopped, 1 done"]);
 });
 
-test("a place of 3 rows: one row without the head, the seven agents on seven pages", { timeout: 120000 }, async () => {
-  const pages = await pagesOf(SEVEN(), { maxRows: 3 });
-  assert.equal(pages.length, 7);
-  assert.deepEqual(pages.map((p) => p.ids.length), Array(7).fill(1));
-  assert.ok(pages.every((p) => wholePart(p.source, "head").length === 0 && p.more === 6));
+test("a place with less room puts rows on the next pages, one row at least", T, async () => {
+  for (const [maxRows, shown] of [[12, 4], [6, 2], [3, 1]]) assert.equal(idsOf(await drawn(SEVEN(), { maxRows })).length, shown, `${maxRows} rows of place`);
 });
 
-test("over takes rows off the room: fewer rows each time and the drawing still fits", { timeout: 120000 }, async () => {
-  const counts = [];
-  for (const over of [0, 2, 4]) {
-    const out = await drawn(SEVEN(), { open: true, maxRows: 12, over });
-    counts.push(groups(out.source, "data-row").length);
-    assert.ok(out.height <= room(12, over), `over ${over}: ${out.height} px in ${room(12, over)}`);
-  }
-  assert.ok(counts[1] < counts[0] && counts[2] < counts[1], counts.join());
-});
-
-test("a job with long text stays in its one line, cut, left of the time", { timeout: 120000 }, async () => {
-  const list = [entry({ id: "l", story: null, job: LONG, status: "waiting" }), ...SEVEN().slice(3, 6)];
-  const row = groups((await drawn(list, { open: true, maxRows: 12 })).source, "data-row").find((g) => g.id === "l");
-  assert.ok(row, "the row stands");
-  assert.ok(row.text("job").endsWith("…") && row.text("job").length < LONG.length);
-  assert.equal(new Set(row.texts.map((t) => t.y)).size, 1);
-  assert.ok(Number(row.part("job")[0].x) < Number(row.part("time")[0].x));
-});
-
-test("a waiting agent silent for 60 minutes is left out of labels, Details, the head and the terminal; one that works stays", { timeout: 120000 }, async () => {
+test("a waiting agent silent for 60 minutes is left out of the rows and the head; one that works stays", T, async () => {
   const old = entry({ id: "old", status: "waiting", started: NOW - 39 * 60 * M, lastRequest: NOW - 61 * M });
-  const fresh = entry({ id: "fresh", status: "waiting", started: NOW - 39 * 60 * M, lastRequest: NOW - 59 * M });
   const busy = entry({ id: "busy", started: NOW - 39 * 60 * M });
-  const list = [old, fresh, busy];
-  assert.deepEqual(groups((await drawn(list, {})).source, "data-agent").map((g) => g.id).sort(), ["busy", "fresh"]);
-  const open = await drawn(list, { open: true });
-  assert.deepEqual(groups(open.source, "data-row").map((g) => g.id).sort(), ["busy", "fresh"]);
-  assert.match(wholePart(open.source, "head")[0], /2 agents/);
-  const term = (await drawn(list, { surface: "terminal", width: 100 })).lines.filter((l) => /^[●✓✗■…]/.test(bare(l).trim()));
-  assert.equal(term.length, 2);
-  assert.equal(await drawn([old], {}), null, "only a stale wait: no band");
+  const out = await drawn([old, busy], {});
+  assert.deepEqual(idsOf(out), ["busy"]);
+  assert.match(out.alt, /^1 agent at work/);
+  assert.equal(await drawn([old], {}), null, "only a stale wait: no section");
   assert.notEqual(await drawn([{ ...old, lastRequest: NOW - M }], {}), null, "a new request brings it back");
-});
-
-test("12 and 14 rows with 1, 3, 7 and 12 agents: every page and its buttons fit, and no row exceeds the picture", { timeout: 120000 }, async () => {
-  for (const maxRows of [12, 14]) for (const count of [1, 3, 7, 12]) {
-    const list = Array.from({ length: count }, (_, i) => entry({ id: `a${i}` }));
-    const pages = await pagesOf(list, { maxRows });
-    assert.deepEqual(pages.flatMap(p => p.ids), list.map(e => e.id));
-    for (const p of pages) {
-      assert.ok(p.height + 28 + 40 <= maxRows * 20, `${maxRows} rows, ${count} agents: ${p.height}`);
-      for (const g of groups(p.source, "data-row")) {
-        const y = Number(/transform="translate\(0 ([\d.]+)\)"/.exec(g.chunk)[1]);
-        const h = Number(/<rect class="rg"[^>]*height="([\d.]+)"/.exec(g.chunk)[1]);
-        assert.ok(y + h <= p.height, `${g.id} exceeds its picture`);
-      }
-    }
-  }
+  assert.equal(textsOf(out).length, 1);
 });
