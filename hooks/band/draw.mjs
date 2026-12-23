@@ -21,7 +21,7 @@ export function scrollCorrection(previous, maxRows, report = {}) {
 // state: [terminal mark, icon, theme colour]
 const MARKS = { failed: ["✗", "x", "error"], long: ["!", "clock", "warning"], wait: ["…", "hourglass"], run: ["●", "dot"], stopped: ["■", "square"], done: ["✓", "check", "success"] };
 const ICON_TONES = { error: "red", warning: "yellow", success: "green" };
-const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const plain = (s) => clean(s).replace(/[<>]/g, "");
 const size = (text) => [...text].length;
 const widest = (texts) => Math.max(0, ...texts.map(size));
@@ -49,7 +49,9 @@ function build(entries, now, view) {
     press: { why: `Why did the ${r.role.name} fail? Job: "${cut(plain(r.title).replace(/["“”„]/g, "'"), 200)}"${r.story ? ` (story ${plain(r.story)})` : ""}. Answer briefly and change nothing.` } });
   const stateOf = (state, text = STATE_WORDS[state]) => {
     const [sign, mark, color] = MARKS[state];
-    return { text: terminal ? `${sign} ${text}` : text, color, dim: !color, ...(terminal || words ? {} : { svg: stateSvg(mark, color), alt: mark }) };
+    // `icon` and `tone`: the same picture where the part is a button's chip
+    const [path, filled] = STATE_ICONS[mark] || [];
+    return { text: terminal ? `${sign} ${text}` : text, color, dim: !color, ...(terminal || words ? {} : { svg: stateSvg(mark, color), alt: mark, icon: { path, filled, box: 12 }, tone: ICON_TONES[color] || "gray" }) };
   };
   const roleOf = (r) => ({ text: r.role.name, color: `#${r.role.term.map((n) => n.toString(16).padStart(2, "0")).join("")}`,
     ...(terminal || words ? {} : { svg: iconSvg(ROLE_ICONS[r.role.icon], r.role.tone, 20), alt: r.role.icon }) });

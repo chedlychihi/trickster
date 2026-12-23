@@ -54,3 +54,52 @@ test("the switch words end a night with the session only as that whole message",
     assert.equal(wordsOf(text), null, text);
   }
 });
+
+// #1206 (docs/specs/section-small-buttons.md): the chip that is a button's only card
+async function chipsModule() {
+  const found = await import(require("node:url").pathToFileURL(path.join(ROOT, "hooks", "band", "chips.mjs")).href);
+  assert.equal(typeof found.chip, "function", "hooks/band/chips.mjs exports no chip: the small chips are not built");
+  assert.equal(typeof found.chipWidth, "function", "hooks/band/chips.mjs exports no chipWidth: the small chips are not built");
+  return found;
+}
+const chipOf = (more) => ({ icon: "Recap", words: "Recap", tone: "quiet", height: 26, lit: false, ...more });
+
+test("a chip is as wide as its known words and writes that width as textLength", T, async () => {
+  const { chip, chipWidth } = await chipsModule();
+  for (const [words, px] of [["Dashboard", 59], ["Recap", 33], ["End session", 63]]) {
+    assert.ok(Math.abs(chipWidth(words) - px) <= 1, `${words}: ${chipWidth(words)}, not ${px}`);
+    const found = /textLength="([\d.]+)"/.exec(chip(chipOf({ words })).svg);
+    assert.ok(found, `${words}: no textLength`);
+    assert.ok(Math.abs(Number(found[1]) - chipWidth(words)) < 0.06, `${words}: textLength ${found[1]}, width ${chipWidth(words)}`);
+  }
+});
+
+test("a chip escapes its words", T, async () => {
+  const { chip } = await chipsModule();
+  const { svg } = chip(chipOf({ words: 'a <b "c"' }));
+  assert.ok(svg.includes("&lt;b") && svg.includes("&quot;c&quot;"), svg);
+  assert.ok(!svg.includes("<b") && !svg.includes('"c"'), svg);
+});
+
+test("each tone of a chip has the colours of a dark and a light app", T, async () => {
+  const { chip } = await chipsModule();
+  for (const [name, more, colours] of [
+    ["quiet", {}, ["#2f3034", "#e9e9ec", "#9ea3ac", "#62666e", "#f2f2f2", "#1f2023"]],
+    ["night", { tone: "night" }, ["#2c2a45", "#ece7fd", "#b3a6ff", "#6d5aa2"]],
+    ["lit", { lit: true }, ["#45464d", "#d3d4d9", "#9ea3ac", "#62666e", "#f2f2f2", "#1f2023"]],
+    ["yes", { icon: "", words: "Yes", tone: "yes" }, ["#6d5aa2", "#ffffff"]],
+  ]) {
+    const svg = chip(chipOf(more)).svg.toLowerCase();
+    assert.match(svg, /prefers-color-scheme/, name);
+    for (const colour of colours) assert.ok(svg.includes(colour), `${name}: no ${colour}`);
+  }
+});
+
+test("a state's tone colours the ground, the icon and the words", T, async () => {
+  const { chip } = await chipsModule();
+  const [dark, light] = chip(chipOf({ words: "4 stopped", tone: "red" })).svg.toLowerCase().split("prefers-color-scheme");
+  for (const [part, ground, letters] of [[dark, "#452727", "#f07e7e"], [light, "#fce7e7", "#ac4040"]]) {
+    assert.ok(part.includes(`rect{fill:${ground}}`), part);
+    assert.ok(part.includes(`path{stroke:${letters}`) && part.includes(`text{fill:${letters}}`), part);
+  }
+});
