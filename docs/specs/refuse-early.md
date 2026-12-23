@@ -8,10 +8,7 @@ Goal: no brief written twice, no spec cut down late, no old test found red on Gi
 Who: the main conversation, builders, test-writers, reviewers. Notifications: none new. Settings: one, `wideRun`.
 Reuse: `startGates`, `agent-slots.js take`, `Ready.check`, `measured`, `import-map.js scan`, `staticGreen`, `parse` of `shell-traps.js`, `probe-section.js`, `worktrees.js add`.
 Not included: proof of what a test pins; a limit in the user's own terminal or in CI; an update tried on a copy; tests picked by a package.json change.
-
-Already built, not specced again:
-- 260 lines refused at the commit: `staged-lint.js`.
-- The spec's own stops listed at once: `ready-check.js`.
+Already built: 260 lines refused at the commit (`staged-lint.js`), the spec's stops listed at once (`ready-check.js`).
 
 ## Use cases
 - Wants every reason an agent cannot start before writing its brief → Spec value 1
@@ -59,29 +56,28 @@ Leaving and off:
    - The end check runs the files of its part's rows, `keep` too; over 20 files it names them and GitHub runs them.
    - A search (5 s at most, starts no test) runs in every end check and in the ship before the push. It refuses each line that still calls something `gone`; `changed` only asks for a row: `test/a.test.js:43 still calls "story sweep": update, drop or merge it, or give it a keep row`. Lines the branch added and `keep` files pass. Out of time: it says so and refuses nothing.
    - `--part <letters>` on the check judges those parts only; its run is stored with them and never counts as the whole story's `built` check.
+   - A part's ship (`ship --part`) judges only its own part's entries; the whole story's, or its last open part's, judges all.
    - What the search cannot find, and who covers it: `refuse-early-data.md`.
-5. **"Not run" in every report**, before `probe:`: `Not run: <test files or lanes>: <why>` or `Not run: none`. The hook that asks for a missing fact line asks builders and test-writers once.
+5. **"Not run" in a builder's and test-writer's report**, before `probe:`: `Not run: <test files or lanes>: <why>` or `Not run: none`. The hook that asks for a missing fact line asks builders and test-writers once.
 6. **A reviewer has its own copy.** `trickster worktree add <story> --review <sha> --as <role> [--lens <name>]` makes a detached folder `<ref>-review-<role>[-<lens>]`, shared folders linked. `worktree remove` with the same flags removes it, refused only for changed files or a commit no branch has; `trickster cleanup` takes a forgotten one, as today.
+   - A copy that stands at another commit is refused: exit 1, both shas, the ways out. Never moved silently.
    - A branch that moved on: the reviewer moves its copy, reads `git diff <read>..<head>` and gives the verdict at the new head. After two such reads: `BLOCKED: the branch keeps moving`. A move that today's carry accepts (`approval-carry.js`) counts as none.
    - Before its verdict the reviewer compares the copy's sha with the one it read.
-   - Today's verdict gate and its carry stay as they are.
-7. **No wide run by an agent or the main conversation.** With `prGate.ci: github` on the base, a new gate in `shell-gates.js` refuses, only for this repository's folders: `npm test` and `npm run test` without a named file (with one too when the script holds its own pattern), `node --test` without a file or with a folder or pattern, over 20 named files, two whole lanes in one command, `trickster check --all` that would run on this PC.
+7. **No wide run by an agent or the main conversation.** With `prGate.ci: github` on the base, a new gate in `shell-gates.js` refuses, only for this repository's folders: `npm test` and `npm run test` without a named file (with one too when the script holds its own pattern), `node --test` without a file or with a folder or pattern, over 20 named files, two whole lanes in one command (a `testGlob` lane counts the files of its glob), `trickster check --all` that would run on this PC.
    - `Blocked: a whole test run on this PC. Run the affected files, then ship: GitHub runs the rest. A whole run is the user's, in their own terminal.` The message names the project's own runner, not always `node --test`.
    - It judges parsed command words, never raw text: a commit message, `grep`, `echo` or a file name that holds the words passes.
    - Free: named files, also with `--test-name-pattern`; one lane; `check --all` sent to GitHub; the end check when the user's profile says `builderCheck: all`.
    - `wideRun` per work profile: `refuse` (default) or `allow`, read from the base's config and the clone's settings, never from the branch. A cheap word test comes first; only a wide command reads `origin/<base>`, without a fetch. An unreadable config refuses nothing: this gate saves time, it protects no branch.
    - Known limit: one lane after another, or a script that starts the tests, is not seen.
 8. **Every loop is closed on paper.** The Design probe has a row `Loop:` with three answers: what opens it, what closes it, who notices when it stays open; or `none: <reason>`. The ready check stops a new spec without it; for the doc lint the label is optional, so older specs stay valid. The spec-reviewer judges the answers.
-9. **An old dashboard never keeps the new one waiting.** Seen 23-12: after an update the old one held the port for a minute, although `self-update.js` and `ensure.js` should prevent it. First the case is reproduced in a test, then the existing part is fixed, no second one. Not reproduced: no code, the story says so.
+9. **An old dashboard never keeps the new one waiting.** Seen 23-12: after an update the old one held the port for a minute, although `self-update.js` and `ensure.js` should prevent it. First the case is reproduced in a test, then the existing part is fixed, no second one.
 
 ## Touches
 **Files and callers**: `scripts/hooks/{agents-status,agents-status-recover,agent-slots,shell-gates}.js`, `scripts/story/{cards,cli-cards,cli,ready-check,probe-section,fact-check,worktrees,worktree-do}.js`, `scripts/codex/jobs.js`, `scripts/checks/{staged-lint,doc-growth}.js`, `scripts/lanes/{test-files,end-check}.js`, `scripts/ship/ship.js`, `scripts/lib/config-work.js`, `bin/trickster.js` (`tests`), `scripts/lanes/{check-options,check}.js`, `scripts/hooks/{fact-refusals,built-gate}.js`, `scripts/dashboard/{self-update,ensure}.js`. New: `hooks/start-list`, `hooks/wide-run`, `checks/old-tests`.
 **Texts**: rules `feature-spec`, `design-probe`, `agent-reports`, `agent-traps`; agents `builder`, `test-writer`, `spec-reviewer`, `card-reviewer`, `security-reviewer`, `ci-fixer`; skills `orchestrate`, `worktree`; `docs/checks.md`, `docs/rules/team-playbook.md`.
-**Gone or changed**: changed `stop BLOCKED` for a moved branch (F); changed a report without `Not run:` (G); changed a spec over 3 build items without the new entries (C); changed a Design probe without `Loop:` (B); gone `story triage` in the below-the-line text (A)
+**Gone or changed**: changed `stop BLOCKED` for a moved branch (F); changed a report without `Not run:` (G); changed a spec over 3 build items without `**Gone or changed**:` (C); changed a Design probe without `Loop:` (B); gone `story triage` in the below-the-line text (A)
 **Old tests**: the table in `refuse-early-data.md`
 **Lanes**: story, unit, install, docs, ship. **Build items**: 24. **Route**: risky for A, E, F; else normal.
-**In flight**: #1198 changes `agents-status.js`, `agent-slots.js` and `cards.js`: it merges first.
-New code goes into the new files: `agents-status.js` has 255 lines, `ship.js` 245.
 
 ## Parts
 | Part | One concern | Build items |
@@ -94,8 +90,6 @@ New code goes into the new files: `agents-status.js` has 255 lines, `ship.js` 24
 | F | A reviewer's own copy | 3 |
 | G | "Not run" in reports | 2 |
 | H | An old dashboard steps aside | 1 |
-
-Order: C, D, A, E carry the goal; then B, F, G, H.
 
 ## Alternatives and non-goals
 
