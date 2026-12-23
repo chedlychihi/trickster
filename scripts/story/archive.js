@@ -107,7 +107,7 @@ function eligible(list, { days, now }) {
     if (!(item.details || item.log?.length || item.steps?.length)) return false;
     if (under(item) || parents.has(item.id) || awaited.has(item.id) || isPunch(item) || counted(item)) return false;
     if ((item.steps || []).some((step) => !step.done) || (item.log || []).some((entry) => entry.type === "retro" && !entry.closed)) return false;
-    return !(item.resolution.kind === "wont-do" && LEARN_TITLE.test(item.title) && now - Date.parse(item.resolution.at) < 30 * DAY);
+    return !(["wont-do", "dropped"].includes(item.resolution.kind) && LEARN_TITLE.test(item.title) && now - Date.parse(item.resolution.at) < 30 * DAY);
   });
 }
 

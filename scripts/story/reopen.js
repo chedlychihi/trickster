@@ -15,7 +15,8 @@ function run(rest, { store, env, out, err, local, caller }) {
     if (!opened.list) return opened;
     // reopenedPr: the old PR stays merged but no longer closes the story (stageOf); a new PR on the story clears it
     const mark = opened.item.link?.pr ? { reopenedPr: opened.item.link.pr } : {}; // no level change (story #1164 R8)
-    return { ...opened, list: { ...opened.list, items: opened.list.items.map((one) => (one.id === id ? { ...one, ...mark } : one)) } };
+    const without = (one) => ({ ...one, steps: (one.steps || []).filter((step) => step.from !== id || step.done) }); // #1192: a wish standing alone again leaves its line
+    return { ...opened, list: { ...opened.list, items: opened.list.items.map((one) => (one.id === id ? { ...one, ...mark } : without(one))) } };
   });
   if (done.error) return fail(done.error);
   out(`Reopened #${id}: ${rest[1].trim()}`);

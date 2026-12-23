@@ -1,7 +1,7 @@
 // Resolution validation happens before recording anything. The fact is the replayable trail.
 const { refused } = require("./text");
 const M = require("./management");
-const KINDS = ["done", "moved", "duplicate", "wont-do", "parked"];
+const KINDS = ["done", "moved", "duplicate", "wont-do", "parked", "answered", "put into", "dropped"]; // the last three: ends.js (#1192)
 
 // #893: a `Root cause:` heading with no text before the next heading line (Improve:, Fix:) blocks closing
 function emptyRootCause(details) {
@@ -56,8 +56,8 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
       data.pr = pr;
     }
   }
-  if (kind === "wont-do") {
-    if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, "wont-do needs a reason, at most 200 characters");
+  if (kind === "wont-do" || kind === "dropped") {
+    if (!String(fields.reason || "").trim() || fields.reason.length > 200) return refused(400, `${kind} needs a reason, at most 200 characters`);
     data.reason = fields.reason;
   }
   if (kind === "parked" && step && fields.to !== undefined) {

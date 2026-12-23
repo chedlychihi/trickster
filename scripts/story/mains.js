@@ -6,7 +6,7 @@ const ownWork = (item) => Boolean(item.link?.branch || item.link?.pr || item.spe
 /** A main story that only groups; one with work of its own, or a picked feature with no sub-story (`leaf`, set on read), is worked like any story */
 const theme = (item) => item.level === "main" && !item.leaf && !ownWork(item);
 /** A sub-story that counts as a part: no Inbox find, none dropped (wont-do, duplicate, moved) */
-const part = (item) => !item.inbox && !(item.resolution && item.resolution.kind !== "done");
+const part = (item) => !item.inbox && !(item.resolution && !["done", "answered"].includes(item.resolution.kind));
 const active = (item) => item.level === "main" && item.stage !== "done";
 const openFor = (list, id) => list.items.filter((item) => item.parent === Number(id) && !["done", "inbox"].includes(item.stage));
 const { IN_FLIGHT } = require("./stages");

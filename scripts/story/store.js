@@ -15,7 +15,7 @@ const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const Waits = require("./waits");
 const Archive = () => require("./archive"); // loaded only for an archived story: the bash hook's load has a ceiling
-const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
+const { applyFacts, repairInbox, localIdOf, startsWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 const OneList = () => require("./one-list"); // loaded only to write or to read an old list: `check` has a ceiling on modules
@@ -35,10 +35,10 @@ function asRead(dir, list, seen, now) {
   const own = list.items.map(({ leaf: _, ...item }) => {
     const leaf = item.level === "main" && emptied.has(item.id) && !parents.has(item.id);
     const facts = mine.get(item.id) || [];
-    const marks = marksOf(item, facts, view);
+    const marks = Facts.marksOf(item, facts, view);
     const stage = displayOf(stageOf({ ...item, ...marks }, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
     const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
-    const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
+    const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(startsWork); // value 18: agreed until work begins
     // A draft is only an observation. Do not expose an empty shipped-PR field for it.
     const { pr: emptyPr, ...branchLink } = item.link || {};
     const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
@@ -48,18 +48,6 @@ function asRead(dir, list, seen, now) {
   if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
   const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
   return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
-}
-
-/** #1192, read only: `specsPr` the linked PR merged with only specs (it counts for nothing); `back` why the story is Building again */
-function marksOf(item, facts, view) {
-  const pr = item.link?.pr;
-  if (!pr || item.resolution) return {};
-  const merges = facts.filter((fact) => fact.kind === "merged" && fact.data?.pr === pr);
-  if (merges.length && !merges.some(Facts.isWork)) return { specsPr: pr };
-  const reverted = item.reopenedPr === pr && facts.findLast((fact) => fact.kind === "reverted" && fact.data?.pr === pr);
-  if (reverted) return { back: `reverted by PR #${reverted.data.by}` };
-  const state = view.prs?.[pr]?.state;
-  return !merges.length && state !== "OPEN" && state !== "MERGED" && (state === "CLOSED" || facts.some((fact) => fact.kind === "closed" && fact.data?.pr === pr)) ? { back: "PR closed" } : {};
 }
 
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {

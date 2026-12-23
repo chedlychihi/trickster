@@ -54,7 +54,7 @@ function planView(list, { states, mergedAt, nameOf, clean }) {
     const parts = counted.filter((item) => item.id === feature.id || item.parent === feature.id);
     return { n: at + 1, id: feature.id, text: nameOf(feature), total: parts.length, added: parts.filter((item) => item.joined).length,
       done: parts.filter((item) => states.get(item.id).id === "merged" || mergedAt.has(String(item.id))).length,
-      out: above.filter((item) => item.parent === feature.id && item.resolution && item.resolution.kind !== "done").length };
+      out: above.filter((item) => item.parent === feature.id && item.resolution && !["done", "answered"].includes(item.resolution.kind)).length };
   });
   const lines = above.filter((item) => item.joined).sort((a, b) => String(a.joined.at).localeCompare(String(b.joined.at)))
     .map((item) => `Added: ${nameOf(byId.get(item.id))} ${String(item.joined.at).slice(0, 10)}: ${clean(item.joined.why, 80)}`);

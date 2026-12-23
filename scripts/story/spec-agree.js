@@ -92,6 +92,10 @@ function run(rest, { store, env, out, err, local, caller }) {
   for (const one of done.warnings || []) out(`warning: ${one}`);
   if (done.line) return fail(done.line);
   const { key, text } = done.spec;
+  // #1192 value 3: a story the spec takes in (its `Grouped in:` line) never stands alone beside it after the yes
+  const grouped = mode === "still-right" ? [] : [...(/^Grouped in:(.*)$/m.exec(text)?.[1] || "").matchAll(/#(\d+)/g)].map((one) => Number(one[1]));
+  const alone = store.read().items.filter((one) => grouped.includes(one.id) && one.id !== item.id && !one.resolution && one.stage !== "done");
+  if (alone.length) return fail(alone.map((one) => `#${one.id} stands alone: trickster story put ${one.id} into ${item.id}`).join("\n"));
   const unread = mode === "still-right" ? null : require("./draft-read").refusal(store, item, done.spec);
   if (unread) return fail(unread);
   const file = path.join(worktree, ...key.split("/"));

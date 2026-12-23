@@ -13,7 +13,7 @@ const plusDays = (day, n) => dayOf(noon(day) + n * DAY);
 const daysBetween = (from, to) => Math.round((noon(to) - noon(from)) / DAY);
 const goodDay = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(noon(value)) && dayOf(noon(value)) === value;
 const oneLine = (text, max = 200) => require("./text").oneLine(text, max); // nothing typed reaches the terminal raw: no line break, no escape code
-const USAGE = 'Usage: trickster story hold <id> "<why>" [--after <n>|"PR <n>"]… [--until <yyyy-mm-dd>] [--words] | hold <id> --still-true';
+const USAGE = 'Usage: trickster story hold <id> "<why>" [--after <n>|"PR <n>"]… (--after | --until <yyyy-mm-dd> | --ask) | hold <id> --still-true';
 const ddmm = (day) => `${day.slice(8, 10)}-${day.slice(5, 7)}`;
 /** The distance of the next question: waitDays first, then twice the last, at most 28; null when waitDays is 0 */
 const nextDays = (days, waitDays) => (!waitDays ? null : days == null ? waitDays : Math.min(28, days * 2));
@@ -39,9 +39,9 @@ function entryState(list, entry, view = {}) {
     if (seen.has(id)) return { ask: `#${entry.id} is in a circle of duplicates` };
     seen.add(id);
     const kind = story.resolution?.kind;
-    if (kind === "done" || (story.stage === "done" && !kind)) return { done: `#${id} is done` };
-    if (kind === "wont-do") return { ask: `#${id} was dropped` };
-    if (kind !== "duplicate" && kind !== "moved") return {};
+    if (kind === "done" || kind === "answered" || (story.stage === "done" && !kind)) return { done: `#${id} is done` };
+    if (kind === "wont-do" || kind === "dropped") return { ask: `#${id} was dropped` };
+    if (!["duplicate", "moved", "put into"].includes(kind)) return {};
     if (story.resolution.to === undefined) return { ask: `#${id} was moved` };
     id = Number(story.resolution.to);
   }
@@ -87,7 +87,7 @@ const refs = (entries) => entries.map((entry) => (entry.id !== undefined ? `#${e
 const isOpen = (story) => story && story.stage !== "done" && !story.resolution;
 const waitsOn = (list, from, target, seen = new Set()) => (list.items.find((one) => one.id === from)?.after || []).some((entry) => entry.id === target || (entry.id !== undefined && !seen.has(entry.id) && waitsOn(list, entry.id, target, seen.add(entry.id))));
 
-/** The check of a new hold → { error } (nothing written) or { line, after, hold }; input: { why, after: [refs], until, words } */
+/** The check of a new hold → { error } (nothing written) or { line, after, hold }; input: { why, after: [refs], until, ask }; one of after, until, ask (#1192 value 4) */
 function check(list, id, input = {}, { now, offsetMinutes = offsetOf(now), waitDays = 7, view = list.view || {} } = {}) {
   const item = list.items.find((one) => one.id === Number(id));
   const day = dayOf(now, offsetMinutes);
@@ -107,9 +107,9 @@ function check(list, id, input = {}, { now, offsetMinutes = offsetOf(now), waitD
     }
     after = parsed.after;
   } else if (!item.hold) after = (item.after || []).filter((entry) => !entryState(list, entry, view).done);
-  if (!after.length && until === undefined && !input.words) {
+  if (!after.length && until === undefined && !input.ask) {
     const named = [...String(why).matchAll(/#(\d+)/g)].map((one) => Number(one[1])).find((number) => isOpen(list.items.find((one) => one.id === number)) && number !== item.id);
-    if (named) return { error: `the reason names #${named}: add --after ${named}, or --words when that is not the wait` };
+    return { error: named ? `the reason names #${named}: add --after ${named}, or --ask when that is not the wait` : "a hold names its end: --after <id>, --until <yyyy-mm-dd> or --ask (ask the user)" };
   }
   const hold = { reason: oneLine(why || "on hold"), at: day, ...(until ? { until } : {}) };
   if (after.length || until) {
@@ -157,7 +157,7 @@ const waitDaysOf = (store) => {
 };
 
 const VALUE_FLAGS = ["--after", "--until", "--by"];
-/** `story hold <id> "<why>" [--after <n>|"PR <n>"]… [--until <date>] [--words]`, `hold <id> --still-true`, `resume <id>` (cli-more.js) */
+/** `story hold <id> "<why>" (--after <n>|"PR <n>"… | --until <date> | --ask)`, `hold <id> --still-true`, `resume <id>` (cli-more.js) */
 function run(command, rest, { store, env = process.env, out, err, local, caller }) {
   const S = require("./stories");
   const fail = (line) => { err(line); return 1; };
@@ -206,7 +206,7 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
       entries = old.after || [];
       line = !days ? "Nothing is asked again: waitDays is 0" : `${checked ? "Ends as before; asked" : "Nothing ends this by itself: asked"} again on ${ddmm(hold.ask)}`;
     } else {
-      const checked = check(list, old.id, { why, after: all("--after"), until: option("--until"), words: rest.includes("--words") }, { now, waitDays });
+      const checked = check(list, old.id, { why, after: all("--after"), until: option("--until"), ask: rest.includes("--ask") }, { now, waitDays });
       if (checked.error) return { status: 400, error: checked.error };
       ({ hold, line } = checked);
       entries = checked.after;

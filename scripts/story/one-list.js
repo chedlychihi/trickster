@@ -30,7 +30,7 @@ function countOf(list, facts = list.facts || []) {
   const merged = new Map(facts.filter(require("./facts").isWork).map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
   const since = Date.parse(list.line.at);
   const stateOf = (item) => (item.stage !== "done" && !item.resolution ? "open"
-    : (item.resolution?.kind ?? "done") === "done" && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);
+    : ["done", "answered"].includes(item.resolution?.kind ?? "done") && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);
   // what counts above the line stands for its main story, wherever that one is: each once, by the main story's own state
   const units = new Set(aboveLine(list).filter(stateOf).map((item) => (byId.has(item.parent) && placed(byId.get(item.parent)) ? byId.get(item.parent) : item)));
   const states = [...units].map(stateOf);

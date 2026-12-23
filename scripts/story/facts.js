@@ -75,6 +75,18 @@ function withFiles(root, fact, { kind, own = [] } = {}) {
   return { ...fact, data: { ...data, files: names.some(counts) ? "work" : "specs" } };
 }
 
+/** #1192, read only: `specsPr` the linked PR merged with only specs (it counts for nothing); `back` why the story is Building again */
+function marksOf(item, facts, view) {
+  const pr = item.link?.pr;
+  if (!pr || item.resolution) return {};
+  const merges = facts.filter((fact) => fact.kind === "merged" && fact.data?.pr === pr);
+  if (merges.length && !merges.some(isWork)) return { specsPr: pr };
+  const reverted = item.reopenedPr === pr && facts.findLast((fact) => fact.kind === "reverted" && fact.data?.pr === pr);
+  if (reverted) return { back: `reverted by PR #${reverted.data.by}` };
+  const state = view.prs?.[pr]?.state;
+  return !merges.length && state !== "OPEN" && state !== "MERGED" && (state === "CLOSED" || facts.some((fact) => fact.kind === "closed" && fact.data?.pr === pr)) ? { back: "PR closed" } : {};
+}
+
 /** The problem of a fact before it is written (its kind, its story, its data), or null; extra: the project's own kinds */
 function problemOf(fact, extra = []) {
   // a core kind first: an extension named like one (an unvalidated config) is ignored
@@ -85,7 +97,7 @@ function problemOf(fact, extra = []) {
   const lacking = required.filter((key) => [undefined, null, ""].includes(fact.data?.[key]));
   if (lacking.length) return `a ${fact.kind} fact needs data ${required.join(", ")} (missing: ${lacking.join(", ")})`;
   if (fact.kind === "merged" && [undefined, null, ""].includes(fact.data?.pr) && !fact.data?.sha) return "a merged fact needs data pr (without GitHub: sha)";
-  if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, moved, duplicate, wont-do or parked";
+  if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, answered, put into, dropped, moved, duplicate, wont-do or parked";
   if (fact.kind === "first-use" && !["waiting", "done"].includes(fact.data.value)) return "A first-use fact is waiting or done";
   if (fact.kind === "triaged" && !["accept", "duplicate", "decline", "snooze"].includes(fact.data.exit)) return "A triaged fact needs exit accept, duplicate, decline or snooze";
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
@@ -178,4 +190,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isWork, withFiles, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };
+module.exports = { isWork, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };

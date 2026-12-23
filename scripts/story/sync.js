@@ -177,7 +177,7 @@ function reopenFolded(list, item, fact, touched, now) {
   for (const step of item.steps.filter((step) => isFolded(step) && !step.done)) {
     const source = list.items.find((one) => one.id === step.from);
     // only a wish that was folded away: one reopened by hand and merged by its own PR is built
-    if (!source || stageOf(source) !== "done" || !["moved", "duplicate"].includes(source.resolution?.kind)) continue;
+    if (!source || stageOf(source) !== "done" || !["moved", "duplicate", "put into"].includes(source.resolution?.kind)) continue;
     // The merged host stays Done: a wish under a closed parent returns as its own story.
     const closedParent = source.parent && list.items.some((one) => one.id === source.parent && (one.resolution || one.stage === "done"));
     const detached = closedParent ? S.setStory(list, source.id, { parent: null }, { now }) : { list };

@@ -47,7 +47,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
     const done = item.stage === "done";
     if (!done && !theme(item) && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, "trickster story orchestrate --fix");
     const record = has(item.id, "pr") && (factsOf.get(item.id) || []).some(isWork);
-    if (done && !theme(item) && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story resolve ${item.id} done --reason "<why no PR>"`);
+    if (done && !theme(item) && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story end ${item.id} answered --why "<why no PR>"`);
     if (item.needs && (done || isMerged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
     const open = (item.steps || []).filter((step) => !isFolded(step) && !step.done && !noTick(step));
     if (open.length > MAX_OPEN) add(4, item, `${open.length} open steps (at most ${MAX_OPEN})`, `trickster story resolve ${item.id}.<step> parked --to <story>, or split the story`);

@@ -2,13 +2,14 @@
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
 //   add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
+//   put <x> into <y> | end <id> answered|dropped --why "…" | accept <id>   (ends.js; #1192)
 //   set <id> [fields] [--force "<reason>"]                     --parent [--force-split] [--why "<reason>"] --after <id|PR #n>…
 //                                                              --tag --size S|M|L --aim ship|build|early|cheap --gain small|medium|large --about --next-up --release --title --seen
-//   show <id> [--full] | log <id> | done <id> | hold <id> "<why>" | resume <id> | restore [<copy>] (cli-moves.js)
-//   list --all (old Done too) | delete <id> [--why "<reason>"]
-//   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" | step-done <id> <n> | step-undo <id> <n>
+//   show <id> [--full] | log <id> | hold <id> "<why>" --after|--until|--ask | resume <id> | restore [<copy>] (cli-moves.js)
+//   list --all (old Done too)
+//   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
 //   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
-//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]] | merge <from> <into> [--why "<reason>"]
+//   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]]
 //   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
 //                                         a core kind comes from its tool or hook: by hand only --force from the main conversation
@@ -30,7 +31,6 @@ const { listText, showText, logText } = require("./print");
 const { parseRef, branchName, prTitle } = require("./clone");
 const pictures = require("./pictures");
 const { noTick } = require("./steps");
-const { mergeStories } = extras;
 const Facts = require("./facts");
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
@@ -98,6 +98,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const more = require("./cli-more");
   const inbox = require("./cli-inbox");
   const moves = require("./cli-moves");
+  const ends = require("./ends"); // #1192: the ways a story leaves the list without a merge
+  if (ends.COMMANDS.includes(command)) return ends.run(command, rest, { store, out, err, local, cwd, caller });
   if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
@@ -138,7 +140,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     }
     case "set": {
       if ("parent" in fields) { const refused = require("./triage-pass").homeRefusal(store, { env, cwd, caller }); if (refused) return fail(refused); } // a home: value 13, nothing else of the call is written
-      if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story done <id>` resolves");
+      if (rest.includes("--stage")) return fail("trickster story set: --stage is removed: a stage follows the branch and the PR; `story hold <id> \"<why>\"` and `story resume <id>` set the flag, `story end <id> answered|dropped --why \"<text>\"` ends it");
       if (rest.includes("--force") && caller()) return fail(`trickster story set: a subagent's --force is refused: ask the main conversation to force the field (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       const track = option("--track");
       if (rest.includes("--track")) {
@@ -164,41 +166,20 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if (branchLine) out(branchLine);
       return 0;
     }
-    case "delete": {
-      if (env.TRICKSTER_AGENT) return told(change((list) => agentProposal(list, id, "Drop", option("--reason"), { by: env.TRICKSTER_AGENT, now: now() })), "Proposed drop of");
-      const result = store.change((list) => S.removeStory(list, id), { why: option("--why") });
-      const code = told(result, "Deleted");
-      if (result.unlinked?.length) out(`  its sub-stories stay, without a main story: ${result.unlinked.map((one) => `#${one}`).join(", ")}`);
-      return code;
-    }
     case "step": return told(change((list) => S.stepStory(list, id, { add: rest[3], type: rest[2], serves: option("--serves") }, { now: now(), agent: Boolean(caller()) })), "Step added to");
-    case "step-done": case "step-undo": case "tick": case "untick": {
+    case "tick": case "untick": {
       const who = option("--by") || env.TRICKSTER_AGENT || "claude";
       return told(change((list) => {
         const found = S.find(list, id);
         if (found.error) return found;
         const resolved = (found.item.steps || []).some((step) => step.id === Number(rest[1]) && noTick(step));
         if (!resolved && env.TRICKSTER_AGENT && found.item.agent !== env.TRICKSTER_AGENT) return { status: 409, error: `#${id}: an agent may tick only its own story's steps` };
-        return S.stepStory(list, id, { step: rest[1], done: ["tick", "step-done"].includes(command) }, { by: env.TRICKSTER_AGENT || who, agent: Boolean(caller()), now: now() });
+        return S.stepStory(list, id, { step: rest[1], done: command === "tick" }, { by: env.TRICKSTER_AGENT || who, agent: Boolean(caller()), now: now() });
       }), "Step of");
     }
     case "note": return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, rest[1], { by, now: now() }), { now: now() })), "Note on");
     case "note-answered": return told(change((list) => S.withItem(list, id, (item) => extras.answerNote(item, rest[1], now()), { now: now() })), "Note answered on");
     case "picture": return pictures.run(rest, { store, id, option, by, now, out, fail, told });
-    case "merge": {
-      const into = local(rest[1]);
-      if (into.error) return fail(into.error);
-      // merging a planned part away takes it out of the plan, as a move would
-      const list = store.read(), part = S.find(list, id).item;
-      if (part?.parent && list.line && require("./one-list").isAbove(list, part) && caller()) return fail(`story merge: ${Line.ONLY}`);
-      const result = store.change((list) => {
-        const a = S.find(list, id);
-        const b = S.find(list, into.id);
-        if (!a.item || !b.item) return a.item ? b : a;
-        return mergeStories(list, { from: a.item, into: b.item }, now());
-      }, { why: option("--why"), agent: Boolean(env.TRICKSTER_AGENT) });
-      return told(result, result.removed ? `Merged #${result.removed.id} into` : "Merged");
-    }
     case "fact": {
       let data = {};
       try { data = option("--data") ? JSON.parse(option("--data")) : {}; } catch (error) { return fail(`--data is not JSON: ${error.message}`); }

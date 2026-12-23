@@ -8,14 +8,20 @@ const ONLY = "only the main conversation changes order, line and track: report i
 const LINE_USAGE = 'Usage: trickster story line [after <id> [--goal "…"] [--until "…"] [--new] | none]';
 
 /** A command the one list replaced: the line that names the new one, or null. It changes nothing, for one release */
-function replaced([command, sub] = []) {
+function replaced([command, sub, third] = []) {
   const line = "trickster story line after <id>", move = 'trickster story move <id> first | --before <id> | above --why "<reason>"';
-  const by = command === "batch" ? line
+  const end = 'trickster story end <id> answered|dropped --why "<text>"';
+  const by = ["done", "drop", "delete"].includes(command) ? `${end} (a story with built work is Done by its merge)`
+    : command === "resolve" && !/\.\d+$/.test(sub || "") ? `${end}, or trickster story put <x> into <y>`
+    : command === "merge" ? "trickster story put <x> into <y>"
+    : command === "milestones" ? "trickster story list"
+    : command === "step-done" || command === "step-undo" ? "trickster story tick | untick <id> <n>"
+    : command === "batch" ? line
     : command === "status" && sub === "step" ? move
     : command === "track" && ["order", "move", "remove", "loose", "keep", "decline", "first"].includes(sub) ? `trickster story set <id> --track <track> (or --track none), or ${move}`
     : command === "next-list" ? "trickster story list"
     : command === "plan" ? "trickster story line" : null;
-  return by && `trickster story ${[command, sub].filter(Boolean).join(" ")} is gone: ${by}`;
+  return by && `trickster story ${[command, ["status", "track"].includes(command) ? sub : null].filter(Boolean).join(" ")} is gone: ${by}`;
 }
 
 function show({ store, out }) {

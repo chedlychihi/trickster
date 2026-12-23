@@ -4,7 +4,7 @@ const M = require("./management");
 const Inbox = require("./inbox");
 const { agentProposal } = require("./typed-set");
 const { readFacts } = require("./facts");
-const COMMANDS = ["main", "idea", "triage", "resolve", "answer", "drop", "milestones", "done"];
+const COMMANDS = ["main", "idea", "triage", "resolve", "answer"];
 const { OPTIONS } = require("./log-types");
 
 function run(command, rest, { store, env, out, err, local, cwd, caller }) {
@@ -15,8 +15,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     const agent = Boolean(env.TRICKSTER_AGENT || caller?.());
     const result = store.change(apply, { why: option("--why"), agent, placement: { agent, track: option("--track") } });
     if (result.error) return fail(result.error);
-    const verb = command === "done" ? "Done" : command;
-    out(`${verb} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
+    out(`${command} #${result.item.id}: ${result.item.title}${result.warning ? `; ${result.warning}` : ""}`);
     if (command === "idea" && require("./triage-proofs").modeOf(store) !== "off") out(`Active tracks: ${require("./tracks").activeOf(require("./tracks").readPlan(store.dir)).map((one) => one.name).join(", ") || "none"}`);
     if (command === "triage" && rest[1] === "accept" && !options.away && option("--track") !== undefined)
       out(require("./tracks").fillAccepted(store, result.item.id, option("--track")));
@@ -24,7 +23,6 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   };
   const id = (value) => local(value);
   if (command === "triage" && ["pack", "check", "apply", "undo"].includes(rest[0])) return require("./triage-pass").run(rest, { store, env, out, err, cwd, caller });
-  if (command === "milestones") { out(M.milestones(store.read().items)); return 0; }
   if (command === "main") {
     const args = rest.slice(1);
     const verb = rest[0];
@@ -60,14 +58,6 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   if (command === "answer" && step === undefined) return fail('Usage: story answer <id>.<step> "<answer>"');
   const target = id(storyRef);
   if (target.error) return fail(target.error);
-  if (command === "done") {
-    return mutate((list) => {
-      if (options.agent) return agentProposal(list, target.id, "Done", null, options);
-      const result = S.doneStory(list, target.id, options);
-      if (result.error) return result;
-      return M.event(result.list, result.item, "resolved", result.item.resolution, options);
-    });
-  }
   const fields = { reason: option("--reason"), until: option("--until"), pr: option("--pr"), noPr: rest.includes("--no-pr"), route: option("--route"), serves: option("--serves") };
   for (const key of Object.keys(require("./criteria").FIELDS)) if (rest.includes(`--${key}`)) fields[key] = option(`--${key}`) ?? "";
   for (const key of ["main", "story", "to", "on"]) {
@@ -99,7 +89,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (done.error) return fail(done.error);
     const dropped = done.drop ? RC.finish(store, target.id, done.drop, { now: store.now(), env }) : null;
     if (dropped?.error) return fail(dropped.error);
-    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}${dropped ? `; #${target.id} resolved wont-do (its branch is kept)${dropped.note ? `; ${dropped.note}` : ""}` : ""}`);
+    out(`answered #${target.id}.${step}: ${String(rest[1]).trim().slice(0, 60)}${dropped ? `; #${target.id} ended as dropped (its branch is kept)${dropped.note ? `; ${dropped.note}` : ""}` : ""}`);
     return 0;
   }
   if (command === "log") {
@@ -126,7 +116,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   if (command === "triage" && rest.includes("--track") && (options.agent || caller?.())) return fail("Tracks and plan notes are the owner's: report it in your hand-off");
   if (command === "triage") return mutate((list) => Inbox.triage(list, target.id, rest[1], fields, options));
   const ref = `${target.id}${step === undefined ? "" : `.${step}`}`;
-  return mutate((list) => require("./resolve").resolve(list, ref, command === "drop" ? "wont-do" : rest[1], fields, { ...options, facts: readFacts(store.factsFile).facts, clone: store.clone() }));
+  return mutate((list) => require("./resolve").resolve(list, ref, rest[1], fields, { ...options, facts: readFacts(store.factsFile).facts, clone: store.clone() }));
 }
 
 module.exports = { COMMANDS, run };
