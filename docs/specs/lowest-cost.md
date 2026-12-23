@@ -110,6 +110,7 @@ Leaving and off:
 | B | Smaller starts: role files, `spec-writer`, texts | 2 |
 | C | `runs --cost`, the retro's line | 2 |
 | D | The size line in the audit | 1 |
+| E to G | Role quality, built first: `docs/specs/role-quality.md` | 5, in that file |
 
 One PR. **A starts with a proof**: in a live run the hook must reach the agent's own record. Known so far: the record is at `<session>/subagents/agent-<id>.jsonl` while the agent runs, `agents-entry.js` already builds that path, and `contextEntry` returns nothing for it today because it skips every line marked as an agent's. It gets an option for that. If the record is not reachable in a live run, A ends there and the user is told; no substitute by counting calls.
 
