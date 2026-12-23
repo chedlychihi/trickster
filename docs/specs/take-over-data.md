@@ -100,6 +100,11 @@ The number is the Spec value; the three right columns say why each lost.
 - Checked on a real project of each kind before the build (Test plan: made-up projects only).
 - Any other runner, or a script that chains commands: the lane is not split. The build or lint command is the lane, and one story says "Make the tests run".
 
+Odd cases (value 7):
+- Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. The proof counts: files run plus files aside are all test files.
+- Over 10 files: one story per folder. All red, or tests that cannot start: the build or lint command is the lane, else setup's "No lane" way; one story "Make the tests run".
+- The user says no to the run: the last result on the main branch counts, and the row says "not run here".
+
 ## Table 7: what the user sees, an example
 
 | # | Found | Do | Becomes, or why |
@@ -124,3 +129,12 @@ The number is the Spec value; the three right columns say why each lost.
 | `test/install/setup-sweep.test.js` | keep | reads the setup skill, 90 lines at most | C |
 | `test/install/setup.test.js`, `test/unit/budgets.test.js`, `test/docs/phase4b-docs-targets.test.js` | keep | names in help and README; sizes | C |
 | `test/lib/phase2-git-hooks.test.js`, `test/unit/git-hooks-chain.test.js` | keep | still refused; no test reads the changed text | D |
+
+## Spec values
+See the main spec, [take-over.md](take-over.md).
+
+## Test plan
+See the main spec, [take-over.md](take-over.md).
+
+## Status
+See the main spec, [take-over.md](take-over.md).

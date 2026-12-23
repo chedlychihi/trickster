@@ -59,3 +59,12 @@ They fill gaps of `take-over.md`; where the two differ, this file decides.
 - `skills/setup/SKILL.md`: one line pointing to `takeover.md`; the rest there.
 - Rounds: the ready set of #1211 is one of the goals questions. Its topics and writing come after the merge, with steps 10 and 11. `4 rounds` counts only what is asked before the table's yes.
 - A false hit in a JSON file cannot be marked: the user rewords or moves the value. The text offers the mark only for `CLAUDE.md`.
+
+## Spec values
+See the main spec, [take-over.md](take-over.md).
+
+## Test plan
+See the main spec, [take-over.md](take-over.md).
+
+## Status
+See the main spec, [take-over.md](take-over.md).

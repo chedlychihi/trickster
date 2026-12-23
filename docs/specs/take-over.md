@@ -67,11 +67,8 @@ Leaving and off:
 6. **A hook that does the same.** trickster's always runs. The project's own goes only when the row lists each case it refuses and trickster refuses all of them; else both run. Own git hooks are chained, as today.
    - An install of husky points git back to its own folder. Session start chains again by itself when it is the folder the user agreed to at setup, and says so; doctor's fix line names the `--chain` form. Until then the git hooks are off: a known limit, named in the row.
 7. **Broken tests: set aside, in sight.** Before the table Claude asks once to run the project's tests; red files run a second time alone.
-   - Each red file, also one red only sometimes, is named and gets a story. The lane's command leaves out exactly those files, by the runner's own flag (table 6); another runner or a chained script: the lane is not split. The user allows that command; a later change asks again.
-   - Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. The proof counts: files run plus files aside are all test files.
+   - Each red file, also one red only sometimes, is named and gets a story. The lane's command leaves out exactly those files, by the runner's own flag (table 6, with the odd cases); another runner or a chained script: the lane is not split. The user allows that command; a later change asks again.
    - `trickster doctor` prints `note: 3 test files set aside since 23-12 (#4, #5, #6): no lane runs them`; a Done story whose file is still aside is named too.
-   - Over 10 files: one story per folder. All red, or tests that cannot start: the build or lint command is the lane, else setup's "No lane" way; one story "Make the tests run".
-   - The user says no to the run: the last result on the main branch counts, and the row says "not run here".
 8. **Open pull requests stay whose they are.** Table 3 of the data file: finish first, a story, or leave. trickster merges, closes, rebases and pushes none of them.
    - A branch from before trickster has no config, and git refuses its commits. The refusal gets the way out: `Setup pull request not merged yet? Merge it on GitHub first. Then: git merge origin/main`, with the project's main branch.
    - Tests-first and the merge gate make no exception for them.
