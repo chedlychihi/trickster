@@ -35,7 +35,9 @@ function refusalOf(store, id, head, pr) {
   let said = [];
   try { said = fs.readFileSync(logOf(store.dir, id), "utf8").split(/\r?\n/).filter((line) => line.trim()); } catch { said = ["its log is gone"]; }
   if (said.some((line) => line.startsWith("queued behind"))) return null; // the running merge takes it
-  const text = oneLine(said.at(-1) || "no output").slice(0, 200);
+  // the tool's own line says why; the `cause:` line under it only names the record
+  const why = said.findLast((line) => line.startsWith("trickster: ")) || said.findLast((line) => !line.startsWith("cause: ")) || "no output";
+  const text = oneLine(why.replace(/^trickster: /, "")).slice(0, 200);
   return { kind: /\bconflict/i.test(text) ? "conflict" : "other", text };
 }
 

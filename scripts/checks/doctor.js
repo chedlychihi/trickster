@@ -48,9 +48,12 @@ function switchNotes(root) {
   return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
-/** The active profile's message limit (#339, rule chat-messages) */
+/** The active profile's message limit (#339, rule chat-messages) and the overdue next steps (#1256 value 9) */
 function workNotes(root, config) {
-  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)]; } catch { return []; } // a note only
+  const lines = [];
+  try { const profile = require("../lib/workflow-mode").profileOf(root, config); lines.push(`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)); } catch { /* a note only */ }
+  try { lines.push(...require("../story/steps-plan").doctorLines(require("../story/store").openStore(root, { config }))); } catch (error) { lines.push(`note: next steps not read: ${String(error.message).split("\n")[0]}`); }
+  return lines;
 }
 
 function run(args) {

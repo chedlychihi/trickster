@@ -49,6 +49,7 @@ test("autoMerge off: nothing merges, the merge is a call", T, (t) => {
 
 test("a config change is never merged by itself: the refusal is the call", T, async (t) => {
   const p = ready(t, { file: "trickster.config.json" });
+  p.review("security-reviewer", { verdict: "APPROVED", sha: p.head() }); // a config change runs strict: without it the gate asks for this review first
   p.approveIt();
   await until(() => /"A change" \(#1\).*config or workflow change/.test(p.next()));
   assert.equal(merges(p).length, 0);
