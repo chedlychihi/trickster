@@ -11,6 +11,8 @@ const { sourceRepo } = require("../helpers/source");
 const { temp, tagRepo, claudeHome, setCurrent, currentOf, devMerge } = require("../helpers/dev-pin");
 const { FORMAT } = require(path.join(ROOT, "scripts", "lib", "config.js"));
 const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
+const { FOLDERS } = require(path.join(ROOT, "scripts", "install", "source.js"));
+const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const slow = { timeout: 240000 };
 const CONFIG = "trickster.config.json", SETTINGS = path.join(".claude", "settings.json"), NOTES = "notes é.txt";
@@ -228,4 +230,29 @@ test("an install that keeps failing: the two commands were printed before the re
   for (const command of ["claude plugin marketplace add ", `claude plugin install ${PLUGIN}`]) assert.ok(at(command) >= 0 && at(command) < removed, `${command} comes before the remove:\n${ran.text}`);
   assert.match(ran.text, /the plugin is not installed now/);
   assert.equal(p.head(), head, "a newer config never meets the old copy");
+});
+
+// ---------- the real case: an update's own write, with no record of it
+
+const committed = (sparse) => ({ extraKnownMarketplaces: { trickster: { source: { source: "github", repo: `${OWNER}/trickster`, ref: "main", ...(sparse ? { sparsePaths: [...FOLDERS] } : {}) } } },
+  enabledPlugins: { [PLUGIN]: true }, permissions: { ask: ASK, deny: DENY } });
+
+test("the sparsePaths an earlier update wrote, with no record of it, block no update", slow, (t) => {
+  const p = real(t);
+  fs.writeFileSync(p.settings, text(committed(false)));
+  p.git("commit", "-qam", "settings before sparsePaths"); p.git("push", "-q", "origin", "main");
+  fs.writeFileSync(p.settings, text(committed(true)));
+  assert.equal(fs.existsSync(path.join(p.main, ".trickster", "own-writes.json")), false, "no record");
+  const ran = p.update(["--from-chat", PIN]);
+  assert.equal(ran.status, 0, ran.text);
+  onOne(p, PIN);
+  assert.deepEqual(read(p.settings).extraKnownMarketplaces.trickster.source.sparsePaths, [...FOLDERS]);
+});
+
+test("the update after a merge is not skipped for the sparsePaths an earlier update wrote", slow, (t) => {
+  const p = devMerge(t, { to: "0.1.3-dev.1" }, { base: { ".claude/settings.json": text(committed(false)) } });
+  fs.writeFileSync(path.join(p.main, SETTINGS), text(committed(true)));
+  const merged = p.merge();
+  assert.equal(merged.status, 0, p.say(merged));
+  assert.match(merged.stdout, /^Updated this clone to 0\.1\.3-dev\.1: /m);
 });
