@@ -39,7 +39,7 @@ function countsOf(state, kept) {
   const { list, facts, plan } = kept, { sorted, isAbove, stretchOf } = require("../story/one-list");
   const views = require("./story-view").viewsOf(state);
   const asked = new Set(require("./needs").needsList(state).filter((one) => ASKS.includes(one.kind)).map((one) => one.id));
-  const run = new Set([...(state.agents || []), ...require("./numbers").codexRunning(state)].map((one) => one.story));
+  const run = new Set([...(state.agents || []), ...require("./run-rows").codexRunning(state)].map((one) => one.story));
   const shareOf = (item) => {
     const record = views[item.id] || {};
     if (run.has(item.id)) return asked.has(item.id) ? "waiting" : "working";
