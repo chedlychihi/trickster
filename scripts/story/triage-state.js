@@ -25,7 +25,7 @@ function planOf(store) {
   if (plan.unreadable || plan.version > 1) throw new Error("plan.json is unreadable or newer: fix it before story triage pack");
   return plan;
 }
-const snapshot = (item, plan, list) => ({ before: P.plain(item), homes: P.homes(plan, item.id), above: isAbove(list, item) });
+const snapshot = (item, plan, list) => ({ before: P.plain(item), homes: P.homes(plan, item.id), above: Boolean(list.line) && isAbove(list, item) });
 
 function home(list, plan, entry, options) {
   if (entry.track === undefined) return { ...S.setStory(list, entry.id, { parent: entry.parent }, options), plan };
@@ -119,10 +119,10 @@ function undo(store, journal) {
       if (P.stamp(item, before) !== entry.after || entry.homes.some((one) => !plan.tracks.some((track) => track.id === one.track && !track.retiredAt))) {
         skipped.push(`#${id}: changed since apply`); continue;
       }
-      // an old number never comes back (the line has moved since): the story returns to its side of the line, renumbered
+      // an old number never comes back (the line may have moved): only a home taken back returns to its side, below when there was no line
       const { order, ...was } = entry.before;
       replacements.set(Number(id), { ...was, ...(was.inbox ? {} : { order: item.order }), factsSeen: item.factsSeen, updatedAt: now, touchedAt: now });
-      if (!was.inbox && typeof entry.above === "boolean") sides.set(Number(id), entry.above);
+      if (!was.inbox && typeof entry.above === "boolean" && item.parent !== was.parent) sides.set(Number(id), entry.above);
       plan = { ...plan, tracks: plan.tracks.map((track) => {
         const stories = track.stories.filter((one) => one !== Number(id)), old = entry.homes.find((one) => one.track === track.id);
         if (old) stories.splice(Math.min(old.at, stories.length), 0, Number(id));

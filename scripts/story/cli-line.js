@@ -56,6 +56,7 @@ function run(command, rest, { store, out, err, local, caller }) {
     done = store.change((list) => {
       const moved = OneList.move(list, id, { first: ref === "first", above, ...(before ? { before: Number(before.id) } : {}) }, { now });
       if (!moved.list) return moved;
+      if (require("./list-notes").isPunch(moved.item)) return moved; // a note there is a finding
       // who, when and why stay in the story's log
       return require("./stories").withItem(moved.list, id, (item) => require("./management").logEntry(item, "note", `Moved ${where}${why ? `: ${why}` : ""}`, { now }), { now });
     }, { why });
