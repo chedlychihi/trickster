@@ -190,7 +190,7 @@ function nightOver() {
     try { told = JSON.parse(fs.readFileSync(file, "utf8")).night; } catch { told = null; } // best-effort marker: a lost one only repeats the round
     if (told === entry.at) return null;
     require("../lib/artifacts").writeJson(file, { night: entry.at });
-    return `The night run ended at ${entry.value}: show its recap (skill recap) if it is not shown yet. ${QUESTION_ROUND}`;
+    return `The night run ended at ${entry.value}: do what this conversation has not done yet, repeat nothing: show its recap (skill recap). ${QUESTION_ROUND}`;
   } catch { return null; } // never blocks the prompt
 }
 

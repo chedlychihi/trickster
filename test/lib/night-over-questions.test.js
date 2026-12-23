@@ -22,7 +22,9 @@ test("a night run that ended: the owner's first message brings the question roun
   const p = switchProject(t);
   p.seed({ nightRun: entry("12:00", 30) });
   assert.doesNotMatch(say(p, "<task-notification>\n<status>completed</status>\n</task-notification>"), QUESTIONS);
-  assert.match(say(p, "morning"), QUESTIONS);
+  const first = say(p, "morning");
+  assert.match(first, QUESTIONS);
+  assert.match(first, /has not done yet, repeat nothing: show its recap.*question tool/, "a round already asked at the night's end is not asked again");
   assert.doesNotMatch(say(p, "morning"), QUESTIONS, "once per night");
   p.seed({ nightRun: entry("12:00", 29) });
   assert.match(say(p, "hello"), QUESTIONS, "the next night has its own round");
