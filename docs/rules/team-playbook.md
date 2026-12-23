@@ -15,7 +15,7 @@ Rules every session of trickster's development follows, for every person, clone 
 
 - A risky card (hook, parser, gate) lists its threat classes; the security reviewer reads its spec and failing tests first.
 - One review round per review (spec and code); fixes are checked by the next stage. A finding a spec Decision sends to Known limits is no fix round.
-- Unattended (night or Away): the orchestrator does the batch's gaps and leftovers; only a big screen change or a hard decision waits for the morning (owner 21-12).
+- Management by exception: unattended (night or Away), the orchestrator does the batch's gaps and leftovers and takes the recommended answer itself, with care: it weighs the options, checks the facts, logs the decision with its reason. No question and no list for the morning; only a hard decision (costly to undo, a safety gate, a big screen change) waits (owner 21-12, 22-12).
 - An old story (weeks old, or from a punch list) is refined before it is specced: the drafter reports what is done and left, the owner says keep, shrink or close, then the critic runs (owner 21-12).
 - Stories run in parallel when each has its own branch and they share no files; never a PR on another open PR.
 - A flow a person uses (install, update, dashboard, a command) gets one real run before it counts as done: from the tag, through Claude Code, in a fresh repo for an install. A fake terminal test never replaces it.
@@ -47,6 +47,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Save the card before every builder brief. Create agent worktrees with `git worktree add --no-track`.
 - Every report is ticked against its brief; a skipped item goes back with "why" the same turn.
 - A CHANGES verdict goes back to the same builder, tests first.
+- A change to the drawing critic's text (`agents/ux-reviewer.md`, the draft read in `skills/orchestrate/ux-read.md`) is tested first: old and new text each read at least 3 logged drawings (retro subject `ux-round <n> …`), the user's remarks hidden, at most 12 findings each; the text that finds more is kept. Only this repository's drawings, never another project's.
 - Check Codex's usage limit (newest `.trickster/codex/*.log`) before giving it work.
 - Custom agents only when the user asks.
 - A built, approved branch is shipped and merged by `trickster:pr-shipper` (or the merge train), never by the main conversation running `trickster ship` and `trickster merge`; the main conversation starts reviews and reads reports (owner 21-12).

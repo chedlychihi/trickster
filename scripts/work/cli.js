@@ -4,7 +4,7 @@
 const { execFileSync } = require("node:child_process");
 const WM = require("../lib/workflow-mode");
 
-const USAGE = "trickster work [<profile>] [HH:MM (night)] [--away <hours|HH:MM|open|off>] [--auto-merge on|off] [--cap <50-100>] [--checks github|pc|default]";
+const USAGE = "trickster work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]";
 const fail = (text) => Object.assign(new Error(`trickster work: ${text}`), { plain: true });
 
 /** --away's value as { off } | { open } | { until: Date }; more than 24 h or unreadable throws */
@@ -33,16 +33,6 @@ function parse(args) {
       const value = args[++at];
       if (!["github", "pc", "default"].includes(value)) throw fail("--checks: choose github, pc or default");
       out.checks = value;
-    } else if (arg === "--auto-merge" && out.autoMerge === undefined) {
-      const value = args[++at];
-      if (!["on", "off"].includes(value)) throw fail(`--auto-merge ${value}: choose on or off`);
-      out.autoMerge = value;
-    } else if (arg === "--cap" && out.cap === undefined) {
-      const value = args[++at];
-      if (!/^\d+$/.test(String(value)) || Number(value) < 50 || Number(value) > 100) throw fail(`--cap ${value}: a whole number from 50 to 100 (percent of the weekly usage)`);
-      out.cap = Number(value);
-    } else if (out.profile === "night" && out.time === undefined && /^\d{1,2}:\d{2}$/.test(arg)) {
-      out.time = awayValue(arg).until && arg.padStart(5, "0");
     } else if (!arg.startsWith("--") && out.profile === undefined) {
       if (!WM.PROFILES.includes(arg.toLowerCase())) throw fail(`unknown profile "${arg}"; choose ${WM.PROFILES.join(", ")}`);
       out.profile = arg.toLowerCase();
@@ -60,21 +50,14 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
     let config = require("../lib/config").loadConfig(root) || require("../lib/config").withDefaults({});
     const previous = WM.checksOf(root, config);
-    if (options.profile || options.away || options.checks || options.autoMerge || options.cap) {
+    if (options.profile || options.away || options.checks) {
       const { stateDir } = require("../lib/main-checkout");
       const agent = process.env.TRICKSTER_AGENT || require("../story/call-log").callerAgent(stateDir(root, { config }), started, ["work", ...args], undefined, true);
       if (agent) throw fail("a subagent may only print: the owner chooses the profile and away");
-      if ((options.autoMerge || options.cap) && !(options.profile === "night" || (options.away && !options.away.off))) throw fail("--auto-merge and --cap answer a start: use them with night or --away");
       if (options.checks) { WM.setChecks(root, options.checks, { args: ["work", ...args] }); config = require("../lib/config").loadConfig(root) || config; }
-      if (options.profile && options.profile !== "night") WM.setProfile(root, options.profile);
+      if (options.profile) WM.setProfile(root, options.profile);
       if (options.away?.off) WM.endAway(root);
-      else if (options.profile === "night" && !options.away) require("../lib/night").startNight(root, config, options);
-      else if (options.away) {
-        if (options.profile === "night") WM.setProfile(root, "night");
-        WM.startAway(root, { until: options.away.until });
-        const ends = WM.awayEndsAt(root);
-        if (ends) require("../lib/night").answer(root, { ends, night: options.profile === "night", ...options });
-      }
+      else if (options.away) WM.startAway(root, { until: options.away.until });
     }
     const mode = WM.currentMode(root, config); // after the writes: an old night or an ended away is settled here
     const name = WM.profileName(root, config);
@@ -84,7 +67,8 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     out(`checks: ${checks.set} (${checks.from === "profile" ? `profile ${name}` : checks.from})`);
     if (checks.note) out(checks.note);
     if (options.checks === "github" && previous.set !== "github") out("GitHub checks take 3 to 8 minutes; private repositories may pay for Actions minutes. The draft branch is public in a public repository.");
-    if (mode === "Away" && name === "night" && ends) out(`night run: until ${require("../lib/night").clock(ends)}`);
+    const Switches = require("../lib/switches");
+    if (Switches.nightOn(root)) out(Switches.switchLine(root, "nightRun"));
     out(`away: ${mode === "Away" ? `on${ends ? `, until ${when(ends)}` : ""}` : "off"}`);
     return 0;
   } catch (error) { err(error.plain ? error.message : `trickster work: ${error.message}`); return 1; }

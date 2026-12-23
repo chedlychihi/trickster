@@ -30,9 +30,12 @@ function storyCap(config, root) {
 function heldBy(list, item, config, root) {
   if (!item || IN_FLIGHT.includes(item.stage) || theme(item)) return null;
   const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
-  const mine = item.parent ? inFlight(list, item.parent, item.id) : [];
+  // #973: a story whose diff is short holds no start; git is asked only when a cap is full
+  const short = (one) => one.link?.branch && require("../checks/short-path").pathOf(root, { config }, one.link.branch).path === "short";
+  const counted = (stories, cap) => (!root || stories.length < cap ? stories : stories.filter((one) => !short(one)));
+  const mine = item.parent ? counted(inFlight(list, item.parent, item.id), capOf(config, "inFlightPerMain")) : [];
   if (item.parent && mine.length >= capOf(config, "inFlightPerMain")) return { cap: "inFlightPerMain", reason: `#${item.parent}: ${mine.length}/${capOf(config, "inFlightPerMain")} in flight (${ids(mine)})` };
-  const all = inFlight(list, undefined, item.id), { cap, profile, knob } = storyCap(config, root);
+  const { cap, profile, knob } = storyCap(config, root), all = counted(inFlight(list, undefined, item.id), cap);
   return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;
 }
 

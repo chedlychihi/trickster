@@ -82,3 +82,19 @@ test("session-end names the rule and holds no limit of its own", { timeout: 1200
   assert.match(text, /chat-messages/);
   assert.doesNotMatch(text, /at most \d+ lines/);
 });
+
+// #1179 (docs/specs/understands-the-wish.md, journey understand-texts): the 25 lines and 1,100 bytes are checked above
+test("understand-texts: rule chat-messages names a loose concept, shows two readings, never shortens a rewording and holds the log command", { timeout: 120000 }, () => {
+  const text = read(...RULE);
+  assert.match(flat(text), /once per concept/i, "1: the proper name, once per concept");
+  assert.match(flat(text), /two readings/i, "2: two readings");
+  assert.match(flat(text), /different results/i, "2: only when the results differ");
+  assert.match(text.split("\n").find((line) => line.startsWith("5. ")) || "", /not understood/i, "7: the rewording is never shortened");
+  assert.match(flat(text), /trickster story retro log <id> --signal correction --subject understanding/, "4: the log command");
+});
+
+test("understand-texts: an idea's play-back shows the finished result and asks in one question-tool call", { timeout: 120000 }, () => {
+  const text = flat(read("skills", "orchestrate", "idea.md"));
+  assert.match(text, /When it is finished/, "3: the example row");
+  assert.match(text, /(one|same) question-tool call/i, "6: the readings and spec now or save together");
+});

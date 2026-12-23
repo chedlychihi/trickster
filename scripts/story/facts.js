@@ -19,6 +19,7 @@ KINDS.push("workflow-migrated"); // format 8: the migration's changes, with befo
 KINDS.push("story-branch"); // origin's branch opened by the brief, through the refs API
 KINDS.push("profile-set"); // a clone or story's effective check profile changed (trickster profile)
 KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
+KINDS.push("design-skipped"); // #1181: the user's own "Skip design check #<id>" (hooks/look-ok-chat.js), never typed by hand
 KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
 const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set"];
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
@@ -64,7 +65,7 @@ function problemOf(fact, extra = []) {
 }
 
 // The tool that writes each core kind (#313 part 3): a fact typed by hand names it; the rest say "a tool or hook"
-const WRITERS = { merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
+const WRITERS = { "design-skipped": "the user's own message \"Skip design check #<id>\"", merged: "trickster merge (or the merge watcher)", shipped: "trickster ship", approved: "the agent-stop hook, a green check or the merge (the reviewer's report ends with `verdict: APPROVED sha=<sha>`; #715)",
   "tests-written": "the agent-stop hook (the test-writer's report ends with `fact: tests-written branch=<b> commit=<sha> failing=<n>`)",
   verdict: "trickster verdict (a reviewer agent) or trickster codex review (the script's own answer)",
   built: "the agent-stop hook or trickster codex collect (the builder's report ends with `fact: built branch=<b> commit=<sha>`)", hold: "the hook or tool that holds the story", "cloud-done": "the watcher (trickster story watch)",
@@ -76,7 +77,7 @@ const OWNERS = ["look-ok"];
 
 /** The refusal of a core kind typed by hand (an extension's own kind is allowed by hand: owner 29-11), or null */
 const handProblem = (kind, id = "<id>") => (isCore(kind) && !OWNERS.includes(kind)
-  ? `a ${kind} fact comes from ${WRITERS[kind] || "its tool or hook"}, never from the hand; to repair a record, the main conversation runs: trickster story fact ${id} ${kind} --force "<reason>"` : null);
+  ? `a ${kind} fact comes from ${WRITERS[kind] || "its tool or hook"}, never from the hand${kind === "design-skipped" ? "" : `; to repair a record, the main conversation runs: trickster story fact ${id} ${kind} --force "<reason>"`}` : null);
 
 /** How a fact got written (spec Flow 6): the hook, a tool, or forced by the main conversation; the fact's own `via` wins */
 const stamp = (fact) => ({ ...fact, via: fact.via || (fact.by === "hook" ? "hook" : "tool") });

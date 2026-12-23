@@ -2,7 +2,7 @@
 // the plan data gets a separate `open` count (R5) and each track's right side shows `N open` (`nothing left` when none), target tracks-open-1.png.
 // A real server over a temp project (spaces, non-ASCII letters); the built file in a page without a browser.
 // DATA: /api/state plan.tracks[] and GET /api/plan tracks[] carry { id, name, done, all, open }; open = open rows plus later, never all - merged rows shown.
-// HOOKS: [data-track="<id>"] [data-track-toggle] holds the bar, "<n> of <m> done" and the label "<n> open" or "nothing left"; [data-track-story], [data-track-more].
+// HOOKS: [data-track="<id>"] [data-track-toggle] holds the bar (its label says "<n> of <m> done") and the label "<n> open" or "nothing left"; [data-track-story], [data-track-more].
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board, words, serve, ask, json, stateOf, fixture, add, patch, ago, legacyMove } = require("../helpers/new-board-sample");
@@ -41,12 +41,14 @@ test("the plan data counts open stories apart from done and all, in the state re
   assert.equal(byId(plan, "long").open, 15, "open rows plus later, past the 8 rows of a terminal block");
 });
 
+const barLabel = (page, id) => page.$(`[data-track="${id}"] [data-track-toggle] [aria-label]`).getAttribute("aria-label");
+
 test("3 merged and 2 open: the track shows 2 stories, the bar 3 of 5 done, the label 2 open and no Show more", { timeout: 120000 }, async (t) => {
   const s = project(t), page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await page.until(() => page.$('[data-track="mixed"] [data-track-toggle]'), 6000, "the track");
   const head = words(page.$('[data-track="mixed"] [data-track-toggle]'));
-  assert.match(head, /3 of 5 done/);
+  assert.match(barLabel(page, "mixed"), /3 of 5 done/);
   assert.match(head, /2 open/);
   page.$('[data-track="mixed"] [data-track-toggle]').click();
   await page.until(() => trackRows(page, "mixed").length, 6000, "the open stories");
@@ -60,7 +62,7 @@ test("a track of only done stories shows the bar and nothing left, no rows and n
   openPlan(page);
   await page.until(() => page.$('[data-track="finished"] [data-track-toggle]'), 6000, "the track");
   const head = words(page.$('[data-track="finished"] [data-track-toggle]'));
-  assert.match(head, /2 of 2 done/);
+  assert.match(barLabel(page, "finished"), /2 of 2 done/);
   assert.match(head, /nothing left/);
   assert.ok(!/\b0 open/.test(head), "nothing left, not 0 open");
   page.$('[data-track="finished"] [data-track-toggle]').click();

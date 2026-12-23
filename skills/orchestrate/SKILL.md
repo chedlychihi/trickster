@@ -34,8 +34,8 @@ with specs done). Say both, then **one** question (question tool):
 about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
 reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK; (c) triage through the
 sweep (`list.md`, "The sweep"): Inbox exits, re-homes, quick wins and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
-needs. Then one question: "Away for 1 h / 3 h / 5 h / until morning" (the config's `modes.awayLengths`), with the plan;
-Away: `modes.md` (night and away are its two ways in). Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) show the `story status --since …` the hook names and what it adds,
+needs. Then one question: "Night run until <clock> / Away for 1 h / 3 h / 5 h" (the config's `modes.awayLengths`; the clock time
+defaults to `modes.morning`), with the plan; both: `modes.md`. Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) show the `story status --since …` the hook names and what it adds,
 never the backlog. Triage and spec rounds: `list.md`.
 
 ## Priorities

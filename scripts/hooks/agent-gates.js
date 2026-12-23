@@ -65,6 +65,12 @@ function branchHead(ctx, id) {
   return head ? { branch, head } : null;
 }
 
+/** Does the story's branch (the brief's, else its linked one) change a screen file? */
+function holdsScreen(ctx, story) {
+  const branch = branchHead(ctx, story.id)?.head || (story.link?.branch && require("./review-gate").headOf(ctx, story.link.branch));
+  return Boolean(branch) && Boolean(ctx.store.config.ui) && require("../ship/design-gate").screenAt(ctx.root, ctx.store.config, ctx.store.config.branches.base, branch);
+}
+
 /** The classes of the story's earlier verdict facts (#438 Fix 9b), each in its first spelling, compared lowercased and trimmed */
 function earlierClasses(ctx, id, skip = () => false) {
   const refs = [String(id), refOf(id, ctx.store.clone())];
@@ -97,12 +103,8 @@ function lateAt(ctx, id, item, branch) {
   return /^[1-9]\d*$/.test(number) ? number : null;
 }
 
-/** The `Lens: <name>` line of the brief this agent was started with: on its entry, else its role's last start fact on the story */
-function briefLens(ctx, id, role, mine) {
-  if (mine) return mine.lens || null;
-  const { facts } = Facts.readFacts(ctx.store.factsFile);
-  return facts.findLast((one) => one.kind === "agent-started" && one.data?.role === role && Number(String(one.story).replace(/^[a-z]-/, "")) === id)?.data.lens || null;
-}
+/** The `Lens: <name>` line of the brief this agent was started with: on its entry, else the one agents-entry.js pick() found (ctx.lens) */
+const briefLens = (ctx, mine) => (mine ? mine.lens : ctx.lens) || null;
 
 /**
  * A reviewer's verdict: the report's own line when valid → { role, verdict, sha, … }, else the fail-closed CHANGES fact on
@@ -130,7 +132,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}`
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
-        : (said.lens || null) !== (codex ? null : briefLens(ctx, id, role, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, id, role, mine) || "none"})` : null;
+        : (said.lens || null) !== (codex ? null : briefLens(ctx, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, mine) || "none"})` : null;
   const short = Boolean(wrong && head && head.head.toLowerCase().startsWith(said.sha.toLowerCase()) && head.head.toLowerCase() !== said.sha.toLowerCase());
   if (short) process.stderr.write(`trickster: verdict refused: sha=${said.sha} is not the full 40-character head sha of ${head.branch} (${head.head}): report the full sha\n`);
   if (wrong) bad.push({ line, kind: short ? "verdict-sha" : "verdict", why: wrong });
@@ -138,7 +140,7 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
   const repeats = (said?.classes || []).filter((name) => early.has(name.toLowerCase()));
   const refused = repeats.length > 0 && !fixed;
   if (refused) bad.push({ line, kind: "verdict", why: `the class "${repeats[0]}" came up in an earlier round: add --design-fix <file or function> (earlier classes: ${[...early.values()].join("; ")})` });
-  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
+  if (said && !wrong && !refused) return { said, data: { role: said.lens ? `${role}/${said.lens}` : role, verdict: said.verdict, sha: head.head, ...(agentId ? { agentId } : {}), ...(said.classes ? { classes: said.classes } : {}), ...(said.proposals ? { proposals: said.proposals } : {}), ...(said.lenses ? { lenses: said.lenses } : {}), ...(said.verdict === "BLOCKED" ? { findings: findings.length } : {}) }, valid: true, also };
   if (refused) return { said: null, data: { role, verdict: "CHANGES", sha: head.head, why: "repeat class without --design-fix (naming a file or function)" }, valid: false };
   return { said: null, data: { role, verdict: "CHANGES", sha: head?.head ?? "unknown", why: WHY }, valid: false };
 }
@@ -202,7 +204,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const judged = Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && refs.includes(String(one.story)) && String(one.data?.role).split("/")[0] === role && Date.parse(one.ts) >= since);
         const e = logEntry(next, "note", clip(`no verdict yet: ${role} stopped without a verdict line${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, kind: "report" });
         if (!e.error) next = e.item;
-        if (earlier.length && !judged && next.stage !== "done") next = RC.askNoVerdict(next, { role, now: ctx.now });
+        // #1181: a ux-reviewer that only drew owes no verdict; asked about only when the story holds a screen change
+        if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.askNoVerdict(next, { role, now: ctx.now });
       } else if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;

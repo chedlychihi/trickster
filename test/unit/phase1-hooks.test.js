@@ -66,11 +66,12 @@ test("the plugin manifest names trickster with the package's version and its Git
 test("every plugin hook is the thin stub running a hook the package has", () => {
   const { hooks } = readJson(path.join(ROOT, "hooks", "hooks.json"));
   const names = (event, matcher) => hooks[event].filter((entry) => entry.matcher === matcher).flatMap((entry) => entry.hooks.map((hook) => {
-    const found = /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/pinned\.js" ([\w-]+)$/.exec(hook.command);
+    const found = /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/pinned\.js"((?: [\w-]+)+)$/.exec(hook.command); // #825: one command names its hooks
     assert.ok(found, `not the thin stub: ${hook.command}`);
-    assert.ok(fs.existsSync(path.join(ROOT, "scripts", "hooks", `${found[1]}.js`)), `no package hook ${found[1]}`);
-    return found[1];
-  }));
+    const called = found[1].trim().split(" ");
+    for (const name of called) assert.ok(fs.existsSync(path.join(ROOT, "scripts", "hooks", `${name}.js`)), `no package hook ${name}`);
+    return called;
+  })).flat();
   assert.deepEqual(names("PreToolUse", "Bash|PowerShell").sort(), ["fact-guard", "shell-gates"]); // #410: pr-format, no-python, shell-traps and git-flags run inside shell-gates
   assert.deepEqual(names("PreToolUse", "Agent"), ["agents-status"]); // phase 4, as the next four
   assert.deepEqual(names("SessionStart", undefined), ["welcome"]);
@@ -78,7 +79,7 @@ test("every plugin hook is the thin stub running a hook the package has", () => 
   assert.deepEqual(names("SubagentStart", undefined), ["agents-status"]);
   assert.deepEqual(names("SubagentStop", undefined), ["agents-status"]);
   // #983: a failed call also reaches agents-status (it clears "waits on"); its own entry or the known-errors one, whichever way hooks.json groups them
-  const failed = hooks.PostToolUseFailure.flatMap((entry) => entry.hooks.map((hook) => /pinned\.js" ([\w-]+)$/.exec(hook.command)?.[1])).sort();
+  const failed = hooks.PostToolUseFailure.flatMap((entry) => entry.hooks.flatMap((hook) => /pinned\.js"((?: [\w-]+)+)$/.exec(hook.command)[1].trim().split(" "))).sort();
   assert.deepEqual(failed, ["agents-status", "known-errors"]);
 });
 

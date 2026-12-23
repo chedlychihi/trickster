@@ -10,15 +10,27 @@ const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const glob = (file) => /[*?[{]/.test(file);
 const unique = (list) => [...new Set(list)];
 
-/** Only the Files and callers block (including its indented continuations), not the old-test or in-flight lists. */
+/** The Touches section without its test rows: a row or line starting Test, Old test or New test, up to the next row or label (#1172) */
+function touchesFiles(text) {
+  let test = false;
+  const kept = (require("./spec-ready").sectionOf(text, "Touches") || "").split("\n").filter((line) => {
+    if (!line.trim() || /^(\||[-*] |\*\*|[A-Z][\w ,()]{0,40}:)/.test(line)) test = false;
+    test ||= /^[\s|*-]*(Test|Old test|New test)/.test(line);
+    return !test;
+  });
+  return filesIn(kept.join("\n"));
+}
+
+/** The Files and callers block (including its indented continuations), not the old-test or in-flight lists; without one, Touches. */
 function namedFiles(text) {
   const lines = lf(text).split("\n"), at = lines.findIndex((line) => /^\*\*Files and callers\*\*:/.test(line));
-  if (at < 0) return [];
+  if (at < 0) return touchesFiles(text);
   let end = at + 1;
   while (end < lines.length && /^\s+\S/.test(lines[end])) end++;
   return filesIn(lines.slice(at, end).join("\n"));
 }
-const touches = (named, file) => named.some((one) => covers(one, file) || (!glob(one) && path.posix.dirname(one) === path.posix.dirname(file)));
+// a path the base holds (`rooted`) matches from the repository root only, never by its end
+const touches = (named, file, rooted) => named.some((one) => (rooted?.has(one) ? one === file : covers(one, file)) || (!glob(one) && path.posix.dirname(one) === path.posix.dirname(file)));
 
 /** Missing optional refs/objects are ordinary git answers; unreadable history is an error, handled by scan. */
 function reader(store, git) {
@@ -62,7 +74,9 @@ function inspect(store, item, spec, git) {
     line: `#${item.id}: the spec is stale: main ${pin} is outside the base history: compare the whole spec (trickster story spec-ready ${item.id} --changes)` };
   const shared = store.config?.planner?.sharedFiles || [];
   const allowed = (file) => !VERSION_FILES.includes(file) && !shared.some((one) => covers(one, file));
-  const named = namedFiles(spec.text).filter(allowed);
+  const paths = namedFiles(spec.text), named = paths.filter(allowed);
+  const slashed = named.filter((one) => one.includes("/") && !glob(one));
+  const rooted = new Set(slashed.length ? read(["ls-tree", "--name-only", head, "--", ...slashed]).split("\n") : []);
   const tracks = require("./tracks").activeOf(require("./tracks").readPlan(store.dir));
   const peers = tracks.filter((track) => track.stories.includes(item.id)).flatMap((track) => track.stories);
   const log = read(["log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", `${pin}..${head}`]);
@@ -75,12 +89,13 @@ function inspect(store, item, spec, git) {
     const pr = /pull request #(\d+)/.exec(subject)?.[1];
     const files = read(["diff", "--name-only", parents.split(" ")[0], sha, "--"]).split("\n").filter(Boolean);
     const sameTrack = id && peers.includes(id);
+    const byTrack = sameTrack && !paths.length; // #1172: a spec that names a path is judged by its paths
     const counted = files.filter((file) => {
       if (!allowed(file)) return false;
-      if (!file.startsWith("docs/")) return sameTrack || touches(named, file);
+      if (!file.startsWith("docs/")) return byTrack || touches(named, file, rooted);
       if (!/^docs\/specs\/[^/]+\.md$/.test(file) || !id) return false;
       const text = read(["show", `${sha}:${file}`], true) ?? read(["show", `${parents.split(" ")[0]}:${file}`], true);
-      return text !== null && new RegExp(`^# .*#${id}(?!\\d)`, "m").test(text) && (sameTrack || namedFiles(text).filter(allowed).some((other) => touches(named, other) || named.some((file) => touches([other], file))));
+      return text !== null && new RegExp(`^# .*#${id}(?!\\d)`, "m").test(text) && (byTrack || namedFiles(text).filter(allowed).some((other) => touches(named, other, rooted) || named.some((file) => touches([other], file))));
     }).sort((a, b) => Number(named.some((one) => covers(one, b))) - Number(named.some((one) => covers(one, a))) || a.localeCompare(b));
     if (counted.length) merges.push({ sha, id, pr, subject, files: counted });
   }
@@ -116,4 +131,19 @@ function pending(store, items) {
   });
 }
 
-module.exports = { scan, changes, pending, namedFiles };
+/** #1172 value 19: one line per waiting spec (agreed, no tests or build, on hold too) that the merge `sha` counts for */
+function rechecked(store, sha) {
+  const { refOf } = require("./clone"), facts = require("./facts").readFacts(store.factsFile).facts;
+  const begun = (item) => facts.some((one) => ["tests-written", "built"].includes(one.kind) && [String(item.id), refOf(item.id, store.clone())].includes(String(one.story)));
+  return store.read().items.filter((one) => !theme(one) && !["done", "inbox"].includes(one.stage) && !begun(one)).flatMap((item) => {
+    try {
+      const { spec } = require("./spec-ready").assess(store, item, { stale: false, sheet: false });
+      const files = spec && scan(store, item, spec).merges.find((merge) => merge.sha === sha)?.files;
+      if (!files) return [];
+      const more = files.length > 5 ? `, +${files.length - 5} more` : "";
+      return [`#${item.id}: merge ${sha.slice(0, 9)} changed ${files.slice(0, 5).join(", ")}${more} in its area: compare them (trickster story spec-ready ${item.id} --changes)`];
+    } catch { return []; } // a spec that cannot be read is named by the plan's own check
+  });
+}
+
+module.exports = { scan, changes, pending, rechecked, namedFiles };

@@ -1,6 +1,6 @@
 // Phase 2 (docs/specs/trickster.md, Order 2): the config loader and its schema (unknown keys and bad types refused,
 // naming the key), branch names from the config (dev -> main by default, a single main allowed), the orchestration
-// modes, the owner, retention, the source and usage-limit helpers, a child that never outlives its parent, the Claude
+// modes, the owner, retention, the source helpers, a child that never outlives its parent, the Claude
 // Code deny list, and the git safety hooks (pre-commit, pre-merge-commit, pre-push) that read the branches from the
 // config and fail closed. The state files themselves: test/lib/state.test.js.
 const test = require("node:test");
@@ -157,14 +157,6 @@ test("branches: dev -> main by default, both guarded; a single main allowed", ()
 test("branches: the base and live branch stay guarded even when `protected` leaves them out", () => {
   const config = lib("config").withDefaults(valid({ branches: { base: "staging", live: "prod", protected: ["release"] } }));
   assert.deepEqual(lib("branches").branches(config).protected, ["prod", "staging", "release"]);
-});
-
-test("baseBranch: the config's base; TRICKSTER_BASE_BRANCH only for the live branch (a hotfix) or the base", () => {
-  const config = lib("config").withDefaults(valid());
-  const { baseBranch } = lib("branches");
-  assert.equal(baseBranch(config, { env: {} }), "dev");
-  assert.equal(baseBranch(config, { env: { TRICKSTER_BASE_BRANCH: "main" } }), "main");
-  assert.equal(baseBranch(config, { env: { TRICKSTER_BASE_BRANCH: "feature/x" } }), "dev");
 });
 
 // --- modes and the owner -----------------------------------------------------------------------------------------

@@ -39,7 +39,7 @@ function whatChanged({ items = [], facts = [], since, clone }) {
     if (!groups.has(key)) groups.set(key, { main: main && { id: main.id, title: main.title }, lines: [], fold: null });
     const group = groups.get(key);
     const sorted = [...prs].sort((a, b) => a - b);
-    if (FOLDED.includes(item.kind) && !item.pictures?.length) {
+    if (FOLDED.includes(item.kind) && !item.pictures?.some((one) => !require("./pictures").working(one))) {
       group.fold ||= { text: "", prs: [], stories: [], titles: [], folded: true };
       group.fold.prs.push(...sorted); group.fold.stories.push(id); group.fold.titles.push(item.title);
     } else group.lines.push({ text: item.title, prs: sorted, stories: [id], folded: false });

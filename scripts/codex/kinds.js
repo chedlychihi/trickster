@@ -8,12 +8,12 @@ function profile(root, config) {
   try { return require("../lib/workflow-mode").profileOf(root, config); } catch { return { name: config?.work?.default || "normal" }; } // unreadable: the default profile, never "takes everything"
 }
 
-/** First match wins: screen, prompts, risky, else code → { kind, never, profile, setting } */
+/** First match wins: screen, prompts, risky, else code → { kind, never, profile, setting }; `text`: a card, or a file list */
 function kindOf(text, config, root) {
   const { name, codexNever = DEFAULT_NEVER, codexPromptPaths = DEFAULT_PROMPTS } = profile(root, config);
-  const files = Cards.pathsIn(Cards.sectionsOf(text).Files);
+  const files = Cards.filesOf(text);
   const prompts = files.some((file) => codexPromptPaths.some((one) => Cards.covers(`${one.replace(/\/+$/, "")}/`, file)));
-  const kind = require("../lib/ui-targets").isScreenChange(files, config) || /^Targets:/m.test(text) ? "screen"
+  const kind = require("../lib/ui-targets").isScreenChange(files, config) || Cards.parseCard(text).know?.Targets ? "screen"
     : prompts ? "prompts"
       : require("../story/route").routeOf(text, config, root).path === "risky" ? "risky" : "code";
   return { kind, never: codexNever.includes(kind), profile: name, setting: `work.profiles.${name}.codexNever` };

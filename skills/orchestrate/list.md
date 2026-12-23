@@ -37,7 +37,7 @@ apply --auto` does the Auto moves alone. Away: `later` proposals only. A new ite
    and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims, gains, none yet: skill `triage`.
    An accepted idea wanted now → replan (`plan.md`); else it waits in the Inbox.
    A screen change's spec Q&A: compare first (rule `feature-spec`), all differences in one round; no target:
-   the ux-reviewer draws it (`ux-round.md`, "A draft"), the owner's pick confirmed in Targets.
+   the ux-reviewer draws it (`ux-round.md`), the owner's pick confirmed in Targets.
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 

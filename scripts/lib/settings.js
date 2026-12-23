@@ -10,6 +10,8 @@ function register(key, schema) {
   if (schema.type === "object") for (const [name, child] of Object.entries(schema.keys)) register(`${key}.${name}`, child);
 }
 for (const name of Work.NAMES) for (const [knob, schema] of Object.entries(Work.SCHEMA.keys.profiles.keys[name].keys)) register(`work.profiles.${name}.${knob}`, schema);
+// #1003: the weekly stop. A clone may also turn it off; the committed key may not.
+register("modes.usageCap", { type: "custom", check: (value, at) => (value === "off" || (Number.isInteger(value) && value >= 50 && value <= 100) ? [] : [`${at}: a whole number from 50 to 100, or off`]) });
 // Reuse the team's schema, including the heavySlots ceiling.
 const schemaOf = (key) => key === "heavySlots" ? require("./config").SCHEMA.keys.heavySlots : registry.get(key);
 const keys = () => [...registry.keys(), "heavySlots"];
@@ -22,7 +24,9 @@ function parseValue(text) {
 function resolve(key, { profile = "normal" } = {}) {
   const full = /^work\.(?!profiles\.)/.test(key) ? `work.profiles.${profile}.${key.slice(5)}` : key;
   if (schemaOf(full)) return { key: full };
-  const reason = /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
+  const kind = /^work\.profiles\.[a-z]+\.agents\.([^.]+)/.exec(full)?.[1];
+  const reason = kind && !Object.hasOwn(Work.SHIPPED, kind) ? `unknown agent kind; the kinds are ${Object.keys(Work.SHIPPED).join(", ")}`
+    : /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
     : /^(branches|runtime|state|env)(\.|$)/.test(key) ? "safety key"
       : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.(default|awayMerge))(\.|$)/.test(key) ? "gate reads it" : "unknown key";
   return { refusal: `${key}: not tunable: ${reason}` };
@@ -112,7 +116,9 @@ function valueOf(config, key) {
 function details(root) {
   const state = Store.readState(root), { good, bad } = inspect(state.entries), team = teamOf(root);
   const effective = apply(team.config, good);
-  const rows = keys().map((key) => {
+  // #1101: of the agent keys only a set value is a row (each kind has three)
+  const shown = (key) => !/\.agents(\.|$)/.test(key) || (/\.agents\.[^.]+\.[^.]+$/.test(key) && valueOf(effective, key) !== null);
+  const rows = keys().filter(shown).map((key) => {
     // An object setting also supplies its descendants.
     const parent = Object.keys(good).filter((own) => key === own || key.startsWith(`${own}.`) && get(good[own].value, key.slice(own.length + 1)) !== undefined)
       .sort((a, b) => b.length - a.length)[0];

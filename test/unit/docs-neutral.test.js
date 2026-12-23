@@ -84,12 +84,12 @@ test("test limits: skill reuse-first holds the four limits word for word and the
 
 const frontMatter = (file) => Object.fromEntries((read(file).match(/^---\n([\s\S]*?)\n---/) || [, ""])[1].split("\n").map((line) => line.split(/:\s*(.*)/).slice(0, 2)));
 
-test("security-reviewer: read-only like the card-reviewer, model opus at effort high", () => {
+test("security-reviewer: read-only like the card-reviewer, model opus at effort medium", () => {
   const agent = frontMatter("agents/security-reviewer.md");
   assert.equal(agent.name, "security-reviewer");
   assert.equal(agent.tools, frontMatter("agents/card-reviewer.md").tools, "tools as the card-reviewer");
   assert.equal(agent.model, "opus");
-  assert.equal(agent.effort, "high");
+  assert.equal(agent.effort, "medium"); // #1101: medium at most
 });
 
 test("security-reviewer: reads the traps and the input, and names the five check groups", () => {
@@ -108,7 +108,7 @@ test("security-reviewer: a finding that weakens a safety gate is must-fix", () =
 test("security-reviewer: report shape points to agent-reports, the verdict command, no processes left", () => {
   const text = flat("agents/security-reviewer.md");
   assert.match(text, /rule `agent-reports`/);
-  assert.match(text, /trickster verdict <APPROVED\|CHANGES> --sha <full 40-character head sha/);
+  assert.match(text, /trickster verdict <APPROVED\|CHANGES> --as security-reviewer --sha <full 40-character head sha/);
   assert.match(text, /Processes left: none/);
 });
 

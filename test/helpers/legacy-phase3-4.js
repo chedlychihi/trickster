@@ -133,8 +133,7 @@ test("the story check in a clone with no letter: another clone's branch (b-1) is
 test("tiny route: tests-written --by builder is recorded on a tiny-route story, and on the normal route (the small route since #438)", (t) => {
   const p = project(t);
   const card = path.join(p.dir, "card.md");
-  fs.writeFileSync(card, ["Problem", "Files", "Build", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"]
-    .map((name) => `## ${name}\n- \`docs/cart.md\`\n`).join("\n"));
+  fs.writeFileSync(card, require("./card").smallCard({ files: ["docs/cart.md"], check: "none: docs" }));
   for (const title of ["Fix the cart total", "Fix the cart badge"]) assert.equal(story(p.main, ["add", title, "--kind", "fix", "--size", "S"]).status, 0);
   const tiny = story(p.main, ["card", "save", "1", card]);
   assert.equal(tiny.status, 0, tiny.stderr);

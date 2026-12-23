@@ -15,6 +15,7 @@
 //   Checks list  [data-run="<run id>"] [data-title]            (new: the run's name)
 // Every one of them carries the cut title's full text in its `title` attribute when it shows a cut or a short title instead of the full one.
 const test = require("node:test");
+const { seeDone } = require("../helpers/light");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -49,6 +50,7 @@ async function screens(t, dashboard) {
   found.card = home.$('[data-card="6"] [data-card-title]');
   found.need = home.$('[data-need="6"] [data-title]');
   home.$('[data-done] [data-done-range="all"]')?.click();
+  await seeDone(home); // the finished rows come when Done is seen (#1175)
   await home.until(() => home.$('[data-done-item="7"]'), 6000, "the finished story in the Done list");
   found.done = home.$('[data-done-item="7"] [data-done-title]');
   found.idea = home.$('[data-card="8"] [data-card-title]');
@@ -114,6 +116,7 @@ test("the second line of a card is the first sentence of the details, and is nev
     assert.notEqual(words(about), title.getAttribute("title") ?? "", `card ${card.getAttribute("data-card")}: nor the full title`);
   }
   home.$('[data-done] [data-done-range="all"]')?.click();
+  await seeDone(home); // the finished rows come when Done is seen (#1175)
   await home.until(() => home.$('[data-done-item="7"]'), 6000, "the finished story");
   assert.ok(!home.$('[data-done-item="7"] p'), "a done story whose details only repeat its title has no second line either");
 });

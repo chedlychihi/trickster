@@ -77,6 +77,11 @@ function checkCopy(stateDir, name, format) {
   try { list = JSON.parse(bytes.toString("utf8").replace(/^﻿/, "")); } catch (error) { return { status: 409, error: `Copy ${name} does not parse (${error.message}): not restored` }; }
   if (!list || !Array.isArray(list.items)) return { status: 409, error: `Copy ${name} is not a story list: not restored` };
   if ((list.version ?? format) > format) return { status: 409, error: `Copy ${name} was written by a newer trickster (format ${list.version}): not restored` };
+  const Archive = require("./archive");
+  const marked = list.items.filter((item) => item.archived);
+  const held = marked.length ? Archive.lines(stateDir) : null;
+  const lost = marked.filter((item) => !held.has(item.id)).map((item) => `#${item.id}`);
+  if (lost.length) return { status: 409, error: `Copy ${name} names archived texts that are gone (${lost.slice(0, 5).join(", ")}): not restored` };
   return { list };
 }
 

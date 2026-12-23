@@ -124,3 +124,32 @@ test("a failed removal of the aside never throws and keeps the takeover result",
   });
   assert.equal(takeOverStale(lock, stale()), true);
 });
+
+// #879 (docs/specs/small-fixes-1134.md, Spec value 4): on win32 a live pid whose process started after the lock is another program
+const AT = "2026-12-22T10:00:00.000Z";
+
+/** takes a coordinator lock written `at`, its pid alive and that process started `after` ms later (null: unreadable) */
+function acquire(t, { platform = "win32", after, at = AT }) {
+  const starts = require("../../scripts/lib/process-start");
+  t.mock.method(starts, "startedAtSync", () => (after === null ? null : Date.parse(AT) + after));
+  const real = Object.getOwnPropertyDescriptor(process, "platform");
+  Object.defineProperty(process, "platform", { ...real, value: platform });
+  t.after(() => Object.defineProperty(process, "platform", real));
+  const file = require.resolve("../../scripts/lib/coordinator");
+  delete require.cache[file];
+  const lock = path.join(folder(t), "coordinator.lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: DEAD, ...(at ? { at } : {}) }));
+  return () => require(file).acquireCoordinator(lock, { isAlive: () => true });
+}
+
+test("win32: a live pid whose process started over 2 s after the lock is stale, the lock is taken", { timeout: 120000 }, (t) => {
+  assert.equal(typeof acquire(t, { after: 5000 })(), "function");
+});
+
+for (const [name, given] of [["linux", { platform: "linux", after: 5000 }], ["darwin", { platform: "darwin", after: 5000 }],
+  ["win32, started before the lock", { after: -60000 }], ["win32, started within 2 s after it", { after: 1500 }],
+  ["win32, unreadable start", { after: null }], ["win32, no at", { after: 5000, at: null }]]) {
+  test(`(guard) a live pid's lock stays held: ${name}`, { timeout: 120000 }, (t) => {
+    assert.throws(acquire(t, given), /Another coordinator/);
+  });
+}

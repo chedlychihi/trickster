@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState } from "preact/hooks";
 import { Window } from "../../shared/Window.jsx";
 import { Icon } from "../../shared/Icon.jsx";
+import { Head } from "../../shared/Head.jsx";
 import { StoryNumber } from "./PlanSteps.jsx";
 import { planDate } from "./plan.js";
 
@@ -47,7 +48,7 @@ const Empty = ({ children }) => <div class="doc-empty"><b>No reports yet</b><p>{
 
 export function Latest({ docs, open }) {
   const list = docs.data?.latest || [];
-  return <section class="plan-docs" data-docs="latest"><h3>Latest</h3>
+  return <section class="plan-docs" data-docs="latest"><Head icon="activity" title="Latest" />
     {waiting(docs, 2) || (list.length ? list.map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} order="short" />)
       : <Empty>Hand-offs, night reports and specs show here once an agent writes one.</Empty>)}
   </section>;
@@ -56,7 +57,7 @@ export function Latest({ docs, open }) {
 export function AllReports({ docs, open, showAll }) {
   const rows = docs.data?.rows.slice(0, 5) || [];
   return <section class="plan-docs doc-table" data-docs="all">
-    <div class="doc-head"><h3>All reports{rows.length > 0 && <small> last {rows.length}</small>}</h3>{rows.length > 0 && <button type="button" class="lk" data-docs-all onClick={showAll}>Show all {docs.data.total}</button>}</div>
+    <Head title="All reports" count={rows.length ? `last ${rows.length}` : null} action={rows.length > 0 && <button type="button" class="btn" data-small data-docs-all onClick={showAll}>Show all {docs.data.total}</button>} />
     {waiting(docs, 5) || (rows.length ? <><div class="doc-columns" aria-hidden="true"><span>Date</span><span>Kind</span><span>Subject</span><span>Story or track</span></div>{rows.map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} />)}</>
       : <Empty>The first hand-off or night report an agent writes shows here.</Empty>)}
   </section>;
@@ -66,12 +67,12 @@ export function TrackDocs({ track, open, showAll }) {
   const docs = useDocs(`/api/reports?track=${encodeURIComponent(track)}`);
   if (docs.data && !docs.data.total) return null;
   return <section class="plan-docs track-docs" data-docs="track">
-    <div class="doc-head"><h3>Notes and specs</h3>{docs.data && <button type="button" class="lk" data-docs-all onClick={() => showAll(track)}>All {docs.data.total} document{docs.data.total === 1 ? "" : "s"}</button>}</div>
+    <Head title="Notes and specs" count={docs.data?.total} action={docs.data && <button type="button" class="lk" data-docs-all onClick={() => showAll(track)}>All {docs.data.total} document{docs.data.total === 1 ? "" : "s"}</button>} />
     {waiting(docs) || docs.data?.rows.slice(0, 3).map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} order="short" />)}
   </section>;
 }
 
-const Head = ({ title, note, onClose, children }) => <div class="doc-window-head"><div><h2>{title}</h2><p>{children}</p></div><div class="doc-window-side">{note}<button type="button" class="doc-esc" data-doc-close aria-label="Close" onClick={onClose}><kbd>Esc</kbd></button></div></div>;
+const WindowHead = ({ title, note, onClose, children }) => <div class="doc-window-head"><div><h2>{title}</h2><p>{children}</p></div><div class="doc-window-side">{note}<button type="button" class="doc-esc" data-doc-close aria-label="Close" onClick={onClose}><kbd>Esc</kbd></button></div></div>;
 const Foot = ({ onClose, children }) => <div class="doc-window-foot"><span>{children}</span><button type="button" class="btn" data-doc-close onClick={onClose}>Close</button></div>;
 
 export function DocList({ track, open, onClose }) {
@@ -80,7 +81,7 @@ export function DocList({ track, open, onClose }) {
   const docs = useDocs(`/api/reports${query ? `?${query}` : ""}`), data = docs.data;
   const left = data ? data.total - data.rows.length : 0;
   return <Window label="All reports" onClose={onClose} doc>
-    <Head title="All reports" onClose={onClose}>{data ? `${data.total} document${data.total === 1 ? "" : "s"}, newest first` : ""}</Head>
+    <WindowHead title="All reports" onClose={onClose}>{data ? `${data.total} document${data.total === 1 ? "" : "s"}, newest first` : ""}</WindowHead>
     <div class="doc-filters">{[["", "All"], ...Object.entries(KINDS)].map(([id, word]) => <button key={id} type="button" data-docs-filter={id || "all"} aria-pressed={kind === id} onClick={() => setKind(id)}>{word}</button>)}</div>
     <div class="doc-window-body">
       {waiting(docs, 5) || (data.rows.length ? data.rows.map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} />) : <Empty>Nothing of this kind.</Empty>)}
@@ -105,7 +106,7 @@ export function DocWindow({ doc, onClose }) {
   }, []);
   const { data, error } = read;
   return <Window label={doc.title} onClose={onClose} doc>
-    <Head title={doc.title} note="Read only" onClose={onClose}><Chip kind={doc.kind} /><span>{pictures ? doc.story.short : doc.path}</span><When at={doc.at} /></Head>
+    <WindowHead title={doc.title} note="Read only" onClose={onClose}><Chip kind={doc.kind} /><span>{pictures ? doc.story.short : doc.path}</span><When at={doc.at} /></WindowHead>
     <div class="doc-window-body">
       {pictures ? pictures.map((one) => <figure key={one.name} class="doc-picture"><img src={`/api/pictures/${encodeURIComponent(one.name)}`} alt={one.label} /><figcaption>{one.label}</figcaption></figure>)
         : error ? <p class="plan-error" role="alert">{error}</p> : data ? <pre data-doc-text tabindex="0">{marked(data.text)}</pre> : <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>}

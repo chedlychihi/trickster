@@ -8,7 +8,7 @@ const { storyText, matches } = require("../../scripts/story/call-log");
 const { refusal } = require("../../scripts/hooks/fact-guard");
 
 test("the call log keeps a refact call's text, quotes dropped", { timeout: 60000 }, () => {
-  assert.equal(storyText('cd x && trickster story "refact" 7'), "story refact 7");
+  assert.deepEqual(storyText('cd x && trickster story "refact" 7'), ["story refact 7"]);
 });
 
 test("a logged refact call matches its own id and no other", { timeout: 60000 }, () => {
@@ -28,5 +28,5 @@ test("the hook refuses a subagent's story refact (exit 2) and logs the main conv
   assert.equal(agent.status, 2, agent.stderr);
   const main = guard(p, "trickster story refact 1");
   assert.equal(main.status, 0, main.stderr);
-  assert.deepEqual(calls(p).map((call) => call.cmd), ["story refact 1"]);
+  assert.deepEqual(calls(p).map((call) => call.cmd), [["story refact 1"]]);
 });

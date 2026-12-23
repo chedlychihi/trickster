@@ -159,6 +159,7 @@ for (const [name, setup] of [["only a tests-written fact", (p) => assert.equal(p
 test("#715 row 19: Light mode, a code commit, no built fact: APPROVED with no green is held; the green releases it", T, (t) => {
   const p = gating(t);
   p.git("config", "trickster.mode", "Light");
+  p.commit("test/app.test.js", "// failing\n", "Tests first: app"); // #973: a chore story with code is tested first
   p.commit("src/app.js", "module.exports = 1;\n", "Add app");
   begin(p); p.approve();
   stays(p);

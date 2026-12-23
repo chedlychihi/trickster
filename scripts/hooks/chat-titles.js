@@ -34,15 +34,16 @@ function shown(payload) {
   return questions.flatMap((one) => [one.question, ...(one.options || []).map((option) => option.description)]).join("\n");
 }
 
-function main() {
+function main(raw) {
   try {
-    const payload = JSON.parse(fs.readFileSync(0, "utf8"));
+    const payload = JSON.parse(raw ?? fs.readFileSync(0, "utf8"));
     if (payload.agent_id) return; // agents are not checked
     const text = shown(payload);
     if (!/#\d|\bPRs?\s*\d/i.test(text)) return; // most turns: no config or story read
     const root = process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd();
     const config = require("../lib/config").loadConfig(root);
-    if (!config || require("../lib/workflow-mode").profileOf(root, config).chatTitles === "off") return;
+    // every profile off: no git call to ask which one is chosen
+    if (!config || Object.values(config.work.profiles).every((one) => one.chatTitles === "off") || require("../lib/workflow-mode").profileOf(root, config).chatTitles === "off") return;
     const { items } = require("../story/store").openStore(root, { config }).read();
     const line = titlesLine(text, items, require("../story/short").shortOf);
     if (line) process.stdout.write(JSON.stringify({ systemMessage: line }));
@@ -50,3 +51,4 @@ function main() {
 }
 
 if (require.main === module) main();
+module.exports = { main };

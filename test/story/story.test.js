@@ -71,9 +71,8 @@ test("story: merge refuses missing tests fact and UI Look OK; a missing linked s
 
 const { project, minimalConfig } = require("../helpers/project");
 const CLI = path.join(__dirname, "..", "..", "bin", "trickster.js");
-const SCREEN_CARD = ["## Problem", "The board card is off.", "## Files", "- `web/board.css`", "## Build", "- The card in `web/board.css`",
-  "## Tests", "- `test/board.test.js`", "## Spec values", "- `docs/specs/board.md`: the card title #1f2328", "## Don't touch", "- `src/core/`",
-  "## Done", "- `test/board.test.js` passes", "## You'd accept when", "- the card matches the target"].join("\n\n");
+const SCREEN_CARD = require("../helpers/card").smallCard({ files: ["web/board.css"], check: "`test/board.test.js`",
+  know: [["Spec", "`docs/specs/board.md`: the card title #1f2328"]] });
 const COMPARE = "- card title colour: today #000000, target #1f2328 → #1f2328 (owner 26-11)";
 
 /** A project with a UI, story #1 with its tests-written fact and a screen card naming docs/specs/board.md as its spec */

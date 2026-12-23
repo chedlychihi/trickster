@@ -1,5 +1,5 @@
 <!-- template: spec v4 -->
-# Faster changes: one proof, a ready spec, parts and a short route (#973)
+# Faster changes: one proof, a ready spec, parts and a short route (parts A and B of story 973)
 
 Feature: a story reaches main sooner with fewer interruptions and tokens, because each test runs once where it counts, everything that can stop a build is settled when the spec is agreed, and small changes take a shorter route. For every project that installs trickster.
 Today (observed on #965, part A): `trickster codex collect` re-ran the lanes CI runs again and hit a lane limit; a missing `Targets` line, lane approvals and Codex eligibility each stopped the build separately; the story had seven parts nobody had agreed sizes for; a title change took the full route; the Windows lanes ran from under 1 to 21 minutes.
@@ -49,6 +49,8 @@ From the security and isolation reviews (16-12); each gets a refusal test.
 | B | The sheet and the ready check (values 3, 4) | 3 |
 | C | The short route and the knobs (values 5, 6) | 4 |
 | D | Lane balance (value 7) | 3 |
+
+Part C is replaced by `short-route.md` (22-12).
 
 ## Spec values
 
@@ -104,6 +106,8 @@ Rule tests: the knob schema and defaults; `tests balance` on recorded job times.
 ## Status
 
 Part A implemented 16-12 on `feature/a-973-faster-changes`, after failing tests in 14cdc5cc5, with the card and security review's fix round after them: the tested base is the plan step (value 2), the #957 workflow text stays accepted, the built gate refuses a row of another `builderCheck` and asks the After picture in every profile but light, collect diffs from the main checkout's base, and `new` takes a heavy slot and acts as `touched` where no `node --test` lane can take the changed test files. The first real GitHub merge proving a Version run with no lanes remains unverified. Parts C and D remain open.
+
+Part C continues in `short-route.md`, which replaces values 5 and 6; part D is not built and has no story yet.
 
 Part B (#987) implemented 17-12 after failing tests in 0ff71911; the ready check is `scripts/story/ready-check.js`.
 

@@ -2,7 +2,7 @@
 name: spec-reviewer
 description: Use right after a spec is drafted and committed, before its Q&A round and before the test-writer. Read-only.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Skill
-model: sonnet
+model: opus
 effort: medium
 color: cyan
 ---

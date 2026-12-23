@@ -4,9 +4,10 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig } = require("./project");
 const { put, seed } = require("./lanes");
+const { BRIEF, cardFor } = require("./card");
 /** A `<runner> --test` lane: collect runs a job's own test files with its runner and flags (#639) */
 const testCommand = (...files) => `"${process.execPath}" --test --test-timeout=60000 ${files.join(" ")}`;
-const CARD = require("../../scripts/story/cards").SECTIONS.map((name) => `## ${name}\nJob <script>alert(1)</script>`).join("\n\n");
+const CARD = cardFor(["value.js"], { brief: [["Goal", "Job <script>alert(1)</script>"], ...BRIEF.slice(1)], risk: [] });
 
 // #857: story 1 has a ready spec on its branch (a valid Critique section at an ancestor commit and its Owner line); ready: false leaves it out
 function fixture(t, enabled = true, mode = "patches", extra = {}, { ready = true } = {}) {

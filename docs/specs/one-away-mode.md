@@ -1,6 +1,12 @@
 <!-- template: spec -->
 # Feature spec: one unattended mode (story #440)
 
+> Superseded for the night run by [night-run-stays-normal-not-away.md](night-run-stays-normal-not-away.md) (#934): a night run is
+> not Away; it is the `nightRun` switch on the clone's own profile.
+
+> Note (#1003, [usage-cap-profile-knob.md](usage-cap-profile-knob.md)): the night run takes a night cap again (`, cap N%`, ends with the run);
+> a clone can set or turn off the weekly stop `modes.usageCap`; the hand-off lines are `paused: night cap N% reached` and `paused: weekly stop N% reached`.
+
 > Superseded in part by [work-profiles.md](work-profiles.md) (#813): the pace is the work profile's knobs, away only changes who answers, and merging while away follows `work.awayMerge`.
 
 Owner 02-12: Normal, Away and Night read as three modes with their own rules, and the rules repeat. Q&A 02-12 (all

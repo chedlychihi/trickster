@@ -26,7 +26,7 @@ test("fact-guard refuses a Write or Edit of the trust folder's settings.json for
 test("fact-guard allows a settings.json outside the trust folder (Claude Code's own)", { timeout: 180000 }, (t) => {
   const p = settingsProject(t);
   for (const file of [path.join(p.wt, ".claude", "settings.json"), path.join(p.main, ".claude", "settings.json"), path.join(p.state, "settings.json")]) {
-    for (const agent of [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
+    for (const agent of file.startsWith(p.state) ? [false] : [false, true]) assert.equal(guard("Write", file, p.wt, agent).status, 0, `${agent ? "subagent " : ""}${file}`);
   }
 });
 

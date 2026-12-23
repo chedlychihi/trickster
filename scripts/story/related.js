@@ -14,14 +14,16 @@ const HEADER = ["| story | why related (shared file / same words / same track) |
 
 const wordsOf = (item) => new Set([...words(item.title)].filter((word) => !STOP.has(word)));
 const doneSteps = (item) => (item.steps || []).filter((step) => step.done).length;
-const busy = (item, working) => doneSteps(item) > 0 || Boolean(item.link?.pr || item.hold || item.resolution) || working.failed !== undefined || working.has(item.id);
-/** the local ids of stories with an agent started and not stopped */
+const busy = (item, working) => doneSteps(item) > 0 || Boolean(item.link?.pr || item.link?.branch || item.hold || item.resolution) || working.failed !== undefined || working.has(item.id) || working.begun.has(item.id);
+/** the local ids of stories with an agent started and not stopped; `begun`: with a tests-written or built fact (#1184) */
 function runningOf(store) {
   const on = new Set();
+  on.begun = new Set();
   try {
     for (const fact of require("./facts").readFacts(store.factsFile).facts) {
       const id = Number(String(fact.story).replace(/^[a-z]-/, ""));
-      if (["agent-started", "agent-resumed", "codex-started"].includes(fact.kind)) on.add(id);
+      if (["tests-written", "built"].includes(fact.kind)) on.begun.add(id);
+      else if (["agent-started", "agent-resumed", "codex-started"].includes(fact.kind)) on.add(id);
       else if (["agent-stopped", "codex-stopped"].includes(fact.kind)) on.delete(id);
     }
   } catch (error) { on.failed = error.message; } // unread facts: every story counts as busy (fails closed)

@@ -13,6 +13,7 @@ const { PARTS } = require("./budget-rules");
 
 const ROOT = path.join(__dirname, "..", "..");
 const CLI = path.join(ROOT, "bin", "trickster.js");
+const STUB = path.join(ROOT, "hooks", "pinned.js"); // #825: hooks are counted on the real route
 const COUNTER = path.join(__dirname, "budget-counter.js");
 const KEEP = ["PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "SYSTEMDRIVE", "LANG", "LC_ALL"]; // what a program needs to start; nothing else of this PC's environment
 
@@ -63,14 +64,14 @@ function sample() {
   return { dir, main, env };
 }
 
-/** The hook names hooks/hooks.json starts before and after a Bash command: [{ event, name }] */
+/** The commands hooks/hooks.json starts before and after a Bash command, with the hooks each names: [{ event, names }] */
 function hooksOf(events, tool) {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
   const found = [];
   for (const event of events) {
     for (const entry of hooks[event] || []) {
       if (entry.matcher && !new RegExp(`^(?:${entry.matcher})$`).test(tool)) continue;
-      for (const one of entry.hooks) found.push({ event, name: /pinned\.js"?\s+([\w-]+)/.exec(one.command)[1] });
+      for (const one of entry.hooks) found.push({ event, names: /pinned\.js"?((?:\s+[\w-]+)+)/.exec(one.command)[1].trim().split(/\s+/) });
     }
   }
   return found;
@@ -90,7 +91,7 @@ function contextOf(stdout) {
 function tally(log) {
   const lines = fs.existsSync(log) ? fs.readFileSync(log, "utf8").split(/\r?\n/).filter(Boolean) : [];
   return {
-    programs: lines.filter((line) => line === "start").length,
+    programs: lines.filter((line) => line.startsWith("start ")).length,
     files: new Set(lines.filter((line) => line.startsWith("read ")).map((line) => line.slice(5))).size,
     modules: lines.filter((line) => line.startsWith("modules ")).reduce((sum, line) => sum + Number(line.slice(8)), 0),
   };
@@ -100,7 +101,7 @@ function tally(log) {
 function measureRuns() {
   const one = sample();
   try {
-    const hookRuns = hooksOf(["PreToolUse", "PostToolUse"], "Bash").map(({ event, name }) => [path.join(ROOT, "scripts", "hooks", `${name}.js`), [], JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, tool_name: "Bash", tool_input: { command: "git status" }, ...(event === "PostToolUse" ? { tool_response: { stdout: "", stderr: "", interrupted: false } } : {}) })]);
+    const hookRuns = hooksOf(["PreToolUse", "PostToolUse"], "Bash").map(({ event, names }) => [STUB, names, JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, tool_name: "Bash", tool_input: { command: "git status" }, ...(event === "PostToolUse" ? { tool_response: { stdout: "", stderr: "", interrupted: false } } : {}) })]);
     const commands = {
       "story show": [[CLI, ["story", "show", "1"]]],
       "story list": [[CLI, ["story", "list"]]],
@@ -119,7 +120,7 @@ function measureRuns() {
     }
     // the session-start text: what the SessionStart hooks hand to the session, the sample's folder replaced by a word
     let start = 0;
-    for (const { event, name } of hooksOf(["SessionStart"], "")) {
+    for (const { event, names: [name] } of hooksOf(["SessionStart"], "")) {
       const ran = run(process.execPath, [path.join(ROOT, "scripts", "hooks", `${name}.js`)], { cwd: one.main, env: envOf(one.dir, one.main), input: JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, source: "startup" }) });
       start += scrubFolder(contextOf(ran.stdout), one.dir).length;
     }

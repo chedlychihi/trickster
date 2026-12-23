@@ -57,7 +57,7 @@ test("cap: night caps at 8 like turbo; normal (also with no profile chosen) at 6
 });
 
 test("cap: a profile's own stories value in the config wins over the built-in one", T, (t) => {
-  const config = { work: { profiles: { light: { stories: 3 } } } };
+  const config = { work: { profiles: { light: { stories: 3, builders: 1 } } } }; // #1101: Light ships with no builder agent
   free(start(inFlight(t, 2, { profile: "light", config }), 3));
   held(start(inFlight(t, 3, { profile: "light", config }), 4));
 });

@@ -1,6 +1,6 @@
 // #675 design probe (docs/specs/design-probe.md), Test plan 3: `card save` fails closed when no spec is found or git
 // fails (a feature card is refused with the note, a Fix card saves), reads a sub-story's parent spec, treats a held
-// story like a todo one, and never refuses a missing `Probe:` line. Temp repos with spaces and non-ASCII letters.
+// story like a todo one, and never refuses a missing `Probe` row. Temp repos with spaces and non-ASCII letters.
 // Interface these tests assume (the spec leaves it): scripts/story/design-probe.js `cardRefusal(store, item, { route, git })`
 // returns the refusal line (the whole "card refused: ..." text) or null, `git` like specSources' option.
 const test = require("node:test");
@@ -96,8 +96,8 @@ test("probe line: a card without a Probe: line saves with a note on stderr, a ca
   const p = setup(t);
   const id = p.add("Cart é", "--kind", "feature");
   commitSpec(p, id, { text: v4Text(id) });
-  assert.doesNotMatch(fs.readFileSync(p.card, "utf8"), /^Probe:/m);
+  assert.doesNotMatch(fs.readFileSync(p.card, "utf8"), /^\| Probe \|/m);
   assert.match(saved(p.save(id)).stderr, /probe/i, "a note, never a refusal");
-  p.card = cardFile(p, "with-probe", { extra: "Probe: nothing new\n" });
+  p.card = cardFile(p, "with-probe", { know: [["Probe", "nothing new"]] });
   assert.doesNotMatch(saved(p.save(id)).stderr, /probe/i);
 });

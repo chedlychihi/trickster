@@ -16,10 +16,11 @@ const shell = (command, cwd, agent) => spawnSync(process.execPath, [GUARD], { cw
 const files = (cwd, file_path, tool_name, agent) => spawnSync(process.execPath, [GUARD], { cwd, encoding: "utf8", windowsHide: true, timeout: 30000,
   input: JSON.stringify({ cwd, tool_name, tool_input: { file_path }, ...(agent ? { agent_id: "builder" } : {}) }) });
 
-test("the hook is listed in hooks.json after guided-collab", { timeout: 180000 }, () => {
+test("the hook is listed in hooks.json before guided-collab, in one command", { timeout: 180000 }, () => {
   const list = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks.UserPromptSubmit.flatMap((one) => one.hooks.map((h) => h.command));
-  const at = (name) => list.findIndex((command) => command.endsWith(` ${name}`));
-  assert.ok(at("guided-collab") >= 0 && at("switch-chat") > at("guided-collab"), list.join("\n"));
+  assert.equal(list.length, 1, list.join("\n"));
+  const at = (name) => list[0].split(" ").indexOf(name);
+  assert.ok(at("switch-chat") >= 0 && at("guided-collab") > at("switch-chat"), list[0]);
 });
 
 test("what the owner never typed sets nothing and prints nothing: frames, agent_id, a payload that is no string, extra words", { timeout: 180000 }, (t) => {

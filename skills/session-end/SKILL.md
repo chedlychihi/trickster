@@ -7,6 +7,7 @@ description: "Use when the user says /session-end, \"wrap up\", \"finish the ses
 
 Leave the story list as the whole state: the next session runs `orchestrate` and picks up from it alone. Read rule
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
+Write the session report by the writing rule: rule `doc-templates`, `## Writing`.
 
 1. **Running work settled.** Each agent: wait for its report if it ends within ~10 min, else ask it to checkpoint (a
    commit on its branch, a "stopped at …" line via `story log <id> --kind note "<text>"`) and stop it. No process
@@ -34,5 +35,5 @@ Leave the story list as the whole state: the next session runs `orchestrate` and
    `trickster story learn --apply <file>`, which files the ideas and prints the line to pass on. Learn's ideas and
    step 4's share one cap of 3, told in one line; nothing changes without the owner's yes.
 7. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
-   later / skip", then "Away for 1 h / 3 h / 5 h / until morning" with the plan. Away proposals and questions are
+   later / skip", then "Night run until <clock> / Away for 1 h / 3 h / 5 h" with the plan. Unattended proposals and questions are
    `later` log entries (on the Inbox item when no story is in play); covered choices are `decision` log entries.

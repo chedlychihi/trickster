@@ -14,7 +14,7 @@ const runNode = (p, file, input) => spawnSync(process.execPath, [file, ...(input
 
 /** the call of agent `agentId` of `role` to `trickster verdict <args>`, logged by the fact-guard hook (the CLI has not run yet) */
 function logCall(p, role, agentId, args) {
-  const logged = runNode(p, path.join(ROOT, "scripts", "hooks", "fact-guard.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: agentId, agent_type: `trickster:${role}`, tool_input: { command: `trickster verdict ${args.join(" ")}` } }) });
+  const logged = runNode(p, path.join(ROOT, "scripts", "hooks", "fact-guard.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: agentId, agent_type: `trickster:${role}`, tool_input: { command: `trickster verdict ${args.map((one) => (/: /.test(one) ? `"${one}"` : one)).join(" ")}` } }) });
   assert.equal(logged.status, 0, logged.stderr);
 }
 
@@ -33,7 +33,8 @@ function viaCommand(p, input) {
   const role = input.agent_type.replace(/^[\w.-]+:/, "");
   const agentId = input.agent_id || `${role}-v${++count}`;
   runNode(p, path.join(ROOT, "scripts", "hooks", "agents-status.js"), { text: JSON.stringify({ cwd: p.main, hook_event_name: "SubagentStart", agent_type: input.agent_type, agent_id: agentId }) });
-  command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...(found[3] ? ["--classes", found[3]] : []), ...(fix ? ["--design-fix", fix] : [])]);
+  const lenses = role === "ux-reviewer" ? ["Task", "Look", "Real content", "Better fit"].flatMap((lens) => ["--lens", `${lens}: nothing found: the built screen`]) : []; // #1181: a check of a built screen speaks on every lens
+  command(p, role, agentId, [found[1].toUpperCase(), "--sha", found[2], ...lenses, ...(found[3] ? ["--classes", found[3]] : []), ...(fix ? ["--design-fix", fix] : [])]);
   return { ...input, agent_id: agentId, last_assistant_message: message.replace(/\s+$/, "").slice(0, found.index) };
 }
 

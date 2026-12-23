@@ -21,13 +21,14 @@ async function staticGreen(ctx, opts) {
   let gate; // as ship: the base's config; none there (the install PR): its own
   try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config }; }
   const lint = { ...gate.config.lint, specCases: specCasesOf(gate.config.work) };
-  const { lintFile } = require("../checks/cheap-gates");
+  const { lintFile, linesOnBase } = require("../checks/cheap-gates");
   const problems = files.filter((file) => fs.existsSync(path.join(ctx.root, file)))
-    .flatMap((file) => lintFile(file, fs.readFileSync(path.join(ctx.root, file), "utf8"), lint));
+    .flatMap((file) => lintFile(file, fs.readFileSync(path.join(ctx.root, file), "utf8"), lint, linesOnBase(ctx.root, base, file)));
   problems.push(...(await auditOf(ctx, gate, base, files)).blocked.map((one) => one.text));
   const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story });
-  const undeclared = require("../story/overlap").undeclaredChanges(store, story.id, files);
+  const undeclared = require("../story/overlap").undeclaredChanges(store, story.id, files, { tree: ctx.root });
   undeclared.notes.forEach((line) => console.log(line));
+  undeclared.warnings.forEach((line) => console.error(`Warning: ${line}`));
   if (ctx.config.planner?.overlap === "warn") undeclared.lines.forEach((line) => console.error(`Warning: ${line}`));
   else problems.push(...undeclared.lines);
   if (require("../story/builder-check").builderCheckOf(ctx.root, ctx.config).value !== "related") { // #1002: the cheap known reds, first; related asks no check

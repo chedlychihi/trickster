@@ -28,9 +28,9 @@ Leaving and off:
 | Rule | What |
 |---|---|
 | R1 | A subagent (`agent_id`) is refused, each as the full command: `story done`, `story drop`, `story delete`, `story merge`, `story resolve <id>` (a whole story; a step `<id>.<n>` passes), `story main merge`, `story main retire`, `story sweep apply`, `story triage <id> decline` or `duplicate`, `story release-import`, `trickster import`, `trickster doctor --restore`. `trickster merge <pr>` passes |
-| R2 | A subagent's Write or Edit of `stories.json`, `facts.jsonl`, `view.json`, `sync.json`, `check-snapshot.json`, `hook-calls.jsonl`, `runs.jsonl`, `checks.json`, `backups/list/manifest.jsonl`, or anything under `cards/` or `pkg/`, in the state folder only; the path is resolved first (8.3, `..`) |
-| R3 | A subagent's shell redirect or writing command naming one of those files under the state folder is refused. The same names elsewhere in a project pass; running the pinned CLI from `pkg/` passes. `runs.jsonl` and `checks.json` stay as today |
-| R4 | For R1 a command part counts when it begins with the launcher: `trickster`, `trickster.cmd`, `trickster.exe` or `node <a path holding trickster>`, also after `&` or `VAR=x`. Parts are split outside quotes: a line inside a quoted commit message never counts |
+| R2 | A subagent's Write or Edit into the state folder or the trust folder is refused, except in the places `guard-fixes-an-agent-cannot-delete-or-re.md` value 2 names (#1184) |
+| R3 | The same for a subagent's redirect or writing command, `git clean -x` in the main checkout, a glob and `find -delete` (values 1 and 3 there). `runs.jsonl` and `checks.json` outside the state folder stay refused |
+| R4 | For R1 a command part counts when it begins with the launcher: `trickster`, with `.cmd`, `.exe`, `.ps1`, `.js` or `.bat`, or `node <a path holding trickster>`, also after `&` or `VAR=x`. Parts are split outside quotes: a line inside a quoted commit message never counts |
 | R5 | The main conversation and the owner's terminal are unchanged: no new refusal, no prompt |
 | R6 | The message: `Blocked: <why>.` naming whose the command or file is, and to report it in the hand-off |
 | R7 | A Codex job runs with `TRICKSTER_AGENT=codex`, so the CLI treats it as an agent (Codex has no hook) |

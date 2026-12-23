@@ -6,7 +6,8 @@ Goal: a new user installs with one command and gets a release; the dev code is o
 ## Spec values
 
 1. A branch `stable` holds the latest release. Install:
-   `claude plugin install trickster --marketplace chedlychihi/trickster#stable --scope project`, then
+   `claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse <folders>`, then
+   `claude plugin install trickster@trickster --scope project` (the folders: `workflow-gaps-run-22-12.md` value 2), then
    `/trickster:setup`. Dev: the same with `#main`.
 2. A release is one commit on `stable`: the base head's files with `package.json` and `.claude-plugin/plugin.json` at
    `<version>`, with parents `[old stable, base head]` (the first release: `[base head]`), tagged `v<version>`.
@@ -18,7 +19,7 @@ Goal: a new user installs with one command and gets a release; the dev code is o
 4. Setup already pins the installed release (`ref: v<version>`) and sets the release channel; from a dev version it
    sets the dev channel. No code change.
 5. After release `0.1.4` the next merge on the base is `0.1.5-dev.1` (`scripts/lib/dev-version.js`). No code change.
-6. README's install section is the one command, `/trickster:setup`, and the check line. It no longer looks up a tag
+6. README's install section is the two commands, `/trickster:setup`, and the check line. It no longer looks up a tag
    or calls the repository private. `gh auth login` stays (pull requests need it).
 7. `CLAUDE.md` "Releases" says value 2 and 3.
 
@@ -33,10 +34,9 @@ No-suffix command (GitHub's default branch becomes `stable`): not taken, pull re
 
 ## Design probe
 
-Uncovered: `/plugin install --marketplace` needs Claude Code 2.1.275 or later; older users add the marketplace, then
-install.
+Uncovered: a Claude Code without `--sparse` leaves it out and gets the full package.
 General form: any channel is a ref after `#`.
-Wins: one command; no code in the installer.
+Wins: two commands; no code in the installer.
 Cost: one manual release step per version.
 Changeability: where users land is one branch pointer.
 

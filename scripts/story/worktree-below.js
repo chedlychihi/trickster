@@ -35,8 +35,8 @@ function repoHolds(repo) {
 /** The entries of <state>/agents-active.json: a list, `[]` without the file, null when it cannot be read (never moved aside) */
 function agentsOf(ctx) {
   const file = path.join(ctx.state, "agents-active.json");
-  if (!fs.existsSync(file)) return [];
-  try { const list = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")); return Array.isArray(list) ? list : null; } catch (error) { return null; }
+  // #1184: only a missing file is "no agents"; any other failed read is null
+  try { const list = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); return Array.isArray(list) ? list : null; } catch (error) { return error.code === "ENOENT" ? [] : null; }
 }
 
 module.exports = { reposBelow, repoHolds, agentsOf };

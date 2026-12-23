@@ -1,0 +1,2 @@
+- `trickster ship` opens the second PR of a story reopened over its merged PR, from the story's own branch (#1180).
+- The owner's round-cap accept ends at the story's next merge: a later PR needs its own reviews or a new accept (#1180).

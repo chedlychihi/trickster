@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { matches } = require("../lanes/plan");
+const { remoteBase } = require("./branches");
 
 // Keep the lane matcher and expand extension lists such as **/*.{html,css} for UI patterns.
 function expand(pattern) {
@@ -13,7 +14,8 @@ function expand(pattern) {
 function isScreenChange(files, config) {
   if (!config.ui) return false;
   const patterns = config.ui.files ?? ["**/*.{html,css,scss,jsx,tsx,vue,svelte}"];
-  return files.some((file) => matches(file.replace(/\\/g, "/").replace(/^(?:\.\/)+/, ""), patterns.flatMap(expand)));
+  // #1181: a drawing's page under docs/specs/ is never a screen change
+  return files.map((file) => file.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")).some((file) => !/^docs\/specs\//i.test(file) && matches(file, patterns.flatMap(expand)));
 }
 
 /** #797: the base's ui.files over the PR's diff, letter case ignored as the other gate globs do; unset, empty or unread (null) asks */
@@ -24,31 +26,112 @@ function needsLook(files, config) {
   return isScreenChange(lower(files), { ui: { files: lower(patterns) } });
 }
 
-/** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
-function readTargets(specText, root) {
+/** #973: `Words: "<old>" → "<new>"; … (owner confirmed)` → [[old, new]], else null. Both sides are visible text */
+function readWords(specText) {
+  const line = /^Words:([^\n]*(?:\n[ \t]+[^\n]+)*?)\(owner confirmed\)[ \t]*$/m.exec(specText.replace(/\r\n?/g, "\n"));
+  if (!line) return null;
+  const pairs = line[1].trim().split(/\s*;\s*(?=")/).map((one) => /^"([^"<>{}=;]+)"\s*(?:→|->)\s*"([^"<>{}=;]+)"$/.exec(one.trim()));
+  return pairs.every((pair) => pair && /\p{L}/u.test(pair[1]) && /\p{L}/u.test(pair[2])) ? pairs.map((pair) => [pair[1], pair[2]]) : null;
+}
+
+const heads = (text, story) => new RegExp(`#${story}(?!\\d)`).test(/^# .*$/m.exec(text)?.[0] || "");
+
+/** A spec the merge's words proof would not read: on the base exactly as it is, and its heading does not name this story */
+function otherStorys(root, base, spec, text, story) {
+  if (heads(text, story)) return false;
+  try {
+    const ref = require("../checks/feature-tests").baseRef(root, base);
+    const there = execFileSync("git", ["show", `${ref}:${spec}`], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    return there.replace(/\r\n?/g, "\n") === text.replace(/\r\n?/g, "\n");
+  } catch { return false; } // not on the base: the branch brings it
+}
+
+/** The confirmed pairs of the story's specs at `head` (by heading, or changed by the branch) that carry no Targets line */
+function wordsOf(read, head, fork, story) {
+  let found = [];
+  try { found = read("grep", "-l", "-E", "^Words:", head, "--", "docs/specs").split("\n").filter(Boolean).map((row) => row.slice(head.length + 1)); } catch (error) { if (error.status !== 1) throw error; }
+  const changed = new Set(read("diff", "--name-only", "--no-renames", fork, head, "--", "docs/specs").split("\n"));
+  return found.flatMap((file) => {
+    const text = read("show", `${head}:${file}`).replace(/\r\n?/g, "\n");
+    if (/^Targets:/m.test(text) || !(changed.has(file) || heads(text, story))) return [];
+    return readWords(text) || [];
+  });
+}
+
+/** #973: the story's specs at `head` confirm words only */
+function wordsStory(root, base, head, story) {
+  const read = (...args) => execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).replace(/\r?\n$/, "");
+  return wordsOf(read, head, read("merge-base", base, head), story).length > 0;
+}
+
+/** `file:line` of the first change in `file` that is more than the confirmed words, else null */
+function beyondWords(read, fork, head, file, pairs) {
+  const to = new Map(pairs), olds = new RegExp([...to.keys()].sort((a, b) => b.length - a.length).map((one) => one.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("|"), "g");
+  const out = read("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, head, "--", file), hunks = out.split(/^(?=@@ )/m).slice(1);
+  if (!hunks.length && /^Binary files /m.test(out)) return `${file}:1`;
+  for (const hunk of hunks) {
+    const [top, ...body] = hunk.split("\n");
+    const start = Number(/\+(\d+)/.exec(top)[1]);
+    if (/\.(?:css|scss|sass|less)$/i.test(file)) return `${file}:${start}`;
+    const side = (sign) => body.filter((line) => line.startsWith(sign)).map((line) => line.slice(1));
+    const removed = side("-"), added = side("+");
+    for (let at = 0; at < Math.max(removed.length, added.length); at += 1) {
+      if (removed[at] === undefined || added[at] === undefined || removed[at].replace(olds, (old) => to.get(old)) !== added[at]) return `${file}:${start + at}`;
+    }
+  }
+  return null;
+}
+
+/** #973 value 7: why the screen change of a story with a `Words:` line is more than those words, else null */
+function wordsRefusal(root, { story, config, base, head }) {
+  if (!story || !config.ui) return null;
+  const read = (...args) => execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).replace(/\r?\n$/, "");
+  const fork = read("merge-base", remoteBase(base), head);
+  const pairs = wordsOf(read, head, fork, story.id);
+  if (!pairs.length) return null;
+  for (const file of read("diff", "--name-only", "--no-renames", fork, head).split("\n").filter(Boolean)) {
+    const where = isScreenChange([file], config) && beyondWords(read, fork, head, file, pairs);
+    if (where) return `not only words: ${where}; a layout, colour or new part needs a target picture`;
+  }
+  return null;
+}
+
+/** The confirmed `Targets:` entries as { entry, picture, sha } (`-2.png` follows the first's name; no picture: not a `<png>@<sha7>`); null: not confirmed, undefined: no line */
+function targetEntries(specText) {
   const header = /^Targets:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(specText.replace(/\r\n?/g, "\n"));
-  if (!header) return { reason: "no Targets line" };
+  if (!header) return undefined;
   const confirmed = /^(.*?)\s*\(owner confirmed\)(?:\s*;[^\n]*)?\s*$/s.exec(header[1].replace(/`/g, ""));
-  if (!confirmed) return { reason: "no owner-confirmed Targets line" };
-  const pictures = [];
+  if (!confirmed) return null;
   let first;
-  for (const entry of confirmed[1].split(",")) {
+  return confirmed[1].split(",").map((entry) => {
     const target = /^(.+\.png)@([a-f0-9]{7})$/i.exec(entry.trim());
-    if (!target) return { reason: "no confirmed pictures in Targets line" };
+    if (!target) return { entry: entry.trim() };
     let picture = target[1].replace(/\\/g, "/");
     if (/^-\d+\.png$/.test(picture) && first) picture = first.replace(/-\d+\.png$/i, picture);
     first ??= picture;
+    return { entry: entry.trim(), picture, sha: target[2].toLowerCase() };
+  });
+}
+
+/** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
+function readTargets(specText, root) {
+  const entries = targetEntries(specText);
+  if (entries === undefined) return readWords(specText) ? { pictures: [], words: true } : { reason: "no Targets line" }; // #973: words only
+  if (!entries) return { reason: "no owner-confirmed Targets line" };
+  const pictures = [];
+  for (const { picture, sha: confirmed } of entries) {
+    if (!picture) return { reason: "no confirmed pictures in Targets line" };
     try {
       if (path.win32.isAbsolute(picture) || path.posix.isAbsolute(picture)) throw new Error("outside root");
       const file = fs.realpathSync.native(path.resolve(root, picture));
       const relative = path.relative(fs.realpathSync.native(root), file);
       if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error("outside root");
       const sha = execFileSync("git", ["hash-object", file], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim().slice(0, 7);
-      if (sha !== target[2].toLowerCase()) return { reason: `${picture} changed since confirmed` };
+      if (sha !== confirmed) return { reason: `${picture} changed since confirmed` };
     } catch { return { reason: `${picture} missing` }; }
     pictures.push(picture);
   }
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets };
+module.exports = { isScreenChange, needsLook, readTargets, targetEntries, wordsRefusal, wordsStory, otherStorys };

@@ -108,6 +108,7 @@ test("merge train reuses the lanes ship ran green (#399)", { timeout: 600000 }, 
     assert.deepEqual([...new Set(newRuns())].sort(), ["A", "B"], "PR 1's lane B ran, not reused");
   });
   await sub("lanes reused, risky route: no security-reviewer APPROVED at the head still keeps the PR out", () => {
+    assert.equal(p.run("story", ["set", "1", "--kind", "chore"], { cwd: p.main }).status, 0); // a risky card on an "other" story would ask for a spec
     routeOf(p, 1, "risky");
     const run = p.train();
     assert.ok(say(run).includes("risky route needs the security-reviewer's APPROVED"), say(run));

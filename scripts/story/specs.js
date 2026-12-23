@@ -13,6 +13,8 @@ const { probeSection } = require("./probe-section");
 const { useCaseProblems, journeyProblems } = require("./use-cases");
 
 const TIMEOUT = 10000;
+const byCommit = new Map(); // repository folder -> Map(sha -> { first, texts }): a commit's specs never change (#1175)
+const listings = new WeakMap(); // one draw's `memo` -> its branch listing, so Plan and To do order share it
 const SKIPPED = ["Test plan", "Status"];
 const DEPENDS = /^(\s*)(?:[-*]\s+)?(?:\*\*)?Depends on\b/;
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
@@ -60,9 +62,8 @@ const markOf = (text) => SPEC_MARKS.find((mark) => lf(text).split("\n")[0] === `
 /** Pure: a spec's or card's { files, depends, formats } (every FORMAT n; globs skipped; the version and shared filters are clashesOf's) */
 function parseSource(text, kind = "spec") {
   if (kind === "card") {
-    const sections = Cards.sectionsOf(text);
-    const body = [sections.Files, sections.Build].filter(Boolean).join("\n");
-    return { files: unique(filesIn(body)), depends: [], formats: unique(formatsIn(body)) };
+    const changes = (Cards.parseCard(text).steps || []).map((step) => step.change).join("\n");
+    return { files: unique(Cards.filesOf(text)), depends: [], formats: unique(formatsIn(changes)) };
   }
   const lines = specLines(text);
   const v2 = new RegExp(`^<!--\\s*template:\\s*(?:${SPEC_MARKS.filter((mark) => mark !== "spec").join("|")})\\s*-->`).test(lf(text)); // v2 and later: the `## Touches` section; v1: the `Touches:` field
@@ -77,10 +78,10 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
 
 /**
  * Every open story's sources → Map(id → { files, depends, formats, specs, branch, sources: [{ key, files, formats }] }),
- * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref, one grep per ref,
- * one show per spec, cached for the run only; the first timeout or failure to run git ends the reads (cards only).
+ * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref (one per `memo`), one
+ * grep per commit, one show per spec, kept under the commit's sha; the first timeout or failure to run git ends the reads.
  */
-function specSources(store, items, { git = runGit, budgetMs = null, punch = false } = {}) { // punch (#1142): a punch list's spec is read too, by its heading id
+function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null } = {}) { // punch (#1142): a punch list's spec is read too, by its heading id
   const config = store.config || {};
   const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
@@ -96,10 +97,14 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
     return done;
   };
   // Every branch and its newest commit time
-  const refs = new Map();
-  let listed = call(["for-each-ref", "--format=%(refname:short) %(committerdate:unix)", "refs/heads", "refs/remotes/origin"]);
+  const refs = new Map(), shas = new Map();
+  let listed = (memo && listings.get(memo)) || call(["for-each-ref", "--format=%(refname:short) %(committerdate:unix) %(objectname)", "refs/heads", "refs/remotes/origin"]);
   if (listed && listed.status !== 0) listed = stop(firstLine(listed.stderr)); // not a repository
-  for (const line of lf(listed?.stdout).split("\n").filter(Boolean)) { const at = line.lastIndexOf(" "); refs.set(line.slice(0, at), Number(line.slice(at + 1)) || 0); }
+  else if (listed && memo) listings.set(memo, listed);
+  for (const line of lf(listed?.stdout).split("\n").filter(Boolean)) { const [name, at, sha] = line.split(" "); refs.set(name, Number(at) || 0); if (sha) shas.set(name, sha); }
+  if (!byCommit.has(cwd)) byCommit.set(cwd, new Map());
+  const commits = byCommit.get(cwd);
+  if (listed) { const named = new Set(shas.values()); for (const sha of commits.keys()) if (!named.has(sha)) commits.delete(sha); }
   const base = config.branches?.base || "main";
   // for-each-ref lengthens short names when tags collide; read origin's base by its full ref.
   const remote = remoteBase(base);
@@ -115,24 +120,36 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
     const named = [...refs.keys()].filter((name) => starts.some((start) => name.startsWith(start) || name.startsWith(`origin/${start}`)));
     return newest(named.filter((name) => !name.startsWith("origin/"))) || newest(named) || null;
   };
-  const headings = new Map(), texts = new Map();
+  // Kept under the commit; a ref without a sha is kept for this run only. A failed read is never kept past it.
+  const runOnly = new Map(), failed = new Set();
+  const cacheOf = (ref) => {
+    const sha = shas.get(ref) || shas.get(ref.replace("refs/remotes/", "")), into = sha ? commits : runOnly, key = sha || ref;
+    if (!into.has(key)) into.set(key, { first: null, texts: new Map() });
+    return into.get(key);
+  };
   const headingsOf = (ref) => {
-    if (!headings.has(ref)) {
-      const done = call(["grep", "-n", "-z", "-E", "^# ", ref, "--", "docs/specs/"]);
-      const first = new Map();
-      for (const line of lf(done?.status === 0 ? done.stdout : "").split("\n")) {
-        const [name, , text] = line.split("\0");
-        const file = name?.startsWith(`${ref}:`) ? name.slice(ref.length + 1) : null;
-        if (file && text !== undefined && SPEC_FILE.test(file) && !first.has(file)) first.set(file, idsIn(text));
-      }
-      headings.set(ref, first);
+    const entry = cacheOf(ref);
+    if (entry.first) return entry.first;
+    const first = new Map();
+    if (failed.has(ref)) return first;
+    const done = call(["grep", "-n", "-z", "-E", "^# ", ref, "--", "docs/specs/"]);
+    if (done?.status !== 0 && done?.status !== 1) { failed.add(ref); return first; } // 1: no match
+    for (const line of lf(done.stdout).split("\n")) {
+      const [name, , text] = line.split("\0");
+      const file = name?.startsWith(`${ref}:`) ? name.slice(ref.length + 1) : null;
+      if (file && text !== undefined && SPEC_FILE.test(file) && !first.has(file)) first.set(file, idsIn(text));
     }
-    return headings.get(ref);
+    entry.first = first;
+    return first;
   };
   const textOf = (ref, file) => {
-    const key = `${ref}:${file}`;
-    if (!texts.has(key)) { const done = call(["show", key]); texts.set(key, done?.status === 0 ? done.stdout : null); }
-    return texts.get(key);
+    const { texts } = cacheOf(ref), key = `${ref}:${file}`;
+    if (texts.has(file)) return texts.get(file);
+    if (failed.has(key)) return null;
+    const done = call(["show", key]);
+    if (done?.status !== 0) { failed.add(key); return null; }
+    texts.set(file, done.stdout);
+    return done.stdout;
   };
   for (const item of items.filter((one) => isOpen(one) || (punch && require("./list-notes").isPunch(one) && !["done", "inbox", "hold"].includes(one.stage)))) {
     const branch = readable ? branchOf(item) : null;

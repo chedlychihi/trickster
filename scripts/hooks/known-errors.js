@@ -43,7 +43,7 @@ function recordFailure(payload, hit) {
   record([{ signal: "failed-command", subject: hit.id, cause: `a command failed with a known error: ${hit.id}`, evidence: `${require("../story/retro-log").safe(payload.tool_input?.command || "", 120)} => ${hit.line}`, by: "hook" }]);
 }
 
-function main(input) {
+function note(input) {
   const payload = JSON.parse(input);
   const core = JSON.parse(fs.readFileSync(process.env.TRICKSTER_KNOWN_ERRORS_FILE || path.join(__dirname, "known-errors.json"), "utf8"));
   // the project's own entries first (config key knownErrors; an invalid one is skipped), then the core list
@@ -67,14 +67,18 @@ function main(input) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: hit.context } }));
 }
 
+/** Silent by design: unreadable input or list never blocks a command */
+function main(input) {
+  try { note(input); } catch { /* nothing to say */ }
+  return 0;
+}
+
 if (require.main === module) {
   let input = "";
   process.stdin.setEncoding("utf8");
   process.stdin.on("data", (chunk) => { input += chunk; });
   process.stdin.on("end", () => {
-    try { main(input); } catch { /* silent by design: unreadable input or list never blocks a command */ }
-    process.exitCode = 0;
-    return;
+    process.exitCode = main(input);
   });
 }
-module.exports = { match };
+module.exports = { main, match };

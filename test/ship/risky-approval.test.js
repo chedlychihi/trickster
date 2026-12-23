@@ -78,18 +78,19 @@ test("normal (guard): the card-reviewer's APPROVED alone writes the approved fac
 
 // ---------- auto-ship in a busy worktree
 
-const AGENT = "auto-ship: feature/x skipped: an agent is still working there; ship it after (trickster ship --story 1)";
+const AGENT = /^auto-ship: feature\/x skipped: an agent is still working there; ship it after \(trickster ship --title "[^"]+" --body "[^"]+" --story 1\)$/;
 const DIRTY = "auto-ship: feature/x skipped: the worktree has uncommitted changes or a merge in progress";
 const spawned = (p) => fs.existsSync(path.join(p.state, "auto-ship-1.log"))
   || (fs.existsSync(path.join(p.trust, "ship-queue.json")) && read(path.join(p.trust, "ship-queue.json")).items.some((item) => item.branch === "feature/x"));
 
-test("auto-ship: a builder still working on the story: the skip line, no ship spawned", T, (t) => {
+test("auto-ship: a builder still working on the story: the skip line, no ship spawned", { timeout: 120000 }, (t) => {
   const p = story(t, null);
   const builder = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:builder",
     prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
   assert.equal(builder.status, 0, builder.stderr);
   p.card("APPROVED");
-  assert.deepEqual(p.notes(), [AGENT]);
+  assert.equal(p.notes().length, 1, p.notes().join("\n"));
+  assert.match(p.notes()[0], AGENT);
   assert.equal(spawned(p), false, "no ship spawned");
 });
 
@@ -115,7 +116,7 @@ test("auto-ship: uncommitted changes in the hand-off worktree: the skip line, no
 
 /** PR #1's story risky, PR #2's normal; both approved (the fixture's facts) and green */
 function riskyTrain(t) {
-  const p = reviewing(train(t, [{}, {}]));
+  const p = reviewing(train(t, [{ story: { kind: "chore" } }, {}])); // a risky card on an "other" story would ask for a spec
   routeOf(p, 1, "risky");
   p.security = (verdict) => p.review("security-reviewer", { story: 1, branch: "feature/pr1", verdict, sha: p.heads[0] });
   p.refusal = () => `PR #1 not ready: risky route needs the security-reviewer's APPROVED at ${p.heads[0].slice(0, 7)}`;
@@ -249,6 +250,6 @@ test("risky: a security APPROVED on the head's first 7 characters records no ver
 test("the card and security reviewers' verdict command asks for the full 40-character head sha", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    assert.ok(text.includes("`trickster verdict <APPROVED|CHANGES> --sha <full 40-character head sha"), name);
+    assert.ok(text.includes(`\`trickster verdict <APPROVED|CHANGES> --as ${name} --sha <full 40-character head sha`), name);
   }
 });

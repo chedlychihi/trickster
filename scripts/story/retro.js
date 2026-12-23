@@ -101,7 +101,9 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       const since = option("--since") || retrosIn(dir).at(-1)?.slice(0, 10) || new Date(now - 7 * DAY).toISOString().slice(0, 10);
       let prs = [];
       try { prs = (ghJson(["pr", "list", "--state", "merged", "--limit", "200", "--json", "number,title,createdAt,mergedAt,baseRefName"], { env }) || []).map(({ baseRefName, ...one }) => ({ ...one, base: baseRefName })); } catch (error) { err(`Merged PRs not read from GitHub: ${error.message}`); }
-      const list = store.read();
+      const read = store.read();
+      // a story finished in the period may be archived already, when the last retro is older than archiveDays
+      const list = { ...read, items: read.items.map((item) => (item.archived && lenses.inPeriod(item.doneAt || item.resolution?.at, since) ? store.whole(item) : item)) };
       const { facts } = Facts.readFacts(store.factsFile);
       const gathered = {
         since, gatheredAt: new Date(now).toISOString(),

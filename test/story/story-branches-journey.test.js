@@ -16,8 +16,7 @@ const { commitSpec } = require("../helpers/probe-spec");
 
 const T = { timeout: 120000 };
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
-const CARD = ["## Files\n- `src/cart.js`\n", "## Build\n- `src/cart.js`: the change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`)].join("\n");
+const CARD = require("../helpers/card").smallCard();
 const BRANCH = "story/a-1-redesign-cart";
 
 /** A project (base main, clone a) with a bare origin read as acme/shop and story #1 "Redesign cart" with its card */

@@ -12,8 +12,7 @@ const { ROOT, gitIn, bareRemote } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
-const SECTIONS = ["Problem", "Tests", "Spec values", "Don't touch", "Done", "You'd accept when"];
-const CARD = ["## Files\n- `scripts/thing.js`\n", "## Build\n- `scripts/thing.js`: the change\n", ...SECTIONS.map((name) => `## ${name}\n- text for ${name} é\n`)].join("\n");
+const CARD = require("../helpers/card").smallCard({ files: ["scripts/thing.js"] });
 
 /** A project with origin, story #1 and its saved card; p.cloudPush(branch, files, message) commits and pushes as the cloud */
 function setup(t) {

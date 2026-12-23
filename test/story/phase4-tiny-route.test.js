@@ -23,30 +23,8 @@ const HOUR = 3600000;
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
 const GNG_WORDS = new RegExp([["\\bg", "ng\\b"], ["dis", "cord"], ["\\bw", "ow\\b"], ["gui", "ld"], ["chi", "hi"], ["desk", "top[\\\\/]"], ["\\bra", "id\\b"], ["myth", "ic"]].map((parts) => parts.join("")).join("|"), "i");
 
-const CARD = `## Problem
-The cart page is missing.
-
-## Files
-- \`src/cart.js\`
-
-## Build
-- The cart total in \`src/cart.js\`
-
-## Tests
-- \`test/cart.test.js\`: the total of two items
-
-## Spec values
-- \`docs/specs/cart.md\`: "Total" in bold
-
-## Don't touch
-- \`src/core/\`
-
-## Done
-- \`test/cart.test.js\` passes
-
-## You'd accept when
-- the total shows
-`;
+const { riskTable } = require("../helpers/card");
+const CARD = require("../helpers/card").smallCard({ change: "The cart total in `total()`", know: [["Spec", "`docs/specs/cart.md`: \"Total\" in bold"]] });
 
 function writeFile(dir, name, text) {
   const file = path.join(dir, name);
@@ -87,8 +65,8 @@ function withSized(t, stories, config) {
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
-// a card the route rule makes tiny: its Build expects at most tinyMaxLines changed lines
-const TINY_CARD = CARD.replace("- The cart total in `src/cart.js`", "- The cart total in `src/cart.js` (about 5 changed lines)");
+// a card the route rule makes tiny: its Change cell expects at most tinyMaxLines changed lines
+const TINY_CARD = CARD.replace("in `total()`", "in `total()` (about 5 changed lines)");
 
 test("tiny route: a fix whose card routes tiny is saved; its card, brief and builder need no tests-written fact; a normal card refused as today", (t) => {
   const { main, dir, card } = withSized(t, [["fix", "S"]]);
@@ -110,9 +88,9 @@ test("tiny route: a fix whose card routes tiny is saved; its card, brief and bui
 test("tiny route: a safety gate's file or a runtime.protected path routes risky and keeps the tests-first gate; nothing saved", (t) => {
   const config = minimalConfig({ runtime: { protected: ["src/core/"] } });
   const { main, dir } = withSized(t, [["fix", "S"], ["fix", "S"]], config);
-  const firstRun = "\n## First real run\n- a fresh temp project\n";
-  const gate = writeFile(dir, "gate.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`scripts/checks/feature-tests.js`")}${firstRun}`);
-  const guarded = writeFile(dir, "guarded.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`src/core/store.js`")}\n## Failure modes\n${failureModesOk()}\n${firstRun}`);
+  const firstRun = [["First real run", "a fresh temp project"]];
+  const gate = writeFile(dir, "gate.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`scripts/checks/feature-tests.js`")}\n${riskTable(firstRun)}\n`);
+  const guarded = writeFile(dir, "guarded.md", `${TINY_CARD.replace(/`src\/cart\.js`/g, "`src/core/store.js`")}\n${riskTable([...failureModesOk(), ...firstRun])}\n`);
   for (const [id, file] of [[1, gate], [2, guarded]]) {
     const saved = story(main, ["card", "save", String(id), file]);
     assert.equal(saved.status, 1, `#${id}: ${saved.stdout}`);
@@ -122,15 +100,15 @@ test("tiny route: a safety gate's file or a runtime.protected path routes risky 
 });
 
 function failureModesOk() {
-  return lib("story", "cards.js").FAILURE_MODES.map((mode) => `- ${mode}: n/a: read only`).join("\n");
+  return lib("story", "cards.js").FAILURE_MODES.map((mode) => [mode, "none: read only"]);
 }
 
 test("tiny route: a visual-only fix (Files only .css and .png) over tinyMaxLines is normal: the tests-first gate as today", (t) => {
   const { main, dir } = withSized(t, [["fix", "S"]]);
   startChain(main);
   const visual = writeFile(dir, "visual.md", CARD
-    .replace("- `src/cart.js`", "- `web/cart.css`\n- `docs/targets/cart.png`")
-    .replace("- The cart total in `src/cart.js`", "- The total's colour in `web/cart.css` (about 40 changed lines)"));
+    .replace("`src/cart.js`", "`web/cart.css`, `docs/targets/cart.png`")
+    .replace("The cart total in `total()`", "The total's colour in `web/cart.css` (about 40 changed lines)"));
   const saved = story(main, ["card", "save", "1", visual]);
   assert.equal(saved.status, 1, saved.stdout);
   assert.match(saved.stderr, /[^\n]*\(#1\) has no tests-written fact/);

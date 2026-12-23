@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("../helpers/story-mgmt");
 const { sectionOf, specText, v4Text, commitSpec, cardFile } = require("../helpers/probe-spec");
+const { FIRST_RUN } = require("../helpers/card");
 
 const T = { timeout: 120000 };
 const noSection = (id, file) => `card refused: #${id}: spec ${file} has no "## Design probe" section (rule design-probe)`;
@@ -103,7 +104,7 @@ test("card save: a spec of another story that builds on this one is not read whe
 });
 
 test("card save: a risky card of a feature story is refused alike without the section", T, (t) => {
-  const p = setup(t, {}, { extra: "## First real run\n- a stale-branch test: a branch behind its base\n" });
+  const p = setup(t, {}, { risk: FIRST_RUN });
   const id = p.story("Ship é", { specs: [{ options: { mark: "spec v4" } }], tests: true });
   refusedAs(p, id, p.save(id, "--route", "risky"), noSection(id, "docs/specs/probe-0.md"));
 });
@@ -124,7 +125,7 @@ test("card save: a tiny-route card of a feature story saves with a spec lacking 
 });
 
 test("card save: designProbe.kinds false turns the refusal off, even for a risky card", T, (t) => {
-  const p = setup(t, { designProbe: { kinds: false }, planner: { overlap: "warn" } }, { extra: "## First real run\n- a stale-branch test: a branch behind its base\n" });
+  const p = setup(t, { designProbe: { kinds: false }, planner: { overlap: "warn" } }, { risk: FIRST_RUN });
   saved(p.save(p.story("Cart é", { specs: [V4({ parts: { "Design probe": null } })] })));
   saved(p.save(p.story("Ship é", { specs: [], tests: true }), "--route", "risky"));
 });
@@ -139,17 +140,17 @@ test("card save: a valid section still meets the tests-written fact of a started
 });
 
 test("card save: a valid section still meets the Failure modes of a protected path", T, (t) => {
-  const p = setup(t, { runtime: { protected: ["src/core/"] } }, { files: ["src/core/store.js"], extra: "## First real run\n- a stale-branch test: a branch behind its base\n" }); // a protected path routes risky
+  const p = setup(t, { runtime: { protected: ["src/core/"] } }, { files: ["src/core/store.js"], risk: FIRST_RUN }); // a protected path routes risky
   const done = p.save(p.story("Core é", { specs: [V4()], tests: true }));
   assert.equal(done.status, 1, done.stdout);
   assert.match(done.stderr, /Card is missing: Failure modes/);
 });
 
-test("card save: a valid section still meets the risky card's ## First real run", T, (t) => {
+test("card save: a valid section still meets the risky card's First real run row", T, (t) => {
   const p = setup(t);
   const done = p.save(p.story("Ship é", { specs: [V4()] }), "--route", "risky");
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, /## First real run/);
+  assert.match(done.stderr, /First real run/);
 });
 
 // Fix round 1 (security finding 1): the old-mark exemption holds only for a spec file already on the base branch with that mark

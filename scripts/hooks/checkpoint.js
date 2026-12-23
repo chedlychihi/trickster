@@ -8,9 +8,9 @@ const path = require("node:path");
 
 const HOOK = "checkpoint";
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   const root = process.env.CLAUDE_PROJECT_DIR || input?.cwd || process.cwd();
   let store;
   try {

@@ -1,6 +1,6 @@
 // `trickster story look-shown <id>`: the main conversation says it put the pictures before the owner (#962
-// value 5). The one writer of data.shownAt: one `look-asked` fact with its own clock, the story's picture labels (20 at most, 80
-// characters each; an empty list for a story with no pictures) and the head of the story's PR (never the folder it runs in: the
+// value 5). The one writer of data.shownAt: one `look-asked` fact with its own clock, the story's picture labels, no working ones, newest first
+// (20 at most, 80 characters each; an empty list for a story with no pictures) and the head of the story's PR (never the folder it runs in: the
 // main conversation runs it from the main checkout). No PR, or a head GitHub does not answer: refused, nothing recorded. A subagent is refused.
 
 const clip = (text) => [...String(text)].slice(0, 80).join("");
@@ -35,7 +35,7 @@ function run(rest, { store, env, out, err, local, caller, cwd }) {
   if (!pr) return fail(`#${item.id} has no open PR: the pictures belong to a PR's head, so ship it first`);
   const head = headOf(pr, store, env, cwd);
   if (!head) return fail(`the PR head of #${pr} could not be read from GitHub: nothing recorded, run it again`);
-  const pictures = (item.pictures || []).map((one) => clip(one.label ?? "")).filter(Boolean).slice(0, 20);
+  const pictures = (item.pictures || []).filter((one) => !require("./pictures").working(one)).reverse().map((one) => clip(one.label ?? "")).filter(Boolean).slice(0, 20);
   const done = store.record({ story: String(item.id), kind: "look-asked", by: "claude", data: { pr, shownAt: new Date(store.now()).toISOString(), pictures, head } });
   if (done.error) return fail(done.error);
   out(`Pictures shown for #${item.id} (${pictures.length}); the owner's Look OK in chat is read after now`);

@@ -15,9 +15,9 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 
 0. Skill `reuse-first` first: test the variant through the function the spec extends. Before a shared part or helper changes: `trickster map uses <name>`.
    Extend before you add: follow the four test limits in skill `reuse-first` (test file, journey, shared tests, helpers).
-   Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); read `rule:screens` and `docs/rules/taste.md`, verify confirmed Targets.
+   Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); read `rule:screens` and `docs/rules/taste.md`, verify confirmed Targets (or a confirmed `Words:` line, rule `feature-spec`).
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
-1. Read the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
+1. Read the project's team playbook (`playbook.team`, when the file exists: its lines bind test files), the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; start from the old tests the spec's Touches section lists:
    their updates go in the tests-first commit (each keeps what it checks; a removed feature's test becomes an "is gone" check); every other old test stays as it is.
@@ -33,4 +33,4 @@ A Test plan line that is unclear or leaves a choice: stop and report, never gues
 Hand-off and processes: rule `agent-reports`; the probe line (rule design-probe) comes before "Processes left".
 
 Report (rule `agent-reports`): details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT (with the question) or BLOCKED; each test and why it fails now,
-the commit, Test plan lines not testable and why.
+the commit, Test plan lines not testable and why, and the card's step rows as a draft (`| # | Change | File | Test |`).

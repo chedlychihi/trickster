@@ -26,7 +26,7 @@
 - the clone letter
 - with `repo: { init, commit, create }` in the answers: `git init -b <base>`, the first commit `Set up trickster` of these files, `gh repo create` (never a push). The base is pushed only by the owner's `trickster first-push`.
 
-## Fresh repository (#697, docs/specs/fresh-repo-setup.md)
+## Fresh repository (#697)
 
 Each step says one line; a failed step names its command and stops; a rerun continues. A `create` of anything but `"private"` or `"public"` is a no.
 - `no-git` (asked with step 1's summary): "Start git here (`git init -b <repo.base>`)? The base is git's default branch name, you may type another"; set `branches.base` to it.

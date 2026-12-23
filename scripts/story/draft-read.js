@@ -11,8 +11,14 @@ const { refOf } = require("./clone");
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const SHA = /^[0-9a-f]{7,40}$/i;
 
+/** The pictures of the `Components:` line (#1181: `<name> <picture>@<sha7>; …`, or `none: <reason>`), or [] */
+function componentPictures(text) {
+  const header = /^Components:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(lf(text));
+  return [...(header?.[1].replace(/`/g, "") ?? "").matchAll(/([^\s;]+\.png)@[a-f0-9]{7}/gi)].map((one) => one[1].replace(/\\/g, "/"));
+}
+
 /** The pictures of the `Targets:` line, in order (`-2.png` follows the first one's name), or [] */
-function pictures(text) {
+function targetPictures(text) {
   const header = /^Targets:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(lf(text));
   if (!header) return [];
   let first;
@@ -27,7 +33,7 @@ function pictures(text) {
 /** The refusal line of a screen story that no ux-reviewer read, or null (ready, or no check applies) */
 function refusal(store, item, spec) {
   if (store.config?.ui?.uxReviewer === false || !store.config?.ui) return null;
-  const files = pictures(spec.text);
+  const files = [...targetPictures(spec.text), ...componentPictures(spec.text)];
   if (!files.length) return null;
   const root = fs.realpathSync.native(store.root);
   const git = (...args) => spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 10000 });
@@ -51,4 +57,4 @@ function refusal(store, item, spec) {
   return `#${item.id}: the spec is not ready: ${files.join(", ")}: ${why}: start the ux-reviewer's draft read on them (commit the pictures first), then write "Draft read: ux-reviewer <dd-mm> at <sha>" into ## Critique`;
 }
 
-module.exports = { refusal, pictures };
+module.exports = { refusal, targetPictures };

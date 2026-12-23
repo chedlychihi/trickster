@@ -1,5 +1,5 @@
 // #438 Fix 9c (docs/specs/workflow-simplify-part3.md, "Fix 9c: night-sized stories", Test plan 9c): `story card save` counts the
-// card's ## Build items; over 4 it prints `too big for a night` and a split proposal of `story add --parent <id>` lines and
+// card's distinct code files (#895); over 4 it prints `too big for a night` and a split proposal of `story add --parent <id>` lines and
 // marks the story; `story orchestrate` prints `#<id> left out: too big for a night` for it and the Away line omits it.
 // Real CLI children in a temp project (fake gh); each ends before the test does. Choice of these tests (not fixed by the
 // spec): the split proposal for 5 items is two child lines, each `story add "<title>" --parent <id>`.
@@ -9,10 +9,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, saveCopy } = require("../helpers/project");
-const { SECTIONS } = require("../../scripts/story/cards");
+const { smallCard } = require("../helpers/card");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
-const card = (items) => SECTIONS.map((name) => `## ${name}\n${name === "Build" ? Array.from({ length: items }, (_, at) => `- build item ${at + 1}`).join("\n") : name === "Files" ? "- `src/night.js`" : `Job ${name}`}`).join("\n\n");
+const card = (items) => smallCard({ files: Array.from({ length: items }, (_, at) => `src/night${at + 1}.js`) });
 
 /** a project with chore stories #1 (the card's) and #2 (specced, never carded): both are in the Away plan before any card */
 function setup(t) {
@@ -32,7 +32,7 @@ function setup(t) {
   return p;
 }
 
-test("saving a card with 5 Build items prints too big for a night and a split into two child stories of the parent", { timeout: 120000 }, (t) => {
+test("saving a card with 5 code files prints too big for a night and a split into two child stories of the parent", { timeout: 120000 }, (t) => {
   const p = setup(t);
   const run = p.save(5);
   assert.equal(run.status, 0, p.say(run));
@@ -41,7 +41,7 @@ test("saving a card with 5 Build items prints too big for a night and a split in
   assert.equal(adds.length, 2, run.stdout);
 });
 
-test("saving a card with 4 Build items is not marked and proposes no split", { timeout: 120000 }, (t) => {
+test("saving a card with 4 code files is not marked and proposes no split", { timeout: 120000 }, (t) => {
   const p = setup(t);
   const run = p.save(4);
   assert.equal(run.status, 0, p.say(run));

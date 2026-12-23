@@ -13,6 +13,8 @@ const { copyTree } = require("../lib/artifacts");
 
 // What a saved copy holds: the package as the plugin hooks and the git hooks run it (no tests, no docs)
 const PARTS = ["bin", "scripts", "hooks", "agents", "skills", "rules", ".claude-plugin", "package.json"];
+// #1172: what Claude Code fetches for an install (sparsePaths, --sparse); frozen: new code goes inside one of these
+const FOLDERS = PARTS.filter((part) => part !== "package.json").sort(); // the root files always come along
 const defaultSource = () => `https://github.com/${OWNER}/trickster.git`;
 
 /** A source git reads as a repository: a URL or a folder, never text starting with "-" (an option) */
@@ -94,4 +96,4 @@ function differences(a, b) {
   return [...new Set([...left.keys(), ...right.keys()])].sort().filter((rel) => !left.has(rel) || !right.has(rel) || text(left.get(rel)) !== text(right.get(rel)));
 }
 
-module.exports = { PARTS, defaultSource, checkSource, tagCommit, fetchTag, listTags, differences };
+module.exports = { PARTS, FOLDERS, defaultSource, checkSource, tagCommit, fetchTag, listTags, differences };

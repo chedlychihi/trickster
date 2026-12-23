@@ -10,6 +10,9 @@ const STATE_DIR = ".trickster"; // the default of the config's `state.dir`
 const commonDirs = new Map();
 function gitCommonDir(cwd = process.cwd()) {
   const folder = fs.realpathSync.native(cwd);
+  // #825: read from disk, git only for what disk cannot say (an odd .git, GIT_DIR set)
+  const disk = require("../../hooks/stub-parts").diskPaths(folder);
+  if (disk) return disk.common;
   if (!commonDirs.has(folder)) {
     const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: folder, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, timeout: 10000, killSignal: "SIGKILL" }); // as hooks/pinned.js: 5 s was too short on a loaded Windows
     commonDirs.set(folder, common); // only successful reads survive the question

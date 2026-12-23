@@ -7,7 +7,7 @@
 const START = performance.now(); // #391: the check's time budget counts from here, the first statement
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
-const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig } = require("./git-flags-parse");
+const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -27,9 +27,11 @@ const OPTIONAL = new Set(["untracked-files", "gpg-sign"]);
 const STASH = "git stash";
 const ESCAPED = "escaped";
 const CORE_CONFIG = "git config core";
+const DETOUR = "git config detour";
+const detours = (text) => detourKey(String(text || "").split("=")[0]);
 const output = (arg) => arg.split("=")[0] === OUTPUT;
 function setup(name, args) {
-  if (/^trickster(?:\.cmd|\.ps1)?$/.test(name)) return args[0] === "setup";
+  if (LAUNCHER.test(name)) return args[0] === "setup";
   if (!["node", "npx", "npm", "pnpm", "yarn", "bunx"].includes(name)) return false;
   const words = args.filter((arg) => arg !== "--"); // `npm exec trickster -- setup`; node's option values are skipped too
   return words.some((arg, at) => /trickster/i.test(arg) && words[at + 1] === "setup");
@@ -49,6 +51,7 @@ function gitFlag(args) {
     if (arg === "--") break;
     if ((arg === "-c" && hooksPath(args[at])) || (/^-c.+/.test(arg) && hooksPath(arg.slice(2))) ||
         (/^--config-env=/.test(arg) && hooksPath(arg.slice(13)))) return "core.hooksPath";
+    if ((arg === "-c" || arg === "--config-env") ? detours(args[at]) : /^-c.|^--config-env=/.test(arg) && detours(arg.replace(/^-c|^--config-env=/, ""))) return DETOUR;
     if (GLOBAL_VALUES.has(arg)) {
       if (arg === "--config-env" && hooksPath(args[at])) return "core.hooksPath";
       at += 1;
@@ -56,7 +59,7 @@ function gitFlag(args) {
   }
   const sub = args[at++];
   if (/[\\`]/.test(sub || "")) return ESCAPED; // #391: odd input is refused, not guessed
-  if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : coreConfig(args.slice(at)) ? CORE_CONFIG : null;
+  if (sub === "config") return args.slice(at).some(hooksPath) ? "core.hooksPath" : coreConfig(args.slice(at)) ? CORE_CONFIG : detourConfig(args.slice(at)) ? DETOUR : null;
   if (sub === "stash") return STASH; // every form: the stash list is shared by every worktree
   // any position, `--` included: with --no-index, `-G --` takes `--` as its value and later words are options again
   if (args.slice(at).some(output)) return OUTPUT;
@@ -177,6 +180,7 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
 const MESSAGES = {
   "core.hooksPath": "Blocked: core.hooksPath skips git hooks: use the normal git hooks. To check that the git hooks run, run `trickster doctor --setup`.",
   [CORE_CONFIG]: "Blocked: removing or renaming git's core section, or editing the config file, can switch the git hooks off: set one key with `git config <name> <value>`.",
+  [DETOUR]: "Blocked: include and alias settings (and a key holding a backslash or a variable) can switch the git hooks off by a detour: the owner sets them in their own terminal.",
   [REF_WRITE]: "Blocked: story branch refs and merges change only through trickster's merge gate; write the endpoint and GraphQL query as plain text.",
   [TOO_COMPLEX]: "git-flags: command too complex to check within its time budget; run each git command as its own call",
   [ENCODED]: "git-flags: -EncodedCommand can't be checked; run the command as plain text",

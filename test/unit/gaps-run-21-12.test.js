@@ -64,6 +64,16 @@ test("carry: a gate PR whose clean merge-in changes a gate file it leaves alone 
   assert.equal(got.carried, false, JSON.stringify(got));
 });
 
+for (const judge of ["scripts/checks/short-path.js", "scripts/ship/review-refusal.js"]) test(`carry: a gate PR whose clean merge-in changes ${judge} is not carried`, { timeout: 120000 }, (t) => {
+  const gate = repo(t);
+  gate.put("scripts/ship/approval-carry.js", "// the PR's edit of the gate\n");
+  const approved = gate.commit("the PR edits the approval gate");
+  gate.publish(approved);
+  gate.onMain("main changes a file that judges approvals", { [judge]: "// v2\n" });
+  const got = gate.carry(gate.publish(gate.mergeIn()), { verdictShas: { card: approved, security: approved } });
+  assert.equal(got.carried, false, JSON.stringify(got));
+});
+
 test("carry: a gate PR whose gate files are equal at both heads carries over a clean merge (GUARD)", { timeout: 120000 }, (t) => {
   const r = repo(t);
   r.put("scripts/ship/approval-carry.js", "// the PR's edit of the gate\n");
@@ -111,8 +121,8 @@ test("verb tier: a cut mark opens the tier for its own verb only, never for an o
   assert.equal(callerAgent(dir, Date.now(), ["work", "set", "normal;x"], undefined, true), "builder");
 });
 
-test("the hook marks a text it cut at ';' or at CMD_MAX", { timeout: 60000 }, () => {
-  const mark = {}; storyText("trickster story batch add 5 --why plain; more", () => true, mark);
+test("the hook marks a text it cut at CMD_MAX", { timeout: 60000 }, () => {
+  const mark = {}; storyText(`trickster story batch add 5 --why ${"plain ".repeat(60)}`, () => true, mark);
   assert.equal(mark.cut, true);
   const none = {}; storyText("trickster story batch add 5 --why plain", () => true, none);
   assert.equal(none.cut, undefined);

@@ -1,0 +1,4 @@
+- The board stays fast at any project age: it loads open stories, Done loads when seen, and search still finds finished stories.
+- A story done for 14 days keeps a small row; its log, steps and details move to `.trickster/archive.jsonl` (with a copy in `.trickster/backups/`) and come back when the story is opened or changed. `work.profiles.<name>.archiveDays`: 7 to 365, 0 off.
+- Once a day the watcher runs the upkeep (also at Batch done and in `trickster cleanup`): the archive, broken update backups, old saved versions, runs and logs. Nothing is deleted before the first `trickster cleanup` of a clone, nor with `cleanup` off.
+- `trickster update` waits up to 10 seconds when the upkeep holds its lock.
