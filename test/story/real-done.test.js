@@ -133,3 +133,23 @@ test("journey real-done: a reverted story is on the list again at the top of its
   p.watch();
   assert.ok(p.item(2).order < p.item(1).order, `the reverted story stands first: ${p.item(2).order}, ${p.item(1).order}`);
 });
+
+test("a spec-only merge made on the remote and not fetched yet still counts as specs", T, (t) => {
+  const os = require("node:os");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merged é "));
+  t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch {} });
+  const origin = path.join(dir, "origin"), clone = path.join(dir, "clone");
+  fs.mkdirSync(path.join(origin, "docs", "specs"), { recursive: true });
+  gitIn(origin, "init", "-q", "-b", "main");
+  const commit = (file) => {
+    fs.writeFileSync(path.join(origin, file), file);
+    gitIn(origin, "add", "-A");
+    gitIn(origin, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", file);
+  };
+  commit("first.txt");
+  gitIn(dir, "clone", "-q", origin, clone);
+  commit("docs/specs/x.md");
+  const sha = gitIn(origin, "rev-parse", "HEAD").trim();
+  const fact = require("../../scripts/story/facts").withFiles(clone, { kind: "merged", data: { pr: 1, sha } });
+  assert.equal(fact.data.files, "specs");
+});

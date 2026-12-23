@@ -64,11 +64,13 @@ function withFiles(root, fact, { kind, own = [] } = {}) {
   const { files: _, ...data } = fact.data || {};
   const commit = /^[0-9a-f]{7,64}$/i;
   if (!commit.test(String(data.sha || ""))) return { ...fact, data };
+  const git = (...args) => require("node:child_process").execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] });
+  const diff = () => git("diff", "--name-only", "--no-renames", commit.test(String(data.from || "")) ? data.from : `${data.sha}^1`, data.sha).split(/\r?\n/).filter(Boolean);
   let names;
-  try {
-    names = require("node:child_process").execFileSync("git", ["-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", commit.test(String(data.from || "")) ? data.from : `${data.sha}^1`, data.sha],
-      { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).split(/\r?\n/).filter(Boolean);
-  } catch { return { ...fact, data }; }
+  try { names = diff(); } catch {
+    // a merge made on GitHub is not in this clone yet: fetch once, else the files stay unknown and the merge counts as work
+    try { git("fetch", "-q", "origin"); names = diff(); } catch { return { ...fact, data }; }
+  }
   const specs = new Set(own.map((one) => one.data?.spec).filter(Boolean));
   const { VERSION_FILES } = require("../lib/source");
   const counts = (file) => !file.startsWith("docs/changes/") && (kind === "docs" ? !specs.has(file) : !file.startsWith("docs/specs/") && !VERSION_FILES.includes(file));
