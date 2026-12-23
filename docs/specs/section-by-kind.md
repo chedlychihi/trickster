@@ -121,7 +121,7 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
 - D: `scripts/hooks/statusline.js`
 - Docs: `docs/specs/menu-section.md`, `docs/specs/status-line.md`, new `docs/changes/1258-section-by-kind.md`
 
-**Old tests**: `hooks/band/section-rows.test.tsx`, `section-fold.test.tsx`, `section-buttons.test.tsx`, `section-pictures.test.tsx`, `section-spacing.test.tsx`, `section-height.test.tsx`, `section-old-engine.test.tsx`, `band.test.tsx`; `test/unit/agents-band.test.js`, `agents-band-rules.test.js`, `section-columns.test.js`, `menu-section.test.js`, `status-line.test.js`; `test/install/status-line.test.js` (`/builder.*#785/`)
+**Old tests**: `hooks/band/section-rows.test.tsx`, `section-fold.test.tsx`, `section-buttons.test.tsx`, `section-pictures.test.tsx`, `section-spacing.test.tsx`, `section-height.test.tsx`, `section-old-engine.test.tsx`, `band.test.tsx`; `test/unit/agents-band.test.js`, `agents-band-rules.test.js`, `section-columns.test.js`, `menu-section.test.js`, `status-line.test.js`; `test/install/status-line.test.js`
 **Lanes**: all (`test/helpers/**`)
 **Build items**: 9
 **Route**: risky (hook code that every user runs): security-reviewer, test-writer first.
