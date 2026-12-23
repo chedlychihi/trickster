@@ -84,18 +84,6 @@ function checksOf(root, config, { ci, settings = settingsOf(root) } = {}) {
   const clone = work?.builderCheckOnClone?.includes(name) ? profile : settings.read("trickster.builderCheckOn"); // loadConfig alone applies the layer
   return { ...checksSetting({ profile, clone, ci }), name, ci };
 }
-/** #1260: where the end check runs ("github" | "pc" | "none") and why, as one line for settings, work, the card and the check */
-function placeOf(root, config, { here = false, all = false } = {}) {
-  const check = require("../story/builder-check").builderCheckOf(root, config);
-  const where = checksOf(root, config);
-  const say = (value, why) => ({ value, check, where,
-    line: `end check: ${{ github: "on GitHub", pc: "on this PC", none: "no tests" }[value]}${why ? ` (${why})` : ""}` });
-  if (check.value === "none" && !all) return say("none", "builderCheck none");
-  if (here) return say("pc", "--here");
-  if (where.value === "github") return check.value === "related" ? say("pc", "builderCheck related") : say("github");
-  if (where.ci !== "github") return say("pc", "prGate.ci is not github");
-  return say("pc", where.from === "clone" ? "set to pc by this clone" : `set to pc by profile ${where.name}`);
-}
 function setChecks(root, value, { args = ["work", "--checks", value] } = {}) {
   if (!["pc", "github", "default"].includes(value)) throw new Error("--checks: choose github, pc or default");
   require("./settings").change(root, { key: "work.builderCheckOn", value, clear: value === "default", args });
@@ -234,4 +222,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, placeOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

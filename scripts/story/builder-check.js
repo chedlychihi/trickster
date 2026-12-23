@@ -10,9 +10,21 @@ function builderCheckOf(root, config) {
   return { name, value: set, set };
 }
 
+/** #1260: where the end check runs ("github" | "pc" | "none") and why, as one line for settings, work, the card and the check */
+function placeOf(root, config, { here = false, all = false } = {}) {
+  const check = builderCheckOf(root, config);
+  const where = require("../lib/workflow-mode").checksOf(root, config);
+  const say = (value, why) => ({ value, check, where,
+    line: `end check: ${{ github: "on GitHub", pc: "on this PC", none: "no tests" }[value]}${why ? ` (${why})` : ""}` });
+  if (check.value === "none" && !all) return say("none", "builderCheck none");
+  if (here) return say("pc", "--here");
+  if (where.value === "github") return check.value === "related" ? say("pc", "builderCheck related") : say("github");
+  if (where.ci !== "github") return say("pc", "prGate.ci is not github");
+  return say("pc", where.from === "clone" ? "set to pc by this clone" : `set to pc by profile ${where.name}`);
+}
 /** #863: the card's "Before you finish" text and proof-list line for the work profile's builderCheck (read at card time) */
 function builderCheckText(root, config) {
-  return `${checkText(root, config)}\n${require("../lib/workflow-mode").placeOf(root, config).line}`;
+  return `${checkText(root, config)}\n${placeOf(root, config).line}`;
 }
 
 function checkText(root, config) {
@@ -51,4 +63,4 @@ function checkText(root, config) {
   ].join("\n");
 }
 
-module.exports = { builderCheckOf, builderCheckText };
+module.exports = { builderCheckOf, builderCheckText, placeOf };

@@ -41,7 +41,7 @@ function main(verb, args, { cwd = process.cwd(), out = console.log, err = consol
     else {
       Settings.lines(root).forEach((line) => out(line));
       const lib = require("../lib/config");
-      out(require("../lib/workflow-mode").placeOf(root, lib.loadConfig(root) || lib.withDefaults({})).line);
+      out(require("../story/builder-check").placeOf(root, lib.loadConfig(root) || lib.withDefaults({})).line);
     }
     return 0;
   } catch (error) { err(error.message); return 1; }

@@ -7,7 +7,7 @@ const { draftTitle, workBranchProblem, clip, AGAIN } = require("./check-github-r
 const { cheapGates } = require("../checks/cheap-gates");
 const { changedFiles } = require("./plan");
 
-async function run(ctx, opts, { staticGreen }) {
+async function run(ctx, opts, { staticGreen, testsHere }) {
   const trusted = require("../lib/config-base").loadBaseConfig(ctx.root);
   const started = Date.now(), base = opts.base || trusted.branches.base;
   opts = { ...opts, base };
@@ -48,7 +48,7 @@ async function run(ctx, opts, { staticGreen }) {
     if (source(ctx.root).sha !== sha || source(ctx.root).dirty) return stop(1, "HEAD or tree changed before the push; commit, run again");
     try { git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`); }
     catch (error) { return stop(1, `Push refused: ${error.message}`); }
-    require("./end-check").testsHere(ctx, base);
+    testsHere(ctx, base);
     try {
       const profile = require("../lib/profile").profileAt(ctx, { config: gate.config, story, files: changedFiles(ctx.root, base) });
       console.log(require("../ship/profile-gate").lineOf(profile));
