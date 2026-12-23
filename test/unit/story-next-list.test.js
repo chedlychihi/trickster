@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const item = (id, fields = {}) => ({ id, title: `Story ${id}`, stage: "todo", kind: "feature", order: id, ...fields });
 const track = (id, stories, retiredAt = null) => ({ id, stories, retiredAt });
 const snapshot = (items, tracks = [], steps = []) => ({ list: { items }, plan: { tracks, goal: { steps } },
-  facts: [], config: {}, planKnobs: { planOrder: "track", prepareMinutes: 10 } });
+  facts: [], config: {} });
 const next = (state) => require("../../scripts/story/next-list").nextList(state);
 const ids = (state) => next(state).map((one) => one.id);
 function freeze(value) {
