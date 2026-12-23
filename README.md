@@ -26,6 +26,19 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
    A new repository has no pull request: Claude asks you to allow `trickster first-push` instead.
 4. Ask Claude to run `trickster doctor --setup`. No line may start with `fail`; each one names its fix.
 
+How trickster works for you (pace, checks, messages): type `/trickster:setup how`, or say "make trickster faster".
+
+### Newest development version
+To try what is on `main` instead of the release. New project: run these two, then step 2 above. Coming from the release? First set
+`"channel": "dev"` in `trickster.config.json` by a pull request, do step 3 of "Stop or remove", run these two, then start Claude Code there and type `/trickster:update`.
+
+```sh
+claude plugin marketplace add chedlychihi/trickster#main --scope local --sparse .claude-plugin agents bin hooks rules scripts skills
+```
+```sh
+claude plugin install trickster@trickster --scope local
+```
+
 ### Your first story
 A story is one piece of work. Start small:
 1. Type: `Fix: the login form accepts an empty password` (something real in your project).
@@ -91,7 +104,6 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
   picked references, agent traps, rules as agents read them, suggested tools, importing another workflow's stories.
 
 ### Config
-
 `trickster.config.json` is checked against its schema; `trickster doctor` names a bad key. The main keys:
 `branches` (base and protected branches), `lanes` (the check commands and the files that trigger them), `prGate`
 (PR template, status name, required checks, router), `channel`, `ui`, `codex`, `planner`, `stories`, `dashboard`,
@@ -99,7 +111,6 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
 [spec](docs/specs/trickster.md) and the specs under `docs/specs/`.
 
 ### More
-
 - Checks (PR checks, the local gate, the release run): [docs/checks.md](docs/checks.md)
 - A teammate, a second clone, your own git hooks: [docs/onboarding.md](docs/onboarding.md)
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
