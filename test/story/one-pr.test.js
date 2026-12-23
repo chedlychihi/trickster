@@ -12,7 +12,7 @@ const { simplify, story, main, AT } = require("../helpers/simplify");
 const { approving } = require("../helpers/review-hook");
 
 const T = { timeout: 180000 };
-const ONE_PR = (id, pr) => new RegExp(`\\(#${id}\\) is linked to .* \\(PR ${pr}\\): one story, one PR\\. Put the rest in a step of the same story, or a split with the owner's yes \\(.?--split.?\\)`);
+const ONE_PR = (id, pr) => new RegExp(`\\(#${id}\\) is linked to .* \\(PR ${pr}\\): one story, one PR\\. Put the rest in a step of the same story(?![\\s\\S]*--split)`);
 const closed = (pr) => ({ [pr]: { state: "CLOSED", branch: "feature/a" } });
 
 /** story #1 linked to PR #5 (open on GitHub) on feature/a, set by hand */
@@ -86,7 +86,7 @@ test("ship refuses to open a PR for a branch whose story already has a merged PR
   p.commit("A/input.txt", "three é");
   const done = p.run("ship", [...p.args, "--story", "1"]);
   assert.notEqual(done.status, 0, done.stdout + done.stderr);
-  assert.match(done.stdout + done.stderr, /#1 is linked to PR #3: one story, one PR\. Put the rest in a step of the same story, or a split with the owner's yes \(.?--split.?\)/);
+  assert.match(done.stdout + done.stderr, /#1 is linked to PR #3: one story, one PR\. Put the rest in a step of the same story(?![\s\S]*--split)/);
   assert.equal(p.calls().some((args) => args[0] === "pr" && args[1] === "create"), false, "no PR was created");
   assert.equal(fs.existsSync(path.join(p.remote, "refs", "heads", "feature", "x")), false, "nothing pushed");
 });

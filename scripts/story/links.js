@@ -18,7 +18,7 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
   if (reopened && (fields.pr === undefined ? true : fields.pr === link.pr ? !asked : view.prs?.[fields.pr]?.state === "OPEN" && !items.some((one) => one.id !== item.id && one.link?.pr === fields.pr))) return null;
   const observed = view.prs?.[link.pr];
   if (observed?.state === "CLOSED" && !observed.mergedAt && !item.resolution?.pr) return null;
-  return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a step of the same story, or a split with the owner's yes (--split)`;
+  return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a step of the same story`;
 }
 
 /** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */

@@ -96,7 +96,7 @@ Another person or machine: <journeys, or none: same as First and daily above>
 Leaving and off: <journeys, or none: <reason>>
 (at most 30 lines, 600 characters a label; `work.profiles.<name>.specCases` `block` | `warn`: light warns)
 
-## Parts   (`| Part | One concern | Build items |`; over 8 items part PRs: `--agreed --split`)
+## Parts   (`| Part | One concern | Build items |`; over 8 items the spec may suggest part PRs)
 
 A spec whose `Grouped in:` line names a story that still stands alone is refused with the command (`story put <x> into <y>`).
 

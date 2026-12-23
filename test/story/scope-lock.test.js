@@ -90,7 +90,7 @@ test("an idea accepted by an agent does not come above the line", T, (t) => {
   const p = lined(t);
   p.ok("idea", "Sneak é", "--why", "Why and what");
   const id = String(p.id("Sneak é"));
-  p.as("builder", "triage", id, "accept");
+  assert.match(p.as("builder", "accept", id).stderr, /main conversation/);
   const list = p.list();
   assert.ok(isIdea(p.byTitle("Sneak é")) || p.byTitle("Sneak é").order > list.line.order, "still an idea, or below the line");
 });

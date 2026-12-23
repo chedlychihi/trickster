@@ -63,7 +63,7 @@ test("in Away a checked hold ends by itself and the question waits for the retur
   const p = waitsProject(t);
   p.okAt(DAY0, "hold", "2", "two weeks of real use", "--ask");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
-  p.finish(plus(DAY0, 8), 1); // story resolve only proposes in Away: done first, then Away
+  p.finish(plus(DAY0, 8), 1); // story end only proposes in Away: done first, then Away
   p.git("config", "trickster.mode", "away");
   assert.equal(p.heldAt(plus(DAY0, 8), 3), false, "the checked hold ended");
   assert.ok(p.heldAt(plus(DAY0, 8), 2), "the words-only hold stays");

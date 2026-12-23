@@ -1,6 +1,6 @@
 // docs/specs/story-pipeline.md part C (#1116): intake and upkeep. R6 `story idea` needs --why, lists up to 3 close open stories, then files;
 // the other filers (Inbox.idea itself) are unchanged. R8 `status` drift lists stories with no description. R10 a track never changes the plan's order (since #1191: the list's).
-// Parts A and B already cover R7's attach (set --parent, undo, part of a part), R1-R5, R11; R9 is the orchestrator's behaviour, not a script's.
+// Parts A and B already cover R1-R5 and R11 (R7's parts went with #1192); R9 is the orchestrator's behaviour, not a script's.
 // Choices of these tests (the spec leaves them open): the --why text is stored as the story's details; a close story is listed as a line
 // holding "#<id>" before the filed line; the drift line for a story without details says "no description". Temp project with spaces and accents.
 const test = require("node:test");

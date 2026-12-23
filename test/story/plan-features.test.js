@@ -1,5 +1,5 @@
 // docs/specs/story-list-line.md (#1191; before it plan-three-features.md part A, #1093), journey plan-features, without main stories
-// (#1192): status shows no parts table; a story comes above the line with a why, by the main conversation only; a sweep's old batch entry is dropped. The story CLI and the real agents-status hook in a throwaway project.
+// (#1192): status shows no parts table; a story comes above the line with a why, by the main conversation only. The story CLI and the real agents-status hook in a throwaway project.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -38,14 +38,4 @@ test("an agent cannot add work to the plan through the Inbox: it accepts no idea
   assert.equal(p.item(find).inbox, true);
   assert.equal(p.start(find).status, 2);
   assert.deepEqual(p.list().items.filter((one) => one.joined), [], "nothing came above the line");
-});
-
-test("a sweep apply batch entry is dropped with the line's command and moves nothing", { timeout: 180000 }, (t) => {
-  const p = world(t);
-  p.ok("line", "after", "2");
-  const before = [p.ordered(), p.list().line];
-  const file = require("node:path").join(p.dir, "sweep é.json");
-  fs.writeFileSync(file, JSON.stringify({ items: [{ kind: "batch", ids: [3] }] }));
-  assert.match(p.ok("sweep", "apply", file), /Dropped batch: gone.*story line after/);
-  assert.deepEqual([p.ordered(), p.list().line], before);
 });

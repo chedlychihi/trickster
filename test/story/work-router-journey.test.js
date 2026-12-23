@@ -3,7 +3,7 @@
 // Build, prints `#<id> route <route>: <reason>` and stores it (`{ path, by, why }`) unless the owner picked one; a
 // tiny card needs no tests-written fact and its builder records it; a risky card needs ## First real run. The story CLI
 // in a temp project (spaces, non-ASCII letters, helpers/story-mgmt.js); no gh, no codex.
-// CLI choices of this test (not fixed by the spec): the triage pick is `story triage <id> accept --main <m> --route <r>`;
+// CLI choices of this test (not fixed by the spec): an idea is taken in with `story accept <id>`;
 // `story show` names the route's word.
 // Not here: journey 7's "the round cap still applies" (the round cap is Part 3, after #313 part 3); journeys 8-9's
 // update steps are in test/install/update.test.js.
