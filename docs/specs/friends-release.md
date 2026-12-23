@@ -2,7 +2,7 @@
 # The first release, for friends (#451)
 
 Goal: a friend installs from the README and merges a first story; we can fix a bad release.
-Who: a few friends of the owner, systems unknown. Public repository only for free checks: no license, no public wording.
+Who: a few friends of the owner, systems unknown. No license, no public wording.
 Screens, notifications, settings: none.
 Reuse: the release form of `docs/specs/simple-install.md`, the `feedback` label. New: an issue template.
 Not included: a release command or page, a pull request template, a license.
@@ -133,10 +133,10 @@ Known: GitHub only. Setup finds test commands for JavaScript and Python; else yo
 ### Before the release, or later
 | Must be merged, in this order | Why |
 |---|---|
-| Workflow gaps run of 23-12 (#1189, PR 613: approved, merging) | takes find 3 |
 | A new project is never stuck (#1193) | a project without tests is stuck |
 | Hook and settings PRs cannot merge unreviewed (#851) | a safety gap a friend would get |
 | Smaller story model, both halves (#1191, #1192), tried on a copy of the real list | the user, 23-12: the release waits for it |
+| One section above the message box (#1197), app and terminal | the user, 23-12: "Yes, before release" |
 | Parts A, B and C | finds 2, 5 to 11, value 9 |
 
 The day is the first one with all rows merged; 24-12 moves if needed. The cost story (#1190) goes in only if merged by then.
