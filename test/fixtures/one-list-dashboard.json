@@ -190,11 +190,11 @@
      }
     ],
     "done": 0,
-    "all": 2,
+    "all": 3,
     "startedAt": "2026-01-03T09:00:00.000Z",
     "next": {
-     "id": 6,
-     "short": "Shop front"
+     "id": 1,
+     "short": "Cart page"
     },
     "detoursTotal": 0,
     "doneTotal": 1,
@@ -322,11 +322,11 @@
      "at": "2026-01-04T09:00:00.000Z"
     }
    ],
-   "all": 2,
+   "all": 3,
    "startedAt": "2026-01-03T09:00:00.000Z",
    "next": {
-    "id": 6,
-    "short": "Shop front"
+    "id": 1,
+    "short": "Cart page"
    },
    "detoursTotal": 0,
    "doneTotal": 1,
@@ -336,6 +336,34 @@
     "text": "Safe carts"
    },
    "steps": [
+    {
+     "text": "#1 (Cart page) parts 1/2 merged",
+     "done": false,
+     "pr": null,
+     "story": 1,
+     "short": "Cart page",
+     "title": "Cart page",
+     "parts": "parts 1/2 merged",
+     "state": "waiting"
+    },
+    {
+     "text": "#4 (Search box)",
+     "done": false,
+     "pr": 4,
+     "story": 4,
+     "short": "Search box",
+     "title": "Search box",
+     "state": "building"
+    },
+    {
+     "text": "#5 (Print receipt)",
+     "done": false,
+     "pr": null,
+     "story": 5,
+     "short": "Print receipt",
+     "title": "Print receipt",
+     "state": "waiting"
+    },
     {
      "text": "#6 (Shop front) parts 0/1 merged",
      "done": false,
@@ -540,12 +568,12 @@
       "open": 3
      }
     ],
-    "done": 0,
-    "all": 2,
+    "done": 1,
+    "all": 3,
     "startedAt": "2026-01-03T09:00:00.000Z",
     "next": {
-     "id": 6,
-     "short": "Shop front"
+     "id": 1,
+     "short": "Cart page"
     },
     "detoursTotal": 0,
     "doneTotal": 2,
@@ -682,11 +710,11 @@
      "at": "2026-01-04T09:00:00.000Z"
     }
    ],
-   "all": 2,
+   "all": 3,
    "startedAt": "2026-01-03T09:00:00.000Z",
    "next": {
-    "id": 6,
-    "short": "Shop front"
+    "id": 1,
+    "short": "Cart page"
    },
    "detoursTotal": 0,
    "doneTotal": 2,
@@ -696,6 +724,34 @@
     "text": "Safe carts"
    },
    "steps": [
+    {
+     "text": "#1 (Cart page) parts 1/2 merged",
+     "done": false,
+     "pr": null,
+     "story": 1,
+     "short": "Cart page",
+     "title": "Cart page",
+     "parts": "parts 1/2 merged",
+     "state": "waiting"
+    },
+    {
+     "text": "#4 (Search box)",
+     "done": true,
+     "pr": 4,
+     "story": 4,
+     "short": "Search box",
+     "title": "Search box",
+     "state": "done"
+    },
+    {
+     "text": "#5 (Print receipt)",
+     "done": false,
+     "pr": null,
+     "story": 5,
+     "short": "Print receipt",
+     "title": "Print receipt",
+     "state": "waiting"
+    },
     {
      "text": "#6 (Shop front) parts 0/1 merged",
      "done": false,

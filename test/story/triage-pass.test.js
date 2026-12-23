@@ -239,7 +239,7 @@ test("one list: undo after a move restores the story, below the line with every 
   const p = lined(t), lines = dups(12, 12);
   p.check(lines);
   assert.equal(p.apply(lines).status, 0);
-  assert.equal(p.cli(["move", "99", "first"]).status, 0);
+  assert.equal(p.cli(["move", "13", "first"]).status, 0);
   const done = p.tri("undo");
   assert.doesNotMatch(done.stdout, /changed since/, done.stdout);
   assert.equal(p.item(12).resolution, undefined);

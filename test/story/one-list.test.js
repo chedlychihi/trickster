@@ -215,7 +215,7 @@ test("journey one-list: each move keeps who, when and why in the story's log", T
 test("journey one-list: the status line stands at the top of story orchestrate; a line without a goal is the Plan", T, (t) => {
   const p = world(t, 2);
   p.ok("line", "after", "1");
-  assert.match(p.ok("orchestrate", "--no-status"), /^◆ Plan · 0 of 1 · next: #1 Story 1 é$/m);
+  assert.match(p.ok("orchestrate", "--no-status"), /^◆ Plan · 0 of 1 · next: Story 1 é \(#1\)$/m);
   const status = p.ok("status", "--no-file");
   assert.match(status, /^\*\*Plan\.\*\*$/m);
   assert.doesNotMatch(status, /No plan set/);

@@ -52,7 +52,13 @@ function run(command, rest, { store, out, err, local, caller }) {
     const before = rest.includes("--before") ? local(option("--before")) : null;
     if (before?.error) return fail(before.error);
     if (above && !why) return fail('story move <id> above needs --why "<reason>"');
-    done = store.change((list) => OneList.move(list, id, { first: ref === "first", above, ...(before ? { before: Number(before.id) } : {}) }, { now }), { why });
+    const where = ref === "first" ? "first" : before ? `before #${before.id}` : "above the line";
+    done = store.change((list) => {
+      const moved = OneList.move(list, id, { first: ref === "first", above, ...(before ? { before: Number(before.id) } : {}) }, { now });
+      if (!moved.list) return moved;
+      // who, when and why stay in the story's log
+      return require("./stories").withItem(moved.list, id, (item) => require("./management").logEntry(item, "note", `Moved ${where}${why ? `: ${why}` : ""}`, { now }), { now });
+    }, { why });
   }
   if (done.error) return fail(done.error);
   out(`${command === "line" ? "Line after" : "Moved"} #${id}: ${oneLine(shortName(done.item?.title))}`);

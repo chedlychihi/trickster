@@ -11,6 +11,7 @@ const { storyProject } = require("../helpers/story-mgmt");
 const { serve, ask, lib } = require("../helpers/dashboard-live");
 const { at, story, track, batch, writeOld } = require("../helpers/old-list");
 
+// #1191 value 3: in the fixture done, all, next and the steps list were changed by hand: every story above the line is a step and counts
 const FIXTURE = path.join(ROOT, "test", "fixtures", "one-list-dashboard.json");
 const NOW = Date.parse(at(10, 12));
 
@@ -109,7 +110,8 @@ test("one count: with a line /api/state and /api/plan say what `story line` says
   assert.match(p.ok("line"), /\b0 of 2 done\b/);
   const dashboard = await serve(t, p.main);
   const json = async (route) => JSON.parse((await ask(dashboard, route)).body);
-  for (const [route, plan] of [["/api/state", (await json("/api/state")).plan], ["/api/plan", await json("/api/plan")]]) assert.deepEqual([plan.done, plan.all], [0, 2], route);
+  const row = (await json("/api/state")).plan, panel = await json("/api/plan"); // `done` of /api/plan is the Done tile's list
+  assert.deepEqual([row.done, row.all, panel.all, panel.done.length], [0, 2, 2, 0]);
 });
 
 test("GUARD: on this story's branch no screen file (ui.files) differs from main", { timeout: 120000 }, (t) => {

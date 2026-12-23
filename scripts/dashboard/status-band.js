@@ -66,7 +66,8 @@ function planOf(state) {
   const lit = (row) => WORK.includes(stageOfStory({ list, items, model }, row.id)); // the bar's highlight: any open story of the track
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
     return { ...(rows.some(lit) ? { work: true } : {}), id: track.id, name: track.name, direction: track.direction, done: merged + rows.filter((row) => /merged|ended/.test(row.state.id)).length, all: merged + rows.length, open: rows.length }; }),
-  done: goal.steps.filter((step) => step.done).length, all: goal.steps.length,
+  // with a line the one count of value 3, the terminal's (#1191)
+  ...(model.count ? { done: model.count.done, all: model.count.all } : { done: goal.steps.filter((step) => step.done).length, all: goal.steps.length }),
   ...(list.line ? { startedAt: list.line.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
   const session = sessionOf(list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });

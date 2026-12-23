@@ -92,9 +92,7 @@ function groupOf(item) {
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id;
-// Next: a story whose wait is over first (the one ready longest on top), then by its order
-const byReady = (a, b) => (a.readyAt ? 0 : 1) - (b.readyAt ? 0 : 1) || (a.readyAt && b.readyAt ? Date.parse(a.readyAt) - Date.parse(b.readyAt) : 0) || byOrder(a, b);
-const sortedGroup = (items, id) => items.filter((item) => groupOf(item) === id).sort(id === "next" ? byReady : byOrder);
+const sortedGroup = (items, id) => items.filter((item) => groupOf(item) === id).sort(byOrder);
 
 /** The open stories by group in the list's order, [{ id, label, items }]; Next's items carry their rank 1…n */
 const statesOf = (items) => STATES.map((state) => {
