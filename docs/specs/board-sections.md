@@ -206,7 +206,7 @@ Critic: spec-reviewer at dc4da51de4eae204e195dabe78e22dcc54ad7c88, 8 findings
 - 6 taken: a record for every row sent; Done and Detours keep title and PR → board-cards.md, record; board-lists.md, "Contract"
 - 7 taken: part 1 adds, part 7 switches and removes → "Parts", "Contract"
 - 8 taken: two more old tests, the "Reads" cells → "Touches"; board-cards-values.md
-Owner: recommended answers, unattended 23-12, values aeef349b, main 0f8016d51
+Owner: agreed 23-12, values b39b8e9a, main 2a57f4e5c
 
 Critic: as builder at 88b7ec35c87a65f9367b04b9cd725eac55dc1217, 8 findings
 - 1 taken: a pull request of only specs is judged by its changed files → board-cards.md, record; board-agents-checks.md, "Checks"
