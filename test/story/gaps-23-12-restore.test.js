@@ -106,7 +106,7 @@ function start(t, p, preload) {
 test("damaged list: a list of zeros is restored from a copy, with the stories added after it and not a deleted one", { timeout: 180000 }, (t) => {
   const p = listed(t);
   p.ok("add", "Gone é");
-  p.ok("delete", String(p.id("Gone é")));
+  require("../../scripts/story/store").openStore(p.main).change((list) => require("../../scripts/story/stories").removeStory(list, String(p.id("Gone é"))));
   zero(p);
   const done = p.run("restore", p.copy);
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
