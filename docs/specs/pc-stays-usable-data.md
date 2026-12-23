@@ -1,21 +1,49 @@
 <!-- template: spec -->
-# Your PC stays usable: how a run is measured, and the old tests
+# Your PC stays usable: rules for the builder, and the old tests
 
 Belongs to `pc-stays-usable.md` (#1260).
 
 ## Spec values
-How a run is measured (value 3), rules for the builder:
-- The first reading comes after 10 s, so a short run costs nothing; then one every 5 s.
-- Windows: one PowerShell a run stays open and reads `Win32_Process` (measured on 23-12: 0.1 s a reading, 82 MB). Linux: `/proc`. macOS: no reading, no row. A reading that fails is said once; the time limit still ends the run.
-- Private memory counts, also when it was moved to disk.
-- A process belongs to the run by its parent, once seen by its id and start time; it stays on the list when its parent is gone. A reused id is never ended.
-- The row holds the run's size and its biggest test file. A row silent for 60 s or without its process does not count, as for heavy slots. A run inside a watched run writes none: its parent counts it.
-- Reading all rows and choosing the run to end happens under one lock, and that run's row says so, so two runs never end for one overshoot.
-- Agent or user is decided once by the process that starts the worker, and handed to it: `scrubEnvironment` drops `CLAUDECODE`.
+Rules for the builder. Line numbers are from #1208's branch.
 
-`tests run --name` (value 5), rules for the builder:
-- The approval is asked for the lane's command and the files; the name is one more entry of the argument array, before the files.
-- "No match" comes from the number of tests that ran, never from the exit code: `node --test` can end with 0 when no name matches.
+**Reading a run** (value 3)
+- The first reading comes after 10 s, so a short run costs nothing; then one every 5 s.
+- Windows: one PowerShell a run stays open and asks `[wmisearcher]` (.NET, no cmdlet, #776) for `Win32_Process`, field `PrivatePageCount` (measured on 23-12: 0.1 s a reading, 82 MB). Linux: `RssAnon` plus `VmSwap` of `/proc/<pid>/status`. So memory moved to disk counts too. macOS: no reading, no row.
+- A reading that fails is said once; the time limit still ends the run.
+- A process belongs to the run by its parent, once seen by its id and start time; it stays on the list when its parent is gone.
+- The reader is not part of the run; `finish()` and `abandon()` in `worker.js` end it.
+
+**Ending a run** (value 3)
+- `killTree`, then each listed id still alive whose start time is unchanged. A reused id is never ended.
+- Known limit: when the worker is killed hard, only the tree `tree-kill.js` finds is ended.
+
+**The rows and the shared limit** (value 3)
+- Rows are `test-run-<id>.json` in `lockFolder()`: the run's size, its biggest test file, its own limit in bytes, process id and start time. The next writer removes dead ones under the lock.
+- A row silent for 60 s or without its process does not count, as for heavy slots.
+- The lowest limit among the live agent rows judges the total. A run with 100 writes no row.
+- Rows are read and the run is chosen under one lock. The chosen run is marked in its row and its own worker ends it at its next reading; no second run is chosen while a marked row lives.
+- The setting comes from the base's config with this clone's settings over it, as `configOf` in `wide-run.js` loads it.
+
+**Whose run** (value 3)
+- The runner decides once and hands it to the worker in its start message, since `scrubEnvironment` drops `CLAUDECODE`. Same test as `call-log.js:193`.
+- `codex/jobs.js` and `codex/review.js` say it themselves: `TRICKSTER_AGENT` stands only in the job's environment, and a review has none.
+- The runner sets `TRICKSTER_RUN_WATCHED=1` in the lane's environment; a runner that finds it writes no row, the outer run counts it.
+- The screenshot server is not watched.
+
+**A stopped lane** (value 4)
+- Never status `stopped`: `merge-gate.js:217` stops only on `red` and would go on past such a lane.
+
+**`tests run`** (value 5)
+- The lane is the one `testLane` picks today, with that lane's `timeoutMinutes`, else 15.
+- The approval is asked for the lane's command and the files; each name is one more entry of the argument array, before the files.
+- Counted are the `test:pass` and `test:fail` events that are no suite and not named like the file, through a reporter as in `why-reporter.js`, beside the normal output. Never the exit code: `node --test` can end with 0 when no name matches.
+- Zero tests and no failure: exit 2, no row. A file that fails to load: exit 1.
+- A file not in git: one option `untracked: true` goes through `testLane`, `runLane`, `approve`, `refusal` and `pathProblem`. It skips only the tracked check; the shape, the link on every path part and the is-a-file check stay. Only `tests run` passes it.
+- `bin/trickster.js` is at its 260 lines: extend the `tests` lines, add none.
+
+**The refusal** (value 6)
+- Files are resolved from the command's folder, absolute paths too, and printed relative to that checkout. The line starts with `cd <checkout> &&` when the command ran elsewhere.
+- Measured over four days: 116 of 388 runs with a name used "a or b", so `--name` may repeat.
 
 ## Old tests
 Read from the code on 23-12, with #1208's branch at fa7b4647.
@@ -43,4 +71,4 @@ Read from the code on 23-12, with #1208's branch at fa7b4647.
 In `pc-stays-usable.md`: journey run-limits and the rules.
 
 ## Status
-- 23-12: after the critic.
+- 23-12: after the critic and the builder's read.
