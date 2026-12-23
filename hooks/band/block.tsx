@@ -99,10 +99,12 @@ export function drawBlock(ui: any, block: Block, height?: number) {
   )
 }
 
-/** A question takes the place of the two calmest rows (the lines come without them); without agents it stands where the
+/** A question takes the place of the two calmest rows (the lines come without them) and in the full view (`first`) stands
+ * under the buttons; without agents it stands where the
  * button row is, so the height stays. `app`: the full view with the sheets' spaces; `total`: the lines without a question */
-export function withBlock(ui: any, head: any, lines: any[], block: any, fold: any, rule: any, { app = false, total = lines.length } = {}) {
+export function withBlock(ui: any, head: any, lines: any[], block: any, fold: any, rule: any, { app = false, total = lines.length, first = false } = {}) {
   if (!block) return [head, ...rule, ...spread(ui, lines, app)]
   if (!total) return [drawBlock(ui, { ...block, actions: [...block.actions, fold] })]
-  return [head, ...(block.tint ? rule : []), ...spread(ui, [...lines, drawBlock(ui, block, Math.min(2, total))], app)]
+  const asked = drawBlock(ui, block, Math.min(2, total))
+  return [head, ...rule, ...spread(ui, first ? [asked, ...lines] : [...lines, asked], app)]
 }

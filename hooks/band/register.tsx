@@ -125,7 +125,7 @@ async function abovePrompt($: any, e: any, next: any) {
     return (
       <Box flexDirection="column">
         <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}
-          paddingY={app && !compact ? SPACE.frame : undefined} gap={app ? (compact ? SPACE.labels : SPACE.frame) : undefined}>{withBlock(ui, head, lines, block, folding, rule, { app: app && !compact, total: count })}</Box>
+          paddingY={app && !compact ? SPACE.frame : undefined} gap={app ? (compact ? SPACE.labels : SPACE.frame) : undefined}>{withBlock(ui, head, lines, block, folding, rule, { app: app && !compact, total: count, first: !compact })}</Box>
         {below}
       </Box>
     )
