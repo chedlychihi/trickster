@@ -132,7 +132,7 @@ Old conversion steps (`migrate-*`, about 600 lines) stay: a project may update f
 
 Today `lanes/history.js` writes them as finds on a list of their own. They stay in the test history file, which already holds each run and what was reported; the measured cause is stored there too.
 
-- `trickster status` says how many are open. `tests.onFinding: "story"` becomes `"report"`, which exists.
+- `trickster story status` says how many are open. `tests.onFinding: "story"` becomes `"report"`, which exists.
 - The daily run measures the causes that "Batch done" measures today.
 - One that must be fixed is a story, made by a person.
 

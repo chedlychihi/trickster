@@ -80,7 +80,7 @@ Six parts in a row (**expand and contract**); the suite is green after each. The
 - C: `scripts/story/cli.js`, `scripts/story/cli-cards.js`, `scripts/story/cli-more.js`, `scripts/story/tracks.js`, `scripts/story/typed-set.js`, `scripts/story/inbox.js`, `scripts/story/findings.js`, `scripts/story/cards.js` (`batchRefusal`; callers `scripts/hooks/agents-status-recover.js`, `scripts/codex/jobs.js`), `scripts/hooks/fact-guard.js`, `scripts/story/archive.js`, `scripts/story/list-notes.js`, `scripts/story/learn.js`, `scripts/story/daily.js`, `scripts/ship/away-merge.js`, `scripts/story/sweep-apply.js`, `scripts/story/triage-state.js`, `scripts/story/triage-proofs.js`, `scripts/story/cli-inbox.js`, `scripts/story/related.js`, `scripts/story/call-log.js`
 - D: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/install/backup.js`, `scripts/story/store.js`, `scripts/story/placement-migration.js`
 - E: deleted `scripts/story/batch.js`, `scripts/story/goal-steps.js`, `scripts/story/placement.js`; start gate and blocker test move to `one-list.js`
-- F: `skills/orchestrate/batch.md`, `skills/orchestrate/plan.md`, `skills/orchestrate/list.md`, `skills/checkup/SKILL.md`, `skills/session-end/SKILL.md`, `docs/rules/team-playbook.md`, `docs/checks.md`; new `docs/changes/1191-one-list.md`
+- F: `skills/orchestrate/batch.md`, `skills/orchestrate/plan.md`, `skills/orchestrate/list.md`, `skills/checkup/SKILL.md`, `skills/session-end/SKILL.md`, `docs/rules/team-playbook.md`, `docs/checks.md`, `skills/orchestrate/modes.md`, `scripts/story/short.js`; new `docs/changes/1191-one-list.md`
 
 **Old tests**: about 45 files; by part in `story-list-line-data.md`
 **Lanes**: story, unit, dashboard, ship, merge, lib, docs, install
