@@ -1,6 +1,17 @@
 // The track a new story is filed in (#1191 value 5): the one named with --track, else the config's `tracks` map; never
 // its main story's. Without one it stands in no track. Test: test/story/one-list.test.js.
+const path = require("node:path");
 const { refused, oneLine } = require("./text");
+
+/** Does the config's `tracks.<id>` entry name this story by a word of its title or a file of its texts */
+function matches(item, entry) {
+  const words = new Set(String(item.title).toLowerCase().match(/[\p{L}\p{N}_]+/gu) || []);
+  if ((entry.words || []).some((word) => words.has(word.toLowerCase()))) return true;
+  const tokens = `${item.title}\n${item.details || ""}`.replace(/\\/g, "/").match(/[\p{L}\p{N}_.@-]+(?:\/[\p{L}\p{N}_.@-]+)*/gu) || [];
+  const files = tokens.map((file) => file.replace(/^\.\//, "").replace(/\.+$/, ""))
+    .filter((file) => /[/.]/.test(file) || (entry.paths || []).includes(file));
+  return files.some((file) => (entry.paths || []).some((glob) => path.matchesGlob(file, glob)));
+}
 
 /** The saved change with `track` put on the new entries `ids` → the change, or a refusal */
 function file(result, ids, { config = {}, agent, track } = {}) {
@@ -11,7 +22,7 @@ function file(result, ids, { config = {}, agent, track } = {}) {
   const said = [];
   const items = result.list.items.map((item) => {
     if (!ids.includes(item.id) || item.track) return item;
-    const target = named || active.find((one) => Object.hasOwn(config.tracks || {}, one.id) && require("./placement").matches(item, config.tracks[one.id]));
+    const target = named || active.find((one) => Object.hasOwn(config.tracks || {}, one.id) && matches(item, config.tracks[one.id]));
     if (!target) return item;
     said.push(`#${item.id} filed in track ${oneLine(target.name, 60)} (${target.id})`);
     return { ...item, track: target.id };
@@ -20,4 +31,4 @@ function file(result, ids, { config = {}, agent, track } = {}) {
   return { ...result, list: { ...result.list, items }, ...(result.item ? { item: items.find((one) => one.id === result.item.id) || result.item } : {}), ...(warning ? { warning } : {}) };
 }
 
-module.exports = { file };
+module.exports = { file, matches };

@@ -2,7 +2,7 @@
 //   card save <id> <card.md> [--for builder|codex|either] [--route tiny|normal|risky] | card show <id> | card brief <id> [--cloud]
 //   card check <card.md> [--for builder|codex|either] | card review <card.md> <diff-stat.txt> [--base <ref> --branch <b>]
 //   card rules builder|codex|either [--scratchpad <dir>]
-//   orchestrate [--fix] [--batch-done] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
+//   orchestrate [--fix] [--limits]  the usage limits, then the left-out stories (orchestrate.js)
 // Small-route builders write tests first; risky and already started full chains keep the test-writer's fact gate.
 // Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");

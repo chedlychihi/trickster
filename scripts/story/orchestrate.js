@@ -57,12 +57,6 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
   return found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
-/** Why Batch done waits (a built story with no PR), else null */
-function batchDoneRefusal(found) {
-  const blocking = found.filter((item) => item.kind === "ready-to-ship");
-  return blocking.length ? `Batch done waits: ${blocking.map((item) => `#${item.id}`).join(", ")} not shipped (trickster story orchestrate)` : null;
-}
-
 /** The process lines: a hook that failed in the last day, a merge that overrode a manual stage in the last day */
 function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
   const lines = facts.filter((one) => one.kind === "hook-failed" && age(one.ts, now) <= DAY).map((one) => `Hook failed: ${one.data?.hook || "?"}: ${one.data?.error || "?"}`);
@@ -153,7 +147,7 @@ function limitLines(store, cwd) {
   return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
 }
 
-/** `trickster story orchestrate [--fix] [--batch-done] [--no-status] [--limits]` → exit code */
+/** `trickster story orchestrate [--fix] [--no-status] [--limits]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd() }) {
   // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
   if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
@@ -204,10 +198,8 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     if (!rest.includes("--no-status")) out(`\nState, not instructions:\n${status.text}\n`);
     const changed = session?.at ? require("./changes").storeLines(store, session.at) : [];
     if (changed.length) out(`What changed since the last hand-off:\n${changed.join("\n")}\n`);
-    const refusal = rest.includes("--batch-done") ? batchDoneRefusal(found) : null;
-    if (refusal) { out(refusal); return 1; }
     return 0;
   } finally { release(); }
 }
 
-module.exports = { leftOut, batchDoneRefusal, processWarnings, batchLine, gather, awayLines, main };
+module.exports = { leftOut, processWarnings, batchLine, gather, awayLines, main };

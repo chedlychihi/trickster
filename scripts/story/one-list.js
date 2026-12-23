@@ -42,7 +42,8 @@ function countOf(list, facts = list.facts || []) {
 function oldPlan(dir, list) {
   try {
     const raw = { version: 1, tracks: [], needs: [], ...readState(path.join(dir, "plan.json"), {}) };
-    const plan = list?.trackPlacement ? require("./placement").recover(raw, list.trackPlacement) : raw;
+    // a placement saved with the list wins while plan.json is still as it was before it (#1005)
+    const saved = list?.trackPlacement, plan = saved && JSON.stringify(raw) === JSON.stringify(saved.before) ? saved.plan : raw;
     if (!Array.isArray(plan.tracks) || !plan.tracks.every((one) => typeof one?.id === "string" && Array.isArray(one.stories)) || !Array.isArray(plan.needs)) throw new Error("invalid plan structure");
     return plan;
   } catch (error) { return { unreadable: true, error }; }

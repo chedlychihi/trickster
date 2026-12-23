@@ -69,6 +69,12 @@ function logCall(dir, { agent = null, agentId = null, cwd = null, cmd = null, ve
 }
 
 const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Filing titles are positional text, not story ids: the logged text is compared whole.
+function matchesCall(cmd, args) {
+  const clean = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
+  return (Array.isArray(cmd) ? cmd : cmd.split(" ; ")).some((part) => clean(part) === clean(`story ${args.join(" ")}`));
+}
+
 /**
  * Does one call of a logged line (a list: "story fact <id> <kind> …", "story set <id> …") hold the
  * CLI's own command, id and kind by position, and its flags as words? args: [command, id, kind?, …]
@@ -76,7 +82,7 @@ const escape = (word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function matches(cmd, args) {
   const parts = partsOf(cmd);
   if (!parts.length || !args.length) return false;
-  if (["add", "idea", "main"].includes(args[0])) return require("./placement").matchesCall(cmd, args);
+  if (["add", "idea", "main"].includes(args[0])) return matchesCall(cmd, args);
   if (["clone-set", "clone-unset"].includes(args[0])) { // distinct from story set's positional matching below
     const clean = (text) => text.replace(/["'`\\]/g, "").trim().split(/\s+/).join(" ");
     return parts.some((part) => clean(part) === clean([args[0].slice(6), ...args.slice(1)].join(" ")));

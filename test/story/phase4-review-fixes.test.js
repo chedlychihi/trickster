@@ -146,7 +146,7 @@ test("review: an override naming a safety gate in another case is refused too", 
 
 test("review: batch line: a title past 32 characters is cut there, the goal past 40 at 40", () => {
   const { batchLine } = lib("story", "orchestrate.js");
-  const line = batchLine({ items: [{ id: 3, title: "x".repeat(50), stage: "todo" }], batch: { name: "n", goal: "g".repeat(60), ids: [3] } });
-  assert.equal(line, `◆ ${"g".repeat(40)} · next: #3 ${"x".repeat(32)}`);
+  const line = batchLine({ items: [{ id: 3, title: "x".repeat(50), stage: "todo", order: 1 }], line: { order: 1.5, goal: "g".repeat(60), at: "2026-11-24T00:00:00.000Z" } });
+  assert.equal(line, `◆ ${"g".repeat(40)} · 0 of 1 · next: #3 ${"x".repeat(32)}`);
 });
 

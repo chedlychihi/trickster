@@ -103,18 +103,6 @@ const unknown = (ref) => refused(404, `No active track "${ref ?? ""}": trickster
 const said = (active, track, what) => `Track ${active.indexOf(track) + 1} (${oneLine(track.name, MAX.name)}): ${what}`;
 const count = (n) => `${n} ${n === 1 ? "story" : "stories"}`;
 
-const mergedCount = (track, list) => track.stories.filter((id) => {
-  const item = list.items.find((one) => one.id === id);
-  return item?.stage === "done" && stateOf(item, {}).id === "merged";
-}).length;
-
-function doneLines(plan, list, facts = []) {
-  return cleanTracks(activeOf(plan), list, facts).flatMap((track) => {
-    const n = mergedCount(track, list);
-    return n && n === track.stories.length && n > (track.keptAt || 0) ? [`Track ${oneLine(track.name, MAX.name)}: all ${n} stories merged: close it?`] : [];
-  });
-}
-
 /** The accept is already saved. Track failure is reported without undoing that write. */
 function fillAccepted(store, id, ref) {
   try {
@@ -137,26 +125,15 @@ function placeProblem(list, active, target, ids) {
     if (!item) return `No story #${id}`;
     if (item.stage === "done") return `#${id} is closed: a track takes open stories`;
     const home = item.parent && trackOf(item.parent);
-    if (home && home !== target) return `#${id} is a part of #${item.parent}, which is in track ${home.id}: trickster story track move ${id} ${home.id}`;
+    if (home && home !== target) return `#${id} is a part of #${item.parent}, which is in track ${home.id}: trickster story set ${id} --track ${home.id}`;
     const away = list.items.find((one) => one.parent === id && trackOf(one.id) && trackOf(one.id) !== target);
-    if (away) return `#${id} has part #${away.id} in track ${trackOf(away.id).id}: trickster story track remove ${away.id} first`;
+    if (away) return `#${id} has part #${away.id} in track ${trackOf(away.id).id}: trickster story set ${away.id} --track none first`;
   }
   return null;
 }
 
-/** The verbs of `story track`: (plan, list) → a write's result. input: { words, name, direction, tracks, first, before, now } */
+/** The verbs of `story track`: (plan, list) → a write's result. input: { words, name, direction, first, before, now } */
 const VERBS = {
-  decline({ words: [name = ""], now }, plan) {
-    const bad = lineProblem("track name", name.trim(), MAX.name);
-    if (bad) return refused(400, bad);
-    const declined = [...(plan.declined || []).filter((one) => slug(one.name) !== slug(name)), { name: name.trim(), at: iso(now) }].slice(-20);
-    return { plan: { ...plan, declined }, said: `Track ${oneLine(name, MAX.name)}: declined` };
-  },
-  keep({ words: [ref] }, plan, list) {
-    const active = activeOf(plan), track = pick(active, ref);
-    if (!track) return unknown(ref);
-    return { plan: { ...plan, tracks: plan.tracks.map((one) => one === track ? { ...one, keptAt: mergedCount(track, list) } : one) }, said: said(active, track, "kept open") };
-  },
   add({ words: [name = "", ...ids], direction = "" }, plan, list) {
     const active = activeOf(plan);
     if (active.length >= MAX.tracks) return refused(409, `${MAX.tracks} tracks are active: retire one first`);
@@ -164,7 +141,7 @@ const VERBS = {
     if (bad) return refused(400, bad);
     const stories = [...new Set(ids.map(Number))];
     const held = stories.map((id) => [id, active.find((track) => track.stories.includes(id))]).find(([, track]) => track);
-    if (held) return refused(409, `#${held[0]} is in track ${held[1].id}: trickster story track move ${held[0]} ${slug(name)} (after adding the track without it)`);
+    if (held) return refused(409, `#${held[0]} is in track ${held[1].id}: trickster story set ${held[0]} --track ${slug(name)} (after adding the track without it)`);
     const track = { id: slug(name.trim()), name: name.trim(), direction: direction.trim(), stories, retiredAt: null };
     const problem = placeProblem(list, [...active, track], track, stories);
     if (problem) return refused(409, problem);
@@ -179,25 +156,6 @@ const VERBS = {
     if (bad) return refused(400, bad);
     const next = { ...track, ...(name === undefined ? {} : { name: name.trim() }), ...(direction === undefined ? {} : { direction: direction.trim() }) };
     return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? next : one)) }, said: said(active.map((one) => (one === track ? next : one)), next, "updated") };
-  },
-  first({ words: [ref] }, plan) {
-    const active = activeOf(plan), track = pick(active, ref);
-    if (!track) return unknown(ref);
-    return { plan: { ...plan, tracks: [track, ...plan.tracks.filter((one) => one !== track)] }, said: said([track, ...active.filter((one) => one !== track)], track, "first") };
-  },
-  order({ words, tracks }, plan) {
-    const active = activeOf(plan);
-    if (tracks) {
-      const ordered = words.map((ref) => pick(active, ref));
-      if (ordered.length !== active.length || new Set(ordered).size !== active.length || ordered.includes(undefined)) return refused(400, `Name every active track once: ${active.map((one) => one.id).join(" ")}`);
-      return { plan: { ...plan, tracks: [...ordered, ...plan.tracks.filter((one) => one.retiredAt)] }, said: `Tracks: ${ordered.map((one) => one.id).join(", ")}` };
-    }
-    const [ref, ...ids] = words;
-    const track = pick(active, ref);
-    if (!track) return unknown(ref);
-    const stories = ids.map(Number);
-    if (stories.length !== track.stories.length || new Set(stories).size !== stories.length || !stories.every((id) => track.stories.includes(id))) return refused(400, `Name each story of the track once: ${track.stories.join(" ")}`);
-    return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? { ...one, stories } : one)) }, said: said(active, track, `reordered, ${count(stories.length)}`) };
   },
   move({ words: [ref, to], first, before }, plan, list) {
     const id = Number(ref);
@@ -250,4 +208,4 @@ const NEEDS = {
   },
 };
 
-module.exports = { fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, doneLines, fillAccepted, write, lineProblem, VERBS, NEEDS };
+module.exports = { fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, fillAccepted, write, lineProblem, VERBS, NEEDS };
