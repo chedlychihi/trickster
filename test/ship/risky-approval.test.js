@@ -143,12 +143,12 @@ test("train: the security-reviewer's APPROVED at the risky PR's head makes it re
 test("merge <pr>: a risky PR whose security-reviewer's latest verdict at its head is CHANGES is refused, never merged; APPROVED after it merges", TRAIN, (t) => {
   const p = riskyTrain(t);
   p.security("APPROVED");
-  p.security("CHANGES");
+  p.again("security-reviewer", { verdict: "CHANGES", sha: p.heads[0] });
   const refused = p.run("merge", ["1"]);
   assert.equal(refused.status, 1, say(refused));
   assert.ok(say(refused).includes("risky route needs the security-reviewer's APPROVED at"), say(refused));
   assert.equal(p.states()[1], "OPEN");
-  p.security("APPROVED");
+  p.again("security-reviewer", { verdict: "APPROVED", sha: p.heads[0] });
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, say(merged));
   assert.equal(p.states()[1], "MERGED");

@@ -216,7 +216,7 @@ function callLines(store, session, options) {
         const label = row.replace("-", " ");
         text = step.waits && row === "approved" ? `${text} (waits for: ${why})` : step.waits || who === next ? `${label}, ${next || "builder"} waits for: ${why}` : `${text}; the ${next} then waits for: ${why}`;
       }
-      lines.push(name + text);
+      lines.push(name + (who === "main" && !text.includes("main conversation") ? "main conversation: " : "") + text);
     }
   }
   return lines;

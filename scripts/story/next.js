@@ -72,7 +72,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     return { id: item.id, state: state.id, line: nextLine(story), lines, head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
-  else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines, ...openLines(store).filter((line) => line.includes(`(#${items[0].id})`))].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
+  else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
   else out([stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.", ...openLines(store)].join("\n"));
   return 0;
 }
