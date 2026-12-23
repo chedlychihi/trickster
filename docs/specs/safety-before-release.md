@@ -166,14 +166,14 @@ Can still fail:
 Test files: `test/merge/settings-wait.test.js`, `test/lib/dead-lock.test.js`
 
 ## Critique
-The critic on `a48781c3`: seven findings, all taken.
-1. Must, lock replaced during the slow lookup: taken (value 3 "Read again", "Own lock only"; dead-lock 4, 7).
-2. The second waiter fails after the takeover: taken (value 3 "One new wait"; dead-lock 5).
-3. Lookup on short waits: taken (value 3 "Long waits only" and the 15 s line; dead-lock 6).
-4. Update and cleanup refusals: taken (value 4; Touches; In flight; dead-lock 8).
-5. Risky list, settings at any depth: taken (values 1 and 2; settings-wait 4, 5).
-6. Texts: taken (Touches).
-7. Wording: taken ("Can still fail"; punch list note 15 open).
+Critic: spec-reviewer 23-12 at a48781c3, 7 findings, all taken
+- 1: Must, lock replaced during the slow lookup: taken (value 3 "Read again", "Own lock only"; dead-lock 4, 7).
+- 2: The second waiter fails after the takeover: taken (value 3 "One new wait"; dead-lock 5).
+- 3: Lookup on short waits: taken (value 3 "Long waits only" and the 15 s line; dead-lock 6).
+- 4: Update and cleanup refusals: taken (value 4; Touches; In flight; dead-lock 8).
+- 5: Risky list, settings at any depth: taken (values 1 and 2; settings-wait 4, 5).
+- 6: Texts: taken (Touches).
+- 7: Wording: taken ("Can still fail"; punch list note 15 open).
 
 ## Status
 Draft, 23-12. No code, no tests.
