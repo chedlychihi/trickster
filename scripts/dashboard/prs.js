@@ -65,7 +65,8 @@ function checkRowOf(pr, opts) {
   });
   const state = parts.some((part) => part.state === "red") ? "red" : parts.some((part) => ["running", "waiting"].includes(part.state)) ? "running" : null;
   if (!state) return null;
-  const failed = parts.find((part) => part.state === "red");
+  // the part whose log helps: a required check is often only the verdict over the others, so another red part goes first
+  const red = parts.filter((part) => part.state === "red"), failed = red.find((part) => !opts.list?.includes(part.name)) || red[0];
   const times = (key) => checks.map((check) => timeOf(check[key])).filter(Boolean);
   const started = times("startedAt"), ended = times("completedAt");
   const job = failed?.url && new RegExp(`^${GITHUB_PAGE}${opts.repo}/actions/runs/\\d+/job/(\\d+)`, "i").exec(failed.url)?.[1];

@@ -123,6 +123,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
+    if (name === "api" && id === "state" && url.searchParams.get("reread") === "checks") { url.searchParams.delete("reread"); return prs.refresh().then(() => get(req, res, route, url)); } // "Try again": GitHub read now
     const state = read();
     state.query = url.searchParams;
     if (name === "api" && id === "plan" && !more) {

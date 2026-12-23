@@ -54,14 +54,14 @@ function viewOf(row, part) {
   if (part.state !== "red") return { say: part.state === "green" ? `Passed${part.seconds ? ` in ${partTime(part)}` : ""}` : part.state === "skipped" ? "Skipped." : "Not run yet." };
   const got = row.source === "GitHub" ? (part.name === row.failed ? row.lines : null) : part.lines;
   if (got === undefined && row.source === "GitHub" && link(row.url)?.includes("/job/")) return { say: "Reading its lines" };
-  if (!got?.lines.length) return { say: `${part.name}: its lines could not be read.` };
+  if (!got?.lines.length) return { say: `${part.name}: its lines could not be read.`, again: got === null && row.source === "GitHub" && part.name === row.failed };
   const failed = got.failed || (got.test ? 1 : 0);
   const say = failed ? <><span class="t-bad">{plural(failed, "test")} failed</span>{got.passed !== undefined && `, ${got.passed} passed`}</> : "The last lines of the log";
   return { say, lines: got.lines, test: got.test };
 }
 
-function Panel({ row, off, stop, onHeight }) {
-  const start = row.parts.find((part) => part.state === "red") || row.parts.find((part) => part.state === "running") || row.parts[0];
+function Panel({ row, off, stop, reread, onHeight }) {
+  const start = row.parts.find((part) => part.state === "red" && part.name === row.failed) || row.parts.find((part) => part.state === "red") || row.parts.find((part) => part.state === "running") || row.parts[0];
   const [chosen, setChosen] = useState(null), [all, setAll] = useState(false), [copied, setCopied] = useState(""), box = useRef(null);
   const part = row.parts.find((one) => one.name === chosen) || start;
   useLayoutEffect(() => { onHeight(box.current?.offsetHeight ? box.current.offsetHeight + 18 : 0); }); // 18: the open row's margins and outline
@@ -79,9 +79,10 @@ function Panel({ row, off, stop, onHeight }) {
     setChosen(next.name);
     event.currentTarget.querySelectorAll("button")[shown.indexOf(next)]?.focus();
   };
-  const view = viewOf(row, part), url = link(part.url || row.url);
+  const { again, ...view } = viewOf(row, part), url = link(part.url || row.url);
   const copy = async () => { try { await navigator.clipboard.writeText(view.lines.join("\n")); setCopied("Copied"); } catch { setCopied("Not copied"); } };
   const acts = <>
+    {again && <button type="button" class="btn" data-small onClick={reread}>Try again</button>}
     {view.lines && <Button small control="copy-log" onClick={copy}><Icon name="copy" size={12} /> <span role="status">{copied || "Copy"}</span></Button>}
     {row.source === "GitHub" ? url && <a class="btn" data-small href={url} target="_blank" rel="noreferrer">Open on GitHub</a>
       : <><a class="btn" data-small href={`/checks?run=${encodeURIComponent(row.id)}`}>Full log</a>{row.state === "running" && <Button control="stop-check" small tone="red" off={off} onClick={() => stop(row.id)} />}</>}
@@ -95,7 +96,7 @@ function Panel({ row, off, stop, onHeight }) {
   </div>;
 }
 
-function Row({ row, open, toggle, off, stop, onHeight }) {
+function Row({ row, open, toggle, off, stop, reread, onHeight }) {
   const text = progressOf(row);
   return <details class="c-ck" data-check={row.key} open={open}>
     <summary onClick={(event) => { if (event.target.closest?.("a")) return; event.preventDefault(); toggle(); }}>
@@ -104,7 +105,7 @@ function Row({ row, open, toggle, off, stop, onHeight }) {
       <span class="src"><span class="ck-src"><Icon name={row.source === "GitHub" ? "branch" : "activity"} size={15} /></span><span class="b"><span>{row.source}</span><span>{timeOf(row)}</span></span></span>
       <span class="chev"><Icon name="right" size={14} /></span>
     </summary>
-    {open && <Panel row={row} off={off} stop={stop} onHeight={onHeight} />}
+    {open && <Panel row={row} off={off} stop={stop} reread={reread} onHeight={onHeight} />}
   </details>;
 }
 
@@ -119,6 +120,8 @@ export function ChecksStrip({ meta, store, off }) {
   const [open, setOpen] = useOpenRow(), [height, setHeight] = useState(0);
   const [ask, setAsk] = useState(null), [error, setError] = useState("");
   const stop = async () => { const id = ask; setAsk(null); try { await write(`/api/checks/${id}/stop`, {}); setError(""); store.reload(); } catch (failed) { setError(failed.message); } };
+  // a fresh read of GitHub, then of the state; a failure leaves what is shown
+  const reread = async () => { try { await fetch("/api/state?reread=checks"); } catch { return; } store.reload(); };
 
   const unread = meta.prChecks?.failed, reds = rows.filter((row) => row.state === "red").length, running = rows.length - reds;
   const passed = meta.passedToday || {}, first = rows[0], last = !first && passed.last;
@@ -136,7 +139,7 @@ export function ChecksStrip({ meta, store, off }) {
     <Section name="checks" title="Checks" strip red={reds > 0} inert={!rows.length} answer={answer} bar={rows.length > 0 && <Segments tones={rows.map((row) => TONE[row.state])} />}
       caption={caption} lead={{ closed: lead }} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${rows.length} rows`}>
       {rows.length > 0 && <CutList count={rows.length} rows={size.value} row={ROW} extra={rows.some((row) => row.key === open) ? height : 0}>
-        {rows.map((row) => <Row key={row.key} row={row} open={row.key === open} toggle={() => setOpen(row.key === open ? null : row.key)} off={off} stop={setAsk} onHeight={setHeight} />)}
+        {rows.map((row) => <Row key={row.key} row={row} open={row.key === open} toggle={() => setOpen(row.key === open ? null : row.key)} off={off} stop={setAsk} reread={reread} onHeight={setHeight} />)}
       </CutList>}
       {error ? <p class="err" data-reason>{error}</p> : null}
       {ask && (
