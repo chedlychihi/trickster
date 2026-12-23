@@ -153,6 +153,7 @@ Critic: spec-reviewer 23-12 at 79babb33, 8 findings, 7 taken, 1 taken in part
 - 6: old drawings are read from the history; no `move`, no links in the pull request
 - 7: parts, threat model, in flight, room in the files
 - 8: old drawings stay and work, new ones always go to the shelf
+Owner: agreed 23-12, values ad0d2493, main 09d3c6719
 
 ## Status
 - 23-12: critic done. Next: the owner's yes. Built after #1208.
