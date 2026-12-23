@@ -1,4 +1,4 @@
-// Workflow gaps run 23-12 (#1189): the texts of Spec values 3, 4, 5, 8, 9 and 10 stand in the files that need them.
+// Workflow gaps run 23-12 (#1189): the texts of Spec values 3, 4, 5, 8, 9, 10 and 14 stand in the files that need them.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -42,4 +42,8 @@ test("texts E: the cost line, the places line and the playbook line are where fi
   assert.match(correction, /Playbook: .*now says/);
   assert.doesNotMatch(correction, /retro log/);
   assert.match(hint("I don't understand"), /retro log <id> --signal correction --subject understanding/);
+});
+
+test("texts G: the shipper reports after the required run ended, with its result", () => {
+  assert.match(flat("agents/pr-shipper.md"), /after the required run (?:has )?ended[^.]*result/i);
 });

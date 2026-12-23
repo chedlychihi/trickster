@@ -182,3 +182,4 @@ Critic: spec-reviewer at a6ee69604a5d8bc2423076d57e095a6b7375c49a, 5 findings
 ## Status
 - 22-12: drafted after the user's yes to the night plan. Next: a critic, then the tests of A, B and D.
 - 22-12: Parts A and B implemented: folded wishes, track first, the 2,000-cause limit and the Write tool line. Parts C, D and E remain for their follow-up cards on this branch.
+- 23-12: tests first for values 11, 12 and 14, after a83b5bde. Parts C to G remain to build.
