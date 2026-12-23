@@ -1,147 +1,133 @@
 <!-- template: spec v4 -->
 # Your PC stays usable while trickster tests (#1260)
 
-Feature: the builder's end check runs where the setting says; every test run on this PC has a memory and a time limit.
-Targets: none (no screen change).
-Threat model: a sloppy agent, never a hostile one. Bug classes: a stopped run taken for green, a process ended that is not ours, a command that runs anything unasked, a setting that does nothing.
-Goal: the user works on while agents build; no test run takes their memory.
-Who: every user with agents on their PC. Notifications: none, the line in the run. Settings: `localTests` (value 3).
-Reuse: `check-github.js`, `builder-check.js`, `worker.js`, `tree-kill.js`, `test-files.js testLane`, `machine.js`, `schedule.js started`, `wide-run.js` (#1208). New: `scripts/lanes/{run-watch,tests-run}.js`.
-Not included: why the two dashboard tests grew (another job); the user's own terminal; ship's own `local` part; the worker count of other tools than `node --test`.
+Feature: the builders' end check runs where the setting says; the agents' test runs on this PC share one memory limit.
+Targets: none.
+Threat model: a sloppy agent. Bug classes: a stopped run taken for green or a wanted red, a process ended that is not ours, a user's run ended, a setting that does nothing.
+Goal: the user works on while agents build and test.
+Who: every user with agents on their PC. Notifications: none. Settings: `maxMemory`.
+Reuse: `check-github.js`, `worker.js`, `tree-kill.js`, `heavy-slot.js`, `testLane`, `wide-run.js` (#1208). New: `scripts/lanes/{run-watch,tests-run}.js`.
+Not included, and what the user loses until then:
+- Workers and slots by free memory: a big run is ended, not made smaller; beside a big game the user lowers `maxMemory`.
+- Vitest, Jest, pytest in `tests run`: only their lanes have the limit. macOS: only the time limit.
+- One test by its name in `tests run`: the agent runs the whole file.
+- `npm test -- <file>`, a name the shell fills in, a script, `tests why`, a whole run without GitHub checks: no limit, as today.
 
-**23-12, 21:38**: two agents' `node --test <file>` grew to 10.4 and 10.6 GB of 32, beside a builder's 12-minute check. This clone says "check on GitHub" since 20-12, but `end-check.js` skips that for `builderCheck: new`, the default.
+**23-12, 21:38**: two agents' plain `node --test <file>` grew to 10.4 and 10.6 GB of 31.8. The cause (`test/helpers/fake-dom.js` printed a whole page on a failed assert) is fixed in e6333dd1 and reaches main with the board; this is for the next one. And `end-check.js` ignores "check on GitHub" for `builderCheck: new`, the default.
 
 ## Use cases
 - Set the builders' check to GitHub and wants it there → Spec value 1
 - Wants to see where the check runs, and why → Spec value 2
-- Works on while a test grows or hangs → Spec value 3
-- Has honest tests that need more memory → Spec value 3
-- Lets an agent run its one test file, with any test tool → Spec value 4
-- Has little free memory, or two sessions at once → Spec value 5
+- Works on while the tests of several agents grow, or runs a big check → Spec value 3
+- Needs a failing test, not a stopped one → Spec value 4
+- Lets an agent run its one test file, also a new one → Spec value 5
+- Has an agent that types the plain form → Spec value 6
 
 ## User journeys
 First and daily:
-- 1. A builder runs its one test file here 2. its end check runs on GitHub 3. "built" counts. → test: end-check-place
-- 1. An agent types `node --test <file>` 2. it is told the line to use 3. the file runs with a limit. → test: tests-run
+- 1. A builder's end check runs on GitHub 2. "built" counts. → test: end-check-place
+- 1. An agent types `node --test <file>` 2. it is told the line to use 3. that runs with a limit. → test: tests-run
 Failure and recovery:
-- 1. A test grows 2. it is stopped and red, with file, memory and time. → test: run-limits
-- 1. GitHub is out of reach 2. "run again", no test starts here. → test: end-check-place
+- 1. A test grows over the limit 2. it is stopped, and is no failing test. → test: run-limits
+- 1. GitHub is out of reach 2. "run again, or `--here` once". → test: end-check-place
 Another person or machine:
-- 1. Two sessions on one PC with little memory 2. one heavy job at a time. → test: run-limits
+- 1. Two runs, each under the limit, together over it 2. the bigger ends 3. the other finishes. → test: run-limits
+- 1. The user's own `trickster check --all` goes over it 2. one line, nothing ends. → test: run-limits
 Leaving and off:
-- 1. `maxMemory` is 100 2. no run is stopped for its size. → test: run-limits
+- 1. `maxMemory` is 100 2. no run ends for its size. → test: run-limits
 
 ## Spec values
-1. **The end check runs where the setting says, whatever its kind.** The place: this clone's setting, else the project's, else GitHub when the base's `prGate.ci` is `github`, else this PC. `--here`: this PC, once.
-   - On GitHub `new`, `touched` and `all` do lint and audit here, then push, draft PR and wait. No test runs here, also not the old tests #1208 adds to this check: it names them.
-   - `none` and `related` run no test, as today. `codex collect` still runs the job's own test files here (the sandbox's word proves nothing), but no lane.
-   - "Built" needs what it needs today: a green row of this story at the branch head. After a GitHub check it is written only when every required check passed at exactly that commit. Out of reach: exit 3, no row, no "built", never a silent run here.
-2. **What is shown is what happens.** One function gives place and reason; `trickster settings`, `trickster work`, the builder's card and the check's first line print it: `end check: on GitHub` · `end check: on this PC (the project's checks do not run on GitHub: prGate.ci)` · `end check: no tests (builderCheck none)`.
-3. **Every test run on this PC has an end.** The lane worker watches its own process tree.
-
-   | `work.localTests.…` | Default | Meaning |
-   |---|---|---|
-   | `maxMemory` | 30 | percent of the PC's memory for one run: 9.5 GB of 32, 4.8 of 16; 100: no limit |
-   | `keepFree` | 10 | percent that stays free; with less free, one run gets only this much |
-   | `minutes` | 10 | for `tests run`; a lane keeps its `timeoutMinutes` |
-   | `perWorker` | 512 | MB counted for one test worker (value 5) |
-
-   - `stopped: test/dashboard/board-cards.test.js grew to 9.6 GB in 4 min 40 s (limit 9.5 GB, 30% of this PC). Red: it did not finish.` Or: `… did not end within 10 min (0.3 GB)`, `… used 3.4 GB while this PC had 2.9 GB free`. The file is that of the biggest process, else the command.
-   - Reason `memory` or `timeout`: never saved as green, never replayed on main, one row in `trickster runs`. An agent reports it; only the user changes a limit.
-   - It ends only descendants of the run it started, by process id and start time; one whose parent is gone stays on its list.
-   - Counted is what the processes asked for, also when moved to disk. Read every 5 s after the first 10: Windows with one PowerShell a run (measured: 0.1 s a reading, 82 MB), Linux `/proc`, macOS `ps`. Not readable: said once; time and free memory still end the run.
-   - Codex jobs: the same memory limits, their own time. With `CI` set: no limit. Read from the main checkout and this clone's settings, never the branch.
-4. **One way for an agent to run a test file**: `trickster tests run <test file>… [--name "<words>"]`.
-   - It puts the files into a lane's approved command. A table says how a tool takes files and a name: `node --test`, `vitest`, `jest`, `pytest`, `playwright`; `npm test` through its script. For any other tool: `trickster check --lane <name> --no-post`, same limits.
-   - Files and plain words only, never a command or flag: `trickster *` may stand on the user's allow list. New files count; links, folders and over 20 files are refused.
-   - `wide-run.js` refuses the plain form, for the main conversation too: `Blocked: a test run without a limit on this PC. Run: trickster tests run test/a.test.js`. A whole run in a project without GitHub checks gets the `--lane` line.
-   - Nobody gets stuck: no approved lane, `wideRun: allow`, another repository or an unreadable config refuse nothing.
-5. **Fewer workers when memory is short**, without a question.
-   - `node --test` gets the smallest of: today's number, the processors shared by the heavy jobs running on this PC, the memory above `keepFree` divided by `perWorker`. At least 1; a number in the lane's command stays.
-   - No room for one worker: `machine under load: 3.4 of 31.8 GB free, 1 slot`, so one heavy job at a time, for every tool. Not readable: as today.
+1. **The end check runs where the setting says, `new` too**: this clone's setting, else the project's, else GitHub when the base's `prGate.ci` is `github`, else this PC. `--here`: this PC, once.
+   - On GitHub `new`, `touched` and `all` lint and audit here, then push, draft PR and wait. No test runs here; #1208's old tests are named, not run.
+   - As today: `none`, `related`, the proof of "built", and `codex collect` with its lanes here, since it writes "built" itself.
+   - Out of reach: exit 3, "run the same command again, or `--here` once". Its `stopped` row proves nothing.
+   - The plain `check --all` always runs here, yet `wide-run.js` lets it pass where the place is GitHub: now refused.
+2. **What is shown is what happens.** `trickster settings`, `trickster work`, the builder's card and the check print place and reason from one function: `end check: on GitHub`, `… on this PC (prGate.ci is not github)`, `… no tests (builderCheck none)`.
+3. **All agents' test runs on this PC share one limit**: `work.profiles.<name>.maxMemory`, percent of its memory, default 40 (12.7 GB of 31.8), 100: off. Why 40: on 23-12 all other programs held 10.7 GB, so 8 GB would have stayed free.
+   - Each lane worker measures its own run every 5 s and writes the size beside the heavy slots (`lockFolder()`: every session and project). Over the total, the biggest run ends, one at a time, and only what it started. The lane's `timeoutMinutes` stays.
+   - **The user's own run never ends for its size** and is not counted: `this run uses 12.9 GB, over maxMemory (12.7 GB); it goes on`. An agent's run has `CLAUDECODE` set or is a Codex job.
+   - The setting is never read from the branch. How a run is measured: `pc-stays-usable-data.md`.
+4. **A stopped run is not green and not a failing test.** Reason `memory` or `timeout`; never saved, never replayed. One line:
+   - alone: `stopped: test/a.test.js grew to 12.8 GB (limit 12.7 GB for all test runs); not a failing test: fix the endless test`; by time: `… did not end within 15 min; …`
+   - beside other runs: `stopped: this PC was short: 2 test runs used 13.1 GB (limit 12.7 GB), test/a.test.js the most; not a failing test: run it again`
+5. **`trickster tests run <test file>…`**, 1 to 20 files, runs them through an approved `node --test --test-timeout=N` lane, with its time limit.
+   - No heavy slot and no lane lock: it only counts in the total.
+   - Never a flag or command: `trickster *` may stand on the user's allow list. A file is `test/**/*.test.js`, no link in its path; only here it need not be in git yet (a test-writer's).
+   - Exit 0 green, 1 tests failed, 2 nothing started (it says why), 4 stopped. `test-writer.md`: a stopped run never counts as failing.
+   - It leaves a row with files, commit and system. The end check on GitHub prints it and blocks nothing: `green on this PC (Windows): test/a.test.js at 1a2b3c4d5; not run here: test/b.test.js`.
+6. **The plain form is refused**, to agents and the main conversation, when `tests run` takes every file named: `Blocked: a test run without a memory limit on this PC. Run: trickster tests run test/a.test.js`.
+   - Refused: `node --test <file>…` with any flags; `node <file>.test.js`, which runs the tests too; both also behind `cd … &&`, `env`, `rtk`, `bash -c`, `cmd /c`.
+   - Passes: no approved lane, a file outside `test/`, `wideRun: allow`, another repository, an unreadable config.
+   - Whole runs stay #1208's; its text names `trickster tests run <test file>`.
 
 ## Touches
-**Files and callers**: `scripts/lanes/{end-check,check,worker,runner,schedule,tree-kill}.js`, `scripts/story/builder-check.js`, `scripts/lib/{workflow-mode,machine,config-work}.js`, `scripts/{work,settings}/cli.js`, `scripts/codex/collect.js`, `scripts/hooks/wide-run.js`, `bin/trickster.js` (at 260 lines: the `tests` line changes).
-**Texts**, replaced, not added: `agents/{builder,test-writer,ci-fixer}.md`, `skills/orchestrate/job-card.md`, `skills/ci-failure/SKILL.md`, `docs/checks.md`, `docs/features/switches.md`, `docs/specs/setup-asks-data.md`.
+**Files and callers**: `scripts/lanes/{end-check,check-github,check-github-wait,worker,runner,tree-kill,approval,test-files}.js`, `scripts/story/builder-check.js`, `scripts/lib/{workflow-mode,config-work}.js`, `scripts/{work,settings}/cli.js`, `scripts/codex/{jobs,review}.js`, `scripts/hooks/wide-run.js`, `bin/trickster.js`.
+**Texts**: `agents/{builder,test-writer}.md`, `skills/ci-failure/SKILL.md`, `docs/checks.md`, `docs/specs/setup-asks-data.md`, `CLAUDE.md`.
 **Gone or changed**: changed `builderCheckOn` (A)
-**Old tests**:
-
-| Test file | Do | What, or into which test | Part |
-|---|---|---|---|
-| `test/unit/check-github.test.js` | update | nothing set follows `prGate.ci` | A |
-| `test/merge/one-proof.test.js` | update | its `new` cases name this PC | A |
-| `test/helpers/mechanical.js` | update | names this PC | A |
-| `test/unit/builder-end-check.test.js` | update | its GitHub cases name this PC | A |
-| `test/workflow-gaps/workflow-gaps.test.js` | update | "default" says GitHub | A |
-| `test/unit/job-card-builder-check.test.js` | update | `new` on GitHub | A |
-| `test/unit/work-profiles.test.js` | update | the default table | A, B |
-| `test/unit/ready-sets-rules.test.js` | update | `localTests` is not asked | B |
-| `test/install/wide-run.test.js` | update | a named file only behind `tests run` | C |
-| `test/helpers/slot-machine.js` | update | sets the free memory | D |
-| `test/lib/parallel-lanes.test.js` | update | sets the free memory | D |
-| `test/unit/builder-check-github-gates.test.js` | keep | names its place | A |
-| `test/unit/check-github-wait.test.js` | keep | names its place | A |
-| `test/merge/gaps-run-22-12-lint.test.js` | keep | `none` stays | A |
-| `test/lib/session-settings.test.js` | keep | no GitHub checks | A |
-| `test/lib/session-settings-rules.test.js` | keep | own setting as today | A |
-| `test/helpers/session-settings.js` | keep | reads values | A |
-
-**Lanes**: lib, unit, merge, install, docs. **Build items**: 10. **Route**: risky (the check, a process kill, a hook).
-**In flight**: #1208 (PR 635) merges first: `end-check.js`, `wide-run.js`, `config-work.js`, `bin/trickster.js`, `builder.md`, `test-writer.md`, `docs/checks.md`. #1212 (PR 637): `bin/trickster.js`. Later: #1255 (`config-work.js`), #1174 (agent texts).
+**Old tests**: 16 files, 10 to update: `pc-stays-usable-data.md`.
+**Lanes**: lib, unit, merge, install, story, docs. **Build items**: 6. **Route**: risky.
+**In flight**: #1208 (PR 635) merges first, it changes most of these files. #1212 (PR 637): `bin/trickster.js`.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The end check runs where the setting says: place and its readers; `new` and `collect`; the default | 3 |
-| B | The watch: the tree on three systems; stop, line, red; the settings | 3 |
-| C | `tests run` with its table; the refusal; the texts | 3 |
-| D | Workers and slots follow the free memory | 1 |
+| A | The end check's place: one function and its readers; `new` and `check --all` | 2 |
+| B | The limit: read and end a tree (Windows, Linux); the shared total, the user's runs | 2 |
+| C | `tests run` with exit codes and its row; the refusal and the texts | 2 |
 
 ## Alternatives and non-goals
 
-| Taken | Tune what exists | Another way | Drop it |
+| Taken | Tune | Another way | Drop it |
 |---|---|---|---|
-| End check on GitHub | fewer workers for `new`: still many files here | push without waiting: "built" without proof | no end check: a red shows only after the reviews |
-| A watch in the lane worker | Node's heap limit: misses other memory and other tools | the system's limits: Windows needs a compiled program, Linux's `ulimit` counts reserved memory, macOS has none that holds | no test here: Windows is tested nowhere else before the merge |
-| `tests run` and a refusal | texts only: forgotten | rewriting the command: broke allow rules on 29-11; guessing which process is an agent's: could end the user's | both 10 GB runs were the plain form |
-| Workers by memory | a fixed number: slow on a big PC | fewer processors: slower, not smaller | always one job: slow without need |
+| End check on GitHub | fewer workers: still many files | push, no wait: no proof | a red shows after the reviews |
+| A watch in the worker | Node's heap limit: misses other memory | system limits: a compiled program on Windows | Windows is tested nowhere else |
+| `tests run`, a refusal | texts only: forgotten | rewriting broke allow rules | both runs were the plain form |
 
 ## Design probe
 Relies on it: Yes: every check and every agent's test; a failed watch leaves the time limit.
-Uncovered: A script that starts tests itself is not seen → Not included. macOS is not tried on a Mac → its first real run.
-General form: One place function; one watch for lanes, single files and Codex.
-Wins: Part A alone takes most tests off the PC.
-Loop: a run opens it, its end or the stop line closes it. Worker gone: the runner ends the tree; runner gone: the worker does. Repeats show in `trickster runs`.
-Cost: 82 MB for each run over 10 s; 3 to 9 minutes on GitHub for each end check.
-Changeability: A limit is a setting, a test tool is a row.
+Uncovered: A fast test passes the limit for up to 5 s → Spec value 3.
+General form: One place function; one watch for every run.
+Wins: A takes the builders' end checks off the PC; B with C stops the plain runs of 23-12.
+Loop: a run opens it, its end or the stop line closes it; if the worker dies, the runner ends the tree, and the reverse.
+Cost: 82 MB a run over 10 s; 3 to 9 minutes on GitHub an end check.
+Changeability: The limit is a setting; the next test tool goes into `testLane`.
 
 ## Rollout
-- No format step. An older copy refuses `localTests` in a project's config: the clone's settings first.
-- GitHub projects get the new default; undo: `trickster work --checks pc`. A lane that honestly needs more than 30% turns red once; `docs/checks.md` names the setting.
-- Real run on Windows before the merge: a test that grows outside the heap, one that never ends, one end check on GitHub.
+- No format step. An older copy refuses `maxMemory` in a project's config: the clone's settings first.
+- The price of GitHub as the default: a break only on Windows may show after the merge; Actions minutes in a private repository, a visible draft branch in a public one. Undo: `trickster work --checks pc`.
+- Real run on Windows before the merge: a test that grows on purpose, two at once, one end check on GitHub.
 
 ## Contract
-- New: `trickster tests run`, `work.profiles.<name>.localTests`, the lines `end check:` and `stopped:`, the lane reason `memory`.
+- New: `tests run`, `maxMemory`, the lines `end check:` and `stopped:`, the reason `memory`, a `tests` row in `trickster runs`.
 - Changed: `builderCheckOn` counts for `new`; not set, it follows `prGate.ci`.
-- Unchanged: `builderCheck`, the proof of "built", every merge gate and review.
+- Unchanged: the proof of "built", every merge gate and review.
 
 ## Test plan
 Journey end-check-place (`test/merge/end-check-place.test.js`, a fake `gh`):
-  1. `new` on GitHub → one draft PR, no test process here, green row, "built" accepted. Red or exit 3 → no "built", no test here.
-  2. Nothing set → GitHub or this PC by `prGate.ci`; the four readers print the same line. `--here` → this PC.
-  3. `collect` with `touched` → the job's own files only. A row of #1208's table → named, not run.
-Journey run-limits (`test/lib/run-limits.test.js`; a test seam can only lower the limits):
-  1. Growth outside the heap, in a grandchild whose parent ended → all ended, red, the line; a process beside it lives on.
-  2. A run without end → ended at its time. Runner killed → nothing left. Size not readable → said once, time still ends it.
-  3. Little free memory → a big run ends, a small one goes on; no room for a worker → one slot for two sessions.
-  4. `maxMemory: 100` → not stopped. `CI` set → no watch. The branch raises its limit → ignored.
+  1. `new` on GitHub → one draft PR, no test process here, "built" accepted, the files run here named. Red or exit 3 → no "built".
+  2. Nothing set → by `prGate.ci`; the four readers print the same line. `--here` → this PC.
+Journey run-limits (`test/lib/run-limits.test.js`; a test seam only lowers the limit):
+  1. Growth outside the heap, in a grandchild whose parent ended → all ended, the line; a process beside it lives on.
+  2. Two runs over the limit at the same moment → only the biggest ends, "this PC was short"; the other is green.
+  3. Without `CLAUDECODE` → one warning line, green. A Codex job → ended.
+  4. 100 → not stopped. The branch raises it, a dead run's row → ignored. Size not readable → time still ends it.
 Journey tests-run (`test/install/tests-run.test.js`):
-  1. `node --test a.test.js` → refused with the line; that line runs the file. The same for a `vitest` lane.
-  2. A flag, a link, a folder, 21 files, `--name "a; b"` → refused, nothing starts.
-  3. No approved lane, `wideRun: allow`, another repository → the plain form passes. `npm test` without GitHub checks → the `--lane` line.
-Rules (`test/unit/run-limits-rules.test.js`): the place for each setting; the number of workers; the tool table; a reused process id is never ended.
+  1. Both plain forms → refused; the line named runs the file, also one not in git.
+  2. Green 0, failing 1, stopped 4. A flag, a link, a folder, 21 files, no approved lane → 2, nothing starts.
+  3. No approved lane, `wideRun: allow`, another repository → the plain form passes.
+Rules (`test/unit/run-limits-rules.test.js`): the place for each setting; which run ends; a reused id is never ended.
 Test files: `test/merge/end-check-place.test.js`, `test/lib/run-limits.test.js`, `test/install/tests-run.test.js`, `test/unit/run-limits-rules.test.js`
 
+## Critique
+Critic: spec-reviewer 23-12 at 0568ab4d, 8 findings
+- two runs together fill the PC → Spec value 3
+- the limit ends the user's own check → Spec value 3
+- too big for the gain → Not included; 6 build items, were 10
+- `tests run` refuses a new file; refused forms not listed → Spec value 5, 6
+- a stopped run looks like a wanted red → Spec value 4
+- exit 3 without a way out; `codex collect` without proof → Spec value 1
+- Windows not proven before the merge → Rollout, Spec value 5
+- four settings under two names → Spec value 3
+
 ## Status
-- 23-12: draft. Next: critic, question round; tests first after #1208 is merged.
-- Open question: GitHub as the place for every project whose checks run there, or only where somebody set it? Recommended: every project, it is what the user expected. The price: each finished build waits 3 to 9 minutes, uses Actions minutes in a private repository and shows its draft branch in a public one.
+- 23-12: after the critic; GitHub as the default decided unattended. Next: the yes to the values; tests first after #1208.
