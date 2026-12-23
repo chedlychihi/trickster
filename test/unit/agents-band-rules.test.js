@@ -95,29 +95,28 @@ test("states come from the report: running, waits, done, failed, stopped (killed
   const state = Object.fromEntries(rowsOf(list, NOW).map((r) => [r.id, r.state]));
   assert.deepEqual(state, { r: "run", w: "wait", d: "done", f: "failed", s: "stopped", k: "stopped" });
 });
-test("order: failed, stopped, waits, running longest first, done; it moves with a state, never with the clock", T, async () => {
+test("order: failed, taking long, standing by, working longest first, then stopped and done; it moves with a state, never with the clock", T, async () => {
   const { rowsOf } = await load("rows.mjs");
-  const list = [ended("d", "trickster:docs-checker", 5, "completed", M), entry({ id: "r5", started: NOW - 5 * M }), entry({ id: "r20", started: NOW - 20 * M }),
-    entry({ id: "w", status: "waiting" }), ended("s", "trickster:ux-reviewer", 5, "stopped", M), ended("f", "trickster:ci-fixer", 5, "failed", M)];
-  const ids = (now, l = list) => rowsOf(l, now).map((r) => r.id);
-  assert.deepEqual(ids(NOW), ["f", "s", "w", "r20", "r5", "d"]);
-  assert.deepEqual(ids(NOW + 90000), ids(NOW));
-  const failedNow = ids(NOW, list.map((e) => (e.id === "r5" ? { ...e, status: "failed", ended: NOW - 1000 } : e)));
-  assert.deepEqual(new Set(failedNow.slice(0, 2)), new Set(["f", "r5"]));
-  assert.equal(failedNow[2], "s");
+  const usual = [ended("u1", "trickster:builder", 5, "completed", 10 * M), ended("u2", "trickster:builder", 5, "completed", 10 * M)];
+  const list = [...usual, ended("d", "trickster:docs-checker", 5, "completed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M),
+    entry({ id: "short", role: "trickster:researcher", started: NOW - 2 * M }), entry({ id: "work", role: "trickster:qa-runner", started: NOW - 30 * M }),
+    entry({ id: "w", role: "trickster:tracker", status: "waiting" }), entry({ id: "long", started: NOW - 11 * M }), ended("f", "trickster:ci-fixer", 5, "failed", M)];
+  const ids = (at) => rowsOf(list, at).map((r) => r.id);
+  assert.deepEqual(ids(NOW), ["f", "long", "w", "work", "short", "s", "d"]);
+  assert.deepEqual(ids(NOW + 30000), ids(NOW));
 });
-test("done stays 3 minutes and only when it ran over 1 minute; failed and stopped stay 3 minutes whatever they ran", T, async () => {
+
+test("done stays 3 minutes and only when it ran over 1 minute; failed and stopped do not leave by time, a failed task too", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const count = (...args) => rowsOf([ended("x", ...args)], NOW).length;
   assert.equal(count("trickster:docs-checker", 0.5, "completed", 5000), 0, "30 s of work: no label");
   assert.equal(count("trickster:docs-checker", 1.5, "completed", 5000), 1);
   assert.equal(count("trickster:docs-checker", 2, "completed", 179000), 1);
   assert.equal(count("trickster:docs-checker", 2, "completed", 181000), 0, "after 3 minutes");
-  for (const status of ["failed", "stopped"]) {
-    assert.equal(count("trickster:ci-fixer", 0.2, status, 170000), 1, `${status} after 12 s of work shows`);
-    assert.equal(count("trickster:ci-fixer", 0.2, status, 181000), 0, `${status} after 3 minutes is gone`);
-  }
+  for (const status of ["failed", "stopped"]) assert.equal(count("trickster:ci-fixer", 0.2, status, 60 * M), 1, `${status} an hour ago still shows`);
+  assert.equal(rowsOf([entry({ id: "t", backgroundTaskId: "t", status: "failed", ended: NOW - 60 * M })], NOW).length, 1, "a failed task");
 });
+
 test("a background command is told by Claude Code's task number and has no role; agents and commands count apart in the head", T, async () => {
   const { rowsOf, headOf } = await load("rows.mjs");
   const task = (id, job) => entry({ id, role: undefined, job, story: null, backgroundTaskId: `b${id}` });

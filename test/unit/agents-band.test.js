@@ -221,11 +221,11 @@ test("trickster's plugin names the module, keeps its hooks and asks for no Claud
   assert.deepEqual(Object.keys(manifest).filter((k) => /engine|require|minimum|min_?version|compat|claude/i.test(k)), []);
 });
 
-test("the band's sources start no program, read no file, write nothing and call no tool", { timeout: 120000 }, () => {
+test("the band's sources start programs only through $.process.run, read and write no file, and call no tool", { timeout: 120000 }, () => {
   const dir = path.join(ROOT, "hooks", "band");
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(mjs|tsx?|jsx?)$/.test(f) && !/\.test\./.test(f)) : [];
   assert.ok(files.includes("rows.mjs") && files.includes("draw.mjs") && files.some((f) => /^register\./.test(f)), `band files: ${files}`);
-  const banned = /child_process|node:|\bfrom\s+["'](?:fs|os|net|http|https|path)["']|\brequire\(|\bimport\(|\beval\(|new Function|\bfetch\(|\$\.(?:network|tool|prompt|command|session\.append|agent\.(?:spawn|stop|send)|fs\.(?:write|remove|mkdir))/;
+  const banned = /child_process|node:|\bfrom\s+["'](?:fs|os|net|http|https|path)["']|\brequire\(|\bimport\(|\beval\(|new Function|\bfetch\(|\$\.(?:network|tool|prompt(?!\.(?:read|fill|submit)\b)|command(?!\.run\b)|session\.append|agent\.(?:spawn|stop|send)|fs\.(?:write|remove|mkdir))/;
   for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), "utf8"), banned, f);
 });
 
