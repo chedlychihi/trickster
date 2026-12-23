@@ -65,7 +65,7 @@ From code or type file (2.1.354), not tried live.
 | Button row | night rectangle left; Questions, Recap · Dashboard, GitHub · End session, fold right |
 | Agent row | role, title with its number, progress or time; its buttons stand in the opened line |
 | Last line | background tasks left, paging button right |
-| Block | over the two calmest lines; without agents over the button row |
+| Block | under the buttons, in place of the two calmest rows (#1258); without agents over the button row |
 | Label (compact) | under the button row, one chip per agent, two lines at most, then "+N more" (the user, 23-12) |
 
 - Space: 4 px between buttons, 7 px between button row, line and rows, columns aligned. Terminal: one space between buttons, no empty line.
