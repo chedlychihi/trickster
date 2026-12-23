@@ -87,7 +87,7 @@ test("hold: a story on hold saves like a todo one, and is refused alike without 
   commitSpec(p, good, { text: v4Text(good) });
   const bad = p.add("Grid ü", "--kind", "feature");
   commitSpec(p, bad, { text: v4Text(bad, { parts: { "Design probe": null } }) });
-  for (const id of [good, bad]) p.ok("hold", String(id), "waiting for the owner");
+  for (const id of [good, bad]) p.ok("hold", String(id), "waiting for the owner", "--ask");
   saved(p.save(good));
   refused(p.save(bad), new RegExp(`card refused: [^\\n]*\\(#${bad}\\): spec docs/specs/probe-fixture\\.md has no "## Design probe" section`));
 });

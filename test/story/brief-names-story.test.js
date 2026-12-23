@@ -89,7 +89,7 @@ test("5: no id at all: each gated role refused with `a <role> start names no sto
 
 test("6: a Done story refuses a builder, Codex, test-writer and spec-reviewer; a card-reviewer still starts on it", (t) => {
   const p = world(t, { n: 1 });
-  p.ok("resolve", "1", "done", "--no-pr", "--reason", "shipped é");
+  p.ok("end", "1", "answered", "--why", "shipped é");
   for (const role of ["test-writer", "builder", "codex", "spec-reviewer"]) {
     const done = start(p, role, CARD(1));
     assert.equal(done.status, 2, `${role}: ${done.stderr}`);

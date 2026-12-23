@@ -137,7 +137,7 @@ function due(list, { view = list.view || {}, now, offsetMinutes = offsetOf(now),
     const result = ends(list, item, { view, now, offsetMinutes });
     const checked = (item.after || []).length > 0 || Boolean(item.hold.until);
     if (result.ended || (checked && !result.question)) continue;
-    const named = checked ? null : [...String(item.hold.reason).matchAll(/#(\d+)/g)].map((one) => list.items.find((story) => story.id === Number(one[1]))).find((story) => story?.resolution?.kind === "done");
+    const named = checked ? null : [...String(item.hold.reason).matchAll(/#(\d+)/g)].map((one) => list.items.find((story) => story.id === Number(one[1]))).find((story) => ["done", "answered"].includes(story?.resolution?.kind));
     const note = result.question || (named ? `#${named.id} is done since ${ddmm(String(named.resolution.at || named.doneAt).slice(0, 10))}` : null);
     const age = item.hold.at ? daysBetween(item.hold.at, day) : null;
     rows.push({ id: item.id, named: Boolean(named), at: item.hold.at || "", line: `#${item.id} ${oneLine(item.title, 80)}: "${item.hold.reason}"${age === null ? "" : ` (${age} days)`}${note ? `; ${note}` : ""}` });

@@ -34,7 +34,7 @@ test("journey next-start: held, waiting, without spec and sharing a file each ke
   shared(p, 1, 2, 5);
   p.ok("line", "after", "6", "--goal", "Safe agents");
   started(p, 5);
-  p.ok("hold", "1", "the owner said wait é");
+  p.ok("hold", "1", "the owner said wait é", "--ask");
   const text = report(p);
   says(text, 1, "on hold: the owner said wait é"); // held comes before the shared file
   says(text, 2, "shares docs/shared.md with");
@@ -94,10 +94,10 @@ function reached(t) {
 
 test("journey next-start: line reached by day names the next five stories with their estimates, and not while one still runs", T, (t) => {
   const p = reached(t);
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built é");
   started(p, 2);
   assert.doesNotMatch(p.ok("orchestrate", "--no-status"), /Line reached/, "#2 still runs");
-  p.ok("done", "2");
+  p.ok("end", "2", "answered", "--why", "built é");
   const text = p.ok("orchestrate", "--no-status");
   const line = /Line reached: 2 of 2 done\. Next in the list: (.+)/.exec(text);
   assert.ok(line, text);
@@ -110,8 +110,8 @@ for (const away of ["night run", "Away"]) {
     const p = world(t, { n: 2 }); // #1 will be held
     for (const n of [3, 4, 5, 6]) p.ok("add", `Feature ${n} é`, "--kind", "feature"); // no agreed spec
     p.ok("line", "after", "2");
-    p.ok("done", "2");
-    p.ok("hold", "1", "waits for a key é");
+    p.ok("end", "2", "answered", "--why", "built é");
+    p.ok("hold", "1", "waits for a key é", "--ask");
     if (away === "Away") {
       p.git("config", "trickster.mode", "away");
       p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
