@@ -98,7 +98,7 @@ Public pages, opened without a login on 23-12.
 
 ## Components
 
-Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`; numbers run on over all six. Dark, as the product and the accepted board; `light` is one sample with changed colour tokens only. "Waits for your merge" is white: the board allows orange words in three places only.
+Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`; numbers run on over all six. Dark only, as the product and the accepted board. "Waits for your merge" is white: the board allows orange words in three places only.
 
 ### 1. Top of the window (`top`)
 
@@ -184,12 +184,14 @@ Used from the board as they are: Checks section, open check, lines view, section
 - Spec text from its branch; `trickster story report` from stored data.
 - Formatted text as page nodes, or a reviewed exception to "no HTML strings"; template comments dropped.
 
-## Open questions
+## Decided by the user, 23-12
 
-1. Does the Checks page also show GitHub's checks, from the same source as the board? Recommended: yes.
-2. May the Runs tab fold into History, so the window has three tabs? Recommended: yes.
-3. Does History open on your decisions and the stages, with agent reports folded? Recommended: yes.
-4. Is a light look wanted? The product and the board are dark only. Recommended: dark now, light later for all pages at once.
+| Question | Answer |
+|---|---|
+| GitHub's checks on the Checks page | yes, from the same source as the board |
+| Runs tab | moves into History; the window has three tabs |
+| How History opens | on your decisions and the stages, agent reports folded |
+| Light look | none, on no page; the idea is dropped |
 
 ## Next
 
