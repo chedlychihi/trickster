@@ -6,7 +6,7 @@ Targets: none (no screen change).
 Threat model: a sloppy agent, never a hostile one. Bug classes: an agent that writes settings, an answer that loosens a gate, half of the answers written, a false "in effect".
 Goal: a new user knows how trickster works for them and changed what they wanted, without reading a settings list.
 Who: every user, on their own clone; a teammate too. Notifications: none. Settings: no new key; all of them, asked or silent: `setup-asks-data.md`.
-Reuse: the clone layer of `scripts/lib/settings.js`, its permission prompt and agent refusal (`requireOwner`), `setProfile`, skill `setup`.
+Reuse: the clone layer of `scripts/lib/settings.js`, its permission prompt and agent refusal (`requireOwner`), `setProfile`, skill `setup`. Rules for the builder: `setup-asks-data.md`.
 Not included: team values (a pull request); a Settings page (#930); owner switches; new settings; sets of one's own; removing the five dead settings (the config change right after #1192).
 
 **One sentence on sets and profiles**: a ready set is no mode of its own; it picks this clone's work profile and fills in its values, and afterwards only the profile and its settings exist.
@@ -107,13 +107,13 @@ Leaving and off:
    - `trickster doctor --setup` prints `ok   works as: turbo, 2 values of your own (change it: /trickster:setup how)`; `trickster work <profile>` prints the same line.
 
 ## Touches
-**Files and callers**: `scripts/settings/cli.js`, `scripts/lib/{settings,main-checkout,workflow-mode}.js`, `scripts/checks/setup.js`. New: `scripts/settings/ready.js` (sets, questions, print, compare), loaded only by these commands.
+**Files and callers**: `scripts/settings/cli.js`, `scripts/lib/{settings,main-checkout,workflow-mode}.js`, `scripts/checks/setup.js`, `scripts/work/cli.js`, `bin/trickster.js` (help). New: `scripts/settings/ready.js` (sets, questions, print, compare), loaded only by these commands.
 **Texts**: `skills/setup/SKILL.md` (steps 2 and 8, Teammate, Running it again), `skills/setup/reference.md` (new section), `skills/feature-build/SKILL.md`, `skills/skills/SKILL.md` (one row), `README.md` (one line).
 **Room**: `skills/setup/SKILL.md` has 4 lines and 400 bytes left: pointers only, the rest goes to `reference.md` (2.4 KB free).
 **Gone or changed**: `Speed or safety first?` (B), the setup skill's `description` (B), `doctor --setup` output (B)
 **Old tests**: 7 files, all `keep`; the table stands in `setup-asks-data.md`. Searched in `test/`: none calls something that goes.
 **Lanes**: lib, install, unit, docs. **Build items**: 5. **Route**: risky for A (writes the guarded settings file); B normal.
-**In flight**: #1192 lands first (it moves `storyCap`). #1212 changes the same skill description: the later one takes both. #1213 also spends description characters.
+**In flight**: #1212 changes the same skill description: the later one takes both. #1213 also spends description characters.
 
 ## Parts
 | Part | One concern | Build items |
