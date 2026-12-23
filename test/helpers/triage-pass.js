@@ -32,7 +32,7 @@ function pile(t, items, { tracks = [track("alpha")], files = ["src/cart.js", "sr
   const planFile = path.join(p.state, "plan.json");
   fs.writeFileSync(planFile, JSON.stringify({ version: 1, tracks, needs: [] }));
   p.planFile = planFile;
-  p.plan = () => JSON.parse(fs.readFileSync(planFile, "utf8"));
+  p.plan = () => require("../../scripts/story/tracks").readPlan(p.state); // the tracks live on the list once it is written (#1191)
   p.homeOf = (id) => p.plan().tracks.find((one) => one.stories.includes(id))?.id;
   p.passDir = path.join(p.state, "triage");
   p.passFiles = () => (fs.existsSync(p.passDir) ? fs.readdirSync(p.passDir) : []);

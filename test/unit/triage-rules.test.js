@@ -4,7 +4,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { pile, track, fresh, due, open, main, ids, ago } = require("../helpers/triage-pass");
-const { expireIdeas } = require("../../scripts/story/findings");
 
 const titled = (text) => [...new Set([...text.matchAll(/Pile Ω (\d+)/g)].map((one) => Number(one[1])))].sort((a, b) => a - b);
 
@@ -66,20 +65,14 @@ test("triage ask: the homes are in the numbered list too, and check sets none", 
   assert.equal(p.homeOf(1), undefined);
 });
 
-test("triage off: an idea untouched for 14 days is declined by trickster as today, and no pass runs", { timeout: 120000 }, (t) => {
-  const p = pile(t, [due(1, 20), fresh(2)], knob("off"));
-  assert.equal(expireIdeas(p.store()).error, undefined);
-  assert.equal(p.stage(1), "done");
-  assert.match(p.facts(), /untouched for 14 days/);
-  assert.equal(p.stage(2), "inbox");
-  p.tri("pack");
-  assert.deepEqual(p.passFiles(), []);
-  assert.doesNotMatch(p.cli(["status", "--no-file"]).stdout, /To triage/);
-});
-
-test("triage on (the default): the same idea stays in the Inbox", { timeout: 120000 }, (t) => {
-  const p = pile(t, [due(1, 20)]);
-  assert.equal(expireIdeas(p.store()).error, undefined);
-  assert.equal(p.stage(1), "inbox");
+for (const triage of ["off", "on"]) test(`triage ${triage}: an idea untouched for 20 days stays in the Inbox (#1191: ideas no longer expire)`, { timeout: 120000 }, (t) => {
+  const p = pile(t, [due(1, 20), fresh(2)], knob(triage));
+  assert.equal(p.store().reconcile().error, undefined);
+  assert.equal(p.cli(["sweep"]).status, 0);
+  assert.deepEqual([p.stage(1), p.stage(2)], ["inbox", "inbox"]);
   assert.doesNotMatch(p.facts(), /untouched for/);
+  if (triage !== "off") return;
+  p.tri("pack");
+  assert.deepEqual(p.passFiles(), [], "no pass runs");
+  assert.doesNotMatch(p.cli(["status", "--no-file"]).stdout, /To triage/);
 });
