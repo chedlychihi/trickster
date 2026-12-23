@@ -21,9 +21,9 @@ const AM = require("./away-merge");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
 
-/** The next train: at most `max` PR numbers, the batch's stories first (in its order), then oldest first; High risk rides alone */
-function pick(prs, { max, batch = [] }) {
-  const rank = (pr) => (batch.includes(pr.story) ? batch.indexOf(pr.story) : Infinity);
+/** The next train: at most `max` PR numbers, in the list's order (the others after), then oldest first; High risk rides alone */
+function pick(prs, { max, order: list = [] }) {
+  const rank = (pr) => (list.includes(pr.story) ? list.indexOf(pr.story) : Infinity);
   const order = prs.filter((pr) => !pr.isDraft).sort((a, b) => (rank(a) - rank(b)) || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number);
   if (order[0]?.risk === "High") return [order[0].number];
   return order.filter((pr) => pr.risk !== "High").slice(0, max).map((pr) => pr.number);
@@ -237,8 +237,8 @@ async function main(args, cwd = process.cwd()) {
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(String(error.message).replace(/\s+/g, " "))}`); }
     }
-    const batch = candidates[0]?.store.read().batch?.ids || [];
-    const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, batch });
+    const order = candidates[0] ? require("../story/next-list").orderOf({ list: candidates[0].store.read() }) : [];
+    const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, order });
     if (!numbers.length) { console.log("Train: no PR is ready"); return 0; }
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);

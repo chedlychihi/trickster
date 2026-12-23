@@ -1,6 +1,5 @@
-// Tracks and Needs-you notes (part 1b, values 13-17): <state>/plan.json holds only what cannot
-// be derived. A write is one `store.change` call: the checks against the list, plan.json first, then the list (only for a story's
-// log note). A file that does not parse or that a newer trickster wrote is never written. Tests: test/story/status-tracks.test.js.
+// Tracks and Needs-you notes (part 1b, values 13-17), kept on the story list (#1191): `list.tracks`, `story.track`, `list.needs`.
+// `readPlan` answers them in the old plan shape. A write is one `store.change` call. Tests: test/story/status-tracks.test.js.
 const path = require("node:path");
 const S = require("./stories");
 const { logEntry } = require("./management");
@@ -10,29 +9,42 @@ const { parseRef } = require("./clone");
 const { slug } = require("./stages");
 const { stateOf } = require("./status-state");
 const { oneLine, iso, refused } = require("./text");
-const { writeJson } = require("../lib/artifacts");
 const { readState, UnreadableStateError } = require("../lib/state-read");
+const OneList = require("./one-list");
 
 const MAX = { tracks: 9, id: 30, name: 60, direction: 120, stories: 60, retired: 20, needs: 12, text: 160 };
-const fileOf = (dir) => path.join(dir, "plan.json");
-const emptyPlan = () => ({ version: 1, tracks: [], needs: [] });
 const activeOf = (plan) => (plan.tracks || []).filter((track) => !track.retiredAt);
 
-/** The plan; a missing file is an empty one, any other trouble { unreadable: true } (never moved aside) */
-function readPlan(dir, { plan: supplied } = {}) {
+/** { version, tracks: [{ id, name, stories, retiredAt }], needs }, worked out from the list (a list of format 3: from it and
+ * plan.json); a file that does not parse or that a newer trickster wrote is { unreadable: true } */
+function readPlan(dir) {
+  const file = path.join(dir, "stories.json");
   try {
-    const raw = { ...emptyPlan(), ...(supplied || readState(fileOf(dir), {})) };
-    const receipt = readState(path.join(dir, "stories.json"), null)?.trackPlacement;
-    const plan = receipt ? require("./placement").recover(raw, receipt) : raw;
-    const sound = Array.isArray(plan.tracks) && plan.tracks.every((one) => typeof one?.id === "string" && Array.isArray(one.stories))
-      && Array.isArray(plan.needs) && plan.needs.every((one) => one && typeof one === "object")
-      && (plan.declined === undefined || (Array.isArray(plan.declined) && plan.declined.every((one) => typeof one?.name === "string" && typeof one.at === "string")))
-      && (plan.goal === undefined || (Array.isArray(plan.goal?.steps) && plan.goal.steps.every((one) => one && typeof one === "object")));
-    if (!sound) throw new Error("invalid plan structure");
-    return plan;
+    let list = readState(file, null) || { version: OneList.VERSION, items: [] };
+    if (!Array.isArray(list.items)) throw new Error("invalid list structure");
+    if (list.version < OneList.VERSION) {
+      const old = OneList.oldPlan(dir, list);
+      if (old.unreadable) throw old.error;
+      list = OneList.convert(list, old);
+    }
+    return planOf(list);
   } catch (error) {
-    return { unreadable: true, stateError: error instanceof UnreadableStateError ? error : new UnreadableStateError(fileOf(dir), error) };
+    return { unreadable: true, stateError: error instanceof UnreadableStateError ? error : new UnreadableStateError(file, error) };
   }
+}
+const planOf = (list) => ({ version: 1, tracks: OneList.tracksOf(list), needs: list.needs || [], ...(list.declined ? { declined: list.declined } : {}) });
+
+/** A changed plan put back onto the list: the tracks' names, each story's track, the notes */
+function fold(list, plan) {
+  const home = new Map();
+  for (const track of activeOf(plan)) for (const id of track.stories) home.set(id, track.id);
+  const listed = new Set(activeOf(planOf(list)).flatMap((track) => track.stories));
+  const items = list.items.map((item) => {
+    if (home.has(item.id)) return { ...item, track: home.get(item.id) };
+    const { track, ...rest } = item;
+    return listed.has(item.id) || !activeOf(plan).some((one) => one.id === track) ? rest : item;
+  });
+  return { ...list, items, tracks: plan.tracks.map(({ stories, ...track }) => track), needs: plan.needs, ...(plan.declined ? { declined: plan.declined } : {}) };
 }
 
 /** The facts with their story as this clone's number (a string); another clone's are left out */
@@ -59,22 +71,20 @@ function cleanTracks(tracks, list, facts) {
 
 /** One write under the list's lock: apply(plan, list) → { plan, said, noted?: [[id, text]] } or a refusal */
 function write(store, apply) {
-  const done = store.change((list) => {
-    const file = fileOf(store.dir);
-    const plan = readPlan(store.dir);
-    if (plan.unreadable) return { ...refused(409, `plan.json does not parse: fix or delete ${file}`), stateError: plan.stateError };
-    if (plan.version > 1) return refused(409, "plan.json was written by a newer trickster");
+  return store.change((list) => {
+    const plan = planOf(list);
     const retired = plan.tracks.filter((track) => track.retiredAt);
     const result = apply({ ...plan, tracks: [...cleanTracks(activeOf(plan), list, localFacts(store)), ...retired] }, list);
     if (result.error) return result;
-    writeJson(file, result.plan);
-    let next = null;
+    let next = fold(list, result.plan);
     // Placement is metadata: on a punch list it must never become one of the numbered findings.
-    for (const [id, text] of result.noted || []) next = S.withItem(next?.list || list, id, (item) => require("./list-notes").isPunch(item) ? { item } : logEntry(item, "note", text, { now: store.now() }), { now: store.now() });
-    if (next?.error) return next;
-    return { status: 200, said: result.said, ...(next ? { list: next.list } : {}) };
+    for (const [id, text] of result.noted || []) {
+      const noted = S.withItem(next, id, (item) => require("./list-notes").isPunch(item) ? { item } : logEntry(item, "note", text, { now: store.now() }), { now: store.now() });
+      if (noted.error) return noted;
+      next = noted.list;
+    }
+    return { status: 200, said: result.said, list: next };
   });
-  return done.status === 423 ? refused(423, `plan.json not written: ${done.error}`) : done;
 }
 
 const length = (text) => [...text].length;
@@ -97,14 +107,6 @@ const mergedCount = (track, list) => track.stories.filter((id) => {
   const item = list.items.find((one) => one.id === id);
   return item?.stage === "done" && stateOf(item, {}).id === "merged";
 }).length;
-
-/** Batch done's single list: accepted open stories without an active track, then declined suggestions. */
-function looseText(plan, list, facts = []) {
-  const taken = new Set(cleanTracks(activeOf(plan), list, facts).flatMap((one) => one.stories));
-  const loose = list.items.filter((item) => item.level !== "main" && !["done", "inbox"].includes(item.stage) && !taken.has(item.id));
-  return ["Loose stories", ...loose.map((item) => `#${item.id} ${String(item.title).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ").slice(0, 120)} · ${item.aim || "no aim given"} · ${item.gain || "no gain given"} · ${item.size || "M"}`),
-    ...(!loose.length ? ["  none"] : []), "Declined tracks", ...(plan.declined || []).map((one) => `  ${oneLine(one.name, MAX.name)} (${one.at})`)].join("\n");
-}
 
 function doneLines(plan, list, facts = []) {
   return cleanTracks(activeOf(plan), list, facts).flatMap((track) => {
@@ -248,4 +250,4 @@ const NEEDS = {
   },
 };
 
-module.exports = { MAX, readPlan, localFacts, activeOf, cleanTracks, looseText, doneLines, fillAccepted, write, lineProblem, VERBS, NEEDS };
+module.exports = { fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, doneLines, fillAccepted, write, lineProblem, VERBS, NEEDS };

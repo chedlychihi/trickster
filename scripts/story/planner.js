@@ -6,8 +6,6 @@ const { storyEstimate } = require("./estimates");
 const { localIdOf } = require("./sync");
 const { covers } = require("./cards");
 const { merged } = require("./check-invariants");
-const { score } = require("./criteria");
-const { oneLine } = require("./text");
 
 const PATH_SIZE = 6;
 const POSTPONED_AFTER = 2;
@@ -31,23 +29,16 @@ const hasTag = (item, tag) => item.tag === tag;
 // The Next order: the stories' own order numbers (no number counts as 0)
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
-/** Planning settings and tracks for every reader; pure callers can supply tracks and knobs directly. */
-function planningContext(ctx) {
-  const config = ctx.config || ctx.store?.config || {};
-  // the git-backed profile is read only for a knob the context lacks
-  let read = null;
-  const profile = () => read ??= (() => {
-    const work = require("../lib/config-work").withDefaults(config.work);
-    return ctx.store?.root ? require("../lib/workflow-mode").profileOf(ctx.store.root, { ...config, work }) : work.profiles[work.default];
-  })();
-  const plan = ctx.tracks === undefined && ctx.store?.dir ? require("./tracks").readPlan(ctx.store.dir) : { tracks: ctx.tracks || [] };
-  return { ...ctx, config, tracks: (plan.tracks || []).filter((one) => !one.retiredAt),
-    planOrder: plan.unreadable ? "gain" : ctx.planOrder ?? profile().planOrder, prepareMinutes: ctx.prepareMinutes ?? profile().prepareMinutes,
-    trackNote: plan.unreadable ? "plan.json does not parse: track order unavailable; using gain" : ctx.trackNote };
-}
 
-/** The knobs of the clone's profile, read once for one dashboard state (it keeps them on itself) */
-const knobsOf = (state) => state.planKnobs ??= (({ planOrder, prepareMinutes }) => ({ planOrder, prepareMinutes }))(planningContext({ store: state.store, config: state.config, tracks: [] }));
+/** The settings a reader's context misses */
+const planningContext = (ctx) => {
+  const config = ctx.config || ctx.store?.config || {};
+  const profile = () => (ctx.store?.root ? require("../lib/workflow-mode").profileOf(ctx.store.root, { ...config, work: require("../lib/config-work").withDefaults(config.work) }) : {});
+  return { ...ctx, config, prepareMinutes: ctx.prepareMinutes ?? profile().prepareMinutes ?? require("../lib/config-work").withDefaults(config.work).profiles.normal.prepareMinutes };
+};
+
+/** Nothing to tune since the one list (#1191); the dashboard still asks */
+const knobsOf = () => ({});
 
 /** Pure: the open stories whose linked PR merged (a merged fact) with no start after it (#317) → [{ id, pr }] */
 function mergedOf(list, facts, clone = null) {
@@ -69,24 +60,14 @@ function rankPath(list, ctx = {}) {
     const estimated = storyEstimate(item, ctx);
     const unblocks = waitersOf(open, item.id, waitIds), shipBlocker = hasTag(item, "ship-blocker");
     const because = shipBlocker ? "it blocks every ship" : IN_PROGRESS.includes(item.stage) ? "it is in progress"
-      : unblocks.length ? `it blocks ${unblocks.map((id) => `#${id}`).join(", ")}` : item.gain ? `${item.aim || "no aim given"}, ${item.gain} gain for ${estimated.total} min` : "no gain given";
-    return [item.id, { id: item.id, title: item.title, unblocks, minutes: estimated.total, few: estimated.few, shipBlocker, because, score: score(item, estimated.total) }];
+      : unblocks.length ? `it blocks ${unblocks.map((id) => `#${id}`).join(", ")}` : "it is next in the list";
+    return [item.id, { id: item.id, title: item.title, unblocks, minutes: estimated.total, few: estimated.few, shipBlocker, because }];
   }));
-  const trackAt = (id) => { const at = ctx.tracks.findIndex((one) => one.stories.includes(id)); return at < 0 ? ctx.tracks.length : at; };
-  const batch = require("./batch"), features = batch.featuresOf(list).map((one) => one.id);
-  // with a plan: a blocker of either sort first, and after "in progress" the feature's position; without one, as before
-  const urgent = (item) => (features.length ? batch.blocker(item) : hasTag(item, "ship-blocker"));
-  const featureAt = (item) => { const at = features.findIndex((id) => id === item.id || id === item.parent); return at < 0 ? features.length : at; };
-  const key = (item) => {
-    const gain = entries.get(item.id).score, track = trackAt(item.id), value = gain === null ? 0 : -gain;
-    return [urgent(item) ? 0 : 1, IN_PROGRESS.includes(item.stage) ? 0 : 1, featureAt(item), -entries.get(item.id).unblocks.length,
-      ...(ctx.planOrder === "gain" ? [value, track] : [track, value]), gain === null && hasTag(item, "leverage") ? 0 : 1];
-  };
-  const rank = (a, b) => key(a).reduce((diff, value, at) => diff || value - key(b)[at], 0) || byOrder(a, b) || entries.get(a.id).minutes - entries.get(b.id).minutes || a.id - b.id;
-  const ranked = [...open].sort(rank);
+  const rank = (a, b) => byOrder(a, b) || a.id - b.id;
+  const ranked = [...open].sort(rank); // the one order (#1191): the place in the list is the rank
   // Depth first in rank order: a story's open waits are placed before it; a wait back into the stack is a cycle
-  const placed = [], done = new Set(), stack = [], cycles = [];
-  const visit = (item) => {
+  const done = new Set(), stack = [], cycles = [], placed = [];
+  const visit = (item) => { // only to find cycles: the order stays the list's
     if (done.has(item.id)) return;
     const at = stack.indexOf(item.id);
     if (at >= 0) { cycles.push(stack.slice(at)); return; }
@@ -101,17 +82,13 @@ function rankPath(list, ctx = {}) {
   const looped = new Set(cycles.flat());
   for (const id of placed) if (waitIds(byId.get(id)).some((wait) => looped.has(wait))) looped.add(id);
   // In progress stories and their open waits (placed before them) are always on the path; the cap counts the others
-  const kept = placed.filter((id) => !looped.has(id));
+  const kept = ranked.map((item) => item.id).filter((id) => !looped.has(id));
   const must = new Set();
   const keep = (id) => { if (must.has(id) || !byId.has(id)) return; must.add(id); waitIds(byId.get(id)).forEach(keep); };
   kept.filter((id) => IN_PROGRESS.includes(byId.get(id).stage)).forEach(keep);
   let others = 0;
   const path = kept.filter((id) => must.has(id) || (others < PATH_SIZE && ++others)).map((id) => entries.get(id));
   const all = kept.map((id) => entries.get(id));
-  for (const [at, entry] of path.entries()) {
-    const higher = path.slice(at + 1).filter((one) => trackAt(one.id) < trackAt(entry.id)).sort((a, b) => trackAt(a.id) - trackAt(b.id))[0];
-    if (higher) entry.because += ` · jumps track ${oneLine(ctx.tracks[trackAt(higher.id)].name)}`;
-  }
   return { path, all, cycles };
 }
 
@@ -211,11 +188,11 @@ function planText(list, session, ctx = {}) {
   const bare = ctx.specs ? openOf(list).filter((item) => ctx.specs.get(item.id) && !ctx.specs.get(item.id).files.length) : []; // old cards (story #742)
   const stale = require("./stale-specs").pending(ctx.store, openOf(list));
   return [
-    `Path (by ${ctx.planOrder})`, ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
+    "Path (the list's order)", ...path.map((entry, at) => `  ${at + 1}. ${pathLine(entry)}`),
     "Parallel now", `  you: ${lanes.you === null ? "none" : named(list, lanes.you)}`,
     `  agents (${SLOTS} slots): ${lanes.agents.map((id) => named(list, id)).join(", ") || "none"}`,
     `  test-writer: ${lanes.testWriter === null ? "none" : named(list, lanes.testWriter)}`,
-    ...preparedLines(path, list, ctx), ...(ctx.trackNote ? [ctx.trackNote] : []),
+    ...preparedLines(path, list, ctx),
     "Parked", ...(parked.length ? parked.map((item) => `  ${named(list, item.id)}`) : ["  none"]),
     ...(gone.length ? ["Merged, not moved", ...gone.map((one) => `  ${named(list, one.id)}: PR #${one.pr} merged: move it (story set ${one.id} --stage done)`)] : []),
     ...(late.length ? ["Postponed", ...late.map((one) => `  ${one.line}`)] : []),

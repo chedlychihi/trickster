@@ -53,7 +53,7 @@ function shipRank(store, story) {
   const facts = require("../story/facts").readFacts(store.factsFile).facts;
   const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
   const ctx = { store, facts, now: store.now(), clone: store.clone(), kindOf, config: store.config, specs: require("../story/specs").specSources(store, list.items) };
-  const at = require("../story/planner").rankPath(list, ctx).path.findIndex((entry) => entry.id === story.id);
+  const at = require("../story/planner").rankPath(list, ctx).all.findIndex((entry) => entry.id === story.id);
   return at < 0 ? null : at + 1;
 }
 

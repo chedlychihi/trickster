@@ -35,6 +35,8 @@ const facts = [{ ts: at(4), story: "3", kind: "merged", by: "watcher", via: "too
 function stable(value) {
   if (Array.isArray(value)) return value.map(stable);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).filter(([key]) => !["boot", "seq", "order"].includes(key)).map(([key, one]) => [key, stable(one)]));
+  // #1191 value 6: an old track command in the fixture reads as its successor; the field's meaning stays
+  if (typeof value === "string") value = value.replace(/story track move (\d+) <track>/g, "story set $1 --track <track>");
   return typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value) && !value.startsWith("2026-01-") ? "<time>" : value;
 }
 
@@ -71,14 +73,14 @@ test("GUARD (passes before the change): /api/state and /api/plan answer as befor
 
   updateState(dir);
   if (process.env.SAVE_1191) saved.before = await answers(t, p.main);
-  assert.deepEqual(await answers(t, p.main), saved.before);
+  assert.deepEqual(await answers(t, p.main), stable(saved.before));
 
   p.ok("idea", "A darker theme", "--from", "9", "--why", "Easier at night.", "--track", "shop");// the add: `story add` is refused while a batch or a line is set
   p.ok("move", "10", "--before", "9");
   const merged = lib("story", "store.js").openStore(p.main).record({ story: "4", kind: "merged", by: "watcher", via: "tool", data: { pr: 4 } });
   assert.equal(merged.error, undefined, merged.error);
   if (process.env.SAVE_1191) { saved.after = await answers(t, p.main); fs.writeFileSync(FIXTURE, `${JSON.stringify(saved, null, 1)}\n`); }
-  assert.deepEqual(await answers(t, p.main), saved.after);
+  assert.deepEqual(await answers(t, p.main), stable(saved.after));
 });
 
 test("GUARD: on this story's branch no screen file (ui.files) differs from main", { timeout: 120000 }, (t) => {

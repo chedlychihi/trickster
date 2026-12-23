@@ -3,6 +3,7 @@
 // batch line (the batch's goal and next story, for the status line). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
 const { theme } = require("./mains");
+const { aboveLine, countOf } = require("./one-list");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { ghJson } = require("../lib/gh");
@@ -73,15 +74,14 @@ function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
 }
 
 const cut = (text, max) => String(text ?? "").replace(/\s+/g, " ").slice(0, max).trim();
-const PAST = ["done", "merge"];
 
-/** The status line's batch line: "◆ <goal> · next: #<id> <title>"; "" without a batch */
+/** The status line: "◆ <goal> · 38 of 50 · next: #<id> <title>"; "" without a line */
 function batchLine(list) {
-  const batch = list?.batch;
-  if (!batch || !Array.isArray(batch.ids)) return "";
-  const next = batch.ids.map((id) => (list.items || []).find((item) => item.id === id)).find((item) => item && !PAST.includes(item.stage));
-  const head = `◆ ${cut(batch.goal || batch.name, 40)}`;
-  return next ? `${head} · next: #${next.id} ${cut(next.title, 32)}` : head;
+  if (!list?.line) return "";
+  const { done, all } = countOf(list);
+  const next = aboveLine(list).find((item) => !["done", "merge", "hold"].includes(item.stage));
+  const head = [`◆ ${cut(list.line.goal || "Plan", 40)}`, `${done} of ${all}`];
+  return [...head, ...(next ? [`next: #${next.id} ${cut(next.title, 32)}`] : [])].join(" · ");
 }
 
 /** git, gh and the facts of this clone: gh unreadable sets prsRead/issuesRead false, never "fine". */
@@ -158,8 +158,6 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
   // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
   if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
   if (rest.includes("--limits")) return 0;
-  const expired = require("./findings").expireIdeas(store);
-  if (expired.error) { out(expired.error); return 1; }
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {
@@ -186,8 +184,9 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
-    const away = awayPlan({ stories: list.items, batch: list.batch, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
+    const away = awayPlan({ stories: list.items, line: list.line, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
+    for (const text of require("./next-start").lines(list, store)) out(text);
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;

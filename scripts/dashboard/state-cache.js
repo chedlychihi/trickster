@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json", "runs.jsonl", "plan.json"]; // in the state folder
+const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json", "runs.jsonl"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
 const FOLDERS = ["checks", "codex", "cards", "handoffs"]; // name, size and time of each record
 const GAP_MS = 1000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it

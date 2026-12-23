@@ -28,7 +28,7 @@ const shortOf = (item) => (typeof item.short === "string" && item.short ? item.s
 
 // Text consumed by tools keeps its spelling. Only mentions outside these spans are presentation.
 // A command name followed by words and ": " is a message's own prefix, not a command.
-const SKIPPED = /(```|~~~)[\s\S]*?(\1|(?![\s\S]))|(`+)[^\n]*?\3|\[[^\]\n]*\]\([^)\n]*\)|(?:https?:\/\/|www\.)\S+|\b(?:trickster(?:\.js)?\b|(?:git|gh|node|npm|npx)(?=[ \t])|story[ \t]+(?:show|log|set|add|hold|resume|done|card|fact|track|status|pr-name)\b)(?!(?:[ \t]+[\w-]+){0,3}:(?:\s|$))[^\r\n]*|^[ \t]*(?:fact:|Round cap:|Verdict:|APPROVED\b|CHANGES\b|NOT_APPROVED\b|Job card on story\b)[^\r\n]*/gim;
+const SKIPPED = /(```|~~~)[\s\S]*?(\1|(?![\s\S]))|(`+)[^\n]*?\3|\[[^\]\n]*\]\([^)\n]*\)|(?:https?:\/\/|www\.)\S+|\b(?:trickster(?:\.js)?\b|(?:git|gh|node|npm|npx)(?=[ \t])|story[ \t]+(?:show|log|set|add|hold|resume|done|card|fact|track|status|pr-name)\b)(?!(?:[ \t]+[\w-]+){0,3}:(?:\s|$))[^\r\n]*|^[ \t]*(?:fact:|Round cap:|Verdict:|APPROVED\b|CHANGES\b|NOT_APPROVED\b|Job card on story\b|next: #)[^\r\n]*/gim;
 const MENTION = /(?:\bstory[ \t]+)?(?:\b([Pp][Rr])[sS]?[ \t]*#?|(?<![\w&])#)(\d+)(?![\w-])/g;
 const OWN_NUMBER = /\((?:#|PR )\d+\)/;
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

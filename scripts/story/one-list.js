@@ -19,7 +19,7 @@ const isAbove = (list, item) => !list.line || (placed(item) && item.order < list
 
 /** The tracks as readers know them: each with the ids of its stories in the one order */
 function tracksOf(list) {
-  const stories = sorted(list);
+  const stories = [...sorted(list), ...list.items.filter((item) => item.inbox).sort((a, b) => a.id - b.id)]; // an idea filed in a track is listed there
   return (list.tracks || []).map((track) => ({ ...track, stories: track.retiredAt ? [] : stories.filter((item) => item.track === track.id).map((item) => item.id) }));
 }
 
