@@ -96,31 +96,42 @@ function wordsRefusal(root, { story, config, base, head }) {
   return null;
 }
 
-/** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
-function readTargets(specText, root) {
+/** The confirmed `Targets:` entries as { entry, picture, sha } (`-2.png` follows the first's name; no picture: not a `<png>@<sha7>`); null: not confirmed, undefined: no line */
+function targetEntries(specText) {
   const header = /^Targets:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(specText.replace(/\r\n?/g, "\n"));
-  if (!header) return readWords(specText) ? { pictures: [], words: true } : { reason: "no Targets line" }; // #973: words only
+  if (!header) return undefined;
   const confirmed = /^(.*?)\s*\(owner confirmed\)(?:\s*;[^\n]*)?\s*$/s.exec(header[1].replace(/`/g, ""));
-  if (!confirmed) return { reason: "no owner-confirmed Targets line" };
-  const pictures = [];
+  if (!confirmed) return null;
   let first;
-  for (const entry of confirmed[1].split(",")) {
+  return confirmed[1].split(",").map((entry) => {
     const target = /^(.+\.png)@([a-f0-9]{7})$/i.exec(entry.trim());
-    if (!target) return { reason: "no confirmed pictures in Targets line" };
+    if (!target) return { entry: entry.trim() };
     let picture = target[1].replace(/\\/g, "/");
     if (/^-\d+\.png$/.test(picture) && first) picture = first.replace(/-\d+\.png$/i, picture);
     first ??= picture;
+    return { entry: entry.trim(), picture, sha: target[2].toLowerCase() };
+  });
+}
+
+/** The header's pictures in order, or a reason; hash exactly as the owner's git hash-object confirmation did. */
+function readTargets(specText, root) {
+  const entries = targetEntries(specText);
+  if (entries === undefined) return readWords(specText) ? { pictures: [], words: true } : { reason: "no Targets line" }; // #973: words only
+  if (!entries) return { reason: "no owner-confirmed Targets line" };
+  const pictures = [];
+  for (const { picture, sha: confirmed } of entries) {
+    if (!picture) return { reason: "no confirmed pictures in Targets line" };
     try {
       if (path.win32.isAbsolute(picture) || path.posix.isAbsolute(picture)) throw new Error("outside root");
       const file = fs.realpathSync.native(path.resolve(root, picture));
       const relative = path.relative(fs.realpathSync.native(root), file);
       if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error("outside root");
       const sha = execFileSync("git", ["hash-object", file], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim().slice(0, 7);
-      if (sha !== target[2].toLowerCase()) return { reason: `${picture} changed since confirmed` };
+      if (sha !== confirmed) return { reason: `${picture} changed since confirmed` };
     } catch { return { reason: `${picture} missing` }; }
     pictures.push(picture);
   }
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, wordsRefusal, wordsStory, otherStorys };
+module.exports = { isScreenChange, needsLook, readTargets, targetEntries, wordsRefusal, wordsStory, otherStorys };
