@@ -171,4 +171,5 @@ Second read (builder) 23-12 at acbd95c7, 8 findings, all taken
 Owner: agreed 23-12, values 57c6dec0, main ae7293d90
 
 ## Status
-- 23-12: critic and Q&A done. Second read in. Next: tests, after own agents and skills is merged.
+- 23-12: critic and Q&A done. Second read in.
+- 23-12: tests first: the "Tests first: refuse early" commit, parts A to H. Next: build C, D, A, E.

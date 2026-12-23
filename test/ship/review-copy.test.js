@@ -1,0 +1,84 @@
+// #1208 part F (docs/specs/refuse-early.md value 6, Test plan "Journey review-copy"): a reviewer reads in a detached
+// folder of its own, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. The own-cleanup fixture: story
+// #1 on feature/pr1, `node_modules` linked, temp repositories only.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { gitIn } = require("../helpers/project");
+const { cleaning, age } = require("../helpers/own-cleanup");
+
+/** p.copy(role, lens) → the folder `worktree add --review` made; p.drop(role, lens) → the remove's run */
+function reviewing(t) {
+  const p = cleaning(t, { worktree: false });
+  p.sha = p.git("rev-parse", "feature/pr1").trim();
+  const flags = (role, lens) => ["--review", p.sha, "--as", role, ...(lens ? ["--lens", lens] : [])];
+  const trees = path.join(p.dir, "trees é");
+  p.folders = () => (fs.existsSync(trees) ? fs.readdirSync(trees).map((name) => path.join(trees, name)) : []);
+  p.copy = (role, lens) => {
+    const run = p.run("worktree", ["add", "1", ...flags(role, lens)]);
+    assert.equal(run.status, 0, p.say(run));
+    const name = new RegExp(`(^|-)1-review-${role}${lens ? `-${lens}` : ""}$`);
+    const found = p.folders().find((folder) => name.test(path.basename(folder)));
+    assert.ok(found, `no folder ${name} under ${trees}: ${p.folders()}\n${p.say(run)}`);
+    return found;
+  };
+  p.drop = (role, lens) => p.run("worktree", ["remove", "1", ...flags(role, lens)]);
+  return p;
+}
+const headOf = (folder) => gitIn(folder, "rev-parse", "HEAD").trim();
+const detached = (folder) => gitIn(folder, "rev-parse", "--abbrev-ref", "HEAD").trim() === "HEAD";
+
+test("a reviewer's copy is detached at the sha it read, linked folders in it, and stays there while the builder commits", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  const copy = p.copy("card-reviewer");
+  assert.equal(headOf(copy), p.sha);
+  assert.ok(detached(copy), "no branch is checked out");
+  assert.ok(fs.lstatSync(path.join(copy, "node_modules")).isSymbolicLink(), "devEnv.linkDirs is linked");
+  const work = path.join(p.dir, "builder é");
+  assert.equal(p.run("worktree", ["add", "1", "--at", work]).status, 0, "the branch is still free for the builder");
+  fs.writeFileSync(path.join(work, "later é.txt"), "later\n");
+  gitIn(work, "add", "-A");
+  gitIn(work, "commit", "-qm", "the builder goes on");
+  assert.equal(headOf(copy), p.sha);
+});
+
+test("two lenses of one role have two folders; removing one leaves the other and the linked content", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  const safety = p.copy("security-reviewer", "safety");
+  const speed = p.copy("security-reviewer", "speed");
+  assert.notEqual(safety, speed);
+  const next = gitIn(p.main, "commit-tree", `${p.sha}^{tree}`, "-p", p.sha, "-m", "a later head").trim();
+  gitIn(safety, "switch", "-q", "--detach", next);
+  assert.deepEqual([headOf(safety), headOf(speed)], [next, p.sha]);
+  gitIn(safety, "switch", "-q", "--detach", p.sha);
+  const done = p.drop("security-reviewer", "safety");
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(fs.existsSync(safety), false);
+  assert.equal(headOf(speed), p.sha);
+  assert.equal(fs.readFileSync(path.join(p.main, "node_modules", "marker.txt"), "utf8"), "main's own\n");
+});
+
+test("a copy with a changed file or a commit no branch has is not removed", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  const changed = p.copy("card-reviewer");
+  fs.writeFileSync(path.join(changed, "note é.txt"), "mine\n");
+  const dirty = p.drop("card-reviewer");
+  assert.notEqual(dirty.status, 0, p.say(dirty));
+  assert.ok(fs.existsSync(path.join(changed, "note é.txt")));
+  const ahead = p.copy("security-reviewer");
+  gitIn(ahead, "commit", "-q", "--allow-empty", "-m", "only here");
+  const kept = p.drop("security-reviewer");
+  assert.notEqual(kept.status, 0, p.say(kept));
+  assert.ok(fs.existsSync(ahead));
+});
+
+test("trickster cleanup takes a forgotten copy", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  const copy = p.copy("card-reviewer");
+  age(copy);
+  const done = p.run("cleanup", []);
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(fs.existsSync(copy), false, p.say(done));
+  assert.equal(fs.readFileSync(path.join(p.main, "node_modules", "marker.txt"), "utf8"), "main's own\n");
+});
