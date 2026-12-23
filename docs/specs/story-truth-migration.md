@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story truth: migration, files per part and tests (story #689)
+# Story truth: migration, files per part and tests
 
 Belongs to `story-truth.md`.
 

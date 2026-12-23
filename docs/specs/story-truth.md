@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story truth: a story's state is computed, proven and repaired (story #689)
+# Story truth: a story's state is computed, proven and repaired
 
 Replaced by `stories-stay-true.md` and the story model (`story-model.md`).
 Feature: a story's state is one pure function of its intent, its facts and one cached read of git and GitHub.

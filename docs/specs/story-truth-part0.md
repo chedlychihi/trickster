@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story truth, part 0: outside changes are seen, the owner's commands ask (story #689)
+# Story truth, part 0: outside changes are seen, the owner's commands ask
 
 Belongs to `story-truth.md`.
 
