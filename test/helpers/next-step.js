@@ -7,6 +7,35 @@
 //   - a command knows its session by CLAUDE_CODE_SESSION_ID (as the merge queue does), the watch by --session;
 //   - TRICKSTER_WATCH_MS also sets how often the watch reads GitHub (else once a minute);
 //   - the SessionStart hook (welcome) and `trickster doctor` print the overdue lines.
+//
+// Interfaces the tests use (name, file: in → out):
+//   - rowsOf, scripts/story/workflow-map-events.js (pure): one story's snapshot → [{ row, who, waits? }]; who: "trickster",
+//     "main", "owner" or a role. Snapshot keys: ci "github"|"local", route, builders, autoMerge, unattended, head, card,
+//     testsWritten, spec { critiqued, findings, answered, buildItems, readAsBuilder, agreed, aboveLine, side, working },
+//     built { head, concerns, openPart }, ship { head, status }, pr, run { state: open|red|green|none|unread },
+//     review "running"|"APPROVED"|"CHANGES", roundCap, mergeTurn, refusal, waitingOnUser, agents [{ role, head }],
+//     merged { recap, retro }, baseRun { required, state, superseded, answered }.
+//   - call line, `trickster next`: story list, facts, run log, saved GitHub answer → `"<title>" (#<id>): ...`;
+//     also `waits for`, `runs not read`, `concerns`, `main is red at <sha7> after "<title>" (#<id>)` first in the list,
+//     and `stopped without a report, its command may still run`.
+//   - `trickster agents --watch --session <id>`: exit 0 with the call line on a ship or run result, 2 with nothing open.
+//   - scripts/hooks/watch-ask.js (under Stop in hooks/hooks.json): Stop input { session_id, agent_id? } → stdout
+//     `A ship|run of "<title>" runs. Start in the background: trickster agents --watch --session <id>`, once; else empty.
+//   - facts: agent-started data.session (the session id); built data.concerns true for "built with concerns".
+//   - ship row in runs.jsonl: keeps `story`. Story log: one `auto-ship: ...` line per new skip reason, `... started` per start.
+//   - PR text with no saved hand-off: <handoffDir>/<id>-pr-body.md.
+//   - overdue line: `<title>: built <n> min ago, not shipped: <reason>`, at most 5, then `+N more`.
+//
+// Not covered by a journey test (Test plan lines): built by Codex collect and by the check in Light mode; another lens at
+// the same head; shown again after a compaction; merge refused for a risky PR by day, Away or a due Look OK (Look OK is in
+// the rows table); optional main red (rows table only); the per-prGate.ci trigger and role/command rule test; the real run.
+// Need `can-start` (#1208): open-steps "no free place", before-build's builder call.
+//
+// Old tests of the data file left to the builder (only ship-gates "already linked" is rewritten):
+//   - A: ship/ship-gates "no hand-off", ship/risky-approval, helpers/{review-hook,guardrails}, story/story-facts-by-check,
+//     story/fact-refact-author, codex/codex-collect-lanes, docs/{switch-part-f,gaps-23-12-texts}, unit/workflow-self-fixes
+//   - A, B: story/agent-pulse.  B: story/agents-per-profile, unit/workflow-map, story/workflow-map
+//   - B: story/next-start (also changed on #1208's branch: edit after its merge)
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
