@@ -5,7 +5,7 @@
 // The fill itself (`story short --list`, `--set-file`) is in test/unit/story-short-batch.test.js.
 //
 // THE HOOKS the tests read (the builder gives the page these `data-` names; the existing ones stay):
-//   Board card   [data-card="<id>"] [data-card-title] (existing), [data-card-about] the second line (none when the details only repeat the title)
+//   Board card   [data-card="<id>"] [data-card-title] (no second line: #965)
 //   needs row    [data-need="<id>"] [data-title]               (new)
 //   Done list    [data-done-item="<id>"] [data-done-title] (existing), its second line is the <p> after it
 //   idea card    [data-card="<id>"] [data-card-title]
@@ -85,7 +85,6 @@ test("a list with no short titles still reads cleanly, including repeated long d
     assert.equal(words(title), cutTitle(row.title));
     assert.equal(title.getAttribute("title"), row.title);
   }
-  assert.ok(!home.$('[data-card="6"] [data-card-about]'), "a long title repeated in clipped details has no second line");
 });
 
 test("a story with no short title shows its title cut at a word, and the full title on hover", { timeout: 120000 }, async (t) => {
@@ -99,22 +98,13 @@ test("a story with no short title shows its title cut at a word, and the full ti
   }
 });
 
-test("the second line of a card is the first sentence of the details, and is never the title again", { timeout: 120000 }, async (t) => {
+test("a card has no description line, and a done story never repeats its title as one", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await project(t);
-  patch(where, 3, { details: "Search page" }); // details that only say the title again
   patch(where, 5, { details: "A look is waiting. And then more." });
   const home = await board(t, dashboard);
-  assert.ok(!home.$('[data-card="1"] [data-card-about]'), "a To do card has no second line (tracks-tidy R6)");
-  assert.ok(!home.$('[data-card="6"] [data-card-about]'));
-  assert.equal(words(home.$('[data-card="5"] [data-card-about]')), "A look is waiting.", "a card past To do: the first sentence only");
-  assert.ok(!home.$('[data-card="3"] [data-card-about]'), "details equal to the title: no second line");
-  for (const card of home.$$("[data-card]")) {
-    const about = card.querySelector("[data-card-about]");
-    if (!about) continue;
-    const title = card.querySelector("[data-card-title]");
-    assert.notEqual(words(about), words(title), `card ${card.getAttribute("data-card")}: the second line is not the title`);
-    assert.notEqual(words(about), title.getAttribute("title") ?? "", `card ${card.getAttribute("data-card")}: nor the full title`);
-  }
+  assert.ok(home.$('[data-card="5"] [data-card-title]'), "the card is there");
+  assert.ok(!home.$("[data-card-about]"), "the description stands in the story's window (#965)");
+  assert.doesNotMatch(words(home.$('[data-card="5"]')), /A look is waiting/);
   home.$('[data-done] [data-done-range="all"]')?.click();
   await seeDone(home); // the finished rows come when Done is seen (#1175)
   await home.until(() => home.$('[data-done-item="7"]'), 6000, "the finished story");

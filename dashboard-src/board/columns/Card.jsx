@@ -42,7 +42,7 @@ function CardView({ card }) {
   return (
     <article class={cls} data-card={id} data-tone={tone || undefined}>
       <div class="ks">
-        <span class="kt2"><a class="klink" href={`/story/${id}`} title={card.full}>{card.title}</a></span>
+        <span class="kt2" data-card-title title={card.full}><a class="klink" href={`/story/${id}`} title={card.full}>{card.title}</a></span>
         {card.need && <span class="x-m you" data-card-need role="img" aria-label={card.need} title={card.need}>!</span>}
         <span class="ktop"><em>#{id}</em>
           <span class={card.track ? "ktr" : "ktr none"} title={card.track ? `Track: ${card.track}` : undefined}><Icon name="flag" size={13} /><span>{card.track || "No track"}</span></span>

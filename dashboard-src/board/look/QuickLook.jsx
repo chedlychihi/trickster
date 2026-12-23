@@ -37,7 +37,7 @@ function useKeys(open, onOpen, full, setFull, box) {
         const own = target.closest?.("[data-card]")?.getAttribute("data-card");
         const id = own ?? hovered.current;
         // another link keeps its own Space
-        if (id == null || (own == null && target.closest?.("a")) || !cardEl(id)) return;
+        if (id == null || (own == null && target.closest?.("a")) || !cardEl(id) || cardEl(id).closest("[inert]")) return;
         take();
         onOpen({ id: Number(id), picture: 0 });
         return;
@@ -142,7 +142,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock }) {
     box.current?.focus({ preventScroll: true });
   }, [row?.id, full, slim, Boolean(story.data)]);
   // an arrow past either end leaves the picture where it is
-  useLayoutEffect(() => { if (row && open.picture !== at) onOpen({ id: open.id, picture: at }); }, [open?.picture, pictures.length]);
+  useLayoutEffect(() => { if (open && (!row || open.picture !== at)) onOpen(row ? { id: open.id, picture: at } : null); }, [open?.picture, pictures.length, Boolean(row)]);
   if (!row) return null;
   const record = meta.views?.[row.id] || {}, column = stageOfRow(meta, row), title = titleOf(row);
   const known = (meta.columns || []).find((one) => one.id === column);
@@ -176,7 +176,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock }) {
         </div>
       </div>}
       <div class="qf"><span><kbd>Space</kbd>closes</span>{pictures.length > 1 && <span><kbd>←</kbd><kbd>→</kbd>pictures</span>}<span><kbd>↑</kbd><kbd>↓</kbd>cards</span>
-        <a class="act" data-look-open href={`/story/${row.id}`}>Open story <kbd>Enter</kbd></a>
+        <a class="act" data-look-open href={`/story/${row.id}`} onClick={() => queueMicrotask(() => onOpen(null))}>Open story <kbd>Enter</kbd></a>
       </div>
     </div>
   );
