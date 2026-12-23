@@ -39,7 +39,7 @@ function checkText(root, config) {
     `   Proof list: \`[x] touched lanes: not required by profile ${name}\`.`,
   ].join("\n");
   if (value === "new") return [
-    `after your last commit run \`trickster check --no-post --story <id>\`: only the test files your branch added or changed, through an approved lane runner (profile ${name}: new); then ${audit}`,
+    `after your last commit run \`trickster check --no-post --story <id>\`: ${where.value === "github" ? "GitHub runs the draft's lanes" : "only the test files your branch added or changed, through an approved lane runner"} (profile ${name}: new); then ${audit}`,
     where.value === "github" ? "   No test runs on this PC: it lints and audits here, then pushes, opens a draft PR and waits for GitHub (exit 3: run it again, or `--here` once)."
       : "   This runs on the PC; CI runs the lanes. An unapproved runner is not run, never green.",
     '   A later commit needs the check again: "built" needs it green at the branch head on a clean tree.',

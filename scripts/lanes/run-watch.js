@@ -32,20 +32,21 @@ function toEnd(rows) {
   return rows.reduce((big, row) => (row.bytes > big.bytes ? row : big));
 }
 
-/** The run's processes by their parents; one seen stays listed. A child of a reused id, or older than its parent, is not ours */
+/** The run's processes by their parents; one seen stays listed. An id counts only with its start: a child of a reused id,
+ * of one missing at an earlier reading (`gone`), or older than its parent, is not ours */
 function track(list, table) {
-  const known = new Map(list.map((one) => [one.pid, one.start]));
+  const known = new Map(list.map((one) => [one.pid, one]));
   const now = new Map(table.map((one) => [one.pid, one.start]));
   for (let more = true; more;) {
     more = false;
     for (const { pid, parent, start } of table) {
       const from = known.get(parent);
-      if (from === undefined || known.get(pid) === start || (now.has(parent) && now.get(parent) !== from) || BigInt(start) < BigInt(from)) continue;
-      known.set(pid, start);
+      if (!from || from.gone || known.get(pid)?.start === start || (now.has(parent) && now.get(parent) !== from.start) || BigInt(start) < BigInt(from.start)) continue;
+      known.set(pid, { pid, start });
       more = true;
     }
   }
-  return [...known].map(([pid, start]) => ({ pid, start }));
+  return [...known.values()].map(({ pid, start, gone }) => ({ pid, start, gone: gone || now.get(pid) !== start }));
 }
 
 /** The listed pids that are alive with the start they were listed with: the only ones ever ended */
@@ -126,7 +127,7 @@ async function judge(folder, mine, table) {
       const id = /^test-run-(.+)\.json$/.exec(name)?.[1];
       if (id === undefined) continue;
       const row = readJson(path.join(folder, name), null, { warn: () => {} });
-      if (id === mine.id) marked = row?.marked;
+      if (id === mine.id) marked = row?.start === mine.start ? row.marked : undefined; // a dead worker may have had this pid
       else if (row && alive(row)) rows.push({ ...row, id });
       else fs.rmSync(path.join(folder, name), { force: true });
     }
@@ -150,8 +151,9 @@ function shown(root, file) {
 }
 
 /** The worker's watch of one lane child. end(kill): ends the whole run; stopped(reason): the line of spec value 4 */
-function watchRun(plan, { pid, root, minutes, onMemory, say }) {
-  let list = [], table = null, biggest = plan.name, watch = null, source = null, mark = null, warned = false, row = false;
+// given: the process reader (the tests hand in a made-up table)
+function watchRun(plan, { pid, root, minutes, onMemory, say, source: given }) {
+  let list = [], table = null, biggest = plan.name, watch = null, source = given ?? null, mark = null, warned = false, row = false;
   const id = String(process.pid);
   const see = (next) => {
     table = next;
@@ -171,11 +173,12 @@ function watchRun(plan, { pid, root, minutes, onMemory, say }) {
       return;
     }
     row = true;
-    mark = await judge(plan.folder, { id, pid: process.pid, start: await starts.ownStart(), bytes, limit: plan.limit, biggest, at: Date.now() }, next);
+    const said = await judge(plan.folder, { id, pid: process.pid, start: await starts.ownStart(), bytes, limit: plan.limit, biggest, at: Date.now() }, next);
+    mark = said || mark; // a busy lock says nothing: an earlier mark stands
     if (mark && watch) onMemory();
   };
   if (plan.limit) {
-    source = reader();
+    source ??= reader();
     watch = startWatch({ read: source.read, times: plan.times, onTable, warn: say });
   }
   return {
@@ -183,9 +186,14 @@ function watchRun(plan, { pid, root, minutes, onMemory, say }) {
       if (!table) return kill(); // no reading yet: the tree is all there is to know
       let timer;
       const late = new Promise((resolve) => { timer = setTimeout(resolve, END_MS, null); });
-      const next = await Promise.race([source.read(), late]).catch(() => null); // none: the last reading stands
+      // asked now: a reading already under way may be an old one
+      const next = await Promise.race([source.read().then(() => source.read()), late]).catch(() => null);
       clearTimeout(timer);
-      if (next) see(next);
+      if (!next) {
+        say("no fresh reading of the processes: only the run's tree is ended; a process it left may live on");
+        return kill();
+      }
+      see(next);
       let pids = [], failed;
       try { pids = kill(); } catch (error) { failed = error; }
       for (const one of stillOurs(list, table)) {
@@ -196,11 +204,12 @@ function watchRun(plan, { pid, root, minutes, onMemory, say }) {
       return pids;
     },
     stopped(reason) {
-      const no = "; not a failing test:";
-      if (reason === "timeout") return `stopped: ${biggest} did not end within ${minutes} min${no} fix the endless test`;
+      const no = "; not a failing test";
+      const fix = testFile.test(biggest) ? ": fix the endless test" : ""; // a lane or a Codex job names no test
+      if (reason === "timeout") return `stopped: ${biggest} did not end within ${minutes} min${no}${fix}`;
       return mark.runs > 1
-        ? `stopped: this PC was short: ${mark.runs} test runs used ${gb(mark.bytes)} (limit ${gb(mark.limit)}), ${biggest} the most${no} run it again`
-        : `stopped: ${biggest} grew to ${gb(mark.bytes)} (limit ${gb(mark.limit)} for all test runs)${no} fix the endless test`;
+        ? `stopped: this PC was short: ${mark.runs} test runs used ${gb(mark.bytes)} (limit ${gb(mark.limit)}), ${biggest} the most${no}: run it again`
+        : `stopped: ${biggest} grew to ${gb(mark.bytes)} (limit ${gb(mark.limit)} for all test runs)${no}${fix}`;
     },
     close() {
       watch?.stop();

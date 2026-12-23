@@ -57,8 +57,8 @@ function windowsReader() {
     child.stdin.on("error", () => {});
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (data) => { text += data; parse(); });
-    child.on("error", () => close());
-    child.on("exit", () => close());
+    const own = child; // a late event of an ended reader must not end its successor
+    for (const event of ["error", "exit"]) own.on(event, () => { if (child === own) close(); });
   };
   const read = () => {
     if (pending) return pending.promise;

@@ -16,6 +16,13 @@ const ALONE = /stopped: test\/grow\.test\.js grew to [\d.]+ GB \(limit [\d.]+ GB
 const growing = (mb, holdMs) => ({ "test/grow.test.js": (p) => holding(grow(p, mb), holdMs) });
 /** a run that only sleeps: its size is node's own */
 const sleeping = (holdMs) => ({ "test/grow.test.js": (p) => holding(`  fs.appendFileSync(${q(p.ran)}, "run\\n");`, holdMs) });
+/** `make()`'s project, with the kill of the processes it notes registered before its folder's removal */
+function killedFirst(t, make, pids) {
+  let p;
+  t.after(() => { if (p) require("../helpers/project").killIfOurs(pids(p), p.dir); });
+  p = make();
+  return p;
+}
 const lockRows = (p) => fs.readdirSync(p.locks).filter((name) => /^test-run-.+\.json$/.test(name));
 
 // side by side: the one-minute lane timeout is the longest wait, and each project has its own locks folder
@@ -57,6 +64,8 @@ describe("run limits", { concurrency: 3 }, () => {
     assert.equal(p.times(), 1, "never replayed on the base");
     assert.ok(!p.rows("check").some((row) => row.status === "green"), "nothing green is saved");
     assert.deepEqual(lockRows(p), [], "the run's row is gone with it");
+    const causes = path.join(p.trust, "causes");
+    assert.match(fs.readdirSync(causes).filter((name) => name.endsWith(".log")).map((name) => fs.readFileSync(path.join(causes, name), "utf8")).join("\n"), ALONE, "the saved cause says why it was stopped");
   });
 
   test("two runs over the limit together end only the bigger one; the lowest of their limits counts", T, async (t) => {
@@ -83,9 +92,8 @@ describe("run limits", { concurrency: 3 }, () => {
 
   test("a Codex job over the limit ends as a whole and its clone stays", T, async (t) => {
     const { fixture } = require("../helpers/codex");
-    const p = fixture(t);
+    const p = killedFirst(t, () => fixture(t), (p) => pidsOf({ pids: path.join(p.dir, "pids é") }));
     const pids = path.join(p.dir, "pids é");
-    t.after(() => require("../helpers/project").killIfOurs(fs.existsSync(pids) ? [Number(fs.readFileSync(pids, "utf8"))] : [], p.dir));
     put(path.join(p.bin, "codex"), `#!/usr/bin/env node
   const fs = require("node:fs");
   fs.writeFileSync(${q(pids)}, String(process.pid));
@@ -147,10 +155,9 @@ describe("run limits", { concurrency: 3 }, () => {
   test("the merge gate stays red on a stopped run: nothing merged, nothing saved", T, async (t) => {
     const { gating } = require("../helpers/merge-gate");
     const command = "node --test --test-timeout=120000 test/grow.test.js";
-    const p = gating(t, { lanes: [{ name: "grow", command, files: ["test/**"] }], fallbackLane: "grow" });
-    const own = { pids: path.join(p.dir, "pids é"), ran: path.join(p.dir, "ran é"), grown: path.join(p.dir, "grown é") };
-    t.after(() => require("../helpers/project").killIfOurs(pidsOf(own), p.dir));
-    p.commit("test/grow.test.js", holding(grow(own, 170), 15000));
+    const own = (p) => ({ pids: path.join(p.dir, "pids é"), ran: path.join(p.dir, "ran é"), grown: path.join(p.dir, "grown é") });
+    const p = killedFirst(t, () => gating(t, { lanes: [{ name: "grow", command, files: ["test/**"] }], fallbackLane: "grow" }), (p) => pidsOf(own(p)));
+    p.commit("test/grow.test.js", holding(grow(own(p), 170), 15000));
     p.publish();
     const env = { ...p.env, CLAUDECODE: "1", TRICKSTER_MAX_MEMORY_BYTES: String(150 * MB), TRICKSTER_LOCKS_DIR: path.join(p.dir, "locks"), TRICKSTER_RUN_READ_MS: READ_MS };
     delete env.TRICKSTER_RUN_WATCHED;

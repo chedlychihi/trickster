@@ -116,7 +116,7 @@ const real = (dir) => fs.realpathSync.native(dir);
 const quoted = (word) => (/^[\p{L}\p{Nd}._/:-]+$/u.test(word) ? word : `"${word}"`);
 
 /** The `tests run` line for a plain `node --test <file>…`, or null where `tests run` would not take every file */
-function plainLine({ name, args, dir, env }, cwd) {
+function plainLine({ name, args, dir, env }, cwd, powershell) {
   if (name !== "node" || env || !args.includes("--test") || args.some((arg) => OWN.test(arg))) return null;
   const named = operands(args);
   if (!named.length || named.length > MOST) return null;
@@ -129,7 +129,7 @@ function plainLine({ name, args, dir, env }, cwd) {
     require("../lanes/test-files").testLane(root, require("../lanes/plan").allLanes(config), files,
       { trust: require("../lib/main-checkout").trustDir(root), pass: config.env.pass, untracked: true });
   } catch { return null; } // no approved lane takes them: the plain form is the only way
-  const there = root === real(cwd) ? "" : `cd ${quoted(root.replace(/\\/g, "/"))} && `;
+  const there = root === real(cwd) ? "" : `cd ${quoted(root.replace(/\\/g, "/"))}${powershell ? ";" : " &&"} `; // PowerShell 5.1 has no &&
   return `${there}trickster tests run ${files.map(quoted).join(" ")} (one test: --name "<words>")`;
 }
 
@@ -148,7 +148,7 @@ function refusal(input) {
     || wholeLanes(main, config, here.filter((one) => one.is.files).map((one) => one.is.files)) > 1);
   if (wide) return { rule: "a whole test run on this PC", message: `Blocked: a whole test run on this PC. Run the affected files, then ship: GitHub runs the rest. A whole run is the user's, in their own terminal.\nThis project's runner: \`${runner(config)} <test file>\`.\n` };
   for (const one of here) {
-    const line = plainLine(one, cwd);
+    const line = plainLine(one, cwd, /^powershell$/i.test(String(input.tool_name)));
     if (line) return { rule: "a test run without a memory limit", message: `Blocked: a test run without a memory limit on this PC. Run: ${line}\n` };
   }
   return null;

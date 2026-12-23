@@ -56,6 +56,7 @@ const MADE_UP = {
   "scripts/checks/mechanical.js": ["test/phase4b-docs.test.js", "test/lane-guard.test.js", "test/fixture-budget.test.js"], // old layout, still accepted (#1149)
   "test/unit/mechanical-layouts.test.js": ["test/lane-guard.test.js"], // the old layout on purpose
   "test/docs/config-format-8.test.js": ["test/journeys/c.test.js"],
+  "test/install/tests-run.test.js": ["test/unit/base.test.js", "test/unit/broken.test.js", "test/unit/grow.test.js", "test/unit/names.test.js", "test/unit/red.test.js"],
   "test/helpers/probe-spec.js": ["test/unit/x.test.js"],
   "test/merge/lane-folder-gate.test.js": ["test/unit/already.test.js", "test/unit/moved.test.js", "test/merge/moved.test.js"],
   "test/merge/ship-merge-fixes.test.js": ["test/new.test.js"],

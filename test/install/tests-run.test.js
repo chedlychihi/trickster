@@ -47,6 +47,8 @@ test("the plain form is refused and the printed line runs the file, also one not
   assert.equal(p.refused("node --test test/unit/base.test.js", { agent_id: "a1", agent_type: "trickster:builder" }), LINE);
   put(path.join(p.wt, "test/unit/new é.test.js"), named("é new")(p));
   assert.match(p.refused(`cd "${p.wt.replace(/\\/g, "/")}" && node --test "test/unit/new é.test.js"`, { cwd: p.main }), /^cd .*wt one.* && trickster tests run .*test\/unit\/new é\.test\.js/);
+  const elsewhere = p.judge(`cd "${p.wt}"; node --test test/unit/base.test.js`, { cwd: p.main, tool_name: "PowerShell" });
+  assert.match(BLOCKED.exec(elsewhere.out)?.[1] ?? elsewhere.out, /^cd [^&]*wt one[^&]*; trickster tests run test\/unit\/base\.test\.js /);
   const done = p.tests(["test/unit/base.test.js", "test/unit/new é.test.js"]);
   assert.equal(done.status, 0, done.out);
   assert.deepEqual(p.noted(), ["é base", "é new"]);

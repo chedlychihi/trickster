@@ -12,7 +12,7 @@ const clip = (text, max = 40) => String(text ?? "").replace(/\u001b\[[0-?]*[ -/]
 
 function workBranchProblem({ branch, storyBranch, protectedBranches, dirty }) {
   if (!branch || protectedBranches.includes(branch)) return "The check needs a work branch, never a protected branch or detached HEAD";
-  if (!storyBranch || branch !== storyBranch) return "The check needs the story's own work branch";
+  if (!storyBranch || branch !== storyBranch) return "The check needs the story's own work branch; `--here` runs it on this PC";
   if (dirty) return "The GitHub check needs a clean tree; commit the changes, run again";
   return null;
 }

@@ -3,6 +3,8 @@
 // is in test/unit/check-github.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { minimalConfig } = require("../helpers/project");
 
 const T = { timeout: 120000 };
@@ -77,4 +79,65 @@ test("a reading that fails is said once, ends nothing, and the watch goes on", T
   assert.ok(reads >= 4, `the watch goes on after a failed reading: ${reads} readings`);
   assert.deepEqual(seen[0], table, "only a reading that worked is judged");
   assert.equal(said.length, 1, said.join("\n"));
+});
+
+test("a listed id that was missing at a reading brings no new child later: another program had it", T, () => {
+  const { track } = watch();
+  const root = { pid: 10, parent: 1, start: "100" };
+  const first = track([{ pid: 10, start: "100" }], [root, { pid: 11, parent: 10, start: "110" }]);
+  const gone = track(first, [root]); // 11 ended
+  const later = track(gone, [root, { pid: 50, parent: 11, start: "900" }]); // 11 was reused, that program ended, its child lives
+  assert.deepEqual(later.map((one) => one.pid).sort(), [10, 11]);
+});
+
+/** A watch over a made-up table: a real sleeping process stands under a made-up lane child of this process */
+function watching(t, { plan = {}, read }) {
+  const other = require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", windowsHide: true, cwd: require("node:os").tmpdir() });
+  t.after(() => other.kill());
+  const table = [{ pid: 999999999, parent: process.pid, start: "100", bytes: 50, test: null }, { pid: other.pid, parent: 999999999, start: "110", bytes: 50, test: null }];
+  const seen = { said: [], ended: 0, reads: 0 };
+  const run = watch().watchRun({ name: "test/a.test.js", limit: 1e15, agent: false, times: { first: 10, every: 50 }, ...plan },
+    { pid: 999999999, root: process.cwd(), minutes: 1, onMemory: () => { seen.ended += 1; }, say: (line) => seen.said.push(line),
+      source: { read: () => { seen.reads += 1; return read(table, seen.reads); }, close() {} } });
+  t.after(() => run.close());
+  return { run, seen, other };
+}
+const poll = async (done) => {
+  const end = Date.now() + 30000;
+  while (!done() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(done(), "not in time");
+};
+const folderOf = (t) => {
+  const folder = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "run watch é "));
+  t.after(() => { try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a scanner holds it: the system's temp */ } });
+  return folder;
+};
+
+test("without a fresh reading only the tree is ended, and it says so", T, async (t) => {
+  const { run, seen, other } = watching(t, { read: (table, n) => (n === 1 ? Promise.resolve(table) : new Promise(() => {})) });
+  await poll(() => seen.reads >= 2);
+  let tree = 0;
+  assert.deepEqual(await run.end(() => { tree += 1; return []; }), []);
+  assert.equal(tree, 1, "the tree is ended");
+  assert.equal(other.exitCode ?? other.signalCode, null, "what an old reading listed lives");
+  assert.match(seen.said.join("\n"), /no fresh reading/);
+});
+
+test("a busy lock at a later reading keeps the mark: the stop line still stands", T, async (t) => {
+  const folder = folderOf(t);
+  const { run, seen } = watching(t, { plan: { agent: true, limit: 1, folder }, read: (table) => Promise.resolve(table) });
+  await poll(() => seen.ended >= 1);
+  const release = require("../../scripts/lib/coordinator").acquireCoordinator(path.join(folder, "test-runs.lock"));
+  t.after(release);
+  const at = seen.reads;
+  await poll(() => seen.reads >= at + 3);
+  assert.match(run.stopped("memory"), /stopped: test\/a\.test\.js grew to/);
+});
+
+test("the mark of a dead worker that had this process id is not this run's", T, async (t) => {
+  const folder = folderOf(t);
+  fs.writeFileSync(path.join(folder, `test-run-${process.pid}.json`), JSON.stringify({ pid: process.pid, start: "1", bytes: 1, limit: 1, at: Date.now(), marked: { runs: 1, bytes: 1, limit: 1 } }));
+  const { seen } = watching(t, { plan: { agent: true, folder }, read: (table) => Promise.resolve(table) });
+  await poll(() => seen.reads >= 3);
+  assert.equal(seen.ended, 0);
 });
