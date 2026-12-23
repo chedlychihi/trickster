@@ -3,7 +3,7 @@
 This wins over "file it at once" and "a small one is done at once". A plain command ("fix this", "build it", "file it",
 "continue") is not an idea.
 
-1. Record it the same turn (`story idea`; joining a story: log it on that story, `list.md`). Recording is not agreeing.
+1. Record it the same turn (`story idea`; joining a story: log it on that story, or `story put <x> into <y>`, `list.md`). Recording is not agreeing.
 2. Play it back as a table: what I understood, "When it is finished" (you do
    this, you see that), where it goes, what is open. Then ask with the question tool.
 3. The last question: **spec now** (goes above the line) or **save** (Inbox), each with its

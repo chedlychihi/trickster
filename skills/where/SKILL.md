@@ -21,7 +21,7 @@ Where to look: `trickster story list` (the stories and what needs you), `trickst
 Modes, one per session: Light, Normal (the default), Turbo or Away (skill `orchestrate`). Light: one topic, built by
 the main conversation; Normal: 2 `trickster:builder` agents; Turbo: 3; Away: a plan with a length agreed after the block of what needs you, before you leave. A mode changes
 parallelism, never the checks. Codex jobs run in their own worktree and sandbox; their changes wait in the Codex inbox.
-Commands you type: /skills, /checkup (where things stand), /triage (sort the Inbox). Next step of one story: `trickster next`. Places and words: /where.
+Commands you type: /skills, /checkup (where things stand). Next step of one story: `trickster next`. Places and words: /where.
 
 ## Where things live
 
