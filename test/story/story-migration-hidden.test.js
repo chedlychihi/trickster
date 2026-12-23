@@ -30,7 +30,6 @@ function fixture(t) {
   p.seed([p.list().items[0], ...OLD], { batch: { name: "night", goal: null, ids: [2], at: AT } });
   p.raw = () => fs.readFileSync(p.listFile, "utf8");
   p.repair = () => REPAIRS.filter((step) => typeof step.state === "function").map((step) => step.state(p.state)).filter(Boolean).join("\n");
-  p.sweep = () => { fs.rmSync(path.join(p.state, "findings-expiry.json"), { force: true }); return p.ok("sweep"); }; // the hourly marker is the only clock
   return p;
 }
 
@@ -48,23 +47,11 @@ test("migration: no item keeps `hidden`; every other field, every item and the b
   assert.equal(after.version, before.version);
 });
 
-test("migration: the sweep leaves a freed idea in the Inbox, before and after the planned story is done", T, (t) => {
-  const p = fixture(t);
-  p.repair();
-  p.sweep();
-  assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "16 days untouched, still there");
-  p.ok("end", "2", "answered", "--why", "built é");
-  p.sweep();
-  assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "finishing the plan starts no expiry for them");
-  assert.equal(p.list().items.find((one) => one.id === 3).expiresAt ?? null, null);
-  assert.deepEqual(p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline"), [], "nothing declined");
-});
-
-test("migration: a freed idea shows in `story list` and can be triaged", T, (t) => {
+test("migration: a freed idea shows in `story list` and can be ended", T, (t) => {
   const p = fixture(t);
   p.repair();
   assert.match(p.ok("list"), /Inbox \(3\)[^]*Hidden idea/);
-  p.ok("triage", "3", "decline", "--reason", "not now é");
+  p.ok("end", "3", "dropped", "--why", "not now é");
   assert.notEqual(p.item(3).stage, "inbox");
 });
 

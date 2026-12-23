@@ -92,22 +92,16 @@ test("typed log writes: a decision with its source, a note, a finding with its s
   for (const entry of [decision, note, finding]) assert.ok(entry.at && entry.by, "at and by");
 });
 
-test("an agent's decline is a `proposal` entry read by Needs you; a duplicate exit writes a `moved-in` entry from the idea", (t) => {
+test("an agent cannot end an idea; put writes a `moved-in` entry from it", (t) => {
   const p = setup(t);
   p.ok("idea", "Rename the badge é", "--why", "Why and what");
   p.ok("idea", "The badge again ü", "--why", "The badge again ü");
   const declined = p.id("Rename the badge é");
   const twin = p.id("The badge again ü");
-  const done = p.as("builder", "triage", String(declined), "decline", "--reason", "not this project's problem");
-  assert.equal(done.status, 0, done.stderr);
-  const proposal = p.item(declined).log.find((entry) => entry.type === "proposal");
-  assert.ok(proposal, "a proposal entry");
-  assert.equal(proposal.exit, "decline", "its proposed exit");
-  assert.equal(p.item(declined).stage, "inbox", "the proposal decides nothing");
-  const { needsYou } = require("../../scripts/story/needs-you");
-  const { withDefaults } = require("../../scripts/lib/config");
-  assert.equal(needsYou({ stories: p.list().items, config: withDefaults({ version: 1 }) }).counts.step, 1, "Needs you reads it");
-  p.ok("triage", String(twin), "duplicate", "1");
+  const done = p.as("builder", "end", String(declined), "dropped", "--why", "not this project's problem");
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.equal(p.item(declined).stage, "inbox", "nothing decided");
+  p.ok("put", String(twin), "into", "1");
   const movedIn = p.item(1).log.filter((entry) => entry.type === "moved-in");
   assert.equal(movedIn.length, 1);
   assert.equal(Number(String(movedIn[0].from).replace(/^#/, "")), twin);

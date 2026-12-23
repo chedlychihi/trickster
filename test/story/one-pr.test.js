@@ -77,14 +77,6 @@ test("a child's merge leaves its main story alone, even with every child Done", 
   assert.notEqual(p.item(1).stage, "done");
 });
 
-test("inbox accept --moves links the new child to the main's Done-when line", T, (t) => {
-  const p = simplify(t);
-  p.seed([main(1, { stage: "todo", doneWhen: ["login works", "export resumes"] }), story(2, { stage: "inbox", title: "Resume the export ü" })]);
-  p.ok("triage", "2", "accept", "--main", "1", "--moves", "2");
-  assert.equal(p.item(2).parent, 1);
-  assert.equal(p.item(2).moves, 2);
-});
-
 test("ship refuses to open a PR for a branch whose story already has a merged PR, with the same text, and opens none", T, (t) => {
   const p = approving(t, { handoff: false });
   p.story(["set", "1", "--pr", "3", "--branch", "feature/x"]);

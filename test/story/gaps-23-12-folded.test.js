@@ -4,8 +4,6 @@ const test = require("node:test");
 const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const { inbox, idea, story } = require("../helpers/inbox-work");
-const { pile, open } = require("../helpers/triage-pass");
-const { applyDuplicates } = require("../../scripts/story/related");
 
 const AT = "2026-10-01T09:00:00.000Z";
 const target = (fields = {}) => story(1, { title: "Board é", link: { pr: 9, branch: "feature/board" }, ...fields });
@@ -15,41 +13,27 @@ const ok = (p, ...args) => { const done = p.cli(args); assert.equal(done.status,
 const folded = (p, id = 1) => p.item(id).steps.filter((step) => step.from !== undefined).map((step) => [step.from, step.text, step.done]);
 const merged = (p) => p.record(1, "merged", { pr: 9 });
 
-test("folded: put and an Inbox duplicate each add one open step naming the wish", { timeout: 240000 }, (t) => {
+test("folded: put of a story or an idea each adds one open step naming the wish", { timeout: 240000 }, (t) => {
   const p = inbox(t, [target(), wish(2), wish(3), wish(4), idea(5, { title: "Wish 5 é" })]);
   ok(p, "put", "2", "into", "1");
   ok(p, "put", "3", "into", "1");
   ok(p, "put", "4", "into", "1");
-  ok(p, "triage", "5", "duplicate", "1");
+  ok(p, "put", "5", "into", "1");
   assert.deepEqual(folded(p), [2, 3, 4, 5].map((id) => [id, `from #${id}: Wish ${id} é`, false]));
 });
 
-test("folded: the sweep's step exit marks its own step instead of adding a second", { timeout: 240000 }, (t) => {
-  const p = pile(t, [open(1, { title: "Board é" }), open(2, { title: "Wish 2 é" })]);
-  p.pack();
-  const lines = [{ id: 2, exit: "step", story: 1 }];
-  const checked = p.check(lines);
-  assert.equal(checked.status, 0, `${checked.stdout}${checked.stderr}`);
-  const done = p.apply(lines);
-  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
-  assert.equal(p.item(2).resolution?.kind, "moved", `the exit was applied:\n${done.stdout}`);
-  assert.deepEqual(p.item(1).steps.map((step) => step.from), [2]);
-});
-
-test("folded: no step for a built story, a done target or a duplicate found by its words", { timeout: 240000 }, (t) => {
+test("folded: no step for a built story, or a done target", { timeout: 240000 }, (t) => {
   const built = { resolution: { kind: "done", merged: true, pr: 7, by: "merge", at: AT }, doneAt: AT, link: { pr: 7, branch: "fix/seven" } };
-  const p = inbox(t, [target(), wish(2, built), wish(3), wish(4, { resolution: { kind: "done", by: "you", at: AT }, doneAt: AT }), wish(5)]);
+  const p = inbox(t, [target(), wish(2, built), wish(3), wish(4, { resolution: { kind: "done", by: "you", at: AT }, doneAt: AT })]);
   assert.notEqual(p.cli(["put", "2", "into", "1"]).status, 0, "a built story");
   assert.notEqual(p.cli(["put", "3", "into", "4"]).status, 0, "a done target");
-  applyDuplicates(p.store(), p.item(1), [{ id: 5, duplicate: true }], () => {});
-  assert.equal(p.item(5).resolution?.kind, "duplicate");
   assert.deepEqual([folded(p, 1), folded(p, 4)], [[], []]);
 });
 
 test("folded: the target's merge reopens the story of each step still open, and says the PR", { timeout: 240000 }, (t) => {
   const p = inbox(t, [target(), wish(2), wish(3), idea(4, { title: "Wish 4 é" })]);
   ok(p, "put", "2", "into", "1");
-  ok(p, "triage", "4", "duplicate", "1");
+  ok(p, "put", "4", "into", "1");
   ok(p, "put", "3", "into", "1");
   merged(p);
   assert.equal(p.item(1).resolution?.kind, "done", "the target closes as today");
@@ -110,17 +94,10 @@ test("folded: a story folded before this version stays closed when its target me
   assert.deepEqual([p.item(2).resolution?.kind, p.item(1).steps], ["moved", []]);
 });
 
-test("folded: direct accept --story marks the transferred step and reopens its idea at merge", { timeout: 120000 }, (t) => {
-  const p = inbox(t, [target(), idea(2, { details: "The wish itself\n\nWhy: keep the reason here" })]);
-  ok(p, "triage", "2", "accept", "--story", "1");
-  assert.deepEqual(p.item(1).steps.map(({ from, text }) => [from, text]), [[2, "The wish itself"]]);
-  merged(p);
-  assert.equal(p.item(2).resolution, undefined);
-});
-
 test("folded: closure and step commit in one list write, and replay recovers an interrupted commit", { timeout: 120000 }, (t) => {
   const fs = require("node:fs");
-  const { resolve } = require("../../scripts/story/resolve");
+  const M = require("../../scripts/story/management");
+  const putInto = (list, id, now) => M.event(list, list.items.find((one) => one.id === id), "resolved", { kind: "put into", to: 1, folded: true }, { by: "claude", now }); // as `story put` writes it
   const p = inbox(t, [target(), wish(2), wish(3)]), store = p.store();
   const rename = fs.renameSync, saved = fs.realpathSync.native(p.file);
   let writes = 0, crash = false;
@@ -129,22 +106,22 @@ test("folded: closure and step commit in one list write, and replay recovers an 
       writes++;
       if (crash) throw new Error("interrupted list commit");
       const list = JSON.parse(fs.readFileSync(from, "utf8"));
-      assert.equal(list.items.find((one) => one.id === 2).resolution?.kind, "moved");
+      assert.equal(list.items.find((one) => one.id === 2).resolution?.kind, "put into");
       assert.equal(list.items.find((one) => one.id === 1).steps[0]?.from, 2);
     }
     return rename(from, to);
   };
   try {
-    assert.equal(store.change((list) => resolve(list, 2, "moved", { to: 1 }, { now: store.now() })).error, undefined);
+    assert.equal(store.change((list) => putInto(list, 2, store.now())).error, undefined);
     assert.equal(writes, 1);
     const before = p.raw();
     crash = true;
-    assert.throws(() => store.change((list) => resolve(list, 3, "moved", { to: 1 }, { now: store.now() })), /interrupted list commit/);
+    assert.throws(() => store.change((list) => putInto(list, 3, store.now())), /interrupted list commit/);
     assert.equal(p.raw(), before);
   } finally { fs.renameSync = rename; }
   assert.equal(store.reconcile().error, undefined);
   assert.deepEqual(folded(p).map(([from]) => from), [2, 3]);
-  assert.equal(p.item(3).resolution?.kind, "moved");
+  assert.equal(p.item(3).resolution?.kind, "put into");
   store.reconcile();
   assert.equal(folded(p).length, 2, "replayed once");
 });
