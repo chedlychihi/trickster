@@ -11,7 +11,7 @@ chose (01-12) to stop parsing deeper and refuse instead.
 1. A guarded command reached through anything the hook cannot read plainly is refused, naming the plain form.
 2. One time budget per check; over budget refuses.
 
-## Behaviour
+## Spec values
 
 - Guarded: `git` with a subcommand in `GUARDED` (commit, push, merge, rebase, am, cherry-pick), `git stash`, the gh
   merge forms and a subagent's `trickster setup`, as today. Which of these also trigger the nesting rule: Decision 1
@@ -119,7 +119,7 @@ real gate. A new nesting form found later goes on this list, not into a deeper r
   - command-position words the program search does not skip: `function f { sh -c …; }`, `builtin eval '…'`,
     `coproc sh -c …`, PowerShell `try { sh -c … }` and `$x = bash -c '…'`.
 
-## Tests (failing first; journeys through the hook's stdin, like today's git-flags tests)
+## Test plan
 
 - Refused for nesting, each with the message naming its runner:
   - shells: `sh -c 'git commit --no-verify'`, `bash -c "git push"`, `bash -lc 'git commit -n'`, `bash -xc 'git push'`,

@@ -42,7 +42,7 @@ function tokens(text, base) {
   return list;
 }
 
-/** The refusal for a runner call's scope text when it holds a trigger word (the spec's Behaviour), else null; xargs:
+/** The refusal for a runner call's scope text when it holds a trigger word (the spec's Spec values), else null; xargs:
  *  a git with no literal subcommand after its options is fed from stdin (a kept outcome) */
 function judge(text, runner, xargs = false) {
   const scope = text.replace(/(^|[\s(])(-[A-Za-z]+)(?=['"`])/g, "$1$2 "); // fix round 2: -S'git …', -e'`git …`'
