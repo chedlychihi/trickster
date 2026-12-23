@@ -53,7 +53,7 @@ Sizes in tokens. The totals are read from the records; the parts share the total
 |---|---|---|---|---|
 | 1 | Reviewers, critic, ux-reviewer, shipper and ci-fixer start without the skill list (value 1) | 2.5% | one does not find a skill | it says BLOCKED and names it |
 | 2 | Specs and studies get a role instead of an agent with every tool (value 2) | 1.5% | a tool is missing | the same |
-| 3 | A long agent hands over (value 3) | 5% | the new one misses why something was done | fix rounds beside cost in the retro |
+| 3 | A long agent hands over (value 3) | 5% | the new one misses why something was done | `slipBuilder` in the retro |
 | 4 | A rested agent is not woken (value 4) | 1.5% to 4% | the memory of what it looked at | the same finding comes back |
 | | **Together, what holds** | **about 10%** | | lowest numbers, overlaps taken off |
 | 5 | The user switches off what they never use (value 5) | 1.5% more | a connector is missing one day | they switch it on again |
@@ -100,7 +100,7 @@ Leaving and off:
    - Role and story come from today's rows in `runs.jsonl` by the agent's id. No new field, no row for the conversation, no hook.
    - The conversation's share is one step; it is not split over stories.
    - Last line: what is not counted (records gone or unreadable, Codex, which uses another account). Numbers only, never a text of a session.
-8. **The retro** shows fix rounds a story beside cost a story, this period and the one before. It draws no conclusion and switches nothing.
+8. **The retro** shows cost a story, this period and the one before. Whether the work got worse is `slipBuilder` in `docs/specs/role-quality.md`. It draws no conclusion and switches nothing.
 9. **Files and folders stay small** (**housekeeping**): one line at the end of `trickster doctor --audit`, for example: `size: 2,151 files, 27 MB; most files docs/specs (272); largest docs/specs/pictures (13 MB)`. Tracked files only. It is information: never a problem, never a red audit. The weekly retro reads the audit already.
 
 ## Parts
@@ -110,7 +110,7 @@ Leaving and off:
 | B | Smaller starts: role files, `spec-writer`, texts | 2 |
 | C | `runs --cost`, the retro's line | 2 |
 | D | The size line in the audit | 1 |
-| E to G | Role quality, built first: `docs/specs/role-quality.md` | 5, in that file |
+| E to G | Role quality, built first: `docs/specs/role-quality.md` | 6, in that file |
 
 One PR. **A starts with a proof**: in a live run the hook must reach the agent's own record. Known so far: the record is at `<session>/subagents/agent-<id>.jsonl` while the agent runs, `agents-entry.js` already builds that path, and `contextEntry` returns nothing for it today because it skips every line marked as an agent's. It gets an option for that. If the record is not reachable in a live run, A ends there and the user is told; no substitute by counting calls.
 
