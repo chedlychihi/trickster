@@ -6,6 +6,8 @@ const { extensionKinds } = require("./stages");
 const { clashesOf, shortName, mergedOf } = require("./planner");
 const { storyEstimate } = require("./estimates");
 const { theme } = require("./mains");
+const { oneLine } = require("./text");
+const titleOf = (item) => oneLine(shortName(item.title));
 
 const WAITING = ["todo", "spec"];
 const RUNNING = ["spec", "tests", "building", "checks", "look", "merge"];
@@ -29,12 +31,12 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
   const clashOf = (item) => clashesOf([{ id: item.id }, ...[...busy].filter((id) => id !== item.id).map((id) => ({ id }))], specs || new Map(),
     { version: config.version ?? 0, shared: config.planner?.sharedFiles || [] }).find((clash) => clash.a === item.id || clash.b === item.id);
   const why = (item) => {
-    if (item.hold || item.stage === "hold") return `on hold: ${item.hold?.reason || "held"}`;
+    if (item.hold || item.stage === "hold") return `on hold: ${oneLine(item.hold?.reason || "held")}`;
     const waits = waitsOf(item);
     if (waits.length) return `waits for ${waits.map((id) => `#${id}`).join(", ")}`;
     if (needsSpec(item, extra)) return "no agreed spec";
     const clash = clashOf(item);
-    if (clash) return `shares ${clash.files[0] || `config FORMAT ${clash.format}`} with #${clash.a === item.id ? clash.b : clash.a}`;
+    if (clash) return `shares ${oneLine(clash.files[0] || `config FORMAT ${clash.format}`)} with #${clash.a === item.id ? clash.b : clash.a}`;
     if (full) return "all places taken";
     if (unattended && item.route?.path === "risky") return "risky route";
     return unattended && item.needs ? "needs you" : null;
@@ -52,7 +54,7 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
 function reachedText(list, { store, config, facts, clone, unattended, now, above, next, extra, merged }) {
   const running = above.some((item) => item.agent || (RUNNING.includes(item.stage) && item.stage !== "spec"));
   if (unattended ? next || running : above.length) return "";
-  const named = (item) => `#${item.id} (${shortName(item.title)})`;
+  const named = (item) => `#${item.id} (${titleOf(item)})`;
   const rest = sorted(list).filter((item) => item.stage !== "done" && !merged.has(item.id) && !theme(item));
   if (unattended) {
     const specs = rest.filter((item) => needsSpec(item, extra)).slice(0, 3);
@@ -71,7 +73,7 @@ const unattendedOf = (store) => Boolean(require("../lib/switches").nightOn(store
 function lines(list, store) {
   if (!list.line) return [];
   const { next, blocked, reached } = startsOf(list, { store, unattended: unattendedOf(store) });
-  return [...(next ? [`next: #${next.id} ${shortName(next.title)}`] : []), ...blocked.map(({ item, reason }) => `  #${item.id} (${shortName(item.title)}): ${reason}`), ...(reached ? [reached] : [])];
+  return [...(next ? [`next: #${next.id} ${titleOf(next)}`] : []), ...blocked.map(({ item, reason }) => `  #${item.id} (${titleOf(item)}): ${reason}`), ...(reached ? [reached] : [])];
 }
 
 module.exports = { startsOf, lines, unattendedOf };

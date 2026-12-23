@@ -2,6 +2,7 @@
 // (#1191 value 6). Tests: test/story/one-list.test.js.
 const OneList = require("./one-list");
 const { shortName } = require("./planner");
+const { oneLine } = require("./text");
 
 const ONLY = "only the main conversation changes order, line and track: report it in your hand-off (agent's call in the last 30 s: run it again after the agent stops)";
 const LINE_USAGE = 'Usage: trickster story line [after <id> [--goal "…"] [--until "…"] [--new] | none]';
@@ -21,7 +22,7 @@ function show({ store, out }) {
   const list = store.read();
   if (!list.line) { out("No line: the whole list is the plan"); return 0; }
   const { done, all } = OneList.countOf(list);
-  out([`◆ ${list.line.goal || "Plan"}`, ...(list.line.until ? [list.line.until] : []), `${done} of ${all} done`].join(" · "));
+  out([`◆ ${oneLine(list.line.goal || "Plan")}`, ...(list.line.until ? [oneLine(list.line.until)] : []), `${done} of ${all} done`].join(" · "));
   for (const text of require("./next-start").lines(list, store)) out(text);
   return 0;
 }
@@ -54,7 +55,7 @@ function run(command, rest, { store, out, err, local, caller }) {
     done = store.change((list) => OneList.move(list, id, { first: ref === "first", above, ...(before ? { before: Number(before.id) } : {}) }, { now }), { why });
   }
   if (done.error) return fail(done.error);
-  out(`${command === "line" ? "Line after" : "Moved"} #${id}: ${shortName(done.item?.title)}`);
+  out(`${command === "line" ? "Line after" : "Moved"} #${id}: ${oneLine(shortName(done.item?.title))}`);
   return 0;
 }
 

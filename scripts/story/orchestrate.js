@@ -3,6 +3,7 @@
 // status line (the line's goal, count and next story). Run by `trickster story orchestrate` under the clone's
 // coordinator lock (one orchestrator reconciles at a time). Tests: test/story/phase4-tests-first.test.js.
 const { theme } = require("./mains");
+const { oneLine } = require("./text");
 const { aboveLine, countOf } = require("./one-list");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -68,14 +69,15 @@ function processWarnings({ stories = [], facts = [], now = Date.now() } = {}) {
 }
 
 const cut = (text, max) => String(text ?? "").replace(/\s+/g, " ").slice(0, max).trim();
+const shown = (text, max) => cut(oneLine(text), max);
 
 /** The status line: "◆ <goal> · 38 of 50 · next: #<id> <title>"; "" without a line */
 function batchLine(list) {
   if (!list?.line) return "";
   const { done, all } = countOf(list);
   const next = aboveLine(list).find((item) => !["done", "merge", "hold"].includes(item.stage));
-  const head = [`◆ ${cut(list.line.goal || "Plan", 40)}`, `${done} of ${all}`];
-  return [...head, ...(next ? [`next: #${next.id} ${cut(next.title, 32)}`] : [])].join(" · ");
+  const head = [`◆ ${shown(list.line.goal || "Plan", 40)}`, `${done} of ${all}`];
+  return [...head, ...(next ? [`next: #${next.id} ${shown(next.title, 32)}`] : [])].join(" · ");
 }
 
 /** git, gh and the facts of this clone: gh unreadable sets prsRead/issuesRead false, never "fine". */
