@@ -6,7 +6,7 @@ const NAMES = { failed: "failed", long: "taking long", wait: "standing by", run:
 const TROUBLE = { failed: ["✗", "error"], long: ["!", "warning"] };
 
 /** rows and running background tasks (rowsOf) -> the lines; `open` is "label:failed", "label:long" or "label:more"; `chips`: an app draws labels as buttons */
-export function compactLines(rows, tasks, titleOf, { open = "", wide = false, chips = false }) {
+export function compactLines(rows, tasks, titleOf, { open = "", wide = false, chips = false, whyButton }) {
   const label = (state, text, color) => ({ key: `label:${state}`, text, color, press: { open: `label:${state}` }, button: chips || open === `label:${state}`, lit: open === `label:${state}` });
   const trouble = Object.keys(TROUBLE).map((state) => [state, rows.filter((r) => r.state === state)]).filter(([, list]) => list.length);
   const labels = trouble.map(([state, list]) => {
@@ -26,7 +26,7 @@ export function compactLines(rows, tasks, titleOf, { open = "", wide = false, ch
     const parts = list.length > 1
       ? [{ text: list.map(titleOf).join(", ") }, ...(state === "failed" ? [dismiss("dismiss-all", "Dismiss all", list.map((r) => r.id))] : [])]
       : [{ text: STATE_WORDS[state], color: TROUBLE[state][1] }, ...(wide ? [{ text: titleOf(one), bold: true }] : []), { text: one.role.name }, { text: timeText(one, true), dim: true },
-        ...(state === "failed" ? [dismiss(`dismiss:${one.id}`, "Dismiss", [one.id])] : [])];
+        ...(state === "failed" ? [whyButton(one), dismiss(`dismiss:${one.id}`, "Dismiss", [one.id])] : [])];
     lines.push({ key: "open", parts });
   } else if (open === "label:more") {
     const groups = Object.entries(NAMES).map(([state, name]) => [name, rest.filter((r) => r.state === state)]);

@@ -44,7 +44,10 @@ function build(entries, now, view) {
   const tasks = all.filter((r) => r.kind === "task" && r.state === "run");
   const rows = all.filter((r) => !tasks.includes(r));
   const alt = `${headOf(all)}. ${all.map((r) => sentence(r, titleOf(r))).join("; ")}`;
-  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, chips: !terminal }), page: 0, pages: 1, alt };
+  // no reason of a failure is stored: the row asks Claude, with the role, the job and the story
+  const whyButton = (r) => ({ key: `why:${r.id}`, text: "Ask why", button: true, end: true,
+    press: { why: `Why did the ${r.role.name} fail? Job: "${cut(plain(r.title), 200)}"${r.story ? ` (story ${plain(r.story)})` : ""}. Answer briefly and change nothing.` } });
+  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, chips: !terminal, whyButton }), page: 0, pages: 1, alt };
   // a place of maxRows also holds the frame, the button row, the last line and another plugin's line
   const places = Number.isFinite(view.maxRows) ? Math.max(1, Math.min(4, view.maxRows - (view.over || 0) - 4)) : 4;
   const page = pageOf(rows, { page: view.page, open: view.open, size: places });
@@ -87,16 +90,20 @@ function build(entries, now, view) {
     return { key: "group", parts: [sign("group", open), state(failedText(group.length), "x", "error"), { key: "title:group", text: cut(names, Math.max(8, inner - col.state - 3)), bold: true, press: { open: "group" } }] };
   };
   const detail = (r) => {
+    const failed = r.state === "failed";
     const rest = wide ? r.model && `Model: ${plain(r.model)}` : r.story && `Story ${plain(r.story)}`;
-    const job = cut(`Job: ${plain(r.title)}`, Math.max(12, inner - col.state - 3 - (rest ? size(rest) + 1 : 0)));
-    return [{ w: col.state + 2, text: "" }, { text: job, dim: true }, ...(rest ? [{ text: rest, dim: true }] : [])];
+    // a failed row: "Reason not known." before and "Ask why" after; narrow has its time where the job stands
+    const taken = (rest ? size(rest) + 1 : 0) + (failed ? 31 : 0);
+    const job = failed && !wide ? r.time && `Ran ${r.time}.` : cut(`Job: ${plain(r.title)}`, Math.max(12, inner - col.state - 3 - taken));
+    const texts = [failed && "Reason not known.", job, rest].filter(Boolean);
+    return [{ w: col.state + 2, text: "" }, ...texts.map((text) => ({ text, dim: true })), ...(failed ? [whyButton(r)] : [])];
   };
 
   const lines = [];
   let below = null;
   page.items.forEach((item, i) => {
     const open = i === page.opened;
-    lines.push(item.group ? groupLine(item.group, open) : rowLine(item.row, open));
+    lines.push(item.group ? groupLine(item.group, page.expanded) : rowLine(item.row, open));
     if (!open || !item.row) return;
     if (i === page.items.length - 1) below = detail(item.row);
     else lines.push({ key: `detail:${item.row.id}`, parts: detail(item.row) });
@@ -107,7 +114,7 @@ function build(entries, now, view) {
   const button = (key, text, press) => buttons.push({ key, text, press, button: true, end: true });
   if (page.back) button("back", terminal ? page.back : `‹ ${page.back}`, { page: page.page - 1 });
   if (page.more) button("more", terminal ? page.more : `${page.more} ›`, { page: page.next });
-  const failures = view.open === "group" && page.items.find((i) => i.group);
+  const failures = page.expanded && page.items.find((i) => i.group);
   if (failures) button("dismiss-all", "Dismiss all", { dismiss: failures.group.map((r) => r.id) });
 
   let left = below || [];

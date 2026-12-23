@@ -1,5 +1,5 @@
 import { chipSvg, drawsPictures } from './chips.mjs'
-import { asking, nightStatus, question } from './ask.tsx'
+import { asking, nightStatus, question, recap } from './ask.tsx'
 
 // The button row (#1197, docs/specs/menu-section.md, Spec values 5 to 10): the night on the left; Dashboard, Recap, End session,
 // GitHub and the fold on the right, and what Dashboard and GitHub ask the program for. Every program gets an argument list; no
@@ -107,6 +107,7 @@ export function buttonRow($: any, ui: any, view: View) {
       <Box flexDirection="row" gap={1}>{left}</Box>
       <Box flexDirection="row" gap={1}>
         {!phone && (menu.starting ? <Text dimColor>Dashboard starting…</Text> : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
+        {chip('recap', 'Recap', () => recap($))}
         {wait === 'session' ? <Text dimColor>Ending…</Text> : chip('end', narrowTerminal ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session' })}
         {repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), { words: false }))}
         {chip('fold', view.compact ? 'More' : 'Less', view.fold, { words: false })}

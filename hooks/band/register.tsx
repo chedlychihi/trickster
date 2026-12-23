@@ -4,7 +4,7 @@ import type { Register } from 'claude-code'
 import { render, cutAgentRows, scrollCorrection } from './draw.mjs'
 import { bandOn } from './rows.mjs'
 import { drawBlock, drawLine } from './block.tsx'
-import { asking, askBlock, settle, userSent } from './ask.tsx'
+import { asking, askBlock, askWhy, settle, userSent } from './ask.tsx'
 import { buttonRow, engineVersion, menu, readState, startDashboard } from './buttons.tsx'
 
 // The section above the message box (#937, #1197, docs/specs/menu-section.md): who works on what. Thin on purpose: the facts are in rows.mjs and
@@ -147,7 +147,8 @@ async function boxChanged($: any, e: any, next: any) {
   return ran
 }
 
-async function press($: any, what: { open?: string; page?: number; dismiss?: string[] }) {
+async function press($: any, what: { open?: string; page?: number; dismiss?: string[]; why?: string }) {
+  if (what.why) return askWhy($, what.why)
   if (what.dismiss) return dismiss($, what.dismiss)
   if (what.page !== undefined) {
     await update($, opened, () => '')

@@ -9,6 +9,7 @@ const PATHS = {
   "Start night": "M13 9.5A5.5 5.5 0 1 1 6.500 3a4.500 4.500 0 0 0 6.500 6.500z",
   "End night": "M4 4l8 8M12 4l-8 8",
   "Night status": "M2.500 2.500h11v8.500H7l-3 2.500V11H2.500zM9.500 7.500A2 2 0 1 1 7.500 4.500a1.600 1.600 0 0 0 2 3z",
+  Recap: "M3 4h10M3 8h10M3 12h7",
   "End session": "M7 2.500H3v11h4M7 8h7M11 5l3 3-3 3",
 };
 

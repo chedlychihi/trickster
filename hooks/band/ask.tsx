@@ -1,4 +1,5 @@
-// The buttons that ask or send (#1197, docs/specs/menu-section.md, Spec values 6 to 9): End session, the night, its status. Only a press sends; nothing here runs from an agent, a timer or a hook's own decision. The night is switched by
+// The buttons that ask or send (#1197, docs/specs/menu-section.md, Spec values 6 to 9): End session, the night, its status, Recap
+// and Ask why. Only a press sends; nothing here runs from an agent, a timer or a hook's own decision. The night is switched by
 // the user's own Enter: Yes only puts the words in the message box.
 import { menu, readState } from './buttons.tsx'
 
@@ -68,6 +69,15 @@ export async function nightStatus($: any) {
     const text = `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
     await $.prompt.submit({ text, asUser: true, consent: 'Pressed "Night status"' })
   } catch { /* nothing was sent; the button stays */ } finally { asking.status = false }
+}
+
+export async function recap($: any) {
+  try { await $.command.run({ command: 'trickster:recap' }) } catch { /* nothing ran; the button stays */ }
+}
+
+/** Framed as the plugin's message: the job's words are an agent's, never the user's own */
+export async function askWhy($: any, text: string) {
+  try { await $.prompt.submit({ text, consent: 'Pressed "Ask why"' }) } catch { /* nothing was sent; the button stays */ }
 }
 
 /** The user's own Enter on one of the words */

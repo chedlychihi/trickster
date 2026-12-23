@@ -186,6 +186,20 @@ test("the module has its own test, and claude plugin test runs it where the clau
   assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
 });
 
+test("a failed row's label, opened in the compact view, offers Ask why, whose press holds the job as a question", { timeout: 120000 }, async () => {
+  const out = await drawn([ended("f1", "trickster:retro", 5, "failed", M)], { compact: true, open: "label:failed", width: 115 });
+  const why = out.lines[1].parts.find((part) => part.text === "Ask why");
+  assert.match(why.press.why, /^Why did the Retro fail\? Job: "trickster:retro job"/);
+});
+
+test("one of several failures, pressed in the open group, keeps the group open and offers Ask why", { timeout: 120000 }, async () => {
+  const failed = (id) => ended(id, "trickster:retro", 5, "failed", M);
+  const out = await drawn([failed("f1"), failed("f2")], { open: "f1", width: 115 });
+  const texts = textsOf(out);
+  assert.match(texts[2], /^Reason not known\. .*Ask why$/);
+  assert.match(texts.at(-1), /Dismiss all/);
+});
+
 // The sum the hook uses, checked alone; the wheel-tick test in hooks/band/band.test.tsx covers the hook.
 test("scroll correction adds overflow until maxRows changes, then grows back; invalid reports change nothing", { timeout: 120000 }, async () => {
   const { scrollCorrection } = await load("draw.mjs");
