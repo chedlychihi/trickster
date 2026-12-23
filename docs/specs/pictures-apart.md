@@ -156,4 +156,5 @@ Critic: spec-reviewer 23-12 at 79babb33, 8 findings, 7 taken, 1 taken in part
 Owner: agreed 23-12, values ad0d2493, main 09d3c6719
 
 ## Status
-- 23-12: critic, the owner's yes and the builder's read done; rules for the builder in `pictures-apart-builder.md`, which decides where the two differ. Next: failing tests. Built after #1208.
+- 23-12: critic, the owner's yes and the builder's read done; rules for the builder in `pictures-apart-builder.md`, which decides where the two differ. Built after #1208.
+- 23-12: tests first, commit "Tests first: drawings apart (failing)" (17 failing). Next: build, after #1208.
