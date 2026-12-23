@@ -62,6 +62,7 @@ test("look-back 1b: two sessions at the same moment ask once", { timeout: 300000
   const p = scene(t, TWO);
   const run = () => new Promise((resolve) => {
     const child = spawn(process.execPath, [CLI, "story", "orchestrate", "--no-status"], { cwd: p.wt, env: p.env, windowsHide: true, timeout: 120000 });
+    t.after(() => child.kill());
     let out = "";
     child.stdout.on("data", (chunk) => { out += chunk; });
     child.stderr.resume();

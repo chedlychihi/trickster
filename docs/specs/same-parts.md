@@ -189,6 +189,7 @@ Test files: `test/story/same-parts.test.js`, `test/story/look-back.test.js`, `te
 ## Status
 - 23-12: answered 23-12, ready to agree. Changed by the answers: value 3 (rough looks first; the base look of a project is part of it), value 4 (research before looks) and value 5 (sections and a layout note, no full page) are new; the trial, the look back and the answers are now values 6 to 8. Built after the story model and the new board.
 - 23-12: tests first: the commit "Tests first: same parts and early findings (failing)".
+- 23-12: parts A to D built. Open: the trial of the old and new draft-read text on 3 logged drawings, the config override line.
 
 ## Critique
 Critic: spec-reviewer 2026-12-23 at 671db788, 8 findings, all taken
