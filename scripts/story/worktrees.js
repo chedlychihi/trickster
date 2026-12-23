@@ -42,6 +42,32 @@ function link(ctx, main, folder) {
   }
 }
 
+const HANDOFFS = ".trickster/handoffs";
+
+/**
+ * The copy's hand-offs moved to the main checkout's folder, never over one (`-2`) → where each went. All are copied
+ * before any is deleted: a move that fails takes its copies back and throws, so nothing is lost
+ */
+function takeHandoffs(main, folder) {
+  const files = local(folder, "ls-files", "--others", "-z", "--", HANDOFFS).split("\0").filter(Boolean);
+  const made = [];
+  for (const file of files) {
+    const { dir, name, ext } = path.parse(path.join(main, file));
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      let to = path.join(dir, `${name}${ext}`);
+      for (let n = 2; fs.existsSync(to); n += 1) to = path.join(dir, `${name}-${n}${ext}`);
+      fs.copyFileSync(path.join(folder, file), to, fs.constants.COPYFILE_EXCL);
+      made.push(to);
+    } catch (error) {
+      for (const one of made) fs.rmSync(one, { force: true });
+      throw new Error(`${norm(folder)} stays: ${file} could not be moved to the main checkout (${error.code || error.message}); nothing was removed`);
+    }
+  }
+  for (const file of files) fs.rmSync(path.join(folder, file));
+  return files.map((file, at) => `Moved ${file} to ${norm(made[at])}`);
+}
+
 /**
  * #1208: a reviewer's own detached copy, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. `remove` is
  * refused only for changed files or a commit no branch has; a forgotten one goes with `trickster cleanup`, as any folder
@@ -58,11 +84,9 @@ function review(ctx, command, args) {
   const held = trees.some((one) => same(one.path, folder));
   if (command === "remove") {
     if (!held) throw new Error(`#${story.id} has no review copy at ${norm(folder)}`);
-    // a hand-off written in the copy would go with it: the reviewer's findings live in the main checkout
-    const handoffs = local(folder, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", ".trickster/handoffs").split("\0").filter(Boolean);
-    if (handoffs.length) throw new Error(`${norm(folder)} stays: it holds ${handoffs.join(", ")}; move each to the main checkout's .trickster/handoffs, then remove again`);
-    if (local(folder, "status", "--porcelain").trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
+    if (local(folder, "status", "--porcelain", "--", ".", `:(exclude)${HANDOFFS}`).trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
     if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has; keep it with git branch <name> in that folder, then remove again`);
+    for (const line of takeHandoffs(main, folder)) console.log(line);
     const { ignored } = statusOf(folder);
     removeFolder(ctx.root, folder);
     console.log(`Removed ${norm(folder)}${ignored ? `: ${ignored} ignored file${ignored === 1 ? "" : "s"} went with it` : ""}`);
