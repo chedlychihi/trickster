@@ -34,7 +34,7 @@ const SILENT = [ // [why no question, knobs]
   ["GitHub runs the rest", ["builderCheckOn"]],
   ["minor", ["waitDays", "chatTitles"]],
   ["technical", ["partItems", "quietMinutes", "lessonMin", "archiveDays", "handoffDir"]],
-  ["old, or removed after #1192", ["until", "triage", "planOrder", "prepareMinutes", "planSize", "weeklyCap"]],
+  ["old, or removed after #1192", ["until"]],
 ];
 const silent = new Set(SILENT.flatMap(([, knobs]) => knobs));
 const knobOf = (key) => key.replace(/^work\.profiles\.[a-z]+\./, "");
