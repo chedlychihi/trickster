@@ -78,7 +78,7 @@ Leaving and off:
    - Stories the facts log knows as added after the copy come back, by the loop `restore.js` has. The answer says that the last change of steps or order may be missing.
    - Bare `story restore` lists the copies as today, also with a damaged list. `doctor --restore` rebuilds from facts and GitHub only when no copy reads. A subagent is refused in every form that writes.
    - The message about a damaged list names the command with the newest copy that reads. Only the story list is flushed to disk before its rename.
-13. **The config follows its format one step later**, in this repository only: it may be one format behind the package, as the tests allow since #1181; the next pull request brings it up, after `/trickster:update` ran. This one brings it to 21 (the user's yes, 23-12). No gate changes. `CLAUDE.md`, "Releases", says so.
+13. **The config follows its format one step later**, in this repository only: it may be one format behind the package, as the tests allow since #1181; the next pull request brings it up, after `/trickster:update` ran. This one brings it to 21 (the user's yes, 23-12). No gate changes.
 14. **The shipper reads the end**: one line in `agents/pr-shipper.md`: report after the required run ended, with its result.
 15. **The start text counts the same twice**: `budget-runs.js` sets `TRICKSTER_LOAD_FACTOR` to 3 for the session-start run, so its time limit does not drop a text. No size limit changes. The leftover list writer in `scripts/audit/budget-counter.js` goes.
 
@@ -184,4 +184,5 @@ Critic: spec-reviewer at a6ee69604a5d8bc2423076d57e095a6b7375c49a, 5 findings
 - 22-12: drafted after the user's yes to the night plan. Next: a critic, then the tests of A, B and D.
 - 22-12: Parts A and B implemented: folded wishes, track first, the 2,000-cause limit and the Write tool line. Parts C, D and E remain for their follow-up cards on this branch.
 - 23-12: tests first for values 11, 12 and 14, after a83b5bde. Parts C to G remain to build.
-- 23-12: values 7 to 15 built, the config at format 21. Open: part C, and the release note of value 13 in the project instructions.
+- 23-12: values 5 to 15 built, the config at format 21.
+- 23-12: the line in CLAUDE.md waits for the user.

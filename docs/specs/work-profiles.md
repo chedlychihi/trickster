@@ -28,7 +28,7 @@ Who: the owner, at session start, before gaming, before sleeping.
    `builderCheckOn` (#956) chooses its place: `pc` by default, or `github` when the base uses `prGate.ci: "github"`.
    `trickster work --checks github|pc|default` overrides it for this clone and prints its source; affected tests run on the PC first.
    `specReady` (#857, `docs/specs/spec-ready.md`; `block` | `warn`; light `warn`, the others `block`) decides whether a spec without a critic's round and the owner's yes stops a job card or an agent start, and `refinement` (`always` | `ask` | `never`; `ask`, night `never`) whether the second readers of a spec are offered.
-   `staleSpecs` (#894, `docs/specs/stale-specs.md`; `block` | `warn`; light `warn`, the others `block`) holds a story whose agreed spec fell behind main in its area until it is compared.
+   `staleSpecs` (#894, `docs/specs/stale-specs.md`; `block` | `warn`; every profile `block`, light too since #1189) holds a story whose agreed spec fell behind main in its area until it is compared.
    `uxFindings` (#892, #1181, `docs/specs/design-polish.md`) is `{ proposals, rounds }`: `proposals` 1 to 10 is the most better forms one screen is offered, `rounds` 0 to 3 the rounds after the build (3 and 1 in all four profiles; `rounds` 0 turns off the round, the reviewers' hold and the merge gate). A key left out takes its default. Format 21 rewrites the old `{ big, small }`.
    `codexNever` and `codexPromptPaths` (#889, `docs/specs/codex-job-kinds.md`) are optional per profile: the job kinds Codex never takes and the prompt paths.
    `lessonMin` (#891, `docs/specs/gate-lessons.md`) is optional per profile: 0 (off) or 2 to 20 (default 2), the repeats `story lessons` shows.

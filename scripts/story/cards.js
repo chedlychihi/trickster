@@ -121,8 +121,9 @@ function mainStoryRefusal(items, item, view) {
 }
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
-function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
-  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }); // the spec is ready first (#857)
+function gateRefusal(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
+  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }) // the spec is ready first (#857)
+    || (start ? require("./spec-ready").readRefusal(store, item, { route }) : null); // a start, not a card: read as its builder (#1189)
   if (main) return main;
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
