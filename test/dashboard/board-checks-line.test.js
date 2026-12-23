@@ -118,3 +118,40 @@ test("part 3: without GitHub there is no prChecks and this PC's check shows; whe
   assert.equal((await stateOf(dashboard)).prChecks.rows.length, 1, "what was shown stays");
   await page.untilAdvancing(() => /GitHub not read since \d\d:\d\d/.test(summary(page, "checks")), 40, "not read since"); // the page reads again on its own clock
 });
+
+test("part 3: of two red parts the one outside the required checks is named, read and shown; a required one only when it is the only red", { timeout: 120000 }, async (t) => {
+  const w = world(t, { config: { prGate: { requiredChecks: ["all green"] } } });
+  const both = w.add("Summary and unit red"), alone = w.add("Only the summary red");
+  w.patch(both, { link: { branch: "feature/both", pr: 61 } });
+  w.patch(alone, { link: { branch: "feature/alone", pr: 62 } });
+  const gh = github(t, w, [pr(61, "feature/both", [["all green", "FAILURE"], ["unit", "FAILURE"]]), pr(62, "feature/alone", [["all green", "FAILURE"], ["unit", "SUCCESS"]])], LOG);
+  const dashboard = await w.server();
+  const rows = await poll(async () => { const got = (await stateOf(dashboard)).prChecks?.rows; return got?.length === 2 && got.every((one) => one.lines) && got; }, "both rows with lines");
+  const of = (number) => rows.find((one) => one.pr === number);
+  assert.deepEqual([of(61).failed, of(62).failed], ["unit", "all green"]);
+  assert.ok(of(61).url.endsWith("/job/611"), of(61).url);
+  assert.deepEqual(gh.calls().filter((args) => args[0] === "run").map((args) => args[args.indexOf("--job") + 1]).sort(), ["611", "620"]);
+  const page = await open(t, dashboard);
+  await section(page, "checks", "[data-check]");
+  openRow(rowOf(page, `${CHECKS} [data-check]`, both));
+  await page.until(() => words(need(page, CHECKS)).includes("not ok 1 - cart total"), 6000, "the lines of the named part");
+  assert.equal(page.$(`${CHECKS} [data-lane][aria-pressed="true"]`).getAttribute("data-lane"), "unit");
+});
+
+test("part 3: lines that could not be read offer Try again, which reads them again", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const broken = w.add("Broken on GitHub");
+  w.patch(broken, { link: { branch: "feature/broken", pr: 61 } });
+  github(t, w, [pr(61, "feature/broken", [["unit", "FAILURE"]])], null); // no log yet: the log read fails
+  const dashboard = await w.server();
+  await poll(async () => (await stateOf(dashboard)).prChecks?.rows[0]?.lines === null, "a failed log read");
+  const page = await open(t, dashboard);
+  await section(page, "checks", "[data-check]");
+  openRow(rowOf(page, `${CHECKS} [data-check]`, broken));
+  const again = () => page.$$(`${CHECKS} button`).find((one) => words(one) === "Try again");
+  await page.until(again, 6000, "Try again");
+  require("node:fs").writeFileSync(require("node:path").join(w.dir, "fake gh", "log.txt"), LOG);
+  again().click();
+  await page.until(() => words(need(page, CHECKS)).includes("not ok 1 - cart total"), 6000, "the lines after Try again");
+  assert.equal(again(), undefined);
+});

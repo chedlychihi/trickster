@@ -81,7 +81,7 @@ function github(t, w, prs, log = "") {
   const dir = path.join(w.dir, "fake gh");
   fs.mkdirSync(dir, { recursive: true });
   const file = (name, text) => fs.writeFileSync(path.join(dir, name), text);
-  file("gh.js", FAKE); file("log.txt", log); file("prs.json", JSON.stringify(prs));
+  file("gh.js", FAKE); if (log !== null) file("log.txt", log);file("prs.json", JSON.stringify(prs));
   w.git("config", "remote.origin.url", "https://github.com/o/shop.git");
   const before = process.env.TRICKSTER_GH;
   process.env.TRICKSTER_GH = path.join(dir, "gh.js");
