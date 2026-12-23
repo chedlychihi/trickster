@@ -220,3 +220,11 @@ test("journey one-list: the status line stands at the top of story orchestrate; 
   assert.match(status, /^\*\*Plan\.\*\*$/m);
   assert.doesNotMatch(status, /No plan set/);
 });
+
+test("journey one-list: moving a punch list adds no finding to it", T, (t) => {
+  const p = world(t, 2);
+  p.ok("add", "Punch list: docs", "--kind", "docs");
+  p.ok("move", "3", "first", "--why", "urgent é");
+  assert.ok(!(p.stored(3).log || []).length);
+  assert.doesNotMatch(p.ok("show", "3"), /Moved/);
+});
