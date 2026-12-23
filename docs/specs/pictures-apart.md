@@ -75,14 +75,14 @@ Order: A, B, C, D.
 
 ## Touches
 **Files and callers**:
-- A: new `scripts/story/drawings.js`, `scripts/lib/shelf.js`; `scripts/lib/ui-targets.js`, `scripts/lib/git-hooks.js` (the ignore line, beside the hooks every setup and update installs), `scripts/story/draft-read.js`, `scripts/story/ready-check.js`, `scripts/story/cards.js`, `scripts/story/worktrees.js`, `scripts/story/worktree-rule.js`, `scripts/story/cli.js`
-- B: `scripts/ship/ship.js`, `scripts/checks/doctor.js`
+- A: new `scripts/story/drawings.js`, `scripts/lib/shelf.js`; `scripts/lib/ui-targets.js`, `scripts/lib/git-hooks.js` and `scripts/install/update-parts.js` (the ignore line, at setup and update), `scripts/story/draft-read.js`, `scripts/story/ready-check.js`, `scripts/story/cards.js`, `scripts/story/cli-cards.js`, `scripts/story/worktrees.js`, `scripts/story/worktree-rule.js`, `scripts/story/cli.js`
+- B: new `scripts/ship/drawings.js`; `scripts/ship/ship.js`, `scripts/checks/doctor.js`
 - C: `scripts/story/spec-ready.js`, `scripts/lib/after-picture.js`, `scripts/story/daily.js`
-- D: `docs/specs/pictures/**`, `docs/pictures/**`, `rules/feature-spec.md`, `rules/component-sheet.md`, `agents/ux-reviewer.md`, `agents/builder.md`, `skills/orchestrate/ux-draw.md`, `skills/orchestrate/ux-looks.md`, `skills/orchestrate/ux-round.md`, `docs/rules/dashboard-look.md`, `README.md`
+- D: `docs/specs/pictures/**`, `docs/pictures/**`, `rules/feature-spec.md`, `rules/component-sheet.md`, `agents/ux-reviewer.md`, `agents/builder.md`, `skills/orchestrate/ux-draw.md`, `skills/orchestrate/ux-looks.md`, `skills/orchestrate/ux-round.md`, `docs/rules/dashboard-look.md`, `docs/features/story-window-look-notes.md`, `README.md`
 
 **Old tests**:
 - `test/docs/phase4b-docs-targets.test.js` "every real spec's Targets SHAs match": update, only the form of the line is checked (GitHub's checkout has no history)
-- `test/story/draft-read-gate.test.js`, `test/story/ready-check.test.js`, `test/story/reviewers-once.test.js`, `test/unit/target-compare.test.js`, `test/story/story.test.js`: keep, a tracked picture works as before
+- `test/story/draft-read-gate.test.js`, `test/story/ready-check.test.js`, `test/story/reviewers-once.test.js`, `test/unit/target-compare.test.js`, `test/story/story.test.js`, `test/story/gaps-run-22-12-specs.test.js`: keep, a tracked picture works as before
 - `test/unit/approval-subjects.test.js`: keep, the pattern stays for projects that track pictures
 
 **Lanes**: story, unit, docs, ship, install
@@ -156,4 +156,4 @@ Critic: spec-reviewer 23-12 at 79babb33, 8 findings, 7 taken, 1 taken in part
 Owner: agreed 23-12, values ad0d2493, main 09d3c6719
 
 ## Status
-- 23-12: critic done. Next: the owner's yes. Built after #1208.
+- 23-12: critic, the owner's yes and the builder's read done; rules for the builder in `pictures-apart-builder.md`, which decides where the two differ. Next: failing tests. Built after #1208.
