@@ -1,0 +1,1 @@
+- The agents band is now one section above the message box: agent rows with a state word (failed, taking long, standing by, working), Dismiss, pages; a button row with Dashboard and GitHub; a compact view that is remembered (#1197, parts A and B).

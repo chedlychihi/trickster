@@ -4,6 +4,7 @@
 import { rowsOf, headOf, clean, cut, TONES } from "./rows.mjs";
 import { ROLE_ICONS, STATE_ICONS } from "./icons.mjs";
 import { pageOf } from "./pages.mjs";
+import { compactLines } from "./compact.mjs";
 import { STATE_WORDS, timeText, sentence } from "./sentences.mjs";
 
 // The status line marks the rows of its agents with this (scripts/hooks/statusline.js AGENT_MARK); the band draws them itself and cuts them
@@ -42,6 +43,8 @@ function build(entries, now, view) {
   const titleOf = (r) => plain(titles[r.story?.slice(1)] || r.title);
   const tasks = all.filter((r) => r.kind === "task" && r.state === "run");
   const rows = all.filter((r) => !tasks.includes(r));
+  const alt = `${headOf(all)}. ${all.map((r) => sentence(r, titleOf(r))).join("; ")}`;
+  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, chips: !terminal }), page: 0, pages: 1, alt };
   // a place of maxRows also holds the frame, the button row, the last line and another plugin's line
   const places = Number.isFinite(view.maxRows) ? Math.max(1, Math.min(4, view.maxRows - (view.over || 0) - 4)) : 4;
   const page = pageOf(rows, { page: view.page, open: view.open, size: places });
@@ -115,12 +118,12 @@ function build(entries, now, view) {
   }
   if (left.length || buttons.length) lines.push({ key: "last", parts: [...left, ...buttons] });
 
-  return { lines, page: page.page, pages: page.pages, alt: `${headOf(all)}. ${all.map((r) => sentence(r, titleOf(r))).join("; ")}` };
+  return { lines, page: page.page, pages: page.pages, alt };
 }
 
 /**
  * entries (Claude Code's reports, see test/unit/agents-band.test.js), now (ms), view { surface, width: bodyColumns, open: row id or
- * "group", page, maxRows, over, dismissed: ids, titles: { story number: short title } } -> null | { lines, page, pages, alt }
+ * "group" or a compact label, compact, page, maxRows, over, dismissed: ids, titles: { story number: short title } } -> null | { lines, page, pages, alt }
  */
 export function render(entries, now, view) {
   try { return view && typeof view === "object" ? build(entries, now, view) : null; } catch { return null; }

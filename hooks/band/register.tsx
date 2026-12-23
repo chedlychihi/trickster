@@ -3,9 +3,12 @@ import type { Register } from 'claude-code'
 
 import { render, cutAgentRows, scrollCorrection } from './draw.mjs'
 import { bandOn } from './rows.mjs'
+import { drawBlock, drawLine } from './block.tsx'
+import { buttonRow, engineVersion, menu, readState, startDashboard } from './buttons.tsx'
 
 // The section above the message box (#937, #1197, docs/specs/menu-section.md): who works on what. Thin on purpose: the facts are in rows.mjs and
 // draw.mjs (plain modules that node tests load); this file reads Claude Code's reports, the clock and the config text, and puts the answer on screen.
+// The buttons and the only programs it starts are in buttons.tsx.
 // It starts and stops no agent and writes only which rows were dismissed; any error in it draws nothing.
 const POLL_MS = 15000
 // The opened row and the page hold for the session; the tick makes the screen draw again after a look or a change
@@ -54,11 +57,12 @@ async function upsert($: any, one: any) {
 }
 
 // Claude Code's own report of this session's agents, every 15 s; one that left the list is done
-async function poll($: any) {
+async function poll($: any, force = false) {
   try {
     const now = await $.clock.now()
-    try { seen.enabled = bandOn(await $.fs.read(`${await $.session.root()}/trickster.config.json`)) } catch { seen.enabled = true }
-    const live = await $.agent.list()
+    const root = await $.session.root().catch(() => '.')
+    try { seen.enabled = bandOn(await $.fs.read(`${root}/trickster.config.json`)) } catch { seen.enabled = true }
+    const live = await $.agent.list().catch(() => [])
     const ids = new Set(live.map((a: any) => a.id))
     seen.list = seen.list.map(x => (!x.backgroundTaskId && !DONE.has(x.status) && !ids.has(x.id) ? { ...x, status: 'completed', ended: now } : x))
     for (const a of live) {
@@ -70,6 +74,7 @@ async function poll($: any) {
         lastRequest: Number.isFinite(a.lastRequest?.at) ? a.lastRequest.at : null,
       })
     }
+    if (seen.enabled) await readState($, force)
     await update($, tick, (n: number) => n + 1)
   } catch { /* a failed look keeps the last picture */ }
 }
@@ -78,7 +83,7 @@ async function started($: any, e: any, next: any) {
   try {
     seen.stop?.cancel() // a reload fires session.start again: one timer only
     seen.stop = $.clock.every(POLL_MS, () => void poll($))
-    await poll($)
+    await poll($, true)
   } catch { /* no look, no band; the session goes on */ }
   return next(e)
 }
@@ -137,27 +142,20 @@ async function press($: any, what: { open?: string; page?: number; dismiss?: str
   return update($, opened, (now: string) => (now === what.open ? '' : what.open!))
 }
 
-// A line is a row of columns: an icon where the surface draws one, then words or a button; `end` parts stand at the right edge
-function draw($: any, ui: any, line: any) {
-  const { Box, Text, Button, Svg } = ui
-  const part = (p: any, i: number) => (
-    <Box key={p.key ?? i} flexDirection="row" flexShrink={p.bold ? 1 : 0} width={p.w} gap={p.svg ? 1 : undefined}>
-      {p.svg && <Svg source={p.svg} alt={p.alt} width={14} height={14} />}
-      {p.press
-        ? <Button key={p.key} plain={p.button ? undefined : true} onPress={() => press($, p.press)}>{p.bold ? <Text bold>{p.text}</Text> : p.text}</Button>
-        : <Text color={p.color} dimColor={p.dim} wrap="truncate-end">{p.text}</Text>}
-    </Box>
-  )
-  const left = line.parts.filter((p: any) => !p.end), right = line.parts.filter((p: any) => p.end)
-  return (
-    <Box key={line.key} flexDirection="row" justifyContent="space-between" gap={1}>
-      <Box flexDirection="row" gap={1}>{left.map(part)}</Box>
-      {right.length > 0 && <Box flexDirection="row" gap={1}>{right.map(part)}</Box>}
-    </Box>
-  )
+const isCompact = async ($: any) => { try { return (await $.store.get('fold')) === 'compact' } catch { return false } }
+
+async function fold($: any) {
+  await $.store.set('fold', (await isCompact($)) ? 'full' : 'compact')
+  await update($, opened, () => '')
 }
 
-// Above the message box, in a frame of its own; other plugins' rows stay below it, outside the frame
+// The block takes the two calmest lines; without agents it stands where the button row is, so the height stays
+function withBlock(ui: any, head: any, lines: any[], block: any) {
+  if (!block) return [head, ...lines]
+  return lines.length ? [head, ...lines.slice(0, Math.max(0, lines.length - 2)), drawBlock(ui, block)] : [drawBlock(ui, block)]
+}
+
+// Above the message box: full in a frame of its own, or compact without; other plugins' rows stay below it, outside
 async function abovePrompt($: any, e: any, next: any) {
   const below = await next(e).catch(() => undefined)
   seen.drawing = false
@@ -167,18 +165,27 @@ async function abovePrompt($: any, e: any, next: any) {
     await read($, tick)
     const terminal = e.surface === 'terminal'
     if (!terminal) correction = scrollCorrection(correction, e.props.maxRows)
+    const compact = await isCompact($)
+    await engineVersion($)
     const out = render(seen.list.filter(x => !x.cleared), await $.clock.now(), {
-      surface: e.surface, width: e.props.bodyColumns, open: await read($, opened), page: await read($, page),
-      maxRows: e.props.maxRows, over: terminal ? 0 : correction.over, dismissed: await dismissedIds($),
+      surface: e.surface, width: e.props.bodyColumns, open: await read($, opened), page: await read($, page), compact,
+      maxRows: e.props.maxRows, over: terminal ? 0 : correction.over, dismissed: await dismissedIds($), titles: menu.state?.titles,
     })
-    if (!out) return below ?? null
-    seen.drawing = true
+    seen.drawing = Boolean(out)
     if (!terminal) place = { maxRows: e.props.maxRows, requestId: e.requestId }
     const ui = $.ui.resolve(e)
     const { Box } = ui
+    const wide = e.props.bodyColumns >= (terminal ? 115 : 95)
+    const redraw = () => update($, tick, (n: number) => n + 1)
+    const block = menu.failure ? {
+      title: 'The dashboard did not start.', reason: wide ? menu.failure : undefined,
+      actions: [{ key: 'retry', label: 'Try again', run: () => startDashboard($, redraw) }, { key: 'close', label: 'Close', run: () => { menu.failure = ''; return redraw() } }],
+    } : null
+    const head = buttonRow($, ui, { surface: e.surface, compact, fold: () => fold($), redraw })
+    const lines = (out?.lines ?? []).map((line: any) => drawLine(ui, line, what => press($, what)))
     return (
       <Box flexDirection="column">
-        <Box key="band" flexDirection="column" borderStyle="round" borderDimColor paddingX={1}>{out.lines.map((line: any) => draw($, ui, line))}</Box>
+        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}>{withBlock(ui, head, lines, block)}</Box>
         {below}
       </Box>
     )

@@ -197,3 +197,12 @@ test("scroll correction adds overflow until maxRows changes, then grows back; in
   const rows = await Promise.all([0, 2, 4].map(async (over) => idsOf(await drawn(SEVEN(), { maxRows: 9, over })).length));
   assert.deepEqual(rows, [4, 3, 1]);
 });
+
+test("compact names the trouble and counts the rest; two of a kind share one label with Dismiss all when open", { timeout: 120000 }, async () => {
+  const task = entry({ id: "t", role: undefined, job: "npm test", story: null, backgroundTaskId: "b1" });
+  const failed = (id) => ended(id, "trickster:retro", 5, "failed", M);
+  const out = await drawn([failed("f1"), entry({ id: "a1" }), task], { compact: true });
+  assert.deepEqual(textsOf(out), ["✗ Failed: trickster:retro job 1 more, 1 background"]);
+  assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2")], { compact: true, open: "label:failed" })), ["✗ 2 failed", "trickster:retro job, trickster:retro job Dismiss all"]);
+  assert.match(textsOf(await drawn([entry({ id: "a1" }), task], { compact: true, open: "label:more" }))[1], /^1 working: Build the band, 1 background: npm test$/);
+});

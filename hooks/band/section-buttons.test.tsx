@@ -79,3 +79,13 @@ test('the phone gets GitHub as a link and no Dashboard button', { timeout: 12000
   expect(await buttons(ui, /Dashboard/)).toHaveLength(0)
   await ui.unmount()
 })
+
+test('an answer that cannot be read keeps the last one', { timeout: 120000 }, async ($: any, on: any) => {
+  const w = world(on)
+  await startSession($)
+  w.state = 'no answer' as any
+  await startSession($)
+  const ui = await mount($)
+  expect(await buttons(ui, /^GitHub$/)).toHaveLength(1)
+  await ui.unmount()
+})
