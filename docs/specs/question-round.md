@@ -146,3 +146,4 @@ Owner: agreed 23-12, values 66da5b93, main ae7293d90
 - 23-12: the order added on the user's words ("the nights plan should be what can we ship now fast , so work doesnt plie up", "its part of trickster product", "not only ship also build/spec what story speeds up the next one").
 - 23-12: part B added on the user's words ("it starts by question rounds about what to do, what to expect from the night … then prep … then it can start").
 - 23-12: critic and Q&A done. Next: tests, after #1192 is merged.
+- 23-12: tests first: the commit "Tests first: question round (failing)"; next: build part A, then B.
