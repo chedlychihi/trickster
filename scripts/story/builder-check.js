@@ -20,6 +20,7 @@ function placeOf(root, config, { here = false, all = false } = {}) {
   if (here) return say("pc", "--here");
   if (where.value === "github") return check.value === "related" ? say("pc", "builderCheck related") : say("github");
   if (where.ci !== "github") return say("pc", "prGate.ci is not github");
+  if (where.from === "default") return say("pc", "not chosen: /trickster:settings asks");
   return say("pc", where.from === "clone" ? "set to pc by this clone" : `set to pc by profile ${where.name}`);
 }
 /** #863: the card's "Before you finish" text and proof-list line for the work profile's builderCheck (read at card time) */

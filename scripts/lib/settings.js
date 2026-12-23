@@ -107,7 +107,7 @@ function valueOf(config, key) {
     const kinds = require("../codex/kinds");
     return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
   }
-  if (knob === "builderCheckOn") return config.prGate?.ci === "github" ? "github" : "pc"; // #1260: not set, the place follows prGate.ci
+  if (knob === "builderCheckOn") return "pc"; // #1260: not set is this PC
   if (knob === "lessonMin") return 2;
   if (knob === "handoffDir") return ".trickster/handoffs";
   if (knob.startsWith("docs")) return get({ docs: Work.docsOf({ default: name, profiles: config.work.profiles }) }, knob);

@@ -11,11 +11,19 @@ const { SETS, TOPICS, QUESTIONS } = require("./ready-table");
 const { DAY, keyOf, valueOf, valuesOf, asked, shown, changes } = require("./ready-list");
 
 const RANK = { never: 0, ask: 1, always: 2 };
+/** #1260: asked only where the base checks on GitHub (before the base has a config: this one) and no place is set anywhere */
+function placeOpen(root, team) {
+  let ci = team.config.prGate.ci;
+  try { ci = require("../lib/config-base").loadBaseConfig(root).prGate.ci; } catch { /* a first setup: the config is not on the base yet */ }
+  const mine = Settings.apply(team.config, Settings.inspect(Store.readState(root).entries).good);
+  return ci === "github" && !WM.gitConfig(root, "trickster.builderCheckOn") && !Object.values(mine.work.profiles).some((one) => one.builderCheckOn);
+}
 /** The project's own side of `root`: its config without this clone's values, the shipped one before a config exists */
 function contextOf(root) {
   const exists = fs.existsSync(path.join(root, Config.CONFIG_FILE));
   const team = exists ? Settings.teamOf(root) : { raw: {}, config: Config.withDefaults({}) };
-  const questions = QUESTIONS.filter((one) => one.id !== "looks" || !exists || team.raw.ui);
+  const open = exists && placeOpen(root, team);
+  const questions = QUESTIONS.filter((one) => (one.id === "place" ? open : one.id !== "looks" || !exists || team.raw.ui));
   return { root, team: team.config, questions };
 }
 const effective = (context, entries) => Settings.apply(context.team, entries);
@@ -99,7 +107,7 @@ function plan(context, { set, answers }, view, entries) {
   }
   for (const [id, option] of Object.entries(answers)) {
     const question = context.questions.find((one) => one.id === id);
-    for (const profile of id === "pace" ? [view] : DAY) write(profile, question, option === "project" ? projectOf(profile, question) : question.options.find((one) => one.id === option).value);
+    for (const profile of id === "pace" ? [view] : question.profiles ? Work.NAMES : DAY) write(profile, question, option === "project" ? projectOf(profile, question) : question.options.find((one) => one.id === option).value);
   }
   return wanted;
 }
@@ -192,7 +200,9 @@ function json(root, args) {
     return { id: question.id, question: question.question,
       options: [best, ...list.filter((one) => one !== best)].map((one) => ({ id: one.id, label: one.label, recommended: one === best, now: one.value.join() === present })) };
   };
-  return { profile: view, sets: Object.entries(SETS).map(([id, one]) => ({ id, label: one.label, line: lines[id] })),
+  const place = context.questions.find((one) => one.id === "place"); // #1260: apart from the topics, GitHub recommended
+  return { ...(place ? { place: { id: place.id, question: place.question,
+    options: place.options.map((one, at) => ({ id: one.id, label: one.label, recommended: at === 0, now: false })) } } : {}), profile: view, sets: Object.entries(SETS).map(([id, one]) => ({ id, label: one.label, line: lines[id] })),
     topics: Object.entries(TOPICS).map(([id, label]) => ({ id, label, questions: asked(context).filter((one) => one.topic === id).map(questionOf) })) };
 }
 
