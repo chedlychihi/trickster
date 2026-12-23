@@ -113,7 +113,8 @@ const cloneSettings = (() => {
       return entries;
     });
   }
-  return { readState, update, object };
+  const forget = (root) => states.delete(fileOf(root)); // after a restore rewrote the file
+  return { fileOf, forget, readState, update, object };
 })();
 
 module.exports = { mainCheckout, gitCommonDir, stateDir, trustDir, STATE_DIR, cloneSettings };
