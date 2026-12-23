@@ -9,17 +9,17 @@
 | 2. Agent rows (3, 4) | State word, title, role, time. Order: failed, taking long, standing by, working. Red and amber only for trouble; the role's colour stays on its icon and name. Several failures share one line | `ROLE_ICONS`, `STATE_ICONS`, `TONES`, `cut` | Claude Code's agent view |
 | 3. Many agents (5) | Four agent rows and one last line, never more: 179 px. Every paging button names the trouble it hides | The pages of today's Details, "+N more" | Claude Code's agent view |
 | 4. Question (6, 7) | One block for the three questions and for messages ("The dashboard did not start"). It covers the two calmest lines, or the button row when no agent is listed, so the height stays | New: a sentence with one or two buttons | GitHub's Danger Zone |
-| 5. Compact view (8, 9) | One strip, 34 px (66 px with a label open; 520 px wide: 64 and 96). Labels say the state: "Failed: Ship and merge". Several failures share one label, several long ones too | The button row and the agent row; new: the label | tmux's status line; the fold: VS Code's bottom panel |
+| 5. Compact view (8, 9) | The buttons, and with agents a second line for them: 64 px, 34 px without agents, 96 px with a label open. Labels say the state: "Failed: Ship and merge". Several failures share one label, several long ones too | The button row and the agent row; new: the label | tmux's status line; the fold: VS Code's bottom panel |
 
 - **State words**, the same everywhere: working, standing by, taking long, failed, stopped, done. Counts stand before names, so only names are cut.
 - **Ended agents:** "failed 02:14, ran 12 min"; in a narrow row "at 02:14", the opened line says how long it ran. Failed stays until Dismiss, stopped until the user's next message, done for 3 minutes.
-- **Ask why:** no reason of a failure is stored (the band keeps role, job, model, status and times; the run log only an outcome word). The opened line says "Reason not known." and its button sends the question to Claude on the press.
+- **Ask why:** no reason of a failure is stored (the band keeps role, job, model, status and times; the run log only an outcome word). The opened line says "Reason not known." and its button, also in the opened compact row, sends the question to Claude on the press.
 - **End session ends the night too** (decided); agents and background tasks finish or are stopped.
 - **Recap** (needs #1010): shows the recap in the chat at once, without a question. With nothing to recap it says so.
-- **What gives way when the row is too narrow:** first the night's text, then titles, then at 80 columns the GitHub button (`[ Night to 12:00 ]` needs its room) and the reason of a failed dashboard start.
-- **Fold:** starts in full; the choice is kept for the next session (`$.store`). In the terminal the button is "Compact" or "Full". An open question stays open when the view switches.
-- **Compact with agents in the terminal** has two lines, also at 120 columns (it was one): the state words need the room. Without agents it is one line.
-- **VS Code and mobile** draw a button as plain words, so a row is one sentence: "Failed: Ship and merge, Check fixer, 12 min".
+- **What gives way when the row is too narrow:** first the night's text (at 80 columns the button is `[ Night on ]` and its question names 12:00), then titles, then the reason of a failed dashboard start. The five buttons stay at every width.
+- **Fold:** starts in full; the choice is kept for the next session (`$.store`). In the terminal the button is "Less" or "More". An open question stays open when the view switches.
+- **Compact with agents** has two lines at every width, about 30 px more than one strip, so names and counts are whole and the same everywhere. The opened number line puts the names beside their count; only names are shortened.
+- **VS Code and mobile** draw a button as plain words, so a row is one sentence: "Failed: Ship and merge, Check fixer, failed 02:14, ran 12 min", "Taking long: Story window, Card reviewer, 25 min, usually 10".
 - **Left as it is:** the Check fixer's yellow. It comes from `agents/ci-fixer.md`, a test ties the two, and Claude Code shows it elsewhere. The amber of "Taking long" always has its clock and words.
 - **Gone against today:** the bar for the usual time (now the words "usually 10") and a quiet session without a row.
 
