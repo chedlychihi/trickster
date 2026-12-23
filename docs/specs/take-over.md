@@ -10,9 +10,8 @@ Reuse: `analyse`, `sweep`, `ownHooks`, `scanSecrets`, `scrub`, `setupChecks`, `g
 Not included: repairing the broken tests (stories do); merging or closing pull requests; other hosts than GitHub; cleaning git history after a leaked secret; an `--undo` command; a second run that compares contents; one story list for several clones; the review of how well a workflow runs (#975).
 
 Already built, not specced again:
-- Names of skills, plugins, MCP servers, TODO files; lanes from test scripts: `setup --detect`.
-- The `CLAUDE.md` split, chained git hooks, lane approval, the setup pull request: skill `setup`.
-- An own agent's form, its try and its place: #1198. A structured story list: `trickster import`.
+- Names of skills, plugins, MCP servers, TODO files, lanes: `setup --detect`. The `CLAUDE.md` split, chained git hooks, lane approval: skill `setup`.
+- An own agent's form, its try and its place: #1198.
 
 ## Use cases
 - Wants to see what would happen, without any change → Spec value 2
@@ -26,7 +25,6 @@ Already built, not specced again:
 - Wants proof that it works → Spec value 9
 - Goes on after it stopped halfway → Spec value 10
 - Wants it all back → Spec value 11
-- Wants advice on lead time and cost → follow-up #975
 
 ## User journeys
 First and daily:
@@ -45,7 +43,6 @@ Leaving and off:
 ## Spec values
 1. **Two words, one line each.** `trickster audit` reads the project's *workflow*; `trickster doctor --audit` measures its *docs and code* and stays as it is.
    - Both only read; Claude makes the change. Each one's help line names the other; skill `where` gets the word "Audit".
-   - #975 does not join: it judges lead time and cost, which a project has only after weeks with trickster.
 2. **The script finds, the agent understands.** `trickster audit` prints table 1 of [take-over-data.md](take-over-data.md) and ends with `Nothing was changed. Next, in Claude Code: /trickster:setup`. It works before setup, writes nothing, starts no project command. `--json` for the skill.
    - What needs reading (table 2 there) goes to `trickster:explore-cheap`: it can read and search, never run or write. At most 25 files a call.
    - The main conversation makes the proposal and reads itself what it wants to replace or retire.
@@ -59,20 +56,20 @@ Leaving and off:
    - Same kind and same answer share a row that still names each file. **Keep**, **replace** and **retire** leave, swap or remove a file; **turn into** moves its job.
    - In doubt: keep. Only tracked files can go, so git always has them.
    - The chat shows it in this order: yours, what goes, what changes, then one line `Keep: 31 parts, unchanged`; their names stand in the plan file.
-   - A plan file goes only when every line of text in it has a story or a reason. The table says that stories live on this computer only.
+   - A plan file goes only for someone working alone, once every line of text in it has a story or a reason; a team keeps it, as stories live on one computer.
 5. **At most four rounds, then a branch.** Said first: `4 rounds, about N Allow prompts`.
    - Goals (2 rounds, setup's own); one round: run the tests, chain the git hooks, allow trickster's commands; then the table: "Do this", "Change rows", "Not now". Before that yes nothing is written.
    - The `CLAUDE.md` split, found tasks and open GitHub issues are rows of the table. Setup's steps 10 and 11 come after the merge.
    - The table names the pause: from now until the setup pull request is merged, no other branch of this clone can commit. "Finish first" rows are done before it starts.
    - On yes, on branch `chore/trickster-takeover` from the fetched main branch: the plan as `.trickster-baselines/takeover.json`, setup steps 4 to 8, then the rows in the order rules, agents, hooks, plan, checks. One commit a kind.
-   - A row that turns out wrong becomes **keep** and is named in the pull request. Anything beyond the table is a new question.
+   - A row that turns out wrong becomes **keep**, named in the pull request. Anything beyond the table is a new question.
    - Uncommitted work in a named file: stop first, name it.
 6. **A hook that does the same.** trickster's always runs. The project's own goes only when the row lists each case it refuses and trickster refuses all of them; else both run. Own git hooks are chained, as today.
-   - An install of husky points git back to its own folder. Session start chains again by itself when it is the folder the user agreed to at setup, and says so; doctor's fix line names the `--chain` form. Between the install and the next session the git hooks are off: a known limit, named in the row.
+   - An install of husky points git back to its own folder. Session start chains again by itself when it is the folder the user agreed to at setup, and says so; doctor's fix line names the `--chain` form. Until then the git hooks are off: a known limit, named in the row.
 7. **Broken tests: set aside, in sight.** Before the table Claude asks once to run the project's tests; red files run a second time alone.
-   - Each red file, also one red only sometimes, is named and gets a story. The lane's command leaves out exactly those files, by the runner's own flag (table 6); another runner or a chained script: the lane is not split, see the last points. The user allows that command, and any later change of it asks again.
+   - Each red file, also one red only sometimes, is named and gets a story. The lane's command leaves out exactly those files, by the runner's own flag (table 6); another runner or a chained script: the lane is not split. The user allows that command; a later change asks again.
    - Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. The proof counts: files run plus files aside are all test files.
-   - `trickster doctor` prints `note: 3 test files set aside since 23-12 (#4, #5, #6): no lane runs them`; a story that is Done while its file is still aside is named too. The story ends with the file back in the lane.
+   - `trickster doctor` prints `note: 3 test files set aside since 23-12 (#4, #5, #6): no lane runs them`; a Done story whose file is still aside is named too.
    - Over 10 files: one story per folder. All red, or tests that cannot start: the build or lint command is the lane, else setup's "No lane" way; one story "Make the tests run".
    - The user says no to the run: the last result on the main branch counts, and the row says "not run here".
 8. **Open pull requests stay whose they are.** Table 3 of the data file: finish first, a story, or leave. trickster merges, closes, rebases and pushes none of them.
@@ -83,13 +80,13 @@ Leaving and off:
    - every row is done; every line of a plan file that goes is covered; no tracked file still names a removed file or agent;
    - no line of `doctor --setup` starts with `fail`; each lane is approved and green on this commit;
    - `extend check` passes for each agent turned into an own one; `files changed: 23, named in the table: 23`.
-   - The pull request's text holds the table and these lines. The user merges it on GitHub. The first story after it, at best a broken test, is the first real use.
+   - The pull request's text holds the table and these lines. The user merges it on GitHub.
 10. **Stopped halfway.** On the unmerged branch it goes on where it stopped; `--check` names what is open. Later runs show all parts again, with the last decision beside each.
 11. **The way back**, printed with the proof and in the pull request:
     - before the merge: close it, delete the branch, then steps 2 and 4 of README "Stop or remove";
     - after: "Revert" on GitHub brings back each file, then the README steps. Work added to stories since then is not in the old plan files; the line says so.
 12. **The door is skill `setup`.** Its steps go in a new file `skills/setup/takeover.md` (90 lines, 6 KB at most); a first setup that finds own agents, hooks or plan files offers this way.
-    - Description, 6 characters shorter: `Use when the user types /trickster:setup or trickster audit, asks to install or set up trickster here, or a teammate's clone has …` (rest as today).
+    - Its description also names `trickster audit` and gets no longer.
 
 ## Touches
 **Files and callers**: `bin/trickster.js` (259 of 260 lines), `scripts/checks/{doctor,setup}.js` (a note, the fix line), `scripts/hooks/setup-check.js`, `scripts/lib/git-hooks.js` (chain again), `hooks/pinned.js` (260 lines, text only) and `scripts/git-guard.js` (the refusal without a config). New: `scripts/takeover/{cli,survey,remote,plan,check}.js`.
@@ -123,7 +120,7 @@ Changeability: Kinds of parts and their usual answer are two tables, no code pat
 
 ## Rollout
 - No config key, no format step. A project already set up sees all parts once.
-- First real run: a copy of the customer project, then the project itself. The release waits for it.
+- First real run: a copy of a real project with its own workflow, then the project itself. The release waits for it.
 
 ## Contract
 - New: `trickster audit [--json | --plan <file> | --check]`, `.trickster-baselines/takeover.json`, one doctor note.
@@ -162,6 +159,6 @@ Critic: spec-reviewer 23-12 at bc3afde4, 8 findings, all taken
 - 8: `--show`, the content compare and two pull request rows dropped
 
 ## Status
-- 23-12: critic done. Next: the question round.
+- 23-12: critic and the user's answers done. Built after #1198.
 - Not tried: `trickster check` on the first branch while the main branch has no config; the merge that brings the config to an older branch (read in the code: the hook runs with the merged files in place); how well a small model reads foreign agents.
 - Known limit: the scan finds the secret forms it knows; an unknown one looks like text.
