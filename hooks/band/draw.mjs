@@ -133,7 +133,7 @@ function build(entries, now, view) {
     return { key: r.id, id: r.id, parts: [
       { ...roleOf(r), w: who, text: cutTo(r.role.name, who - icon + 0.01) },
       { w, key: `title:${r.id}`, text: cutTo(titleOf(r), w), bold: true, press: { open: r.id } },
-      ...(r.story ? [{ text: r.story, dim: true, join: true, room: number }] : []),
+      ...(r.story ? [{ text: r.story, dim: true, join: true, room: number + (terminal ? 1 : 0) }] : []), // a terminal has no spare cell for the gap
       ...acts,
       ...progress(r),
     ] };

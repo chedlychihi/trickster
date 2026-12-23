@@ -72,3 +72,11 @@ test("a very long job text is cut before it is measured: a draw stays fast in bo
     assert.ok(lines.flatMap((line) => line.parts).some((p) => p.bold && /^word word.*…$/.test(p.text)), "still cut to its column");
   }
 });
+
+test("in a terminal the longest title leaves its story number whole", { timeout: 120000 }, () => {
+  for (const width of [115, 75]) {
+    const parts = render([agent("a", "A title that fills the column ".repeat(4))], NOW, { surface: "terminal", width }).lines[0].parts;
+    const title = titleOf(parts), story = parts.find((p) => p.text === "#1186");
+    assert.ok(title.w + story.room >= [...title.text].length + 1 + story.text.length, `${width}: ${title.w} + ${story.room}`);
+  }
+});
