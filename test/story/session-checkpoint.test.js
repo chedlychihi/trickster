@@ -14,7 +14,7 @@ const orchestrate = (p) => spawnSync(process.execPath, [CLI, "story", "orchestra
 const writeSession = (p, session) => { fs.mkdirSync(path.dirname(p.sessionFile), { recursive: true }); fs.writeFileSync(p.sessionFile, JSON.stringify(session)); };
 const CHECKPOINT = { text: "Checkpoint (auto compact, 2026-11-29T10:00:00.000Z)\nGoal: ship it", at: "2026-11-29T10:00:00.000Z", trigger: "auto" };
 
-/** a story in building (a branch, two steps), one in tests (neither), a third not started, a line and an agent */
+/** a story in building (a branch, two steps), one in tests (neither), a third not started, a line under them and an agent */
 function busy(t) {
   const p = checkpointProject(t);
   const one = p.add("Build one", { stage: "building", branch: "feature/one", steps: ["write the hook", "ship it"] });
@@ -36,14 +36,14 @@ test("compact: the PreCompact payload writes the view to status.md, from the sta
   assert.equal(p.session(), null, "nothing else is saved");
 });
 
-test("compact: no batch says so", (t) => {
+test("compact: no line says so", (t) => {
   const p = checkpointProject(t);
   assert.equal(p.hook("checkpoint", compactOf("manual")).status, 0);
   assert.match(p.statusMd(), /\*\*No plan set\.\*\*/);
 });
 
 test("compact: a second one rewrites status.md with the newer state", (t) => {
-  const p = checkpointProject(t); // no batch: an open one refuses new work
+  const p = checkpointProject(t); // no line
   assert.equal(p.hook("checkpoint", compactOf("auto")).status, 0);
   const added = p.add("Added after the first", { stage: "building" });
   assert.equal(p.hook("checkpoint", compactOf("manual")).status, 0);
@@ -55,7 +55,7 @@ test("compact: 60 stories in flight show 8 rows and count the rest", (t) => {
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   const model = list.items.find((item) => item.title === "Build one");
-  // no track holds a story: "In flight" lists the two busy ones and the 60 added here, 8 rows of 62 (#1191: a line files nothing into General)
+  // no track lists a story, so "In flight" holds every one in flight: the 60 added here and the first two
   const extra = Array.from({ length: 60 }, (_, at) => ({ ...model, id: 100 + at, title: `Story ${at}` }));
   fs.writeFileSync(file, JSON.stringify({ ...list, items: [...list.items, ...extra] }));
   const done = p.hook("checkpoint", compactOf("auto"));
