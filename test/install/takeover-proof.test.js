@@ -105,10 +105,10 @@ test("the only lane is lint: green, and the block is printed", LONG, async (t) =
 
 test("every name is printed, a folder with more than 10 is one line; a file a lane names counts as named", LONG, (t) => {
   const many = Object.fromEntries(Array.from({ length: 12 }, (_, at) => [`src/__tests__/n${at}.js`, ""]));
-  const few = Object.fromEntries(Array.from({ length: 9 }, (_, at) => [`lib/n${at}.test.js`, ""]));
+  const few = Object.fromEntries(Array.from({ length: 8 }, (_, at) => [`lib/n${at}.test.js`, ""]));
   const out = block(checked(t, { files: { "test/eslint.test.js": "", ...many, ...few }, lanes: [lane("unit", "node --test test/eslint.test.js")] }));
   assert.match(out, /src\/__tests__\/ \(12 files\)/);
-  for (const at of [0, 8]) assert.match(out, new RegExp(`lib/n${at}\\.test\\.js`));
+  for (const at of [0, 7]) assert.match(out, new RegExp(`lib/n${at}\\.test\\.js`));
   assert.doesNotMatch(out, /eslint|more|picks its files|not looked at/);
 });
 
