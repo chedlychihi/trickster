@@ -43,7 +43,7 @@ function scan(s, i, close, ps, out, prefix = []) {
   const inner = (text, start, closer, outer) => {
     const stop = scan(text, start, closer, ps, out, outer);
     out.bodies.push(text.slice(start, stop));
-    out.found.push({ text: text.slice(start, stop), before: outer.join("\n") });
+    out.found.push({ text: text.slice(start, stop), before: outer.join("\n"), levels: outer });
     return stop;
   };
   // a text the shell expands: quotes are no quotes there, only $( and, in Bash, a backtick run; an escape keeps them text
@@ -108,6 +108,34 @@ function scan(s, i, close, ps, out, prefix = []) {
   return i;
 }
 
+/** The end of the arithmetic that starts with the `((` at text[at] (its `))`), or 0: a `<<` in it is a shift, no heredoc */
+function mathEnd(text, at) {
+  for (let depth = 0, i = at; i < text.length; i += 1) {
+    if (!(i & 255)) tick();
+    if (text[i] === "(") depth += 1;
+    else if (text[i] === ")" && !(depth -= 1)) return text[i - 1] === ")" ? i : 0;
+  }
+  return 0;
+}
+
+/** PowerShell's `$name = command`: the index of the command, or at when words[at] starts none; a glued command is written
+ *  back into words */
+function pastAssignment(words, at) {
+  const left = /^\$(?!env:\w+=.)[\w:]+([-+*/]?=)?/i.exec(words[at] || "");
+  if (!left) return at;
+  const rest = words[at].slice(left[0].length);
+  if (left[1]) {
+    if (!rest) return at + 1;
+    words[at] = rest;
+    return at;
+  }
+  const next = !rest && /^[-+*/]?=(.*)$/.exec(words[at + 1] || "");
+  if (!next) return at;
+  if (!next[1]) return at + 2;
+  words[at + 1] = next[1];
+  return at + 1;
+}
+
 /** The heredoc's end word as written at text[at]: its plain spelling and whether it was quoted in any way */
 function endWord(text, at) {
   const found = /^<<(-?)[ \t]*((?:'[^'\n]*'|"[^"\n]*"|\\.|[^\s;&|()<>'"\\])+)/.exec(text.slice(at, at + 200));
@@ -121,20 +149,27 @@ function cleaned(line, powershell = false) {
   let unique = "TRICKSTER_END";
   while (text.includes(unique)) unique += "_";
   const stack = [{ close: null, depth: 0 }], pending = [];
-  let out = "", at = 0;
+  let out = "", at = 0, math = 0;
   const take = (length) => { out += text.slice(at, at + length); at += length; };
   const upTo = (mark, from) => { const found = text.indexOf(mark, from); return found < 0 ? text.length : found + mark.length; };
   for (let step = 0; at < text.length; step += 1) {
     if (!(step & 255)) tick();
     const top = stack.at(-1), c = text[at], two = text.slice(at, at + 2);
+    if (!powershell && two === "((" && at >= math) math = mathEnd(text, at);
     if (c === escape) take(2);
-    else if (two === "$(") { take(2); stack.push({ close: ")", depth: 0 }); }
+    else if (two === "$(") {
+      if (!powershell && text[at + 2] === "(" && at >= math) math = mathEnd(text, at + 1);
+      take(2);
+      stack.push({ close: ")", depth: 0 });
+    }
     else if (!powershell && c === "`") { take(1); if (top.close === "`") stack.pop(); else stack.push({ close: "`", depth: 0 }); }
     else if (top.close === '"') { take(1); if (c === '"') stack.pop(); }
     else if (c === '"') { take(1); stack.push({ close: '"', depth: 0 }); }
     else if (c === "'") take(upTo("'", at + 1) - at);
     else if (powershell && /^@['"]\r?\n/.test(text.slice(at, at + 4))) take(upTo(`\n${text[at + 1]}@`, at + 2) - at);
     else if (powershell && two === "<#") { at = upTo("#>", at + 2); out += " "; }
+    else if (powershell && (c === "{" || c === "}")) { out += ";"; at += 1; } // a block's commands stand on their own
+    else if (at < math && two === "<<") { out += "< <"; at += 2; } // so no reader takes the shift for a heredoc
     else if (c === "#" && (!at || /[\s;&|()]/.test(text[at - 1]))) {
       while (at < text.length && text[at] !== "\n" && !(top.close === "`" && text[at] === "`")) at += 1;
     } else if (!powershell && two === "$'") {
@@ -172,7 +207,20 @@ function cleaned(line, powershell = false) {
 const withCleaned = (readings) => readings.concat(readings.map(([command, powershell]) => [cleaned(command, powershell), powershell])
   .filter(([command], at) => command !== readings[at][0]));
 
-/** [{ text, before }] for each body that runs inside the line, nested ones too */
+/** The words of the parts that `keeps` accepts in each body's before: a text that only grows from body to body is split
+ *  once, not once per body */
+function partsBefore(split, keeps) {
+  const seen = [];
+  return (levels, shell) => levels.flatMap((text, level) => {
+    const one = seen[level] && text.startsWith(seen[level].text) ? seen[level] : { text: "", parts: [] };
+    if (text.length > one.text.length) one.parts.push(...split(text.slice(one.text.length), shell).filter(keeps));
+    one.text = text;
+    seen[level] = one;
+    return one.parts;
+  });
+}
+
+/** [{ text, before, levels }] for each body that runs inside the line, nested ones too; before: levels joined */
 function bodiesOf(line, powershell = false) {
   const out = { levels: [], bodies: [], found: [] };
   scan(String(line || ""), 0, null, powershell, out);
@@ -182,11 +230,13 @@ function bodiesOf(line, powershell = false) {
 /** The words from the program on: past wrappers, assignments, prefixes, runners, xargs and npx, until none is left
  *  (spec value 4) */
 function behindWrapper(words) {
-  let rest = words, at = 0;
+  let rest = words.slice(), at = 0;
   for (let last = -1; last !== at;) {
     tick();
     last = at;
     at = unwrapAt(rest, at);
+    const written = rest[at], assigned = pastAssignment(rest, at);
+    if (assigned !== at || rest[at] !== written) { at = assigned; last = -1; continue; }
     const word = rest[at] || "", name = program(word);
     if (/^(?:\$env:)?[A-Za-z_]\w*=/.test(word)) at += 1;
     else if (PREFIXES.has(name)) for (at += 1; rest[at]?.startsWith("-");) at += 1;
@@ -203,4 +253,4 @@ function behindWrapper(words) {
   return rest.slice(at);
 }
 
-module.exports = { XARGS, scan, bodiesOf, cleaned, withCleaned, behindWrapper };
+module.exports = { XARGS, scan, bodiesOf, cleaned, withCleaned, behindWrapper, pastAssignment, partsBefore };

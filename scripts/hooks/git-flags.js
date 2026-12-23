@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
-const { withCleaned } = require("./shell-runs");
+const { withCleaned, pastAssignment } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
 
@@ -146,6 +146,8 @@ function refusal(command, inherited = new Set(), agent = false, powershell = fal
         at = inner;
         continue;
       }
+      const written = words[at], assigned = pastAssignment(words, at); // #1200: `$o = git …`
+      if (assigned !== at || words[at] !== written) { at = assigned; continue; }
       if (!(PREFIXES.has(words[at].toLowerCase()) || RUNNERS.has(program(words[at])) || /^(?:\$env:)?[A-Za-z_]\w*=/.test(words[at]))) break;
       const runner = program(words[at]), values = RUNNERS.get(runner);
       if (values) {

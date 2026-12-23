@@ -89,12 +89,14 @@ The story is A1, then A2 (it uses A1's file), and is done without B.
    | A `#` comment: at the start of a word, outside quotes; both shells | nothing, up to the line end |
    | PowerShell `<# … #>` | one blank |
    | A heredoc: `<<\EOF` and `<<E"O"F` are quoted; the end line is exactly the word, leading tabs only after `<<-` | the same heredoc with an end word no line of the text holds, in `'…'` when quoted; the body stays |
+   | Bash `<<` in `$((…))` or `((…))` | `< <`: a shift, no heredoc |
+   | PowerShell `{` `}` outside quotes | `;` |
    | Bash `$'…'`, in which `\'` does not close | `'…'` without each `\'`; other escapes stay as written |
 
 3. **The subagent guard reads the same.** `commandRefusal` judges the command, its `cleaned` line, each `readings()` line of `behind-rtk.js`, and the bodies of all of these; a body gets its own `readings()` too.
    - **Unclear:** `readings()` gives `unclear` → refused, with the text of `shell-gates.js`.
    - **Where:** story verbs in `agent-verbs.js`; writes in `commandHit`, for the line and for the text of each `bash -c`, to its depth limit of 3.
-   - **Folder:** a body is judged after its `before`, from every folder the line may be in by then. The folders are put back afterwards, so a `cd` in a quoted body never moves the outer line (row 16).
+   - **Folder:** a body is judged after the folder moves of its `before`, from every folder the line may be in by then. The folders are put back afterwards, so a `cd` in a quoted body never moves the outer line (row 16).
    - Example: `echo "$(trickster story done 5)"` gets the refusal of `trickster story done 5`
 
 4. **One function finds the program behind a wrapper.** `behindWrapper(words)` in `shell-runs.js` serves `commandOf` and `tricksterArgs`, and repeats until no wrapper is left; what each skips today is still skipped.
@@ -103,6 +105,7 @@ The story is A1, then A2 (it uses A1's file), and is done without B.
    |---|---|---|
    | `timeout`, `env`, `time`, `nohup`, `nice`, `stdbuf`, `command` | options with values, the duration, `X=1` | `WRAPPERS` |
    | `X=1`, `$env:X=1` | the word | as `commandOf` today |
+   | `$name =` (also in `git-flags`) | the assignment | `pastAssignment` |
    | `exec`, `sudo`, `icm`, `invoke-command`, `start-job`, `foreach-object`, `%` | options with values; PowerShell ones in any case | `RUNNERS` |
    | `if`, `then`, `do`, `else`, `!` and the like | the word | `PREFIXES` |
    | `xargs` | options with values | `XARGS`, moved from the nest |

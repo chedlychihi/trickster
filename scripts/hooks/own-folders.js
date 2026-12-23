@@ -7,7 +7,7 @@ const path = require("node:path");
 const { loadConfig } = require("../lib/config");
 const { mainCheckout, stateDir, trustDir, STATE_DIR } = require("../lib/main-checkout");
 const { program } = require("./git-flags-parse");
-const { bodiesOf, behindWrapper } = require("./shell-runs");
+const { bodiesOf, behindWrapper, partsBefore } = require("./shell-runs");
 const { targetsOf, pathsOf, filterName, REMOVE } = require("./write-targets");
 
 /** The places of the state folder a subagent writes, besides the profile's handoffDir */
@@ -154,6 +154,9 @@ function commandOf(words) {
   return [program(rest[0]), rest.slice(1)];
 }
 
+/** Does this part move the folder the later ones run in? */
+const movesFolder = (words) => CD.has(commandOf(words)[0]);
+
 /**
  * The first write target of `lists` (agent-verbs.js parts() of each text: words per simple command, `>` its own word) that
  * reaches a guarded folder, or null; each list starts in cwd. `split(text)` re-reads a shell wrapper's command; `also(name)` names files refused wherever they are.
@@ -162,9 +165,10 @@ function commandHit(lists, { root, cwd = root, tool, split, also }) {
   let own, at;
   // the bodies of a shell's text: a cd in one stays in it
   const inBodies = (text, depth, shell) => {
+    const before = partsBefore(split, movesFolder);
     for (const body of shell === "cmd" ? [] : bodiesOf(text, shell === "PowerShell")) {
       const kept = { ...at, folders: new Set(at.folders) };
-      const found = scan(split(`${body.before}\n${body.text}`, shell), depth, shell);
+      const found = scan([...before(body.levels, shell), ...split(body.text, shell)], depth, shell);
       at = kept;
       if (found) return found;
     }
@@ -248,4 +252,4 @@ function fileHit(file, { root, cwd = root }) {
 
 const why = (target) => `${target} is in trickster's own folders, written only by its commands: a subagent writes only into ${OPEN.map((one) => `${one}/`).join(", ")} and the profile's handoffDir of the state folder; report what should change in your hand-off`;
 
-module.exports = { OPEN, resolved, commandHit, fileHit, unfinished, why };
+module.exports = { OPEN, resolved, movesFolder, commandHit, fileHit, unfinished, why };
