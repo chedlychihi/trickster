@@ -88,7 +88,7 @@ Leaving and off:
 ## Touches
 **Files and callers**: `scripts/hooks/setup-check.js`, `scripts/lib/git-hooks.js` (chain again), `hooks/pinned.js` (260 lines, text only) and `scripts/git-guard.js` (the refusal without a config). New: `scripts/takeover/{cli,survey,remote,plan,check}.js`.
 **Texts**: new `skills/setup/takeover.md`, `skills/where/SKILL.md`, `docs/onboarding.md`.
-**Last step**, after refuse early, the question round and setup asks are merged: the command file (259 of 260 lines, its help text moves out), doctor's note and the fix line of the setup check, the setup skill (86 of 90 lines), the README (109 of 120 lines), the list of commands in the docs test.
+**Last step**, after refuse early, the question round and setup asks are merged: the command file `bin/trickster.js` (259 of 260 lines, its help text moves out to `scripts/lib/usage.js`), doctor's note and the fix line of the setup check, the setup skill (86 of 90 lines), the README (109 of 120 lines), the list of commands in the docs test.
 **Gone or changed**: the setup skill's description (C); the refusal `cannot tell the protected branches` and `the protected branches are unknown` (D)
 **Old tests** (searched by hand): table 8 of the data file; one update (the list of commands in the docs test), the rest keep.
 **Lanes**: install, docs, unit, lib. **Build items**: 10. **Route**: risky for A (prints project text) and D (hooks); else normal.
