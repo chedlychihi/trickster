@@ -1,6 +1,7 @@
 // #1208 part H (docs/specs/refuse-early.md value 9, Test plan "Journey old-dashboard"): after an update the old dashboard
-// holds the port; the newer version's start must be answering there within 5 s, not after the old one's next look at the
-// pin (a minute). Real dashboards from a pinned copy in a temp clone, on a free port, never 7777.
+// holds the port; the newer version's start must itself take it over, not leave it until the old one's next look at the pin
+// (a minute). Proven by whose process answers, never by elapsed time (test-quality "Load": the spec's 5 s was 1.5 s alone
+// and over 5 s beside 16 other files). Real dashboards from a pinned copy in a temp clone, on a free port, never 7777.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -17,7 +18,7 @@ async function until(check, ms, why) {
   throw new Error(`timed out after ${ms} ms waiting for ${why}`);
 }
 
-test("an old dashboard holds the port, the newer version starts: the new one answers within 5 s", { timeout: 300000 }, async (t) => {
+test("an old dashboard holds the port, the newer version starts: the newer start's own process answers", { timeout: 300000 }, async (t) => {
   let p;
   const children = [];
   // before project(): t.after runs in order, so the children are stopped and the folder swept while it is still there
@@ -49,7 +50,8 @@ test("an old dashboard holds the port, the newer version starts: the new one ans
   assert.notEqual(newSha, oldSha);
   const fresh = start();
   let answer = null;
-  await until(async () => (answer = await pingOf(port, p.main))?.sha === newSha, scaled(5000), "the new dashboard to answer on the port")
+  // the old one's own restart would answer as a third process: only the newer start taking over gives its pid
+  await until(async () => (answer = await pingOf(port, p.main))?.pid === fresh.child.pid, scaled(60000), "the newer start to answer on the port")
     .catch((error) => { throw new Error(`${error.message}; pid ${answer?.pid} (the old one: ${old.child.pid}) answers; the new start said: ${fresh.out}`); });
-  assert.notEqual(answer.pid, old.child.pid);
+  assert.equal(answer.sha, newSha);
 });
