@@ -33,7 +33,7 @@ Leaving and off:
 5. **This project's own file stays at 23 in this pull request:** the git hook of the installed version refuses a newer format. Right after the merge and this computer's update, a one-line pull request moves it to the new format.
 
 ## Touches
-**Files and callers**: `scripts/lib/config.js` (the format number), `scripts/lib/config-work.js`, `scripts/lib/migrations.js` (259 of 260 lines: the step joins its last list line), new `scripts/lib/migrations-25.js`, `scripts/story/workflow-map-steps.js`, `docs/checks.md`.
+**Files and callers**: `scripts/lib/config.js` (the format number), `scripts/lib/config-work.js`, `scripts/lib/migrations.js` (259 of 260 lines: the step joins its last list line), new `scripts/lib/migrations-25.js`, `scripts/install/backup.js` (saves and restores this computer's settings; its path and cache from `scripts/lib/main-checkout.js`), `scripts/story/workflow-map-steps.js`, `docs/checks.md`.
 **Gone or changed**: the five keys, the sentence about them in `docs/checks.md`, the format number.
 **Old tests** (searched by hand):
 
@@ -43,9 +43,12 @@ Leaving and off:
 | `test/story/story-pipeline.test.js` | update | the `planSize` case goes | A |
 | `test/unit/story-next-list.test.js` | update | its unused `planKnobs` go | A |
 | `test/unit/work-profiles.test.js` | update | the five leave the expected defaults, the `weeklyCap` assert and the `triage` test go | A |
+| `test/unit/ready-sets-rules.test.js` | update | the five leave the list of silent settings | A |
+| `test/unit/update-own-migration.test.js` | update | this repository's file may stay at 23 while the format is 25 | A |
+| `test/unit/old-settings-out.test.js` | new | also the backup: a failed update keeps this computer's settings | A |
 
 **Lanes**: unit, lib, story. **Build items**: 4. **Route**: risky (a settings format step).
-**In flight**: setup asks (#1211) changes the reader of clone settings; this story leaves that file alone.
+**In flight**: setup asks (#1211) changes the reader of clone settings; this story leaves their reading alone.
 
 ## Parts
 | Part | One concern | Build items |
@@ -68,7 +71,8 @@ Cost: One small file; nothing per session.
 Changeability: The five names stand in one list in the step.
 
 ## Rollout
-- Projects get it at their next update. Undo: `update --rollback` brings the old file back.
+- Projects get it at their next update. A failed update puts this computer's settings back with the rest of its backup.
+- Going back: `update --rollback` only switches the version. Revert the settings file in git, then update to the older version; the keys removed from this computer's settings do not come back, and they did nothing.
 
 ## Contract
 - Changed: the settings format is 25; five keys of a work profile are unknown.
