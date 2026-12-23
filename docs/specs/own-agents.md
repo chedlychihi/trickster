@@ -131,7 +131,6 @@ Tried on 23-12 in a throwaway project with the real hooks; "read": only read in 
 **Lanes**: lib, story, merge, unit, install, docs
 **Build items**: 7
 **Route**: risky (config format, hooks, merge gate): security-reviewer twice, test-writer first.
-**In flight**: #1191 changes `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/story/next.js`, `scripts/story/cards.js`, `scripts/checks/doctor.js` and `bin/trickster.js` too: whoever is second merges main first. #1193 changes `scripts/checks/doctor.js` and setup: part B after it. #1151 names `scripts/story/verdict.js`, `scripts/hooks/agent-gates.js` and `scripts/ship/review-refusal.js`.
 
 ## Alternatives and non-goals
 | Rejected | Why |
