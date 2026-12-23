@@ -140,7 +140,7 @@ Critic: spec-reviewer 23-12 at f7840f4c, 6 findings, all taken
 - 4: the full text is read before asking; answered lines leave a longer list; outdated ones are closed
 - 5: the look is shown and marked first; what happens when something is off
 - 6: the block before Away uses the skill too; the night round with nothing open goes on
-Owner: agreed 23-12, values 418b6d45, main ae7293d90
+Owner: agreed 23-12, values 66da5b93, main ae7293d90
 
 ## Status
 - 23-12: the order added on the user's words ("the nights plan should be what can we ship now fast , so work doesnt plie up", "its part of trickster product", "not only ship also build/spec what story speeds up the next one").
