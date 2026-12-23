@@ -56,7 +56,7 @@ export function compactLines(all, titleOf, { open = "", wide = false, columns = 
   let wrapped = [26, 20, 16, 10].map((cap) => wrap(items.map((item) => label(item, cap)))).find((lines) => lines.length <= 2);
   let hidden = [];
   for (let keep = items.length - 1; !wrapped && keep >= 0; keep--) {
-    const kept = fit(items, keep, "", true);
+    const kept = fit(items, keep);
     hidden = items.filter((item) => !kept.includes(item));
     const lines = wrap([...kept.map((item) => label(item, 10)), more(hidden.length)]);
     if (lines.length <= 2) wrapped = lines;

@@ -22,13 +22,13 @@ export function itemsOf(rows, open = "") {
 }
 
 /** The items that stay on `size` lines, in their order; the pinned one and a group's own line never leave. The calmest
- * state goes first, then the longer kind, or with `tail` (the compact chips) the last one */
-export function fit(items, size, pinned = "", tail = false) {
+* state goes first, then the longer kind */
+export function fit(items, size, pinned = "") {
   const kept = [...items];
   const count = (kind) => kept.filter((item) => item.kind === kind).length;
   while (kept.length > size) {
     const [out] = kept.map((item, at) => ({ item, at })).filter(({ item }) => !item.head && item.row.id !== pinned)
-      .sort((a, b) => RANK.indexOf(b.item.state) - RANK.indexOf(a.item.state) || (tail ? 0 : count(b.item.kind) - count(a.item.kind)) || b.at - a.at);
+      .sort((a, b) => RANK.indexOf(b.item.state) - RANK.indexOf(a.item.state) || count(b.item.kind) - count(a.item.kind) || b.at - a.at);
     if (!out) break;
     kept.splice(out.at, 1);
   }

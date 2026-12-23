@@ -206,7 +206,8 @@ test("compact shows every agent and command as its own chip: role, title, number
   const crowd = Array.from({ length: 12 }, (_, i) => entry({ id: `c${i}`, story: "#920" }));
   const two = await drawn([...crowd, task("t1"), task("t2")], { compact: true, surface: "desktop", width: 95, open: "label:more" });
   assert.deepEqual([two.lines.length, two.lines[1].parts.at(-1).text], [3, `+${14 - two.lines[0].parts.length - two.lines[1].parts.length + 1} more`]);
-  assert.match(textOf(two.lines[2]), /^Builder .*#920, .*npm test t1.*npm test t2/);
+  assert.match(textOf(two.lines[2]), /^Builder .*#920, Builder/);
+  for (const id of ["t1", "t2"]) assert.ok(two.lines.slice(0, 2).some((line) => line.parts.some((p) => p.text.includes(`npm test ${id}`))), "the shorter kind stays");
   assert.notEqual(chips[0].tone, "orange", "a failed chip has the quiet ground, not its role's");
   assert.equal(chips[1].tone, "blue");
   const one = async (view) => textsOf(await drawn([failed, ...calm], { compact: true, open: "label:f1", ...view })).at(-1);
