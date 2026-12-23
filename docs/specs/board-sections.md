@@ -118,8 +118,8 @@ Only the files named here are claimed, no folder. Everything outside the dashboa
 | File | Part | Change | Why not inside |
 |---|---|---|---|
 | `scripts/lib/gh.js` | 3 | one line: `ghAsync` takes `maxBuffer` | a failed log is over its 1 MB; all GitHub reads start there |
-| `scripts/hooks/agent-slots.js` | 4 | one line in `take`: the entry keeps `model` | only the start knows it; unknown: the card leaves it out |
-| `scripts/codex/jobs.js` | 4 | one or two lines where `changed` is saved: also `files` | the dashboard would clone the job again (#1175) |
+| agent-slots.js of the hooks (waits, below) | 4 | one line in `take`: the entry keeps `model` | only the start knows it; unknown: the card leaves it out |
+| jobs.js of codex (waits, below) | 4 | one or two lines where `changed` is saved: also `files` | the dashboard would clone the job again (#1175) |
 | `scripts/story/history.js` | 5 | one line at the top of `displayOf`, so its merge branch gets it too: only facts after the last work merge | a reopened story shows its old stage to every reader |
 
 | Part | Files |
@@ -130,7 +130,7 @@ Only the files named here are claimed, no folder. Everything outside the dashboa
 | 1, headers only | `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/Docs.jsx` (out of the Plan) |
 | 2 | `dashboard-src/board/needs/say.js` (the word "passed" goes), `scripts/dashboard/needs.js`, `scripts/dashboard/documents.js`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/reports.css` |
 | 3 | `scripts/dashboard/prs.js`, new `scripts/dashboard/board-checks.js`, `scripts/dashboard/new/state.js`, `scripts/lib/gh.js`; new `dashboard-src/shared/Lines.jsx`; `dashboard-src/board/checks/checks-strip.css`, `dashboard-src/board/checks/ChecksStrip.jsx` |
-| 4 | `scripts/dashboard/running.js`, `scripts/dashboard/rows.js` (the agents' fields), `scripts/dashboard/numbers.js`, new `scripts/dashboard/branch-heads.js`, `scripts/dashboard/state-cache.js`, `scripts/hooks/agent-slots.js`, `scripts/codex/jobs.js`; `dashboard-src/board/agents/agents.css`, `dashboard-src/board/agents/Strips.jsx` |
+| 4 | `scripts/dashboard/running.js`, `scripts/dashboard/rows.js` (the agents' fields), `scripts/dashboard/numbers.js`, new `scripts/dashboard/branch-heads.js`, `scripts/dashboard/state-cache.js`; two files that wait (below); `dashboard-src/board/agents/agents.css`, `dashboard-src/board/agents/Strips.jsx` |
 | 5 | new `scripts/dashboard/story-view.js`; `scripts/dashboard/new/state.js`, `scripts/dashboard/state-cache.js`, `scripts/dashboard/needs.js` (its merge row), `scripts/story/history.js`; `dashboard-src/board/needs/say.js` ("passed" comes back, from `views[id].check`), `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/plan.js` |
 | 6 | `scripts/dashboard/status-band.js`; `dashboard-src/board/plan/plan.css`, `dashboard-src/board/plan/plan.js`, `dashboard-src/board/plan/PlanSteps.jsx` (becomes `PlanNext.jsx`), `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/StoryRow.jsx` (goes); `dashboard-src/shared/Triage.jsx` (goes), `dashboard-src/shared/pipeline.js`, `dashboard-src/board/needs/NeedRow.jsx` (no `homeless` row) |
 | 7 | `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/groups.js` (goes), `dashboard-src/board/columns/columns.css`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/board/tools/tools.css`, `dashboard-src/board/route.js` (no `g`), `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/story/Story.jsx` (reads the record), `scripts/dashboard/new/state.js`, `scripts/dashboard/placement.js`; new `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/Ideas.jsx` |
@@ -139,7 +139,14 @@ Only the files named here are claimed, no folder. Everything outside the dashboa
 | every part, built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 | each part, old tests | in test/dashboard: board-scroll-plan, board-todo-orderof, new-base, new-board-answers, new-board-view, new-step-rules, new-titles, no-inbox-page, light-board, light-weight, one-list-dashboard, plan-open-only, plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-lazy, new-plan-docs, new-story-window; `test/unit/dashboard-new-todo.test.js`, `test/unit/dashboard-new-board.test.js`; `test/story/derived-stage.test.js` (part 5); in test/helpers: new-board-sample, new-plan-sample, plan-panel-sample, plan-tiles-sample |
 
-In flight elsewhere: #689 (also `scripts/codex/jobs.js`) and part 4: whichever is ready first; the second merges main. #1208 (also `scripts/hooks/agent-slots.js`) and #1199 (a waiting agent) go before the part that shares their file; #1186 and #1194 build on this one.
+**Part 4 waits for two files** (main session, 23-12). They are not claimed here until then; claim each again, with main merged in, before part 4 changes it:
+
+| File | Waits for | Then |
+|---|---|---|
+| jobs.js in scripts/codex | #1208 merged | save `files` beside `changed`; also #689's: whichever is ready first, the second merges main |
+| agent-slots.js in scripts/hooks | #1256 merged; its builder was sent the line that keeps `model` | nothing if the line is in, else add it |
+
+#1199 (a waiting agent) goes before the part that shares its file; #1186 and #1194 build on this one.
 
 ## Alternatives and non-goals
 | Rejected | Why |
