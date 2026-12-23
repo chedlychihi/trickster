@@ -22,7 +22,7 @@ Sections, stage line with View at its right, columns, Done as today.
 | Tests, Building, Checks, Look, Merge | by the record's stage |
 | A project's own stages | at their place, with their limit |
 
-A story on hold stands in its stage. No Agreed column, no list "On hold". Which story stands where: `board-cards.md`, "Stage"; the page never decides it.
+A story on hold stands in its stage. No Agreed column, no list "On hold". Which story stands where: `board-record.md`, "Stage"; the page never decides it.
 
 ## Stage line (overview and detail)
 

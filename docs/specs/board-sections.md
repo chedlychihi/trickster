@@ -11,11 +11,13 @@ One spec in several files; a value named here is written out there:
 
 | File | Holds |
 |---|---|
+| `board-files.md` | the files of each part |
+| `board-record.md` | the one record a story, and data the board does not have yet |
 | `board-look.md` | the sections and the Plan: order, contents, sizes |
 | `board-lists.md` | how lists, lines, reports, detours, resizing behave; what opens and closes each thing; rule lines |
 | `board-agents-checks.md` | the Agents and Checks sections |
 | `board-stages-rest.md` | the stage line and the columns |
-| `board-cards.md` | the card, Quick look, the one record a story |
+| `board-cards.md` | the card, Quick look |
 | `board-cards-values.md` | sizes, type and colours of `board-cards.css` |
 
 Goal: the owner, 22-12: "ask yourself what is the utility vs how to display it best".
@@ -119,31 +121,15 @@ Only the files named here are claimed, no folder. Everything outside the dashboa
 |---|---|---|---|
 | `scripts/lib/gh.js` | 3 | one line: `ghAsync` takes `maxBuffer` | a failed log is over its 1 MB; all GitHub reads start there |
 | agent-slots.js of the hooks (waits, below) | 4 | one line in `take`: the entry keeps `model` | only the start knows it; unknown: the card leaves it out |
-| jobs.js of codex (waits, below) | 4 | one or two lines where `changed` is saved: also `files` | the dashboard would clone the job again (#1175) |
+| `scripts/codex/jobs.js` | 4 | one or two lines where `changed` is saved: also `files` | the dashboard would clone the job again (#1175) |
 | `scripts/story/history.js` | 5 | one line at the top of `displayOf`, so its merge branch gets it too: only facts after the last work merge | a reopened story shows its old stage to every reader |
 
-| Part | Files |
-|---|---|
-| 1, font, tokens | `scripts/dashboard/server.js` (full: its asset table moves), new `scripts/dashboard/assets.js`, `scripts/dashboard/new/page.js` (list, shield, flag and pause signs), `scripts/dashboard/tokens.js`, `scripts/dashboard/assets/inter-latin-wght-normal.woff2`, `scripts/dashboard/assets/inter-OFL.txt` |
-| 1, shared | new `dashboard-src/shared/StoryLine.jsx`; `dashboard-src/shared/parts.css`, `dashboard-src/shared/base.css`, `dashboard-src/shared/Copy.jsx`, `dashboard-src/shared/words.js`; `dashboard-src/shared/Strip.jsx` goes |
-| 1, board | new `dashboard-src/board/Section.jsx`, `dashboard-src/board/Group.jsx`, `dashboard-src/board/ListFoot.jsx`, `dashboard-src/board/Splitter.jsx`, `dashboard-src/board/sizes.js`, `dashboard-src/board/needs/say.js` (`sayOf`, `askOf` and `VERBS` move there from `data.js`), `dashboard-src/board/reports.css`; `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/board/board.css`, `dashboard-src/main.jsx` |
-| 1, headers only | `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/Docs.jsx` (out of the Plan) |
-| 2 | `dashboard-src/board/needs/say.js` (the word "passed" goes), `scripts/dashboard/needs.js`, `scripts/dashboard/documents.js`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/reports.css` |
-| 3 | `scripts/dashboard/prs.js`, new `scripts/dashboard/board-checks.js`, `scripts/dashboard/new/state.js`, `scripts/lib/gh.js`; new `dashboard-src/shared/Lines.jsx`; `dashboard-src/board/checks/checks-strip.css`, `dashboard-src/board/checks/ChecksStrip.jsx` |
-| 4 | `scripts/dashboard/running.js`, `scripts/dashboard/rows.js` (the agents' fields), `scripts/dashboard/numbers.js`, new `scripts/dashboard/branch-heads.js`, `scripts/dashboard/state-cache.js`; two files that wait (below); `dashboard-src/board/agents/agents.css`, `dashboard-src/board/agents/Strips.jsx` |
-| 5 | new `scripts/dashboard/story-view.js`; `scripts/dashboard/new/state.js`, `scripts/dashboard/state-cache.js`, `scripts/dashboard/needs.js` (its merge row), `scripts/story/history.js`; `dashboard-src/board/needs/say.js` ("passed" comes back, from `views[id].check`), `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/plan.js` |
-| 6 | `scripts/dashboard/status-band.js`; `dashboard-src/board/plan/plan.css`, `dashboard-src/board/plan/plan.js`, `dashboard-src/board/plan/PlanSteps.jsx` (becomes `PlanNext.jsx`), `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/StoryRow.jsx` (goes); `dashboard-src/shared/Triage.jsx` (goes), `dashboard-src/shared/pipeline.js`, `dashboard-src/board/needs/NeedRow.jsx` (no `homeless` row) |
-| 7 | `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/groups.js` (goes), `dashboard-src/board/columns/columns.css`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/board/tools/tools.css`, `dashboard-src/board/route.js` (no `g`), `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/story/Story.jsx` (reads the record), `scripts/dashboard/new/state.js`, `scripts/dashboard/placement.js`; new `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/Ideas.jsx` |
-| 8 | `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/Board.jsx`, `dashboard-src/main.jsx`, `dashboard-src/story/Actions.jsx` (`board-stages-rest.md`, "Old controls"); new `dashboard-src/board/columns/card.css`, `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css` |
-| 8, now wrong elsewhere | `docs/rules/dashboard-look.md`, `docs/rules/taste.md` (with its number in `.trickster-baselines/doc-sizes.json`), `docs/specs/tracks-tidy.md`, `docs/specs/board-scroll-plan.md`, `docs/specs/plan-panel.md`, `docs/specs/new-dashboard.md`, `docs/specs/dashboard-complete.md`; new `docs/changes/965-board-sections.md` |
-| every part, built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
-| each part, old tests | in test/dashboard: board-scroll-plan, board-todo-orderof, new-base, new-board-answers, new-board-view, new-step-rules, new-titles, no-inbox-page, light-board, light-weight, one-list-dashboard, plan-open-only, plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-lazy, new-plan-docs, new-story-window; `test/unit/dashboard-new-todo.test.js`, `test/unit/dashboard-new-board.test.js`; `test/story/derived-stage.test.js` (part 5); in test/helpers: new-board-sample, new-plan-sample, plan-panel-sample, plan-tiles-sample |
+The files of each part, inside the dashboard and its tests: `board-files.md`; they are claimed there.
 
-**Part 4 waits for two files** (main session, 23-12). They are not claimed here until then; claim each again, with main merged in, before part 4 changes it:
+**Part 4 waits for one file** (main session, 23-12). It is not claimed here until then; claim it again, with main merged in, before part 4 changes it:
 
 | File | Waits for | Then |
 |---|---|---|
-| jobs.js in scripts/codex | #1208 merged | save `files` beside `changed`; also #689's: whichever is ready first, the second merges main |
 | agent-slots.js in scripts/hooks | #1256 merged; its builder was sent the line that keeps `model` | nothing if the line is in, else add it |
 
 #1199 (a waiting agent) goes before the part that shares its file; #1186 and #1194 build on this one.
@@ -205,11 +191,11 @@ Not tested by code: sizes, colours, the head's quiet words. Pictures of the buil
 22-12, all taken: critic, 8 and 5 findings; fresh critic as builder at c865e9be, 10 findings.
 
 Critic: spec-reviewer at dc4da51de4eae204e195dabe78e22dcc54ad7c88, 8 findings
-- 1 taken: the store's own stage, with parts, hold, reopened and draft → board-cards.md, "Stage"
-- 2 taken: what is kept, what is not, git outside the redraw, a measured limit → board-cards.md, "Cost"
+- 1 taken: the store's own stage, with parts, hold, reopened and draft → board-record.md, "Stage"
+- 2 taken: what is kept, what is not, git outside the redraw, a measured limit → board-record.md, "Cost"
 - 3 taken: `merging`, "Passed, merge is queued" → board-cards.md, record and "States"; board-stages-rest.md, head; board-look.md, Now
 - 4 taken: a PC check only while it runs or at the branch head → board-cards.md, "Data"
-- 5 taken: places without a plan, "All started" only with an empty To do → board-cards.md, "Place"; board-look.md
+- 5 taken: places without a plan, "All started" only with an empty To do → board-record.md, "Place"; board-look.md
 - 6 taken: a record for every row sent; Done and Detours keep title and PR → board-cards.md, record; board-lists.md, "Contract"
 - 7 taken: part 1 adds, part 7 switches and removes → "Parts", "Contract"
 - 8 taken: two more old tests, the "Reads" cells → "Touches"; board-cards-values.md
@@ -217,7 +203,7 @@ Owner: agreed 23-12, values b39b8e9a, main 2a57f4e5c
 
 Critic: as builder at 88b7ec35c87a65f9367b04b9cd725eac55dc1217, 8 findings
 - 1 taken: a pull request of only specs is judged by its changed files → board-cards.md, record; board-agents-checks.md, "Checks"
-- 2 taken: a hold that ends by its day, counts outside the kept plan, the key without a config → board-cards.md, "Cost"
+- 2 taken: a hold that ends by its day, counts outside the kept plan, the key without a config → board-record.md, "Cost"
 - 3 taken: only an agent's own commits → board-agents-checks.md, "Agents"
 - 4 taken: finished Codex jobs in `codexDone` → board-agents-checks.md, "Agents", "Contract"
 - 5 taken: the needs texts in their own file from part 1 → "Touches"

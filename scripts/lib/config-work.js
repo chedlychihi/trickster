@@ -36,7 +36,7 @@ const DEFAULTS = {
   },
 };
 DEFAULTS.profiles.light.staleSpecs = "block"; // #1189 value 5: a stale spec is refused in Light too
-for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [] });
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [], wideRun: "refuse" });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
@@ -47,6 +47,7 @@ const until = { type: "custom", check: (value, at) => (typeof value === "string"
 const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
+  wideRun: { type: "enum", values: ["refuse", "allow"] }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
   shortLines: { type: "integer", min: 0 }, // #973: a text change of at most this many lines takes the short path; 0: off
   until, weeklyCap: { type: "integer", min: 50, max: 100 }, // #1072: the night profile's end (HH:MM) and the weekly usage cap offered at its start
   planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855

@@ -193,10 +193,10 @@ const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includ
 
 /** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
  * the config, (b) for normal only an explicit `stories.caps.inFlight`, (c) the profile's built-in value; read at every start, never cached */
-function storyCap(config, root) {
+function storyCap(config, root, named) {
   const WM = require("../lib/workflow-mode");
   const work = config?.work || require("../lib/config").withDefaults({}).work;
-  const name = root ? WM.profileName(root, { work }) : work.default;
+  const name = named ?? (root ? WM.profileName(root, { work }) : work.default);
   const legacy = config?.stories?.caps?.inFlight;
   if (name === "normal" && legacy !== undefined && !work.storiesSet?.includes("normal")) return { cap: legacy, profile: name, knob: "stories.caps.inFlight" };
   return { cap: work.profiles[name].stories, profile: name, knob: `work.profiles.${name}.stories` };
