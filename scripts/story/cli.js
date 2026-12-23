@@ -73,7 +73,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     throw error;
   }
   if (command === "next-list") return require("./next-list").run(rest, { store, out, err }); // preserve the numbered output before presentation
-  const before = require("../lib/state-read").readState(store.file, null); // refuse before any write
+  const before = command === "restore" ? null : store.raw(); // refuse before any write; this one takes a damaged list
   return require("./short").printed(({ out, err: print }) => {
   const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised: type it as one plain command"); } };
   const now = store.now;

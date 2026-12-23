@@ -26,10 +26,10 @@ function writeJson(file, value, options) {
 }
 
 /** writeJson for any text (a JSON-lines log) */
-function writeText(file, text, { io = fs, pause = sleep } = {}) {
+function writeText(file, text, { io = fs, pause = sleep, flush = false } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, text);
+  fs.writeFileSync(temporary, text, { flush }); // flush: on disk before the rename (the story list)
   try {
     // A Windows scanner or reader can briefly deny replacing a file: retry only those sharing errors
     for (let attempt = 0; ; attempt += 1) {
