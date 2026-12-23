@@ -2,7 +2,7 @@
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
 // facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
 // `story status need …` (tracks.js). Tests:
-// test/story/status.test.js, test/story/status-tracks.test.js, test/story/status-goal.test.js.
+// test/story/status.test.js, test/story/status-tracks.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { oneLine } = require("./text");

@@ -18,7 +18,7 @@ const Archive = () => require("./archive"); // loaded only for an archived story
 const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
-const OneList = require("./one-list");
+const OneList = () => require("./one-list"); // loaded only to write or to read an old list: `check` has a ceiling on modules
 
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
@@ -83,7 +83,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     }
   };
   // a list of format 3 is read in the new form, worked out from it and plan.json (#1191)
-  const current = (stored) => { const list = normalize(stored, { kinds }); return list.version < OneList.VERSION ? OneList.convert(list, OneList.oldPlan(dir, list)) : list; };
+  const current = (stored) => { const list = normalize(stored, { kinds }); return list.version < FORMAT ? OneList().convert(list, OneList().oldPlan(dir, list)) : list; };
   const read = () => { const seen = look(); return observed(floored(current(raw()), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
@@ -92,9 +92,9 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       return withLock(file, () => {
         const stored = raw();
         if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${stored.version}): update trickster first` };
-        const old = stored ? stored.version < OneList.VERSION : fs.existsSync(path.join(dir, "plan.json"));
+        const old = stored ? stored.version < FORMAT : fs.existsSync(path.join(dir, "plan.json"));
         if (old && readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT) return { status: 409, error: `${file} is in an older format: run /trickster:update` };
-        if (old && OneList.oldPlan(dir, stored).unreadable) return { status: 409, error: "plan.json does not parse: fix or delete it" };
+        if (old && OneList().oldPlan(dir, stored).unreadable) return { status: 409, error: "plan.json does not parse: fix or delete it" };
         const seen = look();
         const loaded = floored(current(stored), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
@@ -135,7 +135,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
             result = require("./filing").file(result, ids, { config: settings, ...placement, ...result.placement });
             if (result.error) return result;
           }
-          const settled = OneList.settle(before, result.list, { agent, why: why ?? result.why, now: now(), lineMoved: result.lineMoved });
+          const settled = OneList().settle(before, result.list, { agent, why: why ?? result.why, now: now(), lineMoved: result.lineMoved });
           if (settled.error) return settled;
           result = { ...result, list: settled.list, ...(result.item ? { item: settled.list.items.find((one) => one.id === result.item.id) || result.item } : {}) };
         }

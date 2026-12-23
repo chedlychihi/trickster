@@ -155,5 +155,6 @@ Critic: spec-reviewer at e01b94d60a5911088de8c689222066e01fd553d0, 8 findings
 Owner: recommended answers, unattended 23-12, values 10cf7a7e, main ed1924cc1
 
 ## Status
-- 23-12: after the second critic; the 8 findings of the first are in too. Next: the user's yes.
+- 23-12: after the second critic; the 8 findings of the first are in too. Agreed.
 - 23-12: tests first: commit "Tests first: one list with a line (failing)", six test files of the Test plan.
+- 23-12: parts A to F built. Tried on a copy of this repository's own list: 972 entries before and after, 59 stories and 36 ideas open, the same order, and a second run changes nothing. Not yet tried: the whole `trickster update` on a copy with its backup and way back; then the real update, and `trickster.config.json` to format 22 in its own PR.

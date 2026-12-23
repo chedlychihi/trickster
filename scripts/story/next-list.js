@@ -1,5 +1,5 @@
 // One next list (story-pipeline R5, #1117). Pure snapshot ordering; the CLI alone reads and prints.
-// Tests: test/story/story-next-list.test.js, test/unit/story-next-list.test.js.
+// Tests: test/unit/story-next-list.test.js.
 const { PATH_SIZE } = require("./planner");
 const { sorted } = require("./one-list");
 

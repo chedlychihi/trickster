@@ -2,7 +2,7 @@
 # A smaller story model: idea, story, track
 
 Feature: three things instead of ten, and one list with a line.
-State: answered 23-12, not agreed, not built. Two stories build it: `story-list-line.md` (#1191), then `story-three-things.md` (#1192).
+State: agreed 23-12; the first story (#1191) is built, the second is not. Two stories build it: `story-list-line.md` (#1191), then `story-three-things.md` (#1192).
 
 ## The three things
 
@@ -108,4 +108,4 @@ In the two specs; no test of its own.
 ## Status
 
 - 23-12: third draft, with the user's answers.
-- When agreed it replaces `story-truth.md`, `plan-three-features.md`, `plan-computed.md`, `track-criteria.md` and `planner.md` where they differ.
+- 23-12: #1191 built; it replaces `story-truth.md`, `plan-three-features.md`, `plan-computed.md`, `track-criteria.md` and `planner.md` where they differ.
