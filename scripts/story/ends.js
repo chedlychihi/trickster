@@ -7,7 +7,6 @@ const Inbox = require("./inbox");
 const { canFold, isFolded, isLine } = require("./steps");
 const { refused, clean } = require("./text");
 
-const COMMANDS = ["put", "end", "accept"];
 const USAGE = { put: "Usage: trickster story put <x> into <y>", end: 'Usage: trickster story end <id> answered|dropped --why "<text>"', accept: "Usage: trickster story accept <id> [--track <id|name>]" };
 const ended = (item) => Boolean(item.resolution) || item.stage === "done";
 
@@ -71,4 +70,4 @@ function run(command, rest, { store, out, err, local, cwd, caller }) {
   return 0;
 }
 
-module.exports = { COMMANDS, run, wishes };
+module.exports = { run, wishes };

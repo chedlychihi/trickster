@@ -98,8 +98,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const more = require("./cli-more");
   const inbox = require("./cli-inbox");
   const moves = require("./cli-moves");
-  const ends = require("./ends"); // #1192: the ways a story leaves the list without a merge
-  if (ends.COMMANDS.includes(command)) return ends.run(command, rest, { store, out, err, local, cwd, caller });
+  if (["put", "end", "accept"].includes(command)) return require("./ends").run(command, rest, { store, out, err, local, cwd, caller });
   if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
