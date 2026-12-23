@@ -19,14 +19,22 @@ function file(result, ids, { config = {}, agent, track } = {}) {
   const active = (result.list.tracks || []).filter((one) => !one.retiredAt);
   const named = track === undefined ? null : active.find((one) => one.id === track || one.name === track);
   if (track !== undefined && !named) return refused(404, `No active track "${track}": ${active.map((one) => `${one.id} (${oneLine(one.name, 60)})`).join(", ")}`);
-  const said = [];
+  const T = require("./tracks");
+  const said = [], full = [];
+  const taken = new Map();
+  // what a track holds as it is read: ended stories have left
+  const holds = (id) => taken.get(id) ?? T.cleanTracks([{ stories: result.list.items.filter((one) => one.track === id && !ids.includes(one.id)).map((one) => one.id) }], result.list, [])[0].stories.length;
   const items = result.list.items.map((item) => {
     if (!ids.includes(item.id) || item.track) return item;
     const target = named || active.find((one) => Object.hasOwn(config.tracks || {}, one.id) && matches(item, config.tracks[one.id]));
     if (!target) return item;
+    const count = holds(target.id);
+    if (count >= T.MAX.stories) full.push(target);
+    taken.set(target.id, count + 1);
     said.push(`#${item.id} filed in track ${oneLine(target.name, 60)} (${target.id})`);
     return { ...item, track: target.id };
   });
+  if (full.length) return refused(409, `Track ${oneLine(full[0].name, 60)} holds ${T.MAX.stories} stories: take one out first (trickster story set <id> --track none)`);
   const warning = [result.warning, ...said].filter(Boolean).join("\n");
   return { ...result, list: { ...result.list, items }, ...(result.item ? { item: items.find((one) => one.id === result.item.id) || result.item } : {}), ...(warning ? { warning } : {}) };
 }
