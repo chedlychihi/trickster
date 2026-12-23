@@ -22,7 +22,7 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   if (step && require("./steps").isRoundCap(step)) return refused(409, require("./steps").capRefusal(item.id, step));
   if (!KINDS.includes(kind)) return refused(400, `A resolution is one of: ${KINDS.join(", ")}`);
   if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
-  const open = !step && M.openSteps(item);
+  const open = !step && kind !== "put into" && M.openSteps(item); // put: its open lines count in Y's line (#1192 value 3)
   if (open) return refused(409, open);
   const data = { kind, ...(step ? { step: step.id, stepType: step.type, serves: step.serves, stepText: step.text, ...(step.from !== undefined ? { stepFrom: step.from } : {}), ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
   if (["moved", "duplicate"].includes(kind)) {

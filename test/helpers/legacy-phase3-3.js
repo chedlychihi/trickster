@@ -128,8 +128,9 @@ test("review 3: a deleted or merged-away story leaves a fact; doctor --restore d
   run("story", "add", "Keep");
   run("story", "add", "Delete me");
   run("story", "add", "Merge me");
-  run("story", "delete", "2");
-  run("story", "merge", "3", "1");
+  // the commands are gone (#1192); a list's old facts about them still replay
+  lib("store").openStore(p.main).change((list) => lib("stories").removeStory(list, "2"));
+  lib("facts").appendFact(path.join(p.main, ".trickster", "facts.jsonl"), { story: "a-3", kind: "merged-into", by: "you", data: { into: "a-1" } });
   const facts = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"story":"a-2","kind":"removed"/);
   assert.match(facts, /"story":"a-3","kind":"merged-into".+"into":"a-1"/);

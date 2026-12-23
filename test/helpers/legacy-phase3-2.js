@@ -80,14 +80,14 @@ test("store: the list lives in the main checkout's state folder from any worktre
   assert.equal(JSON.parse(fs.readFileSync(fromWorktree.file, "utf8")).version, 99);
 });
 
-test("CLI: add, list, show, step, task, tick, note, done; stories.json in the main checkout", (t) => {
+test("CLI: add, list, show, step, task, tick, note, end; stories.json in the main checkout", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("clone", "a");
   assert.match(run("add", "Fix the login", "--details", "It fails on Safari", "--step", "find it", "--done-when", "it works", "--tag", "auth"), /Added Fix the login \(#1\)/);
   run("add", "Write the README", "--needs", "which sections?");
   run("step", "add", "1", "task", "found it in the session code", "--serves", "1");
-  run("step-done", "1", "1");
+  run("tick", "1", "1");
   run("step", "add", "1", "task", "add the regression test", "--serves", "1");
   run("tick", "1", "3", "--by", "builder"); // task is an alias of step now: the to-do is step 3 (story management, spec "Steps")
   run("note", "1", "Keep the old cookie");
@@ -98,8 +98,8 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   assert.match(shown, /\[x\] 1\. find it/);
   assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
-  run("step-done", "1", "2");
-  assert.match(run("done", "1"), /Done Fix the login \(#1\)/);
+  run("tick", "1", "2");
+  run("end", "1", "answered", "--why", "works now");
   assert.match(run("list"), /Done \(1\):[\s\S]*#1/);
   assert.match(run("pr-name", "2"), /^docs\/a-2-write-the-readme\na-2: Write the README$/m);
   assert.ok(fs.existsSync(path.join(p.main, ".trickster", "stories.json")));
@@ -110,7 +110,7 @@ test("CLI: add, list, show, step, task, tick, note, done; stories.json in the ma
   assert.equal(story(p.wt, ["nope"]).status, 1);
 });
 
-test("CLI: a picture added from a file; the stage log printed; a merge of two stories", (t) => {
+test("CLI: a picture added from a file; the stage log printed; one story put into another", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   run("add", "First", "--done-when", "x");
@@ -120,8 +120,8 @@ test("CLI: a picture added from a file; the stage log printed; a merge of two st
   run("picture", "1", picture);
   assert.match(run("show", "1"), /pictures: .+\.png/);
   assert.match(run("log", "1"), /To do/); // no stage log since #438: the log shows the stages the facts took the story through
-  assert.match(run("merge", "2", "1"), /Merged Second \(#2\) into First \(#1\)/);
-  assert.doesNotMatch(run("list"), /\(#2\)/);
+  run("put", "2", "into", "1");
+  assert.match(run("show", "1"), /from Second \(#2\)/);
 });
 
 test("race: two processes adding a story at the same time both keep theirs, with unique ids", async (t) => {
