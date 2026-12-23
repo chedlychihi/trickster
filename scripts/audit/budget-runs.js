@@ -121,7 +121,8 @@ function measureRuns() {
     // the session-start text: what the SessionStart hooks hand to the session, the sample's folder replaced by a word
     let start = 0;
     for (const { event, names: [name] } of hooksOf(["SessionStart"], "")) {
-      const ran = run(process.execPath, [path.join(ROOT, "scripts", "hooks", `${name}.js`)], { cwd: one.main, env: envOf(one.dir, one.main), input: JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, source: "startup" }) });
+      // the load factor gives the hook's own time limits room: a slow PC drops no text, so the count stays the same
+      const ran = run(process.execPath, [path.join(ROOT, "scripts", "hooks", `${name}.js`)], { cwd: one.main, env: envOf(one.dir, one.main, { TRICKSTER_LOAD_FACTOR: "3" }), input: JSON.stringify({ hook_event_name: event, session_id: "budgets", cwd: one.main, source: "startup" }) });
       start += scrubFolder(contextOf(ran.stdout), one.dir).length;
     }
     return { counts, seconds, text: { "sessionChars.start": start } };

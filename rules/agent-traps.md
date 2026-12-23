@@ -6,6 +6,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
 
 ## Traps
 
+- `command in text`: use the Write tool for file text that names a command; shell guards read it as a command too.
 - `inline script` (syntax): a heredoc or a multi-line `node -e` broke on quotes or escaping: write the script with the
   Write tool as a .js file and run it (hook shell-traps refuses the inline form).
 - `sleep` (blocked): a foreground sleep is refused: start the command in the background and wait for its notice, or

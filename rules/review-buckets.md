@@ -4,6 +4,9 @@ Every review finding is in one of two buckets. This file is the one definition; 
 
 In round 1 search for each finding's class and list every place; never a sample.
 
+Each finding of a hand-off ends with `Cost: <size>, <what it adds>`. One that changes an answer of the user is a
+question, never a fix.
+
 ## Blocking
 
 A blocking finding (a must-fix) makes the verdict CHANGES and stays in the PR, fixed before the merge.

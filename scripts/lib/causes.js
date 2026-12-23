@@ -109,15 +109,18 @@ function writeRedLanes(root, entry, reds, { err, print }) {
     failing: [...new Set(names)].slice(0, TEST_NAMES).map((name) => label(name)), output }, { err });
 }
 
-/** Expire only regular record/log pairs inside causes/, never a path supplied by a record. */
+/** Expire regular record/log pairs and keep at most the newest 2,000 by filename time, never a path supplied by a record. */
 function pruneCauses(trust, { now = Date.now(), retentionDays = 30 } = {}) {
   try {
     if (!trust || !Number.isFinite(retentionDays) || retentionDays < 0) return;
     const dir = path.join(trust, "causes");
     if (!fs.lstatSync(dir).isDirectory()) return;
-    for (const name of files(dir)) {
+    const records = files(dir).filter((name) => fs.lstatSync(path.join(dir, name)).isFile()).sort((a, b) => Number(b.split("-", 1)[0]) - Number(a.split("-", 1)[0]) || b.localeCompare(a));
+    let kept = 0;
+    for (const name of records) {
       const at = Date.parse(read(path.join(dir, name))?.at);
-      if (!Number.isFinite(at) || now - at <= retentionDays * 24 * HOUR) continue;
+      const expired = Number.isFinite(at) && now - at > retentionDays * 24 * HOUR;
+      if (!expired && kept++ < 2000) continue;
       for (const part of [name.replace(/\.json$/, ".log"), name]) {
         try { const file = path.join(dir, part); if (fs.lstatSync(file).isFile()) fs.unlinkSync(file); } catch { continue; }
       }
