@@ -119,8 +119,8 @@ async function abovePrompt($: any, e: any, next: any) {
     const shown = block && compact ? (out?.lines ?? []).slice(0, Math.max(0, count - 2)) : out?.lines ?? []
     const lines = shown.map((line: any) => drawLine(ui, line, what => press($, what), pictured(e.surface)))
     const openAt = (out?.lines ?? []).findIndex((line: any) => line.key === 'open')
-    // an app's thin line between the buttons and the rows, in the compact view above an opened label's line
-    const rule = !terminal && (compact ? openAt >= 0 : count > 0) ? [drawRule(ui)] : []
+    // a thin line between the buttons and the rows; in the compact view of an app only, above an opened label's line
+    const rule = (compact ? !terminal && openAt >= 0 : count > 0) ? [drawRule(ui, terminal ? width - 4 : undefined)] : []
     if (compact && !block) lines.splice(openAt, 0, ...rule.splice(0))
     return (
       <Box flexDirection="column">

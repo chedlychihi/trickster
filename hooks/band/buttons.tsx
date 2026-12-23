@@ -81,16 +81,19 @@ export function buttonRow($: any, ui: any, view: View) {
   const pictures = pictured(view.surface)
   const narrow = !view.wide
   const repo = menu.state?.repo, night = menu.state?.night, wait = asking.pending?.kind, open = litQuestion()
-  const chip = (key: string, label: string, run: () => unknown, more: { words?: boolean; tone?: string; lit?: boolean; plain?: boolean; icon?: string | null; spans?: any; corners?: string } = {}) => {
+  const chip = (key: string, label: string, run: () => unknown, more: { words?: boolean; tone?: string; lit?: boolean; icon?: string | null; spans?: any; corners?: string } = {}) => {
     if (pictures) return chipButton(ui, { key, label, run, icon: more.icon === null ? undefined : more.icon ?? label, words: more.words, tone: more.tone, lit: more.lit, spans: more.spans, corners: more.corners })
-    const button = <Button key={key} plain={more.plain ? true : undefined} onPress={() => run()}>{label}</Button>
-    return more.lit ? <Box key={`lit-${key}`} backgroundColor={LIT}>{button}</Box> : button
+    // a narrow terminal has no room for the engine's frame: the label alone between brackets
+    const bare = terminal && narrow
+    const button = <Button key={key} plain={bare ? true : undefined} onPress={() => run()}>{label}</Button>
+    const ground = more.lit ? <Box key={`lit-${key}`} backgroundColor={LIT}>{button}</Box> : button
+    return bare && !label.startsWith('[') ? <Box key={`frame-${key}`} flexDirection="row"><Text>[</Text>{ground}<Text>]</Text></Box> : ground
   }
   // at 520 px words without icons
   const worded = (name: string) => (narrow ? null : name)
   // a button of the night: words in a terminal and where no picture is drawn; else its name shows after both on hover
   const action = (key: string, name: string, short: string, run: () => unknown, corners: string, lit = false) => {
-    const more = { words: false, tone: 'night', lit, corners, plain: terminal && narrow }
+    const more = { words: false, tone: 'night', lit, corners }
     if (terminal) return chip(key, short, run, more)
     return pictures ? <Box key={`scope-${key}`} hover={{ scope: key }}>{chip(key, name, run, more)}</Box> : chip(key, name, run, more)
   }
@@ -102,8 +105,8 @@ export function buttonRow($: any, ui: any, view: View) {
   const block = (text: string, actions: any[]) => {
     const piece = pictures && picture({ icon: 'Start night', words: text, tone: 'night', corners: actions.length ? 'left' : undefined })
     return (
-      <Box key="night" flexDirection="row" alignItems={middle} gap={pictures ? undefined : 1} backgroundColor={terminal ? NIGHT_GROUND : undefined}>
-        {piece ? <Svg source={piece.svg} alt={text} width={piece.width} height={piece.height} /> : <Text color={VIOLET} wrap="truncate-end">{terminal && narrow ? `☾ ${text}` : text}</Text>}
+      <Box key="night" flexDirection="row" alignItems={middle} gap={pictures || (terminal && narrow) ? undefined : 1} backgroundColor={terminal ? NIGHT_GROUND : undefined}>
+        {piece ? <Svg source={piece.svg} alt={text} width={piece.width} height={piece.height} /> : <Text color={VIOLET} wrap="truncate-end">{terminal && narrow ? `☾ ${text} ` : text}</Text>}
         {actions}
       </Box>
     )

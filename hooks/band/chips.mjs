@@ -71,7 +71,7 @@ export function chip({ icon, words = "", spans, tone = "quiet", height = 26, lit
   const width = words ? Math.ceil(left + px + 9) : 28;
   const fills = progress !== undefined && !lit;
   const grounds = [0, 1].map((i) => (fills ? filled(tone, parts.map(([, kind]) => (kind ? SPANS[kind][i] : ink[i])), i) : [lit ? LIT[i] : own[i]]));
-  const colours = (i) => `rect{fill:${grounds[i][0]}}${fills ? `.done{fill:${grounds[i][1]}}` : ""}path{stroke:${sign[i]};fill:${drawn?.filled ? sign[i] : "none"}}text{fill:${ink[i]}}${parts.map(([, kind]) => (kind ? `.${kind}{fill:${SPANS[kind][i]}}` : "")).join("")}${mark ? `.mark{stroke:${SPANS[mark.kind][i]};fill:none}` : ""}`;
+  const colours = (i) => `rect{fill:${grounds[i][0]}}${fills ? `.done{fill:${grounds[i][1]}}` : ""}path{stroke:${sign[i]};fill:${drawn?.filled ? sign[i] : "none"}}text{fill:${ink[i]}}${parts.map(([, kind]) => (kind ? `.${kind}{fill:${SPANS[kind][i]}}` : "")).join("")}${mark ? `.mark{stroke:${SPANS[mark.kind][i]};fill:none}` : ""}${corners ? `.in{fill:${["#443f6b", "#ddd5fa"][i]}}` : ""}`;
   const picture = drawn ? `<svg x="${words ? 6 : 7}" y="${(height - 14) / 2}" width="14" height="14" viewBox="0 0 ${drawn.box} ${drawn.box}"><path d="${esc(drawn.path)}" stroke-width="${drawn.box / 8}" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
   const line = (list, x, wide) => (list.length ? `<text x="${x}" y="${height / 2 + 4.5}" textLength="${wide}" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="600">${spans ? list.map(([part, kind]) => `<tspan${kind ? ` class="${kind}"` : ""}>${esc(part)}</tspan>`).join(" ") : esc(text(list))}</text>` : "");
   const marked = mark ? `<svg x="${left + lead + 4}" y="${(height - 13) / 2}" width="13" height="13" viewBox="0 0 12 12"><path class="mark" d="${esc(mark.path)}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "";
@@ -81,6 +81,8 @@ export function chip({ icon, words = "", spans, tone = "quiet", height = 26, lit
   let ground = box(0, width, corners === "none" ? 0 : 7);
   if (corners === "left") ground += box(width - 7, 7, 0);
   if (corners === "right") ground += box(0, 7, 0);
+  // an action of the night block stands on a slightly lighter square inside it
+  if (!words && (corners === "none" || corners === "right") && !lit) ground += `<rect class="in" x="1" y="2" width="26" height="${height - 4}" rx="5"/>`;
   const share = fills ? Math.round(width * Math.min(1, Math.max(0, progress))) : 0;
   if (share) ground += share >= width - 7 ? box(0, width, 7, ' class="done"') : box(0, Math.max(14, share), 7, ' class="done"') + box(Math.max(14, share) - 7, 7, 0, ' class="done"');
   return { width, height, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>${colours(0)}@media(prefers-color-scheme:light){${colours(1)}}</style>${ground}${picture}${written}</svg>` };

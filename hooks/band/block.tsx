@@ -5,8 +5,10 @@ import { chip } from './chips.mjs'
 /** The ground of a pressed button or label: only Yes is a primary button */
 export const LIT = 'userMessageBackground'
 
-/** The thin line under the button row, in an app only */
-export const drawRule = (ui: any) => <ui.Box key="rule" height={0.05} backgroundColor="promptBorderShimmer" />
+/** The thin line under the button row; a terminal (`cells` wide) draws it with letters (#1258, value 8) */
+export const drawRule = (ui: any, cells?: number) => cells
+  ? <ui.Box key="rule"><ui.Text dimColor>{'─'.repeat(cells)}</ui.Text></ui.Box>
+  : <ui.Box key="rule" height={0.05} backgroundColor="promptBorderShimmer" />
 
 /** The spaces of the sheets in an app (#1207). Down, 1 is half a line (10 px); across, one digit. A terminal has none */
 export const SPACE = { frame: 0.7, labels: 0.5, rows: 0.5, buttons: 0.5 }

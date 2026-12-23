@@ -128,7 +128,8 @@ function build(entries, now, view) {
   const rowLine = (r, grouped) => {
     const acts = grouped ? [whyButton(r), dismissButton(r)] : [];
     if (words) return { key: r.id, id: r.id, parts: [{ key: `title:${r.id}`, text: sentence(r, titleOf(r)), press: { open: r.id } }, ...acts] };
-    const w = column(acts.length ? BUTTONS : 0);
+    // a row of an opened group has its buttons right after its number
+    const w = acts.length ? Math.min(column(BUTTONS), cells([titleOf(r)]) + spare) : column(0);
     return { key: r.id, id: r.id, parts: [
       { ...roleOf(r), w: who, text: cutTo(r.role.name, who - icon + 0.01) },
       { w, key: `title:${r.id}`, text: cutTo(titleOf(r), w), bold: true, press: { open: r.id } },
