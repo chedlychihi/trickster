@@ -41,7 +41,7 @@ function unattendedRefusal(store, item, step, value, now) {
   const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
   const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();
   const branch = item.link?.branch, head = branch ? read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`) : "";
-  const roles = AC.openChanges(require("./facts").readFacts(store.factsFile).facts, refs, store.root, head, { config: store.config }).map((one) => String(one.data.role).split("/")[0]);
+  const roles = AC.openChanges(require("./facts").readFacts(store.factsFile).facts, refs, store.root, head, { config: require("../lib/own-agents").configFor(store.root, store.config) }).map((one) => String(one.data.role).split("/")[0]);
   if (roles.includes("security-reviewer")) return no("the security-reviewer's CHANGES is open: only the owner answers over it");
   if (word === "more") return null;
   const other = roles.find((role) => role !== "card-reviewer");

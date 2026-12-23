@@ -72,7 +72,90 @@ function effortRefusal(root, config, role) {
   let here = null;
   try { here = fs.readFileSync(path.join(root, entry.file), "utf8"); } catch { /* the base's file decides */ }
   const high = [here, onBase(root, base.branches.base, entry.file)].map((text) => headOf(text).effort).find((effort) => effort && !["low", "medium"].includes(effort.toLowerCase()));
-  return high ? `Effort ${high} in ${entry.file} is above medium: a placed agent runs on low or medium.` : null;
+  return high ? `${entry.file} says effort ${high}, above medium: a placed agent runs on low or medium.` : null;
 }
 
-module.exports = { SCHEMA, coreAgents, fileOf, entriesOf, stopNames, headOf, baseConfig, configFor, spoofRefusal, onBase, effortRefusal };
+const lower = (value) => String(value).toLowerCase();
+const stops = (entry) => entry.result === "stop";
+const touches = (entry, file) => !entry.files || entry.files.some((one) => require("../story/route").matches(lower(one), lower(file)));
+const factsOf = (store, story) => {
+  const refs = [String(story.id), require("../story/clone").refOf(story.id, store.clone())];
+  return { refs, list: require("../story/facts").readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story))) };
+};
+
+/**
+ * The entries of `base` (the base's config) that the change from origin/<branch> to `head` asks for; an unread diff asks
+ * for every `stop` one. A change of the config and .claude/ only asks for none, so an entry can always be taken out
+ */
+function asked(root, base, branch, head) {
+  const entries = entriesOf(base);
+  if (!entries.length) return [];
+  let files;
+  try {
+    files = require("../ship/context").git(root, "diff", "--name-only", "--no-renames", "-z", `${require("./branches").remoteBase(branch)}...${head}`).split("\0").filter(Boolean);
+  } catch { return entries.filter(stops); }
+  if (files.every((file) => file === "trickster.config.json" || file.startsWith(".claude/"))) return [];
+  return entries.filter((entry) => files.some((file) => touches(entry, file)));
+}
+
+/**
+ * Does the APPROVED of `entry` stand at `head`: at that sha, carried over commits that touch none of its files (approval
+ * carry on), or the owner's round-cap accept of that head (`list`: the story's facts)
+ */
+function standing(root, base, list, refs, entry, head) {
+  const { latestAccept, holds } = require("../ship/accept");
+  const accept = latestAccept(list, refs);
+  if (accept && accept.by !== "orchestrator" && holds(root, base, accept.data?.sha, head)) return true;
+  const last = list.findLast((one) => one.kind === "verdict" && one.data?.role === entry.name);
+  const sha = lower(last?.data.sha);
+  if (!last || require("../story/facts").verdictAt(list, refs, entry.name, sha) !== "APPROVED") return false;
+  if (sha === head) return true;
+  if (require("./switches").get(root, "approvalCarry").value !== "on") return false;
+  const delta = require("../ship/approval-carry").deltaSince(root, base.branches.base, sha, head);
+  return delta !== null && !delta.some((file) => touches(entry, file));
+}
+
+/** An agent that only reports has run once any of its runs on the story ended */
+const ran = (list, entry) => list.some((one) => one.kind === "agent-stopped" && one.data?.role === entry.name);
+const told = new Set();
+
+/** Why the merge of `pr` waits for placed agents (value 6 and 7), `base`: the base's config; a `report` one that did not run is only printed */
+function refusals(root, base, store, story, pr) {
+  const head = lower(pr.headRefOid), lines = [];
+  const need = asked(root, base, pr.baseRefName || base.branches.base, head);
+  const { list, refs } = need.length && story ? factsOf(store, story) : { list: [], refs: [] };
+  for (const entry of need) {
+    if (!stops(entry)) {
+      const line = `${entry.name} did not run`, key = `${pr.number} ${line}`;
+      if (!ran(list, entry) && !told.has(key)) { told.add(key); console.log(line); }
+    } else if (!story) {
+      lines.push(`PR #${pr.number} changes files that ${entry.name} reads, and its APPROVED needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
+    } else if (onBase(root, base.branches.base, entry.file) === null) {
+      lines.push(`PR #${pr.number}: #${story.id} needs ${entry.name}, but its file is gone: take its entry out in a PR of its own`);
+    } else if (!standing(root, base, list, refs, entry, head)) {
+      lines.push(`PR #${pr.number}: #${story.id} needs ${entry.name}'s APPROVED at ${head.slice(0, 7)}: start it with trickster next ${story.id}`);
+    }
+  }
+  return lines;
+}
+
+/** `trickster next`'s lines: each placed agent the story's branch asks for, until it answered */
+function nextLines(store, item) {
+  const branch = item.link?.branch;
+  if (!branch || item.stage === "done") return [];
+  const base = baseConfig(store.root, store.config);
+  if (!entriesOf(base).length) return [];
+  const { headOf: localHead } = require("../hooks/review-gate");
+  let head = localHead(store, branch);
+  if (!head) try { head = require("../ship/context").git(store.root, "rev-parse", "--verify", "--quiet", require("./branches").remoteBase(branch)); } catch { return []; }
+  const need = asked(store.root, base, base.branches.base, head);
+  if (!need.length) return [];
+  const { list, refs } = factsOf(store, item);
+  const answered = (entry) => (stops(entry)
+    ? standing(store.root, base, list, refs, entry, head) || list.some((one) => one.kind === "verdict" && one.data?.role === entry.name && lower(one.data.sha) === head)
+    : ran(list, entry));
+  const brief = require("../story/cards").brief({ id: item.id, branch });
+  return need.filter((entry) => !answered(entry)).map((entry) => `also start ${entry.name}${stops(entry) ? " (stops the merge)" : ""} with: ${brief}${stops(entry) ? `. Record its result with: trickster verdict <APPROVED|CHANGES> --sha ${head}` : ""}`);
+}
+
+module.exports = { REVIEWERS, asked, standing, refusals, nextLines, stops, SCHEMA, coreAgents, fileOf, entriesOf, stopNames, headOf, baseConfig, configFor, spoofRefusal, onBase, effortRefusal };
