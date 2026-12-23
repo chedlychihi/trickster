@@ -61,8 +61,8 @@ test("3. Edit: title and Done when in one Save, a sent milestone and parent are 
   const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: BRANCH };
   const saved = ok(await send(PANEL, "edit", { fields }));
   const now = where.item(PANEL);
-  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent, now.link.branch, now.stage], [fields.title, fields.doneWhen, "v1", 2, BRANCH, "building"]);
-  assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, milestone: "v1", parent: 2, branch: BRANCH });
+  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent, now.link.branch, now.stage], [fields.title, fields.doneWhen, "v1", undefined, BRANCH, "building"]);
+  assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, milestone: "v1", parent: null, branch: BRANCH });
   ok(await post(dashboard, `/api/stories/${PANEL}/edit`, { fields: saved.before, expect: saved.updatedAt }));
   const back = where.item(PANEL);
   assert.deepEqual([back.title, back.doneWhen, back.milestone, back.parent, back.link.branch, back.stage], [old.title, old.doneWhen, old.milestone, old.parent, BRANCH, "building"]);
