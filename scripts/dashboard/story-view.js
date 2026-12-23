@@ -26,7 +26,6 @@ const CRITICS = ["spec-reviewer", "ux-reviewer"];
 const CI = { success: "passed", pending: "running", failure: "failed" };
 const kept = new Map(); // state folder -> { key, made }: place, group, steps, parts and track, until what they are made from changes
 
-const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
 const short = (text) => clip(String(text).replace(/^Part [^\s:]+:\s*/, ""), TEXT);
 
 /** The stage the record names (table "Stage"), undefined: finished */
@@ -57,7 +56,7 @@ const counted = (item) => (item.steps || []).filter((step) => (step.type ?? "tas
 /** place, group, steps, parts and track of every record */
 function standing(state, records) {
   const todo = state.list.items.filter((item) => records.get(item.id)?.stage === "todo" && !records.get(item.id).hold);
-  const key = [...["stories.json", "facts.jsonl", "view.json"].map((name) => stamp(path.join(state.store.dir, name))), JSON.stringify(state.config), todo.map((item) => item.id).join(",")].join("|");
+  const key = [state.stamps, JSON.stringify(state.config), todo.map((item) => item.id).join(",")].join("|");
   const old = kept.get(state.store.dir);
   if (old?.key === key) return old.made;
   const above = new Set(todo.filter((item) => isAbove(state.list, item)).map((item) => item.id));

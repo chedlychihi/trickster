@@ -73,12 +73,12 @@ export function factsOf(meta, rows) {
   const needs = new Set(waitingOf(meta.status?.needsList).map((one) => one.id).filter((id) => id != null));
   const codex = new Set((meta.status?.needsList || []).filter((one) => one.kind === "codex").map((one) => one.id));
   const agents = new Map((meta.agents || []).filter((one) => one.story != null).map((one) => [one.story, one]));
-  const branches = newestByBranch(meta.checks), failed = new Set(), running = new Set(), passed = new Set();
+  const branches = newestByBranch(meta.checks), running = new Set(), passed = new Set();
+  const failed = new Set(rows.filter((row) => meta.views?.[row.id]?.check?.state === "failed").map((row) => row.id));
   for (const row of rows) {
     const run = row.link?.branch ? branches.get(row.link.branch) : null;
     if (!run) continue;
     if (run.running) running.add(row.id);
-    else if (run.lanes.some((lane) => lane.status === "red")) failed.add(row.id);
     else if (run.lanes.length && run.lanes.every((lane) => ["green", "skipped"].includes(lane.status))) passed.add(row.id);
   }
   const risky = new Set(rows.filter((row) => row.route?.path === "risky").map((row) => row.id));

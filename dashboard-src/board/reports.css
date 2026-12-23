@@ -4,7 +4,7 @@
 .lf{display:flex;align-items:center;min-height:36px;padding-left:24px}
 /* a report: what it is, its story, its day (docs/specs/pictures/board-cards.css, "reports") */
 .s4 .s-body.k-reports{padding:0 16px}
-.rep{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;height:50px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
+.rep{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;height:51px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .rep:first-child{border-top-color:transparent}
 .rep:hover{background:var(--card-h)}
 .rep>.b:nth-child(2){margin-left:-26px}

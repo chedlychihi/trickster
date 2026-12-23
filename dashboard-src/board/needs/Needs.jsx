@@ -5,14 +5,14 @@ import { NeedRow } from "./NeedRow.jsx";
 import { plural, titleOf } from "../../shared/words.js";
 import { Section, Segments } from "../Section.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
-import { sayOf, waitsFor, VERBS } from "./say.js";
+import { sayOf, waitsFor, withWait, VERBS } from "./say.js";
 import { CutList } from "../ListFoot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 
 /** "1 answer, 1 look": what kind of work waits */
 const kindsOf = (items) => {
   const words = items.map((item) => (VERBS[item.need.kind] || item.need.kind).toLowerCase());
-  return [...new Set(words)].map((word) => `${words.filter((one) => one === word).length} ${word}`).join(", ");
+  return [...new Set(words)].map((word) => plural(words.filter((one) => one === word).length, word)).join(", ");
 };
 
 export function Needs({ items, queue, off, why, open, windowId, clock }) {
@@ -20,7 +20,7 @@ export function Needs({ items, queue, off, why, open, windowId, clock }) {
   if (!items.length) return null; // nothing waits: no section, the head says so
   const first = items[0];
   const lead = first && <StoryLine line={false} id={first.need.id ?? null} title={first.row ? titleOf(first.row) : "A check is red"} full={first.row?.title}
-    lead={<span class="x-m you" role="img" aria-label="Waits for you">!</span>} facts={[first.need.id != null && `#${first.need.id}`, [first.need.kind === "proposal" ? plural(first.need.count || 1, "proposal") : sayOf(first), waitsFor(first.need.since, clock)].filter(Boolean).join(", ")]} />;
+    lead={<span class="x-m you" role="img" aria-label="Waits for you">!</span>} facts={[first.need.id != null && `#${first.need.id}`, withWait(first.need.kind === "proposal" ? plural(first.need.count || 1, "proposal") : sayOf(first), waitsFor(first.need.since, clock))]} />;
   return (
     <Section name="needs" title="Needs you" data-needs
       answer={<span class="t-you"><span data-count="needs">{open}</span> waiting</span>}

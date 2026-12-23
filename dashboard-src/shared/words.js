@@ -39,6 +39,7 @@ export function ago(iso, now) {
 export function span(ms) {
   if (ms < MINUTE) return `${Math.max(0, Math.round(ms / 1000))} s`;
   const minutes = Math.floor(ms / MINUTE);
+  if (minutes >= 1440) return plural(Math.floor(minutes / 1440), "day");
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 

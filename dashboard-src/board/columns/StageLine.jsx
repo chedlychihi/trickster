@@ -8,14 +8,16 @@ export const wordOf = (column) => (column.id === "inbox" ? "Idea" : stageWord(co
 /** [[tone, how many]] of what moves in a column: red first, then quiet, then at work */
 export const movesOf = (column) => ["red", "quiet", "work"].map((tone) => [tone, column.rows.filter((row) => column.tones.get(row.id) === tone).length]).filter(([, n]) => n);
 export const SAID = { red: "red", quiet: "quiet", work: "at work" };
-const SIGN = { red: "alert", quiet: "alert", work: "wrench" };
+const SIGN = { quiet: "alert", work: "wrench" };
 
-/** "first:last:cut left:cut right" of the columns whole in view; "" when the row is not cut */
+/** "first:last:cut left:cut right": the columns whole in view, and whether an edge runs through one; "" when the row is not cut. The row
+ * is the columns' own reference (position:relative) */
 function viewOf(row) {
   if (!row || !(row.scrollWidth > row.clientWidth + 1)) return "";
-  const left = row.scrollLeft, right = left + row.clientWidth, start = row.offsetLeft;
-  const whole = [...row.children].flatMap((el, at) => (el.offsetLeft - start >= left - 1 && el.offsetLeft - start + el.offsetWidth <= right + 1 ? [at] : []));
-  return `${whole[0] ?? -1}:${whole.at(-1) ?? -1}:${left > 1 ? 1 : 0}:${right < row.scrollWidth - 1 ? 1 : 0}`;
+  const left = row.scrollLeft, right = left + row.clientWidth, columns = [...row.children];
+  const whole = columns.flatMap((el, at) => (el.offsetLeft >= left - 1 && el.offsetLeft + el.offsetWidth <= right + 1 ? [at] : []));
+  const cut = (edge) => (columns.some((el) => el.offsetLeft < edge - 1 && el.offsetLeft + el.offsetWidth > edge + 1) ? 1 : 0);
+  return `${whole[0] ?? -1}:${whole.at(-1) ?? -1}:${cut(left)}:${cut(right)}`;
 }
 
 export function StageLine({ columns, row, onPick, tools }) {
@@ -53,7 +55,7 @@ export function StageLine({ columns, row, onPick, tools }) {
             <button key={column.id} type="button" class={count ? (moves.length ? "live" : "") : "none"} aria-label={`${name}, ${plural(count, "story", "stories")}${n ? `, ${n} ${SAID[tone]}` : ""}`}
               onClick={() => { if (!drag.current?.moved) onPick(column.id); drag.current = null; }}>
               <Glyph stage={column.id} /><b>{name}</b>{count > 0 && <em>{count}</em>}
-              {n > 0 && <span class="ksg" data-t={tone}><Icon name={SIGN[tone]} size={13} /><em>{n}</em></span>}
+              {n > 0 && <span class="ksg" data-t={tone}>{tone === "red" ? <span class="x-m bad">✕</span> : <Icon name={SIGN[tone]} size={13} />}<em>{n}</em></span>}
               <span class="kpc">{pieces.map((one, at) => <i key={at} data-t={one} />)}</span>
             </button>
           );

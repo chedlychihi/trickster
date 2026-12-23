@@ -89,8 +89,10 @@ const two = (n) => String(n).padStart(2, "0");
 const dayOf = (at) => { const date = new Date(at); return Number.isFinite(date.getTime()) ? `${DAYS[date.getDay()]} ${two(date.getDate())}-${two(date.getMonth() + 1)}` : ""; };
 
 /** The Reports section: read with the page, as its header names them while it is closed; read again when it opens */
-export function Reports() {
+export function Reports({ meta }) {
   const docs = useDocs("/api/reports");
+  // empty, the section cannot be opened: each new state reads it again
+  useLayoutEffect(() => { if (docs.data?.total === 0) docs.retry(); }, [meta]);
   const [doc, setDoc] = useState(null);
   const rows = docs.data?.rows || [], total = docs.data?.total;
   const size = useRows("reports", rows.length);

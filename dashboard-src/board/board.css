@@ -35,7 +35,6 @@
 .s-body{border-top:1px solid var(--line)}
 .s-body.k-needs{padding:6px}
 .s-body.k-checks{padding:0 16px}
-.s-body.k-agents,.s-body.k-plan,.s-body.k-reports{padding:6px 16px 18px 44px}
 @container (max-width:1000px){.s4>summary{grid-template-columns:16px 16px 180px 0 minmax(0,1fr)}.h-mid{visibility:hidden}}
 /* a section's lower edge, or the line between two halves */
 .split{position:relative;display:grid;place-items:center;height:12px;margin-top:-6px;cursor:ns-resize;touch-action:none}

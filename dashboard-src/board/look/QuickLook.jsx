@@ -6,12 +6,15 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Box } from "../Box.jsx";
 import { checkOf, needOf, askedOf, ordinal, picturesOf, workersOf } from "../card-model.js";
 import { ago, plural, stageWord, titleOf } from "../../shared/words.js";
+import { bare } from "../../shared/title.js";
 import { stageOfRow } from "../data.js";
 
 const CONTROL = "input,textarea,select,button,summary,[contenteditable]";
 const FIELD = "input,textarea,select,[contenteditable]";
 const DAY = 86400000, GAP = 12;
-const cardEl = (id) => document.querySelector(`[data-card="${id}"]`);
+const CARD = "[data-card],[data-idea]"; // an idea's line opens it too
+const cardEl = (id) => document.querySelector(`[data-card="${id}"],[data-idea="${id}"]`);
+const idOf = (el) => el?.getAttribute("data-card") ?? el?.getAttribute("data-idea") ?? null;
 
 /** The keys and clicks that open, move and close it; `open` and `onOpen` are Board's */
 function useKeys(open, onOpen, full, setFull, box) {
@@ -22,10 +25,10 @@ function useKeys(open, onOpen, full, setFull, box) {
     const card = cardEl(now.current.open.id);
     setFull(false);
     onOpen(null);
-    card?.querySelector("a")?.focus({ preventScroll: true });
+    (card?.matches("a") ? card : card?.querySelector("a"))?.focus({ preventScroll: true });
   };
   useLayoutEffect(() => {
-    const over = (event) => { hovered.current = event.target.closest?.("[data-card]")?.getAttribute("data-card") ?? null; };
+    const over = (event) => { hovered.current = idOf(event.target.closest?.(CARD)); };
     const down = (event) => { if (now.current.open && !box.current?.contains(event.target)) { setFull(false); onOpen(null); } };
     const key = (event) => {
       const { open, full } = now.current, target = event.target;
@@ -34,7 +37,7 @@ function useKeys(open, onOpen, full, setFull, box) {
       const control = target.closest?.(CONTROL);
       if (!open) {
         if (event.key !== " " || control) return;
-        const own = target.closest?.("[data-card]")?.getAttribute("data-card");
+        const own = idOf(target.closest?.(CARD));
         const id = own ?? hovered.current;
         // another link keeps its own Space
         if (id == null || (own == null && target.closest?.("a")) || !cardEl(id) || cardEl(id).closest("[inert]")) return;
@@ -50,10 +53,10 @@ function useKeys(open, onOpen, full, setFull, box) {
         take();
         onOpen({ id: open.id, picture: open.picture + (event.key === "ArrowLeft" ? -1 : 1) });
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        const card = cardEl(open.id), cards = [...(card?.closest("[data-column]")?.querySelectorAll("[data-card]") || [])];
+        const card = cardEl(open.id), cards = [...(card?.closest("[data-column]")?.querySelectorAll(CARD) || [])];
         const next = cards[cards.indexOf(card) + (event.key === "ArrowUp" ? -1 : 1)];
         take();
-        if (next) { setFull(false); onOpen({ id: Number(next.getAttribute("data-card")), picture: 0 }); }
+        if (next) { setFull(false); onOpen({ id: Number(idOf(next)), picture: 0 }); }
       } else if (event.key === "Enter" && !target.closest?.("a")) { take(); box.current?.querySelector("[data-look-open]")?.click(); }
     };
     document.addEventListener("pointerover", over);
@@ -82,7 +85,6 @@ function useStory(id, stamp) {
 /** Where it stands: beside the card on the side with more room, else at the window's edge */
 function placeBeside(card, el, slim) {
   if (!card?.getBoundingClientRect || !el) return null;
-  card.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   const at = card.getBoundingClientRect(), wide = window.innerWidth, high = window.innerHeight;
   const right = wide - at.right - 2 * GAP, left = at.left - 2 * GAP, room = Math.max(right, left);
   const width = slim ? Math.min(388, wide - 2 * GAP) : Math.min(1240, wide - 2 * GAP, Math.max(860, room));
@@ -109,6 +111,7 @@ function Now({ meta, row, record, column, askOf }) {
 }
 
 function Rest({ story, record, column, ideas, now, work }) {
+  const idea = column === "inbox";
   if (story.failed) return <p class="qfail" role="alert">Could not read the story. <button type="button" class="act" onClick={story.retry}>Try again</button></p>;
   if (!story.data) return <div aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>;
   const steps = story.data.checklist || [], parts = record.parts || [], last = [...(story.data.log || [])].sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0)).at(-1);
@@ -116,6 +119,7 @@ function Rest({ story, record, column, ideas, now, work }) {
   const current = work ? steps.findIndex((step) => !step.done) : -1;
   const done = (list) => `${list.filter((one) => one.done).length} of ${list.length} done`;
   return <>
+    {idea && story.data.details && <><Head name="Text" /><p class="say2 whole">{story.data.details}</p></>}
     {steps.length > 0 && <><Head name="Steps" count={done(steps)} note={open ? `the merge waits for ${open === 1 ? "it" : open === 2 ? "both" : `all ${open}`}` : ""} />
       {steps.map((step, at) => <Line key={at} done={step.done} work={at === current} text={step.text} />)}</>}
     {parts.length > 0 && <><Head name="Parts" count={done(parts)} />{parts.map((part, at) => <Line key={at} done={part.done} text={part.text} />)}</>}
@@ -139,14 +143,23 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const at = pictures.length ? Math.max(0, Math.min(open.picture || 0, pictures.length - 1)) : 0;
   const slim = !pictures.length;
   useLayoutEffect(() => {
-    if (!row) return;
-    setStyle(full ? null : placeBeside(cardEl(row.id), box.current, slim));
+    if (!row) return undefined;
+    const card = cardEl(row.id), place = () => setStyle(full ? null : placeBeside(card, box.current, slim));
+    card?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    place();
     box.current?.focus({ preventScroll: true });
-  }, [row?.id, full, slim, Boolean(story.data)]);
+    window.addEventListener("resize", place); // a smaller window moves it back inside
+    const off = () => window.removeEventListener("resize", place);
+    if (typeof ResizeObserver === "undefined") return off;
+    const sized = new ResizeObserver(place); // it grows as its story and its words arrive: it stands by its final height
+    sized.observe(box.current);
+    return () => { off(); sized.disconnect(); };
+  }, [row?.id, full, slim]);
   // an arrow past either end leaves the picture where it is
   useLayoutEffect(() => { if (open && (!row || open.picture !== at)) onOpen(row ? { id: open.id, picture: at } : null); }, [open?.picture, pictures.length, Boolean(row)]);
   if (!row) return null;
-  const record = meta.views?.[row.id] || {}, column = stageOfRow(meta, row), title = titleOf(row);
+  const record = meta.views?.[row.id] || {}, column = stageOfRow(meta, row), idea = column === "inbox";
+  const title = idea ? bare(row.title) : row.short || row.title; // whole; the style cuts it
   const known = (meta.columns || []).find((one) => one.id === column);
   const place = record.place, second = [row.link?.pr && `PR ${row.link.pr}`, row.route?.path === "risky" && "security"].filter(Boolean).join(" · ");
   const ideas = Object.values(rows).filter((one) => stageOfRow(meta, one) === "inbox" && Number(one.from) === row.id);
@@ -163,16 +176,16 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
     <div class={["kq", slim && "slim", full && "full"].filter(Boolean).join(" ")} data-look role="dialog" aria-label={`Quick look: ${title}`} tabindex={-1} ref={box} style={style || undefined}>
       <div class="qh">{column && <Glyph stage={column} />}
         <span class="b"><span title={row.title}>{title}</span>
-          <span class="qsub"><span>#{row.id}{column && ` · ${stageWord(known || { id: column })}`}</span>
-            <span class={record.track ? "ktr" : "ktr none"}><Icon name="flag" size={13} /><span>{record.track?.name || "No track"}</span></span>
-            {place && column !== "inbox" && <b class={place === 1 ? "kchip next" : "kchip"}>{place === 1 ? "Next" : ordinal(place)} in plan</b>}</span>
+          <span class="qsub"><span>#{row.id}{column && ` · ${idea ? "Idea" : stageWord(known || { id: column })}`}</span>
+            {!idea && <span class={record.track ? "ktr" : "ktr none"}><Icon name="flag" size={13} /><span>{record.track?.name || "No track"}</span></span>}
+            {place && !idea && <b class={place === 1 ? "kchip next" : "kchip"}>{place === 1 ? "Next" : ordinal(place)} in plan</b>}</span>
           {second && <span>{second}</span>}
         </span>
         <button type="button" class="act" onClick={close}><Icon name="x" size={14} />Close</button>
       </div>
       {full && picture ? <div class="kfull">{bar}<img src={picture.src} alt={picture.name} onClick={() => setFull(false)} /></div> : <div class="qb">
         {picture && <div class="qp">{broken === picture.src ? <span class="no">Could not read the picture</span>
-          : <img src={picture.src} alt={picture.name} onClick={() => setFull(true)} onError={() => setBroken(picture.src)} />}{bar}</div>}
+          : <span class="frame"><img src={picture.src} alt={picture.name} onClick={() => setFull(true)} onError={() => setBroken(picture.src)} /></span>}{bar}</div>}
         <div class="qs">
           <Now meta={meta} row={row} record={record} column={column} askOf={askOf} />
           <Rest story={story} record={record} column={column} ideas={ideas} now={clock} work={work} />
