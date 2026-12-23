@@ -64,7 +64,7 @@ Leaving and off:
    - Whole runs stay #1208's; its text names `trickster tests run <test file>`.
 
 ## Touches
-**Files and callers**: `scripts/lanes/{end-check,check-github,check-github-wait,worker,runner,tree-kill,approval,test-files}.js`, `scripts/checks/old-tests.js`, `scripts/story/builder-check.js`, `scripts/lib/{workflow-mode,config-work}.js`, `scripts/{work,settings}/cli.js`, `scripts/codex/{jobs,review}.js`, `scripts/hooks/wide-run.js`, `bin/trickster.js` (at its 260 lines: the `tests` lines grow, none is added).
+**Files and callers**: `scripts/lanes/{end-check,check-github,check-github-wait,worker,runner,tree-kill,approval,test-files}.js`, `scripts/checks/old-tests.js`, `scripts/story/builder-check.js`, `scripts/lib/{workflow-mode,config-work}.js`, `scripts/{work,settings}/cli.js`, `scripts/codex/{jobs,review}.js`, `scripts/hooks/wide-run.js`, `bin/trickster.js` (at its 260 lines: the `tests` lines grow, none is added). Also `scripts/codex/jobs.js`.
 **Texts**: `agents/{builder,test-writer}.md`, `skills/ci-failure/SKILL.md`, `docs/checks.md`, `docs/specs/setup-asks-data.md`, `CLAUDE.md`.
 **Gone or changed**: changed `builderCheckOn` (A)
 **Old tests**: 16 files, 10 to update: `pc-stays-usable-data.md`.
