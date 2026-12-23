@@ -53,7 +53,7 @@ The local route makes proof `local`, even with local `none`. Required generated 
 `ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
 A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `related`, `touched`, `all`) says how
-much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
+much, `builderCheckOn` where (`pc` or `github`). With `prGate.ci: github` on the base, a whole test run on this PC (`npm test`, a bare or folder `node --test`, over 20 named files, two whole lanes, `check --all` on the PC) is refused to an agent and the main conversation; the user runs it in their own terminal, or sets `wideRun: allow` for the profile (#1208). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
 `prepareMinutes`, `planOrder` and `triage` are still accepted and do nothing (#1191, #1192).
