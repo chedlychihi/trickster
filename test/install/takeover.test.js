@@ -207,3 +207,26 @@ test("--check is red and names what was lost: an edited keep file, a gone CLAUDE
   for (const name of [/release-notes/, /CLAUDE\.md/, /settings\.json/, /format\.js/, /api-tester/, /docs\/plan\.md\D*7/, /unit/, /not checked/]) assert.match(red.text, name);
   assert.match(red.text, /note: README\.md:1 still names docs\/plan\.md/);
 });
+
+test("a GitHub issue turned into work is open in --check until --stories made its story, once", LONG, (t) => {
+  const p = K.grown(t);
+  fs.writeFileSync(`${p.ghFile}.issues`, JSON.stringify([{ number: 7, title: "Dark mode" }]));
+  K.startBranch(p, { "issue:7": { do: "turn into", why: "still wanted" } });
+  K.commitAll(p, "the plan");
+  assert.equal(p.cli(["story", "clone", "a"]).status, 0);
+  assert.match(p.audit("--check").text, /open: issue:7: no story yet/);
+  for (const at of [1, 2]) assert.equal(p.audit("--stories").status, 0, `run ${at}`);
+  assert.equal(stories(p).filter((one) => one.title === "Issue #7: Dark mode").length, 1);
+  assert.doesNotMatch(p.audit("--check").text, /issue:7/);
+});
+
+test("audit shows a CI file's last result on the main branch and, on a later run, the last decision beside its part", T, (t) => {
+  const p = K.grown(t);
+  fs.writeFileSync(`${p.ghFile}.runs`, JSON.stringify([{ databaseId: 1, conclusion: "failure", path: ".github/workflows/deploy.yml" }]));
+  const line = (name) => p.audit().stdout.split(/\r?\n/).find((one) => one.includes(name));
+  assert.match(line("deploy.yml"), /last on main: failure/);
+  assert.doesNotMatch(line("old-sync"), /last decision/);
+  const id = K.partOf(K.parts(p), "old-sync").id;
+  K.put(p.main, ".trickster-baselines/takeover.json", JSON.stringify({ parts: [{ id, do: "retire" }] }));
+  assert.match(line("old-sync"), /last decision: retire/);
+});

@@ -62,3 +62,26 @@ test("doctor notes the test files set aside with their stories, and does not lis
     env: { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_DOWN: "1" } });
   assert.match(`${run.stdout}${run.stderr}`, /note: 3 test files set aside since 20-12 \(.*1.*2.*3.*\): no lane runs them/);
 });
+
+test("doctor names a Done story whose file is still set aside, and in another clone names the files and checks no story", T, (t) => {
+  const p = project(t, { config: minimalConfig() });
+  const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(p.main, file)), { recursive: true }); fs.writeFileSync(path.join(p.main, file), text); };
+  const cli = (...args) => {
+    const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    assert.equal(run.status, 0, `${args.join(" ")}: ${run.stderr}`);
+  };
+  const aside = (story) => put(".trickster-baselines/takeover.json", JSON.stringify({ broken: [{ file: "test/b.test.js", since: "2026-12-20", story }] }));
+  const notes = () => require("../../scripts/checks/doctor").laneNotes(p.main, require("../../scripts/lib/config").loadConfig(p.main)).join("\n");
+  put("test/b.test.js", "");
+  gitIn(p.main, "add", "-A");
+  cli("story", "clone", "a");
+  cli("story", "add", "Repair the b test");
+  aside("a-1");
+  assert.match(notes(), /set aside since 20-12 \(#a-1\)/);
+  assert.doesNotMatch(notes(), /is Done/);
+  cli("story", "end", "1", "dropped", "--why", "not needed");
+  assert.match(notes(), /story #a-1 is Done, but test\/b\.test\.js is still set aside/);
+  aside("b-1");
+  assert.match(notes(), /set aside since 20-12 \(test\/b\.test\.js\)/);
+  assert.doesNotMatch(notes(), /is Done|#b-1/);
+});
