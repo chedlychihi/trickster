@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # From "built" to "merged" without steps to remember (#1157)
 
-Feature: `trickster ship` says who must read this PR and when; `trickster merge` does the catch-up itself and says who is next. Two commands, nothing between them to remember.
+Feature: `trickster ship` says who must read this PR and when; `trickster merge` does the catch-up itself and says who is next. Two commands, each with all its own steps, nothing between them to remember.
 Targets: none (no screen change).
 Threat model: a sloppy agent, never a hostile one. Bug classes: a merge without a reader who was needed, a reader started too early whose work is void after the next merge, "done" said of a catch-up that did nothing, a reviewer that died and nobody noticed.
 Goal: after a build the conversation has to know which reviewers, in which order, and what to run after the merge. It forgets some of it.
@@ -105,13 +105,22 @@ One PR. The parts are its checklist. D's texts can ship first: they alone save m
 - D: `scripts/hooks/agent-gates.js`
 
 **Texts**: `skills/orchestrate/notice.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `docs/checks.md`; new `docs/changes/1157-built-to-merged.md`
-**Old tests**: `test/unit/short-path.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/unit/phase5c-checks-router.test.js`; `test/story/guardrails-rounds.test.js`, `test/ship/dropped-verdicts.test.js`; `test/docs/orchestrate-skill.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/switch-part-f.test.js`; and each test in `test/merge/` that merges a normal story without any verdict: listed before the test-writer starts
+**Old tests**: `test/unit/short-path.test.js`, `test/unit/gaps-run-21-12.test.js`, `test/unit/phase5c-checks-router.test.js`; `test/story/guardrails-rounds.test.js`, `test/ship/dropped-verdicts.test.js`; `test/docs/orchestrate-skill.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/docs/switch-part-f.test.js`; the merge tests listed below
 **Lanes**: ship, merge, story, unit, docs
 **Build items**: 5
 **Route**: risky (the merge check)
 **In flight**: `story-list-line.md` gives the order, `story-three-things.md` the checklist check in `ready()`; #1190 edits `notice.md` too
 
 **Reuse**: `readersOf`, `askedOf`, `verdictAt`, `catchUp`, `afterMerge`'s place in both trains, the hook's queue to the conversation. New: none exists that says whose turn it is; `turn.js`.
+
+**Merge tests without a card-reviewer's verdict**: measured 23-12 on a scratch copy with value 1's check for a never reviewed story: 71 tests in 20 of the 60 files of `test/merge/` turn red, 13 more in 9 files elsewhere, none in `test/ship/`. They keep what they check and only get an approval.
+
+| Get it from | Files (red tests) |
+|---|---|
+| `test/helpers/secured.js`, which records the card-reviewer beside the security-reviewer | `test/merge/`: `ci-route-merge` 2, `ci-route-review` 2, `gates-read-profile-ci` 4, `lane-folder-gate` 1, `lane-reuse-guards` 10, `lane-reuse-review` 1, `local-gate-switch-merge` 6, `local-gate-switch-prints` 1, `merge-wait` 6, `profile-proof-compare` 2, `profile-proof-merge` 2, `required-ci-run-merge` 5, `ship-merge-fixes` 4, `ship-merge` 4; `test/unit/lane-reuse-3` 1 |
+| their own setup | `test/merge/`: `design-gate` 6, `gates-read-profile` 3, `look-ok-stale-merge` 6, `merge-pipeline` 1, `phase5b-merge` 3, `ship-merge-test-only` 2; `test/story/`: `story-check` 3, `story` 2, `words-only` 1; `test/unit/`: `import` 1, `look-ok-chat-guards` 1, `look-ok-chat` 2, `review-approval-head` 1, `ui-look` 1 |
+
+Not measured: a risky story's lens approvals.
 
 ## Not taken
 | What the bigger version adds | Reason |
@@ -159,7 +168,7 @@ Rules (`test/unit/roles-needed.test.js`): each row; `review: none`; an unread di
 Test files: `test/ship/ship-to-merge.test.js`, `test/story/reader-again.test.js`, `test/unit/roles-needed.test.js`
 
 ## Status
-- 23-12: second draft after the critic, not agreed. Next: the question.
+- 23-12: answered 23-12, ready to agree: two commands, `ship` and `merge`, each with all its own steps. The tests that merge without a verdict are listed under Touches.
 
 ## Critique
 Critic: spec-reviewer at 76b2a8531e383a20bfc1057c75c56faeb29f0e76, 7 findings; its smaller version is taken
@@ -170,8 +179,3 @@ Critic: spec-reviewer at 76b2a8531e383a20bfc1057c75c56faeb29f0e76, 7 findings; i
 - 5 taken: a silent reviewer is named again; the wait falls away → value 5.
 - 6 taken: open lines are read before the reviews → value 3.
 - 7 taken: the catch-up's own words, the text for shipping, no `finishWait`, no `--dry` → values 4 and 6.
-
-## Questions for the user
-1. **You asked for one command. Two commands with everything in them, or one that does both?**
-   - Two: `ship` and `merge` (Recommended). Example: `ship` ends with "start card-reviewer for login form"; it approves; `merge` merges, brings the other branches up to date and says "next: search".
-   - One: `finish`. Example: `finish login-form` ships and ends with "start card-reviewer"; it approves; you run `finish login-form` again and it merges. The same two calls, one name to remember, about twice as much to build.
