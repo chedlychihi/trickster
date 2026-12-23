@@ -93,7 +93,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export function headOf(rows) {
   const tasks = rows.filter((r) => r.kind === "task").length;
   const agents = rows.length - tasks;
-  return [agents && `${plural(agents, "agent")} at work`, tasks && plural(tasks, "background command")].filter(Boolean).join(", ") || "No agents";
+  return [agents && `${plural(agents, "agent")} at work`, tasks && plural(tasks, "background task")].filter(Boolean).join(", ") || "No agents";
 }
 
 /** `agentsBand` of the project's config text: on unless it says false; an unreadable text leaves it on */

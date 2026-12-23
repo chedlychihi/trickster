@@ -68,9 +68,10 @@ async function keep($, prefix, change) {
   for (const old of others.slice(0, Math.max(0, others.length - (KEPT_SESSIONS - 1)))) await $.store.delete(old);
 }
 
-export const dismissedIds = async ($) => listOf(await read($, "dismissed"));
-export const dismissIds = ($, ids) => keep($, "dismissed", (held) => [...new Set([...listOf(held), ...ids])].slice(-150));
-export const restoreId = ($, id) => keep($, "dismissed", (held) => listOf(held).filter((one) => one !== id));
+// declarations, not arrows: the engine follows `$` over an import only into a function declaration
+export async function dismissedIds($) { return listOf(await read($, "dismissed")); }
+export async function dismissIds($, ids) { await keep($, "dismissed", (held) => [...new Set([...listOf(held), ...ids])].slice(-150)); }
+export async function restoreId($, id) { await keep($, "dismissed", (held) => listOf(held).filter((one) => one !== id)); }
 /** { "<agent id>": ["#1256", "PR 634"] }: the references of the session's agents, for after a reload */
-export const keptRefs = async ($) => objectOf(await read($, "story"));
-export const keepRefs = ($, id, refs) => keep($, "story", (held) => Object.fromEntries(Object.entries({ ...objectOf(held), [id]: refs }).slice(-150)));
+export async function keptRefs($) { return objectOf(await read($, "story")); }
+export async function keepRefs($, id, refs) { await keep($, "story", (held) => Object.fromEntries(Object.entries({ ...objectOf(held), [id]: refs }).slice(-150))); }

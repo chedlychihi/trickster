@@ -1,38 +1,72 @@
-// Which rows stand on which page of the section (#1197, docs/specs/menu-section.md, Spec value 1): plain data, no drawing.
+// Which rows stand on which page of the section (#1197; #1258, values 1 and 4): plain data, no drawing. Agents first, then
+// commands; two or more failures of one kind are one item. Working rows go behind the paging button first, a failure last.
 const NAMES = { failed: "failed", long: "taking long", wait: "standing by", run: "working", stopped: "stopped", done: "done" };
+const RANK = Object.keys(NAMES);
 
 /** "1 failed, 2 working": the rows by state, trouble first */
 const countsOf = (rows) => Object.entries(NAMES).map(([state, name]) => [rows.filter((r) => r.state === state).length, name]).filter(([n]) => n).map(([n, name]) => `${n} ${name}`).join(", ");
-const rowsIn = (items) => items.flatMap((item) => item.group || [item.row]);
+const rowsIn = (items) => items.filter((item) => !item.head || !item.open).flatMap((item) => item.group || [item.row]);
 const ended = (row) => row.state === "stopped" || row.state === "done";
 
-/**
- * rows (rowsOf, sorted) -> the page to show. Several failures are one item; `open: "group"` lists each below it.
- * `size` rows stand on a page; a row opened on a full page takes the calmest row's line, so the height stays.
- */
-export function pageOf(rows, { page = 0, open = "", size = 4 } = {}) {
-  const failed = rows.filter((r) => r.state === "failed");
-  let items = rows.map((row) => ({ row }));
-  // a failure opened inside the group keeps the group open
-  const expanded = failed.length > 1 && (open === "group" || failed.some((r) => r.id === open));
-  if (failed.length > 1) {
-    const each = expanded ? failed.map((row) => ({ row })) : [];
-    items = [{ group: failed }, ...each, ...rows.filter((r) => r.state !== "failed").map((row) => ({ row }))];
+/** rows (rowsOf, sorted) -> the items: { row } or { group, key, head, open }; `open` is a group's key or a row in it */
+export function itemsOf(rows, open = "") {
+  return ["agent", "task"].flatMap((kind) => {
+    const mine = rows.filter((r) => r.kind === kind);
+    const failed = mine.filter((r) => r.state === "failed");
+    if (failed.length < 2) return mine.map((row) => ({ kind, row, state: row.state }));
+    const key = kind === "agent" ? "group" : "group:tasks";
+    const expanded = open === key || failed.some((r) => r.id === open);
+    return [{ kind, group: failed, key, head: true, open: expanded, state: "failed" }, ...(expanded ? failed.map((row) => ({ kind, row, state: row.state, grouped: true })) : []),
+      ...mine.filter((r) => r.state !== "failed").map((row) => ({ kind, row, state: row.state }))];
+  });
+}
+
+/** The items that stay on `size` lines, in their order; the pinned one and a group's own line never leave. The calmest
+ * state goes first, then the longer kind, or with `tail` (the compact chips) the last one */
+export function fit(items, size, pinned = "", tail = false) {
+  const kept = [...items];
+  const count = (kind) => kept.filter((item) => item.kind === kind).length;
+  while (kept.length > size) {
+    const [out] = kept.map((item, at) => ({ item, at })).filter(({ item }) => !item.head && item.row.id !== pinned)
+      .sort((a, b) => RANK.indexOf(b.item.state) - RANK.indexOf(a.item.state) || (tail ? 0 : count(b.item.kind) - count(a.item.kind)) || b.at - a.at);
+    if (!out) break;
+    kept.splice(out.at, 1);
   }
-  const pages = Math.max(1, Math.ceil(items.length / size));
-  const at = Math.max(0, Math.min(pages - 1, Number.isFinite(page) ? Math.floor(page) : 0));
-  const start = at * size, shown = items.slice(start, start + size), behind = items.slice(start + size);
-  const i = shown.findIndex((item) => item.row?.id === open);
-  const hidden = i >= 0 && shown.length === size && i < size - 1 ? [shown.pop(), ...behind] : behind;
-  const rest = rowsIn(hidden);
-  const trouble = countsOf(rowsIn(items.slice(0, start)).filter((r) => r.state === "failed" || r.state === "long"));
+  return kept;
+}
+
+/**
+ * rows -> the page to show on `lines` lines, the paging button's included. A pressed row adds its opened line: with one or
+ * two rows one line more, from three rows on the height stays. `keep`: only that many rows and no button (under a question).
+ */
+export function pageOf(rows, { page = 0, open = "", lines = 5, keep = null } = {}) {
+  const items = itemsOf(rows, open);
+  if (keep !== null) return { items: fit(items, keep), page: 0, pages: 1, opened: null, expanded: null, more: "", next: 0, back: "", blank: 0 };
+  const expanded = items.find((item) => item.head && item.open) || null;
+  const first = fit(items, items.length <= lines && !expanded ? lines : Math.max(1, lines - 1));
+  const rest = items.filter((item) => !first.includes(item));
+  const step = Math.max(1, lines - 1);
+  const chunks = [first];
+  for (let at = 0; at < rest.length; at += step) chunks.push(rest.slice(at, at + step));
+  const at = Math.max(0, Math.min(chunks.length - 1, Number.isFinite(page) ? Math.floor(page) : 0));
+  let shown = chunks[at];
+  const opened = shown.find((item) => !item.grouped && item.row?.id === open) || null;
+  if (opened) {
+    const height = items.length <= 2 ? items.length + 1 : Math.min(items.length, lines);
+    const whole = chunks.length === 1 && shown.length + 1 <= height;
+    if (!whole) shown = fit(shown, Math.max(1, height - 2), open);
+  }
+  const later = chunks.slice(at + 1).flat();
+  const behind = [...chunks[at].filter((item) => !shown.includes(item)), ...later];
+  const trouble = countsOf(rowsIn(chunks.slice(0, at).flat()).filter((r) => r.state === "failed" || r.state === "long"));
+  const hidden = rowsIn(behind);
+  const full = chunks[0].length + (chunks.length > 1 || expanded ? 1 : 0);
   return {
-    items: shown, page: at, pages, expanded,
-    opened: shown.findIndex((item) => (item.group ? open === "group" : item.row.id === open)),
+    items: shown, page: at, pages: chunks.length, expanded, opened,
     // only stopped and done behind: the counts alone say it
-    more: rest.length ? `${rowsIn(behind).every(ended) ? "" : `${rest.length} more: `}${countsOf(rest)}` : "",
-    next: at + 1 < pages ? at + 1 : 0,
+    more: !hidden.length ? "" : hidden.every(ended) ? countsOf(hidden) : hidden.every((r) => r.state === hidden[0].state) ? `${hidden.length} more ${NAMES[hidden[0].state]}` : `${hidden.length} more: ${countsOf(hidden)}`,
+    next: at + 1 < chunks.length ? at + 1 : 0,
     back: at ? `Back${trouble ? `: ${trouble}` : ""}` : "",
-    blank: at ? size - shown.length : 0,
+    blank: at ? Math.max(0, full - 1 - shown.length - (opened ? 1 : 0)) : 0,
   };
 }
