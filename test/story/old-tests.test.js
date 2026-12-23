@@ -33,6 +33,7 @@ const touches = (gone, rows) => ["- `src/cart.js`", "", `**Gone or changed**: ${
 /** Story #1 whose spec and `files` are committed on feature/x; p.old() runs `tests old 1` from the main checkout → { status, text } */
 function searched(t, { gone, rows, files, extra = {} }) {
   const p = inbox(t, [story(1, { kind: "feature", link: { branch: "feature/x" } })]);
+  p.git("branch", "dev", "main"); // the config's base (helpers/probe-spec.js): without it no gate finds a spec
   const spec = specText(1, { at: p.git("rev-parse", "main").trim().slice(0, 9), parts: { Touches: touches(gone, rows), "Design probe": PROBE } });
   commit(p.wt, { "docs/specs/old-calls.md": spec, ...files, ...extra }, "spec and tests");
   p.old = () => {

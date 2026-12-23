@@ -104,7 +104,8 @@ A spec whose `Grouped in:` line names a story that still stands alone is refused
 
 ## Touches   (from `trickster map touches <files>`, shortened; the spec-reviewer re-runs it)
 **Files and callers**: the files and functions the change edits, each with its callers
-**Old tests**: the tests reading each form it changes or removes, by file and test name
+**Gone or changed**: `gone|changed \`<thing>\` (<part>); …` or `none: <why>`
+**Old tests**: `| Test file | Do | What, or into which test | Part |`, Do update/drop/merge/keep (`trickster tests old <id>`; may sit in `<spec>-data.md`)
 **Lanes**: the lanes those files select
 **Build items**: the count (a night's size)
 **In flight**: open stories and PRs changing the same files (story list, `gh pr list`); which lands first
