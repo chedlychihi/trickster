@@ -22,12 +22,12 @@ const Own = require("../lib/own-agents"), OwnGates = require("../lib/own-gates")
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
 const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer"];
+const { reviewersOf } = require("../lib/own-agents");
 const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
-const reviewersOf = (config) => [...CORE, ...Own.stopNames(config)];
 /** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
 const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
@@ -246,7 +246,4 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   }
 }
 
-/** The head of the branch a start works on (#1256 value 6), or null */
-const headOfBrief = (ctx, branch) => (branch && /^[\w./][\w./-]*$/.test(branch) ? require("./review-gate").headOf(ctx, branch) || null : null);
-
-module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, headOfBrief, briefLens, WHY };
+module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, briefLens, WHY };

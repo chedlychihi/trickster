@@ -88,7 +88,7 @@ function start(input, ctx) {
     process.stderr.write(`Blocked: ${why}\n`); lib.problem(ctx, story.id, "brief-refused", role, why); refusalCause(ctx, why, story.id);
     return 2;
   }
-  const { head, taken } = require("../story/steps-plan").startHead(ctx, role, story, { gate, branch, lens, prompt, reviewer: gates.reviewersOf(config).includes(role) }); // #1256 value 6
+  const { head, taken } = require("../story/steps-plan").startHead(ctx, role, story, { gate, branch, lens, prompt, reviewer: gates.reviewersOf(config).includes(role), resume: input.tool_input?.resume }); // #1256 value 6
   if (taken) { process.stderr.write(`Blocked: ${taken}\n`); refusalCause(ctx, taken, story.id); return 2; }
   if (place(entry, story.id)) return 2;
   fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(head ? { head } : {}) });

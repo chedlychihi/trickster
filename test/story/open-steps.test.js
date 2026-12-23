@@ -47,6 +47,8 @@ test("a second reviewer start at the same head is refused; a new head or an end 
   const again = p.agent("card-reviewer").start();
   assert.equal(again.status, 2, "a second start at this head");
   assert.match(again.stderr, /head|already/i);
+  const resumed = p.hook({ hook_event_name: "PreToolUse", session_id: "s1", tool_name: "Agent", tool_input: { subagent_type: "trickster:card-reviewer", resume: "card-reviewer-1", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" } });
+  assert.equal(resumed.status, 0, resumed.stderr); // the same reviewer going on
   p.work("three");
   assert.equal(p.agent("card-reviewer").start().status, 0);
 });

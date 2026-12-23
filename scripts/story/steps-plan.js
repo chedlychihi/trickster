@@ -27,7 +27,7 @@ const headOf = (store, branch) => (branch ? spawnSync("git", ["rev-parse", "--ve
 
 /** The verdicts at the head: "running" while a reviewer works, else CHANGES, else APPROVED once every needed one approved */
 function reviewOf(store, facts, head, route, running) {
-  const names = require("../hooks/agent-gates").reviewersOf(store.config);
+  const names = require("../lib/own-agents").reviewersOf(store.config);
   if (running.some((one) => names.includes(one.role))) return "running";
   const latest = new Map();
   for (const one of facts) if (one.kind === "verdict" && same(one.data?.sha, head)) latest.set(one.data.role, one.data.verdict);

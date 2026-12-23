@@ -31,4 +31,7 @@ function headOf(text) {
 
 const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer"];
 
-module.exports = { REVIEWERS, SCHEMA, takenNames, fileOf, entriesOf, stopNames, headOf };
+/** Whose verdicts decide: the shipped three and the project's own that stop */
+const reviewersOf = (config) => ["card-reviewer", "security-reviewer", "ux-reviewer", ...stopNames(config)];
+
+module.exports = { reviewersOf, REVIEWERS, SCHEMA, takenNames, fileOf, entriesOf, stopNames, headOf };
