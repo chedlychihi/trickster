@@ -11,6 +11,11 @@ const { stagesOf, extensionKinds } = require("../story/stages");
 
 const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/check-runs.js (#698)
 
+/** No main stories (#1192): `parent` and `level` are never sent, so the page reads "no bigger story" */
+const flat = ({ parent, level, ...item }) => item;
+/** The state the sent rows are drawn from */
+const unparented = (state) => ({ ...state, list: { ...state.list, items: state.list.items.map(flat) } });
+
 /** The state a page draws from: { store, config, list, facts, kinds, agents, checks, session, now } */
 function readState(root, { now = Date.now() } = {}) {
   const store = openStore(root);
@@ -47,4 +52,4 @@ function readState(root, { now = Date.now() } = {}) {
   return { waits, root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
-module.exports = { readState, readChecks, RUN_ID };
+module.exports = { readState, readChecks, flat, unparented, RUN_ID };

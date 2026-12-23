@@ -54,14 +54,14 @@ test("2. Note: save over another answers was, Undo brings it back; clear, Undo b
   assert.equal(where.item(PANEL).steps[2].resolution.kind, "wont-do");
 });
 
-test("3. Edit: title, Done when, milestone and parent in one Save; branch replacement refused; Undo puts each back", { timeout: 120000 }, async (t) => {
+test("3. Edit: title and Done when in one Save, a sent milestone and parent are not saved (#1192); branch replacement refused; Undo puts each back", { timeout: 120000 }, async (t) => {
   const { where, dashboard, send } = await setup(t);
   const old = where.item(PANEL);
   await refused(send(PANEL, "edit", { fields: { branch: `${BRANCH}-two` } }), 409, /one story, one PR/);
   const fields = { title: "Panel story two", doneWhen: ["One line", "Two lines"], milestone: "v2", parent: null, branch: BRANCH };
   const saved = ok(await send(PANEL, "edit", { fields }));
   const now = where.item(PANEL);
-  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent ?? null, now.link.branch, now.stage], [...Object.values(fields), "building"]);
+  assert.deepEqual([now.title, now.doneWhen, now.milestone, now.parent, now.link.branch, now.stage], [fields.title, fields.doneWhen, "v1", 2, BRANCH, "building"]);
   assert.deepEqual(saved.before, { title: "Panel story", doneWhen: old.doneWhen, milestone: "v1", parent: 2, branch: BRANCH });
   ok(await post(dashboard, `/api/stories/${PANEL}/edit`, { fields: saved.before, expect: saved.updatedAt }));
   const back = where.item(PANEL);

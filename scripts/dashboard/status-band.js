@@ -10,11 +10,11 @@ const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
 function sessionOf(list) {
   const { line } = list;
   if (!line) return null;
-  const { part, theme } = require("../story/mains"), { isAbove } = require("../story/one-list");
+  const { isAbove } = require("../story/one-list");
   const since = Date.parse(line.at);
-  const detours = list.items.filter((item) => item.joined && part(item) && isAbove(list, item) && Date.parse(item.joined.at) >= since)
+  const detours = list.items.filter((item) => item.joined && !item.inbox && (!item.resolution || ["done", "answered"].includes(item.resolution.kind)) && isAbove(list, item) && Date.parse(item.joined.at) >= since)
     .map((item) => ({ ...named(item), why: item.joined.why, at: item.joined.at })).sort(newest);
-  const done = list.items.filter((item) => item.resolution?.kind === "done" && !theme(item) && Date.parse(item.doneAt) > since)
+  const done = list.items.filter((item) => item.resolution?.kind === "done" && Date.parse(item.doneAt) > since)
     .map((item) => ({ ...named(item), pr: item.link?.pr ?? item.resolution.pr ?? null, at: item.doneAt })).sort(newest);
   return { detours, done };
 }
