@@ -180,6 +180,7 @@ Critic: spec-reviewer 23-12 at 8044195d, 8 findings, all taken
 - 6: Fast names the strong PC and the large plan, and keeps the project's stop (the user's answer)
 - 7: 5 build items; the exact set name and the joined line are gone
 - 8: the dead settings corrected; removed after #1192 (the user's answer)
+Owner: agreed 23-12, values 2a4cf270, main ae7293d90
 
 ## Status
 - 23-12: critic and the user's answers done. Built after #1192 is merged.
