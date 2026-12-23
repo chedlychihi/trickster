@@ -173,7 +173,23 @@ Samples on the sheets, not data: the stage of #965 with its question, agents' ti
 - C (6, 7): checklist; days and switch; agent runs in History, where the Runs tab goes.
 - D (8, 9): documents list; reader and reports; spec from the branch. Uses the text of B.
 - E (12-16): `/api/checks` with Now and Earlier; open row and reasons; Failed, search, fails most, address.
-- F (10, 11): GitHub's runs read and kept; their tries in Earlier, the open row and an ended story's last check.
+- F (10, 11): the reader of #1194 for all branches, kept, for Done too; their tries in Earlier, the open row and an ended story's last check.
+
+## Old tests
+
+Changed with their part: what still holds is kept, a check of the old look alone goes. In `test/dashboard/`:
+
+| Part | Files |
+|---|---|
+| A | `new-story-window` (also `-review`, `-codex`), `new-story-actions`, `story-window-look`, `new-titles`, `dashboard-needs`, `three-things-page` |
+| B | `picture-diff`, `what-changed`, `new-story-window-codex`, `new-story-data` |
+| C | `new-story-data`, `story-window-look`, `three-things-page`; `test/story/agent-reports-grammar.test.js` |
+| D | `story-spec-text`, `new-plan-docs`, `status-reports` |
+| E | `new-checks` (also `-edge`), `check-log-address`, `dashboard-check-log`, `new-data-fields`, `new-finish` (also `-edges`), `one-list-dashboard` |
+| F | `done-went` (of #1194), `checks-days` |
+| new files | `section-folders` (the list of files and links between sections) |
+
+Helpers: `test/helpers/new-story-window.js`, `test/helpers/checks-controls.js`.
 
 ## Draft read 1
 

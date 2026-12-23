@@ -13,8 +13,8 @@ Family: the accepted board (#965), its parts unchanged. Built after it and after
 
 | File | Holds |
 |---|---|
-| `story-window-checks-parts.md` | problems, layout, references, sheets piece by piece (1-45), build items |
-| `story-window-checks-data.md` | "data file": sources, what no data gives, what opens and closes, rules, limits, test steps, old tests |
+| `story-window-checks-parts.md` | problems, layout, references, sheets piece by piece (1-45), build items, old tests |
+| `story-window-checks-data.md` | "data file": sources, what no data gives, what opens and closes, contract, rules, limits, test steps |
 
 Reuse: the sources in the data file; `ghAsync`, `readChecks`, `logPiece`, `readReport`, `detailOf`, `rerun`, `writeJson`; of #965 `prChecks` with its failing-lines read, `Section`, `Group`, `ListFoot`, `Lines`.
 Not included: a light look; making the report (#844); the recap line in the window (Done shows it, #1194); any new write from the page.
@@ -59,10 +59,11 @@ Words, layout: the sheets; (n) is a piece.
    | Case | Shows |
    |---|---|
    | blocker, round cap, question, look | why, and the board's answer controls, with Undo |
-   | merge, Codex change | why, and the command with Copy. "Passed" only when the record's check passed. Checklist lines open: "the merge waits for n lines" |
+   | merge (its check not red, no line open), Codex change | why, and the command with Copy. "Passed" only when the record's check passed |
    | proposal | each open one whole, since when, "Answer in the chat: /questions"; no button |
    | merge queued or running | "Merge is queued", no command |
    | red check, also while an agent works | the record's words ("1 of 18 failed: story"), "Open the check" |
+   | checklist lines open at the merge | "n lines still open", after "Checks passed" when they did; no command |
    | on hold | what ends it (`after`, `until` or `ask`) and since which day; grey bar, one pause sign |
    | not started | the start text with Copy |
    | ended | pull request and time, or how it ended: answered, dropped with its reason, put into #n |
@@ -77,7 +78,7 @@ Words, layout: the sheets; (n) is a piece.
    - Checklist, then Last check (45): one row, opens it on Checks.
    - Codex change (42): while it waits its files with counts, a file opens its lines, then the collect command with its warning. Then Note (43): the latest from "Add note".
 6. **One checklist** (13-17), no "Done when" and "Steps":
-   - It holds the task lines of the story; questions and reports are none. "n of m done"; with an open pull request also "the merge waits for n".
+   - It holds the task lines of the story; questions and reports are none. "n of m done"; at the merge also "the merge waits for n".
    - Order and folding: "Limits", data file.
    - A ticked line shows its commit, or "ticked by you"; with neither, nothing. A line in work shows its agent, when the job card names its part; a moved line where to. A dropped line leaves the list and stands in History.
    - Undo stands on a line ticked since the window opened.
@@ -92,15 +93,16 @@ Words, layout: the sheets; (n) is a piece.
 
 ### Checks page
 
-10. **GitHub's finished runs are kept** in `<state>/github-runs.json`, a cache; the story store does not change.
-    - Read beside the open pull requests: at server start, then each 60 s while a page is open. A page request only reads the file.
+10. **GitHub's finished runs are kept** in `<state>/github-runs.json`, a cache. The reader of main's runs that #1194 makes grows to all branches; Done's words about main come from the same kept list.
+    - Read at server start, then each 60 s while a page is open. A page request only reads the file.
     - How it is read, what is kept, which jobs are parts: data file, "A run of GitHub".
-11. **GitHub cannot be read** (no `gh`, not signed in, offline): kept rows stay, "GitHub not read", "last read <time>"; "All green" is not said. No github.com origin: this PC only, no note.
+11. **GitHub cannot be read** (no `gh`, not signed in, offline): kept rows stay, "GitHub not read", "last read <time>", also while a read hangs; "All green" is not said. A hole in the kept runs: "GitHub not read from <time> to <time>". No github.com origin: this PC only, no note.
 12. **Now** (32, 33): what runs or is red now, this PC and GitHub, main first ("red since <time>"), only here; the group line in Earlier says so. Nothing: one line, "All green".
     - Red now: main, the branch of a story that is not done, or a branch with an open pull request. Any other red row stays in Earlier.
+    - A red Windows part makes main red too: its system is named, with "not required for a merge" where the config says so. Main not read yet: never "All green".
 13. **Earlier** (34-37):
     - Groups "Night to <day>" (18:00-08:00) and "<day>" (08:00-18:00), this PC's clock. A story, else a branch, is one row per group; tries less than 8 hours apart stay in one row, in the group of the newest.
-    - **The result counts per part**: a part has the result of the newest try, of either source, that ran it to an end. One red part makes the row red. More: data file, "A part".
+    - **The result counts per part**: a part of this PC and one of GitHub count apart, and so does each system; each has the result of its newest try that ran it to an end. One red part makes the row red. More: data file, "A part".
     - Red first, then newest; 5 rows, then "n more". 4 groups are read, "Older days" reads 4 more.
     - Last line (35): the part that fails most on this PC, among parts with 10 runs or more, over their last 100, opens the list.
 14. **Open row** (39, 40): one at a time, on the last try, failed parts first, "n passed" in one line.
@@ -127,12 +129,12 @@ Split: suggested, one PR a part
 
 Items: parts file. Order: A, E, B, C, D, F, one by one: what puts a new section on the screen first, data work last.
 
-- E stands on data that is there: this PC's checks and `prChecks` of #965. Until F, Earlier holds only this PC's checks, and a red GitHub check in the window opens its address on GitHub.
+- E stands on data that is there: this PC's checks, `prChecks` of #965, main's state from #1194. Until F, Earlier holds only this PC's checks, and a red GitHub check in the window opens its address on GitHub.
 - C and D use the text of B.
 
 ## Touches
 
-Read at main `09ea1d06`, #965's spec at `e7da9b6d`; again once #965 and #1194 are merged.
+Read at main `09ea1d06`, #965's spec at `88b7ec35`, #1194's at `c3323fcb`; again once #965 and #1194 are merged.
 
 | Part | Files |
 |---|---|
@@ -141,7 +143,7 @@ Read at main `09ea1d06`, #965's spec at `e7da9b6d`; again once #965 and #1194 ar
 | C | `dashboard-src/story/Contents.jsx`, `dashboard-src/story/Runs.jsx` (goes), `scripts/dashboard/story-data.js`, `scripts/lib/agent-runs.js`, `scripts/story/print.js` |
 | D | `dashboard-src/story/Docs.jsx`, new `dashboard-src/shared/Reader.jsx`, `dashboard-src/board/plan/Docs.jsx` (`DocWindow` goes), `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `scripts/dashboard/server.js`, `scripts/dashboard/markdown.js` (goes) |
 | E | in `scripts/dashboard/`: new `check-days.js`; `numbers.js`, `rows.js`, `routes.js`, `server.js`; `dashboard-src/checks/` (not Log.jsx, use-log.js), `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
-| F | in `scripts/dashboard/`: new `github-runs.js`; `prs.js`, `check-days.js`, `story-view.js`; `dashboard-src/checks/` |
+| F | in `scripts/dashboard/`: `github-runs.js` (extends #1194's), `prs.js`, `done.js`, `check-days.js`, `story-view.js`; `dashboard-src/checks/` |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css`; `dashboard-src/shared/controls.json` for a new control; `docs/rules/dashboard-look.md`; new `docs/changes/1186-story-window-checks.md` |
 
 **Outside the dashboard**, two files:
@@ -152,7 +154,7 @@ Read at main `09ea1d06`, #965's spec at `e7da9b6d`; again once #965 and #1194 ar
 | `scripts/story/print.js` | the line that reads the parts from a job card's title becomes an exported function | one rule for "who works on this line"; no output changes |
 
 - `server.js` has 259 lines; #965 moves its asset table out. New reads still go elsewhere, one line each here.
-- **Old tests**: data file. **Lanes**: dashboard; C also lib, story. **Build items**: 17.
+- **Old tests**: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 17.
 - **In flight**: #965 (same page, `prs.js`, `Story.jsx`), then #1194 (its report link opens the reader).
 
 ## Alternatives and non-goals
@@ -168,7 +170,7 @@ Rejected:
 Uncovered: other forges; CI history before the first read → Not included
 General form: one "what waits" list and one record a story for board and window; one text node; a check is a try with parts.
 Wins: red is never hidden; documents read in place; Checks no longer loads every record.
-Cost: one `gh` call a minute with a page open, one a new run.
+Cost: two `gh` lists a minute with a page open; one read a finished run, one a red job: data file.
 Changeability: a new check source writes the same try; a new case is one row of value 2.
 
 ## Rollout
@@ -177,16 +179,7 @@ Changeability: a new check source writes the same try; a new case is one row of 
 
 ## Contract
 
-| New or changed | Shape |
-|---|---|
-| `GET /api/checks?from=<n>` | read, no key: `now`, `groups` (4), `often`, `github: { readAt, failed }` or none |
-| `GET /api/state?checks=all` | goes; the board's `checks` stay |
-| `GET /api/state/story/<id>` | adds `view` (the board's record, for an ended story too), `proposals`, `others`, `documents`, `waitsFor` (open lines); `facts` no longer cut at 50; `runs[].line` |
-| `GET /api/reports/spec/<name>?text&story=<id>` | reads the branch of that story too; only `docs/specs/<name>.md`. `known`: the story numbers in the text that exist. Without `?text`: goes |
-| `check` of the board's record | gains `run`, the id `/checks?run=` takes |
-| `/checks?run=` | takes a PC check id or `gh-<run id>`; opens the row that holds it, reading older groups when needed |
-| agent row of `<state>/runs.jsonl` | gains `line` |
-| addresses `/runs/<id>`, `/story/<id>` | kept |
+New: `/api/checks`, more fields of `/api/state/story/<id>`, `story=` for a spec's text, `check.run`, `line` of an agent run. Gone: `/api/state?checks=all`. Kept: `/checks?run=`, `/runs/<id>`, `/story/<id>`. Field by field: data file.
 
 ## Test plan
 
@@ -195,7 +188,7 @@ Changeability: a new check source writes the same try; a new case is one row of 
 Journey window-waits (`test/dashboard/window-waits.test.js`, part A): each case of value 2, one block, the board says the same
 Journey window-read (`test/dashboard/window-read.test.js`, parts B and D): formatted text, folded stories, documents, reader
 Journey window-lists (`test/dashboard/window-lists.test.js`, part C): checklist, History, agent runs
-Journey checks-days (`test/dashboard/checks-days.test.js`, part E; its GitHub steps 2, 4, 8, 9 with F): Now, Earlier, open row, reasons
+Journey checks-days (`test/dashboard/checks-days.test.js`, part E; its GitHub steps 2, 4, 8, 9, 11 with F): Now, Earlier, open row, reasons
 Journey checks-history (`test/dashboard/checks-history.test.js`, part F): GitHub's runs kept, not read, read again
 Test files: the five above, `test/lib/switch-part-d-log.test.js` (`line`)
 Screens: against the six sheets (rule `feature-spec`), also at 440 and 720 px.
@@ -215,6 +208,17 @@ Critic: spec-reviewer 2026-12-23 at a57e9fe8, 8 findings, all taken
 - 7: "Limits" in the parts file; tests checks-days 6 and 7, window-read 3
 - 8: mark spec v4, Use cases, User journeys, Compare list
 
+Critic: spec-reviewer 2026-12-23 at 38b38724, 8 findings, all taken
+
+- 1: the merge command only when the check is not red and no line is open; a row for open lines (value 2); no `waitsFor`
+- 2: E has main's state from #1194's reader; unread is never "All green" (value 12); test checks-days 10
+- 3: F extends #1194's `github-runs.js`, one kept list for Done and Checks, main's 50 always in it (value 10); `done.js` in Touches
+- 4: this PC clears only its own parts, GitHub only its own on the same system (value 13); nothing of the "fixed" rule of `redChecks`; test checks-days 4 turned around
+- 5: Windows parts are kept, shown and count, with "not required for a merge" (value 12); tests checks-days 10, 11
+- 6: a decision is the user's unless it names the orchestrator (data file); test window-lists 2
+- 7: 500 runs once after a long pause, a hole is said (value 11); log reads shared and capped; tests checks-history 6, 7
+- 8: each test step shows something only its part gives; window-waits 2, checks-history 1, 2, 5
+
 Draft read: ux-reviewer 23-12 at 1a6979ad, no findings (the read before, at e91ffb74: 4, all taken)
 Owner: recommended answers, unattended 23-12, values 76dc2103, main fdd08889a
 
@@ -223,5 +227,6 @@ Owner: recommended answers, unattended 23-12, values 76dc2103, main fdd08889a
 - 23-12, decided by the user: yes to the six sheets; GitHub checks from the board's source; Runs moves into History (three tabs); History opens on decisions and stages, agent reports folded; no light look on any page; no full page is drawn.
 - 23-12: the 8 findings of the critic and the 4 of the second drawing read are taken. After the user's yes, corrections changed four sheets (lists, documents, checks, story); the user said yes to those four too. Nothing is built.
 - 23-12, the user: only these six sheets and the board's are targets; the parts in the order of what reaches the screen.
-- 23-12: brought to main `09ea1d06`: one list and one record a story, the kinds of an ending, a queued merge; rules and data in `story-window-checks-data.md`. The sheets are unchanged. The spec values changed, so the yes above no longer covers them: a last critic's read of the change, then `trickster story spec-ready 1186`.
-- Next: tests, after #965 and #1194 have merged.
+- 23-12: brought to main `09ea1d06`: one list and one record a story, the kinds of an ending, a queued merge; rules and data in `story-window-checks-data.md`. The sheets are unchanged. The spec values changed, so the yes above no longer covers them: `trickster story spec-ready 1186` records a new one.
+- 23-12: the critic's eight findings at `38b38724` are in; read against the board's spec at `88b7ec35` and Done's at `c3323fcb`.
+- Next: the yes, then tests, after #965 and #1194 have merged.
