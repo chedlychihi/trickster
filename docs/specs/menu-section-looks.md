@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # Menu section: three rough looks
 
-**Picked: A, with B as its compact view.** Section drafts, improved once after a fresh reader's ten findings, corrected 23-12 after the spec's critic (night status icon, the user's own Enter, fold button beside every block): `docs/specs/pictures/menu-section-looks-1.png` to `-9.png`, made by `draft.mjs` in `.trickster/handoffs/menu/`. Each picture ends with the line of its `--breaks` run: `breaks: 0` for all nine, measured at normal size, because in the doubled pictures the check reports whole buttons as cut.
+**Picked: A, with B as its compact view.** Section drafts, improved once after a fresh reader's ten findings, corrected 23-12 after the spec's critic (night status icon, the user's own Enter, fold button beside every block): the nine pictures of the Targets line in `menu-section.md`, made by `draft.mjs` in `.trickster/handoffs/menu/`. Each picture ends with the line of its `--breaks` run: `breaks: 0` for all nine, measured at normal size, because in the doubled pictures the check reports whole buttons as cut.
 
 | Section (pictures) | What it settles | Shared piece | Pattern from |
 |---|---|---|---|
