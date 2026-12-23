@@ -181,3 +181,22 @@ test("recap: the profile knob is auto by default, takes ask and refuses another 
   assert.equal(withDefaults(work("ask")).work.profiles.light.recap, "ask");
   assert.ok(validateConfig(work("never")).some((line) => line.startsWith("work.profiles.light.recap: ")), validateConfig(work("never")).join("\n"));
 });
+
+test("recap --next: a crash after the printing shows the recap again", { timeout: 120000 }, (t) => {
+  const p = project(t, 1);
+  p.merged(1, 2);
+  p.line(1, "new");
+  const crash = () => { throw new Error("crash"); };
+  assert.throws(() => require("../../scripts/story/recap").run(["--next"], { store: openStore(p.main), out: crash }), /crash/);
+  assert.equal(count(p.recap("--next"), "What 1 é"), 1);
+});
+
+test("recap --next: a damaged recap.json counts as the first time", { timeout: 120000 }, (t) => {
+  const p = project(t, 2);
+  p.merged(1, 30); p.merged(2, 2);
+  p.line(1, "new"); p.line(2, "new");
+  require("node:fs").writeFileSync(require("node:path").join(p.state, "recap.json"), "{ not json");
+  const out = p.recap("--next");
+  assert.equal(count(out, "What 2 é"), 1, out);
+  assert.doesNotMatch(out, /What 1 é/);
+});
