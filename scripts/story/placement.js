@@ -117,15 +117,10 @@ function fileBatch(store, ids) {
   return { said: done.error ? "" : placed?.said || "", error: done.error ? oneLine(done.error, 160) : "", unfiled: placed?.unfiled || [] };
 }
 
-// Part D keeps its chosen track and its overflow policy, while sharing the store's atomic filing.
-function punch(result, track, madeTrack) {
-  return { ...result, placement: { ids: [result.item.id], agent: madeTrack || !track, track: madeTrack ? undefined : track?.id, overflow: true, generalOnly: true } };
-}
-
 // Filing titles are positional text, not story ids: the call log's text (call-log.js) is compared whole.
 function matchesCall(cmd, args) {
   const clean = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
   return (Array.isArray(cmd) ? cmd : cmd.split(" ; ")).some((part) => clean(part) === clean(`story ${args.join(" ")}`));
 }
 
-module.exports = { place, prepare, project, recover, fileBatch, punch, matchesCall };
+module.exports = { place, prepare, project, recover, fileBatch, matchesCall };

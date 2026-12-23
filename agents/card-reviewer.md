@@ -31,8 +31,8 @@ never trust "done" alone.
 
 On the tiny route, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
-commit>..HEAD`; then the owner rules on each open finding, never a third round. CHANGES needs a blocking finding (a must-fix). Only lows: APPROVED.
-Lows go under `Later:`; pass each as `--low "<file>: <text>"` after `--sha`. The verdict command files them on ONE punch-list story per track, links it to each merged story; they are done together when the track closes. Separate ideas: propose `story idea "<text>" --from <id>`; ask about lists untouched for 14 days.
+commit>..HEAD`; then the owner rules on each open finding, never a third round. CHANGES needs a blocking finding (a must-fix) or the one last batch (rule `review-buckets`). Only lows: APPROVED.
+Lows go under `Later:`; pass each as `--low "<file>: <text>"` after `--sha`, a risk as `--risk`; a find in a file the story changes is a finding (rule `review-buckets`). Separate ideas: propose `story idea "<text>" --from <id>`.
 
 Record the verdict with `trickster verdict <APPROVED|CHANGES> --as card-reviewer --sha <full 40-character head sha>` as rule `agent-reports` "Verdicts" says; a repeated bug class needs `--design-fix` (a `Design fix:` line alone counts for nothing) at round 2, and further lows of it go under `Known limits`. The hand-off holds per verdict file:line, problem and fix; commands and results; the targets' "Checked:" line; the probe line (rule design-probe); "Processes left: none". Only the owner confirms targets or answers decisions; never redraw a target to match a build. Unattended (`modes.md`), the orchestrator does the batch's gaps and leftovers; only a big screen change or a hard decision waits.
 

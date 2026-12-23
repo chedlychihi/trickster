@@ -171,4 +171,5 @@ Checked: 13-12 at main 20393b879, part 1 (#713) is what values 9 to 11 build on;
 
 ## Status
 agreed 12-12. Part 1 built (values 1 to 8 and 12 to 15). Next: part 2 (values 9 to 11, punch lists).
+#1151: punch lists take no new note and the pass packs none (value 11 is gone); `docs/specs/board-keeps-itself.md`.
 tests first (part 2): "Tests first: punch lists that empty themselves (#917) (failing)". Part 2 built (#917).
