@@ -50,6 +50,11 @@ Leaving and off: none, `agentsBand` stays as it is
 **Build items**: 2
 **Route**: normal
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | Every button is a small chip: the chip with its letter widths and tones, then every button drawn with it | 2 |
+
 ## Alternatives and non-goals
 | Angle | Verdict |
 |---|---|
