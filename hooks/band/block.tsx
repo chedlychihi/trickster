@@ -30,7 +30,7 @@ export function drawLine(ui: any, line: any, press: (what: any) => unknown, pict
   const part = (p: any, i: number) => p.button && pictures ? (
     <Box key={p.key ?? i} flexShrink={0}>{chipButton(ui, { key: p.key, label: p.text, run: () => press(p.press), icon: p.icon, spans: p.spans, tone: p.tone, lit: p.lit, height: 22, accent: p.accent, progress: p.progress, mark: p.mark })}</Box>
   ) : (
-    <Box key={p.key ?? i} flexDirection="row" alignItems={pictures ? 'center' : undefined} justifyContent={p.right ? 'flex-end' : undefined} flexShrink={p.bold ? 1 : 0} width={p.w} gap={p.svg ? 1 : undefined} backgroundColor={p.lit ? LIT : undefined}>
+    <Box key={p.key ?? i} flexDirection="row" alignItems={pictures ? 'center' : undefined} justifyContent={p.right ? 'flex-end' : undefined} flexShrink={p.bold ? 1 : 0} width={p.w} gap={p.svg || p.slot ? 1 : undefined} backgroundColor={p.lit ? LIT : undefined}>
       {p.slot ? <Box flexShrink={0} width={p.slot} justifyContent="flex-end">{p.svg && picture(p)}</Box> : p.svg && picture(p)}
       {p.press && pictures ? words(p) : p.press
         ? <Button key={p.key} plain={p.button ? undefined : true} onPress={() => press(p.press)}>

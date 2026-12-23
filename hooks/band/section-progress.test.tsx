@@ -189,3 +189,15 @@ test('(#1258) another session writing first costs one retry; a second time drops
   expect(await screen(ui)).toMatch(/Researcher n2 2 min/)
   await ui.unmount()
 })
+
+test('(#1258) in the app a time without a bar starts on the same edge as the others', { timeoutMs: 120000 }, async ($: any, on: any) => {
+  const w = world(on, { version: '2.1.354' })
+  await startSession($)
+  await spawn($, w, 'n1')
+  await w.pass(2 * M)
+  const ui = await mount($, 'desktop')
+  // the column that keeps the bar's place: its empty place and the words are one cell apart, as with a bar
+  const column = nodes(await ui.drawn(), 'Box').find(box => [box.children].flat().some((child: any) => child?.type === 'Box' && child.props.justifyContent === 'flex-end' && child.props.width))
+  expect(column.props.gap).toBe(1)
+  await ui.unmount()
+})
