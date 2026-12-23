@@ -11,6 +11,9 @@ const { isDeepStrictEqual: equal } = require("node:util");
 // prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes
 const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
 
+/** #1193: no lane at all (extension lanes included) and no own prGate.localCheck: nothing tests this project */
+const noLanes = (config) => !allLanes(config).length && DEFAULT_CHECK.test(config.prGate.localCheck);
+
 /** The screenshot lane's approvable command: the server command, and ui.browser when the branch names one (#287) */
 const screenshotCommand = (ui) => (ui.browser ? `${ui.screenshotLane.command} with browser ${ui.browser}` : ui.screenshotLane.command);
 
@@ -71,4 +74,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges };
+module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges };
