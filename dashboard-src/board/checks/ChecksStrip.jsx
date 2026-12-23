@@ -11,7 +11,7 @@ import { Button } from "../../shared/Button.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { Window } from "../../shared/Window.jsx";
 import { write } from "../../shared/write.js";
-import { plural, span, clock, titleOf } from "../../shared/words.js";
+import { plural, span, titleOf } from "../../shared/words.js";
 import { cutTitle } from "../../shared/title.js";
 
 const ROW = 51, MANY = 5;
@@ -43,7 +43,7 @@ function progressOf(row) {
 }
 const timeOf = (row) => (row.state === "red" ? `${span(since(row.endedAt || row.startedAt))} ago`
   : row.usual ? `${Math.floor(since(row.startedAt) / 60000)} of ~${Math.max(1, Math.round(row.usual / 60))} min` : span(since(row.startedAt)));
-const partTime = (part) => (part.state === "running" ? span(since(part.startedAt)) : part.state === "waiting" ? "waits" : part.state === "stopped" ? "stopped" : part.seconds ? (part.seconds < 60 ? `${Math.round(part.seconds)} s` : clock(part.seconds)) : "");
+const partTime = (part) => (part.state === "running" ? span(since(part.startedAt)) : part.state === "waiting" ? "waits" : part.state === "stopped" ? "stopped" : part.seconds ? span(part.seconds * 1000) : "");
 
 /** What the head line says and the lines under it */
 function viewOf(row, part) {
@@ -64,7 +64,7 @@ function Panel({ row, off, stop, onHeight }) {
   const start = row.parts.find((part) => part.state === "red") || row.parts.find((part) => part.state === "running") || row.parts[0];
   const [chosen, setChosen] = useState(null), [all, setAll] = useState(false), [copied, setCopied] = useState(""), box = useRef(null);
   const part = row.parts.find((one) => one.name === chosen) || start;
-  useLayoutEffect(() => { onHeight(box.current?.offsetHeight || 0); });
+  useLayoutEffect(() => { onHeight(box.current?.offsetHeight ? box.current.offsetHeight + 18 : 0); }); // 18: the open row's margins and outline
   if (!part) return <div class="pn" ref={box} />;
   const first = (one) => (one.state === "red" ? 0 : one.state === "running" ? 1 : 2);
   const many = row.parts.length > MANY && !all;

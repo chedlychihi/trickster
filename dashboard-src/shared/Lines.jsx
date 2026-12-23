@@ -11,7 +11,7 @@ export function Lines({ say, acts, lines = [], test = false, running = false }) 
   return <div class="term">
     <div class="th" data-alone={lines.length ? undefined : ""}><span class="say">{say}</span><span class="acts">{acts}</span></div>
     {lines.length > 0 && <div class="lns" ref={box} tabindex="0" onScroll={(event) => { const el = event.currentTarget; if (running) setUp(el.scrollHeight - el.scrollTop - el.clientHeight > 4); }}>
-      {lines.map((line, at) => <div class="ln" data-kind={kindOf(line, at, test)} key={at}>{line}</div>)}
+      {lines.map((line, at) => <div class="ln" data-kind={kindOf(line, at, test)} key={at}>{kindOf(line, at, test) === "d" ? line.trimStart() : line}</div>)}
     </div>}
     {running && up && <button type="button" class="btn newest" data-small onClick={toNewest}>Newest lines</button>}
   </div>;
