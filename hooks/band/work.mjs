@@ -59,8 +59,16 @@ async function read($, prefix) {
   try { return await $.store.get(`${prefix}/${await $.session.id()}`); } catch { return undefined; }
 }
 
+// one write after the other: two starts at once would each read the same value and the second drop the first one's
+let writing = Promise.resolve();
+function keep($, prefix, change) {
+  const done = writing.then(() => write($, prefix, change));
+  writing = done.catch(() => {});
+  return done;
+}
+
 /** One value of this session under `<prefix>/<session>`; the newest 20 sessions stay */
-async function keep($, prefix, change) {
+async function write($, prefix, change) {
   const key = `${prefix}/${await $.session.id()}`;
   await $.store.set(key, change(await read($, prefix)));
   // shortcut: the store lists keys in the order they were first set, which stands for age; keep a time in the value if that ever changes

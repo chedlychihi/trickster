@@ -170,7 +170,8 @@ function build(entries, now, view) {
 
   const buttons = [];
   const button = (key, text, press) => buttons.push({ key, text, press, button: true });
-  if (page.back) button("back", terminal ? page.back : `‹ ${page.back}`, { page: page.page - 1 });
+  const held = page.expanded?.key ?? page.opened?.row.id ?? view.open;
+  if (page.back) button("back", terminal ? page.back : `‹ ${page.back}`, { page: page.page - 1, open: held });
   if (page.expanded && page.items.includes(page.expanded)) {
     const { group } = page.expanded;
     const all = group.every((r) => rows.includes(r));
@@ -179,7 +180,7 @@ function build(entries, now, view) {
   if (page.more) {
     const left = inner - who - buttons.reduce((n, b) => n + size(b.text) + 5, 0);
     const more = size(page.more) + 5 > left ? `${page.more.split(", ")[0]}…` : page.more;
-    button("more", terminal ? more : `${more} ›`, { page: page.next });
+    button("more", terminal ? more : `${more} ›`, { page: page.next, open: held });
   }
   if (buttons.length) lines.push({ key: "last", parts: [{ w: who, text: "" }, ...buttons] });
 

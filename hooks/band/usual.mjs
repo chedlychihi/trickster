@@ -1,7 +1,7 @@
 // How long a run of a role or command usually takes (#1258, value 2): the last five runs, kept across sessions in
 // $.store under `usual`, so every session shares it. A name is a role or `cmd:<hash>`, never a command's words.
 const M = 60000;
-const RUNS = 5, NAMES = 60;
+const RUNS = 5, NAMES = 60, COMMANDS = 30;
 const real = (one) => Number.isFinite(one) && one > 0;
 
 export const runsOf = (usual, name) => { const runs = usual?.[name]?.runs; return Array.isArray(runs) ? runs.filter(real) : []; };
@@ -13,11 +13,13 @@ export function usualMin(runsMs) {
   return median >= M ? Math.round(median / M) : null;
 }
 
-/** The next `usual`: the run under its name; at most 60 names, the longest unused goes first */
+/** The next `usual`: the run under its name; at most 60 names, 30 of them commands, the longest unused goes first */
 export function remember(usual, name, ms, now) {
   const base = usual && typeof usual === "object" && !Array.isArray(usual) ? usual : {};
   const next = Object.entries({ ...base, [name]: { runs: [...runsOf(base, name), ms].slice(-RUNS), at: now } });
-  return Object.fromEntries(next.length > NAMES ? next.sort((a, b) => (b[1]?.at ?? 0) - (a[1]?.at ?? 0)).slice(0, NAMES) : next);
+  let commands = 0; // one-off commands must not push the roles out
+  return Object.fromEntries(next.sort((a, b) => (b[1]?.at ?? 0) - (a[1]?.at ?? 0))
+    .filter(([one]) => !one.startsWith("cmd:") || ++commands <= COMMANDS).slice(0, NAMES));
 }
 
 /** A short hash (FNV-1a) of a command's folder and description: enough to tell 60 names apart */

@@ -165,6 +165,12 @@ test('(#1258) five failures: the hidden ones are counted, Dismiss all takes all 
   await startSession($)
   const ui = await mount($)
   await press(ui, /f1, f2, f3/)
+  // the paging button goes to the hidden failures: the group stays open
+  await press(ui, /2 more.*failed/)
+  expect(await screen(ui)).toMatch(/f4 .*f5 /)
+  expect(await buttons(ui, /^Ask why$/)).toHaveLength(2)
+  expect(await buttons(ui, /^Dismiss$/)).toHaveLength(2)
+  await press(ui, /Back/)
   expect(await buttons(ui, /2 more.*failed/)).toHaveLength(1)
   await press(ui, /^Dismiss all 5$/)
   expect([...(w.store['dismissed/s1'] as string[])].sort()).toEqual(ids)
@@ -172,6 +178,20 @@ test('(#1258) five failures: the hidden ones are counted, Dismiss all takes all 
   await ui.redraw()
   expect(await screen(ui)).not.toMatch(/Failed|f\d/)
   await ui.unmount()
+})
+
+test('(#1258) two starts at once keep both references and both closed failures', { timeoutMs: 120000 }, async ($: any, on: any) => {
+  const w = world(on)
+  await startSession($)
+  await task($, 'bgold00001', { description: 'Build a' })
+  await task($, 'bgold00002', { description: 'Build b' })
+  await fails($, 'bgold00001')
+  await fails($, 'bgold00002')
+  await Promise.all([task($, 'bgnew00001', { description: 'Build a' }), task($, 'bgnew00002', { description: 'Build b' })])
+  expect([...(w.store['dismissed/s1'] as string[])].sort()).toEqual(['bgold00001', 'bgold00002'])
+  const start = (id: string, story: number) => $.agent.spawn({ description: id, prompt: `Job card on story #${story}`, subagentType: 'trickster:builder' })
+  await Promise.all([start('a1', 920), start('a2', 921)])
+  expect(w.store['story/s1']).toEqual({ a1: ['#920'], a2: ['#921'] })
 })
 
 test('(#1258) two failed commands share a row of their own, below the agents', { timeoutMs: 120000 }, async ($: any, on: any) => {

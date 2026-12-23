@@ -77,7 +77,8 @@ export function rowsOf(entries, now, usual) {
     const done = state === "done" || state === "failed" || state === "stopped";
     const runs = runsOf(usual, task ? e.usualName : usualKey(e.role));
     const usually = usualMin(runs);
-    const took = started === null ? null : Math.max(0, (done && ended !== null ? ended : now) - started);
+    // after a reload an ended one has no known end: it gets no length that would count on
+    const took = started === null || (done && ended === null) ? null : Math.max(0, (done ? ended : now) - started);
     const shown = Math.floor((took ?? 0) / M);
     // taking long: more than twice the usual and longer than each remembered run, from three runs on
     const long = state === "run" && usually !== null && runs.length >= 3 && shown > 2 * usually && shown > Math.floor(Math.max(...runs) / M);

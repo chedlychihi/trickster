@@ -97,10 +97,12 @@ export async function spawned($: any, e: any, next: any) {
 export async function reported($: any, e: any, next: any) {
   const ran = await next(e)
   try {
+    // the clock first: a poll while it is read replaces the row
+    const now = await $.clock.now()
     const one = seen.list.find(x => x.id === e.agentId)
     if (one) {
       const first = one.ended === null || one.ended === undefined
-      Object.assign(one, { status: e.status, ended: first ? await $.clock.now() : one.ended, reported: true })
+      Object.assign(one, { status: e.status, ended: first ? now : one.ended, reported: true })
       if (first && e.status === 'failed') one.shared = othersAtWork(seen.list, one, ...titles())
       await count($, one)
       await redraw($)

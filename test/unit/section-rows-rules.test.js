@@ -43,16 +43,22 @@ test("usual is the median of the runs in whole minutes, the longer of the middle
   assert.deepEqual([usualMin([]), usualMin([40000]), usualMin([59999])], [null, null, null]);
 });
 
-test("the last five runs are kept, at most 60 names, and the longest unused name goes first", T, async () => {
+test("the last five runs are kept, at most 60 names, 30 of them commands, and the longest unused name goes first", T, async () => {
   const { remember } = await load("usual.mjs");
   let usual = {};
   for (let i = 1; i <= 6; i++) usual = remember(usual, "builder", i * M, i);
   assert.deepEqual(usual.builder, { runs: [2 * M, 3 * M, 4 * M, 5 * M, 6 * M], at: 6 });
-  for (let i = 0; i < 59; i++) usual = remember(usual, `cmd:${i}`, M, 100 + i);
+  for (let i = 0; i < 59; i++) usual = remember(usual, `role${i}`, M, 100 + i);
   usual = remember(usual, "builder", M, 200);
-  usual = remember(usual, "cmd:new", M, 201);
+  usual = remember(usual, "new", M, 201);
   assert.equal(Object.keys(usual).length, 60);
-  assert.ok(usual.builder && usual["cmd:new"] && !usual["cmd:0"]);
+  assert.ok(usual.builder && usual.new && !usual.role0);
+  // one-off commands cannot push the roles out
+  for (let i = 0; i < 80; i++) usual = remember(usual, `cmd:${i}`, M, 300 + i);
+  const names = Object.keys(usual);
+  assert.equal(names.length, 60);
+  assert.equal(names.filter((one) => one.startsWith("cmd:")).length, 30);
+  assert.ok(usual.builder && usual["cmd:79"] && !usual["cmd:49"]);
 });
 
 test("a store value that cannot be read counts as empty", T, async () => {
@@ -61,6 +67,23 @@ test("a store value that cannot be read counts as empty", T, async () => {
   assert.deepEqual(remember({ builder: 5 }, "builder", M, 1).builder, { runs: [M], at: 1 });
   const { rowsOf } = await load("rows.mjs");
   for (const bad of ["garbage", null, { builder: { runs: "x" } }]) assert.equal(rowsOf([entry()], NOW, bad)[0].usual, null, JSON.stringify(bad));
+});
+
+test("after a reload an ended agent without a known end shows no length", T, async () => {
+  const { rowsOf } = await load("rows.mjs");
+  for (const status of ["failed", "killed"]) {
+    const [row] = rowsOf([entry({ status, started: NOW - 30 * M, ended: null })], NOW);
+    assert.deepEqual([row.took, row.time], [null, ""], status);
+  }
+});
+
+test("with a row opened, what it pushes off stands on the next page", T, async () => {
+  const { pageOf } = await load("pages.mjs");
+  const all = Array.from({ length: 8 }, (_, i) => ({ id: `a${i}`, kind: "agent", state: "run" }));
+  const open = "a1", seen = new Set();
+  let page = pageOf(all, { open });
+  for (let at = 0; at < page.pages; at++) for (const item of pageOf(all, { open, page: at }).items) seen.add(item.row.id);
+  assert.deepEqual([...seen].sort(), all.map((r) => r.id));
 });
 
 test("taking long: more than twice the usual and than each remembered run, from three runs on", T, async () => {

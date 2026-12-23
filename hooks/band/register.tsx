@@ -64,7 +64,8 @@ async function press($: any, what: { open?: string; page?: number; dismiss?: str
   if (what.why) return askWhy($, what.why)
   if (what.dismiss) return dismiss($, what.dismiss)
   if (what.page !== undefined) {
-    await update($, opened, () => '')
+    // paging keeps the shared row or the opened row, so that what did not fit stands on the next page
+    await update($, opened, () => what.open ?? '')
     return update($, page, () => what.page!)
   }
   return update($, opened, (now: string) => (now === what.open ? '' : what.open!))

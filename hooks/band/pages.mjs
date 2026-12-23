@@ -46,21 +46,24 @@ export function pageOf(rows, { page = 0, open = "", lines = 5, keep = null } = {
   const first = fit(items, items.length <= lines && !expanded ? lines : Math.max(1, lines - 1));
   const rest = items.filter((item) => !first.includes(item));
   const step = Math.max(1, lines - 1);
-  const chunks = [first];
-  for (let at = 0; at < rest.length; at += step) chunks.push(rest.slice(at, at + step));
-  const at = Math.max(0, Math.min(chunks.length - 1, Number.isFinite(page) ? Math.floor(page) : 0));
-  let shown = chunks[at];
-  const opened = shown.find((item) => !item.grouped && item.row?.id === open) || null;
-  if (opened) {
-    const height = items.length <= 2 ? items.length + 1 : Math.min(items.length, lines);
-    const whole = chunks.length === 1 && shown.length + 1 <= height;
-    if (!whole) shown = fit(shown, Math.max(1, height - 2), open);
+  const pagesOf = (list) => Array.from({ length: Math.ceil(list.length / step) }, (_, i) => list.slice(i * step, (i + 1) * step));
+  let chunks = [first, ...pagesOf(rest)];
+  const isOpen = (item) => !item.grouped && item.row?.id === open;
+  // the opened row's line takes a place on its page: what it pushes off starts the next one, on whichever page one looks
+  const held = chunks.findIndex((chunk) => chunk.some(isOpen));
+  const height = items.length <= 2 ? items.length + 1 : Math.min(items.length, lines);
+  if (held >= 0 && !(chunks.length === 1 && chunks[0].length + 1 <= height)) {
+    const kept = fit(chunks[held], Math.max(1, height - 2), open);
+    const pushed = chunks[held].filter((item) => !kept.includes(item));
+    chunks = [...chunks.slice(0, held), kept, ...pagesOf([...pushed, ...chunks.slice(held + 1).flat()])];
   }
-  const later = chunks.slice(at + 1).flat();
-  const behind = [...chunks[at].filter((item) => !shown.includes(item)), ...later];
+  const at = Math.max(0, Math.min(chunks.length - 1, Number.isFinite(page) ? Math.floor(page) : 0));
+  const shown = chunks[at];
+  const opened = shown.find(isOpen) || null;
+  const behind = chunks.slice(at + 1).flat();
   const trouble = countsOf(rowsIn(chunks.slice(0, at).flat()).filter((r) => r.state === "failed" || r.state === "long"));
   const hidden = rowsIn(behind);
-  const full = chunks[0].length + (chunks.length > 1 || expanded ? 1 : 0);
+  const full = chunks[0].length + (held === 0 ? 1 : 0) + (chunks.length > 1 || expanded ? 1 : 0);
   return {
     items: shown, page: at, pages: chunks.length, expanded, opened,
     // only stopped and done behind: the counts alone say it
