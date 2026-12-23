@@ -143,6 +143,7 @@ Critic: spec-reviewer 23-12 at e1324e40, 8 findings, all taken; one part of 6 de
 - 6: the React names are read as typed, `.js` and dot folders stay risky; dropping the row is declined: the user picked it after the critic read the draft
 - 7: who is never refused, and the merge names the way on (value 3)
 - 8: the missing callers, tests and the true cost
+Owner: agreed 23-12, values ad2e530b, main 110e50e92
 
 ## Status
 - 23-12: the user's answers: the approval stays until a risky file changes; tests, drawings and React hooks are harmless; risky work may merge by itself by day; only safety settings stay risky. Next: their yes to this text, then failing tests after automatic hand-offs (#1256) merged.
