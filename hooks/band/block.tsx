@@ -22,17 +22,18 @@ export function drawLine(ui: any, line: any, press: (what: any) => unknown) {
   )
 }
 
-/** `title` never gives way, `reason` does (the narrow form leaves it out before the call) */
-export function drawBlock(ui: any, block: { title: string; reason?: string; actions: { key: string; label: string; run: () => unknown }[] }) {
+/** `title` never gives way, `reason` does (the narrow form leaves a failed start's out before the call); a question's reason wraps */
+export function drawBlock(ui: any, block: { title: string; reason?: string; mark?: string; cut?: boolean; actions: { key: string; label: string; primary?: boolean; run: () => unknown }[] }, height?: number) {
   const { Box, Text, Button } = ui
   return (
-    <Box key="block" flexDirection="row" justifyContent="space-between" gap={1}>
+    <Box key="block" flexDirection="row" justifyContent="space-between" gap={1} minHeight={height}>
       <Box flexDirection="row" flexShrink={1} gap={1}>
+        {block.mark && <Text color="warning">{block.mark}</Text>}
         <Text bold>{block.title}</Text>
-        {block.reason && <Text wrap="truncate-end">{block.reason}</Text>}
+        {block.reason && <Text wrap={block.cut ? 'truncate-end' : 'wrap'}>{block.reason}</Text>}
       </Box>
       <Box flexDirection="row" gap={1}>
-        {block.actions.map(a => <Button key={a.key} onPress={() => a.run()}>{a.label}</Button>)}
+        {block.actions.map(a => <Button key={a.key} variant={a.primary ? 'primary' : undefined} onPress={() => a.run()}>{a.label}</Button>)}
       </Box>
     </Box>
   )

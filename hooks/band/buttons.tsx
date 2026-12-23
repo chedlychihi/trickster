@@ -1,8 +1,11 @@
 import { chipSvg, drawsPictures } from './chips.mjs'
+import { asking, nightStatus, question } from './ask.tsx'
 
-// The button row (#1197, docs/specs/menu-section.md, Spec value 5): Dashboard, GitHub, the fold, and what they ask the
-// program for. Every program gets an argument list; no text of an agent or a story goes into one.
+// The button row (#1197, docs/specs/menu-section.md, Spec values 5 to 10): the night on the left; Dashboard, Recap, End session,
+// GitHub and the fold on the right, and what Dashboard and GitHub ask the program for. Every program gets an argument list; no
+// text of an agent or a story goes into one. What the other buttons ask or send is in ask.tsx.
 const STATE_EVERY_MS = 60000
+const VIOLET = '#af95fa'
 /** The last readable answer of menu-section (an unreadable one keeps it), and the engine's version, read once */
 export const menu = { state: null as any, at: -Infinity, version: undefined as undefined | string | null, starting: false, failure: '' }
 
@@ -37,6 +40,7 @@ export async function startDashboard($: any, redraw: () => unknown) {
   let failed = ''
   try {
     menu.failure = ''
+    asking.open = null
     await redraw()
     const dir = menu.state?.dir
     if (!dir) failed = "this project's trickster did not answer"
@@ -62,22 +66,51 @@ async function openGithub($: any) {
   await readState($, true)
 }
 
-/** The row, right aligned: Dashboard, GitHub (with a repository), the fold */
-export function buttonRow($: any, ui: any, view: { surface: string; compact: boolean; fold: () => unknown; redraw: () => unknown }) {
+type View = { surface: string; compact: boolean; wide: boolean; fold: () => unknown; redraw: () => unknown }
+
+/** The row: the night left; Dashboard, Recap, End session, GitHub (with a repository) and the fold right */
+export function buttonRow($: any, ui: any, view: View) {
   const { Box, Text, Button, Link, Svg } = ui
-  const phone = view.surface === 'mobile'
+  const phone = view.surface === 'mobile', terminal = view.surface === 'terminal'
   const pictures = view.surface === 'desktop' && drawsPictures(menu.version)
-  const repo = menu.state?.repo
-  const chip = (key: string, label: string, run: () => unknown, words = true) => pictures
-    ? <Button key={key} label={label} onPress={() => run()}>
-      <Box flexDirection="row" gap={1}><Svg source={chipSvg(label)} alt={label} width={14} height={14} />{words && <Text>{label}</Text>}</Box>
-    </Button>
-    : <Button key={key} onPress={() => run()}>{label}</Button>
+  const narrowTerminal = terminal && !view.wide
+  const repo = menu.state?.repo, night = menu.state?.night, wait = asking.pending?.kind, open = asking.open?.q
+  const chip = (key: string, label: string, run: () => unknown, more: { words?: boolean; tone?: string; lit?: boolean; plain?: boolean } = {}) => {
+    const props = { key, variant: more.lit ? 'primary' : undefined, plain: more.plain ? true : undefined, onPress: () => run() }
+    return pictures
+      ? <Button {...props} label={label}>
+        <Box flexDirection="row" gap={1}><Svg source={chipSvg(label, more.tone)} alt={label} width={14} height={14} />{more.words !== false && <Text>{label}</Text>}</Box>
+      </Button>
+      : <Button {...props}>{label}</Button>
+  }
+  // an icon button of the night: words in a terminal and where no picture is drawn; else its name shows after both icons on hover
+  const icon = (key: string, name: string, short: string, run: () => unknown, lit = false) => {
+    const more = { words: false, tone: 'purple', lit, plain: narrowTerminal }
+    if (terminal) return chip(key, short, run, more)
+    return pictures ? <Box key={`scope-${key}`} hover={{ scope: key }}>{chip(key, name, run, more)}</Box> : chip(key, name, run, more)
+  }
+  const hoverName = (key: string, name: string) => pictures && view.wide &&
+    <Box key={`name-${key}`} display="none" hover={{ scope: key, display: 'flex' }}><Text>{name}</Text></Box>
+  const nightText = narrowTerminal ? 'Night' : view.compact || !view.wide ? `Night to ${night}` : `Night run until ${night}`
+  const left = wait ? [<Text key="night" color={VIOLET}>{wait === 'start' ? 'Night starting…' : 'Night ending…'}</Text>]
+    : !menu.state ? []
+      : !night ? [chip('night', 'Start night', () => question('start', view.redraw), { lit: open === 'start' })]
+        : [
+          <Box key="night" flexDirection="row" gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET}>{nightText}</Text></Box>,
+          icon('endNight', 'End night', narrowTerminal ? '[x]' : 'x', () => question('stop', view.redraw), open === 'stop'),
+          icon('status', 'Night status', 'Status', () => nightStatus($)),
+          hoverName('endNight', 'End night'),
+          hoverName('status', 'Night status'),
+        ]
   return (
-    <Box key="buttons" flexDirection="row" justifyContent="flex-end" gap={1}>
-      {!phone && (menu.starting ? <Text dimColor>Dashboard starting…</Text> : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
-      {repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), false))}
-      {chip('fold', view.compact ? 'More' : 'Less', view.fold, false)}
+    <Box key="buttons" flexDirection="row" justifyContent="space-between" gap={1}>
+      <Box flexDirection="row" gap={1}>{left}</Box>
+      <Box flexDirection="row" gap={1}>
+        {!phone && (menu.starting ? <Text dimColor>Dashboard starting…</Text> : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
+        {wait === 'session' ? <Text dimColor>Ending…</Text> : chip('end', narrowTerminal ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session' })}
+        {repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), { words: false }))}
+        {chip('fold', view.compact ? 'More' : 'Less', view.fold, { words: false })}
+      </Box>
     </Box>
   )
 }

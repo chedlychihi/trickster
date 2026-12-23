@@ -4,11 +4,12 @@ import type { Register } from 'claude-code'
 import { render, cutAgentRows, scrollCorrection } from './draw.mjs'
 import { bandOn } from './rows.mjs'
 import { drawBlock, drawLine } from './block.tsx'
+import { asking, askBlock, settle, userSent } from './ask.tsx'
 import { buttonRow, engineVersion, menu, readState, startDashboard } from './buttons.tsx'
 
 // The section above the message box (#937, #1197, docs/specs/menu-section.md): who works on what. Thin on purpose: the facts are in rows.mjs and
 // draw.mjs (plain modules that node tests load); this file reads Claude Code's reports, the clock and the config text, and puts the answer on screen.
-// The buttons and the only programs it starts are in buttons.tsx.
+// The buttons and the only programs it starts are in buttons.tsx; what they ask or send is in ask.tsx.
 // It starts and stops no agent and writes only which rows were dismissed; any error in it draws nothing.
 const POLL_MS = 15000
 // The opened row and the page hold for the session; the tick makes the screen draw again after a look or a change
@@ -74,7 +75,8 @@ async function poll($: any, force = false) {
         lastRequest: Number.isFinite(a.lastRequest?.at) ? a.lastRequest.at : null,
       })
     }
-    if (seen.enabled) await readState($, force)
+    if (seen.enabled) await readState($, force || Boolean(asking.pending))
+    settle(now)
     await update($, tick, (n: number) => n + 1)
   } catch { /* a failed look keeps the last picture */ }
 }
@@ -122,15 +124,27 @@ async function appended($: any, e: any, next: any) {
   return next(e)
 }
 
-// The user sent a message: the stopped rows they have seen leave
+// The user sent a message: the stopped rows they have seen leave, and their Enter on the night's words shows as "Night starting…"
 async function submitted($: any, e: any, next: any) {
+  let night = false
   try {
+    if (e.origin?.kind === 'composer') night = userSent(e.text, await $.clock.now())
     if (BY_USER.has(e.origin?.kind)) {
       seen.list = seen.list.map(x => (x.status === 'stopped' || x.status === 'killed' ? { ...x, cleared: true } : x))
       await update($, tick, (n: number) => n + 1)
     }
   } catch { /* never stops a message */ }
-  return next(e)
+  const ran = await next(e)
+  // the switch hook has run by now: read the state at once
+  if (night) try { await readState($, true); settle(await $.clock.now()); await update($, tick, (n: number) => n + 1) } catch { /* the next poll looks */ }
+  return ran
+}
+
+// the box changed: the next drawing looks whether "Press Enter" still holds
+async function boxChanged($: any, e: any, next: any) {
+  const ran = await next(e)
+  try { if (asking.open?.q === 'press') await update($, tick, (n: number) => n + 1) } catch { /* never stops typing */ }
+  return ran
 }
 
 async function press($: any, what: { open?: string; page?: number; dismiss?: string[] }) {
@@ -150,9 +164,15 @@ async function fold($: any) {
 }
 
 // The block takes the two calmest lines; without agents it stands where the button row is, so the height stays
-function withBlock(ui: any, head: any, lines: any[], block: any) {
+function withBlock(ui: any, head: any, lines: any[], block: any, fold: any) {
   if (!block) return [head, ...lines]
-  return lines.length ? [head, ...lines.slice(0, Math.max(0, lines.length - 2)), drawBlock(ui, block)] : [drawBlock(ui, block)]
+  if (!lines.length) return [drawBlock(ui, { ...block, actions: [...block.actions, fold] })]
+  return [head, ...lines.slice(0, Math.max(0, lines.length - 2)), drawBlock(ui, block, Math.min(2, lines.length))]
+}
+
+const running = () => {
+  const now = seen.list.filter(x => !DONE.has(x.status))
+  return { agents: now.filter(x => !x.backgroundTaskId).length, tasks: now.filter(x => x.backgroundTaskId).length }
 }
 
 // Above the message box: full in a frame of its own, or compact without; other plugins' rows stay below it, outside
@@ -177,15 +197,16 @@ async function abovePrompt($: any, e: any, next: any) {
     const { Box } = ui
     const wide = e.props.bodyColumns >= (terminal ? 115 : 95)
     const redraw = () => update($, tick, (n: number) => n + 1)
-    const block = menu.failure ? {
-      title: 'The dashboard did not start.', reason: wide ? menu.failure : undefined,
+    const block = await askBlock($, { terminal, wide, running: running(), redraw }) ?? (menu.failure ? {
+      title: 'The dashboard did not start.', reason: wide ? menu.failure : undefined, cut: true,
       actions: [{ key: 'retry', label: 'Try again', run: () => startDashboard($, redraw) }, { key: 'close', label: 'Close', run: () => { menu.failure = ''; return redraw() } }],
-    } : null
-    const head = buttonRow($, ui, { surface: e.surface, compact, fold: () => fold($), redraw })
+    } : null)
+    const folding = { key: 'fold', label: compact ? 'More' : 'Less', run: () => fold($) }
+    const head = buttonRow($, ui, { surface: e.surface, compact, wide, fold: () => fold($), redraw })
     const lines = (out?.lines ?? []).map((line: any) => drawLine(ui, line, what => press($, what)))
     return (
       <Box flexDirection="column">
-        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}>{withBlock(ui, head, lines, block)}</Box>
+        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}>{withBlock(ui, head, lines, block, folding)}</Box>
         {below}
       </Box>
     )
@@ -225,6 +246,8 @@ export const register: Register = on => {
   on('tool.call', { tool: 'PowerShell' }, shell)
   on('session.append', appended)
   on('prompt.submit', submitted)
+  on('prompt.edit', boxChanged)
+  on('prompt.change', boxChanged)
   on('ui.render', { component: 'AbovePrompt' }, abovePrompt)
   on('ui.render', { component: 'StatusLine' }, statusLine)
   on('ui.scroll', scrolled)

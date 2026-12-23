@@ -129,3 +129,31 @@ test("(after #1010) Ask why sends the role, the job cleaned and cut to 200 chara
   expect(w.sent[0].text).not.toMatch(/x{201}/)
   await ui.unmount()
 })
+
+test('the user changes or empties the box: the Press Enter block closes', { timeout: 120000 }, async ($: any, on: any) => {
+  const w = world(on)
+  const ui = await open($)
+  for (const text of ['night run until 12:00 please', '']) {
+    w.box = ''
+    await press(ui, /^Start night$/)
+    await press(ui, /^Yes/)
+    expect(await screen(ui)).toMatch(/Press Esc, then Enter to start the night run\./)
+    w.box = text
+    await ui.redraw()
+    expect(await screen(ui)).not.toMatch(/Press Esc/)
+    expect(await buttons(ui, /^Start night$/)).toHaveLength(1)
+  }
+  await ui.unmount()
+})
+
+test('the night ended while the question stood there: it says so and nothing goes in the box', { timeout: 120000 }, async ($: any, on: any) => {
+  const w = world(on, { state: NIGHT })
+  const ui = await open($)
+  await press(ui, /^x$/)
+  expect(await screen(ui)).toMatch(/End the night run now\?/)
+  w.state = STATE
+  await press(ui, /^Yes/)
+  expect(await screen(ui)).toMatch(/The night run has already ended\./)
+  expect(w.fills).toHaveLength(0)
+  await ui.unmount()
+})

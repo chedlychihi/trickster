@@ -5,6 +5,8 @@ description: "Use when the user says /session-end, \"wrap up\", \"finish the ses
 
 # Session end
 
+"end the session and the night run" is this skill too: the night is already off.
+
 Leave the story list as the whole state: the next session runs `orchestrate` and picks up from it alone. Read rule
 `story-writing` before writing; steps are to-dos within "Done when", ideas start in the Inbox, reports use the log.
 Write the session report by the writing rule: rule `doc-templates`, `## Writing`.
