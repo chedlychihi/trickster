@@ -28,7 +28,8 @@ function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
   if (item.stage === "done" || item.stage === "hold" || item.hold || item.inbox || item.resolution) return null;
   const at = facts.findLastIndex((fact) => fact.kind === "built");
   const fact = facts[at];
-  const story = { route: item.route?.path || "normal", ...(item.link?.pr ? { pr: item.link.pr } : {}) };
+  const pr = item.link?.pr || Number(facts.findLast((one) => one.kind === "pr")?.data?.pr) || null; // the list links it only once GitHub showed it
+  const story = { route: item.route?.path || "normal", ...(pr ? { pr } : {}) };
   if (!fact) return story;
   // merged after its last built, or a built older than the run log keeps (its ship row is gone)
   if (facts.slice(at + 1).some(isWork) || now - Date.parse(fact.ts) > retentionDays * 86400000) return null;
