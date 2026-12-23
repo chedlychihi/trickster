@@ -1,6 +1,6 @@
 // Journey board-story-line (docs/specs/board-lists.md "Story line", #965). Parts 2, 3, 4 and 6 (the name says which): one link a line to
 // /story/<id> in every section, buttons keep their own action, and no link without a story.
-const { world, open, need, section, words, ago, line, building, red, running, links, oneLink } = require("../helpers/board-live-sample");
+const { world, open, need, section, words, ago, line, building, red, running, links, oneLink, lines, quietly } = require("../helpers/board-live-sample");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -64,4 +64,17 @@ test("part 6: every line of the Plan's lists links its story once", { timeout: 1
   const copy = need(page, '[data-list="drift"]').querySelectorAll("button");
   assert.ok(copy.length, "Drift has its copy button");
   assert.ok(copy.every((one) => !one.closest("a")));
+});
+
+test("part 6: a quiet agent says so in Now and stands before the one at work; the Codex row of Needs you says how many files", { timeout: 120000 }, async (t) => {
+  const w = world(t, { config: quietly(3) });
+  const busy = w.add("At work"), silent = w.add("Silent"), codex = w.add("Codex done");
+  w.agents([[busy, ago(0)], [silent, ago(14)]].map(([id, doingAt]) => ({ role: "builder", job: `#${id} x`, since: ago(20), doingAt, agentId: `a${id}` })));
+  w.write(`codex/${codex}.json`, { id: codex, branch: "feature/c", worktree: "wt", state: "done", changed: true, finishedAt: ago(5), files: { names: ["a.js"], total: 5 } });
+  const page = await open(t, await w.server());
+  await section(page, "plan", '[data-list="now"]');
+  assert.deepEqual(lines(page, "now").slice(0, 2), [silent, busy]);
+  assert.match(words(need(page, `[data-list="now"] [data-line="${silent}"] .t-quiet`)), /^quiet for 14 min$/);
+  assert.equal(page.$(`[data-list="now"] [data-line="${busy}"] .t-quiet`), null);
+  assert.match(words(need(page, '[data-section="needs"]')), /Codex changed 5 files/);
 });

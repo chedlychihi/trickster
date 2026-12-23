@@ -7,17 +7,15 @@ import { WARNING } from "../../shared/Copy.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Section, Segments } from "../Section.jsx";
 import { useSize } from "../sizes.js";
-import { titleOf, span } from "../../shared/words.js";
+import { titleOf, span, quietFor } from "../../shared/words.js";
 
 const MINUTE = 60000;
 const toneOf = (role) => (/reviewer$/.test(role) ? "violet" : role === "builder" ? "blue" : role === "codex" ? "green" : "grey");
 
 /** The cards in their order: quiet first, then the finished Codex jobs, then the longest running */
 function cardsOf(meta, now) {
-  const limit = (meta.quietMinutes ?? 0) * MINUTE;
   const running = [...(meta.agents || []), ...(meta.codex || []).map((job) => ({ role: "codex", story: job.story, since: job.since }))].map((agent) => {
-    const silent = now - Date.parse(agent.doingAt);
-    return { ...agent, ran: now - Date.parse(agent.since), quiet: limit > 0 && silent >= limit ? Math.floor(silent / MINUTE) : null };
+    return { ...agent, ran: now - Date.parse(agent.since), quiet: quietFor(agent.doingAt, meta.quietMinutes, now) };
   }).sort((a, b) => (b.quiet !== null) - (a.quiet !== null) || b.ran - a.ran);
   const done = (meta.codexDone || []).map((job) => ({ role: "codex", story: job.story, done: span(now - Date.parse(job.finishedAt)), files: job.files, quiet: null }));
   return [...running.filter((one) => one.quiet !== null), ...done, ...running.filter((one) => one.quiet === null)];

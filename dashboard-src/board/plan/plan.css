@@ -100,9 +100,11 @@
 .now-bar i[data-tone=work]{background:var(--blue)}
 .now-bar i[data-tone=you]{background:var(--you)}
 .now-bar i[data-tone=idle]{background:var(--faint)}
+.now-bar i[data-tone=quiet]{background:var(--amber)}
 .now-who{display:flex;align-items:center;gap:14px;min-width:0}
 .now-tile{display:grid;place-items:center;flex:none;width:28px;height:28px;margin:0 -6px;border-radius:9px;font-size:14px;font-weight:700;color:var(--muted);background:color-mix(in srgb,var(--muted) 15%,transparent)}
 .now-who[data-kind=agent] .now-tile{color:var(--violet);background:color-mix(in srgb,var(--violet) 15%,transparent)}
+.now-who[data-quiet] .now-tile{color:var(--amber);background:color-mix(in srgb,var(--amber) 15%,transparent)}
 @container (max-width:1000px){.now-row{grid-template-columns:minmax(0,1fr) 190px 164px 0;column-gap:20px}}
 .p-wide [data-list="tracks"] .plan-track:nth-child(2){border-top-color:transparent}
 @container (max-width:719px){.now-row{grid-template-columns:minmax(0,1fr) 164px}.now-row>.now-stage{display:none}}

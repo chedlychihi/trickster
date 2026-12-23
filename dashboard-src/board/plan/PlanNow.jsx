@@ -4,7 +4,7 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Bar } from "../../shared/Bar.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
-import { plural, span } from "../../shared/words.js";
+import { plural, span, quietFor } from "../../shared/words.js";
 import { Group } from "../Group.jsx";
 import { CutList } from "../ListFoot.jsx";
 import { segmentsOf } from "./plan.js";
@@ -22,8 +22,9 @@ function since(iso, clock) {
 }
 
 /** [tile kind, tile, first line, second line] */
-function whoOf({ row, record, run, asks }, owner, clock) {
-  if (run) return ["agent", <Icon name="wrench" size={18} />, run.role === "codex" ? "Codex" : run.role[0].toUpperCase() + run.role.slice(1), since(run.since, clock)];
+function whoOf({ row, record, run, asks, quiet }, owner, clock) {
+  if (run) return ["agent", <Icon name="wrench" size={18} />, run.role === "codex" ? "Codex" : run.role[0].toUpperCase() + run.role.slice(1),
+    quiet != null ? <span class="t-quiet">quiet for {quiet} min</span> : since(run.since, clock)];
   if (record.merging) return ["", <Icon name="branch" size={18} />, "Merge is queued", ""];
   if (asks) return ["", (owner || "!")[0].toUpperCase(), "Waits for you", ASKS[asks] || "to answer"];
   const gone = since(row.updatedAt, clock);
@@ -31,26 +32,33 @@ function whoOf({ row, record, run, asks }, owner, clock) {
 }
 
 function Row({ item, stages, owner, clock }) {
-  const { row, record, stage, run, asks } = item, at = stages.findIndex((one) => one.id === stage);
-  const busy = run || record.check?.state === "running", tone = asks ? "you" : busy ? "work" : "idle";
+  const { row, record, stage, run, asks, quiet } = item, at = stages.findIndex((one) => one.id === stage);
+  const busy = run || record.check?.state === "running", tone = asks ? "you" : quiet != null ? "quiet" : busy ? "work" : "idle";
   const [kind, tile, word, more] = whoOf(item, owner, clock);
   const steps = !(asks === "merge" && record.check?.state === "passed") && record.steps;
   return <div class="now-row" data-line={row.id}>
     <StoryLine line={false} id={row.id} title={titleOf(row)} full={row.title}
-      lead={<span class="now-sign">{CORE.includes(stage) ? <Glyph stage={stage} /> : <Icon name="activity" size={16} />}</span>}
+      lead={<span class="now-sign">{quiet != null && !asks ? <span class="x-m quiet" role="img" aria-label="Quiet" /> : CORE.includes(stage) ? <Glyph stage={stage} /> : <Icon name="activity" size={16} />}</span>}
       facts={[<span class="now-facts">#{row.id}{steps && <span class="now-steps"><Icon name="steps" size={14} />
         <Bar segments={segmentsOf(steps.done, steps.all, false, Math.min(steps.all, 10))} label={`${steps.done} of ${steps.all} steps`} />{steps.done} of {steps.all} steps</span>}</span>]} />
     <span class="now-stage">
       <span class="now-bar" aria-hidden="true">{stages.map((one, n) => <i key={one.id} data-tone={n < at ? "green" : n === at ? tone : undefined} />)}</span>
       <span>{at < 0 ? "" : `${stages[at].label}, stage ${at + 1} of ${stages.length}`}</span>
     </span>
-    <span class="now-who" data-kind={kind}>
+    <span class="now-who" data-kind={kind} data-quiet={quiet != null ? "" : undefined}>
       <span class="now-tile" aria-hidden="true">{tile}</span>
       <span class="b"><span>{word}</span><span>{more}</span></span>
     </span>
   </div>;
 }
 
-export const PlanNow = ({ rows, stages, owner, clock }) => <Group name="Now" list="now" count={rows.length} empty="Nothing is running">
-  <CutList count={rows.length} rows={ROWS}>{rows.map((item) => <Row key={item.row.id} item={item} stages={stages} owner={owner} clock={clock} />)}</CutList>
-</Group>;
+/** Waiting for the owner stays first, then the quiet ones, then the order nowRows gave */
+const place = (item) => (item.rank === 0 ? 0 : item.quiet != null ? 1 : 2);
+
+export function PlanNow({ rows, stages, owner, clock, quietMinutes }) {
+  const now = Date.now(); // as the Agents section counts it
+  const sorted = rows.map((item) => ({ ...item, quiet: quietFor(item.run?.doingAt, quietMinutes, now) })).sort((a, b) => place(a) - place(b));
+  return <Group name="Now" list="now" count={rows.length} empty="Nothing is running">
+    <CutList count={rows.length} rows={ROWS}>{sorted.map((item) => <Row key={item.row.id} item={item} stages={stages} owner={owner} clock={clock} />)}</CutList>
+  </Group>;
+}
