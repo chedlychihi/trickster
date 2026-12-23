@@ -14,6 +14,8 @@ function planLine(ctx, opts = {}) {
   const all = opts.all === true;
   if (opts.light || opts.lane || opts.noPost || opts.story) throw new Error("--plan takes only --all");
   const { config, root } = ctx;
+  const { noLanes, noLaneLine } = require("./no-lanes");
+  if (noLanes(config)) throw new Error(noLaneLine(root)); // #1193
   const { loadBaseConfig } = require("../lib/config-base");
   const trusted = loadBaseConfig(root), table = trusted.prGate.profiles; // the BASE's: a PR can't choose its own systems (#957)
   const parallel = table[table.default].ci.parallel, pr = process.env.GITHUB_EVENT_NAME === "pull_request";

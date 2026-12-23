@@ -80,8 +80,10 @@ function afterMerge(root, { version, base, out = console.log }) {
   const busy = busyReason(main, base);
   if (busy) { skip(busy); if (busy === DIRTY) namedDirty(main, out); return 0; }
   const ran = locked(main, () => {
-    try { restoreOwn(main, base, out); } catch (error) { return skip(String(error.message).split("\n")[0]); }
+    let again;
+    try { again = restoreOwn(main, base, out); } catch (error) { return skip(String(error.message).split("\n")[0]); }
     const pulled = git(main, "pull", "--ff-only", "--quiet");
+    again(); // #1193: trickster's settings lines, back in what was pulled (or what stayed)
     if (pulled.error || pulled.status !== 0) return skip(`git pull --ff-only failed in the main checkout (${lastLine(pulled)})`);
     if (ownFiles(main, dirtyFiles(main)).length) out("migrated by the last update, left uncommitted: nothing to do");
     const raw = readJson(path.join(main, CONFIG_FILE), null, { warn: () => {} });
@@ -90,11 +92,11 @@ function afterMerge(root, { version, base, out = console.log }) {
     let newer;
     try { newer = !pin || compareVersions(version, pin) > 0; } catch { newer = true; /* a pin that is no version: the update decides */ }
     if (!newer) return skip(`trickster ${version} is not newer than this clone's pin ${pin}: the pin never moves back`);
-    let why = ""; // the last line said, or the new plugin's own reason
-    const code = updateFromChat(main, { version, out: (line) => { why = line; out(line); }, failed: (line) => { why = line; } });
+    let why = "", on = version; // the last line said, or the new plugin's own reason; the version that landed
+    const code = updateFromChat(main, { version, out: (line) => { why = line; out(line); }, failed: (line) => { why = line; }, landed: (found) => { on = found; } });
     if (code === 0) {
-      const { needed, area } = reloadNeeded(state, pin, version);
-      out(`Updated this clone to ${version}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
+      const { needed, area } = reloadNeeded(state, pin, on);
+      out(`Updated this clone to ${on}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
     } else out(`Update of this clone to ${version} failed (${printable(why)}): run /trickster:update`);
     return 0;
   });
@@ -117,11 +119,13 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
       try { tags = listTags(checkSource(at >= 0 ? args[at + 1] : defaultSource())); } catch (error) { out(`Update skipped: ${String(error.message).trim().split("\n")[0].trim()}; run /trickster:update`); return 0; }
       const { auto, ask } = pickUpdate(raw.channel === "dev" ? "dev" : "stable", current || "0.0.0", tags); // the policy (spec value 1)
       if (ask) out(`needs the owner: trickster ${ask.version} is a new ${ask.why}; run /trickster:update --from-chat ${ask.version}`);
-      if (!auto) { if (!ask) out(`On trickster ${current || "(none installed)"}, the newest.`); return 0; }
-      const code = updateFromChat(where.main, { version: auto, out, auto: true });
-      if (code === 0 && devVersion(state) === auto) {
-        const { needed, area } = reloadNeeded(state, current, auto);
-        out(`Updated to ${auto}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
+      if (ask) return 0; // the plugin follows a branch: any update now would land on the new major
+      if (!auto) { out(`On trickster ${current || "(none installed)"}, the newest.`); return 0; }
+      let on = auto;
+      const code = updateFromChat(where.main, { version: auto, out, auto: true, tags, landed: (found) => { on = found; } });
+      if (code === 0 && devVersion(state) === on) {
+        const { needed, area } = reloadNeeded(state, current, on);
+        out(`Updated to ${on}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
       }
       return code;
     });
