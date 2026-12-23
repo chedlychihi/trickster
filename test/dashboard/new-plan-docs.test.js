@@ -3,7 +3,7 @@
 //
 // THE DATA: GET /api/reports[?from=<n>&kind=<kind>&track=<id>] -> { total, rows: [at most 20, newest first: { dir, name, kind, title, at,
 //   story: { id, short } | null }] }; kind is handoff | night | spec | review | pictures; `dir`/`name` open with /api/reports/<dir>/<name>.
-// THE HOOKS: [data-docs="latest"] (the goal's), [data-track="<id>"] [data-docs="track"], [data-docs="all"] (the table); a row [data-doc]
+// THE HOOKS: [data-docs="all"] (the goal's), [data-track="<id>"] [data-docs="track"], [data-docs="all"] (the table); a row [data-doc]
 //   data-kind with [data-doc-title], [data-doc-date] (title = exact date) and a control [data-doc-open]; [data-docs-all] ("All <n>
 //   documents", "Show all <n>") opens the list window; in it [data-docs-filter="all|<kind>"] and [data-docs-more]. A window is
 //   [data-dialog]; a document's text is [data-doc-text]; [data-doc-close] closes a window.
@@ -36,36 +36,6 @@ test("the listing comes 20 at a time, and filters by kind and by track", { timeo
   assert.deepEqual(track.rows.map((row) => row.title), [s.docs[0].subject], "the documents of the track's open stories only (a merged story's are not kept, #1127)");
 });
 
-test("the goal shows its latest hand-off and night report, each with its chip, subject and date", { timeout: 120000 }, async (t) => {
-  const s = docsSample(t);
-  const page = await openDocs(t, s.where);
-  await page.until(() => rows(page, '[data-docs="latest"]').length, 6000, "the goal's latest documents");
-  const latest = rows(page, '[data-docs="latest"]');
-  assert.match(words(page.$('[data-docs="latest"]')), /Latest/);
-  assert.deepEqual(latest.map((el) => el.getAttribute("data-kind")), ["handoff", "night"]);
-  assert.deepEqual(titles(latest), ["Builder stopped at the last tests", "7 stories merged"]);
-  assert.ok(words(latest[0]).includes(CHIPS.handoff) && words(latest[1]).includes(CHIPS.night), "the chips");
-  const date = latest[0].querySelector("[data-doc-date]");
-  assert.match(words(date), /today|yesterday/);
-  assert.ok(date.getAttribute("title"), "the exact date on hover");
-});
-
-test("an opened track shows at most 3 documents of its stories and a way to all of them", { timeout: 120000 }, async (t) => {
-  const s = docsSample(t);
-  for (const [n, role] of ["critic", "builder", "tester"].entries()) put(s.where.main, `.trickster/handoffs/${s.waiting}-${role}.md`, `# Waiting note ${n}\n`, 100 + n);
-  const page = await openDocs(t, s.where);
-  await page.until(() => page.$('[data-track="dashboard"] [data-track-toggle]'), 6000, "the track");
-  page.$('[data-track="dashboard"] [data-track-toggle]').click();
-  const place = '[data-track="dashboard"] [data-docs="track"]';
-  await page.until(() => rows(page, place).length, 6000, "the track's documents");
-  assert.match(words(page.$(place)), /Notes and specs/);
-  assert.deepEqual(titles(rows(page, place)), [s.docs[0].subject, "Waiting note 0", "Waiting note 1"]);
-  const all = page.$(`${place} [data-docs-all]`);
-  assert.equal(words(all), "All 4 documents");
-  all.click();
-  await page.until(() => rows(page, "[data-dialog]").length === 4, 6000, "the track's 4 documents in a window");
-});
-
 test("Reports shows the rows newest first with their story or the whole goal, five then a footer, and no button to a list", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   manyNotes(s.where.main, 1);
@@ -85,8 +55,7 @@ test("Reports shows the rows newest first with their story or the whole goal, fi
 test("the night report opens as read-only text with its path, and closing returns to the Plan", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
-  await page.until(() => rows(page, '[data-docs="latest"]').length === 2, 6000, "the latest documents");
-  rows(page, '[data-docs="latest"]')[1].querySelector("[data-doc-open]").click();
+  rows(page, '[data-docs="all"]').find((el) => el.getAttribute("data-kind") === "night").querySelector("[data-doc-open]").click();
   await page.until(() => page.$("[data-dialog] [data-doc-text]"), 6000, "the document's window");
   const said = words(page.$("[data-dialog]"));
   for (const part of ["7 stories merged", CHIPS.night, "session-reports/night-run.md", "Read only"]) assert.ok(said.includes(part), part);
@@ -107,7 +76,7 @@ test("a hand-off window names the folder the file is really in", { timeout: 1200
   assert.ok(words(page.$("[data-dialog]")).includes(`.trickster/handoffs/${s.building}-builder.md`));
 });
 
-test("a story's target and after screenshots are one Pictures row of its track, not of Reports, and its window shows both", { timeout: 120000 }, async (t) => {
+test("a story's target and after screenshots are no row of Reports (#965)", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const names = ["20261216090000-0000000a.png", "20261216090100-0000000b.png", "20261216090200-0000000c.png"];
   const folder = path.join(s.where.store.dir, "pictures");
@@ -117,13 +86,4 @@ test("a story's target and after screenshots are one Pictures row of its track, 
   patch(s.where, s.building, { pictures: ["Target: plan", "After: plan", "A sketch"].map((label, i) => ({ label, at, path: `pictures/${names[i]}` })) });
   const page = await openDocs(t, s.where);
   assert.equal(rows(page, '[data-docs="all"]').filter((el) => el.getAttribute("data-kind") === "pictures").length, 0, "left out of Reports (#965)");
-  await page.until(() => page.$('[data-track="dashboard"] [data-track-toggle]'), 6000, "the track");
-  page.$('[data-track="dashboard"] [data-track-toggle]').click();
-  const place = '[data-track="dashboard"] [data-docs="track"]';
-  await page.until(() => rows(page, place).length, 6000, "the track's documents");
-  const found = rows(page, place).filter((el) => el.getAttribute("data-kind") === "pictures");
-  assert.deepEqual(titles(found), ["2 screenshots"]);
-  found[0].querySelector("[data-doc-open]").click();
-  await page.until(() => page.$("[data-dialog] img"), 6000, "the pictures window");
-  assert.deepEqual([...page.$$("[data-dialog] img")].map((el) => el.getAttribute("src")), names.slice(0, 2).map((name) => `/api/pictures/${name}`));
 });

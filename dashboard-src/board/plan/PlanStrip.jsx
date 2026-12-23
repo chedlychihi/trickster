@@ -1,28 +1,34 @@
-// Part B (#974): only the row arrives with the Board. Each open reads its own body; a late reply cannot replace a newer open.
+// The Plan section (docs/specs/board-look.md, "Order" and "What each list holds"): Needs you beside Drift, Now, Done beside Detours,
+// Next beside Tracks. Only the goal, Done, Detours and the tracks' stories wait for GET /api/plan.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { keepFold } from "../../shared/keep.js";
-import { Glyph } from "../../shared/Icon.jsx";
-import { Head } from "../../shared/Head.jsx";
-import { PlanSteps } from "./PlanSteps.jsx";
+import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Section } from "../Section.jsx";
+import { Splitter } from "../Splitter.jsx";
+import { useRows, useSize, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
-import { PlanTracks } from "./PlanTracks.jsx";
+import { titleOf } from "../../shared/title.js";
+import { plural } from "../../shared/words.js";
 import { PlanNow } from "./PlanNow.jsx";
-import { Icon } from "../../shared/Icon.jsx";
-import { DetoursTile, DoneTile, DriftTile, NeedsTile } from "./PlanTiles.jsx";
-import { DocList, DocWindow, Latest, useDocs } from "./Docs.jsx";
-import { planDate, stagesOf } from "./plan.js";
+import { PlanNext } from "./PlanNext.jsx";
+import { PlanTracks } from "./PlanTracks.jsx";
+import { DetourList, DoneList, DriftList, NeedsList, driftRows } from "./PlanTiles.jsx";
+import { nextRows, planDate, stagesOf } from "./plan.js";
 
-export function PlanStrip({ meta, now = [], clock, items, queue, open: waiting, drift = [] }) {
-  const plan = meta.plan, waits = { items, open: waiting, queue };
+const SHARES = [["done", "green"], ["waiting", "you"], ["working", "work"], ["toStart", "todo"]];
+const unit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100; // px for one percent of the pair
+
+/** Two halves with the line that drags between them; `half` is the left one's share */
+function Pair({ half, children: [left, right] }) {
+  return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }}>
+    {left}<Splitter vertical size={half} step={2} unit={unit} label="Width of the two halves" />{right}
+  </div>;
+}
+
+export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, open: waiting, drift = [] }) {
+  const plan = meta.plan;
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
-  const [doc, setDoc] = useState(null), [list, setList] = useState(null); // list: { track } of the open full list
-  const docs = useDocs(status ? "/api/reports" : null); // the goal's latest hand-off and night report
-  const showAll = (track) => setList({ track: track ?? null });
-  const tracks = plan?.tracks || [], bare = !plan?.all && !tracks.length;
-  const empty = bare && plan?.detoursTotal == null; // an open batch has its two tiles to read, columns or not
-  const shut = empty && !now.length && !drift.length; // stories in flight or a gap open the row, plan or not; an empty plan reads no body
   const load = async (quiet) => {
     const n = ++request.current;
     if (!quiet) { setBody(null); setStatus("loading"); }
@@ -37,50 +43,57 @@ export function PlanStrip({ meta, now = [], clock, items, queue, open: waiting, 
   };
   useLayoutEffect(() => {
     const details = fold.current;
-    if (!details) return;
     const toggle = () => {
       if (details.open === wasOpen.current) return;
       wasOpen.current = details.open;
-      if (details.open && !empty) load(); else { ++request.current; setBody(null); setStatus(""); }
+      if (details.open) load(); else { ++request.current; setBody(null); setStatus(""); }
     };
     details.addEventListener("toggle", toggle);
     keepFold(details); toggle();
     return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
-  }, [empty, shut]);
+  }, []);
   // An open panel follows its row: a changed row means a stale body. The old one stays drawn until the new one is here.
   const row = JSON.stringify(plan), seen = useRef(row);
   useLayoutEffect(() => {
     if (seen.current === row) return;
     seen.current = row;
-    if (wasOpen.current && !empty) load(true);
+    if (wasOpen.current) load(true);
   }, [row]);
-  const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps>{drift.length} drift</span>;
-  const started = planDate(plan?.startedAt), unit = plan?.startedAt ? "stories" : "steps";
-  const answer = plan?.all
-    ? <>{plan.done} of {plan.all} {unit} done{gaps && <>, {gaps}</>}</>
-    : <>No plan chosen yet{now.length > 0 && `, ${now.length} in flight`}{gaps && <>, {gaps}</>}</>;
-  const bar = plan?.all > 0 && <span class="h-share" role="img" aria-label={`Plan: ${plan.done} of ${plan.all} ${unit} done`}><i data-tone="green" style={{ width: `${Math.round(plan.done / plan.all * 100)}%` }} /></span>;
-  const next = plan?.next && <span data-plan-next class="plan-next"><StoryLine line={false} id={plan.next.id ?? null} title={plan.next.short} lead={<span class="h-kind"><Glyph stage="todo" /></span>}
-    facts={[plan.next.id != null && `#${plan.next.id}`, "next in the plan"]} /></span>;
-  const goal = body?.goal && <span class="sline"><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
-  return <Section name="plan" title="Plan" strip inert={shut} foldRef={fold} answer={answer} bar={bar}
-    caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: next, open: goal }}>
+
+  const next = nextRows(meta, Object.values(byId), now, drift);
+  const tracks = body?.tracks || plan?.tracks || [];
+  const size = useRows("plan", Math.max(next.length, tracks.length), 8);
+  const half = useSize("half", 50, 30, 70);
+  const line = Boolean(plan?.startedAt), started = planDate(plan?.startedAt);
+  const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps>, {drift.length} drift</span>;
+  const answer = line
+    ? <>{plan.done} of {plan.all} stories done{gaps}</>
+    : <>{plural(next.length, "story", "stories")} to do, no line set{gaps}</>;
+  const bar = line && plan.all > 0 && <span class="h-share" role="img" aria-label={`Plan: ${plan.done} of ${plan.all} stories done`}>
+    {SHARES.map(([name, tone]) => plan.shares?.[name] > 0 && <i key={name} data-tone={tone} style={{ flex: plan.shares[name] }} />)}</span>;
+  const first = next[0]?.row;
+  const lead = first && <span data-plan-next class="plan-next"><StoryLine line={false} id={first.id} title={titleOf(first)} full={first.title} lead={<span class="h-kind"><Glyph stage="todo" /></span>}
+    facts={[`#${first.id}`, "next in the plan"]} /></span>;
+  const goal = line && body?.goal && <span class="sline" data-plan-goal><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
+  const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
+  const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
+  const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} />;
+
+  return <Section name="plan" title="Plan" strip foldRef={fold} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
+    caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>
     <div class="fold-body">
+      <Pair half={half}>
+        <NeedsList items={items} open={waiting} queue={queue} />
+        <DriftList gaps={drift} rows={driftRows(items.length)} />
+      </Pair>
       <PlanNow rows={now} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
-      {!bare && <div class="plan-panel" data-goal={body?.goal ? "" : undefined}>
-        {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /><i /></div>}
-        {body?.goal && <div class="plan-goal-column"><section data-plan-goal><Head icon="target" title="Goal" /><p title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</p></section><PlanSteps steps={body.steps || []}>{status && <Latest docs={docs} open={setDoc} />}</PlanSteps></div>}
-        <PlanTracks tracks={body?.tracks || tracks} open={setDoc} showAll={showAll} />
-      </div>}
-      <div class="plan-tiles">
-        <NeedsTile {...waits} />
-        <DriftTile gaps={drift} />
-        {body?.detours && <DetoursTile rows={body.detours} total={plan.detoursTotal ?? 0} />}
-        {body?.done && plan.doneTotal != null && <DoneTile rows={body.done} total={plan.doneTotal} merged={plan.mergedTotal} clock={clock} />}
-      </div>
-      {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
-      {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
+      {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /></div>}
+      {body?.done && <Pair half={half}>
+        <DoneList rows={body.done} total={body.done.length} detours={body.detours.length} clock={clock} />
+        <DetourList rows={body.detours} />
+      </Pair>}
+      {next.length ? <Pair half={half}>{nextList}{trackList}</Pair> : <div class="p-wide">{nextList}{trackList}</div>}
     </div>
   </Section>;
 }

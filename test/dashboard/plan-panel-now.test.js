@@ -80,7 +80,7 @@ test("the Now group lists each story in flight once, waiting for you first, then
   assert.deepEqual(rowsIn(page), s.rows, "no row for a held story, a part to do, or a finished part; a former main story is a story like any other (#1192)");
   assert.equal(words(page.$('[data-list="now"] .gl')), `Now${s.rows.length}`);
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the Plan's body");
-  assert.ok(page.$('[data-list="now"]').compareDocumentPosition(page.$("[data-plan-goal]")) & 4, "Now stands above Goal");
+  assert.ok(page.$('[data-list="now"]').compareDocumentPosition(page.$('[data-list="next"]')) & 4, "Now stands above Next");
 });
 
 test("each Now row's bar shows the stage of the six, toned by who has it, and names it", { timeout: 120000 }, async (t) => {
@@ -135,17 +135,16 @@ for (const [name, answer] of [["fails", () => { const failed = Promise.reject(ne
   });
 }
 
-test("a project with no batch and no track but stories in flight opens a no-plan row that holds the Now group only", { timeout: 120000 }, async (t) => {
+test("a project with no batch and no track but stories in flight has a row that says no line is set, with no bar, Done or Detours", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const { page } = await opened(t, where);
   const summary = words(page.$('[data-strip="plan"] summary'));
-  assert.match(summary, /Plan ?No plan chosen yet/);
-  assert.match(summary, /2 in flight/);
+  assert.match(summary, /Plan ?\d stories to do, no line set/);
   assert.doesNotMatch(summary, /steps done|All done/);
   assert.equal(page.$('[data-strip="plan"] summary [role="img"], [data-strip="plan"] summary [data-bar]'), null, "no bar");
   assert.deepEqual(rowsIn(page).sort(), [3, 4]);
   await page.until(() => !page.pending(), 6000, "the panel's reads");
-  for (const gone of ["[data-plan-goal]", ".plan-tracks", '[data-strip="plan"] [data-docs]']) assert.equal(Boolean(page.$(gone)), false, gone); // the Reports section stands outside the Plan (#965)
+  for (const gone of ["[data-plan-goal]", '[data-list="done"]', '[data-list="detours"]', '[data-strip="plan"] [data-docs]']) assert.equal(Boolean(page.$(gone)), false, gone); // the Reports section stands outside the Plan (#965)
 });
 
 test("an open Now group follows the rows live, keeps them on a lost connection and says when nothing is in flight", { timeout: 120000 }, async (t) => {
@@ -167,13 +166,12 @@ test("an open Now group follows the rows live, keeps them on a lost connection a
   assert.ok(page.$('[data-strip="plan"] summary'), "the panel stays");
 });
 
-test("a plan row with tracks, no batch and nothing in flight says no count", { timeout: 120000 }, async (t) => {
+test("a plan row with tracks, no line and nothing in flight says no line is set", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   for (const id of [3, 4]) legacyMove(where.store, id, "done");
   writePlan(where, { tracks: [track("shop", "Shop", [])] });
   const page = await board(t, await serve(t, where.main));
   await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "the Plan row");
   const summary = words(page.$('[data-strip="plan"] summary'));
-  assert.match(summary, /No plan chosen yet/);
-  assert.doesNotMatch(summary, /in flight/);
+  assert.match(summary, /\d stories to do, no line set/);
 });

@@ -8,19 +8,15 @@ import { Icon } from "../../shared/Icon.jsx";
 import { sayOf, waitsFor, VERBS } from "./say.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Left } from "../../shared/Left.jsx";
-import { Homeless } from "../../shared/Triage.jsx";
 import { titleOf, cut } from "../../shared/words.js";
 import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
 const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];
 
-/** The stories in no track are one row; every other row is one story's */
-export const NeedRow = (props) => (props.item.need.kind === "homeless" ? <div class="need need-home" data-need="homeless"><Homeless count={props.item.need.count} /></div> : <StoryNeed {...props} />);
-
 /** A list cut to whole rows grows by the open row's panel */
 const room = (details) => details.closest(".scroll")?.style.setProperty?.("--open", `${details.open ? details.lastElementChild?.offsetHeight || 0 : 0}px`);
 
-function StoryNeed({ item, entry, queue, off, clock, window: inWindow = false, hideUndo = false }) {
+export function NeedRow({ item, entry, queue, off, clock, window: inWindow = false, hideUndo = false }) {
   const { need, row } = item, id = need.id;
   const [text, setText] = useState(""), [hint, setHint] = useState("");
   const [changing, setChanging] = useState(false);

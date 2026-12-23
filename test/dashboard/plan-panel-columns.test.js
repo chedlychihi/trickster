@@ -18,20 +18,6 @@ const openTrack = async (page, id) => {
   await page.until(() => page.$(`[data-track="${id}"] [data-track-story]`), 6000, `the open track ${id}`);
 };
 
-test("every section of the open Plan has the one header, with its count and action", { timeout: 120000 }, async (t) => {
-  const s = docsSample(t);
-  for (const [n, role] of ["critic", "builder", "tester"].entries()) put(s.where.main, `.trickster/handoffs/${s.waiting}-${role}.md`, `# Waiting note ${n}\n`, 100 + n);
-  const page = await openDocs(t, s.where);
-  await openTrack(page, "dashboard");
-  await page.until(() => page.$('[data-track="dashboard"] [data-docs="track"] [data-docs-all]') && page.$('[data-docs="latest"] [data-doc]'), 6000, "the documents");
-  assert.equal(headOf(page, "[data-plan-goal]"), "Goal");
-  assert.match(headOf(page, "[data-plan-steps]"), /^Steps ?2 left$/);
-  assert.equal(headOf(page, '[data-docs="latest"]'), "Latest", "no count");
-  assert.match(headOf(page, ".plan-tracks"), /^Tracks ?2$/);
-  assert.match(headOf(page, '[data-track="dashboard"] [data-docs="track"]'), /^Notes and specs ?4 ?All 4 documents$/);
-  for (const place of ['[data-track="dashboard"] [data-docs="track"]']) assert.ok(page.$(`${place} [data-head] [data-docs-all]`), `the action of ${place} is in its header`);
-});
-
 test("a goal and a track name keep their full text in title", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
@@ -40,28 +26,16 @@ test("a goal and a track name keep their full text in title", { timeout: 120000 
   assert.ok(titled(page.$("[data-plan-goal]"), goal.text), "the goal's whole text on hover");
 });
 
-test("a step shows one number with its copy button, PR n without a title, and how many of its parts are through", { timeout: 120000 }, async (t) => {
+test("a Next row says how many of its parts are through; the plan data keeps them too", { timeout: 120000 }, async (t) => {
   const s = stepSample(t);
   const { dashboard, page } = await opened(t, s.where);
-  const row = (id) => stepOf(page, id);
-  for (const id of [s.subs, s.steps, s.single]) {
-    assert.ok(row(id), `the step of #${id}`);
-    assert.equal(words(row(id)).match(/#\d+/g).length, 1, `one number: ${words(row(id))}`);
-    const copies = [...row(id).querySelectorAll("button")].filter((b) => /^Copy/.test(b.getAttribute("aria-label") || ""));
-    assert.equal(copies.length, 1, "one copy button");
-    assert.ok(["tabindex", "disabled", "hidden"].every((name) => copies[0].getAttribute(name) === null), "reachable by keyboard");
-  }
-  assert.ok(titled(row(s.single), TITLE), "the whole title");
-  assert.match(words(row(s.single)), new RegExp(`Long one ?#${s.single} · PR 413`), "line 1 the title, line 2 the number, then its facts");
-  assert.match(words(row(s.single)), /PR ?413/);
-  assert.doesNotMatch(words(row(s.single)), /PR ?413 ?\(/, "no title in brackets after the PR");
-  assert.match(words(row(s.steps)), /parts 1\/2 done/);
-  assert.doesNotMatch(words(row(s.single)), /parts \d/);
+  assert.match(words(page.$(`[data-list="next"] [data-line="${s.steps}"]`)), /1 of 2 parts/);
+  assert.doesNotMatch(words(page.$(`[data-list="next"] [data-line="${s.single}"]`)), /parts/);
   const parts = Object.fromEntries((await planOf(dashboard)).steps.map((one) => [one.story, one.parts]));
   assert.deepEqual(parts, { [s.subs]: undefined, [s.steps]: "parts 1/2 done", [s.single]: undefined });
 });
 
-test("an open track lists open stories with their stage word and highlights the ones in work; a finished track says nothing left", { timeout: 120000 }, async (t) => {
+test("an open track lists open stories with their stage word and lights the track's bar; a finished track says nothing left", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const tests = add(s.where, { title: "Tests story", kind: "feature" }, "tests").id;
   legacyMove(s.where.store, tests, "tests");
@@ -71,28 +45,18 @@ test("an open track lists open stories with their stage word and highlights the 
   assert.match(words(over), /nothing left/);
   assert.doesNotMatch(words(over), /of \d+ done/, "the count is the bar's label, not text on the line");
   assert.match(over.querySelector("[aria-label]").getAttribute("aria-label"), /1 of 1 done/);
-  await openTrack(page, "tests");
-  await page.until(() => page.$('[data-track="tests"] [data-docs="track"]'), 6000, "the track's documents");
-  const more = page.$('[data-track="tests"] [data-track-more]');
-  assert.match(words(more), /Show 3 more/);
-  assert.ok(more.compareDocumentPosition(page.$('[data-track="tests"] [data-docs="track"]')) & 4, "Show more, then Notes and specs");
   await openTrack(page, "dashboard");
   const rows = [...page.$$('[data-track="dashboard"] [data-track-story]')];
   const want = { [s.building]: "Building", [s.waiting]: "To do", [tests]: "Tests", 4: "Merge" };
-  assert.deepEqual(rows.map((el) => Number(el.getAttribute("data-track-story"))).sort(), Object.keys(want).map(Number).sort(), "open stories only");
-  for (const el of rows) {
+  await page.until(() => page.$('[data-track="dashboard"] [data-track-more]'), 6000, "three of four");
+  page.$('[data-track="dashboard"] [data-track-more]').click();
+  await page.until(() => !page.$('[data-track="dashboard"] [data-track-more]'), 6000, "the fourth");
+  const shown = [...page.$$('[data-track="dashboard"] [data-track-story]')];
+  assert.deepEqual(shown.map((el) => Number(el.getAttribute("data-track-story"))).sort(), Object.keys(want).map(Number).sort(), "open stories only");
+  for (const el of shown) {
     const id = Number(el.getAttribute("data-track-story"));
-    assert.match(words(el), new RegExp(`${want[id]} ?#${id}$`), "the stage word, then the number last");
+    assert.match(words(el), new RegExp(`#${id} · ${want[id]}$`), "the number, then the stage word");
   }
-  // no hook names the highlight: the rows in work share a class and data attributes that the others do not have
-  const mark = (id) => {
-    const el = rows.find((one) => one.getAttribute("data-track-story") === String(id));
-    const data = el.attributes.filter((a) => a.name.startsWith("data-") && a.name !== "data-track-story").map((a) => [a.name, a.name === "data-stage" ? "" : a.value]);
-    return JSON.stringify([el.getAttribute("class"), data]);
-  };
-  assert.equal(mark(s.building), mark(tests));
-  assert.equal(mark(s.building), mark(4));
-  assert.notEqual(mark(s.building), mark(s.waiting), "the story not in work is not highlighted");
 });
 
 /** A line over three planned stories, one dropped and one ship-blocker, beside it a ship-blocker outside and a track's stories */
@@ -131,7 +95,7 @@ test("the terminal and --json keep the computed steps under a line", { timeout: 
   assert.match(text, /^Merged one \(#\d+\) \| merged$/m);
 });
 
-test("with a plan the steps are ship-blockers, then the planned stories, each once, with the wait and Next", { timeout: 120000 }, async (t) => {
+test("with a plan the plan data's steps are ship-blockers, then the planned stories, each once, with the wait", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const { dashboard, page } = await opened(t, s.where);
   const body = await planOf(dashboard);
@@ -142,9 +106,6 @@ test("with a plan the steps are ship-blockers, then the planned stories, each on
   // #1191 value 3: the row counts what is above the line, so not the blocker outside it
   assert.deepEqual([row.done, row.all, row.next?.id], [1, 4, s.inside]);
   assert.match(words(page.$('[data-strip="plan"] summary')), /1 of 4 stories done/);
-  assert.match(headOf(page, "[data-plan-steps]"), /^Steps ?4 left$/);
-  assert.match(words(stepOf(page, s.waits).querySelector("[data-step-waits]")), new RegExp(`Waits for Track story \\(#${s.tracked}\\)`));
-  assert.equal(page.$$("[data-step-waits]").length, 1);
 });
 
 test("with no plan the Plan's steps are the computed ones", { timeout: 120000 }, async (t) => {
@@ -158,7 +119,7 @@ test("with no plan the Plan's steps are the computed ones", { timeout: 120000 },
 const built = (where, id) => appendFact(where.store.factsFile, { story: String(id), kind: "built", by: "hook", via: "hook", data: { branch: "feature/a-built", sha: "a".repeat(40) } });
 const hold = (reason) => ({ hold: { reason, at: ago(1000).slice(0, 10) } });
 
-test("a started or looked-at story reads the same in Steps and in its track row; so do a held one", { timeout: 120000 }, async (t) => {
+test("a track row says the stage of the one record, never the stored one; a held one says On hold", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const branch = feature(where, "Has a branch", { link: { branch: "feature/a-branch" } }), agent = feature(where, "Has an agent", { agent: "builder" });
   const fact = feature(where, "Has a built fact"), held = feature(where, "Held with a branch", { link: { branch: "feature/a-held" }, ...hold("No keys") });
@@ -175,10 +136,11 @@ test("a started or looked-at story reads the same in Steps and in its track row;
   const steps = Object.fromEntries(body.steps.map((one) => [one.story, one.state]));
   assert.deepEqual(steps, { [branch]: "building", [agent]: "building", [fact]: "building", [held]: "waiting", [looking]: "building" });
   await openTrack(page, "shop");
-  const said = (id) => words(page.$(`[data-track-story="${id}"]`));
-  assert.match(said(branch), /Building/);
-  assert.match(said(held), /On hold/);
-  assert.equal(stepOf(page, branch).getAttribute("data-state"), "building");
+  page.$('[data-track="shop"] [data-track-more]').click();
+  await page.until(() => page.$$('[data-track="shop"] [data-track-story]').length === 5, 6000, "all five");
+  const { views, columns } = await stateOf(dashboard);
+  const word = (id) => (views[id].hold ? "On hold" : columns.find((one) => one.id === views[id].stage).label);
+  for (const id of ids) assert.ok(words(page.$(`[data-track-story="${id}"]`)).endsWith(word(id)), `#${id}: the record's word, ${word(id)}`);
 });
 
 test("a started story past the first page still lights its track's bar and reads Building on the next page", { timeout: 120000 }, async (t) => {
@@ -200,7 +162,7 @@ test("an idea in a track says Idea", { timeout: 120000 }, async (t) => {
   writePlan(where, { tracks: [track("shop", "Shop", [idea])] });
   const { page } = await opened(t, where, '[data-track="shop"]');
   await openTrack(page, "shop");
-  assert.match(words(page.$(`[data-track-story="${idea}"]`)), /Idea ?#\d+$/);
+  assert.match(words(page.$(`[data-track-story="${idea}"]`)), /#\d+ · Idea$/);
 });
 
 test("a To do story with only a spec agent on it is Spec in its track and Waiting in Steps", { timeout: 120000 }, async (t) => {

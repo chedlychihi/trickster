@@ -84,7 +84,7 @@ test("on the Board the names of finished stories stay: the check, the drift row;
   page.$('[data-strip="checks"] summary').click();
   assert.match(words(page.$('[data-strip="checks"]')), /Release notes/);
   openPlan(page);
-  await page.until(() => /Merged story/.test(words(page.$('[data-tile="drift"]'))), 6000, "the drift row's title");
+  await page.until(() => /Merged story/.test(words(page.$('[data-list="drift"]'))), 6000, "the drift row's title");
 });
 
 test("/api/done gives 30 rows newest first with the range's total, pages without a gap or a repeat, a story without a finish time last", { timeout: 120000 }, async (t) => {

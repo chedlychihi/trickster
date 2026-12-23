@@ -71,9 +71,6 @@
 .story-copy[data-narrow] .btn{height:24px;padding:0 2px;border:0;background:none;color:var(--muted)}
 .story-copy[data-narrow]>.hint{display:block;padding:4px 10px 7px;color:var(--muted);font-size:var(--fs-6)}
 
-/* the homeless row (shared/Triage.jsx) */
-.home-text{display:grid;min-width:0}
-.home-text>span:last-child{color:var(--muted)}
 
 /* a read that failed, in its place: the Plan's documents, Done, the search */
 .doc-failed{display:flex;align-items:center;gap:8px;color:var(--muted);margin:8px 0}
