@@ -82,22 +82,14 @@ test("merge: a second repair of the same PR records no second merged fact", { ti
   assert.equal(mergedFacts(p, 1).length, 1, "the watcher adds none");
 });
 
-test("merge: the part row moves and its builder slot is free in the same call", { timeout: 180000 }, (t) => {
+test("merge: the builder slot is free in the same call", { timeout: 180000 }, (t) => {
   const p = train(t, [{}, {}], { template: tpls });
   const store = openStore(p.main);
-  const changed = store.change((list) => ({ status: 200, list: { ...list, next: 4, items: [
-    ...list.items.map((item) => ({ ...item, parent: 3, ...(item.id === 1 ? { agent: "builder" } : {}) })),
-    { ...list.items[0], id: 3, title: "Parent", level: "main", link: null, agent: null, factsSeen: 0 },
-  ] } }));
+  const changed = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? { ...item, agent: "builder" } : item)) } }));
   assert.ok(!changed.error, changed.error);
-  const T = require("../../scripts/story/tracks");
-  assert.ok(!T.write(store, (plan, list) => T.VERBS.add({ words: ["Speed"], direction: "Ship", now: Date.now() }, plan, list)).error);
-  assert.ok(!T.write(store, (plan, list) => T.VERBS.move({ words: ["3", "speed"] }, plan, list)).error); // the store filed #3 in General: move it
   assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 1);
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, say(merged));
   assert.equal(store.read().items.find((item) => item.id === 1).agent, null);
   assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 0, "the slot is free");
-  const model = require("../../scripts/story/cli-status").build(store, { modelOnly: true }).model;
-  assert.equal(model.tracks.flatMap((track) => track.rows).find((row) => row.id === 3).parts, "parts 1/2 merged");
 });

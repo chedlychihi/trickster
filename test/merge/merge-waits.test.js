@@ -55,7 +55,7 @@ test("journey merge-waits: an open line stops a single merge, the train and auto
 });
 
 test("journey merge-waits: a tick needs a commit of the story's branch, a line reworded at a new yes is open again and a removed one ends as spec changed", { timeout: 300000 }, (t) => {
-  const p = storyProject(t, { branches: { base: "main" } });
+  const p = storyProject(t, { template: tpls, branches: { base: "main" } });
   p.ok("add", "Cart totals é", "--kind", "feature", "--branch", "feature/x");
   p.ok("set", "1", "--done-when", "the total is right");
   const rows = [["A", "Reopen"], ["B", "Children made"], ["C", "Parent stage"]];

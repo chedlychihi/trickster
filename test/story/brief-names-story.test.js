@@ -101,14 +101,10 @@ test("6: a Done story refuses a builder, Codex, test-writer and spec-reviewer; a
   assert.deepEqual(startedOn(p, "card-reviewer"), ["1"]);
 });
 
-test("7: a main story names its sub-stories; an id not on the list is named as such", (t) => {
+test("7: an id not on the list is named as such", (t) => {
   const p = intake(t, { story: false, config: REVIEW });
-  p.ok("main", "add", "Epic é");
-  p.ok("add", "Sub é", "--kind", "docs", "--parent", "1");
+  p.ok("add", "Real é", "--kind", "docs");
   for (const role of ROLES) {
-    const main = start(p, role, CARD(1));
-    assert.equal(main.status, 2, `${role}: ${main.stderr}`);
-    assert.match(main.stderr, /#1 is a main story; use its sub-stories: #2 Sub é/);
     const gone = start(p, role, CARD(9));
     assert.equal(gone.status, 2, `${role}: ${gone.stderr}`);
     assert.match(gone.stderr, /names #9, which is not on the story list/);

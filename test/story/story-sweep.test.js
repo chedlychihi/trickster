@@ -96,19 +96,6 @@ test("Needs you's old sweep triage count is zero for Inbox items (#713)", { time
   assert.equal(needsYou({ stories, config: lib("lib", "config.js").withDefaults({ trickster: "1.0.0" }) }).counts.triage, 0);
 });
 
-const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\s+/g, " ");
-const RETIRED = [["skills", "orchestrate", "SKILL.md"], ["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "notice.md"],
-  ["skills", "triage", "SKILL.md"], ["skills", "session-end", "SKILL.md"], ["skills", "orchestrate", "plan.md"]];
-
-test("skills: the five skill files and plan.md name the sweep; no separate stale-items or plan question", { timeout: 120000 }, () => {
-  for (const file of RETIRED) {
-    const text = read(...file);
-    assert.match(text, /\bsweep\b/i, file.join("/"));
-    assert.doesNotMatch(text, /keep, snooze, merge or drop/i, `${file.join("/")}: the stale-items question is retired`);
-    assert.doesNotMatch(text, /OK \/ change/, `${file.join("/")}: the plan's own question is retired`);
-  }
-});
-
 // Fix round 1 (owner rulings 28-11): Auto is the agent-name prefixes only (#276's rule), unsized counts as M, the accept
 // proposes a size, Needs you reads the facts, /sweep shows the planner's other parts, quick wins lead the batch.
 test("auto: only an agent-name prefix (with or without trickster:) or auto:; other report-like steps are not Auto", { timeout: 120000 }, () => {
@@ -127,10 +114,4 @@ test("Needs you's old sweep triage count stays zero when an Inbox item wakes (#7
   const stories = [story(5), idea(1, 2, { snoozeOn: 5, snoozeSeen: 0, exit: "snooze" })];
   const config = lib("lib", "config.js").withDefaults({ trickster: "1.0.0" });
   assert.equal(needsYou({ stories, config, facts: [{ story: "5", kind: "note", ts: ago(1) }] }).counts.triage, 0);
-});
-
-test("skills: list.md and plan.md put accepted quick wins first, before the path", { timeout: 120000 }, () => {
-  for (const file of [["skills", "orchestrate", "list.md"], ["skills", "orchestrate", "plan.md"]]) {
-    assert.match(read(...file), /quick wins first[^.]*path/i, file.join("/"));
-  }
 });

@@ -123,7 +123,8 @@ test("drift: orchestrate prints the merged gap once, replacing merged-not-moved,
 });
 
 test("drift: session start shows each gap once and the night report saves the same lines", { timeout: 120000 }, (t) => {
-  const p = world(t, [item(1, "Loose story")]);
+  const items = [item(1, "Built outside", { stage: "building" }), item(2, "Planned")];
+  const p = world(t, items, { above: [2] });
   const { saveCopy, dashboardStartOff } = require("../helpers/project");
   saveCopy(p.main);
   dashboardStartOff(p.main);
@@ -138,7 +139,7 @@ test("drift: session start shows each gap once and the night report saves the sa
   assert.equal(lineOf(driftOf(context), 1).length, 1, "the orchestrate probe and status view share the gap");
   assert.equal(p.run("status").status, 0);
   const stored = fs.readFileSync(path.join(p.state, "status.md"), "utf8"); // stored by number, printed title first
-  assert.deepEqual(driftOf(require("../../scripts/story/short").renamed(stored, [item(1, "Loose story")])), driftOf(p.text()));
+  assert.deepEqual(driftOf(require("../../scripts/story/short").renamed(stored, items)), driftOf(p.text()));
 });
 
 test("drift: a story with a gap and another Needs-you row shows both rows", { timeout: 120000 }, (t) => {

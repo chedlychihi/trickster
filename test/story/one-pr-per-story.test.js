@@ -1,7 +1,7 @@
 // One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, Part A and the size line of Part B:
 // the agreeing run (`story spec-ready 1 --agreed|--unattended`) on a `## Parts` table with 2+ rows adds one task step per row
 // (`Part <letter>: <concern>`, --serves 1) instead of child stories (R1), within the 10 open steps (R2); `--split` is the owner's yes to the old
-// path (R3); a size line only suggests it (R4); a story with children is left on the old path (R9). Fixture: test/helpers/parts-board.js.
+// path, gone with #1192: --split is refused; a size line only suggests part PRs (R4). Fixture: test/helpers/parts-board.js.
 // Views, merge ticks and night size: one-pr-per-story-after.test.js; reopen and links: one-pr-per-story-reopen.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -71,7 +71,7 @@ test("one-pr-per-story: open steps plus the new rows over 10 are refused with th
   const done = p.agreed("--agreed");
   assert.notEqual(done.status, 0, say(done));
   assert.match(say(done), /\b8 open steps|open steps\b[^\n]*\b8\b/);
-  assert.match(say(done), /main stories/, "it suggests splitting into main stories");
+  assert.match(say(done), /split the spec into more stories/, "it suggests more stories");
   assert.deepEqual([p.head(), p.raw()], before, "all or nothing: no step, no Owner line");
 });
 
@@ -125,16 +125,6 @@ test("one-pr-per-story: --unattended takes no split: steps are added, the sugges
   assert.equal(p.items().length, 1, "no child");
 });
 
-test("one-pr-per-story: --agreed --split is the owner's yes: children for B and C, no step", { timeout: 300000 }, (t) => {
-  const p = board(t, [["A", "Reopen", 3], ["B", "Children made", 3], ["C", "Parent stage", 3]]);
-  const done = p.agreed(...SPLIT);
-  assert.equal(done.status, 0, say(done));
-  assert.match(done.stdout, /suggest: split into part PRs/, "the size line shows on the agreeing run too");
-  assert.deepEqual([p.child("B")?.id, p.child("C")?.id], [2, 3]);
-  assert.deepEqual(p.steps(), []);
-  assert.equal(p.item(1).level, "main");
-});
-
 test("one-pr-per-story: --split on a story that has part steps is refused, nothing is written", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed("--agreed").status, 0);
@@ -175,28 +165,6 @@ test("one-pr-per-story: a row added to the table later gets a step; a removed ro
   assert.deepEqual(texts(p), ["Part A: Reopen", "Part B: Children made", "Part C: Parent stage", "Part D: A later concern"]);
   assert.match(again.stdout, /removed[^\n]*\bC\b/i, "the removed row is listed");
   assert.equal(p.steps()[2].resolution?.reason, "spec changed", "its line has ended");
-});
-
-test("one-pr-per-story: a sub-story with a Parts table gets steps, not children", { timeout: 300000 }, (t) => {
-  const p = board(t, THREE, [story(5, { title: "Main five", level: "main" })]);
-  p.edit((list) => { list.items.find((one) => one.id === 1).parent = 5; });
-  const done = p.agreed("--agreed");
-  assert.equal(done.status, 0, say(done));
-  assert.equal(p.steps().length, 3);
-  assert.equal(p.items().length, 2, "no child of the sub-story");
-});
-
-test("one-pr-per-story: a story that already has part children never gets steps; a missing row gets a child", { timeout: 300000 }, (t) => {
-  const p = board(t);
-  assert.equal(p.agreed(...SPLIT).status, 0);
-  const file = path.join(p.wt, ...SPEC.split("/"));
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\| C \|.*)$/m, "$1\n| D | A later concern | 2 |"));
-  p.git("-C", p.wt, "commit", "-qam", "row D in");
-  const again = p.agreed("--agreed");
-  assert.equal(again.status, 0, say(again));
-  assert.match(again.stdout, /parts: created [^\n]*\(#4\)/);
-  assert.ok(p.child("D"));
-  assert.deepEqual(p.steps(), [], "the old path only");
 });
 
 test("one-pr-per-story: the lines of the parts the job card names show the running agent", { timeout: 300000 }, (t) => {

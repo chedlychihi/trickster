@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
-const { simplify, story, main, ROOT, CLI } = require("../helpers/simplify");
+const { simplify, story, ROOT, CLI } = require("../helpers/simplify");
 
 const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
 const range = (n, from = 1) => Array.from({ length: n }, (_, i) => from + i);
@@ -74,14 +74,14 @@ test("track add stores the track, notes each story once and moves them from In f
 });
 
 test("a refused track write exits 1 and leaves the list as it was", { timeout: 120000 }, (t) => {
-  const items = [main(10), story(1), story(2, { parent: 10 }), mergedStory(3, 2), ...range(61, 100).map((id) => story(id))];
+  const items = [story(1), story(2), mergedStory(3, 2), ...range(61, 100).map((id) => story(id))];
   const p = project(t, items);
-  const base = [track("alpha", [1, 10]), track("beta"), track("old-r1", [], { name: "old", retiredAt: ago(1) })];
+  const base = [track("alpha", [1]), track("beta"), track("old-r1", [], { name: "old", retiredAt: ago(1) })];
   p.write({ tracks: base });
   const add = (name, ...ids) => ["track", "add", name, "--direction", "d", ...ids];
   const refused = [
     [add("New", "99"), /99/], [add("New", "3")], [["set", "3", "--track", "beta"]], // unknown, closed
-    [add("New", "1"), /#1\b/], [add("New", "2")], [["set", "2", "--track", "beta"], /#10/], // in a track; a part of a main story elsewhere
+    [add("New", "1"), /#1\b/], // already in a track
     [add("n".repeat(29) + "!".repeat(32))], [add("n".repeat(31))], [add("ALPHA")], [["track", "add", "New", "--direction", "d".repeat(121)]], // name, id, slug, direction
     [["track", "set", "nope", "--name", "x"]], [["set", "100", "--track", "old-r1"]], [["set", "100", "--track", "nope"]],
   ];
@@ -92,11 +92,11 @@ test("a refused track write exits 1 and leaves the list as it was", { timeout: 1
 });
 
 test("a refused track write names a command that still exists", { timeout: 120000 }, (t) => {
-  const p = project(t, [main(10), story(1), story(2, { parent: 10 })], [track("alpha", [1, 10]), track("beta")]);
+  const p = project(t, [story(1), mergedStory(2, 2)], [track("alpha", [1]), track("beta")]);
   for (const args of [["track", "add", "New", "--direction", "d", "1"], ["set", "2", "--track", "beta"]]) {
     const done = p.run(...args);
     assert.equal(done.status, 1, args.join(" "));
-    assert.doesNotMatch(done.stderr, /story track (order|move|remove|first)\b/, args.join(" "));
+    assert.doesNotMatch(done.stderr, /story (track (order|move|remove|first)|main|triage|sweep|resolve)\b|--parent\b/, args.join(" "));
   }
 });
 
@@ -192,15 +192,6 @@ test("a plan.json beside an older list that does not parse is named in Not verif
   assert.match(text, /No tracks/);
   p.denied(["track", "add", "x", "--direction", "d"], /plan\.json does not parse: fix or delete/);
   assert.equal(fs.readFileSync(p.planFile, "utf8"), "{ broken");
-});
-
-test("a main story in a track is one row counting its merged parts, with its first open part's state; a listed part keeps its row", { timeout: 120000 }, (t) => {
-  const p = project(t, [main(10), mergedStory(1, 3, { parent: 10 }), shipped(2, { parent: 10 }), story(3, { parent: 10 })], [track("alpha", [10, 3])]);
-  const found = rows(section(p.status(), "## Track 1: alpha"));
-  assert.equal(found.length, 2);
-  found.sort((a, b) => Number(!a.startsWith("Main")) - Number(!b.startsWith("Main")));
-  assert.equal(found[0], "Main 10 ü (#10) parts 1/3 merged | shipped, Story 2 é (PR 102) open");
-  assert.match(found[1], /^Story 3 é \(#3\) /);
 });
 
 test("a done story, merged today or earlier, is no row and folds into `Merged: <n>`, also on --since (R4)", { timeout: 120000 }, (t) => {

@@ -68,18 +68,6 @@ test("a merge closes its story; open steps stay open and ask nothing", () => {
   assert.equal(open.log.filter((one) => one.type === "proposal").length, 0);
 });
 
-test("a main waits for its owner even after all children merge", () => {
-  const { applyFacts } = lib("story", "sync.js");
-  const merged = { story: "1", kind: "merged", by: "watcher", ts: ago(0), data: { pr: 10 } };
-  const area = story({ level: "main", stage: "todo", doneWhen: ["it works"] });
-  for (const stage of ["building", "done"]) {
-    const child = story({ id: 2, parent: 1, stage });
-    const result = applyFacts({ version: 3, items: [area, child] }, [merged], { now: NOW }).list.items[0];
-    assert.equal(result.stage, "todo");
-    assert.equal(result.resolution, undefined);
-  }
-});
-
 // ---------- extras a and b
 
 test("issue intake: an issue named only in a step (text or details) is linked", () => {

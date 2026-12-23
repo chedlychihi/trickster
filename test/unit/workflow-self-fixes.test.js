@@ -46,22 +46,6 @@ test("fix 2: a brief naming several stories gets none; 'card on story #N' or a s
   assert.deepEqual(jobs, ["lo", "#2", "#3"]);
 });
 
-test("fix 3: a main story takes no job card and no agent; its sub-story does", (t) => {
-  const { main } = project(t);
-  assert.equal(story(main, ["add", "The main one", "--kind", "chore"]).status, 0);
-  assert.equal(story(main, ["add", "The sub one", "--kind", "chore", "--parent", "1"]).status, 0);
-  const card = path.join(main, "card.md");
-  const text = require("../helpers/card").smallCard({ files: ["src/sub.js"] }); // #742: a card names its files
-  fs.writeFileSync(card, text);
-  const refused = story(main, ["card", "save", "1", card]);
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /main story|sub-stor/i);
-  assert.equal(story(main, ["card", "save", "2", card]).status, 0);
-  assert.equal(hook(main, { subagent_type: "explore-cheap", description: "go", prompt: "Job card on story #1, branch b" }).status, 0);
-  assert.doesNotMatch(factsOf(main), /"story":"?1"?[^\n]*agent-started|agent-started[^\n]*"story":"?1"?/);
-  assert.ok(!agentsOf(main).some((one) => one.job.startsWith("#1")), "no agent entry on the main story");
-});
-
 test("fix 4: rules or skills name docs/parity.md as the one parity checklist", () => {
   const named = [...mdFiles("skills"), ...mdFiles("rules")].filter((file) => read(file).includes("docs/parity.md"));
   assert.ok(named.length > 0, "no rule or skill names docs/parity.md");

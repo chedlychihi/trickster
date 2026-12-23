@@ -66,12 +66,10 @@ test("cleanup moves a long-done story's texts to the archive and its copy and le
   assert.equal(fs.readFileSync(p.copy, "utf8"), fs.readFileSync(p.archive, "utf8"), "the copy holds the same lines");
 });
 
-test("a story that is not finished with stays whole: open links, steps and retro entries, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
+test("a story that is not finished with stays whole: open steps and retro entries, an awaited one, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
   const learn = { title: "Learn 2026-01-01: shell x3: quoting", resolution: { kind: "wont-do", by: "you", at: ago(20) } };
   const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "s", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
   const p = fixture(t, [
-    open(10, { level: "main" }), story(11, 20, { parent: 10 }),
-    story(12, 20, { level: "main" }), open(13, { parent: 12 }),
     story(14, 20, { steps: [{ id: 1, type: "task", text: "open", done: false }] }),
     story(15, 20, { log: [retro(false)] }),
     story(16), open(17, { after: [{ id: 16, name: "Story 16" }] }),
