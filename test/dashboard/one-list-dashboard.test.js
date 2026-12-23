@@ -101,6 +101,17 @@ test("Next in the plan follows the one order: a story moved first comes first, w
   }
 });
 
+test("one count: with a line /api/state and /api/plan say what `story line` says", { timeout: 180000 }, async (t) => {
+  const p = storyProject(t);
+  p.ok("track", "add", "Shop", "--direction", "go");
+  for (let n = 1; n <= 6; n += 1) p.ok("add", `Story ${n}`, "--kind", "docs", "--track", "shop");
+  p.ok("line", "after", "2");
+  assert.match(p.ok("line"), /\b0 of 2 done\b/);
+  const dashboard = await serve(t, p.main);
+  const json = async (route) => JSON.parse((await ask(dashboard, route)).body);
+  for (const [route, plan] of [["/api/state", (await json("/api/state")).plan], ["/api/plan", await json("/api/plan")]]) assert.deepEqual([plan.done, plan.all], [0, 2], route);
+});
+
 test("GUARD: on this story's branch no screen file (ui.files) differs from main", { timeout: 120000 }, (t) => {
   const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 60000 }).trim();
   const branch = process.env.GITHUB_HEAD_REF || git("rev-parse", "--abbrev-ref", "HEAD");

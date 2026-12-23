@@ -30,13 +30,14 @@ test("line reached, first sweep in the clone: prints the list and the command, r
   p.stays();
 });
 
-test("line reached, first sweep, unattended (Away): the same, nothing removed", { timeout: 120000 }, (t) => {
+// #1191: the line reached sweeps only for the main conversation with the user there; an agent or Away sweeps nothing
+test("line reached, unattended (Away): no sweep at all", { timeout: 120000 }, (t) => {
   const p = sweeping(t);
   ready(p);
   p.away();
   const run = p.lineReached();
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, FIRST);
+  assert.doesNotMatch(run.stdout, /First sweep|^worktrees:/m);
   p.stays();
 });
 
@@ -157,4 +158,16 @@ test("two sweeps never run at the same time: a sweep that finds one running remo
   assert.equal(run.status, 0, p.say(run));
   p.gone();
   assert.equal(fs.existsSync(lock), false, "released at the end");
+});
+
+test("line reached: an agent's orchestrate sweeps nothing", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  assert.match(p.lineReached().stdout, FIRST, "the main conversation's sweep");
+  p.env.TRICKSTER_AGENT = "builder";
+  const run = p.run("story", ["orchestrate"]);
+  delete p.env.TRICKSTER_AGENT;
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(run.stdout, /^Line reached: /m);
+  assert.doesNotMatch(run.stdout, /First sweep|^worktrees:/m);
 });
