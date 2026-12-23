@@ -6,7 +6,7 @@ Targets: none (no screen change).
 Threat model: a sloppy agent, never a hostile one. Bug classes: a false "No questions left", a gate answered by a tap, an answer kept only in chat.
 Goal: no skipped or buried question; the user can always tell what still waits on them.
 Who: the user and the main conversation. Notifications: none new. Settings: none.
-Reuse: `QUESTION_ROUND` (`guided-collab.js`), `needsLines`, the waits of `story orchestrate`, today's closing commands.
+Reuse: `QUESTION_ROUND` (`guided-collab.js`), `needsLines`, `waits.due`, today's closing commands.
 Not included: a button on the dashboard or above the message box; a new command; a saved list of chat questions; questions from earlier conversations that are on no list.
 
 ## Use cases
@@ -28,48 +28,53 @@ Leaving and off:
 - 1. A night run ends 2. the first message brings the same round, then what comes next. → test: night-over-questions
 
 ## Spec values
-1. **One skill, `questions`.** Sources: questions asked in this conversation and not answered; all `needs` of `story status --json`; "Waits to ask" of `story orchestrate`.
+1. **One skill, `questions`.** Sources: questions asked in this conversation and not answered; `needs` and the new `waits` of `story status --json`.
+   - `waits`: the due holds from the pure `waits.due`, also in Away. `story orchestrate` is never called for it: it takes a lock, fetches and may clean up.
+   - The list only names the stories (a count, or a line cut at 100 characters): the full text is read with `story show <id> --full` and `story log <id>` before asking.
    - Asked with the question tool, up to 4 at a time, each standing alone, the recommended answer first.
    - Nothing open: the whole answer is `No questions left`. A source that cannot be read is named instead, never "none".
 2. **What counts.** Order: what stops a running agent or a blocker, then merges and looks, holds, other needs lines and notes, proposals.
-   - Left out: answered, outdated (merged, done, settled later in chat), the same question twice, and lines only an agent can act on (`low`, `red`).
+   - Left out: answered, the same question twice, and lines only an agent can act on (`low`, `red`).
+   - Outdated (merged, done, settled later in chat): not asked, but closed by its row of value 3 with the reason, so no later round finds it.
 3. **An answer closes its source** in the same turn:
 
 | Source | Closed by |
 |---|---|
-| Question step | `story step answer <id>.<n> "<answer>"` |
-| Other needs line | decision log entry, then `story set <id> --needs none` once no other line is left |
+| Question step | `story answer <id>.<n> "<answer>"` |
+| Round-cap question | the same, with only `more`, `accept`, `split` or `drop: <reason>`; each option says what it does (`accept` and `split` approve the build) |
+| Other needs line | decision log entry, then `story set <id> --needs "<the lines left>"`, or `none` when none is left |
 | Note | `story status need done <n>` |
 | Hold | `story hold <id> --still-true` or `story resume <id>` |
-| Proposals of a story | each decided, then `story log <id> --kind decision --source answer "<what>"` |
+| Proposals of a story | each decided, then `story log <id> --kind decision --source "answer <n>" "<what>"`: closes the first n open ones |
 | Merge | yes: the normal merge; not now: `story hold <id> "<answer>" --ask` |
-| Open line of a merged story | `story tick` or `story step drop` |
-| Look | only the user's typed `Look OK #<id>`: the question says so; a tap records nothing |
+| Open line of a merged story | `story tick <id>.<n> <commit>` or `story step drop <id>.<n> --why "<text>"`; a folded wish: `story reopen` |
+| Look | pictures shown, `story look-shown <id>`, then their typed `Look OK #<id>`, never a tap; something off: their words as a decision, a fix round, the look stays open |
 | Chat only | the answer itself |
 
-   - Proposals have no closed state today. New: one function counts those logged after the story's last `decision` with source `answer`; Needs you, the dashboard and the session-start count use it.
-4. **One way.** `QUESTION_ROUND` and `modes.md` say "run skill `questions`, then what comes next" instead of describing the round. When they fire stays as today.
+   - Proposals have no closed state today. New: one function leaves out as many of the first proposals, in log order, as the `answer <n>` entries add up to; Needs you, the dashboard, the session start and "New questions:" after Away use it. A proposal logged between the reading and the answer stays open.
+4. **One way.** `QUESTION_ROUND` and `modes.md` say "run skill `questions`, then what comes next" instead of describing the round; steps (a) and (b) of the block before Away (`skills/orchestrate/SKILL.md`) call it too. When they fire stays as today; after a night with nothing open they go straight to what comes next.
 
 ## Touches
-**Files and callers**: new `skills/questions/SKILL.md`; `skills/skills/SKILL.md` (table row), `skills/orchestrate/modes.md`, `scripts/hooks/guided-collab.js`, `scripts/story/{needs-you,orchestrate}.js`, `scripts/dashboard/needs.js`.
+**Files and callers**: new `skills/questions/SKILL.md`; `skills/skills/SKILL.md` (table row), `skills/orchestrate/{SKILL,modes}.md`, `scripts/hooks/guided-collab.js`, `scripts/story/{needs-you,orchestrate,status,cli-status}.js`, `scripts/dashboard/needs.js`.
 **Size**: new name and description at most 70 characters (`Use when asked /questions, a question round or what you need.`); 83 are free (6371 of 6454). If another merge takes them first, shorten the description of `windows-shell`. No ceiling is raised.
-**Gone or changed**: the text of `QUESTION_ROUND`; the round's wording in `modes.md`; the proposals count after a `decision` with source `answer`; the list of core skills.
+**Gone or changed**: the text of `QUESTION_ROUND`; the round's wording in `modes.md`; the proposals count after a `decision` with source `answer <n>`; steps (a) and (b) of the block before Away; the list of core skills.
 **Old tests** (searched in `test/`):
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/lib/night-over-questions.test.js` | update | match the skill's name in the hook text and `modes.md` | A |
 | `test/docs/phase4b-docs.test.js` | update | `SKILLS` gets `questions` | A |
+| `test/lib/attended-away-rules.test.js` | update | steps (a) and (b) name the skill | A |
 | `test/lib/one-away-mode.test.js`, `test/docs/assess-skill.test.js`, `test/unit/budgets.test.js` | keep | unchanged text, table, ceiling | A |
 | `test/dashboard/dashboard-needs.test.js`, `test/story/status-view.test.js` | keep | unanswered proposals count as before | A |
 
-**Lanes**: story, unit, docs, dashboard. **Build items**: 3. **Route**: normal.
+**Lanes**: story, unit, docs, dashboard. **Build items**: 4. **Route**: normal.
 **In flight**: #1208 changes `orchestrate` texts and may add description characters.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The skill; night and Away point to it; answered proposals close | 3 |
+| A | The skill; night and Away point to it; answered proposals close; due holds in the status | 4 |
 
 ## Alternatives and non-goals
 
@@ -92,20 +97,28 @@ Changeability: Order and closing commands are in one skill file.
 - No format or config step; old proposals stay open until answered once. Undo: revert the PR.
 
 ## Contract
-- New: skill `questions`; `decision` source `answer` closes a story's earlier proposals.
+- New: skill `questions`; `waits` in `story status --json`; `decision` source `answer <n>` closes a story's first n proposals.
 - Changed: the hook's round text.
 - Unchanged: Look OK, merge gates, when the round starts.
 
 ## Test plan
 Journey answered-proposal (`test/story/questions-round.test.js`):
-  1. Two proposals → Needs you counts 2; a decision with source `answer` → no line, also on the dashboard.
-  2. A later proposal → counts 1. A decision with another source → still counted.
+  1. Two proposals → Needs you counts 2; a decision with source `answer 2` → no line, also on the dashboard.
+  2. A proposal logged after the reading → stays open; `answer 4` of 5 → 1 left; another source → still counted.
+  3. A due hold → in `waits`, also in Away; the call writes nothing and takes no lock.
 Journey round-text (same file):
   1. The skill names phrases, sources, 4 at a time, `No questions left`, closing commands, typed Look OK.
 Journey night-over-questions (existing): the hook and `modes.md` name skill `questions`.
 Test files: `test/story/questions-round.test.js`, `test/lib/night-over-questions.test.js`
 
 ## Critique
+Critic: spec-reviewer 23-12 at f7840f4c, 6 findings, all taken
+- 1: the closing commands corrected, a row for the round-cap question
+- 2: `story orchestrate` is not called; `waits` in the status instead
+- 3: the answer says how many proposals it closes
+- 4: the full text is read before asking; answered lines leave a longer list; outdated ones are closed
+- 5: the look is shown and marked first; what happens when something is off
+- 6: the block before Away uses the skill too; the night round with nothing open goes on
 
 ## Status
-- 23-12: draft. Next: critic, Q&A.
+- 23-12: critic and Q&A done. Next: tests, after #1192 is merged.
