@@ -106,7 +106,9 @@ First real run: `trickster update` on a made-up project at format 23, before the
 
 ## Critique
 Critic 24-12 at 74b828d4, 8 findings; the draft let old keys stay in the file, and most findings were its price. Measured again: 13 of 18 moves replaced nothing. So the simpler rule of values 1 and 2 took its place.
-- 1, 4, 5: old keys met by raw readers, by setup and `references`, and the mark per step: gone with the simpler rule; `extend place` stays (value 4)
+- 1: taken: the old exact version is a replaced key, so it is written; no raw reader meets an old key (value 2)
+- 4: taken: setup and `references` never meet an old key any more; `extend place` raises the number (value 4)
+- 5: taken further: no mark per step, one comparison (value 1)
 - 2: taken as (b): rollback works as today, the text no longer promises more
 - 3: taken: three old tests more
 - 6: taken (value 3)
