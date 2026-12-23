@@ -38,7 +38,7 @@ function Row({ item, stages, owner, clock }) {
   return <div class="now-row" data-line={row.id}>
     <StoryLine line={false} id={row.id} title={titleOf(row)} full={row.title}
       lead={<span class="now-sign">{CORE.includes(stage) ? <Glyph stage={stage} /> : <Icon name="activity" size={16} />}</span>}
-      facts={[<span class="now-facts">#{row.id}{steps && <span class="now-steps"><Icon name="list" size={14} />
+      facts={[<span class="now-facts">#{row.id}{steps && <span class="now-steps"><Icon name="steps" size={14} />
         <Bar segments={segmentsOf(steps.done, steps.all, false, Math.min(steps.all, 10))} label={`${steps.done} of ${steps.all} steps`} />{steps.done} of {steps.all} steps</span>}</span>]} />
     <span class="now-stage">
       <span class="now-bar" aria-hidden="true">{stages.map((one, n) => <i key={one.id} data-tone={n < at ? "green" : n === at ? tone : undefined} />)}</span>
