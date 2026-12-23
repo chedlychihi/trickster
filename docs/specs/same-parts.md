@@ -210,3 +210,4 @@ First read, with the old value numbers (4 the trial, 5 the look back): spec-revi
 - 5 taken: one line a week after use, asked once → value 5.
 - 6 taken: the trial opens, closes and scrolls first; deleted at the yes; cost corrected → value 4, Design probe.
 - 7 taken: the message counts same, variant and new → value 2.
+Owner: recommended answers, unattended 23-12, values 2db54bd2, main 498a5c4dc
