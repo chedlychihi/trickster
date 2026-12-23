@@ -120,6 +120,17 @@ Decisions, said by a person, always with a reason; `reopen` takes one back.
 - A story that starts on a file which ideas name shows them to its spec.
 - Ideas never end by themselves. When a person clears some, the number that ended is said.
 
+## A workflow gap
+
+A fault in how the work runs, not in what is built. It is never an idea and never only a line in a report (owner, 23-12).
+
+| Case | What happens |
+|---|---|
+| A story in work already changes that part | a line on that story's checklist, fixed with it |
+| No such story | a line on the run's one story "Workflow gaps run <date>", above the line; the first gap makes it |
+
+- The merge waits for these lines as for any other. A gap met after that story's build started goes to the next run's gaps story.
+
 ## Who keeps the list in order
 
 | By itself (script, hook, daily run) | The main conversation | The user |
