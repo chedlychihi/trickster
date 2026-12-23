@@ -101,6 +101,7 @@ Leaving and off:
 |---|---|
 | A | `scripts/story/resolve.js`, `scripts/story/steps.js`, `scripts/story/triage-state.js`, `scripts/story/inbox.js`, `scripts/story/extras.js`, `scripts/story/stories.js`, `scripts/story/sync.js`, `scripts/story/tracks.js`, `scripts/story/cli-status.js`, `skills/orchestrate/plan.md` |
 | B | `scripts/lib/causes.js`, `rules/agent-traps.md` |
+| D to G | the files of "Second half" in Rollout, plus `scripts/lib/artifacts.js`, `bin/trickster.js`; C follows after #1101 |
 | Docs | new `docs/changes/1189-gaps-run-23-12.md` |
 | New tests | `test/story/gaps-23-12-folded.test.js`, `test/story/gaps-23-12-tracks.test.js`, `test/story/gaps-23-12-ready.test.js`, `test/merge/gaps-23-12-queue.test.js`, `test/unit/gaps-23-12.test.js`, `test/docs/gaps-23-12-texts.test.js` |
 
@@ -130,7 +131,7 @@ Changeability: a new readiness point is one row and one function.
 | C | `scripts/story/spec-ready.js`, `scripts/story/specs.js`, `scripts/lib/config-work.js`, `scripts/story/fact-lines.js`, `agents/spec-reviewer.md`, `skills/feature-build/SKILL.md` |
 | D | `scripts/ship/merge-queue.js`, `scripts/ship/merge.js` |
 | E | `rules/review-buckets.md`, `agents/builder.md`, `scripts/hooks/guided-collab.js`, `skills/orchestrate/SKILL.md`, `skills/session-end/SKILL.md` |
-| F | `scripts/story/cards.js`, `scripts/story/spec-parts.js`, `scripts/story/cli-moves.js`, `scripts/story/restore.js`, `scripts/story/store.js`, the file of `doctor --restore`, `budget-runs.js`, `trickster.config.json`, `CLAUDE.md`, `agents/pr-shipper.md`, `scripts/audit/budget-counter.js`, `test/unit/budgets.test.js` |
+| F | `scripts/story/cards.js`, `scripts/story/spec-parts.js`, `scripts/story/cli-moves.js`, `scripts/story/restore.js`, `scripts/story/store.js`, `scripts/lib/artifacts.js`, `bin/trickster.js`, `scripts/audit/budget-runs.js`, `trickster.config.json`, `CLAUDE.md`, `agents/pr-shipper.md`, `scripts/audit/budget-counter.js`, `test/unit/budgets.test.js` |
 | Docs and old tests | `docs/specs/work-profiles.md`, `test/unit/stale-specs.test.js`, `test/unit/work-profiles.test.js` (Light refuses a stale spec), `test/unit/retro-intake-hooks.test.js` (the hint's text) |
 - No config step: only the shipped value of `staleSpecs` for Light changes.
 
