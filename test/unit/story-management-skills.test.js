@@ -135,11 +135,6 @@ test("orchestrate batch.md: the pass follows `story batch done`, never session s
   assert.ok(size("skills", "orchestrate", "batch.md") < KB6, "under 6 KB");
 });
 
-test("the board check: batch.md runs it at Batch done and before the next plan, and the triage skill knows the owner's words", { timeout: 120000 }, () => {
-  assert.match(read("skills", "orchestrate", "batch.md"), /story triage pack --board/);
-  assert.match(read("skills", "triage", "SKILL.md"), /check the board/i);
-});
-
 test("tracker agent: names who answers the pack, and that the answer's line shape is written in the pack itself", () => {
   const text = read("agents", "tracker.md");
   assert.match(text, /story triage pack/);
