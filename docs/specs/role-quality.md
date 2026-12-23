@@ -82,7 +82,7 @@ Leaving and off:
 Order: E, F.
 
 ## Touches
-**Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `bin/trickster.js` (at 260 lines: the call joins an existing line); `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
+**Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
@@ -90,7 +90,9 @@ Order: E, F.
 **Route**: risky (a role's tools, the slots)
 **In flight**: #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
 
-**Reuse**: the view's triage line, `readAgentRuns`, `readFacts`, `isOwner`, `picksHelped`, doctor's notes. New: one small file, because none knows when a role last ran.
+**Rules for the builder**: `role-quality-data.md`; it decides where the two differ.
+
+**Reuse**: the view's `Line:` line, `readAgentRuns`, `readFacts`, `isOwner`, `picksHelped`, doctor's notes. New: one small file, because none knows when a role last ran.
 
 ## Alternatives and non-goals
 | Rejected | Why |
@@ -115,7 +117,7 @@ Changeability: a new due role is one row.
 | `trickster doctor` | at most one more `note:` |
 | `trickster story retro due` | gone: the usage line, exit 1 |
 | `trickster story learn` | prints a path, not the pack |
-| `gathered.json` | grouped problems |
+| `retros/to-read.json` | new, grouped problems |
 | agent `spec-writer` | new |
 
 ## Test plan
