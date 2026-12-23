@@ -29,6 +29,10 @@ A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one 
 reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
 happens and written on the story; one branch and one PR for all parts (steps `Part <letter>:`), part PRs only with the owner's yes.
 
+**Flow order** (day and night; specs, builds and ships): first the story that speeds up the next ones (enabler first), then
+shortest job first: ready before not ready, small before big (build items). A big story starts beside the small ones
+and never holds a finished one back. After each merge the rest is ordered again; a new list order is still the user's yes.
+
 ## The plan in chat
 
 In this order:

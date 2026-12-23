@@ -10,6 +10,7 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 | Command | What it does |
 |---|---|
 | `/orchestrate` | Start or continue a session: sync, checks, the sweep, the batch question, agents and ships. |
+| `/questions` | The open questions, four at a time, each answer recorded. |
 | `/checkup` | A quick overview: running, in progress, Next, needs you, merged today. |
 | `/recap [period]` | What is new, better and fixed, and what it does for you. |
 | `/hotfix` | Fix a live bug from the live branch, then merge it back into the base branch. |

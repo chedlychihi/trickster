@@ -31,8 +31,20 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
   - "away", "brb" or "continue until I'm back": `trickster work --away open`: open-ended, at most 24 h; no block, no new plan; the
     current plan and slots go on (with no plan in flight, ask for one first and start nothing). More than 24 h is refused.
 - **Night run**: unattended until a clock time, in the clone's own profile (normal unless the owner set another); no Away.
-  - "night" or "until morning": the attended block first (`SKILL.md`), then a plan with an end time (the clock time given,
-    else `modes.morning`): stories in order with estimates that fit, every spec Q&A done.
+  - "night" or "until morning": the attended block first (`SKILL.md`), then three stages before the morning's recap:
+
+    | Stage | When | What |
+    |---|---|---|
+    | Round | the user says a night is coming, or accepts the offer | one round of at most 4: focus (tracks or the line), how many stories, until when (else `modes.morning`), what next if it is done early; recommended answers from the line and last night's merges |
+    | Prep | until the night phrase | each story of the night gets its spec, critic and answers, most urgent first; open points in one round; a table: the stories in build order, size, ready or not |
+    | Build | from the typed night phrase | only ready stories; the others are specced beside it and named |
+
+  - Order (flow) for specs, builds and ships, inside the focus: enabler first (others wait for it, or it takes time out of
+    every later story), then shortest job first: ready before not ready, small before big (build items). A big story starts
+    beside the small ones and never holds a finished one back. After each merge the rest is ordered again.
+  - The answers go on the line (`trickster story line after <id> --goal "<goal>" --until <clock>`).
+  - The phrase typed with no round before: the round comes at once; no answer in 10 minutes: the recommended ones, said in the recap.
+  - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both also pass in Away, and a typed "auto merge on" stays.
   - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner, as does "end the session and the night run".
@@ -53,9 +65,8 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
     `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), with the list updated and a session hand-off
     saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
-- A night run or an Away block ends with one recap of it (skill `recap`), then the question round, unasked: each open
-  point (proposals, waiting merges and looks), a few per round, each standing alone with the recommended answer first;
-  then what comes next. Nothing open: only what comes next. Also when "night run off" ended it.
+- A night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
+  next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
   backlog; any other message, a request included, keeps it.
