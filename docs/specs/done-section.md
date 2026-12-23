@@ -196,3 +196,4 @@ Owner: agreed 23-12, values d70d84d0, main 09ea1d061
 
 - 23-12: problems, content, references and four parts. Read by a new agent: 11 findings, 6 small ones; all improved once as above. The user agreed to the parts and answered the question.
 - 23-12, evening: brought to today's story model (#1192) and the built recap line (#1010); values, parts, touches, contract and test plan written; the look cut into its own file. The critic's eight findings are in. Next: the user's yes, the tests. Build after #965.
+- 24-12: tests first: 8b542cd0 (failing); build not started.
