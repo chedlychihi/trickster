@@ -142,4 +142,4 @@ function newState(state, data) {
   return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, liveAgents(state)), quietMinutes: quietMinutes(state), codexDone: codexDone(state), plan: planData(state), numbers: numbersOf(state), codex: codexRunning(state) };
 }
 
-module.exports = { newState, checkParts, agentUsual, numbersOf, allAgentRuns, middle };
+module.exports = { codexRunning, newState, checkParts, agentUsual, numbersOf, allAgentRuns, middle };

@@ -13,7 +13,7 @@
 .ck-tile>.x-m{margin:0}
 .k-checks .sline{gap:14px}
 .k-checks .prog{display:grid;grid-template-rows:20px 18px;min-width:0}
-.k-checks .segs{display:flex;align-self:center;gap:3px}
+.k-checks .segs{display:flex;align-self:center;width:100%;gap:3px}
 .k-checks .segs i{flex:1;min-width:0;height:6px;border-radius:2px;background:var(--line2)}
 .k-checks .segs i[data-tone=green]{background:var(--green)}
 .k-checks .segs i[data-tone=red]{background:var(--red)}

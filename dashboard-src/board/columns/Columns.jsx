@@ -81,7 +81,7 @@ function Column({ column, now, held, line }) {
   return (
     <section class={id === "inbox" ? "kc idea" : "kc"} data-column={id} onpointerenter={() => { hover.current = true; }} onpointerleave={() => { hover.current = false; turn((n) => n + 1); }}>
       <header class="kh" data-column-head>{head}<em>{limit ? `${total} of ${limit}` : total}</em><span>{lineOf(column, now)}</span></header>
-      <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}</div>
+      <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}{total > 10 && moving.length > 0 && total > moving.length && <s style={{ flex: `${total - moving.length} 1 0` }} />}</div>
       <div class="kl" data-card-list ref={list} onScroll={measure}>
         {!total && <div class="nothing">Nothing here now.</div>}
         {id === "inbox" ? ideaItems(ordered, shown, now) : cardItems(ordered, column, groupOf, shown, draw, line)}

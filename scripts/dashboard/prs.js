@@ -82,6 +82,7 @@ function checkRowOf(pr, opts) {
 function createPrs({ root, everyMs = 60000, now = Date.now }) {
   let prs = null, reading = null, readAt = null, timer = null, board, knowsEscapes = true;
   const logs = new Map(); // "<pr> <job>" -> the failed lines; a read that failed is asked again at the next poll
+  const unread = new Set(); // the reads that failed: shown as such until one succeeds
 
   async function logOf(repo, job) {
     const read = (more) => ghAsync(["run", "view", "--job", job, "--log-failed", "--repo", repo, ...more], { cwd: root, timeout: 30000, maxBuffer: 1 << 24 });
@@ -99,17 +100,16 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
 
   async function readChecks(repo, rows) {
     const keyOfRow = (row) => `${row.pr} ${row.job}`;
-    const withLines = (failedReads = new Set()) => rows.map(({ job, ...row }) => {
+    const withLines = () => rows.map(({ job, ...row }) => {
       const key = keyOfRow({ ...row, job });
-      return job && (logs.has(key) || failedReads.has(key)) ? { ...row, lines: logs.get(key) ?? null } : row;
+      return job && (logs.has(key) || unread.has(key)) ? { ...row, lines: logs.get(key) ?? null } : row;
     });
-    for (const key of logs.keys()) if (!rows.some((row) => keyOfRow(row) === key)) logs.delete(key);
+    for (const key of [...logs.keys(), ...unread]) if (!rows.some((row) => keyOfRow(row) === key)) { logs.delete(key); unread.delete(key); }
     publish(withLines());
-    const unread = new Set();
     for (const row of rows.filter((one) => one.job && !logs.has(keyOfRow(one)))) {
       const lines = await logOf(repo, row.job);
-      if (lines) logs.set(keyOfRow(row), lines); else unread.add(keyOfRow(row));
-      publish(withLines(unread));
+      if (lines) { logs.set(keyOfRow(row), lines); unread.delete(keyOfRow(row)); } else unread.add(keyOfRow(row));
+      publish(withLines());
     }
   }
 
