@@ -138,7 +138,8 @@ test("a guard that cannot finish refuses a removal next to the state folder and 
   const refused = judge("timeout 5 rm -rf .trickster");
   assert.equal(refused.status, 2, refused.stderr);
   assert.match(refused.stderr, /could not finish/);
-  for (const command of ["timeout 5 rm -rf build", "timeout 5 cat .trickster/stories.json"]) assert.equal(judge(command).status, 0, command);
+  // #1200: a subagent's command the guard could not read to its end is refused, whatever it names
+  for (const command of ["timeout 5 rm -rf build", "timeout 5 cat .trickster/stories.json"]) assert.match(judge(command).stderr, /too complex to check/, command);
 });
 
 // Fix round 3 of PR 609

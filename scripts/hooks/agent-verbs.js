@@ -1,7 +1,7 @@
 // #1113 (docs/specs/story-agent-guard.md): what fact-guard refuses a subagent: the commands that end a story (R1, R4) and a
 // write into trickster's own folders (R2, R3; own-folders.js, #1184). What else the line runs is judged too
 // (#1200, shell-runs.js). Limits: a script file, a name built at run time, `npx -c`, another package runner (the sloppy-agent limit).
-const { commandHit, fileHit, why, resolved, movesFolder } = require("./own-folders");
+const { commandHit, fileHit, why, resolved, movesFolder, unfinished } = require("./own-folders");
 const { LAUNCHER, clock, tick } = require("./git-flags-parse");
 const { bodiesOf, cleaned, behindWrapper, partsBefore } = require("./shell-runs");
 const { readings } = require("./behind-rtk");
@@ -98,14 +98,16 @@ function commandRefusal(command, { root, cwd = root, tool }) {
   // `>|` is a redirect too: its `|` is no pipe
   const split = (text, shell = tool) => parts(String(text || "").replace(/>\|/g, ">"), shell);
   clock.start = performance.now(); // the reading's own time budget (git-flags-parse.js)
-  let lists, ends;
-  try { // a budget that runs out anywhere here refuses: thrown on, it would reach unfinished(), which lets a story verb by
+  let lists, hit;
+  try { // nothing thrown in here may reach fact-guard's unfinished(): it lets by what does not name the state folder
     lists = texts(String(command || ""), tool === "PowerShell", split);
-    ends = lists?.some((list) => list.some((words) => { const args = tricksterArgs(words); return args && endsStory(args); }));
-  } catch { return "the command is too complex to check: run each command as its own call"; }
-  if (!lists) return UNREAD;
-  if (ends) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
-  const hit = commandHit(lists, { root, cwd, tool, split, also: (word) => /(?:^|[\\/])(?:runs\.jsonl|checks\.json)$/i.test(word) });
+    if (!lists) return UNREAD;
+    if (lists.some((list) => list.some((words) => { const args = tricksterArgs(words); return args && endsStory(args); }))) return "ending a story or restoring the list is the main conversation's: report it in your hand-off";
+    hit = commandHit(lists, { root, cwd, tool, split, also: (word) => /(?:^|[\\/])(?:runs\.jsonl|checks\.json)$/i.test(word) });
+  } catch (error) {
+    if (error.code === "ETIMEDOUT") throw error; // a git that hung keeps its own rule (unfinished, #991)
+    return unfinished(String(command || ""), root, error) || "the command is too complex to check: run each command as its own call";
+  }
   if (!hit) return null;
   return hit.own ? why(hit.target) : "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json; run `trickster check` to record a result";
 }

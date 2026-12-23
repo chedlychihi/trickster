@@ -97,6 +97,8 @@ The story is A1, then A2 (it uses A1's file), and is done without B.
    - **Unclear:** `readings()` gives `unclear` → refused, with the text of `shell-gates.js`.
    - **Where:** story verbs in `agent-verbs.js`; writes in `commandHit`, for the line and for the text of each `bash -c`, to its depth limit of 3.
    - **Folder:** a body is judged after the folder moves of its `before`, from every folder the line may be in by then. The folders are put back afterwards, so a `cd` in a quoted body never moves the outer line (row 16).
+   - **No throw allows:** a reading or folder check that cannot finish refuses; a git that hangs keeps its own rule (#991).
+   - **Folder check:** `/dev/null`, `NUL`, `$null` are no targets; each path is looked at once; beyond a guess from the start folder and the chain of `cd`s, only a folder that is there is taken.
    - Example: `echo "$(trickster story done 5)"` gets the refusal of `trickster story done 5`
 
 4. **One function finds the program behind a wrapper.** `behindWrapper(words)` in `shell-runs.js` serves `commandOf` and `tricksterArgs`, and repeats until no wrapper is left; what each skips today is still skipped.
@@ -131,6 +133,7 @@ The story is A1, then A2 (it uses A1's file), and is done without B.
 | `scripts/hooks/git-flags.js` (256 lines) | A1, B | the extra reading; stash |
 | `scripts/hooks/agent-verbs.js` (80 lines) | A2 | value 3, `tricksterArgs`, its header's limit line |
 | `scripts/hooks/own-folders.js` (241 lines, 19 left) | A2 | `commandOf` shrinks; bodies and their folders |
+| `scripts/hooks/own-paths.js` (new) | A2 | path words, moved from `own-folders.js` |
 | `scripts/hooks/write-targets.js` | A2 | `rimraf` in `REMOVE` |
 | `docs/specs/git-flags-nested.md` | A1 | Known limits |
 | `docs/changes/1200-guards-judge-what-runs.md` | all | one line each |
@@ -138,7 +141,7 @@ The story is A1, then A2 (it uses A1's file), and is done without B.
 Only read: `git-flags-parse.js`, `behind-rtk.js`. Not touched: `fact-guard.js`.
 
 **Old tests**
-- A1, A2: none changes; every old row stays, unedited.
+- A1, A2: one line of `test/unit/guard-fixes.test.js`: a guard that cannot finish now refuses a subagent's every command; no other old row changes.
 - Part B: in `test/install/setup-install.test.js` only the comment "no form of stash is allowed".
 
 **Lanes** install, unit, story, docs
