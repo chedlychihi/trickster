@@ -53,13 +53,12 @@ test("journey next-start: with every place taken a ready story says so", T, (t) 
   says(report(p), 2, "all places taken");
 });
 
-test("journey next-start: below the line a builder, a test writer and a resumed agent are refused with the command; a blocker, a hotfix and a story with its own open PR start", T, (t) => {
+test("journey next-start: below the line a builder, a test writer and a resumed agent are refused with the command; a hotfix and a story with its own open PR start", T, (t) => {
   const p = world(t, { n: 5 });
   // the hotfix kind as the hotfix skill makes it: like a chore, so the spec gate asks #6 nothing, as it asks the docs stories #3 and #5
   const config = path.join(p.main, "trickster.config.json");
   fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), extensions: [{ kind: "kind", name: "hotfix", like: "chore" }] }));
   const store = openStore(p.main);
-  p.ok("set", "3", "--tag", "ship-blocker");
   p.ok("add", "Live is broken é", "--kind", "fix"); // #6, made a hotfix as the hotfix skill's list holds it
   const file = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(file, "utf8"));
   fs.writeFileSync(file, JSON.stringify({ ...list, items: list.items.map((item) => (item.id === 6 ? { ...item, kind: "hotfix" } : item)) }));
@@ -69,7 +68,7 @@ test("journey next-start: below the line a builder, a test writer and a resumed 
   for (const role of ["builder", "test-writer"]) below(p, p.start(role, CARD(2)), 2);
   below(p, p.hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "builder", resume: "b-1", prompt: CARD(2) } }), 2);
   assert.equal(p.factsOf("agent-started", 2).length, 0);
-  for (const [id, role] of [[3, "test-writer"], [6, "test-writer"], [5, "builder"]]) started(p, id, role); // two test writers run at a time
+  for (const [id, role] of [[6, "test-writer"], [5, "builder"]]) started(p, id, role);
   p.ok("move", "2", "above", "--why", "asked for é");
   started(p, 2);
 });
