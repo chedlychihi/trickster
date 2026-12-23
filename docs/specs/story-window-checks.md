@@ -5,7 +5,7 @@ Feature: the story window says once what it waits for, in formatted text; the Ch
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@2f9aa00, docs/specs/pictures/story-window-checks-part-documents.png@2011ba3, docs/specs/pictures/story-window-checks-part-checks.png@d4ae296, docs/specs/pictures/story-window-checks-part-story.png@43cd96b (owner confirmed)
 Way: long
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
-Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@d5b847e; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
+Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@9bd5c71; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
 Threat model: a sloppy agent, never a hostile one. Bug classes: "nothing to do" while the user is waited for, red shown as grey or green, old GitHub data as now, text run as markup, a page that waits for GitHub.
 Family: the accepted board (#965, `board-sections.md` on its branch), parts unchanged; words and data of #1191, #1192. Folded in: #1018, #1132, #1133, #989.
 Parts file: `story-window-checks-parts.md`: all else, by heading; pieces 1-45.
@@ -181,7 +181,7 @@ Journey window-read (`test/dashboard/window-read.test.js`):
   2. A spec only on the branch → its text; on no branch → "not on main yet"; a name outside `docs/specs/` → 404
   3. A report from the board → no story head, the arrow closes; `#<id>` opens a known story, an unknown one is text
 Journey window-lists (`test/dashboard/window-lists.test.js`):
-  1. Open, ticked, moved and `from` lines → open first, "the merge waits for n"; a tick by hand and its Undo
+  1. Open, ticked, moved and `from` lines → the list's own order, open first once lines fold; "the merge waits for n"; a tick by hand and its Undo
   2. 60 entries, five equal holds, one decision → Main points shows the decision and "5 times"; Everything all, with the agent runs
   3. A run with a `line` and an old one without → its words, "no words kept"
 Journey checks-history (`test/dashboard/checks-history.test.js`):
