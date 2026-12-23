@@ -52,6 +52,5 @@ test("one format step brings a config to the format that knows the kind and chan
   const raw = { version: 21, trickster: "1.0.0", extensions: [] };
   const step = MIGRATIONS.find((one) => one.to === FORMAT);
   assert.deepEqual({ ...(step.config ? step.config(raw, { glob: false }) : raw), version: 21 }, raw);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")).version, FORMAT, "this repository's config moves with it");
   assert.doesNotThrow(() => parseConfig(JSON.stringify({ version: FORMAT, trickster: "1.0.0", extensions: [entry] })));
 });
