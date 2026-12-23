@@ -1,12 +1,12 @@
-// Shared body of the owner-words hooks: no agent frame, no agent_id. Never blocks.
+// Shared body of the owner-words hooks: no agent frame or other sender, no agent_id. Never blocks.
 const fs = require("node:fs");
 const path = require("node:path");
-const { notTheUser } = require("./not-the-user");
+const { notTheOwner } = require("./not-the-user");
 
 function chatMain(words, answer, failed, input) {
   let payload;
   try { payload = JSON.parse((input ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
-  if (typeof payload?.prompt !== "string" || notTheUser(payload.prompt) || payload.agent_id) return 0;
+  if (typeof payload?.prompt !== "string" || notTheOwner(payload) || payload.agent_id) return 0;
   const said = words(payload.prompt);
   if (!said) return 0;
   let line = null;

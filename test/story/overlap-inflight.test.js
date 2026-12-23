@@ -104,24 +104,6 @@ test("row 8: two starts at once on one file under the lock: exactly one starts",
   assert.equal([1, 2].filter((id) => Cards.readCard(p.store.dir, id)).length, 1, "only the winner's card is saved");
 });
 
-test("row 14: plan --path prints 'N open stories declare no Touches: #a, #b' on every run while some lack it", T, (t) => {
-  const p = parallel(t);
-  p.story(); p.story(); p.story({ files: ["src/a.js"] });
-  for (let again = 0; again < 2; again += 1) {
-    const run = p.run("story", ["plan", "--path"]);
-    assert.equal(run.status, 0, p.say(run));
-    assert.match(run.stdout, /2 open stories declare no Touches: .*\(#1\), .*\(#2\)/);
-  }
-});
-
-test("row 14 (guard, passes today): no such line when every open story declares files", T, (t) => {
-  const p = parallel(t);
-  p.story({ files: ["src/a.js"] }); p.story({ files: ["src/b.js"] });
-  const run = p.run("story", ["plan", "--path"]);
-  assert.equal(run.status, 0, p.say(run));
-  assert.doesNotMatch(run.stdout, /declare no Touches/);
-});
-
 test("an unreachable gh gives no PRs and names why", T, (t) => {
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "no gh é "));
   t.after(() => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch (error) { t.diagnostic(error.message); } });

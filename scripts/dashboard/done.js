@@ -1,12 +1,13 @@
 // The finished stories the board does not hold, read on request (docs/specs/keep-light.md, values 3 and 4, #1175):
 // GET /api/done, one page of them newest first, and GET /api/find, the search's finished matches. Reads only.
 const { rowOf, finishedAt } = require("./rows");
+const { flat } = require("./data");
 
 const PAGE = 30, FOUND = 6, TEXT = 200;
 const ms = (at) => Date.parse(at) || 0; // no finish time: 0, so it stands last
 const newest = (a, b) => ms(finishedAt(b)) - ms(finishedAt(a)) || b.id - a.id;
 const finished = (state) => state.list.items.filter((item) => item.stage === "done" && !state.waits?.(item)).sort(newest);
-const listed = (item) => ({ ...rowOf(item), ...(finishedAt(item) ? { doneAt: finishedAt(item) } : {}) });
+const listed = (item) => ({ ...rowOf(flat(item)), ...(finishedAt(item) ? { doneAt: finishedAt(item) } : {}) });
 
 /** ?since=<ms>&after=<doneAt>,<id> → { rows, total }; total counts the whole range */
 function done(state, params) {

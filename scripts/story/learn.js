@@ -16,8 +16,8 @@ const NOTICE = "Learn reads this session's prompts on this machine; off: learn.e
 
 const tmpOf = (store) => path.join(store.dir, "tmp");
 const learnedOf = (store) => readFacts(store.factsFile).facts.filter((fact) => fact.kind === "learned");
-/** The session's start: the batch's, else 12 h ago */
-const sessionStart = (store) => Date.parse(store.read().batch?.at) || store.now() - 12 * HOUR;
+/** The session's start: the line's, else 12 h ago */
+const sessionStart = (store) => Date.parse(store.read().line?.at) || store.now() - 12 * HOUR;
 /** Text for the pack: [redacted] when the secret scan hits, else cut to 600 characters */
 const safe = (text, max = TURN_CHARS) => (scanText("learn", text).length ? "[redacted]" : String(text).slice(0, max));
 const sizeOf = (window) => window.prompt.length + window.turns.reduce((sum, turn) => sum + turn.text.length, 0)

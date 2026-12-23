@@ -27,13 +27,14 @@ function chain(where) {
   return [main, middle];
 }
 
-test("the state holds open stories only, plus the done bigger stories of a drawn row, with those between", { timeout: 120000 }, async (t) => {
+test("the state holds open stories only: no bigger story of a drawn row, no parent and no level (#1192)", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const family = chain(where);
   const plain = addDone(where.store, 3);
   const state = await stateOf(await served(t, where));
   assert.deepEqual(idsOf(state).filter((id) => [4, ...plain].includes(id)), [], "no other finished story is sent");
-  assert.deepEqual(family.filter((id) => !idsOf(state).includes(id)), [], "the bigger stories of an open one are");
+  assert.deepEqual(family.filter((id) => idsOf(state).includes(id)), [], "no bigger story of an open one either");
+  assert.deepEqual(state.stories.filter((row) => "parent" in row || "level" in row), []);
   assert.equal(state.status.stages.done, 6, "the Done count still counts every one");
 });
 
@@ -69,7 +70,7 @@ test("a check run names its finished story, and a finished story's drift row car
   assert.deepEqual([gap.row?.id, gap.row?.title, gap.row?.link?.pr], [s.merged, "Merged story", 90]);
 });
 
-test("on the Board the names of finished stories stay: the bigger story's group, the check, the drift row", { timeout: 120000 }, async (t) => {
+test("on the Board the names of finished stories stay: the check, the drift row; no bigger story groups them", { timeout: 120000 }, async (t) => {
   const s = driftSample(t);
   const [main] = addDone(s.where.store, 1, { fields: () => ({ title: "Whole shop" }) });
   patch(s.where, main, { level: "main" });
@@ -79,7 +80,7 @@ test("on the Board the names of finished stories stay: the bigger story's group,
   const dashboard = await served(t, s.where);
   assert.ok(!idsOf(await stateOf(dashboard)).includes(4), "story 4 is not among the rows the page gets");
   const page = await board(t, dashboard, { address: "/new?g=big" });
-  assert.match(words(page.$(`[data-big-group="${main}"]`)), /Whole shop/);
+  assert.equal(page.$(`[data-big-group="${main}"]`), null);
   page.$('[data-strip="checks"] summary').click();
   assert.match(words(page.$('[data-strip="checks"]')), /Release notes/);
   openPlan(page);

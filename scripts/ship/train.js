@@ -21,9 +21,9 @@ const AM = require("./away-merge");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
 
-/** The next train: at most `max` PR numbers, the batch's stories first (in its order), then oldest first; High risk rides alone */
-function pick(prs, { max, batch = [] }) {
-  const rank = (pr) => (batch.includes(pr.story) ? batch.indexOf(pr.story) : Infinity);
+/** The next train: at most `max` PR numbers, in the list's order (the others after), then oldest first; High risk rides alone */
+function pick(prs, { max, order: list = [] }) {
+  const rank = (pr) => (list.includes(pr.story) ? list.indexOf(pr.story) : Infinity);
   const order = prs.filter((pr) => !pr.isDraft).sort((a, b) => (rank(a) - rank(b)) || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number);
   if (order[0]?.risk === "High") return [order[0].number];
   return order.filter((pr) => pr.risk !== "High").slice(0, max).map((pr) => pr.number);
@@ -36,7 +36,7 @@ function startRule(readyPrs, { autoMerge, waitMinutes, now = Date.now() }) {
   return { start: Boolean(autoMerge) && (readyPrs.length >= 2 || waited), line: `${readyPrs.length} PR${readyPrs.length === 1 ? "" : "s"} ready: trickster merge --train` };
 }
 
-/** A red train split by order into two halves, the first one the longer */
+/** A red train split in order into halves, the first the longer */
 const halves = (list) => [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
 
 /** The tip: each PR's `head` merged in order onto `base`, no checkout touched; a PR conflicting with the ones before, or
@@ -75,10 +75,10 @@ function redLeft(t, left) {
   }
 }
 
-/** #934 R9: asked again right before a member's merge (the night run may have ended); false after the line that says why it leaves */
+/** #934 R9: asked again right before a member's merge (a low, the night run's end); false after the line that says why it leaves */
 function stillMay(t, pr, head = pr.headRefOid) {
-  if (!t.auto) return true;
-  try { require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
+  try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed); // #1151, #1192: a late low or line takes this one PR out, before mergePr could stop them all
+    if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
 /** One group of the train: built on the current base, gated once, merged in order, split in halves when red */
@@ -237,8 +237,8 @@ async function main(args, cwd = process.cwd()) {
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(String(error.message).replace(/\s+/g, " "))}`); }
     }
-    const batch = candidates[0]?.store.read().batch?.ids || [];
-    const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, batch });
+    const order = candidates[0] ? require("../story/next-list").orderOf({ list: candidates[0].store.read() }) : [];
+    const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, order });
     if (!numbers.length) { console.log("Train: no PR is ready"); return 0; }
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);

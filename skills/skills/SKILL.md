@@ -9,13 +9,15 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 
 | Command | What it does |
 |---|---|
-| `/orchestrate` | Start or continue a session: sync, checks, triage, the batch question, agents and ships. |
+| `/orchestrate` | Start or continue a session: sync, checks, the sweep, the batch question, agents and ships. |
+| `/questions` | The open questions, four at a time, each answer recorded. |
 | `/checkup` | A quick overview: running, in progress, Next, needs you, merged today. |
-| `/triage` | Sort Inbox items: accept within scope, duplicate, decline or snooze. |
+| `/recap [period]` | What is new, better and fixed, and what it does for you. |
 | `/hotfix` | Fix a live bug from the live branch, then merge it back into the base branch. |
 | `/session-end` | Settle running work, clean stories, rank Next and leave a hand-off for the next session. |
 | `/assess` | Judge a part from both sides (defender and critic) or compare it with another folder; the top 5 improvements. |
-| `/regroup` | Overlapping open stories on one area become one main story with parts, on one yes. |
+| `/regroup` | Overlapping open stories on one area become a few stories in one track, on one yes. |
+| `/extend` | Add your own agent or skill, for example a check that runs after each build. |
 | `/where` | The walkthrough (the daily loop, where to look, the modes, Codex), where things live, the workflow's words. |
 | `/sync` | Bring this clone onto the latest base branch and say which rules changed. |
 | `/retro` | Weekly or after a release: what went wrong, what helped, what to change. |

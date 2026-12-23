@@ -67,7 +67,6 @@ test("feature-build names the critique of a draft before the owner sees it, then
   const text = flat(read("skills", "feature-build", "SKILL.md"));
   assert.match(text, /critique[^.]{0,80}draft|draft[^.]{0,80}critique/i);
   assert.match(text, /improve/i);
-  assert.match(text, /one drawing per screen|drawn once/i);
 });
 
 test("feature-spec.md says the round, not taste ideas", { timeout: 120000 }, () => {

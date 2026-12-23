@@ -185,9 +185,9 @@ test("agents-status: a reviewer needs no fact; bad input and a reviewer's prompt
 
 // ---------- #707: which roles the hook gates (docs/specs/brief-names-story.md)
 
-test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, builder and codex; a non-string entry dropped", () => {
+test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, builder and codex; a `report` agent is none", () => {
   const { gatedRoles, reviewersOf } = lib("hooks", "agent-gates.js");
-  const config = { review: { reviewers: ["perf-reviewer", 7, null, { a: 1 }] } };
+  const config = { extensions: [{ kind: "agent", name: "perf-reviewer", result: "stop" }, { kind: "agent", name: "notes-writer" }] };
   const all = ["card-reviewer", "security-reviewer", "ux-reviewer", "perf-reviewer", "spec-reviewer", "test-writer", "builder", "codex"];
   assert.deepEqual(gatedRoles(config).slice().sort(), all.slice().sort());
   assert.deepEqual(gatedRoles({}).slice().sort(), all.filter((role) => role !== "perf-reviewer").sort());
@@ -196,6 +196,7 @@ test("gatedRoles: the reviewers of reviewersOf plus spec-reviewer, test-writer, 
 
 test("agents-status: a role that is not gated starts with no story, or with two, and is listed by its description", (t) => {
   const { main } = withStories(t, ["docs", "docs"]);
+  require("../helpers/project").twoAtOnce([main], "explore-cheap", "module-reviewer");
   for (const role of ["explore-cheap", undefined, "module-reviewer"]) {
     for (const prompt of ["look around", "compare #1 with #2"]) {
       const done = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { ...(role ? { subagent_type: role } : {}), description: "scan é", prompt } });

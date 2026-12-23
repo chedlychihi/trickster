@@ -7,6 +7,7 @@ const S = require("./stories");
 const Inbox = require("./inbox");
 const { clean, clip, refused } = require("./text");
 const { makeStep, askLine, isRoundCap } = require("./steps");
+const M = require("./management");
 
 const WORDS = ["more", "accept", "split", "drop"];
 const MAX_REASON = 200;
@@ -40,7 +41,7 @@ function unattendedRefusal(store, item, step, value, now) {
   const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
   const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();
   const branch = item.link?.branch, head = branch ? read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`) : "";
-  const roles = AC.openChanges(require("./facts").readFacts(store.factsFile).facts, refs, store.root, head, { config: store.config }).map((one) => String(one.data.role).split("/")[0]);
+  const roles = AC.openChanges(require("./facts").readFacts(store.factsFile).facts, refs, store.root, head, { config: require("../lib/own-gates").configFor(store.root, store.config) }).map((one) => String(one.data.role).split("/")[0]);
   if (roles.includes("security-reviewer")) return no("the security-reviewer's CHANGES is open: only the owner answers over it");
   if (word === "more") return null;
   const other = roles.find((role) => role !== "card-reviewer");
@@ -94,6 +95,34 @@ function askNoVerdict(item, { role, now }) {
   const id = item.nextStep || Math.max(1, ...(item.steps || []).map((step) => step.id + 1));
   const step = { ...makeStep(id, head, { now, type: "question" }), by: "hook" };
   return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs: [item.needs, `${askLine(id)} ${clip(head, 160)}`].filter(Boolean).join("\n"), updatedAt: new Date(now).toISOString() };
+}
+
+/** #1151: the hook's open questions that `pick` takes, closed with `answer(step)`, their needs-you lines gone; no ruling */
+function closeHook(item, { pick, answer, by, now }) {
+  const ids = (item.steps || []).filter((step) => step.type === "question" && step.by === "hook" && !step.done && pick(step)).map((step) => step.id);
+  if (!ids.length) return item;
+  const at = new Date(now).toISOString();
+  const steps = item.steps.map((step) => (ids.includes(step.id) ? { ...step, answer: answer(step), done: true, doneBy: by, doneAt: at, resolution: M.resolution("done", {}, by, now) } : step));
+  const needs = String(item.needs || "").split("\n").filter((line) => line && !ids.some((id) => line.startsWith(askLine(id)))).join("\n") || null;
+  return { ...item, steps, needs };
+}
+
+const noVerdictOf = (item, step) => (step.text.startsWith(`No verdict: #${item.id} `) ? step.text.split(" ")[3] : null);
+
+/** A recorded verdict closes that role's "No verdict" question, and the log says which verdict */
+function closeByVerdict(item, { role, verdict, sha, now }) {
+  const why = `closed by the ${role} verdict ${verdict} at ${String(sha).slice(0, 9)}`;
+  const next = closeHook(item, { pick: (step) => noVerdictOf(item, step) === role, answer: () => why, by: "hook", now });
+  return next === item ? item : M.logEntry(next, "note", `No verdict question ${why}`, { by: "hook", now }).item;
+}
+
+/** The story's merge of PR `pr` at `at` closes the hook's questions asked before it; `facts`: the story's own */
+function closeByMerge(item, { pr, at, facts, by }) {
+  const judged = (role, since) => facts.some((one) => one.kind === "verdict" && String(one.data?.role).split("/")[0] === role && Date.parse(one.ts) >= since);
+  return closeHook(item, { pick: (step) => Date.parse(step.addedAt) <= at, by, now: at, answer: (step) => {
+    const role = noVerdictOf(item, step);
+    return `closed by the merge of PR #${pr}${role && !judged(role, Date.parse(step.addedAt)) ? "; no verdict was recorded" : ""}`;
+  } });
 }
 
 /**
@@ -153,17 +182,17 @@ function closable(store, id, env) {
   } catch (error) { return { skipped: `no PR closed: gh could not show PR #${named.data.pr}: ${error.message}` }; }
 }
 
-/** After a drop's answer: the story's own open PR closed through gh (an argument array, the reason one argument), then the story resolved wont-do; the branch is kept → the store change, with `note` when no PR was closed */
+/** After a drop's answer: the story's own open PR closed through gh (an argument array, the reason one argument), then the story ended as dropped; the branch is kept → the store change, with `note` when no PR was closed */
 function finish(store, id, drop, { now, env = process.env } = {}) {
-  const resolve = (list) => require("./resolve").resolve(list, String(id), "wont-do", { reason: drop.reason }, { by: "you", now });
+  const resolve = (list) => require("./resolve").resolve(list, String(id), "dropped", { reason: drop.reason }, { by: "you", now });
   const dry = resolve(store.read());
   if (dry.error) return dry;
   const found = closable(store, id, env);
   if (found.pr) {
-    try { require("../lib/gh").gh(["pr", "close", String(found.pr), `--comment=${drop.reason}`], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${found.pr}: ${error.message}; close it, then trickster story resolve ${id} wont-do --reason "<reason>"`); }
+    try { require("../lib/gh").gh(["pr", "close", String(found.pr), `--comment=${drop.reason}`], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${found.pr}: ${error.message}; close it, then trickster story end ${id} dropped --why "<reason>"`); }
   }
   const done = store.change((list) => resolve(list));
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, closeByVerdict, closeByMerge, answer, finish };

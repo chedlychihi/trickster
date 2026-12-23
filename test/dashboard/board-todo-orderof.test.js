@@ -6,6 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { statusProject } = require("../helpers/status-band");
+const { drawLine } = require("../helpers/dashboard-live");
 const { board, words, patch, serve, stateOf, add, lib, sample } = require("../helpers/new-board-sample");
 
 const todoColumn = '[data-column="todo"]';
@@ -14,47 +15,38 @@ const addTrack = (where, name) => {
   const done = tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: [name], direction: "go", now: Date.now() }, plan, list));
   assert.ok(!done.error && !done.stateError, `fixture: the track ${name}: ${done.error}`);
 };
-const setBatch = (where, ids) => where.store.change((list) => ({ list: { ...list, batch: { name: "Now", goal: "", at: new Date().toISOString(), ids } } }));
 
-/** The fixture project with a track "Late" of eight new To do stories and a track "Quick" of two; the plan's batch names Quick first, then Late: ten To do stories */
+/** The fixture project with a track "Late" of eight new To do stories and a track "Quick" of two; they stand first in the list, Quick before Late, above the line: ten To do stories */
 function project(t) {
   const where = statusProject(t);
   addTrack(where, "Late");
   addTrack(where, "Quick");
   const late = Array.from({ length: 8 }, (_, at) => add(where, { title: `Late ${at + 1}`, kind: "chore" }, "late").id);
   const quick = Array.from({ length: 2 }, (_, at) => add(where, { title: `Quick ${at + 1}`, kind: "chore" }, "quick").id);
-  setBatch(where, [...quick, ...late]);
+  drawLine(where.store, [...quick, ...late], { name: "Now", goal: "", at: new Date().toISOString() });
   return { where, late, quick };
 }
 const groupOf = (todo, group) => todo.filter((one) => one.group === group).map((one) => one.id);
 
-/** orderOf over the inputs `status` and `nextList` use: the To do stories of the Board in its order (the Board's To do is the ids of plan.todo) */
-function orderedTodo(where, ids) {
-  const { orderOf } = lib("story", "next-list.js"), { readPlan, localFacts } = lib("story", "tracks.js");
-  const { specSources } = lib("story", "specs.js"), { knobsOf } = lib("story", "planner.js");
-  const store = where.store, list = store.read();
-  const order = orderOf({ list, plan: readPlan(store.dir), facts: localFacts(store), config: store.config, clone: store.clone(), specs: specSources(store, list.items), planKnobs: knobsOf({ store }) });
-  return order.filter((id) => ids.includes(id));
-}
+/** orderOf over the list as `status` reads it: the To do stories of the Board in its order (the Board's To do is the ids of plan.todo) */
+const orderedTodo = (where, ids) => lib("story", "next-list.js").orderOf({ list: where.store.read() }).filter((id) => ids.includes(id));
 
-test("a batch of ten To do stories: Next in the plan holds the first six, the other four stand in their tracks, a track fully in Next has no group", { timeout: 20000 }, async (t) => {
+test("ten To do stories above the line: Next in the plan holds the first six, the other four stand in their tracks, a track fully in Next has no group", { timeout: 20000 }, async (t) => {
   const { where, late, quick } = project(t);
   const todo = (await stateOf(await serve(t, where.main))).plan.todo;
   assert.deepEqual(groupOf(todo, "next"), [...quick, ...late.slice(0, 4)], "the first six of the plan's order, the cap of 6 is only here");
-  assert.deepEqual(groupOf(todo, "late"), late.slice(4), "the rest of the batch stands in its track, in order");
+  assert.deepEqual(groupOf(todo, "late"), late.slice(4), "the rest stand in its track, in order");
   assert.ok(!todo.some((one) => one.group === "quick"), "Quick has no story left after Next: no group, so no heading");
   assert.equal(new Set(todo.map((one) => one.id)).size, todo.length, "a story stands once");
 });
 
-test("the To do order is orderOf's: a typed step puts its story first, then every group keeps orderOf's order", { timeout: 20000 }, async (t) => {
+test("the To do order is the list's: a story moved first is the first card, then every group keeps orderOf's order", { timeout: 20000 }, async (t) => {
   const { where, late } = project(t);
-  const tracks = lib("story", "tracks.js");
-  const done = tracks.write(where.store, (plan) => ({ plan: { ...plan, goal: { ...plan.goal, steps: [{ text: "Pull the last one first", story: late[7] }] } } }));
-  assert.ok(!done.error, `fixture: the typed step: ${done.error}`);
+  drawLine(where.store, [late[7]], { name: "Now", goal: "", at: new Date().toISOString() });
   const todo = (await stateOf(await serve(t, where.main))).plan.todo;
   const expected = orderedTodo(where, todo.map((one) => one.id));
-  assert.equal(expected[0], late[7], "fixture: orderOf places the step's story first");
-  assert.deepEqual(todo[0], { id: late[7], group: "next" }, "the Board's first card is the typed step's story");
+  assert.equal(expected[0], late[7], "fixture: orderOf places the moved story first");
+  assert.deepEqual(todo[0], { id: late[7], group: "next" }, "the Board's first card is the moved story");
   assert.deepEqual(groupOf(todo, "next"), expected.slice(0, 6), "Next in the plan is the first six of orderOf");
   for (const group of new Set(todo.map((one) => one.group))) {
     if (group === "next") continue;

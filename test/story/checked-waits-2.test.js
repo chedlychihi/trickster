@@ -15,7 +15,7 @@ const asked = (text) => /Needs you:[^\n]*\b1 wait\b/.test(text);
 for (const [name, cause, make] of [
   ["dropped as won't do", /Story 1 é \(#1\) was dropped/, (p) => p.finish(plus(DAY0, 1), 1, "wont-do")],
   ["closed without a merge", /PR 77 was closed/, (p) => p.view({ 77: { state: "CLOSED", branch: "feature/x" } })],
-  ["deleted", /#1 is gone/, (p) => p.okAt(plus(DAY0, 1), "delete", "1")],
+  ["deleted", /#1 is gone/, (p) => require("../../scripts/story/store").openStore(p.main).change((list) => require("../../scripts/story/stories").removeStory(list, "1"))],
 ]) {
   test(`an awaited story or pull request ${name}: the hold stays and the owner is asked at once with the cause`, { timeout: 120000 }, (t) => {
     const p = waitsProject(t);
@@ -34,6 +34,7 @@ test("an awaited story closed as a duplicate is followed: the hold ends when the
   p.finish(plus(DAY0, 1), 1, "duplicate", "--to", "2");
   assert.ok(p.heldAt(plus(DAY0, 1), 3));
   assert.ok(!asked(p.asks(plus(DAY0, 1))), "no question: the wait follows");
+  p.finish(plus(DAY0, 2), "2.1"); // the folded wish of #1 (#1189)
   p.finish(plus(DAY0, 2), 2);
   assert.equal(p.heldAt(plus(DAY0, 2), 3), false);
 });
@@ -51,7 +52,7 @@ test("a checked hold that stood 28 days with no end is asked; a date 60 days ahe
 
 test("waitDays 0 asks nothing and a checked hold still ends", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 3, { work: { default: "normal", profiles: { normal: { waitDays: 0 } } } });
-  p.okAt(DAY0, "hold", "2", "two weeks of real use");
+  p.okAt(DAY0, "hold", "2", "two weeks of real use", "--ask");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
   p.finish(plus(DAY0, 1), 1);
   assert.equal(p.heldAt(plus(DAY0, 100), 3), false);
@@ -60,9 +61,9 @@ test("waitDays 0 asks nothing and a checked hold still ends", { timeout: 120000 
 
 test("in Away a checked hold ends by itself and the question waits for the return", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
-  p.okAt(DAY0, "hold", "2", "two weeks of real use");
+  p.okAt(DAY0, "hold", "2", "two weeks of real use", "--ask");
   p.okAt(DAY0, "hold", "3", "needs the first", "--after", "1");
-  p.finish(plus(DAY0, 8), 1); // story resolve only proposes in Away: done first, then Away
+  p.finish(plus(DAY0, 8), 1); // story end only proposes in Away: done first, then Away
   p.git("config", "trickster.mode", "away");
   assert.equal(p.heldAt(plus(DAY0, 8), 3), false, "the checked hold ended");
   assert.ok(p.heldAt(plus(DAY0, 8), 2), "the words-only hold stays");
@@ -73,8 +74,8 @@ test("in Away a checked hold ends by itself and the question waits for the retur
 
 test("holds from before, with no stored day, are asked in one round at the first session start, a done story's first", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 3);
-  p.okAt("2026-12-12", "hold", "2", "words one");
-  p.okAt("2026-12-12", "hold", "3", "waits for #1", "--words");
+  p.okAt("2026-12-12", "hold", "2", "words one", "--ask");
+  p.okAt("2026-12-12", "hold", "3", "waits for #1", "--ask");
   p.finish("2026-12-12", 1); // a done story: its wait is now word-only and its reason names it
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -106,7 +107,7 @@ function freed(t, { changed, pr }) {
   p.story();
   const hold = p.run("story", ["hold", "1", "needs the second", "--after", "2"]);
   assert.equal(hold.status, 0, p.say(hold));
-  const done = p.run("story", ["resolve", "2", "done", "--no-pr", "--reason", "settled"]);
+  const done = p.run("story", ["end", "2", "answered", "--why", "settled"]);
   assert.equal(done.status, 0, p.say(done));
   assert.notEqual(p.store.read().items.find((item) => item.id === 1).stage, "hold", "#1 came free by itself"); // else every claim below proves nothing
   return p;
@@ -152,7 +153,7 @@ test("hook: fact-guard refuses a subagent's story hold --still-true in any flag 
   const run = (command, agent = true) => spawnSync(process.execPath, [guard], { input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...(agent ? { agent_id: "a1", agent_type: "builder" } : {}) }),
     cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 100000, env: { ...process.env, TRICKSTER_AGENT: "" } });
   for (const command of ["trickster story hold 1 --still-true", "trickster story hold 1 --still-true --by you"]) assert.equal(run(command).status, 2, command);
-  assert.equal(run('trickster story hold 1 "waits for the release" --words').status, 0, "a subagent may hold");
+  assert.equal(run('trickster story hold 1 "waits for the release" --ask').status, 0, "a subagent may hold");
   assert.equal(run("trickster story hold 1 --still-true", false).status, 0, "the main conversation passes");
 });
 
@@ -175,7 +176,7 @@ function freedForCatchUp(t) {
   p.story({ files: ["A/c.txt"], branch: "feature/a-1-old", changed: SPEC_AND_TESTS });
   p.story({ title: "The awaited é" });
   assert.equal(p.run("story", ["hold", "1", "needs the second", "--after", "2"]).status, 0);
-  assert.equal(p.run("story", ["resolve", "2", "done", "--no-pr", "--reason", "settled"]).status, 0);
+  assert.equal(p.run("story", ["end", "2", "answered", "--why", "settled"]).status, 0);
   return p;
 }
 
@@ -196,7 +197,7 @@ test("catch-up: with GitHub down the same branch still claims its files", { time
 test("texts: a reason with a line break and an escape code cannot forge a Needs you line or reach the terminal", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
   const hostile = "after the \x1b[31mrelease\nNeeds you: 9 merges";
-  p.okAt(DAY0, "hold", "1", hostile, "--words");
+  p.okAt(DAY0, "hold", "1", hostile, "--ask");
   const text = p.asks(plus(DAY0, 7));
   assert.ok(!text.includes("\x1b"), "no escape code");
   assert.ok(!/^Needs you: 9 merges/m.test(text), "no forged line");
@@ -208,7 +209,7 @@ test("texts: a reason with a line break and an escape code cannot forge a Needs 
 
 test("Waits to ask shows 5, then +<n> more", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 7);
-  for (let id = 1; id <= 7; id += 1) p.okAt(DAY0, "hold", String(id), `words ${id}`);
+  for (let id = 1; id <= 7; id += 1) p.okAt(DAY0, "hold", String(id), `words ${id}`, "--ask");
   const text = p.asks(plus(DAY0, 7));
   assert.match(text, /Needs you:[^\n]*\b7 waits\b/);
   assert.equal((text.match(/^ {2}Story .*\(#\d+\)/gm) || []).length, 5);
@@ -217,7 +218,7 @@ test("Waits to ask shows 5, then +<n> more", { timeout: 120000 }, (t) => {
 
 test("a broken stored hold never breaks orchestrate; one with a broken until is asked as a wait in words", { timeout: 120000 }, (t) => {
   const p = waitsProject(t, 2);
-  p.okAt(DAY0, "hold", "1", "words one");
+  p.okAt(DAY0, "hold", "1", "words one", "--ask");
   const file = path.join(p.state, "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
   list.items.find((item) => item.id === 1).hold = { reason: "broken", at: "not a day", until: "2026-13-45", ask: 5, days: "x" };
@@ -238,10 +239,10 @@ test("--until 2026-13-45 prints the usage line", { timeout: 120000 }, (t) => {
 
 test("an agent that holds a held story again with the same ends keeps the day of the next question", { timeout: 120000 }, (t) => {
   const p = waitsProject(t);
-  p.okAt(DAY0, "hold", "1", "two weeks of real use");
+  p.okAt(DAY0, "hold", "1", "two weeks of real use", "--ask");
   p.okAt(plus(DAY0, 7), "hold", "1", "--still-true"); // the owner: asked again on day 21
   const before = p.at(DAY0, 1).hold;
-  const done = p.as("builder", plus(DAY0, 8), "hold", "1", "two weeks of real use, said again");
+  const done = p.as("builder", plus(DAY0, 8), "hold", "1", "two weeks of real use, said again", "--ask");
   assert.equal(done.status, 0, done.stderr);
   const after = p.at(DAY0, 1).hold;
   assert.deepEqual([after.ask, after.days], [before.ask, before.days]);

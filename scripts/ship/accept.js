@@ -26,11 +26,14 @@ const forcedAccept = (list, refs, root, head, opts) => { const one = latestAccep
 /**
  * Every unanswered CHANGES, optional reviewers and older heads included. Answered by a later verdict of that role: APPROVED or
  * CHANGES at its sha, or APPROVED at a descendant or the head (a lens's also by its reviewer's); or by a forced accept (the orchestrator's: card-reviewer only).
+ * #1198: a project's own agent counts only while `opts.config` (the base's) has its `stop` entry.
  * #1092: the removed isolation-reviewer's CHANGES has one successor: a later security-reviewer APPROVED at the head (or the accept).
  */
 function openChanges(list, refs, root, head, opts) {
   const mine = list.filter((one) => refs.includes(String(one.story)));
-  return mine.filter((one, at) => one.kind === "verdict" && one.data?.verdict === "CHANGES" && !mine.slice(at + 1).some((later) => {
+  const Own = require("../lib/own-agents"), own = opts?.config ? [...Own.REVIEWERS, ...Own.stopNames(opts.config)] : null;
+  return mine.filter((one, at) => one.kind === "verdict" && one.data?.verdict === "CHANGES"
+    && (!own || own.includes(String(one.data.role).split("/")[0])) && !mine.slice(at + 1).some((later) => {
     // a round-cap accept or split; the orchestrator's answers the card-reviewer (its lenses too) and nobody else
     if (later.kind === "approved") return later.via === "forced" && (later.by !== "orchestrator" || String(one.data.role).split("/")[0] === "card-reviewer") && stands(later, root, head, opts);
     if (String(one.data.role).split("/")[0] === "isolation-reviewer") return later.kind === "verdict" && later.data?.role === "security-reviewer"

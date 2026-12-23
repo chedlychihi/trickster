@@ -1,4 +1,5 @@
 <!-- template: spec -->
+Replaced in part by `docs/specs/same-parts.md` (rough looks, then sections).
 # The design way: from the user's first words to the built screen (part of the design polish spec)
 
 Belongs to `docs/specs/design-polish.md`: its Spec values 11 to 17 in full. Sections 8 to 10 (values 18 to 20: who judges, the files, a finding shown): `docs/specs/design-critic.md`; after the build: `docs/specs/design-check.md`. Tried on the project's own board, 22-12.

@@ -1,42 +1,14 @@
-// Fix round of #917 (security review): the `outdated` proof fails closed (a tracked-files list that cannot be read, or that
-// shows only a subfolder, confirms nothing) and `story notes --for <id> --take` is the main conversation's (an agent and
-// Away are refused, nothing closes; the fact-guard hook refuses a subagent's call). Shapes: test/helpers/list-notes.js and
-// the headers of test/story/list-notes.test.js and list-notes-batch.test.js.
+// Fix round of #917 (security review): `story notes --for <id> --take` is the main conversation's (an agent and Away are
+// refused, nothing closes; the fact-guard hook refuses a subagent's call). Its other half, the proof of an outdated note in
+// the triage pass, went with the packing of notes (#1151). Shapes: test/helpers/list-notes.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT } = require("../helpers/project");
-const { open, note, punch, notesProject, specOf, notesOf, offered, listed } = require("../helpers/list-notes");
+const { open, note, punch, notesProject, specOf, notesOf, offered } = require("../helpers/list-notes");
 
-const CLI = path.join(ROOT, "bin", "trickster.js");
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
-const ANSWER = [{ id: 52, exit: "outdated", notes: [1] }];
-const world = (t) => notesProject(t, [punch(52, [note("src/cart.js: still here", { days: 10 }), note("src/gone.js: renamed away", { days: 10 })]), open(20)]);
-/** `story triage check` run from `cwd` (a folder of the project), the pack already made */
-const checkFrom = (p, cwd, answer) => spawnSync(process.execPath, [CLI, "story", "triage", "check", p.answer(answer)], { cwd, encoding: "utf8", windowsHide: true, timeout: 100000, env: p.env });
-
-test("outdated: run from a subfolder, a file that is tracked is still tracked, so the note is kept", { timeout: 120000 }, (t) => {
-  const p = world(t);
-  p.pack();
-  const shown = checkFrom(p, path.join(p.wt, "src"), ANSWER);
-  assert.equal(shown.status, 0, shown.stdout + shown.stderr);
-  assert.deepEqual(listed(shown.stdout).filter((one) => one.id === 52), [], "src/cart.js exists: not offered as outdated");
-  assert.equal(checkFrom(p, path.join(p.wt, "src"), [{ id: 52, exit: "outdated", notes: [2] }]).status, 0);
-  assert.match(listed(checkFrom(p, path.join(p.wt, "src"), [{ id: 52, exit: "outdated", notes: [2] }]).stdout)[0]?.text || "", /outdated/, "a gone file is still proposed from a subfolder");
-});
-
-test("outdated: when git cannot list the tracked files, nothing is confirmed and no note closes", { timeout: 120000 }, (t) => {
-  const p = world(t);
-  p.pack();
-  const index = spawnSync("git", ["-C", p.wt, "rev-parse", "--path-format=absolute", "--git-path", "index"], { encoding: "utf8", windowsHide: true }).stdout.trim();
-  fs.writeFileSync(index, "not an index");
-  const shown = checkFrom(p, p.wt, [{ id: 52, exit: "outdated", notes: [2] }]);
-  assert.deepEqual(listed(shown.stdout).filter((one) => one.id === 52), [], `kept, not outdated: ${shown.stdout}${shown.stderr}`);
-  const applied = spawnSync(process.execPath, [CLI, "story", "triage", "apply", p.answer([{ id: 52, exit: "outdated", notes: [2] }])], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 100000, env: p.env });
-  assert.deepEqual(notesOf(p, 52).filter((one) => one.closed), [], applied.stdout + applied.stderr);
-});
 
 const takeWorld = (t) => {
   const p = notesProject(t, [punch(50, [note("src/cart.js: rounds wrong", { days: 9 })]), open(20)]);
@@ -77,4 +49,19 @@ test("hook: fact-guard refuses a subagent's story notes --take, in any flag orde
     assert.equal(run(command).status, 2, command);
   assert.equal(run("trickster story notes --for 20").status, 0, "listing is open to a subagent");
   assert.equal(run("trickster story notes --for 20 --take 50.1", false).status, 0, "the main conversation passes");
+});
+
+test("take: after an agent's unrelated shell call the main conversation's passes; an agent's own is refused", { timeout: 120000 }, (t) => {
+  const p = takeWorld(t);
+  const call = (command, agent = {}) => spawnSync(process.execPath, [GUARD], { cwd: p.wt, env: p.env, encoding: "utf8", windowsHide: true,
+    input: JSON.stringify({ cwd: p.wt, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...agent }) });
+  const { logCall, storyText } = require("../../scripts/story/call-log");
+  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story notes --for 20 --take 50.1", undefined, { agent: true }), now: Date.now() - 5000 }); // earlier than the main call also on a fast machine
+  const refused = p.cli(["notes", "--for", "20", "--take", "50.1"]);
+  assert.notEqual(refused.status, 0, refused.stdout);
+  assert.match(refused.stderr, /main conversation/i);
+  assert.equal(call("git status", { agent_id: "b-1", agent_type: "trickster:builder" }).status, 0);
+  assert.equal(call("trickster story notes --for 20 --take 50.1 2>&1").status, 0);
+  const done = p.cli(["notes", "--for", "20", "--take", "50.1"]);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
 });

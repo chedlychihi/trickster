@@ -1,5 +1,6 @@
 <!-- template: spec v4 -->
 # Triage that keeps up: a home for every story, and list stories that empty themselves (story #917, part 2 of #713)
+Replaced in part by `docs/specs/story-three-things.md` (#1192): no main stories, parts, triage or sweep.
 
 Feature: every untreated story gets a home cheaply (a track or a main story) or is proposed as a step, a duplicate or closed, and the notes collected in punch
   lists become part of related work or of small fix stories. Built in two parts.
@@ -171,4 +172,5 @@ Checked: 13-12 at main 20393b879, part 1 (#713) is what values 9 to 11 build on;
 
 ## Status
 agreed 12-12. Part 1 built (values 1 to 8 and 12 to 15). Next: part 2 (values 9 to 11, punch lists).
+#1151: punch lists take no new note and the pass packs none (value 11 is gone); `docs/specs/board-keeps-itself.md`.
 tests first (part 2): "Tests first: punch lists that empty themselves (#917) (failing)". Part 2 built (#917).
