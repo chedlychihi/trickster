@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { pidAlive } = require("./parent-watch");
-const { takeOverStale } = require("./stale-lock");
+const { takeOverStale, reusedPid, lockOlder } = require("./stale-lock");
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -84,16 +84,19 @@ function lockHolder(lock, isAlive) {
 
 /**
  * Runs fn while holding <file>.lock: a lock whose pid is dead is removed, a live one waited on up to timeoutMs, then
- * an error naming its pid. shortcut: a pid the system gave to a new process keeps a dead holder's lock alive until
- * the timeout; compare the lock's time with the process's start when that shows up.
+ * an error naming its pid and the file to delete. A wait of 10 s or more that ends on a lock older than 60 s looks up
+ * once whether the number is another process's by now (reusedPid), then waits timeoutMs once more (#851).
  */
 function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, isAlive = pidAlive, io = fs } = {}) {
   const lock = `${file}.lock`;
   fs.mkdirSync(path.dirname(lock), { recursive: true });
-  const deadline = Date.now() + timeoutMs;
+  let deadline = Date.now() + timeoutMs;
+  let lookedUp = false;
+  let mine;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      io.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), { flag: "wx" });
+      mine = JSON.stringify({ pid: process.pid, at: new Date().toISOString() });
+      io.writeFileSync(lock, mine, { flag: "wx" });
       break;
     } catch (error) {
       // Windows: a lock another process is still deleting refuses its creation (EPERM / EACCES; EBUSY from a scanner)
@@ -107,10 +110,18 @@ function withLock(file, fn, { timeoutMs = 10000, everyMs = 50, pause = sleep, is
     }
     const holder = lockHolder(lock, isAlive);
     if (holder.stale) { takeOverStale(lock, holder.text, io); continue; }
-    if (Date.now() >= deadline) throw new Error(`${file} is locked by pid ${holder.pid} (${lock})`);
-    pause(everyMs);
+    if (Date.now() < deadline) { pause(everyMs); continue; }
+    const reused = !lookedUp && timeoutMs >= 10000 && lockOlder(holder.text, 60000) ? reusedPid(holder, lock) : false;
+    if (reused === false) throw new Error(`${file} is locked by pid ${holder.pid} (if that is not a trickster process, delete ${lock})`);
+    lookedUp = true;
+    if (reused) takeOverStale(lock, holder.text, io);
+    deadline = Date.now() + timeoutMs; // won or lost: without it the second of two waiters fails at once
   }
-  try { return fn(); } finally { fs.rmSync(lock, { force: true }); }
+  try { return fn(); } finally {
+    let now = mine;
+    try { now = fs.readFileSync(lock, "utf8"); } catch { /* gone or unreadable: removed as ours, else a live pid keeps it */ }
+    if (now === mine) fs.rmSync(lock, { force: true }); // another's lock stays
+  }
 }
 
 /** A file or folder copied, folder by folder. Never fs.cpSync: on Node 22 under Windows it silently left files out when
