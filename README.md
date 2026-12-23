@@ -9,9 +9,16 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
 (`gh auth login`), both signed in; a project folder. GitHub only. No git or GitHub repository yet? Setup offers both.
 
 ### Install
-1. In a terminal, in your project's folder:
+1. In a terminal, in your project's folder, one after the other:
+
+   ```sh
    claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+   ```
+
+   ```sh
    claude plugin install trickster@trickster --scope project
+   ```
+
 2. Start Claude Code there and type `/trickster:setup`. Answer its questions; nothing is written before your OK.
    Claude Code asks you to allow each lane: one test command trickster may run, such as `npm test`.
 3. Merge the setup pull request on GitHub, then `git switch main` (or your main branch) and `git pull`.
@@ -36,15 +43,25 @@ Remove, in this order:
 1. While trickster still runs: ask Claude to stop the dashboard. Said yes to rtk or the PATH shim (they serve all your
    projects)? In your own terminal: `trickster setup --remove-rtk`, then `trickster setup --remove-shim`.
    No `trickster` command: `node .trickster/pkg/v<version>/bin/trickster.js setup --remove-rtk`.
-2. In every clone, in your own terminal: `git config --unset core.hooksPath`. Had your own hooks folder?
-   `.trickster/githooks/chain.json` names it: set `core.hooksPath` back to it.
-3. On GitHub, revert the setup pull request, merge, pull. No such pull request: delete `trickster.config.json`
-   and `.github/workflows/trickster-ci.yml`, take trickster's lines out of `CLAUDE.md`, `.claude/settings.json` and
-   `.gitignore`, and commit. The two playbooks in `docs/rules/` are yours: keep or delete them.
-4. `claude plugin uninstall trickster@trickster --scope project`
-   `claude plugin marketplace remove trickster --scope project`
-5. Delete `.trickster/` (your stories are in it).
-6. Delete the `statusLine` entry in `.claude/settings.local.json` if it names `.trickster`; another one is your own. `CLAUDE.md` and `.claude/settings.json` should hold nothing of trickster's.
+2. In every clone, in your own terminal: `git config core.hooksPath`. Only if it names `.trickster/githooks`, run
+   `git config --unset core.hooksPath`. Had your own hooks folder? `.trickster/githooks/chain.json` names it: set
+   `core.hooksPath` back to it.
+3. In your main folder, one after the other:
+
+   ```sh
+   claude plugin uninstall trickster@trickster --scope project
+   ```
+
+   ```sh
+   claude plugin marketplace remove trickster --scope project
+   ```
+
+4. In every clone: delete `.trickster/` (your stories are in it), before the next step stops git from ignoring it.
+   Delete the `statusLine` entry in `.claude/settings.local.json` if it names `.trickster`; another one is your own.
+5. Setup made a pull request? `git restore .claude/settings.json`, revert that pull request on GitHub, merge, pull.
+   It did not? Delete `trickster.config.json` and `.github/workflows/trickster-ci.yml`, take trickster's lines out of
+   `CLAUDE.md`, `.claude/settings.json` and `.gitignore`, and commit. The two playbooks in `docs/rules/` are yours:
+   keep or delete them.
 
 ### Something wrong?
 Open an issue: https://github.com/chedlychihi/trickster/issues/new?template=problem.yml. Everyone can read it.
@@ -53,7 +70,7 @@ Open an issue: https://github.com/chedlychihi/trickster/issues/new?template=prob
 
 trickster is a development workflow for [Claude Code](https://claude.com/claude-code) that works on any repository.
 It comes in two parts: a Claude Code plugin (agents, skills, rules, hooks) and an npm package (the `trickster` CLI).
-Your project keeps only its `trickster.config.json` and a gitignored `.trickster/` state folder.
+Your project keeps its `trickster.config.json`, what the setup pull request shows, and a gitignored `.trickster/` state folder.
 
 ### Commands
 
@@ -82,7 +99,7 @@ Your project keeps only its `trickster.config.json` and a gitignored `.trickster
 ### More
 
 - Checks (PR checks, the local gate, the release run): [docs/checks.md](docs/checks.md)
-- Setup and update guide: [docs/onboarding.md](docs/onboarding.md)
+- A teammate, a second clone, your own git hooks: [docs/onboarding.md](docs/onboarding.md)
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
 - Build history: [CHANGELOG.md](CHANGELOG.md) and the new entries in [docs/changes](docs/changes)
 - Tests: `npm test` (Node 22.5 or later, no dependencies). The `trickster-ci` workflow runs on every PR, on Ubuntu and Windows (#672);

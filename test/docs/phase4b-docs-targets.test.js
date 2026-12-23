@@ -184,3 +184,14 @@ test("front door: README and onboarding name no private repository and no #main 
   }
   assert.match(read("README.md"), /plugin marketplace add chedlychihi\/trickster#stable --scope project/);
 });
+
+test("front door: each claude command of the README is alone in its own code block; .gitignore changes only after .trickster/ is deleted", () => {
+  const text = read("README.md");
+  const blocks = [...text.matchAll(/^ *```sh\n([^]*?)^ *```$/gm)].map((one) => one[1].trim());
+  const commands = text.split("\n").map((line) => line.trim()).filter((line) => /^`?claude plugin /.test(line));
+  assert.equal(commands.length, 4);
+  for (const command of commands) assert.ok(blocks.includes(command), `not alone in a code block: ${command}`);
+  const remove = text.slice(text.indexOf("### Stop or remove"));
+  const deleted = remove.indexOf("delete `.trickster/`");
+  assert.ok(deleted > 0 && deleted < remove.indexOf("`.gitignore`"), "stories stay ignored until they are deleted");
+});

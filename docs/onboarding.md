@@ -26,5 +26,5 @@ Optional. Set it up like a teammate's, then run `trickster story clone b` there 
 | Case | What happens |
 |---|---|
 | The repository has its own git hooks at setup | Setup asks whether to run them after trickster's |
-| You want to add the safety hooks by hand | `trickster doctor --git-hooks --chain` in your own terminal keeps yours |
+| You want to add the safety hooks by hand | `node .trickster/pkg/v<version>/bin/trickster.js doctor --git-hooks --chain` in your own terminal keeps yours |
 | You remove trickster | [README, "Stop or remove"](../README.md#stop-or-remove) sets your hooks folder back |
