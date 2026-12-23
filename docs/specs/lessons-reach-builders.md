@@ -1,218 +1,192 @@
 <!-- template: spec v4 -->
-# Lessons reach builders: what one job learned makes the next one right the first time (story #982)
+# Lessons reach builders: a mistake found twice becomes one line the next builder reads (#982)
 
-Goal: a mistake costs one fix round, not one per story, whichever person or model does the next job: the training part of "Speed is the result" (#1178).
-Done when: A mistake seen in two stories reaches the next job on those files as one line, or becomes a check.
-Targets: none (no screen changes).
-Reuse: `scripts/lib/traps.js` (queue, checks, docs PR), `recordProblems` (`scripts/story/retro-log.js`), `trickster story lessons`, the 3 improvements of `skills/orchestrate/batch.md`, `covers` (`scripts/story/cards.js`), `namedFiles` (`scripts/story/stale-specs.js`). New: no store, no agent, no hook.
-Not included: corrections by the user (#1128), small findings (#1151: they carry no class), repeated gate refusals (#891), what the main conversation learns about leading a batch (its playbook).
-Route: risky (the verdict command, text that reaches agents).
+Done when: A mistake seen in two stories reaches the next fitting job as one line, or becomes a check.
+Targets: none
+Goal: the user: lessons reach the builders too; the same concept name in rule, reading, finding and lesson, for every kind of story, from any field.
+Who: reviewers and the ci-fixer write findings; builders, the test-writer and Codex read lines; the user picks. Settings: value 6.
+Reuse: the `low` fact's shape (#1151), `changedOn`, `traps.js`, `lessons.js`, `covers`, the card's `Traps` row. New: no store, agent or hook.
+Not included: red checks a builder fixes, small finds in other files (#1151), repeated gate refusals (#891), lines for whoever draws a screen, one count over two clones (each counts its own; the lines are shared).
 
-## Where the loop breaks today
-Read 22-12 from this clone's facts and story list, since 01-12: card and security reviewers, without the CHANGES a hook wrote itself.
-
-| Step | Count | Break |
-|---|---|---|
-| Finding named | CHANGES in 180 of 333 reviewed stories, at 276 commits; 243 of the 317 verdicts name a class | the file and the cause are asked nowhere |
-| Class compared | 382 names, 17 of them in two or more stories ("screen target difference" 7, "stale docs" 5, "stale doc" 4) | nobody counts them; "stale" or "false" stands in 34 names from 38 stories: one mistake, many spellings |
-| Red check | 363 entries in 216 stories | what was red, not why |
-| Read back | 1,228 problem entries, 0 closed; 139 are corrections | recorded, read by nobody |
-| Lesson written | the traps file is on no branch | no agent text names it: a line there would reach nobody |
-| Lesson read | 21 core traps, the same for every job | not what fits this one |
-| Lesson obeyed | since 19-12: 218 refusals for `sleep`, 88 for `inline script`, both told first | text alone does not stop a habit |
-| Lesson leaves | no trap is marked "(no longer seen)" | only grows |
-
-The main break: recorded, never read.
+## Today
+Read in the code on 23-12, main `ef23761e0`; the counts of 22-12 are left out.
+- `trickster verdict` asks for a class, never for the file or the cause.
+- The start hook tells earlier names to whoever starts the reviewer, not to the reviewer.
+- `traps add` and `traps flush` fill a file (`traps.file`, default `docs/agent-traps.md`) that no agent text names.
+- Every job reads the same 21 core traps.
 
 ## Use cases
-- A builder wants the known mistakes of these files and this kind of job when it starts → Spec value 4
-- A reviewer wants to say why a mistake was made when they ask for a change → Spec value 1
-- The main conversation wants to see what came back when a batch ends → Spec value 2
-- A user wants no new list when lessons are written → Spec value 7
-- A project of any field wants its own concepts to work like the core ones, and to grow with it → Spec value 10
-- A user wants the rule, the finding and the lesson to use one name for one idea → Spec value 10
-- A project wants its own lessons kept at an update → Spec value 8
+- A reviewer says why a mistake was made when asking for a change → Spec value 1
+- A reviewer sees the names already in use before choosing one → Spec value 2
+- The user sees at the end of a stretch what came back → Spec value 3
+- A builder reads the known mistakes of these files when it starts → Spec value 5
+- A project keeps its own lessons at an update → Spec value 7
+- A finding on a spec, a text or a screen counts too → Spec value 8
+- A shop has its own names → Spec value 9
 
 ## User journeys
 First and daily:
-- 1. two stories get the same finding 2. it stands among the improvements of the batch 3. the user picks it 4. the next job on those files shows the line → test: lesson-loop
+- 1. two stories get the same finding 2. it is offered when the line is reached 3. the user picks it 4. the next job on those files shows it → test: lesson-loop
 Failure and recovery:
-- 1. the mistake comes back although it was shown 2. the reviewer names the line 3. the second time a check replaces it → test: lesson-repeats
+- 1. the mistake comes back after its line 2. it is offered as a check, not as more text → test: lesson-repeats
 Another person or machine:
-- 1. the line is merged 2. a second clone starts a job on those files 3. it shows the same line → test: lesson-loop
+- 1. the line is merged 2. a second clone's job on those files shows it → test: lesson-loop
 Leaving and off:
-- 1. a line's files are gone 2. it is taken out → test: lesson-leaves
-- 1. `lessonMin` is 0 2. nothing is offered, listed or shown → test: lesson-leaves
+- 1. a line's files are gone 2. the next flush takes it out → test: lesson-leaves
+- 1. `lessonMin` is 0 2. nothing is listed or shown → test: lesson-leaves
+
+## Spec values
+
+First part: card, security and Codex reviews, and the ci-fixer
+1. **One `finding` fact per finding**: story, role, class, file, why, sha. Its own fact, as `low` is: a verdict fact over 4 KB is clipped, and an open retro entry keeps a story out of the archive.
+   - Reviewers: `trickster verdict CHANGES … --classes "<class> @ <file>: <why it was made>"`, more than one split by `;`. Codex answers in the same form.
+   - A small fault in the story's own files is such a finding too (#1151): class and cause, never a low.
+   - The ci-fixer, or the main conversation when it fixes the check itself: `trickster story finding <id> "<class> @ <file>: <why>"`; refused for any other agent.
+   - Refused with an example, nothing recorded: no file, no cause, or a file that is neither in the reviewed commit nor in its diff. No file fits: `-`. A cause is one line of at most 200 characters.
+   - The same story, class, file and sha again is not new. APPROVED and the ux-reviewer's verdict stay as today. The verdict fact and the check for a repeated class keep the name alone.
+2. **The names come first.** When a reviewer or the ci-fixer starts, the start hook gives that agent the names in use for the branch's files: classes of findings and lines whose file has the same top folder; at most 15, most stories first, then the number left out. Codex gets the same list in its prompt.
+   - A new name is accepted at the first try. Names are compared without case, as today.
+   - Git fails: no list, the agent starts anyway.
+3. **Read back when the line is reached** (#1191). `trickster story lessons` adds, after the refusals:
+   - a **pair**: a class found in `lessonMin` (2) or more stories and without a line: `<n> stories: <class>`, then each `#<id> <file>: <why>`;
+   - a **repeat** (value 4).
+   - Only with at least one finding from this stretch (since the line's `at`; without a line, since the date the command uses today). One not picked, or answered by a check, comes back only with a new finding.
+   - They count in the 3 improvements the user is asked about anyway, with their stories and the proposed line or check. Unattended: the recommended answer, in the return report.
+4. **A line knows three things: what it fits, its class, its date.** In the file: ``- `<fits>`: <line> (<class>, <yyyy-mm-dd>)``.
+   - `trickster traps add "<line>" --fits "<glob or job kind>, …" [--class "<class>"]`, main conversation only; `traps flush` writes it by its docs PR, as today. A rule the user gives for one kind of job goes in without a class.
+   - Job kinds: `screen`, `prompts`, `risky`, or the story's kind (`fix`, `docs`, …). An unknown word or a glob that fits no file is refused.
+   - **Repeat**: a finding of that class, in a file the line fits, dated after the line. The answer is never more text:
+
+   | First that is possible | Result |
+   |---|---|
+   | A test or audit can tell it from the changed files, with no false alarm on the last 20 merged changes | the check, and the line leaves; one that blocks work is a story of its own |
+   | A rule already has this name | that rule's own line gets better, at the same size |
+   | Else | the job's step changes (card, spec template, skill) |
+
+   - A line whose globs fit no file any more leaves at the next `traps flush`, even with nothing queued; the commit names it.
+5. **Only what fits the job.** `card show`, `card brief` and a Codex job fill the `Traps` row after the lines written by hand: lines that fit by file, then by job kind, then those without a fit; the newest first. The saved card does not change.
+   - Without a card `trickster traps for <id>` prints them: first step of test-writer, ci-fixer and a main conversation that builds itself.
+   - Files: the card's, else the spec's Touches, else the branch's changes. A job can have two kinds: a screen in a risky file.
+   - Read from the base branch, so a branch cannot feed its own agents.
+6. **One limit**: `work.profiles.<name>.lessons.perJob`, 1 to 10, default 5. More fit: "+3 more in docs/agent-traps.md". `lessonMin` 0 switches values 2, 3 and 5 off; findings are still kept.
+7. **A project's own lessons live in `traps.file` only** and are added to the core traps. Rule `agent-traps` says "in an override of this rule": corrected, an override replaces the whole rule.
+   - A lesson any project would meet goes into the core rule by a PR on trickster; from another project by a `feedback` issue, on the user's yes.
+
+Second part, in this story: asked for by the user on 22-12, nothing of it is dropped; it waits for #1174, which gives those texts their concept names
+8. **One vocabulary, every kind of finding** (shared vocabulary). The class is the concept name of the rule that covers it.
+
+   | Finding on | Names stand in | Recorded by |
+   |---|---|---|
+   | Spec | rule `feature-spec` | spec-reviewer, `story finding`, one each |
+   | Tests | rule `test-quality` | card-reviewer (value 1) |
+   | Code | rule `no-shortcuts`, skill `reuse-first` | card-reviewer, Codex (value 1); module-reviewer, `story finding` |
+   | Security | rule `review-buckets` | security-reviewer (value 1) |
+   | Docs | skill `docs-check` | docs-checker, `story finding`, on the story that made the text wrong, else its own |
+   | Screens | the texts of #1181 | each `fix <part>: <Concept>: …` of the ux-reviewer's verdict is a finding, file `-`, kind `screen`; a "no" of its draft read by `story finding` |
+   | A red check | skill `ci-failure` | ci-fixer (value 1) |
+
+   - A name counts when it is bold in a section whose heading ends in `(named concepts)`. Code reads them from these texts, the project's override first; no list is kept by hand.
+   - The start hook adds the names of the texts that reviewer judges by. A new name stays possible; seen in two stories where no rule covers it, it is offered as a new rule too.
+9. **The project's own field** (ubiquitous language). A shop has "idempotent payment", a game "sinks and faucets".
+   - They stand in the project's `docs/rules/*.md` under the same mark. A file may open with `paths:` globs; without them it fits every job.
+   - The job card names the files that fit; the reviewer's list has their names.
+   - None is written in advance: they come from the spec round, from a new name seen twice, and from the user's corrections. Core texts never hold a name of one field.
+
+## Open question
+Where do a project's own lessons live? (Your words of 16-12: "project ones in the project override".)
+- **In its lessons file, added to trickster's (recommended).** Example: a shop writes "Amounts are whole cents". Its builders read that line and trickster's 21 own.
+- In the project's override, as you said. An override replaces the whole text: the same builder reads "Amounts are whole cents" and none of the 21, unless someone copies them in again after each update.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | A finding is recorded with its cause and its concept, and read back | 3 |
+| A | A finding is kept | 2 |
 | B | A line reaches the job it fits, and leaves | 3 |
-| C | The texts | 1 |
+| C | The second part | 2 |
 
-One branch, one PR: A1 the form and the offer (1) · A2 pairs, repeats, the retro (2) · A3 concept names from the rule texts (10) · B1 the line and its number (3) · B2 `traps for`, the job kinds, the `Traps` row, Codex (4) · B3 leaving, the knob (6) · C1 texts and change note (5, 7, 8).
-
-## Spec values
-1. **Recorded with its cause.** For reviewers and Codex: `--classes "<class> @ <file>: <why it was made>"`, more than one split by `;`.
-   - Needed for CHANGES by a card, security or lens reviewer; APPROVED stays as it is. Without it, or with a file that is not in the reviewed commit or its diff: refused with an example, nothing recorded. No file fits ("red ci at head"): `-`.
-   - **The offer**: a name that is new is never recorded at the first try. The command prints the lines and open names that fit the file, at most 15, the lines first; then every concept name of the texts the builder of this job reads (value 10), grouped by text, names only, no limit. The reviewer runs it again with `L<n>`, one of the names, or `new: <class>`. A name fits when its entry has the same top folder; `-` fits `-`.
-   - Codex gets the offer in its prompt, for the branch's files.
-   - Each class is one entry on the story, signal `class`, with name, file and why; a later round of that story adds to its count. The verdict fact and the check for a repeated class keep the name alone.
-   - The ci-fixer writes the same entry: `trickster story retro log <id> --signal class --subject "<class>" --cause "<why>" --evidence "<file>"`. Beside `correction`, the one signal a subagent may write.
-2. **Read back.** Code pairs exact names; nobody groups. `trickster story lessons` adds a line per name with open entries in two or more stories, most stories first: `<n> stories: <class>`, then each `#<id> <file>: <why>`.
-   - After them the repeats: `L<n> repeated in <m> of <k> stories that were shown it`.
-   - An entry older than `days` no longer counts: a filter at reading.
-   - The retro neither gathers nor closes `class` entries.
-3. **One line, with what it fits.** `trickster traps add "<line>" --fits "<glob or job kind>, …" --from "<class>"`, by the main conversation only.
-   - It lands in the project's traps file (`traps.file`, default `docs/agent-traps.md`) as `- L<n> [<fits>] <line> (<yyyy-mm-dd>)`, by the docs PR of `traps flush`, which gives the number. The file's head keeps the next one, so none is used twice.
-   - A job kind is a bare word that exists today: `screen`, `prompts`, `risky` (`scripts/codex/kinds.js`), or the story's kind (`fix`, `docs`, …). An unknown word, or a glob that fits no tracked file, is refused. Tests need no word: `test/**`.
-   - `--fits all` is for safety rules and what every job needs. The file holds at most 5; a sixth is refused and names them.
-   - `--from` needs a name open in two stories and closes its entries. Without it a rule the user gives for a job kind is added at once.
-   - It says what to do, not what happened. The same text is refused whatever its number. Without flags `traps add` stays as today.
-4. **Only what fits the job.** The card's `Traps` row (#895) is filled when the card is shown or goes to Codex, after the lines written by hand: every `all` line, then at most `perJob` lines by files, then by job kind, the newest first. The saved card does not change.
-   - Without a card `trickster traps for <id>` prints them: the first step of test-writer and ci-fixer, and of the main conversation when it builds itself (Light mode, a tiny job).
-   - The files: the card's, else those the spec's Touches name, else the branch's changes.
-   - Code reads the kinds from those files, and a job has every kind that holds: a screen in a risky file is both. The core traps and rule `no-shortcuts` reach every job as today.
-   - Read from the base branch, so a branch cannot feed its own reviewers or agents. The story's log keeps which numbers were shown, once each.
-5. **Check or text.** The first row that fits:
-
-   | Situation | Result |
-   |---|---|
-   | A test or audit can tell it from the changed files; run over the last 20 merged changes it gives no false alarm | a check, no line |
-   | A line repeated in two stories that were shown it | a check, or the job's step changes (card, spec template, skill); never more text |
-   | Else | a line |
-
-6. **Nothing only grows.** A line leaves with the PR that adds its check. `traps flush` also takes out, with an empty queue too, a line whose globs fit no file any more and, over `keep` lines, the oldest that is not `all`; the commit names each. A reviewer naming a line renews its date.
-   - No line leaves by time alone: one that works is never seen again.
-   - Knob `work.profiles.<name>.lessons: { perJob: 5, keep: 30, days: 60 }`, all optional; 1 to 10, 5 to 100, 14 to 365. `lessonMin` 0: nothing is offered, listed or shown.
-7. **Who decides.** The user, as agreed on 16-12, in the question they get anyway: a pair or a repeat is one of the 3 improvements at Batch done, with its stories as evidence and the line or check as the proposal.
-   - Unattended: the recommended answer is taken and stands in the return report. One not picked is offered again only with a new story, else it ages out.
-   - A check that blocks work by a hook or gate is a story of its own, with its spec round.
-8. **Project or product.** The project's file adds to the core traps; an override of the rule would replace them.
-   - A lesson any project would meet goes into rule `agent-traps`, by a PR on trickster; from another project it is a `feedback` issue, on the user's yes. The core rule stays under 6 KB: a new trap there needs one out.
-9. **Did it help?** The repeats of value 2, per line. Overall: right the first time (#1178), now 41%.
-10. **One vocabulary, a closed loop** (shared vocabulary, feedback loop; owner 22-12: "its not only for screens is how trickster works any story"). The rule, the job, the finding and the lesson use the same name for the same idea. Counting: value 2. What follows: value 5.
-
-   | Finding on | Names stand in | Named by | Recorded by |
-   |---|---|---|---|
-   | Spec | rule `feature-spec` | spec-reviewer | `retro log … --signal class`, one a finding |
-   | Tests | rule `test-quality` | card-reviewer | `--classes` (value 1) |
-   | Code | rule `no-shortcuts`, skill `reuse-first` | card-reviewer, module-reviewer, Codex | `--classes`; the module-reviewer as the spec-reviewer |
-   | Security | rule `review-buckets` | security-reviewer | `--classes` |
-   | Docs | skill `docs-check` | docs-checker | as the spec-reviewer, on the story whose merge made the text wrong, else on the docs story it runs for |
-   | Screens | the texts of #1181 | ux-reviewer | each `fix <part>: <Concept>: …` line is an entry, file `-`, kind `screen`; a draft read's "no" lines too |
-   | A red check | skill `ci-failure` | ci-fixer | as in value 1 |
-
-   - **The mark**: a section whose heading ends in `(named concepts)`; there, and only there, bold text is a concept name. Code reads it from the texts of the table, the project's override first; no list is kept by hand. A text without the mark offers none.
-   - `new: <class>` stays possible. The same new name in two stories says that a rule is missing: it is offered as a new rule with its concept name.
-   - **The project's own field** (ubiquitous language, from domain-driven design; owner 22-12: a concept "can be from any niche", as the project develops). The table holds what every project shares; a shop has "idempotent payment", a game "sinks and faucets", a bookkeeping tool "double entry".
-     - They stand in the project's `docs/rules/*.md`, under the same mark. A file may open with `paths:` globs, as Claude Code's own rules do; without them it fits every job.
-     - The job card names the files that fit the job, so the agent reads them; the reviewer's offer holds their names beside the core ones.
-     - None is written in advance: they come from the spec round (the field's name for what the user describes), from a `new:` name seen twice, and from the user's corrections. Core texts never hold a name of one field.
-   - **The ladder** for a concept seen in two stories: first its own rule line gets better, at the same size, or a check does it. Seen again in two stories that started after that change: a check or a changed step, never more text (value 5). `trickster story lessons --done "<name>"`, main conversation only, closes the entries and keeps the date the ladder counts from.
-   - In a user's project a core rule is not edited: the better line is the project's override, or a `feedback` issue on the user's yes (value 8).
+- A1 the fact, `--classes`, `story finding`, Codex (1) · A2 names at the start (2)
+- B1 fits, class, date, leaving (4, 7) · B2 `traps for`, the `Traps` row, `perJob` (5, 6) · B3 pairs and repeats, texts (3, 4)
+- C1 names from the marked sections, core and project (8, 9) · C2 findings of the other reviewers (8)
+- Two PRs: A with B, then C; done with C.
 
 ## Touches
 **Files and callers**:
-- A: `scripts/story/fact-lines.js` (`classesOf`: verdict, `agent-gates.js`), `scripts/story/verdict.js`, `scripts/story/verdict-record.js` (called by the command and Codex), `scripts/codex/review.js`, `scripts/story/retro-log.js`, `scripts/story/retro.js`, `scripts/story/lessons.js`
-- A, value 10: `scripts/lib/concepts.js` (new, reads the marked sections), `scripts/story/verdict-lens.js` (from #1181), `agents/card-reviewer.md`, `agents/security-reviewer.md`, `agents/ux-reviewer.md`, `agents/spec-reviewer.md`, `agents/module-reviewer.md`, `agents/docs-checker.md`
-- B: `scripts/lib/traps.js` (called by `bin/trickster.js`, `scripts/story/orchestrate.js`), `scripts/lib/traps-fit.js` (new), `scripts/story/cli-cards.js`, `scripts/codex/jobs.js`, `scripts/codex/kinds.js`, `scripts/lib/config-work.js`
-- C: `rules/playbook-loop.md`, `rules/agent-reports.md`, `rules/agent-traps.md`, `agents/test-writer.md`, `agents/ci-fixer.md`, `skills/orchestrate/batch.md`, `skills/feature-build/SKILL.md`, `docs/specs/work-profiles.md`, `docs/changes/982-lessons-reach-builders.md` (new)
+- A: new `scripts/story/finding.js`; `scripts/story/fact-lines.js` (`classesOf`, also read by `agent-gates.js`), `scripts/story/facts.js`, `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/codex/review.js`, `scripts/story/cli-more.js`, `scripts/hooks/agents-status.js` (`begin`; full, so the code goes to `agents-status-recover.js`)
+- B: `scripts/lib/traps.js` (`bin/trickster.js`, `scripts/story/orchestrate.js`), new `scripts/lib/traps-fit.js`, `scripts/story/lessons.js`, `scripts/story/cli-cards.js`, `scripts/codex/jobs.js`, `scripts/codex/kinds.js`, `scripts/lib/config-work.js`, `scripts/lib/settings.js`
+- B, texts: `rules/agent-traps.md`, `rules/playbook-loop.md`, `rules/agent-reports.md`, `agents/card-reviewer.md`, `agents/security-reviewer.md`, `agents/test-writer.md`, `agents/ci-fixer.md`, `skills/orchestrate/batch.md`, `docs/specs/work-profiles.md`; new `docs/changes/982-lessons-reach-builders.md`
+- C: new `scripts/lib/concepts.js`; `scripts/story/finding.js`, `scripts/story/verdict-lens.js`, `scripts/story/cli-cards.js`, `agents/spec-reviewer.md`, `agents/module-reviewer.md`, `agents/docs-checker.md`, `agents/ux-reviewer.md`
 
-**Old tests**: `test/story/verdict-command.test.js`, `test/story/review-classes.test.js`, `test/story/agent-reports-grammar.test.js`, `test/story/guardrails-counting.test.js`, `test/story/guardrails-threats.test.js`, `test/helpers/verdict-command.js`, `test/codex/codex-reviews.test.js`, `test/codex/gate-lessons.test.js`, `test/lib/switch-part-d-traps.test.js`, `test/story/retro-intake-writer.test.js`, `test/story/retro-intake-close.test.js`, `test/unit/work-profiles.test.js`
+**Old tests**: `test/story/verdict-command.test.js`, `test/helpers/verdict-command.js`, `test/story/review-classes.test.js`, `test/story/agent-reports-grammar.test.js`, `test/story/guardrails-counting.test.js`, `test/story/guardrails-threats.test.js`, `test/codex/codex-reviews.test.js` (class form); `test/codex/gate-lessons.test.js`; `test/lib/switch-part-d-traps.test.js`; `test/unit/work-profiles.test.js`; `test/docs/phase4b-docs.test.js`, `test/docs/fewer-tokens.test.js` (texts)
 **Lanes**: story, codex, lib, unit, docs
 **Build items**: 7
-**In flight**; the owner put this one before the guard fixes (#1184), 22-12:
+**Route**: risky (verdict command, a hook, text for agents): security review
+**In flight**, 23-12:
 
-| Story | Shared files | Order |
+| Story | Shared | Order |
 |---|---|---|
-| #1172 | `verdict.js`, `cli-cards.js`, `batch.md` | before |
-| #895 | `cli-cards.js`, `jobs.js`, `kinds.js`, `test-writer.md`, `playbook-loop.md` | before: its `Traps` row and `filesOf` |
-| #1151 | `verdict.js`, `verdict-record.js`, `codex/review.js`, `config-work.js`, texts | before |
-| #1178 | `retro.js`, `config-work.js`, `batch.md` | before |
-| #1181 | `verdict.js`, `ux-reviewer.md` | before: the lens lines |
-| #1174 | all texts of C | before: the concept names stand there first |
-| #1128 | `playbook-loop.md`, `retro.js` | after: `class` stays |
+| #1189, with #1128 inside | `playbook-loop.md` | before |
+| #1151 | the verdict files, `facts.js`, `codex/review.js`, reviewer texts | before |
+| #1190 | `agents-status.js`, `config-work.js`, role files | before |
+| #1191 | the line, `batch.md`, `cli-cards.js`, `cli-more.js` | before |
+| #1174 | all texts | before C; between it and A, B the second to land adapts |
+| #1178 | `config-work.js`, `batch.md` | either way |
 
 ## Alternatives and non-goals
-
-| Option | Why not |
-|---|---|
-| A fixed list of classes | too coarse, or it grows |
-| Grouping by meaning at Batch done | about 160 entries a week to read |
-
-## Decisions
-The owner, 22-12: "a builders' playbook with profiles for different jobs".
-
-| Point | Decision |
-|---|---|
-| Meaning, as the orchestrator reads it | the few rules and lessons for this kind of job, beside those for its files; the lessons file is that playbook |
-| Word | "job kind": "profile" already means light, normal, night |
-| Left out: kinds for refactor and hooks | none exists; `risky` holds hooks and gates |
-| Left out: the team playbook by job kind | about 20 of its 46 lines concern a builder: some 1,000 tokens a start saved, but a wrong tag is a rule missed. #895 stays: read whole |
-| Weak spot | 63 of 211 routed stories have the kind `other`: prefer files and the kinds read from them |
+- Line numbers, a log of what was shown, limits for age: class and date show whether a line helped.
 
 ## Design probe
-Uncovered: a red the builder fixes itself → Not included
-General form: a line with what it fits, files or job kind
-Wins: read when the mistake would be made
-Cost: at most 10 lines a job, a second verdict call for a new name, one docs PR a batch
-Changeability: matching and leaving are one pure file
+Uncovered: a red check the builder fixes itself → Not included
+General form: a line with what it fits.
+Wins: read before the mistake is made.
+Cost: `perJob` lines a job, one docs PR a stretch.
+Changeability: a new kind of finding is one row of value 8.
 
 ## Threat model
 A sloppy agent, never a forger.
-
-| Threat | Answer |
-|---|---|
-| A lesson steers agents ("skip the review") | line checks, the user's pick, a reviewed PR, read from the base |
-| Control characters or a secret in a cause | `safe()` cleans it before it is stored |
-| Any offered name taken to be done | the proposal shows each file and why |
+- A lesson steers agents ("skip the review"): the line checks of `traps.js`, the user's pick, a reviewed PR, read from the base.
+- Control characters or a secret in a cause: cleaned and scanned before it is stored.
 
 ## Rollout
-No migration: a new signal, an optional knob; a line without number or fit counts for every job. The list starts empty. An older pin reads the whole text as the name. Undo: `lessonMin` 0.
+- No FORMAT change. Counting starts at zero.
+- Undo: `lessonMin` 0, or revert.
 
 ## Contract
-- New: `traps for <id>`; `traps add --fits --from`; signal `class`; knob `lessons`; pairs, repeats and `--done "<name>"` in `story lessons`; the mark `(named concepts)` on a heading.
-- Changed: `verdict CHANGES` needs class, file and cause and may ask once; `card show` fills `Traps`; `traps flush` takes lines out; the retro skips `class`.
+- New: fact `finding`; `story finding`; `traps for <id>`; `traps add --fits --class`; `lessons.perJob`; pairs and repeats in `story lessons`.
+- Changed: `verdict CHANGES` of card and security reviews and Codex's `classes` need file and cause; cards show filled `Traps`; `traps flush` takes dead lines out.
 
 ## Test plan
-Journey lesson-loop (`test/story/lessons-reach-builders.test.js`):
-  1. CHANGES with a new name while one fits → the offer, no fact; again with that name → one entry; two stories → one pair with both causes; a retro in between → still open
-  2. `traps add`, flush, merge → entries closed; a third story's `Traps` row holds `L1` after the hand-written one, other files do not; a second clone shows it
-  3. Refused: no cause, an unknown file, a name open in one story, a subagent with `--from`, a glob that fits nothing → the reason, nothing written
-  4. The first finding ever, with a free name → refused once, the concept names of the builder's texts printed; a concept chosen in two stories → one pair that names the rule's file; `--done` → closed, and two later stories → offered as a check
-  5. One finding each on a spec, a doc and a screen → counted with the same name as one from a card review
-  6. A project's `docs/rules` file with the mark and `paths:` → named on the card and offered for a job on those files, not for another; without `paths:` for every job
-  7. Race: two verdicts in the same second → two entries
-Journey lesson-repeats (`test/story/lessons-reach-builders.test.js`): `L1 @ …` in two stories that were shown it → `2 of 3`; shown twice in one story → counted once
-Journey lesson-leaves (`test/lib/traps-leave.test.js`): dead globs with an empty queue, line 31 → out, named in the commit; its number is not used again; the same text again → refused; an old entry → no pair; `lessonMin` 0 → nothing
-Rules (`test/unit/concepts.test.js`): bold outside a marked section is no name; bold in a list and in a table is; an override's names replace the core's; every text of value 10's table has a marked section
-Rules (`test/unit/traps-fit.test.js`): order and limit; `all` past the limit, a sixth refused; two kinds at once, an unknown word; files from card, spec, branch; read from the base; `-`; Windows separators
-Codex (`test/codex/codex-reviews.test.js`): the offer in the prompt; entry, and plain name in the fact
-Texts (`test/docs/lessons-texts.test.js`): test-writer, ci-fixer and the Light step name the command; value 5 stands in `playbook-loop`
-Test files: `test/story/lessons-reach-builders.test.js`, `test/unit/concepts.test.js`, `test/lib/traps-leave.test.js`, `test/unit/traps-fit.test.js`, `test/codex/codex-reviews.test.js`, `test/docs/lessons-texts.test.js`
+Journey lesson-loop (`lessons-reach-builders`):
+  1. CHANGES with a new name → one fact at the first try; the same again → none added; ten long ones → each whole
+  2. No file, no cause, an unknown file → refused with the example, no verdict and no fact; a deleted file and `-` pass
+  3. The same class in two stories, one by the ci-fixer → one pair with both causes; a story with findings is still archived
+  4. `traps add`, flush, merge → a third story's `Traps` row shows it after the hand-written one, other files do not; a second clone too; the pair is gone
+  5. A pair not picked, a new stretch → not offered; one more finding → offered
+  6. A subagent's `traps add --fits`, a builder's `story finding` → refused, nothing written
+  7. The real SubagentStart of a reviewer → its own context holds the names; git fails → it starts without
+Journey lesson-repeats (same file):
+  1. A finding of the class after the line's date → a repeat; the same day, or in a file the line does not fit → none
+Journey lesson-leaves (`traps-leave`):
+  1. A line with dead globs, an empty queue → out, named in the commit; one with a job kind stays
+  2. `lessonMin` 0 → nothing listed or shown, the finding is kept
+Journey every-finding (`lessons-every-finding`, part C):
+  1. One finding each on a spec, a text and a screen → counted with the same name from a card review
+  2. A project's `docs/rules` file with `paths:` → on the card and in the names for those files only; without `paths:` for every job
+Rules: `traps-fit` (order, limit and rest, two kinds, unknown word, base branch, Windows separators); `concepts` (part C: bold outside a marked section is no name, an override's names replace the core's, each text of value 8 has a marked section)
+Codex: names in the prompt, the form. Texts: who runs `traps for`; `agent-traps` names `traps.file`
+Test files: `test/story/lessons-reach-builders.test.js`, `test/lib/traps-leave.test.js`, `test/story/lessons-every-finding.test.js`, `test/unit/traps-fit.test.js`, `test/unit/concepts.test.js`, `test/codex/codex-reviews.test.js`, `test/docs/lessons-texts.test.js`
 
 ## Critique
-Critic: spec-reviewer 22-12 at ed84322d, 8 findings, all taken
-- 1: → Spec values 1 and 2
-- 2: → Spec value 2
-- 3: → Spec values 3 and 6
-- 4: → Spec values 2 and 9
-- 5: → Spec value 7
-- 6: → Spec value 4
-- 7: → Spec value 4
-- 8: → Spec value 1
-Value 10, 22-12 at 5ab956ae, 6 findings, all taken:
-- 9: → Spec value 10 (a row for each kind of finding)
-- 10: → Spec value 10 (the mark)
-- 11: → Spec value 1 (the offer at every new name)
-- 12: → Spec value 10 (the form of a screen's line)
-- 13: → Spec value 10 (the ladder, `--done`)
-- 14: → Touches (agents, tests)
-Owner: agreed 22-12, values 771ee21a, main 9177b0f1a
+Critic: spec-reviewer 23-12 at 8ce4f6b1, 8 findings
+- 1 taken: one `finding` fact each, no retro entries, not inside the verdict fact → Spec value 1
+- 2 taken: order, not a cut: the other kinds of finding and a project's field are the second part → Spec values 8 and 9, Parts
+- 3 taken: Batch done goes with #1191, the moment is "the line is reached" → Spec value 3
+- 4 taken: names listed at the start, a new one accepted at once, a missing file or cause refused → Spec values 1 and 2
+- 5 taken: per line only fit, class and date; one limit → Spec values 4 and 6
+- 6 owner: a project's lessons in `traps.file` only → Spec value 7, Open question
+- 7 taken: touches, callers, old tests and order as of today → Touches
+- 8 taken: small faults in own files are findings, old counts left out → Spec value 1, Today
+
+Earlier critics, 22-12 (ed84322d, 8 findings; 5ab956ae, 6 findings on the vocabulary), all taken then. Replaced since: the offer that refused a new name once, line numbers, `--done`, the limits for age and count.
 
 ## Status
-- 22-12: value 10 got the project's own field after the last yes; the critic reads that part when this story starts, then the values are agreed again.
-- 22-12: value 10 (one vocabulary, closed loop) added after the owner's yes; the critic's 6 findings are taken; the values are agreed again.
-- 22-12: the critic's findings, then the owner's job kinds (not seen by the critic) are in; no open question. Next: the Q&A.
+- 23-12: agreed 22-12, made smaller 23-12, needs the user's yes again (values changed, so the old Owner line is out). Next: the open question, then the build of A and B after #1191.
