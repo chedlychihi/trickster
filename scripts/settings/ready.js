@@ -13,10 +13,10 @@ const { DAY, keyOf, valueOf, valuesOf, asked, shown, changes } = require("./read
 const RANK = { never: 0, ask: 1, always: 2 };
 /** #1260: asked only where the base checks on GitHub (before the base has a config: this one) and no place is set anywhere */
 function placeOpen(root, team) {
-  let ci = team.config.prGate.ci;
-  try { ci = require("../lib/config-base").loadBaseConfig(root).prGate.ci; } catch { /* a first setup: the config is not on the base yet */ }
+  let base;
+  try { base = require("../lib/config-base").loadBaseConfig(root); } catch { base = team.config; } // a first setup: no config on the base yet
   const mine = Settings.apply(team.config, Settings.inspect(Store.readState(root).entries).good);
-  return ci === "github" && !WM.gitConfig(root, "trickster.builderCheckOn") && !Object.values(mine.work.profiles).some((one) => one.builderCheckOn);
+  return base.prGate.ci === "github" && !WM.gitConfig(root, "trickster.builderCheckOn") && !Object.values(mine.work.profiles).some((one) => one.builderCheckOn);
 }
 /** The project's own side of `root`: its config without this clone's values, the shipped one before a config exists */
 function contextOf(root) {
