@@ -1,62 +1,60 @@
 <!-- template: spec v4 -->
-# Screens from the same parts, tried before the build, looked at again after use (#1187)
+# Screens from the same parts, rough looks first, looked at again after use (#1187)
 
-Feature: every new screen starts from the parts that already exist and says so; the user may try a new page with real data before it is built; a week after it is in use they are asked once what is wrong with it.
-Targets: none (this story changes no screen; it changes how screens are made).
-Threat model: a sloppy agent, never a hostile one. Bug classes: real data in the repository, a part drawn twice under two names, a question that comes back, a trial taken for the built page.
-Goal: a screen looks good in the drawing, is built, and weeks later its faults show and it is drawn again.
-Who: the user, for each new or replaced page; whoever draws, builds or reviews a screen. Notifications: value 5. Settings: none.
+Feature: a new screen starts from research and three rough looks, then rough sections made of the parts that exist; the builder puts them together, no full page is drawn; a week after use the user is asked once what is wrong with it.
+Targets: none (this story changes no screen; only how screens are made).
+Threat model: a sloppy agent, never a hostile one. Bug classes: real data in the repository, a part drawn twice under two names, a question that comes back, a rough look taken for the accepted one, a fault between two sections.
+Goal: today a screen looks good in the drawing, and weeks after the build it is drawn again.
+Who: the user, for each new or replaced page; whoever draws, builds or reviews a screen. Notifications: value 7. Settings: none.
 Grouped in: none. The closed story on screens that stay good (#1130) is taken over.
-Not included: projects without screens (no `ui.files`): nothing of this runs there; more research before a drawing; scores by judges (tried on 23-12 and dropped: they found plain faults, not the user's taste).
+Not included: projects without screens (no `ui.files`): nothing of this runs there; scores by judges.
 
 ## What exists and stays
 
 | Wish | Exists as | Gap this story closes |
 |---|---|---|
-| One list of parts | here only: `docs/rules/dashboard-look.md`, "Components and patterns", over 20 parts with use and code; "a new element is added here in the same PR" | no other project has the form |
-| The base look | the same file, "Panel style", and the project's token file | the same |
+| One list of parts, the base look | here only: `docs/rules/dashboard-look.md` | no other project has the form |
 | Parts drawn alone, in all data cases | rule `component-sheet`, `Components:` | the entry does not say whether the part is new |
-| Where a part is used | `trickster map uses <file>` | none |
-| Two parts for one job are noticed | the draft read, part by part | it does not compare with the list |
-| "When does it let you down? What may go?" | the screen brief, at a redraw | nobody asks after real use |
-| The user's taste | `docs/rules/taste.md`, read before each drawing | none |
+| Real products before a drawing | step 3 of `ux-draw`, the area's section in `ux-references` | it does not lead to different ideas |
+| The built screen is read | `ux-built` (#1181) | it reads against a whole picture |
+| "When does it let you down?" | the screen brief, at a redraw | nobody asks after real use |
 
 ## Use cases
 - Draws a new page and finds the row, the panel and the chip that exist → Spec value 1
-- Has a component library and wants it used → Spec value 1
 - Needs a part a bit different → Spec value 2
-- Wants to see how much of a drawing is new → Spec value 2
-- Wants to try the page with real rows before it is built → Spec value 4
-- Has no time to try it → Spec value 4
-- Is asked after a week what is wrong with it → Spec value 5
-- Says "I never look at the right side" and sees it change something → Spec value 6
-- Starts the first screen of a new project → Spec value 3
-- Has a project without screens → Not included
+- Wants to choose between ideas before one is worked out → Spec value 3
+- Says "make it better", or "redesign it" → Spec value 3
+- Starts a new project, or is away when the looks are ready → Spec value 3
+- Wants each look to come from a product that works → Spec value 4
+- Builds a page from rough sections → Spec value 5
+- Wants to try it with real rows → Spec value 6
+- Is asked after a week what is wrong with it → Spec value 7
+- Says "I never look at the right side" → Spec value 8
 
 ## User journeys
 First and daily:
-- 1. "A page for invoices" 2. the drawing comes with "8 parts: 6 same, 1 variant, 1 new (a sum row: no part shows a total)" 3. "try it first" 4. the user opens it with their real invoices: "the sum is missing" 5. it is drawn in, then built. → test: same-parts
+- 1. "A page for invoices" 2. three rough looks, each with its product and pattern 3. "the second, with the sum row of the first" 4. its sections come: "8 parts: 6 same, 1 variant, 1 new (a sum row: no part shows a total)" 5. "3 is off", drawn again 6. the builder puts the page together. → test: same-parts
 - 1. A week after the page is in use one line asks about it 2. "I never use the filter bar" 3. a taste line and an idea stand there. → test: look-back
 Failure and recovery:
-- 1. The drawing has a second list row under a new name 2. the draft read names the row that exists 3. it is used, or becomes a variant with its reason. → test: same-parts
-- 1. The real data cannot be read 2. the trial is not offered. → test: same-parts
+- 1. A section has a second list row under a new name 2. the draft read names the row that exists 3. it is used, or becomes a variant with its reason. → test: same-parts
+- 1. Two built sections stand too close 2. the read of the built screen names the gap 3. the builder fixes it before the user looks. → test: same-parts
 Another person or machine:
-- 1. A teammate draws the next page 2. the same list, from the repository. → test: same-parts
+- 1. A teammate draws the next page 2. the same list. → test: same-parts
 Leaving and off:
-- 1. The user does not answer the look back 2. it is never asked again. → test: look-back
+- 1. No answer to the look back 2. never asked again. → test: look-back
 
 ## Spec values
-1. **One file for look and parts** (**design system**), in every project with screens. New core rule `screen-look`: the form, with an example. The project's own file is an override of it, as for every other rule, so `trickster rule rule:screen-look` prints the right one everywhere.
+1. **One file for look and parts** (**design system**), in every project with screens. New core rule `screen-look`: the form, with an example. The project's own file is an override of it, so `trickster rule rule:screen-look` prints the right one.
 
    | Section | Holds |
    |---|---|
-   | Look | where the colours, type sizes, spacing steps and corners stand (the style or token file), each used by its name; light, dark or both |
+   | Look | where colours, type sizes, spacing steps and corners stand (the style or token file), each by its name; light, dark or both |
    | Parts | one row a part: name, use for, code |
    | Patterns | what belongs together, in a few lines |
 
-   - A component library instead: the file says so in one line, with its address; a row only for what differs.
-   - No column for places, variants or pictures: they grow old. Places come from `trickster map uses <code>` at drawing time.
-   - The PR that builds a new part adds its row, a renamed or deleted one changes it. The card-reviewer checks the row in the same PR.
+   - A component library: one line with its address; a row only for what differs.
+   - No column for places, variants or pictures: they grow old; `trickster map uses <code>` gives the places.
+   - The PR that builds a new part adds its row, a renamed or deleted one changes it; the card-reviewer checks.
    - Here the file is `docs/rules/dashboard-look.md`, as it is: the config gets the one override line.
 2. **A screen starts from the list.** Each entry of `Components:` begins with one of three words:
 
@@ -66,103 +64,138 @@ Leaving and off:
    | `variant` | the same part, one thing different | what and why; a sheet |
    | `new` | no part does this job | the nearest part and why it does not fit; a sheet |
 
-   - The ready check asks only that the word is there (`Way: long` and `Way: short`). It cannot see whether "new" is true.
-   - The **draft read** can: it compares each `new` part with the list, by its job and its looks, not its name. A part that exists already is a finding.
-   - The message that shows the drawing counts them: "8 parts: 6 same, 1 variant, 1 new (why)".
-3. **The base look of a project without one** (**design tokens**):
-   - It has a style file: the first screen story writes the Look section from it.
-   - It has none: question 1. The picked values become the project's style file with the first build.
-4. **The trial** (**usability test** with real data) is an offer, shown with the drawing of a new or replaced page: "try it first / build it".
-   - "Try it first": one file beside the other working files of the story (`.trickster/handoffs/<id>-drafts/trial-<screen>.html`), the accepted drawing with real rows. It opens from the disk: no server, no outside address.
-   - It can open, close and scroll. Filter, sort or search only when the user asks for it.
-   - At the top: "Trial, data of 23-12 14:00". The drawer names the fields it took; secrets, passwords and tokens are never among them.
-   - What the user says is a round like every other. Deleted at the yes to the spec, and with the story's folder when the story ends without one.
-   - No clock, no setting, no gate. Night or Away: "not tried" is noted on the story and the work goes on as the night's rules say.
-5. **The look back**: one line at the first session with the user, 7 days after the page is in use:
-   "In use for a week: invoices page, customer page. What annoys you, what do you never look at, what is missing?"
-   - In use: merged; in a project whose releases go to another branch (`branches.live`), when that branch holds the merge.
-   - Only `Way: long`. All due pages in the one line. Asked once: the stories note it, silence ends it.
-   - Never at night or in Away. A page replaced or dropped meanwhile, or in use for over 35 days, is not asked about. So an update does not ask about the whole past.
-6. **What an answer does.** The words are kept as said, on the story.
+   - The ready check asks only that the word is there. It cannot see whether "new" is true; the **draft read** can: it compares each `new` part with the list by its job and looks, not its name.
+   - The message that shows the sections counts them: "8 parts: 6 same, 1 variant, 1 new (why)".
+3. **Rough looks first** (**diverge, then converge**). A rough look is one picture of the screen's most important part, with real content, no states, no polish.
+
+   | Asked | First | Then |
+   |---|---|---|
+   | a new project, page or section | 3 rough looks side by side, different in idea, not in colour | the user picks one or mixes; only its sections are drafted (value 5) |
+   | a new part inside an existing page | a part that exists; none fits: 3 small sketches | the picked one gets its sheet |
+   | "redesign it" | 3 rough looks | as a new page |
+   | "make it better" | none | 1 draft of the sections that change |
+   | unclear | one question with an example: "Better: calmer rows, all stays in place. Redesign: three new ideas for the page." | as answered |
+
+   - A new project is no case of its own: the picked look also gives its style file, written with the first build. One exists: the looks use it.
+   - One run makes all three, as working files. They get no draft read, and the message says so. The pick is a line in `## Screen brief`; the draft read asks for it, no script does.
+   - Night or Away: the three looks are made, the pick waits in the return report, no section is drafted.
+4. **Research before looks** (**design patterns**). The order: problems, research, looks.
+   - Research: 3 to 5 real product pages plus the area's section in `ux-references`. No section, or older than `referenceMaxAgeDays`: research first, no drawing (today's `BLOCKED`, now for an old section too).
+   - Each look names its product and pattern, the three from different products: "2: Linear, grouped list". Each section draft names its pattern too.
+   - The check is today's rule "citing at least 2 patterns" in `feature-build`, now 3 for three looks.
+5. **Sections, never a full page** (**wireframe**), for every kind of screen.
+   - One sheet a section, rough is enough: what stands where, how it behaves, its data cases. Colours, type and spacing come from the list (value 1).
+   - The **layout note**, `## Layout note` in the spec, tells the builder what no sheet shows:
+
+     | Row | Example |
+     |---|---|
+     | Order of the sections | header, sum row, list; the panel at the right |
+     | Width and height | list takes the rest, panel 360 px |
+     | Scrolls inside | the list; the page does not |
+     | Folds when narrow | under 900 px the panel goes below |
+     | Space between | step 4 of the spacing steps |
+
+   - `Targets:` names the section sheets, confirmed by the user as today; `States:` names the sheets with those cases, `narrow none: layout note` is allowed. That is enough for "ready". `Way: long` without the note is named by the ready check.
+   - The builder puts the page together from the real shared parts. Builder and reviewers measure against sheet, note and list; what a sheet leaves open is no difference.
+   - The read of the built screen has three steps: each section with its sheet; the page with the note; then **what lies between**: gaps, edges in one line, heights side by side, two scrollbars, a fact shown twice, what the eye meets first. Nobody saw the page before, so a fault here is CHANGES. An improvement is drawn for its section only.
+   - A whole-page target accepted earlier stays valid and is measured as today; `## Layout note` may then say `the accepted page`. The board (#965) has no `Way:` line and is asked for nothing.
+   - What it saves: the board's drawing run cost about 750,000 tokens; its spec counts twelve drawings of the whole board. Their share was not recorded: compare the first page made this way.
+6. **The trial** (**usability test** with real data) is an offer with the sections of a new or replaced page: "try it first / build it".
+   - "Try it first": one file, `.trickster/handoffs/<id>-drafts/trial-<screen>.html`: the accepted sections in the note's order, with real rows. No target, no server, no outside address.
+   - It opens, closes and scrolls; filter, sort or search only when asked. At the top: "Trial, data of 23-12 14:00". Never a secret or token.
+   - Deleted at the yes to the spec, or with the story's folder. No clock, setting or gate; at night "not tried" is noted.
+7. **The look back**: one line at the first session with the user, 7 days after the page is in use:
+   "In use for a week: invoices page. What annoys you, what do you never look at, what is missing?"
+   - In use: merged; with `branches.live`, when that branch holds the merge.
+   - Only `Way: long`. All due pages in one line, asked once; silence ends it.
+   - Never at night or in Away, nor for a page replaced, dropped or in use for over 35 days.
+8. **What an answer does.** The words are kept as said, on the story.
 
    | The answer | Becomes |
    |---|---|
    | a taste ("too much colour") | a dated line in `taste.md` |
    | never looked at | an idea "take <part> off <screen>" |
    | missing or annoying | an idea, or a fix story when it hurts now |
-   | a fault the draft read let through | the critic's log entry of today (`retro log --signal correction`) |
-   | "all good", or nothing | nothing |
+   | a fault a read let through | the critic's log entry of today (`retro log --signal correction`) |
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The word in `Components:`; the trial goes at the yes | 1 |
+| A | The ready check: the word and the layout note; the trial goes at the yes | 2 |
 | B | The look back line | 1 |
-| C | Rule `screen-look`, the drawing and reading texts, the config line | 1 |
+| C | Rule `screen-look`, the config line; the texts of the way | 2 |
 
-One PR. The parts are its checklist.
+One PR.
 
 ## Touches
 **Files and callers**:
-- A: `scripts/story/ready-check.js`; `scripts/story/spec-agree.js` (deletes the trial); `scripts/story/draft-read.js` is read, not changed: it finds the pictures behind the words
+- A: `scripts/story/ready-check.js`; `scripts/story/spec-agree.js` (deletes the trial). `scripts/story/draft-read.js` and `scripts/lib/ui-targets.js` take any confirmed picture, so a sheet passes: not changed
 - B: new `scripts/story/look-back.js`; `scripts/story/orchestrate.js` (one line at the session start)
-- C: `trickster.config.json` (one override line; a config change, so the user merges it)
+- C: `trickster.config.json` (one override line; the user merges it); `scripts/hooks/guided-collab.js`, `scripts/hooks/welcome.js` (their words "one drawing for screens")
 
-**Texts**: new `rules/screen-look.md`; `rules/component-sheet.md`, `rules/screens.md`, `skills/orchestrate/ux-draw.md`, `skills/orchestrate/ux-read.md`, `skills/orchestrate/ux-round.md`, `agents/card-reviewer.md`, `docs/rules/dashboard-look.md` (its first lines); new `docs/changes/1187-same-parts.md`
-**Old tests**: `test/story/ready-check.test.js`, `test/story/draft-read-gate.test.js`; `test/story/phase4-orchestration.test.js`, `test/story/drift-lines.test.js`; `test/docs/draft-way-texts.test.js`, `test/docs/ui-rules.test.js`, `test/docs/phase4b-docs.test.js`, `test/docs/phase4b-docs-targets.test.js`, `test/story/ux-round-texts.test.js` (from `trickster map touches` and a search for the texts)
-**Lanes**: story, docs
-**Build items**: 3
-**Route**: normal
-**In flight**: the new board (#965) changes `dashboard-look.md`, so it goes first; #1101 also changes `orchestrate.js`; the structured texts (#1174) edit the same skill files
+**Texts**, new: `rules/screen-look.md`, `docs/changes/1187-same-parts.md`. Changed:
 
-**Reuse**: the form of `docs/rules/dashboard-look.md`, "Components and patterns" (made general); the override of a rule; `componentPictures()`; `trickster map uses`; `unattendedSince()` of `round-cap.js`; the clean-up of the hand-off folder; `taste.md`. New: only `look-back.js`, none exists that asks after use.
+| Says today | Where |
+|---|---|
+| drawn once, one drawing, or two choices | `skills/feature-build/SKILL.md`, `skills/orchestrate/ux-draw.md`, `skills/orchestrate/ux-round.md`, `agents/ux-reviewer.md`, `rules/feature-spec.md`, `rules/collaborating.md`, `rules/visual-templates.md` ("2 good choices, never 3"), `docs/rules/taste.md` (29-11, the same) |
+| a whole target picture | the first five above, `rules/visual-templates.md`, `skills/orchestrate/ux-read.md`, `skills/orchestrate/ux-built.md`, `rules/component-sheet.md`, `rules/screens.md`, `rules/web-design.md` ("A redesign"), `docs/rules/team-playbook.md`, `agents/builder.md`, `agents/card-reviewer.md` |
+| replaced, one line on top | `docs/specs/design-way.md`, `docs/specs/ux-round.md`, `docs/specs/design-polish.md` |
+| the list | `docs/rules/dashboard-look.md` (first lines) |
+
+History, not changed: `screen-targets.md`, `screen-targets-values.md`, `draft-way.md`
+**Old tests**: `test/story/`: `ready-check`, `draft-read-gate`, `phase4-orchestration`, `drift-lines`, `ux-round-texts` (asks for "drawn once"); `test/docs/`: `draft-way-texts`, `design-before-drawing`, `ui-rules`, `phase4b-docs`, `phase4b-docs-targets`
+**Lanes**: story, docs, install
+**Build items**: 5
+**Route**: risky (the config line, two hook texts)
+**In flight**: the new board (#965, `dashboard-look.md`) goes first; #1101 changes `orchestrate.js`; #1174 the same skill files
+
+**Reuse**: the form of `docs/rules/dashboard-look.md`; the override of a rule; `Targets:`; `trickster map uses`; `unattendedSince()` of `round-cap.js`; the clean-up of the hand-off folder. New: only `look-back.js`.
 
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| A second list beside the look file, with a command that writes it | two lists disagree; the form here has worked since 19-12 |
+| The pick drawn as a full page | paid twice: the builder puts it together anyway |
+| A gate for the three looks | the pick line shows it; the draft read asks |
 | The ready check compares names | the same part under a new name passes it |
-| A trial with a time limit | at night it would let the build start without the yes, or stop the night |
-| A trial that filters, sorts and searches from the start | that is a small build, paid before anyone wants it |
-| The look back under "Needs you", with a daily job and a setting | much for one question a page |
-| A page in the dashboard with all parts | a table in the repository is seen by everyone |
 
 ## Design probe
 Uncovered: a phone app without a browser drawing → follow-up of "screenshots of non-web screens" (#963).
-General form: one row a part, read by drawing, build and review.
-Wins: fewer new parts to draw, read and build; faults found before code exists.
-Cost: a trial takes about half a drawing run when it only opens and scrolls, more with each thing it must do, and only when the user wants it; one question a page.
-Changeability: a new kind of entry is one word in value 2.
+General form: rough ideas, one pick, small pieces, one read of the whole.
+Wins: a wrong idea costs a rough look.
+Cost: one run for the looks; a fault between sections shows only after the build.
+Changeability: a new request is one row in value 3.
 
 ## Rollout
-- No state or config format change, no setting.
-- A spec agreed before this passes as it is; one not agreed yet is asked for the words.
-- A project without a look file: the first screen story makes it. Nothing is refused because it is missing.
-- Undo: the older version; the look file stays a plain file.
+- The three looks are tried by hand on the workflow picture (#1188, branch `docs/a-1188-workflow-picture`) in the night of 23-12. What it teaches goes into value 3.
+- No state or config format change. A spec agreed before passes as it is; one not agreed yet is asked for the words and the note.
+- No look file: the first screen story makes it; nothing is refused.
+- Undo: the older version.
 
 ## Contract
 | Item | Change |
 |---|---|
 | `Components:` entries | begin with `same`, `variant` or `new`; `none: <reason>` as today |
+| `## Layout note` | new, asked with `Way: long` |
 | rule `screen-look` | new, can be overridden |
 | `trickster story orchestrate` | one more line, at most once a page |
 
 ## Test plan
 Journey same-parts (`test/story/same-parts.test.js`):
-  1. An entry without a word → named by the ready check; with each word, `none:`, a `same` without a picture → ready; the pictures behind the words are still found by the draft read's gate
-  2. A spec agreed before → passes
-  3. A trial file, then the yes → the file is gone, the other working files stay; another story's trial stays; the yes at night does the same
-  4. An override of `screen-look` → its text is printed; none → the core form
+  1. An entry without a word → named; with each word, `none:`, a `same` without a picture → ready; the draft read's gate still finds the pictures behind the words
+  2. Two section sheets in `Targets:` and a note → ready; no note, an empty one → named; `Way: short`, or no `Way:` line → not asked; `the accepted page` with a whole picture → ready
+  3. A spec agreed before → passes
+  4. A trial file, then the yes, by day or at night → gone; other files and another story's trial stay
+  5. An override of `screen-look` → its text is printed; none → the core form
 Journey look-back (`test/story/look-back.test.js`):
   1. Two pages in use for seven days → one line with both, once, also when it runs twice at the same moment
   2. Night, Away → none; the next session with the user → asked
   3. `branches.live` does not hold the merge → not yet; held → asked
   4. `Way: short`, a dropped story, six days, 36 days → none
-Texts (`test/docs/same-parts-texts.test.js`): the drawing step names the list before anything is drawn; the draft read compares new parts with it; the message counts the parts; the trial is offered only for a new or replaced page and when its data can be read
+Texts (`test/docs/same-parts-texts.test.js`): no text says "drawn once", "one drawing for screens" or "never 3"; the order problems, research, looks; each look names product and pattern; the draft read compares new parts with the list; the built read names what lies between; at night the pick waits
 Test files: `test/story/same-parts.test.js`, `test/story/look-back.test.js`, `test/docs/same-parts-texts.test.js`
 
 ## Status
-- 23-12: second draft after the critic, not agreed. Next: the question. Built after the story model and the new board.
+- 23-12: answered 23-12, ready to agree. Changed by the answers: value 3 (rough looks first; the base look of a project is part of it), value 4 (research before looks) and value 5 (sections and a layout note, no full page) are new; the trial, the look back and the answers are now values 6 to 8. The critique below names the old numbers 4 and 5 for the trial and the look back. Built after the story model and the new board.
 
 ## Critique
 Critic: spec-reviewer at de39f45ee60c63fb7b824e8e9d83943b7697b611, 7 findings
@@ -173,9 +206,3 @@ Critic: spec-reviewer at de39f45ee60c63fb7b824e8e9d83943b7697b611, 7 findings
 - 5 taken: one line a week after use, asked once → value 5.
 - 6 taken: the trial opens, closes and scrolls first; deleted at the yes; cost corrected → value 4, Design probe.
 - 7 taken: the message counts same, variant and new → value 2.
-
-## Questions for the user
-1. **A project has no style file yet. How does it get its base look?**
-   - Its own first screen, drawn in three looks; you pick one (Recommended). Example: the invoices list once calm and grey, once dense like a table, once with large cards.
-   - One of three ready looks that are the same for every project. Faster, but projects look alike.
-   - You name a website you like and the look is read from it. Example: "like our shop".
