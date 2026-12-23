@@ -35,7 +35,6 @@ function stageWithParts(item, items) {
   return require("./links").groupStage(parts) || own;
 }
 
-// ---------- what is merged
 const staleMerge = (item, pr) => item.reopenedPr != null && (pr === item.reopenedPr || pr !== item.link?.pr);
 
 /** { any, work, pr } of a story: its merge facts (`merged`: id → facts), else the view's state of its PR */
@@ -101,6 +100,13 @@ function decide(main, items, ctx, at) {
   else if (!specsOnly) end(main, "dropped", { reason: "was a theme", by: "trickster" }, at);
 }
 
+/** A story that merged before the update and never got its end (a main with an agreed spec, a branch): done, at its last merge */
+function endMerged(item, ctx, at) {
+  if (item.inbox || item.resolution || !isDone(item, ctx)) return;
+  const days = (ctx.merged.get(item.id) || []).filter(Facts.isWork).map((fact) => fact.ts).filter(Boolean).sort();
+  end(item, "done", { ...(item.link?.pr && mergeOf(item, ctx).pr ? { pr: item.link.pr, merged: true } : {}), by: "trickster" }, item.doneAt || days.at(-1) || at);
+}
+
 /** The hold of a done story, or one whose ends are reached, goes; a wait in words is asked again after `waitDays` */
 function holdOf(item, list, ctx) {
   if (!item.hold) return;
@@ -122,6 +128,7 @@ function convert(list, context = {}) {
   items.filter((item) => byId.has(item.parent) && !item.inbox).forEach((item) => { byId.get(item.parent).level = "main"; });
   const depth = (item, seen = new Set()) => (!byId.has(item.parent) || seen.has(item.id) ? 0 : 1 + depth(byId.get(item.parent), seen.add(item.id)));
   items.filter((item) => item.level === "main" && !item.inbox).sort((a, b) => depth(b) - depth(a) || a.id - b.id).forEach((main) => decide(main, items, ctx, at));
+  items.forEach((item) => endMerged(item, ctx, at));
   for (const item of items) {
     const parent = byId.get(item.parent);
     if (parent) logText(item, `was part of #${parent.id}: ${parent.title}`, at);

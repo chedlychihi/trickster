@@ -19,6 +19,7 @@ The first row that fits wins.
 | a main with a merged code PR or merged parts | done; its open parts are stories in its place, in their order |
 | a main with open parts and nothing merged | a story; an open part without a branch, PR or agent becomes a line and is ended "put into", one with any of them stays a story |
 | a main that only groups, with no open part | ended "dropped: was a theme" |
+| any other story with a merged code PR and no end (its spec was agreed, it has a branch) | done, at the day of the merge; a reopened one stays open |
 | an idea under a main | stays an idea, "was part of" in its log |
 | an idea that has parts (here #689) | stays an idea; its open parts are stories in their place |
 | a hold in words / of a done story | "ask the user", asked again after `waitDays` / cleared |

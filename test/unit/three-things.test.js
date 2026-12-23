@@ -26,3 +26,18 @@ test("rules: convert twice gives the same, a merged fact of only specs is no wor
   for (const [name, one] of [["a question", step({ type: "question", text: "Which?" })], ["a round cap", step({ type: "question", text: "Round cap: #1" })],
     ["a ticked step", step({ done: true })], ["an ended step", step({ resolution: { kind: "wont-do" } })]]) assert.equal(isLine(one), false, name);
 });
+
+test("rules: a story merged before the update without an end is ended done, so no drift line stays; a reopened one stays open", { timeout: 60000 }, () => {
+  const { convert } = require("../../scripts/story/three-things-migration");
+  const { storyDrift } = require("../../scripts/story/drift");
+  const at = "2026-12-01T10:00:00.000Z", work = (pr) => [{ kind: "merged", ts: at, data: { pr, files: "work" } }];
+  const list = { version: 4, next: 5, foreign: [], tracks: [], needs: [], items: [
+    story(1, "Main with an agreed spec", { level: "main", link: { pr: 11, branch: "fix/a-1" } }), story(2, "Plain story", { link: { pr: 12 } }),
+    story(3, "Reopened story", { link: { pr: 13 }, reopenedPr: 13 }), story(4, "Not merged")] };
+  const made = convert(structuredClone(list), { merged: new Map([[1, work(11)], [2, work(12)], [3, work(13)]]), agreed: new Set([1]) });
+  const end = (id) => made.items.find((one) => one.id === id).resolution;
+  assert.deepEqual([1, 2, 3, 4].map((id) => end(id)?.kind ?? null), ["done", "done", null, null]);
+  assert.deepEqual([end(1).pr, end(1).at], [11, at], "the end names its PR and the day of the merge");
+  const prs = Object.fromEntries([11, 12, 13].map((pr) => [pr, { state: "MERGED" }]));
+  assert.deepEqual(storyDrift({ list: { ...made, view: { prs } } }).filter((gap) => gap.gap === "merged-not-done"), []);
+});
