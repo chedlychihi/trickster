@@ -48,8 +48,11 @@ function reverts(store, prs) {
   const found = [];
   for (const pr of candidates) {
     const oid = pr.mergeCommit.oid;
-    const text = git(store.root, ["log", "--format=%B", `${oid}^1..${oid}`]) || "";
-    for (const [, sha] of text.matchAll(/This reverts commit ([0-9a-f]{7,64})/g)) {
+    const read = () => git(store.root, ["log", "--format=%B", `${oid}^1..${oid}`]);
+    let text = read();
+    // a revert made with GitHub's button is not in this clone yet: fetch once (the PR list is read once)
+    if (text === null) { git(store.root, ["fetch", "-q", "origin"]); text = read(); }
+    for (const [, sha] of (text || "").matchAll(/This reverts commit ([0-9a-f]{7,64})/g)) {
       for (const fact of facts.filter((one) => Facts.isWork(one) && String(one.data?.sha || "").startsWith(sha))) {
         const ref = parseRef(fact.story);
         if (!ref || (ref.clone && ref.clone !== store.clone()) || facts.some((one) => one.kind === "reverted" && one.story === fact.story && one.data?.by === pr.number)) continue;

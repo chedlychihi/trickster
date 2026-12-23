@@ -153,3 +153,30 @@ test("a spec-only merge made on the remote and not fetched yet still counts as s
   const fact = require("../../scripts/story/facts").withFiles(clone, { kind: "merged", data: { pr: 1, sha } });
   assert.equal(fact.data.files, "specs");
 });
+
+test("journey real-done: a revert merged only on the remote, as GitHub's button makes it, is fetched and takes Done back", T, (t) => {
+  const p = world(t);
+  const git = (...args) => gitIn(p.main, ...args);
+  p.branch("feature/s1", ["src/cart.js"]);
+  p.story("Code é", 1, "feature/s1");
+  const oid = p.merge("feature/s1", "Merge pull request #1");
+  p.pr(1, "MERGED", "feature/s1", { oid });
+  p.watch();
+  assert.equal(p.stage(1), "done");
+
+  const origin = path.join(p.dir, "origin é.git"), elsewhere = path.join(p.dir, "elsewhere é");
+  git("init", "-q", "--bare", origin);
+  git("push", "-q", origin, "main");
+  git("remote", git("remote").split("\n").includes("origin") ? "set-url" : "add", "origin", origin);
+  gitIn(p.dir, "clone", "-q", "-b", "main", origin, elsewhere);
+  const there = (...args) => gitIn(elsewhere, "-c", "user.name=t", "-c", "user.email=t@example.test", ...args);
+  there("switch", "-q", "-c", "revert-1-feature/s1");
+  there("revert", "--no-edit", "-m", "1", oid);
+  there("switch", "-q", "main");
+  there("merge", "-q", "--no-ff", "-m", "Merge pull request #9", "revert-1-feature/s1");
+  there("push", "-q", "origin", "main");
+  p.pr(9, "MERGED", "revert-1-feature/s1", { oid: there("rev-parse", "HEAD").trim(), title: 'Revert "PR 1"' });
+  p.watch();
+  assert.notEqual(p.stage(1), "done", "a reverted story is not Done");
+  assert.match(p.words(1), /reverted by PR #?9/);
+});
