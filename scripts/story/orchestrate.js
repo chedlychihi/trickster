@@ -11,7 +11,7 @@ const { acquireCoordinator } = require("../lib/coordinator");
 const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
 const { localIdOf, closeSettled } = require("./sync");
-const { awayPlan } = require("./needs-you");
+const { awayPlan, openProposals } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
 const HOUR = 3600000;
@@ -131,7 +131,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   }
   section("New questions:", items.flatMap((item) => [
     ...(item.steps || []).filter((step) => step.type === "question" && !step.done && since(step.addedAt)),
-    ...(item.log || []).filter((entry) => (entry.type === "proposal" || entry.kind === "later") && since(entry.at)),
+    ...openProposals(item).filter((entry) => since(entry.at)),
   ].map((one) => `${name(item.id)}: ${cut(one.text, 120)}`)));
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).filter((run) => ["check", "ship"].includes(run.kind));
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))

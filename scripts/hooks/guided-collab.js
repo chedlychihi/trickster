@@ -43,11 +43,11 @@ const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed
 const LEAVING_CONTEXT = [
   "The user is leaving: offer the attended block now (skill orchestrate, modes.md).",
   "Run trickster story orchestrate, say what needs them and what would run without them, then ask with the question tool: Do the block now / later / skip.",
-  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night run starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
+  "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night has its question round first (modes.md, \"Night run\"), and starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
 ].join(" ");
 const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
 // #1210: what a night or Away left open is asked, not listed
-const QUESTION_ROUND = "Then ask with the question tool, unasked: first each open point (the `proposal` log entries, waiting merges and looks), a few per round, each standing alone with the recommended answer first; then what comes next.";
+const QUESTION_ROUND = "Then run skill `questions`, unasked, then what comes next (nothing open: only what comes next).";
 const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
 const DAY = 24 * 3600e3;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
