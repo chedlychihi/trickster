@@ -71,7 +71,7 @@ test("after `trickster cleanup` ran in the clone, the line reached sweeps by its
   p.gone(1);
   p.mergedOn(2);
   p.age(p.treeOf(2));
-  const run = p.lineReached(2);
+  const run = p.lineReached(1, 2);
   assert.equal(run.status, 0, p.say(run));
   assert.doesNotMatch(run.stdout, FIRST);
   assert.match(run.stdout, /^worktrees: 1 removed, \d+ kept$/m);
