@@ -5,7 +5,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
-const { gateRefusal, batchRefusal } = require("../story/cards");
 const { parseReport } = require("../story/fact-lines");
 
 const SLOW_MS = 20000;
@@ -54,19 +53,15 @@ function briefFields(prompt, id) {
   return { ...(card && Number(card[1]) === id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}) };
 }
 
-/** The start's gates: { why } (refused; `held`: by an in-flight cap), else { head } */
+/** The start's gates: { why, reasons } (refused; `held`: by an in-flight cap alone), else { head } */
 function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = false } = {}) {
-  const refusal = ["builder", "codex", "test-writer"].includes(role) ? (!recovering && require("../story/round-cap").startRefusal(story)) || (!recovering && batchRefusal(ctx.store, story)) || gateRefusal(ctx.store, story, { for: role }) : null;
-  mark("card gate");
-  if (refusal) return { why: refusal };
-  // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight
-  const held = ["builder", "test-writer"].includes(role) ? require("../story/one-list").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
-  mark("in-flight caps");
-  if (held) return { held: true, why: `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise ${held.knob || `stories.caps.${held.cap}`} in trickster.config.json` };
+  const list = require("./start-list");
+  const { reasons, held } = list.storyReasons(ctx, role, story, mark, { recovering });
+  if (reasons.length) return { why: list.listText(role, story.id, reasons), reasons, held };
   // #715: a reviewer starts on a built story at once, beside the check (review-gate.js reads no check state); only its brief's branch is refused
   const gate = require("./review-gate").atStart(ctx, { role, story, prompt });
   mark("review gate");
-  return gate?.refused ? { why: gate.refused } : { head: gate?.head };
+  return gate?.refused ? { why: gate.refused, reasons: [gate.refused] } : { head: gate?.head };
 }
 
 /** The story of a lost start, from the brief: { story, data } or { why } */

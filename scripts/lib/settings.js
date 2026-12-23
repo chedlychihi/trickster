@@ -144,4 +144,4 @@ function notes(root) {
   } catch { return []; } // advisory: an invalid team config is reported by the normal config reader
 }
 
-module.exports = { parseValue, resolve, apply, change, details, lines, notes, readState: Store.readState };
+module.exports = { parseValue, resolve, apply, change, teamOf, inspect, details, lines, notes, readState: Store.readState };
