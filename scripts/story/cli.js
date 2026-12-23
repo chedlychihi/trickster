@@ -8,7 +8,7 @@
 //   show <id> [--full] | log <id> | hold <id> "<why>" --after|--until|--ask | resume <id> | restore [<copy>] (cli-moves.js)
 //   list --all (old Done too)
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
-//   tick <id> <n> [--by <who>] | untick <id> <n> | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
+//   tick <id>.<n> <commit> | untick <id> <n> | step move <id>.<n> --to <story>|track | step drop <id>.<n> --why "…" (checklist.js) | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]]
 //   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
@@ -30,7 +30,6 @@ const { openStore } = require("./store");
 const { listText, showText, logText } = require("./print");
 const { parseRef, branchName, prTitle } = require("./clone");
 const pictures = require("./pictures");
-const { noTick } = require("./steps");
 const Facts = require("./facts");
 const FIELDS = [["--title", "title"], ["--details", "details"], ["--kind", "kind"], ["--stage", "stage"], ["--needs", "needs"], ["--agent", "agent"], ["--pr", "pr"],
   ["--short", "short"], ["--branch", "branch"], ["--story-branch", "storyBranch"], ["--parent", "parent"], ["--tag", "tag"], ...Object.keys(require("./criteria").FIELDS).map((key) => [`--${key}`, key]), ["--about", "about"], ["--next-up", "nextUp"], ["--release", "release"], ["--milestone", "milestone"]];
@@ -102,6 +101,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
   if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
+  if (["tick", "untick"].includes(command) || (command === "step" && ["move", "drop"].includes(rest[0]))) return require("./checklist").run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
   if (command === "upkeep") return require("./upkeep").run(rest, { store, env, out, err, caller }); if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
@@ -160,22 +160,12 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "show": case "log": {
       const found = S.find(store.read(), id);
       if (found.error) return fail(found.error);
-      out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full"), list: store.read() }));
+      out(command === "log" ? logText(found.item) : showText(found.item, { full: rest.includes("--full"), list: store.read(), card: require("./cards").readCard(store.dir, id)?.text }));
       const branchLine = command === "show" && require("./branch-setting").showLine(store, found.item);
       if (branchLine) out(branchLine);
       return 0;
     }
     case "step": return told(change((list) => S.stepStory(list, id, { add: rest[3], type: rest[2], serves: option("--serves") }, { now: now(), agent: Boolean(caller()) })), "Step added to");
-    case "tick": case "untick": {
-      const who = option("--by") || env.TRICKSTER_AGENT || "claude";
-      return told(change((list) => {
-        const found = S.find(list, id);
-        if (found.error) return found;
-        const resolved = (found.item.steps || []).some((step) => step.id === Number(rest[1]) && noTick(step));
-        if (!resolved && env.TRICKSTER_AGENT && found.item.agent !== env.TRICKSTER_AGENT) return { status: 409, error: `#${id}: an agent may tick only its own story's steps` };
-        return S.stepStory(list, id, { step: rest[1], done: command === "tick" }, { by: env.TRICKSTER_AGENT || who, agent: Boolean(caller()), now: now() });
-      }), "Step of");
-    }
     case "note": return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, rest[1], { by, now: now() }), { now: now() })), "Note on");
     case "note-answered": return told(change((list) => S.withItem(list, id, (item) => extras.answerNote(item, rest[1], now()), { now: now() })), "Note answered on");
     case "picture": return pictures.run(rest, { store, id, option, by, now, out, fail, told });

@@ -32,7 +32,7 @@ const BROKEN = {
     item(2, "Done without a merge ü", { stage: "done", doneAt: AT }),
     item(3, "Done with a stale needs line", { stage: "done", doneAt: AT, needs: "Merge PR #103 when it is green", link: { pr: 103, branch: "feature/3-merged" }, closedBy: { by: "merge", pr: 103 } }),
     item(4, "Eleven open steps", { steps: steps(11), nextStep: 12 }),
-    item(5, "A step cut at 120", { steps: [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, serves: 1 }], nextStep: 2 }),
+    item(5, "A step cut at 120", { steps: [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: true, at: AT, addedAt: AT, serves: 1 }], nextStep: 2 }),
     item(6, "Tests fact by hand", { stage: "building" }),
     item(7, "Queued by the cap", { stage: "inbox", parent: 9, stageLog: [{ stage: "inbox", at: AT, by: "you" }] }),
     item(8, "Linked to a closed PR", { stage: "checks", link: { pr: 108, branch: "feature/8-closed" } }),
@@ -193,7 +193,7 @@ test("trickster merge refuses a break new on the merging PR's own story, and mer
   assert.equal(run.status, 1, `refused on the new break\n${run.stdout}${run.stderr}`);
   assert.match(run.stdout + run.stderr, /#1\b/);
   assert.equal(read(p.file)[0].state, "OPEN", "nothing merged");
-  editList(store.file, withSteps(1, steps(2)));
+  editList(store.file, withSteps(1, steps(2).map((step) => ({ ...step, done: true }))));
   run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /story check: clean/);
@@ -210,7 +210,7 @@ test("trickster merge with no snapshot yet saves today's breaks as the snapshot 
 
 test("two merges in a row: the first leaves its worktree and a long step, other stories drift, and the second still merges", (t) => {
   const { p, store, snapshot } = shippedStory(t);
-  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: false, at: AT, addedAt: AT, serves: 1 }]));
+  editList(store.file, withSteps(1, [{ id: 1, text: LONG.slice(0, 120), details: LONG, done: true, at: AT, addedAt: AT, serves: 1 }]));
   let run = p.run("merge", ["1"]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(fs.existsSync(snapshot), "refreshed after the merge");

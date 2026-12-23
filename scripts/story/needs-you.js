@@ -87,7 +87,13 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   const open = list.items.filter((item) => item.stage !== "done");
   const line = (source, item, text) => ({ text: `${title(item)}: ${text}`, story: item.id, source });
   const proposals = (item) => (item.log || []).filter((entry) => entry.type === "proposal" || entry.kind === "later").length;
+  // #1192: merged past the gate with open lines; a wish that was reopened stands alone again and is not listed
+  const done = new Set(list.items.filter((item) => item.stage === "done").map((item) => item.id));
+  const left = list.items.filter((item) => item.stage === "done" && item.resolution?.merged)
+    .flatMap((item) => require("./steps").openLines(item).filter((step) => step.from === undefined || done.has(step.from))
+      .map((step) => line("checklist", item, `merged with open line ${item.id}.${step.id}: ${clean(step.text, 100)}`)));
   return [
+    ...left,
     ...open.filter((item) => item.needs).map((item) => line("needs", item, clean(item.needs, 100))),
     ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved").map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
     ...open.filter((item) => item.stage === "look").map((item) => line("look", item, "your look")),

@@ -1,6 +1,7 @@
 // Workflow gaps run 23-12 (#1189), Spec value 1 (docs/specs/workflow-gaps-run-23-12.md): a story folded into another
 // stays a step `from #<id>: <title>` there; the target's merge reopens what was not built. Real CLI in a temp project.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const { inbox, idea, story } = require("../helpers/inbox-work");
 const { pile, open } = require("../helpers/triage-pass");
@@ -57,8 +58,7 @@ test("folded: the target's merge reopens the story of each step still open, and 
     assert.notEqual(p.stage(id), "done", `#${id}`);
     assert.ok(p.item(id).log.some((entry) => entry.text.includes("not built in PR 9")), `#${id} says why: ${JSON.stringify(p.item(id).log)}`);
   }
-  const home = p.item(1).log.find((entry) => entry.type === "proposal");
-  assert.match(home?.text || "", /from #3: Wish 3 é/, "a merged-away story is asked for in today's question");
+  assert.equal(p.item(1).log.filter((entry) => entry.type === "proposal").length, 0, "no home question: the lines are open again");
 });
 
 test("folded: a wish reopened by hand and merged by its own PR stays done at the target's merge", { timeout: 120000 }, (t) => {
@@ -70,17 +70,16 @@ test("folded: a wish reopened by hand and merged by its own PR stays done at the
   assert.equal(p.stage(2), "done");
 });
 
-test("folded: a ticked or a dropped wish stays closed after the merge; a drop needs its reason", { timeout: 240000 }, (t) => {
+test("folded: a ticked wish stays closed after the merge, and a wish's line is never dropped", { timeout: 240000 }, (t) => {
   const p = inbox(t, [target(), wish(2), wish(3)]);
   ok(p, "put", "2", "into", "1");
   ok(p, "put", "3", "into", "1");
   assert.equal(folded(p).length, 2);
-  const [ticked, dropped] = p.item(1).steps.map((step) => step.id);
-  ok(p, "tick", "1", String(ticked));
-  assert.notEqual(p.cli(["resolve", `1.${dropped}`, "wont-do"]).status, 0, "no reason");
-  ok(p, "resolve", `1.${dropped}`, "wont-do", "--reason", "the board shows it already é");
+  const [ticked, open] = p.item(1).steps.map((step) => step.id);
+  ok(p, "tick", `1.${ticked}`, commitFor(p.wt, 1));
+  assert.notEqual(p.cli(["step", "drop", `1.${open}`, "--why", "the board shows it already é"]).status, 0, "a wish is moved or reopened");
   merged(p);
-  assert.deepEqual([p.item(2).resolution?.kind, p.item(3).resolution?.kind], ["put into", "put into"]);
+  assert.deepEqual([p.item(2).resolution?.kind, p.item(3).resolution?.kind], ["put into", undefined]);
 });
 
 test("folded: a subagent neither ticks nor drops a folded wish, even on its own story", { timeout: 240000 }, (t) => {
@@ -89,10 +88,10 @@ test("folded: a subagent neither ticks nor drops a folded wish, even on its own 
   assert.equal(folded(p).length, 1);
   const [step] = p.item(1).steps.map((one) => one.id);
   const agent = { TRICKSTER_AGENT: "builder" };
-  const tick = p.cli(["tick", "1", String(step)], agent);
+  const tick = p.cli(["tick", `1.${step}`, commitFor(p.wt, 1)], agent);
   assert.notEqual(tick.status, 0, tick.stdout);
-  p.cli(["resolve", `1.${step}`, "wont-do", "--reason", "not needed"], agent);
-  p.cli(["resolve", `1.${step}`, "done", "--no-pr", "--reason", "built"], agent);
+  assert.notEqual(p.cli(["step", "drop", `1.${step}`, "--why", "not needed"], agent).status, 0);
+  assert.notEqual(p.cli(["step", "move", `1.${step}`, "--to", "2"], agent).status, 0);
   assert.deepEqual([p.item(1).steps[0].done, p.item(1).steps[0].resolution], [false, undefined]);
 });
 
@@ -171,7 +170,7 @@ test("folded: merge reconciliation reads late ticks and late folds from the curr
   const p = inbox(t, [target(), wish(2), wish(3)]), store = p.store();
   ok(p, "put", "2", "into", "1");
   assert.equal(store.record({ story: "1", kind: "merged", by: "hook", via: "tool", data: { pr: 9 } }, { reconcile: false }).error, undefined);
-  ok(p, "tick", "1", String(p.item(1).steps[0].id));
+  ok(p, "tick", `1.${p.item(1).steps[0].id}`, commitFor(p.wt, 1));
   // A stale caller's snapshot cannot hide a wish added while it waited to reconcile.
   const fs = require("node:fs"), list = p.saved();
   list.items.find((one) => one.id === 1).steps.push({ id: 2, type: "task", text: "from #3: late wish", from: 3, done: false, at: AT, addedAt: AT });
@@ -188,8 +187,8 @@ test("folded: a resumed caller cannot tick or resolve a folded step without its 
   ok(p, "put", "2", "into", "1");
   const step = p.item(1).steps[0]?.id || 1;
   logCall(p.state, { agent: "builder", cwd: p.wt, cmd: ["story set 1 --title resumed"] });
-  assert.notEqual(p.cli(["tick", "1", String(step)]).status, 0);
-  assert.notEqual(p.cli(["resolve", `1.${step}`, "done", "--no-pr", "--reason", "built"]).status, 0);
+  assert.notEqual(p.cli(["tick", `1.${step}`, commitFor(p.wt, 1)]).status, 0);
+  assert.notEqual(p.cli(["step", "drop", `1.${step}`, "--why", "built"]).status, 0);
   assert.equal(p.item(1).steps[0]?.done, false);
 });
 
@@ -200,6 +199,6 @@ test("folded: invariant and part limits exclude folded steps, including when unt
   const item = p.store().read().items.find((one) => one.id === 1);
   assert.deepEqual(checkInvariants({ items: [item] }).filter((one) => one.invariant === 4), []);
   const step = item.steps.at(-1).id;
-  ok(p, "tick", "1", String(step));
+  ok(p, "tick", `1.${step}`, commitFor(p.wt, 1));
   ok(p, "untick", "1", String(step));
 });

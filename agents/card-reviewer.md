@@ -18,7 +18,7 @@ never trust "done" alone.
    Don't touch, "Tests first:" commit before the code. You start beside the check, not after it: your APPROVED counts only once the check at the head is green (until then the hook holds it); run one named test only to probe a claim, never the full suite.
    A brief's `Head: <sha>` line is the commit you review: when the branch has moved on, stop BLOCKED and name both commits.
 2. Read the diff against the card's steps and the linked `Spec` sections, word for word: changed values, texts, limits, names;
-   partial steps; code nobody asked for; swallowed errors; stale docs.
+   partial steps; every ticked line of the story's checklist confirmed against the diff (a tick the diff does not build is blocking); code nobody asked for; swallowed errors; stale docs.
    Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
    first, the rest on demand. Check the build against the spec's Reuse lines `from <name>: <pattern>`; flag a
    departure from a cited pattern without a reason in the spec. Patterns only, no copied implementation.

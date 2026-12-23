@@ -66,23 +66,22 @@ test("journey: a duplicate exit into a Done story still joins its log; a bad exi
   assert.equal(p.item(3).stage, "inbox");
 });
 
-test("journey: closing a story with an open step is refused naming it; resolve the steps, then the merge closes it with its PR", (t) => {
+test("journey: closing a story with an open step is refused naming it; move and drop the steps, then the merge closes it with its PR", (t) => {
   const p = storyProject(t);
   p.ok("add", "Build the cart", "--done-when", "The cart works");
   p.ok("add", "Other story", "--done-when", "it works");
   p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
   p.ok("step", "add", "1", "task", "write the tests", "--serves", "1");
-  p.ok("resolve", "1.1", "moved", "--to", "2");
+  p.ok("step", "move", "1.1", "--to", "2");
   assert.deepEqual([p.item(1).steps[0].resolution.kind, p.item(1).steps[0].resolution.to], ["moved", 2]);
-  refused(p.run("resolve", "1.2", "wont-do"), /reason/i);
-  p.ok("resolve", "1.2", "wont-do", "--reason", "the form does it");
+  refused(p.run("step", "drop", "1.2"), /--why/);
+  p.ok("step", "drop", "1.2", "--why", "the form does it");
   assert.notEqual(p.item(1).stage, "done", "done needs the story's merge fact");
   p.ok("fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":9}');
   const { resolution } = p.item(1);
   assert.deepEqual([p.item(1).stage, resolution.kind, resolution.pr], ["done", "done", 9], "the merge writes the resolution");
   assert.ok(resolution.by && resolution.at);
   assert.equal(p.item(1).steps[1].resolution.reason, "the form does it", "the trail reads back");
-  assert.ok(p.facts().some((fact) => fact.kind === "resolved" && fact.data.kind === "wont-do"), "a resolved fact for the step or story");
 });
 
 test("journey (#276): an agent's report line is refused as a step, pointing at the story log; a to-do still lands", (t) => {
