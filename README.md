@@ -29,11 +29,13 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
 How trickster works for you (pace, checks, messages): type `/trickster:setup how`, or say "make trickster faster".
 
 ### Newest development version
-To try what is on `main` instead of the release. Coming from the release? First run
-`claude plugin marketplace remove trickster --scope project`. Then, one after the other:
+To try what is on `main` instead of the release. Coming from the release? First step 3 of "Stop or remove". Then:
 
 ```sh
 claude plugin marketplace add chedlychihi/trickster#main --scope local --sparse .claude-plugin agents bin hooks rules scripts skills
+```
+
+```sh
 claude plugin install trickster@trickster --scope local
 ```
 
@@ -102,7 +104,6 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
   picked references, agent traps, rules as agents read them, suggested tools, importing another workflow's stories.
 
 ### Config
-
 `trickster.config.json` is checked against its schema; `trickster doctor` names a bad key. The main keys:
 `branches` (base and protected branches), `lanes` (the check commands and the files that trigger them), `prGate`
 (PR template, status name, required checks, router), `channel`, `ui`, `codex`, `planner`, `stories`, `dashboard`,
@@ -110,7 +111,6 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
 [spec](docs/specs/trickster.md) and the specs under `docs/specs/`.
 
 ### More
-
 - Checks (PR checks, the local gate, the release run): [docs/checks.md](docs/checks.md)
 - A teammate, a second clone, your own git hooks: [docs/onboarding.md](docs/onboarding.md)
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)
