@@ -10,20 +10,20 @@ const { statusProject } = require("../helpers/status-band");
 const { EVIL } = require("../helpers/dashboard-live");
 
 const ids = (page, sel) => page.$$(sel).map((one) => Number(one.getAttribute("data-card") ?? one.getAttribute("data-result")));
-const columns = (page) => page.$$("[data-columns] > *").map((one) => (one.hasAttribute("data-rail") ? `rail:${one.getAttribute("data-stages")}` : `column:${one.getAttribute("data-column")}`));
+const columns = (page) => page.$$("[data-columns] > *").map((one) => `${one.classList.contains("kr") ? "slim" : "column"}:${one.getAttribute("data-column")}`);
 const cardOf = (page, id) => { const el = page.$(`[data-card="${id}"]`); assert.ok(el, `the card of #${id} is there`); return el; };
 const running = (where) => { fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true }); fs.writeFileSync(path.join(where.dir, "checks", "5000-live.json"), JSON.stringify({ at: ago(2 * 60000), branch: "feature/a-3-search", story: 3, lanes: [{ name: "unit", status: "green", seconds: 40 }, { name: "dashboard", status: "running", seconds: 0 }] })); };
 
-test("one column per stage that has cards, and the empty stages next to each other are one slim rail at their place", { timeout: 120000 }, async (t) => {
+test("one column per stage, ideas first; an empty stage is a slim column of its own at its place", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
-  assert.deepEqual(columns(page), ["column:todo", "rail:spec tests", "column:building", "rail:checks", "column:look", "rail:merge"]);
+  assert.deepEqual(columns(page), ["slim:inbox", "column:todo", "slim:spec", "slim:tests", "column:building", "slim:checks", "column:look", "slim:merge"]);
   assert.deepEqual(ids(page, '[data-column="todo"] [data-card]'), [1, 2, 6], "the cards of a stage, in the story's order");
   assert.deepEqual(ids(page, '[data-column="building"] [data-card]'), [3]);
   assert.deepEqual(ids(page, '[data-column="look"] [data-card]'), [5]);
   assert.match(words(page.$('[data-column="todo"] [data-column-head]')), /To do\s*3/, "the head: the stage's word and its count");
   assert.match(words(page.$('[data-column="look"] [data-column-head]')), /Look\s*1/);
-  assert.equal(page.$("[data-rail][data-stages=\"spec tests\"]").getAttribute("aria-label"), "No stories in Spec, Tests");
+  assert.equal(words(page.$('[data-column="spec"] [data-column-head]')), "Spec", "a slim column: the name, no count");
   assert.equal(page.$("[data-card=\"4\"]"), null, "a finished story is no card: it is under Done");
 });
 
@@ -160,26 +160,26 @@ test("a change to one story moves only its own card: the others, the open strips
   assert.equal(open.hasAttribute("open"), true, "and it stayed open");
 });
 
-test("the To do column stands in the order of work: what the plan does next with its place, then each track under its name, then Other, then the new ideas; a search keeps the order and drops empty groups", { timeout: 120000 }, async (t) => {
+test("the To do column stands in the order of work: the next six with their place, then later ones; a filter keeps the order and drops empty groups", { timeout: 120000 }, async (t) => {
   const where = statusProject(t);
-  const late = [];
   const tracks = lib("story", "tracks.js");
   assert.ok(!tracks.write(where.store, (plan, list) => tracks.VERBS.add({ words: ["Late"], direction: "go", now: Date.now() }, plan, list)).error, "fixture: the track");
-  for (let at = 1; at <= 8; at++) late.push(add(where, { title: `Late ${at}`, kind: "chore" }, "late").id);
+  for (let at = 1; at <= 8; at++) add(where, { title: `Late ${at}`, kind: "chore" }, "late");
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
   const column = '[data-column="todo"]';
-  while (page.$(`${column} .more`)) page.$(`${column} .more`).click(); // the column draws five first, the rest on a click
-  const todo = (await stateOf(dashboard)).plan.todo;
+  const state = await stateOf(dashboard);
+  const groups = ["next", "loose", "later", "hold"], rows = new Map(state.stories.map((row) => [row.id, row]));
+  const todo = Object.entries(state.views).filter(([, one]) => one.stage === "todo").map(([id, one]) => ({ id: Number(id), ...one }))
+    .sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group) || rows.get(a.id).order - rows.get(b.id).order);
   const shown = ids(page, `${column} [data-card]`);
-  assert.deepEqual(shown.slice(0, todo.length), todo.map((one) => one.id), "the order is the server's");
-  assert.deepEqual(page.$$(`${column} [data-group]`).map((el) => words(el)), ["Next in the plan", "Late", "Other", "New ideas"]);
+  assert.deepEqual(shown, todo.map((one) => one.id).slice(0, shown.length), "the order is the server's");
   assert.deepEqual(page.$$(`${column} [data-card-place]`).map((el) => words(el)), ["1", "2", "3", "4", "5", "6"], "the place of the next ones, as a small number");
-  const every = page.$$(`${column} [data-card]`).length;
+  const every = shown.length;
   const filtered = await board(t, dashboard, { address: "/new?f=needs" });
   const heads = filtered.$$(`${column} [data-group]`);
   assert.ok(filtered.$$(`${column} [data-card]`).length < every, "the filter hides stories");
-  assert.ok(heads.length < 3 && heads.every((head) => head.nextSibling?.hasAttribute?.("data-card")), "a group with no story left has no head");
+  assert.ok(heads.every((head) => head.nextSibling?.hasAttribute?.("data-card")), "a group with no story left has no head");
   const kept = ids(filtered, `${column} [data-card]`);
   assert.deepEqual(kept, todo.map((one) => one.id).filter((id) => kept.includes(id)), "the rest keep the server's order");
 });

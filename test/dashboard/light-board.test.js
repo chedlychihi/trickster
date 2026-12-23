@@ -53,7 +53,7 @@ test("a done story a project's stage after Merge still draws stays in the state;
   const [waiting, signed] = addDone(where.store, 2);
   appendFact(where.store.factsFile, stamp({ story: refOf(signed, where.store.clone()), kind: "signed-off", by: "hook", via: "hook", data: {} }), Date.now());
   const state = await stateOf(await served(t, where));
-  assert.equal(state.placed[waiting]?.[1], "ext-sign-off", "fixture: it waits in the project's stage");
+  assert.equal(state.views[waiting]?.stage, "ext-sign-off", "fixture: it waits in the project's stage");
   assert.deepEqual([idsOf(state).includes(waiting), idsOf(state).includes(signed)], [true, false]);
 });
 

@@ -31,7 +31,7 @@ export function Board({ state, store, queue, seen, windowId }) {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
     const drawn = columnsOf(meta, rows, state.now);
     return { rows, facts, ...drawn, items: needsOf(meta, state), drift: driftOf(meta, state), now: nowRows(meta, rows) };
-  }, [state.rows, meta, state.now]);
+  }, [state.rows, meta]); // a meta read every minute moves the quiet times; a lost page stands still
   const { rows, facts, columns, items, drift, now } = data;
   const lost = Boolean(state.age), off = lost || !keyOf();
   const why = keyOf() ? "" : LOOK;

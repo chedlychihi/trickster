@@ -1,11 +1,12 @@
 /* The Board's stage line, columns and today's cards (docs/specs/pictures/board-cards.css, "Stage columns"). A card far from the view is
    not drawn (content-visibility), so a column of 300 cards scrolls like one of 5. */
-:root{--k-col:290px;--k-col-idea:240px;--k-rail:56px;--k-gap:12px;--k-in:8px;--k-text:23px;--k-row-h:calc(100vh - 145px)}
-.kboard{display:flex;flex-direction:column;gap:20px}
+:root{--b-head-h:56px;--b-foot-h:36px;--b-fs-name:15px;--b-fs-title:13px;--b-fs-support:12.5px;--b-support:#a9aeb8;--b-todo:color-mix(in srgb,var(--text) 76%,var(--panel));--k-col:290px;--k-col-idea:240px;--k-rail:56px;--k-gap:12px;--k-in:8px;--k-text:23px;--k-row-h:calc(100vh - 145px)}
+.kboard{display:flex;flex-direction:column;gap:28px}
+.wayrow{container-type:inline-size}
 .wayrow{display:flex;gap:8px;align-items:center;position:sticky;top:-20px;z-index:4;margin:-8px 0;padding:8px 0;background:var(--main)}
 .wayrow .btn{height:40px;box-sizing:border-box}
 .way{position:relative;display:grid;flex:1;min-width:0;height:40px;box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
-.way>button{position:relative;z-index:1;display:flex;align-items:center;gap:7px;min-width:0;padding:0 9px 3px 11px;border-left:1px solid var(--line);font-size:var(--b-fs-support);color:var(--b-support);white-space:nowrap}
+.way>button{position:relative;z-index:1;display:flex;align-items:center;gap:6px;min-width:0;padding:0 4px 3px 9px;border-left:1px solid var(--line);font-size:var(--b-fs-support);color:var(--b-support);white-space:nowrap}
 .way>button:first-child{border-left:0}
 .way .stage-glyph{flex:none}
 .way b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
@@ -76,3 +77,4 @@
 .place{margin-left:auto;font-size:var(--fs-8);color:var(--muted);font-variant-numeric:tabular-nums}
 .pg{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:var(--fs-8);color:var(--muted);font-variant-numeric:tabular-nums}
 .pg .bar{flex:1;margin-top:0}
+@container (max-width:1180px){.way>button{gap:4px;padding:0 2px 3px 6px}.way .ksg{gap:2px}}

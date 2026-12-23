@@ -8,7 +8,7 @@ export const wordOf = (column) => (column.id === "inbox" ? "Idea" : stageWord(co
 /** [[tone, how many]] of what moves in a column: red first, then quiet, then at work */
 export const movesOf = (column) => ["red", "quiet", "work"].map((tone) => [tone, column.rows.filter((row) => column.tones.get(row.id) === tone).length]).filter(([, n]) => n);
 export const SAID = { red: "red", quiet: "quiet", work: "at work" };
-const SIGN = { red: "alert", quiet: "alert", work: "activity" };
+const SIGN = { red: "alert", quiet: "alert", work: "wrench" };
 
 /** "first:last:cut left:cut right" of the columns whole in view; "" when the row is not cut */
 function viewOf(row) {
@@ -22,8 +22,7 @@ export function StageLine({ columns, row, onPick, tools }) {
   const [view, setView] = useState(""), drag = useRef(null);
   const look = () => {
     const next = viewOf(row.current), [, , left, right] = next.split(":");
-    row.current?.classList.toggle("l", left === "1");
-    row.current?.classList.toggle("r", right === "1");
+    for (const [name, on] of [["l", left === "1"], ["r", right === "1"]]) if (row.current && row.current.classList.contains(name) !== on) row.current.classList.toggle(name, on); // an unchanged row is left alone
     setView(next);
   };
   useLayoutEffect(look);
