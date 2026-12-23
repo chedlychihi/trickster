@@ -76,9 +76,10 @@ Order: A, B, C, D.
 ## Touches
 **Files and callers**:
 - A: new `scripts/story/drawings.js`, `scripts/lib/shelf.js`; `scripts/lib/ui-targets.js`, `scripts/lib/git-hooks.js` and `scripts/install/update-parts.js` (the ignore line, at setup and update), `scripts/story/draft-read.js`, `scripts/story/ready-check.js`, `scripts/story/cards.js`, `scripts/story/cli-cards.js`, `scripts/story/worktrees.js`, `scripts/story/worktree-rule.js`, `scripts/story/cli.js`
-- B: new `scripts/ship/drawings.js`; `scripts/ship/ship.js`, `scripts/checks/doctor.js`
-- C: `scripts/story/spec-ready.js`, `scripts/lib/after-picture.js`, `scripts/story/daily.js`
-- D: `docs/specs/pictures/**`, `docs/pictures/**`, `rules/feature-spec.md`, `rules/component-sheet.md`, `agents/ux-reviewer.md`, `agents/builder.md`, `skills/orchestrate/ux-draw.md`, `skills/orchestrate/ux-looks.md`, `skills/orchestrate/ux-round.md`, `docs/rules/dashboard-look.md`, `docs/features/story-window-look-notes.md`, `README.md`
+- B: new `scripts/ship/drawings.js`; scripts/ship/ship.js, scripts/checks/doctor.js
+- C: scripts/story/spec-ready.js, `scripts/lib/after-picture.js`, `scripts/story/daily.js`
+- D: docs/specs/pictures/**, docs/pictures/**, rules/feature-spec.md, rules/component-sheet.md, agents/ux-reviewer.md, agents/builder.md, skills/orchestrate/ux-draw.md, skills/orchestrate/ux-looks.md, skills/orchestrate/ux-round.md, docs/rules/dashboard-look.md, docs/features/story-window-look-notes.md, README.md
+- Names without code marks: held by another story now; they get their marks back with the card for parts B to D
 
 **Old tests**:
 - `test/docs/phase4b-docs-targets.test.js` "every real spec's Targets SHAs match": update, only the form of the line is checked (GitHub's checkout has no history)
@@ -88,7 +89,7 @@ Order: A, B, C, D.
 **Lanes**: story, unit, docs, ship, install
 **Build items**: 11
 **Route**: risky (writes and sends git refs, removes files): security-reviewer, test-writer first.
-**In flight**: #1208 merges first (`ready-check.js`, `worktrees.js`, `ship.js`, `cards.js`, `feature-spec.md`). #1211 and #1212 share only `README.md` and `doctor.js`: the later one merges main.
+**In flight**: #1208 merges first (ready-check.js, worktrees.js, ship.js, cards.js, feature-spec.md). #1211 and #1212 share only README.md and doctor.js: the later one merges main.
 Depends on #1208
 
 ## Alternatives and non-goals
