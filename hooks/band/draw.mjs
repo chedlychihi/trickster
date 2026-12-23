@@ -60,7 +60,7 @@ function build(entries, now, view) {
   const icon = terminal ? 0 : 2.9, spare = terminal ? 0 : 1.3;
   const cells = (texts) => (terminal ? widest(texts) : Math.ceil((10.4 * Math.max(0, ...texts.map(chipWidth)) / chipWidth("0"))) / 10);
   const cutTo = (text, room) => {
-    let letters = terminal ? room : size(text);
+    let letters = terminal ? room : Math.min(size(text), Math.ceil(room * 2.5)); // the narrowest letter is under half a digit
     while (!terminal && letters > 1 && cells([cut(text, letters)]) > room) letters--;
     return cut(text, letters);
   };

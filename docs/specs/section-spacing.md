@@ -21,7 +21,7 @@ First and daily:
 - 1. End session is pressed 2. the question is as tall as the two rows it covers → test: section-spacing
 Failure and recovery:
 - 1. an agent fails while two others run 2. its row stands with the same spaces, Dismiss at the edge → test: section-spacing
-Another person or machine: a terminal keeps its lines → test: section-spacing
+Another person or machine: a terminal keeps its spaces → test: section-spacing
 Leaving and off: none, `agentsBand` stays as it is
 
 ## Spec values
@@ -31,11 +31,11 @@ Leaving and off: none, `agentsBand` stays as it is
 4. A state word is never cut. A title is cut only when the row has no room left; a short title still gets 32 cells. At 520 px "Small findings" stands whole; `#1186` is never cut.
 5. A question over two rows is as tall as the two rows with their space.
 6. Icon, words and button of a line share one middle; the night's text stands 7 px from the frame and from its X.
-7. A terminal and every other surface stay as they are.
+7. A terminal and every other surface keep their spaces and columns. The compact view's chips are the same everywhere: the user asked for them for the compact view, no surface named.
 
 ## Touches
 **Files and callers**: `hooks/band/register.tsx`, `hooks/band/block.tsx`, `hooks/band/buttons.tsx`, `hooks/band/draw.mjs`, `hooks/band/compact.mjs`, `hooks/band/chips.mjs`, `hooks/band/letters.mjs` (new, the letter table moved out of `chips.mjs`).
-**Old tests**: none changes.
+**Old tests**: `agents-band.test.js`, `section-fold.test.tsx`, `section-pictures.test.tsx`: the compact view's chips.
 **Lanes**: unit, docs, install
 **Build items**: 3
 

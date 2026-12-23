@@ -60,3 +60,13 @@ test("the opened line of the compact view has the full view's columns and starts
   assert.ok(!narrow.parts.some((p) => p.bold));
   assert.ok(narrow.indent + narrow.parts.filter((p) => !p.end).reduce((sum, p) => sum + (p.w ?? cells(p.text)) + 1, 0) + 17 <= 70);
 });
+
+test("a very long job text is cut before it is measured: a draw stays fast in both views", () => {
+  const list = [agent("a", "word ".repeat(1200), "failed"), agent("b", "Docs")];
+  for (const view of [{}, { compact: true, open: "label:a" }]) {
+    const start = performance.now();
+    const { lines } = render(list, NOW, { surface: "desktop", width: 95, ...view });
+    assert.ok(performance.now() - start < 1000, `${JSON.stringify(view)}: ${Math.round(performance.now() - start)} ms`);
+    assert.ok(lines.flatMap((line) => line.parts).some((p) => p.bold && /^word word.*…$/.test(p.text)), "still cut to its column");
+  }
+});
