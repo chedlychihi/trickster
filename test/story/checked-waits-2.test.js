@@ -34,6 +34,7 @@ test("an awaited story closed as a duplicate is followed: the hold ends when the
   p.finish(plus(DAY0, 1), 1, "duplicate", "--to", "2");
   assert.ok(p.heldAt(plus(DAY0, 1), 3));
   assert.ok(!asked(p.asks(plus(DAY0, 1))), "no question: the wait follows");
+  p.finish(plus(DAY0, 2), "2.1"); // the folded wish of #1 (#1189)
   p.finish(plus(DAY0, 2), 2);
   assert.equal(p.heldAt(plus(DAY0, 2), 3), false);
 });

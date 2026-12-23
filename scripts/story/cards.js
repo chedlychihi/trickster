@@ -116,12 +116,14 @@ function chainOf(store, item) {
 /** A main story takes no card or agent (a parent with parts takes part A's until its PR merges, #993): name the sub-stories that can take the work instead */
 function mainStoryRefusal(items, item, view) {
   const children = childrenOf(items, item.id);
-  return children.length && !item.leaf && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${children.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
+  const open = children.filter((one) => !["done", "inbox"].includes(one.stage));
+  return open.length && !item.leaf && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${open.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
 }
 
 /** null when the gates let the card or brief through; small-route builders write their own tests. */
-function gateRefusal(store, item, { route = item.route?.path, for: who = "builder" } = {}) {
-  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }); // the spec is ready first (#857)
+function gateRefusal(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
+  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }) // the spec is ready first (#857)
+    || (start ? require("./spec-ready").readRefusal(store, item, { route }) : null); // a start, not a card: read as its builder (#1189)
   if (main) return main;
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;

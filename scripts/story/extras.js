@@ -107,12 +107,12 @@ function mergeStories(list, { from, into }, now) {
   const pictures = [...(into.pictures || []), ...(from.pictures || []).filter((picture) => !seen.has(picture.path))];
   const tasks = [...(into.tasks || []), ...(from.tasks || []).map((task, at) => ({ ...task, id: Math.max(0, ...(into.tasks || []).map((one) => one.id)) + at + 1 }))];
   const snapshot = Object.fromEntries(Object.entries(from).filter(([key]) => !CARRIED.includes(key)));
-  const merged = {
+  const merged = require("./steps").foldStep({
     ...into, details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
     after: uniqueWaits([...(into.after || []), ...(from.after || [])].filter((entry) => entry.id !== into.id && entry.id !== from.id)),
     ...(pictures.length ? { pictures } : {}), ...(tasks.length ? { tasks } : {}), ...(into.note || from.note ? { note: into.note || from.note } : {}),
     mergedFrom: [...(into.mergedFrom || []), ...(from.mergedFrom || []), { ...snapshot, mergedAt: iso(now) }], updatedAt: iso(now), touchedAt: iso(now),
-  };
+  }, from, { now }).item;
   const items = list.items.filter((item) => item.id !== from.id).map((item) => {
     if (item.id === into.id) return merged;
     if (!item.after?.some((entry) => entry.id === from.id)) return item;

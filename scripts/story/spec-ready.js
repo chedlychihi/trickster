@@ -1,5 +1,6 @@
 // Spec ready (story #857): a spec counts as ready only after a critic read it, every finding has an
-// answer and the owner agreed. `specReady` answers for every door (card save, card brief, the start of a test-writer, a builder
+// answer and the owner agreed; every spec of the story passes, except a side spec (#1189). `readRefusal` holds a big or risky
+// start until the spec was read as its builder (`critiqued` with pass=builder). `specReady` answers for every door (card save, card brief, the start of a test-writer, a builder
 // and a Codex job, called once from cards.js gateRefusal); `notReady` is the bare answer (the command `story spec-ready`, the
 // Light check); `findSpecs` is the spec finder the Design probe's card refusal shares. Reads git, never writes.
 // Tests: test/story/spec-ready-*.test.js.
@@ -61,6 +62,24 @@ function critiqueProblem(root, data) {
 
 const slugOf = (item) => String(item.title || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || `story-${item.id}`;
 
+/** A spec that says it is part of another one, or replaced by it, is not judged (#1189 value 6) */
+const SIDE = /^(?:Belongs to|Replaced by) \S/m;
+
+/** The story's specs as committed: [{ key, ref, text }], side specs left out */
+function readSpecs(store, specs) {
+  return [...specs].map(([key, source]) => {
+    const shown = runGit(store.root, ["show", `${source.ref}:${key}`]);
+    if (shown.status !== 0) throw new Error(`cannot read ${key} on ${source.ref}`);
+    return { key, ref: source.ref, text: lf(shown.stdout) };
+  }).filter((one) => !SIDE.test(one.text));
+}
+
+const factsOf = (store, item) => {
+  const refs = [String(item.id), refOf(item.id, store.clone())];
+  const facts = Facts.readFacts(store.factsFile).facts;
+  return { facts, worked: facts.some((one) => ["tests-written", "built"].includes(one.kind) && refs.includes(String(one.story))) };
+};
+
 /**
  * The first missing step as a line (null: ready) → { line } | { spec } where spec = { key, ref, text, fact, critique } is the spec that passed.
  * `owner: false`: the Owner line and its hash are not asked (the command that writes it); `exempt: false`: no route, kind or work exemption.
@@ -68,22 +87,18 @@ const slugOf = (item) => String(item.title || "").normalize("NFKD").toLowerCase(
  */
 function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true, sheet = true } = {}) {
   if (exempt && (route === "tiny" || !Cards.needsTests(item, store.config))) return { line: null };
-  const refs = [String(item.id), refOf(item.id, store.clone())];
-  const facts = Facts.readFacts(store.factsFile).facts;
-  const worked = exempt && facts.some((one) => ["tests-written", "built"].includes(one.kind) && refs.includes(String(one.story)));
+  const { facts, worked: begun } = factsOf(store, item), worked = exempt && begun;
   const { found, specs } = findSpecs(store, item, git);
   const not = (what) => ({ line: `#${item.id}: the spec is not ready: ${what}` });
-  const read = [...specs].map(([key, source]) => {
-    const shown = runGit(store.root, ["show", `${source.ref}:${key}`]);
-    if (shown.status !== 0) throw new Error(`cannot read ${key} on ${source.ref}`);
-    return { key, ref: source.ref, text: lf(shown.stdout), fact: facts.findLast((one) => one.kind === "critiqued" && one.data?.spec === key) };
-  }).map((one) => ({ ...one, critique: critiqueOf(one.text) }));
+  // a builder's read never stands in for the critic
+  const read = readSpecs(store, specs).map((one) => ({ ...one, fact: facts.findLast((fact) => fact.kind === "critiqued" && fact.data?.spec === one.key && fact.data.pass !== "builder"), critique: critiqueOf(one.text) }));
   if (worked && !read.some((one) => one.critique)) return { line: null }; // value 11: work that was running when the update landed goes on
   if (!read.length) {
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
     return not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`);
   }
-  let first = null, warnings = [];
+  const warnings = [], agreedOf = (one) => one.critique?.owner?.hash === valuesHash(one.text);
+  let line = null;
   const soft = modeOf(store) === "warn";
   for (const one of read) {
     const { critique, fact, key } = one;
@@ -95,25 +110,58 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     else if (owner && !critique?.owner) problem = 'no "Owner: agreed" line (run the Q&A round)';
     else if (owner && critique.owner.hash !== valuesHash(one.text)) problem = '"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first';
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
-    const agreed = critique?.owner?.hash === valuesHash(one.text);
-    const ready = sheet && !agreed ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, "") }) : { stops: [], warns: [] };
-    warnings = [...ready.warns, ...(soft ? ready.stops : [])].map((line) => `#${item.id}: ${line}`);
+    const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, "") }) : { stops: [], warns: [] };
+    warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
     const stops = soft ? [] : ready.stops;
-    if (!problem && !stops.length) {
-      const idea = stale && owner && !worked ? ideaHold(item, critique) : null; // #946: an error here never holds a story
-      const compared = stale && owner && !worked && !idea ? require("./stale-specs").scan(store, item, one, { git }) : null;
-      const line = idea || compared?.line;
-      return { spec: one, warnings, ...(line ? { line, stale: true } : {}) };
+    if (problem || stops.length) { // the first spec that does not pass is the refusal, named when there are several
+      const what = [problem, ...stops].filter(Boolean);
+      return { line: what.map((each) => not(read.length > 1 ? `${key}: ${each}` : each).line).join("\n"), warnings, ...(!worked && what[0].startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
     }
-    first ||= [problem, ...stops].filter(Boolean);
+    const idea = stale && owner && !worked ? ideaHold(item, critique) : null; // #946: an error here never holds a story
+    line ||= idea || (stale && owner && !worked ? require("./stale-specs").scan(store, item, one, { git }).line : null);
   }
-  return { line: first.map((what) => not(what).line).join("\n"), warnings, ...(!worked && first[0]?.startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
+  // the spec a command writes on: the first the owner has not agreed yet, so each gets its Owner line in turn
+  // shortcut: with two agreed specs --changes and --still-right take the first; pick the stale one when that shows up
+  return { spec: read.find((one) => !agreedOf(one)) || read[0], warnings, ...(line ? { line, stale: true } : {}) };
 }
 
 const ideaHold = (item, critique) => { try { return Ideas.hold(item, critique); } catch { return null; } };
 
 /** The line of the first missing step (null: ready, or nothing needed); the story, its route and the clone's facts decide */
 const notReady = (store, item, options) => assess(store, item, options).line ?? null;
+
+const valuesOf = (text) => (sectionOf(text, "Spec values") ?? "").split(/^(?=\d+\. )/m).map((one) => one.replace(/\s+/g, " ").trim()).filter((one) => /^\d/.test(one));
+const REREAD = 3; // values added or changed since the builder's read make it too old
+const BIG = 3; // over this many build items, the spec is read as its builder first
+
+/**
+ * #1189 value 5: the line that holds a big or risky start until the spec was read as its builder, or null. `refinement: never`
+ * only warns. Work with a tests-written or built fact goes on; an error never locks a story out.
+ */
+function readRefusal(store, item, { route = item.route?.path, git } = {}) {
+  try {
+    if (route === "tiny" || !Cards.needsTests(item, store.config)) return null;
+    const { facts, worked } = factsOf(store, item);
+    if (worked) return null;
+    const unread = readSpecs(store, findSpecs(store, item, git).specs).find((one) => {
+      const items = (Ready.partsOf(sectionOf(one.text, "Parts")) || []).reduce((sum, row) => sum + row.items, 0);
+      if (route !== "risky" && items <= BIG) return false;
+      const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass === "builder");
+      const then = fact && runGit(store.root, ["show", `${fact.data.commit}:${one.key}`]);
+      if (then?.status !== 0) return true;
+      const before = new Set(valuesOf(then.stdout));
+      return valuesOf(one.text).filter((value) => !before.has(value)).length >= REREAD;
+    });
+    if (!unread) return null;
+    const line = `#${item.id}: the spec was not read as its builder: start trickster:spec-reviewer on ${unread.key} with the brief line "Pass: builder" (its report ends with pass=builder), then start again`;
+    if (modeOf(store, "refinement") !== "never") return line;
+    process.stderr.write(`warning: ${line}\n`);
+    return null;
+  } catch (error) {
+    process.stderr.write(`warning: #${item.id}: the builder's read check failed (${String(error.message).split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor\n`);
+    return null;
+  }
+}
 
 /** The clone's active profile knob: `block` (default) or `warn` */
 function modeOf(store, knob = "specReady") {
@@ -135,4 +183,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, assess, notReady, specReady, modeOf, SPEC_FILE };
+module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, assess, notReady, specReady, readRefusal, modeOf, SPEC_FILE };

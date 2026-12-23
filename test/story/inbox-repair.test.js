@@ -100,7 +100,9 @@ test("reading the list writes nothing; a refused or listless change leaves the r
 test("a newer trickster's list or a held lock gets no write; the next free write repairs", T, (t) => {
   const p = stuck(t, { list: { version: 99 } });
   const newer = p.raw();
-  assert.equal(p.store().reconcile().status, 409);
+  const refused = p.store().reconcile();
+  assert.equal(refused.status, 409);
+  assert.match(refused.error, /format 99/, "it says which format the file has");
   assert.equal(p.raw(), newer);
   fs.writeFileSync(p.file, newer.replace('"version": 99', '"version": 3'));
   const lock = `${p.file}.lock`;

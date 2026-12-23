@@ -178,6 +178,11 @@ const VERBS = {
     const next = { ...track, ...(name === undefined ? {} : { name: name.trim() }), ...(direction === undefined ? {} : { direction: direction.trim() }) };
     return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? next : one)) }, said: said(active.map((one) => (one === track ? next : one)), next, "updated") };
   },
+  first({ words: [ref] }, plan) {
+    const active = activeOf(plan), track = pick(active, ref);
+    if (!track) return unknown(ref);
+    return { plan: { ...plan, tracks: [track, ...plan.tracks.filter((one) => one !== track)] }, said: said([track, ...active.filter((one) => one !== track)], track, "first") };
+  },
   order({ words, tracks }, plan) {
     const active = activeOf(plan);
     if (tracks) {
