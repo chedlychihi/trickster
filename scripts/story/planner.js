@@ -1,5 +1,5 @@
 // The planner's computed part (story #87): the ranked path to the goal, the ready builder lanes and file clashes.
-// Pure rules on a list and its facts. Read-only. Tests: test/unit/planner.test.js, test/unit/planner-journey.test.js.
+// Pure rules on a list and its facts. Read-only. Tests: test/unit/planner.test.js.
 const { storyEstimate } = require("./estimates");
 const { localIdOf } = require("./sync");
 const { covers } = require("./cards");
