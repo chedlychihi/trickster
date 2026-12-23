@@ -1,0 +1,73 @@
+// #1256 Part A, journey watch (Spec value 4): the watch ends when a ship or a run of the session's story has a result, and
+// Stop asks for it once. Choices of the helper (TRICKSTER_WATCH_MS also paces the GitHub read): test/helpers/next-step.js.
+// The Stop hook is scripts/hooks/watch-ask.js, named in hooks/hooks.json.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { world, until, script, read } = require("../helpers/next-step");
+const { ROOT } = require("../helpers/project");
+
+const T = { timeout: 120000 };
+const reads = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "checks").length;
+
+/** story #1 of session s1 is built and shipped at the head; its run reads `bucket` */
+function shipped(p, bucket) {
+  p.work("two"); p.push();
+  p.idle();
+  p.pull([p.check(bucket)]);
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.row({ kind: "ship", story: "1", sha: p.head(), status: "green" });
+  for (const kind of ["pr", "shipped"]) p.fact(1, kind, { pr: 1, branch: "feature/x" }, 0, "ship");
+}
+const stop = (p, extra = {}) => spawnSync(process.execPath, [script("watch-ask")], { input: JSON.stringify({ cwd: p.main, hook_event_name: "Stop", session_id: "s1", ...extra }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
+const asked = /A (ship|run) of .*A change.* runs\. Start in the background: trickster agents --watch --session s1/;
+
+test("a run that ended wakes the watch with its line, also with quietMinutes 0", T, async (t) => {
+  const p = world(t, { profile: { quietMinutes: 0 } });
+  shipped(p, "fail");
+  const done = await p.watching().done;
+  assert.equal(done.code, 0, done.output);
+  assert.match(done.output, /"A change" \(#1\).*run red/);
+});
+
+test("a ship that ends wakes the watch; another session's watch has nothing to wait for", T, async (t) => {
+  const p = world(t);
+  shipped(p, "pending");
+  p.add("Second", "--branch", "feature/y");
+  p.idle({ id: 2 });
+  p.fact(2, "built", { branch: "feature/y", commit: p.head() });
+  p.queued({ id: "live", pid: process.pid, branch: "feature/y" });
+  const other = await p.watching("s2").done;
+  assert.equal(other.code, 2, other.output);
+  const watch = p.watching();
+  await until(() => reads(p) > 0 || watch.child.exitCode !== null); // the watch is up: it read the open run
+  p.row({ kind: "ship", story: "2", branch: "feature/y", sha: p.head(), status: "red", reason: "Light check red" });
+  p.queued({ id: "other", pid: process.pid, branch: "feature/z" }); // the ship of feature/y left the queue
+  const done = await watch.done;
+  assert.equal(done.code, 0, done.output);
+  assert.match(done.output, /"Second" \(#2\)/);
+});
+
+test("Stop asks for the watch once per open ship or run, never a subagent, and hooks.json runs it", T, (t) => {
+  assert.ok(fs.existsSync(script("watch-ask")), "no watch-ask hook yet: scripts/hooks/watch-ask.js");
+  const p = world(t);
+  assert.equal(stop(p).stdout.trim(), "", "nothing open: silent");
+  shipped(p, "pending");
+  assert.equal(stop(p, { agent_id: "a1" }).stdout.trim(), "", "a subagent is never asked");
+  assert.match(stop(p).stdout, asked);
+  assert.equal(stop(p).stdout.trim(), "", "asked once");
+  const commands = read(path.join(ROOT, "hooks", "hooks.json")).hooks.Stop.flatMap((one) => one.hooks.map((hook) => hook.command));
+  assert.ok(commands.some((command) => /\bwatch-ask\b/.test(command)), commands.join("\n"));
+});
+
+test("Stop says nothing while a watch of the session runs", T, async (t) => {
+  assert.ok(fs.existsSync(script("watch-ask")), "no watch-ask hook yet: scripts/hooks/watch-ask.js");
+  const p = world(t);
+  shipped(p, "pending");
+  const watch = p.watching();
+  await until(() => reads(p) > 0 || watch.child.exitCode !== null);
+  assert.equal(watch.child.exitCode, null, "the watch lives while a run is open");
+  assert.equal(stop(p).stdout.trim(), "");
+});

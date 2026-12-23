@@ -1,0 +1,82 @@
+// #1256 Part B, journey calls (Spec values 5, 6): whose call it is, when it may start, and places per story.
+// The `waits for` test needs `can-start` ("Refuse early", #1208), which is not on main yet: it also fails for that reason
+// until it is. Choices of the helper: test/helpers/next-step.js.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { world } = require("../helpers/next-step");
+
+const T = { timeout: 240000 };
+/** story #1 built `min` minutes ago; its last agent was started by session s1 */
+function built(p, min = 0) {
+  p.work("two");
+  p.idle();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() }, min);
+}
+const CALL = /"A change" \(#1\).*Start trickster:card-reviewer/;
+
+test("only the story's own session sees a new call; after quietMinutes every session does", T, (t) => {
+  const p = world(t, { ci: "local" });
+  built(p);
+  assert.match(p.next("s1"), CALL);
+  assert.doesNotMatch(p.next("s2"), CALL);
+  p.work("three");
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() }, 30);
+  assert.match(p.next("s2"), CALL);
+});
+
+test("the agent-started fact keeps the session that started it", T, (t) => {
+  const p = world(t);
+  assert.equal(p.agent("builder", { session: "s7" }).start().status, 0);
+  assert.equal(p.factsOf("agent-started")[0].data.session, "s7");
+});
+
+test("a call shown to a session is shown again at its next session start", T, (t) => {
+  const p = world(t, { ci: "local" });
+  built(p);
+  assert.match(p.next("s1"), CALL);
+  assert.match(p.welcome("s1"), CALL);
+});
+
+test("a second reviewer start at the same head is refused; a new head or an end with no result starts", T, (t) => {
+  const p = world(t, { ci: "local" });
+  built(p);
+  const dead = p.agent("card-reviewer");
+  assert.equal(dead.start().status, 0);
+  dead.stop("I ran out of time");
+  p.review("card-reviewer", { verdict: "APPROVED", sha: p.head() }); // the start after an end with no result is taken
+  const again = p.agent("card-reviewer").start();
+  assert.equal(again.status, 2, "a second start at this head");
+  assert.match(again.stderr, /head|already/i);
+  p.work("three");
+  assert.equal(p.agent("card-reviewer").start().status, 0);
+});
+
+for (const role of ["pr-shipper", "ci-fixer"]) {
+  test(`${role} has a place per story: two stories each have one, one story never two`, T, (t) => {
+    const p = world(t);
+    p.add("Second", "--branch", "feature/y");
+    assert.equal(p.agent(role, { id: 1 }).start().status, 0);
+    const second = p.agent(role, { id: 2 }).start();
+    assert.equal(second.status, 0, second.stderr);
+    assert.equal(p.agent(role, { id: 1 }).start().status, 2);
+  });
+}
+
+test("a GitHub answer older than quietMinutes reads `runs not read`, and next starts no gh", T, (t) => {
+  const p = world(t);
+  p.work("two"); p.push();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() }, 60);
+  p.row({ kind: "ship", story: "1", sha: p.head(), status: "green" }, 59);
+  p.fact(1, "pr", { pr: 1, branch: "feature/x" }, 59, "ship");
+  const before = p.calls().length;
+  assert.match(p.next(), /runs not read/);
+  assert.equal(p.calls().length, before, "no gh call");
+});
+
+test("a builder call with no free place says what it waits for (needs can-start, #1208)", T, (t) => {
+  const p = world(t, { profile: { builders: 1 } });
+  p.add("Other", "--branch", "feature/y");
+  assert.equal(p.agent("builder", { id: 2 }).start().status, 0);
+  p.fact(1, "spec-agreed", { branch: "feature/x", commit: p.head(), spec: "docs/specs/a.md", values: "00000000" }, 30);
+  assert.match(p.next(), /"A change" \(#1\).*waits for/);
+});
