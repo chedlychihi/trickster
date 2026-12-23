@@ -1,0 +1,90 @@
+<!-- template: spec v4 -->
+# Settings that nothing reads go out (#1255)
+
+Feature: five work-profile settings that nothing reads any more disappear, here and in every project at its next update.
+Targets: none (no screen change).
+Threat model: a sloppy agent, never a hostile one. Bug classes: a project whose settings file is refused after an update, a setting that still counts taken out by mistake.
+Goal: whoever opens the settings list finds only settings that do something.
+Who: users of the settings list; projects that update. Notifications: one line at the update when a set value goes. Settings: five fewer.
+Reuse: the format steps of `scripts/lib/migrations.js`, `cloneSettings` of `scripts/lib/main-checkout.js`.
+Not included: a watch for new dead settings; any other setting; the word "triage" in Needs you and in the refused old commands.
+
+## Use cases
+- Opens `trickster settings` and wants only settings that work → Spec value 1
+- Updates a project whose settings file still names one of the five → Spec value 2
+- Had set one of the five on this computer only → Spec value 3
+- Types one of the five by hand later → Spec value 4
+
+## User journeys
+First and daily:
+- 1. The user runs `trickster settings` 2. none of the five is listed. → test: old-settings
+Failure and recovery:
+- 1. A project at format 22 holds all five 2. it updates 3. the file loads, the other values are the same, one line names what went. → test: old-settings
+Another person or machine:
+- 1. A teammate updates after the settings file was merged 2. their own clone settings lose the five too. → test: old-settings
+Leaving and off:
+- 1. A project that never set any of the five updates 2. nothing is said, the file gets only its new format number. → test: old-settings
+
+## Spec values
+1. **Gone from trickster:** `triage`, `planOrder`, `prepareMinutes`, `planSize` and `weeklyCap` of every work profile: defaults, allowed settings, workflow map, `docs/checks.md`. Searched 23-12: no code, skill, rule or page reads them.
+2. **Format 25** takes the five keys out of `work.profiles.<name>` in a project's settings file. It says in one line which keys held a value; with none, it says nothing. Running it twice changes nothing.
+3. **This computer's own settings** (`work.profiles.<name>.<key>`) lose the five in the same step; every other entry stays as it is, with its date.
+4. **Typed later,** in the file or with `trickster set`, one of the five is refused like any unknown setting, with its name.
+5. **This project** goes from format 23 to 25 by running the steps. Its settings file changes in nothing else.
+
+## Touches
+**Files and callers**: `scripts/lib/config-work.js`, `scripts/lib/migrations.js` (259 of 260 lines), new `scripts/lib/migrations-25.js`, `scripts/story/workflow-map-steps.js`, `docs/checks.md`, `trickster.config.json`.
+**Gone or changed**: the five keys, the sentence about them in `docs/checks.md`, the format number.
+**Old tests** (searched by hand):
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/lib/night-run-rules.test.js` | update | the `weeklyCap` cases go, `until` stays | A |
+| `test/story/story-pipeline.test.js` | update | the `planSize` case goes | A |
+| `test/unit/story-next-list.test.js` | update | its unused `planKnobs` go | A |
+| `test/unit/work-profiles.test.js` | update | the five leave the expected defaults | A |
+
+**Lanes**: unit, lib, story. **Build items**: 4. **Route**: risky (a settings format step).
+**In flight**: setup asks (#1211) changes the reader of clone settings; this story leaves that file alone.
+
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | The five settings go, with their step | 4 |
+
+## Alternatives and non-goals
+
+| Taken | Tune what exists | Another way | Drop it |
+|---|---|---|---|
+| A format step | accept and ignore them: today, the list shows settings that do nothing | refuse without a step: every old project breaks at its update | the list stays misleading for new users |
+
+## Design probe
+Relies on it: Yes: every project's update runs the step.
+Uncovered: A new setting can go dead again without anyone noticing.
+General form: A setting that nothing reads leaves with a step, never by a refusal alone.
+Wins: The settings list is shorter before friends see it.
+Loop: The owner's yes opens it; the step at each project's update ends it; a file that still names one is refused with its name, so the user sees it.
+Cost: One small file; nothing per session.
+Changeability: The five names stand in one list in the step.
+
+## Rollout
+- Projects get it at their next update. Undo: `update --rollback` brings the old file back.
+
+## Contract
+- Changed: the settings format is 25; five keys of a work profile are unknown.
+- Unchanged: `until`, `cleanup`, `waitDays`, `modes.usageCap` and every other setting.
+
+## Test plan
+Journey old-settings (`test/unit/old-settings-out.test.js`):
+  1. A project at format 22 with the five set in two profiles → loads at 25, other values unchanged, one line names the five; a second run changes nothing.; with none set, no line.
+  2. Clone settings with two of the five and one other → the two are gone, the other keeps value and date.
+  3. A file at 25 that names one of the five → refused with its name; `trickster set` too.
+  4. `trickster settings` lists none of the five.
+  5. This project's own settings file is at 25 and loads.
+Test files: `test/unit/old-settings-out.test.js`
+
+## Critique
+Critic: to do
+
+## Status
+- 23-12: drafted from the owner's answers: "Remove them", then "Yes, merge when green". Next: critic, tests, build.
