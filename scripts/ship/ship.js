@@ -144,7 +144,7 @@ async function ship(ctx, opts) {
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
     const old = story && require("../checks/old-tests").settle({ root: ctx.root, store, item: story, base, parts: require("../checks/old-tests").shipParts(story, opts.part) }); // #1208: before any lane or push
     if (old?.note) console.log(old.note);
-    if (old?.refusals.length) return stop(4, ["Old tests still call what the spec removes:", ...old.refusals.map((text) => `- ${text}`)].join("\n"));
+    if (old?.refusals.length) return stop(4, ["Old tests still call what the spec removes:", ...old.refusals.map((text) => `- ${text}`), ...(old.hint ? ["A part's ship: add --part <letter>"] : [])].join("\n"));
     const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973
     if (words) return stop(4, words);
     if (story && gate.config.ui) { // #1086 value 3: before any lane or push

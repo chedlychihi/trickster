@@ -42,14 +42,17 @@ function link(ctx, main, folder) {
   }
 }
 
-const HANDOFFS = ".trickster/handoffs";
+/** The hand-off folder as a path inside any checkout: the profile's own setting, asked once, for the move and the status */
+const handoffsIn = (ctx, main) => path.relative(main, require("./handoff-folder").handoffDir(main, ctx.config)).split(path.sep).join("/");
+/** Is `file` of `folder`, or a folder on the way to it, a link? git lists what lies behind a junction as if it were there */
+const linked = (folder, file) => { let at = folder; return file.split("/").some((name) => fs.lstatSync(at = path.join(at, name)).isSymbolicLink()); };
 
 /**
  * The copy's hand-offs moved to the main checkout's folder, never over one (`-2`) → where each went. All are copied
  * before any is deleted: a move that fails takes its copies back and throws, so nothing is lost
  */
-function takeHandoffs(main, folder) {
-  const files = local(folder, "ls-files", "--others", "-z", "--", HANDOFFS).split("\0").filter(Boolean);
+function takeHandoffs(main, folder, handoffs) {
+  const files = local(folder, "ls-files", "--others", "-z", "--", handoffs).split("\0").filter((file) => file && !linked(folder, file));
   const made = [];
   for (const file of files) {
     const { dir, name, ext } = path.parse(path.join(main, file));
@@ -71,10 +74,13 @@ function takeHandoffs(main, folder) {
 const went = (ignored) => (ignored ? `: ${ignored} ignored file${ignored === 1 ? "" : "s"} went with it` : "");
 
 /** The one way out for a detached copy, `remove --review` and `trickster cleanup`: hand-offs moved, then removed → { moved, ignored } */
-function dropFolder(root, main, folder) {
-  const moved = takeHandoffs(main, folder), { ignored } = statusOf(folder);
-  removeFolder(root, folder);
-  return { moved, ignored };
+function dropFolder(ctx, main, folder, handoffs = handoffsIn(ctx, main)) {
+  const moved = takeHandoffs(main, folder, handoffs);
+  try {
+    const { ignored } = statusOf(folder);
+    removeFolder(ctx.root, folder);
+    return { moved, ignored };
+  } catch (error) { throw Object.assign(new Error([error.message, ...moved].join("\n")), { moved }); } // moved is moved: say where
 }
 
 /**
@@ -93,9 +99,10 @@ function review(ctx, command, args) {
   const held = trees.some((one) => same(one.path, folder));
   if (command === "remove") {
     if (!held) throw new Error(`#${story.id} has no review copy at ${norm(folder)}`);
-    if (local(folder, "status", "--porcelain", "--", ".", `:(exclude)${HANDOFFS}`).trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
+    const handoffs = handoffsIn(ctx, main);
+    if (local(folder, "status", "--porcelain", "--", ".", `:(exclude)${handoffs}`).trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
     if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has; keep it with git branch <name> in that folder, then remove again`);
-    const gone = dropFolder(ctx.root, main, folder);
+    const gone = dropFolder(ctx, main, folder, handoffs);
     for (const line of gone.moved) console.log(line);
     console.log(`Removed ${norm(folder)}${went(gone.ignored)}`);
     return 0;

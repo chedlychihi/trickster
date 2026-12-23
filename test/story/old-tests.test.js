@@ -219,7 +219,7 @@ test("D: --part judges those parts only; its green run is built only while anoth
   assert.equal(hand.status, 0, `built while part B is open: ${hand.stderr}`);
   const whole2 = p.run("ship", [...p.args, "--story", "1"]);
   assert.match(`${whole2.stdout}\n${whole2.stderr}`.replace(/\\/g, "/"), /tally\.test\.js:3 still calls[\s\S]*add --part <letter>/, "the ship without --part judges all");
-  ok("tick", "1", "2");
+  ok("tick", "1.2", head);
   const last = hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "b1", tool_input: { message } });
   assert.equal(last.status, 2, `no other part open: a part run proves no build: ${last.stderr}`);
   assert.match(last.stderr, /trickster check --no-post --story 1/);

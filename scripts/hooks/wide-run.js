@@ -18,7 +18,7 @@ const plain = (args) => args.filter((arg, at) => !/^\d*>|^<|^>/.test(arg) && !/^
 /** The words that are no flag and no flag's value */
 const operands = (args) => plain(args).filter((arg, at, all) => !arg.startsWith("-") && !VALUES.has(all[at - 1]));
 /** A word the shell fills in (`$f`, `$(…)`, backticks): what runs is unknown, so it is not judged */
-const filled = (args) => plain(args).some((arg) => /[$`]/.test(arg));
+const filled = (args) => operands(args).some((arg) => /[$`]/.test(arg));
 /** A folder or a pattern, not one named file */
 const pattern = (word, dir) => /[*?{]/.test(word) || /[\\/]$/.test(word) || !path.extname(word) || Boolean(fs.statSync(path.resolve(dir, word), { throwIfNoEntry: false })?.isDirectory());
 
@@ -72,17 +72,19 @@ function configOf(root) {
 
 const slashed = (file) => file.replace(/\\/g, "/").replace(/^\.\//, "");
 /** A lane's files: its command's, or a testGlob lane's the tracked files of its glob */
-function filesOf(root, lane) {
+function filesOf(tracked, lane) {
   const named = operands(String(lane.command).split(/\s+/).slice(1));
-  if (named.length || !lane.testGlob) return named;
-  const tracked = require("node:child_process").execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 5000 }).split("\0").filter(Boolean);
-  return tracked.filter((file) => require("../lanes/plan").matches(file, [lane.testGlob]));
+  return named.length || !lane.testGlob ? named : tracked().filter((file) => require("../lanes/plan").matches(file, [lane.testGlob]));
 }
 /** The lanes of which this line runs every file */
-const wholeLanes = (root, config, runs) => (config.lanes || []).filter((lane) => {
-  const files = filesOf(root, lane);
+function wholeLanes(root, config, runs) {
+  let listed; // one git for all lanes
+  const tracked = () => (listed ??= require("node:child_process").execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 5000 }).split("\0").filter(Boolean));
+  return (config.lanes || []).filter((lane) => {
+  const files = filesOf(tracked, lane);
   return files.length && runs.some((run) => { const ran = new Set(run.map(slashed)); return files.every((file) => ran.has(slashed(file))); });
-}).length;
+  }).length;
+}
 
 /** `check --all` stays free where GitHub runs it, and as the end check of a `builderCheck: all` profile */
 function freeCheck(root, config, args) {

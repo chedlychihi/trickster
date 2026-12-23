@@ -56,7 +56,9 @@ function proofOf(ctx, { id, role, commit, branch: named, message }) {
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);
     // a row written under another builderCheck (the worktree's config) proves nothing; a full lanes run names none
     const other = last?.builderCheck && last.builderCheck !== value;
-    if (last?.status === "green" && !last.part && !last.dirty && !other && !(value === "new" && last.unapproved?.length) && String(last.sha).toLowerCase().startsWith(at)) {
+    // #1208: a part's green run is that part's build while another part is open
+    const whole = () => !require("../checks/old-tests").shipParts(ctx.store.read().items.find((one) => one.id === id), last.part);
+    if (last?.status === "green" && !(last.part && whole()) && !last.dirty && !other && !(value === "new" && last.unapproved?.length) && String(last.sha).toLowerCase().startsWith(at)) {
       return proven(last.unapproved?.length ? { unapproved: last.unapproved } : {});
     }
     return { why: why(), ask: `Run ${cmd} at ${sha9}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line` };

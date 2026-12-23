@@ -40,7 +40,7 @@ async function staticGreen(ctx, opts) {
     const old = require("../checks/old-tests");
     const found = old.settle({ root: ctx.root, store, item: story, base, parts: opts.part });
     if (found.note) console.log(found.note);
-    problems.push(...found.refusals);
+    problems.push(...found.refusals, ...(found.hint ? ["a part's check: add --part <letter>"] : []));
     if (!problems.length) problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
   }
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));

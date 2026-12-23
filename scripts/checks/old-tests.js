@@ -8,10 +8,10 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const WIDE = 40, BIG = 3, BUDGET = 5000; // files past which one entry is too wide; build items past which a spec needs the entry; ms
+const { list, partsOf, shipParts } = require("./old-parts");
 const SIDE = /^(?:Belongs to|Replaced by) \S/m;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const list = (text) => String(text || "").toUpperCase().match(/[A-Z]/g) || [];
 
 /** git in `root`, each call inside `deadline` (ETIMEDOUT past it) */
 function gitAt(root, deadline = Infinity) {
@@ -188,20 +188,15 @@ function added(git, root, base) {
   return found;
 }
 
-/** The parts a ship with `--part` judges: "" (all) for the whole story and for its last open part */
-function shipParts(item, parts) {
-  const { partSteps } = require("../story/spec-parts");
-  const mine = list(parts);
-  const open = partSteps(item).filter((step) => !step.done).map((step) => /^Part ([^\s:]+):/.exec(step.text)[1].toUpperCase());
-  return mine.length && open.some((part) => !mine.includes(part)) ? mine.join(",") : "";
-}
-
 /**
  * The end check's and ship's search on the branch in `root` → { refusals, rows: the row files of the parts judged, note }.
  * `changed` only asks for a row; lines the branch added and `keep` files pass. Out of time or unreadable: told, nothing refused.
  */
 function settle({ root, store, item, base, parts = "", budget = BUDGET }) {
   const wanted = ofPart(list(parts));
+  const { all, open } = partsOf(item);
+  const unknown = list(parts).filter((part) => !all.includes(part));
+  if (unknown.length) return { refusals: unknown.map((part) => `--part ${part}: no part of #${item.id} has that letter`), rows: [] };
   try {
     const git = gitAt(root, Date.now() + budget);
     const specs = specsOf(store, item, git, "HEAD");
@@ -214,7 +209,7 @@ function settle({ root, store, item, base, parts = "", budget = BUDGET }) {
     const refusals = hits.map((hit) => (hit.entry.kind === "gone"
       ? `${hit.file}:${hit.line} still calls "${hit.entry.thing}": update, drop or merge it, or give it a keep row`
       : `${hit.file}:${hit.line} names the changed "${hit.entry.thing}": give it a row in the spec's "**Old tests**:" table`));
-    return { refusals: [...new Set(refusals)], rows: [...new Set(rows.filter(wanted).map((row) => row.file))] };
+    return { refusals: [...new Set(refusals)], hint: !parts && refusals.length > 0 && open.length > 1, rows: [...new Set(rows.filter(wanted).map((row) => row.file))] };
   } catch (error) {
     const why = error.code === "ETIMEDOUT" ? "out of time" : String(error.message).split("\n")[0].slice(0, 160);
     return { refusals: [], rows: [], note: `old-test search skipped (${why}): nothing refused` };
