@@ -134,15 +134,29 @@ test("recap --next: names each story without a line and keeps its time until non
 test("recap --next: a batch done and then the night's end show every merge once, a hand-off between changes nothing", { timeout: 120000 }, (t) => {
   const p = project(t, 2);
   p.merged(1, 2);
-  p.line(1, "new"); p.line(2, "new");
+  p.line(1, "new");
   const batchDone = p.recap("--next");
   assert.equal(count(batchDone, "What 1 é"), 1, batchDone);
   p.merged(2, 0);
+  p.line(2, "new");
   p.ok("handoff", "session", "Next: nothing");
   const end = p.recap("--next");
   assert.equal(count(end, "What 2 é"), 1, end);
   assert.doesNotMatch(end, /What 1 é/);
   assert.doesNotMatch(p.recap("--next"), /What \d é/);
+});
+
+test("recap --next: a story's second pull request asks for a new line, the old one is not shown as new", { timeout: 120000 }, (t) => {
+  const p = project(t, 1);
+  p.merged(1, 2);
+  p.line(1, "new", "First half");
+  assert.equal(count(p.recap("--next"), "First half"), 1);
+  p.merged(1, 0, 30);
+  const asked = p.recap("--next");
+  assert.match(asked, /story recap 1 /);
+  assert.doesNotMatch(asked, /First half/);
+  p.line(1, "better", "Second half");
+  assert.equal(count(p.recap("--next"), "Second half"), 1);
 });
 
 test("recap: a request does not move the time of --next", { timeout: 120000 }, (t) => {

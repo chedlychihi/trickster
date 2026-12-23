@@ -81,7 +81,7 @@ function next(store, all, out) {
     const saved = readJson(file)?.recapAt;
     const since = Number.isNaN(Date.parse(saved)) ? sincePoint("24h", { now }) : saved;
     const entries = mergedStories(store, since);
-    const missing = entries.filter(({ item }) => !item.recap);
+    const missing = entries.filter(({ item, at }) => !item.recap || Date.parse(item.recap.at) < at); // a later pull request needs a new line
     if (missing.length) { out(missing.map(({ item }) => WRITE.replace("<id>", item.id)).join("\n")); return 0; }
     out(text(store, entries, since, all));
     writeJson(file, { recapAt: new Date(now).toISOString() });
