@@ -19,7 +19,7 @@ Who: the owner, at session start, before gaming, before sleeping.
 
    | Profile | builders | heavy        | priority | stories | builderCheck |
    |---------|----------|--------------|----------|---------|--------------|
-   | light   | 1        | 1            | low      | 2       | new          |
+   | light   | 0        | 1            | low      | 2       | new          |
    | normal  | 2        | `heavySlots` | normal   | 6       | new          |
    | turbo   | 3        | `heavySlots` | normal   | 8       | new          |
    | night   | 2        | `heavySlots` | normal   | 8       | related      |
@@ -36,7 +36,7 @@ Who: the owner, at session start, before gaming, before sleeping.
    Agent job cards and the Board's Status reports use it. Existing ancestors resolve by real path; a path leading
    outside the repository is a config error naming `work.profiles.<name>.handoffDir`. Changing it moves no files.
 
-   `light` here builds with one builder (today's Light builds in the main conversation). `low` lowers agents' own work
+   `light` starts no builder agent: the main conversation builds, one Codex job beside it (#1101). `low` lowers agents' own work
    only, never a check, ship or merge lane.
 3. Choosing `night` turns away on until `modes.morning`. Another profile never ends away; "back" ends away and, from
    `night`, returns to `work.default`.

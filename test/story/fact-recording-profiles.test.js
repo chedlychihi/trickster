@@ -77,7 +77,7 @@ test("tiny route: a tests-written line for a made-up commit is recorded", { time
 test("light: a screen change with a green row is built with no After picture asked", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
-  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { default: "light" } }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { default: "light", profiles: { light: { builders: 1 } } } }, null, 2)); // #1101: Light ships with no builder agent
   p.commit("A/look.css", "a {}\n");
   p.addRuns([p.checkRow()]);
   const { hand } = build(p, line(p));

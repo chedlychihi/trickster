@@ -15,7 +15,7 @@ const HANDOFFS_READ = 20;
 const IN_PROGRESS = ["spec", "tests", "building", "checks", "look", "merge"];
 const YOURS = ["spec", "look", "merge"];
 const AGENTS = ["tests", "building", "checks"];
-// shortcut: `story plan` shows Normal mode's 2 builder slots (skills/orchestrate/notice.md); the idle line reads the mode (MODE_SLOTS), plan can when that bites
+// shortcut: `story plan` shows Normal mode's 2 builder slots (skills/orchestrate/notice.md); the idle line reads the profile's `builders`, plan can when that bites
 const SLOTS = 2;
 const EMPTY = "Nothing open: add a story or pick from the Inbox";
 
@@ -227,15 +227,14 @@ function planText(list, session, ctx = {}) {
   ].join("\n");
 }
 
-// Builder slots per mode (Spec values 6)
-const MODE_SLOTS = { Light: 0, Normal: 2, Turbo: 3, Away: 1 };
-
 /**
- * Pure: "Idle slot: #<id> is ready", one per free builder slot (the mode's slots less the running builders) with a
+ * Pure: "Idle slot: #<id> is ready", one per free builder slot (the profile's `builders`, Away 1, less the running) with a
  * ready story: in parallelNow's agents on the path, then a tiny-route story with a saved card (hasCard) and no agent
  */
-function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config, ...knobs } = {}) {
-  const free = Math.max(0, (MODE_SLOTS[mode] ?? SLOTS) - running);
+function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 0, hasCard = () => false, store, config, builders, ...knobs } = {}) {
+  const profiles = (config?.work || require("../lib/config-work").DEFAULTS).profiles;
+  const own = builders ?? profiles[mode.toLowerCase()]?.builders ?? SLOTS; // 0: no builder agent, away or not
+  const free = own ? Math.max(0, (mode === "Away" ? 1 : own) - running) : 0;
   if (!free || !openOf(list).length) return [];
   const { path } = rankPath(list, { facts, clone, store, config, ...knobs });
   const ready = parallelNow(path, list, facts, Infinity, clone).agents;
@@ -243,4 +242,4 @@ function idleLines(list, { facts = [], clone = null, mode = "Normal", running = 
   return ready.slice(0, free).map((id) => `Idle slot: #${id} is ready`);
 }
 
-module.exports = { knobsOf, PATH_SIZE, SLOTS, MODE_SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };
+module.exports = { knobsOf, PATH_SIZE, SLOTS, idleLines, isOpen, shortName, rankPath, mergedOf, clashesOf, pathClashes, parallelNow, offPath, postponed, pathLine, planText };
