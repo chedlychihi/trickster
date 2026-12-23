@@ -19,6 +19,7 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 | `/regroup` | Overlapping open stories on one area become a few stories in one track, on one yes. |
 | `/extend` | Add your own agent or skill, for example a check that runs after each build. |
 | `/where` | The walkthrough (the daily loop, where to look, the modes, Codex), where things live, the workflow's words. |
+| `/trickster:setup how` | Change how trickster works for you: a ready set, then topics. |
 | `/sync` | Bring this clone onto the latest base branch and say which rules changed. |
 | `/retro` | Weekly or after a release: what went wrong, what helped, what to change. |
 | `/docs-check` | Check that the docs and skills still match the code. |
