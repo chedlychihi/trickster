@@ -101,7 +101,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   // #1181: a screen story needs its design check; every merge path comes through here
   collect(() => problems.push(require("./design-gate").refusal(ctx.root, { store, config: gate.config, story, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid, files })));
   if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
-  problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved));
+  problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved), story && Refusal.lows(store, story));
   // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
   const head = String(pr.headRefOid).toLowerCase(), list = story ? readFacts(store.factsFile).facts : [], refs = story ? refsOf(store, story) : [];
   const accept = AC.latestAccept(list, refs), mine = accept?.by === "orchestrator";
@@ -216,7 +216,7 @@ async function main(args, cwd = process.cwd(), cause) {
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
     if (auto) require("./auto-merge").mayMerge(ctx, gate, { ...pr, headRefOid: head }, got); // #978: the night run may have lapsed during the CI wait; #756: at the head certified (the merge's own Version commit moves it), a head someone else moved still refuses
-    mergePr(ctx, repo, pr, head); CI.recordMerge(ctx, repo, pr); // #866
+    mergePr(ctx, repo, pr, head, got); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);
     if (version) released(ctx, repo, pr, version);
@@ -234,7 +234,8 @@ async function main(args, cwd = process.cwd(), cause) {
 }
 
 /** gh pr merge with a merge commit, pinned to `head` (GitHub refuses a head that moved), the PR's body as the message */
-function mergePr(ctx, repo, pr, head) {
+function mergePr(ctx, repo, pr, head, linked) {
+  Refusal.lowsAnswered(linked?.store, linked?.story); // #1151: one may have arrived during the wait; the train asks in stillMay
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-merge-"));
   try {
     const body = path.join(dir, "body.md");

@@ -61,6 +61,15 @@ test("folded: the target's merge reopens the story of each step still open, and 
   assert.match(home?.text || "", /from #3: Wish 3 é/, "a merged-away story is asked for in today's question");
 });
 
+test("folded: a wish reopened by hand and merged by its own PR stays done at the target's merge", { timeout: 120000 }, (t) => {
+  const step = { id: 1, type: "task", text: "from #2: Wish 2 é", from: 2, done: false, at: AT, addedAt: AT };
+  const built = { resolution: { kind: "done", merged: true, pr: 7, by: "merge", at: AT }, doneAt: AT, stage: "done", link: { pr: 7, branch: "fix/seven" } };
+  const p = inbox(t, [target({ steps: [step] }), wish(2, built)]);
+  merged(p);
+  assert.equal(p.item(2).resolution?.pr, 7, JSON.stringify(p.item(2)));
+  assert.equal(p.stage(2), "done");
+});
+
 test("folded: a ticked or a dropped wish stays closed after the merge; a drop needs its reason", { timeout: 240000 }, (t) => {
   const p = inbox(t, [target(), wish(2), wish(3)]);
   ok(p, "resolve", "2", "moved", "--to", "1");

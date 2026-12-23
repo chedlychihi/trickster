@@ -49,4 +49,4 @@ A report's first line starts with one word, optionally `: <one clause>`.
 - Each finding names its class (a short noun phrase); pass `--classes "<a>;<b>"`, reusing the spellings the start hook
   listed. A class seen in an earlier round needs `--design-fix <file or function>` at round 2 (a `Design fix:` line in
   the report counts for nothing; the command refuses without it).
-- A low goes after `--sha` as `--low "<file>: <text>"`.
+- A low goes after `--sha` as `--low "<file>: <text>"`, a risk as `--risk`; which finds are lows: rule `review-buckets`.

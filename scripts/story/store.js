@@ -86,7 +86,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     try {
       return withLock(file, () => {
         const stored = raw();
-        if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${raw.version}): update trickster first` };
+        if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${stored.version}): update trickster first` };
         const seen = look();
         const loaded = floored(normalize(stored, { kinds }), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list

@@ -9,7 +9,7 @@ const { ghJson } = require("../lib/gh");
 const { acquireCoordinator } = require("../lib/coordinator");
 const { remoteBase } = require("../lib/branches");
 const Facts = require("./facts");
-const { localIdOf } = require("./sync");
+const { localIdOf, closeSettled } = require("./sync");
 const { awayPlan } = require("./needs-you");
 const { readOpenIssues, unlinkedIssues, GH_UNREADABLE } = require("./issue-intake");
 
@@ -170,6 +170,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     for (const text of await staleLines(store, cwd, env)) out(text);
     const data = gather(store, { env, cwd });
     if (rest.includes("--fix")) for (const change of store.reconcile().changes || []) out(`fixed #${change.story}: ${change.field} ${change.old ?? "none"} → ${change.new ?? "none"} (${change.why})`);
+    if (rest.includes("--fix")) store.change((current) => ({ status: 200, list: closeSettled(current, data.facts, store.clone()) }));
     const list = store.read();
     const view = { ...list.view, prs: { ...list.view?.prs, ...Object.fromEntries(data.prs.map((pr) => [pr.number, { state: pr.state, branch: pr.headRefName }])) } };
     const status = require("./cli-status").build(store, { max: 4000, snapshot: { list, view } });

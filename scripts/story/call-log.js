@@ -15,10 +15,10 @@ const ANSWERED = "an unknown caller (the logged merge with these words already a
 /** the merge claims this process made: a run that asks more than once claims once */
 const claimed = new Set();
 
-const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s#)[^)}])*/gi;
+const STORY = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|low|notes|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes\s+--unapproved)\b.*|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)merge\b(?:(?!\s#)[^)}])*/gi;
 const CALLS_MAX = 20;
 /** Where a call starts: STORY without its tail */
-const START = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes|merge)\b/gi;
+const START = /\b(?:story\s+(?:add|idea|main\s+add|log|fact|refact|set|undo|restore|reopen|spec-ready|answer|triage|track|low|notes|batch\s+(?:set|add|remove|order|done|clear)|card\s+brief|sweep\s+apply)|traps\s+flush|codex\s+review)\b|(?<=\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+)(?:work|set|unset|switch|profile|lanes|merge)\b/gi;
 
 /** #1172 value 8: an agent's line, read with no parser, so nothing hides a call from it: at every place a call starts in the raw
  *  text (quotes, comments, $( ) and here-documents too), each way it could end. Too many only refuses more */
@@ -80,6 +80,10 @@ function matches(cmd, args) {
   if (["clone-set", "clone-unset"].includes(args[0])) { // distinct from story set's positional matching below
     const clean = (text) => text.replace(/["'`\\]/g, "").trim().split(/\s+/).join(" ");
     return parts.some((part) => clean(part) === clean([args[0].slice(6), ...args.slice(1)].join(" ")));
+  }
+  if (args[0] === "low" || args[0] === "notes") { // #1151: the same id and answer (or picks) in the same words; a redirect may follow
+    const clean = (text) => `${String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim()} `;
+    return parts.some((part) => clean(part).startsWith(clean(`story ${args.join(" ")}`)));
   }
   if (args[0] === "codex" && args[1] === "review") return parts.some((part) => part.trim().split(/\s+/).join(" ") === args.join(" "));
   if (args[0] === "lanes") return parts.some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // #1142: the harness logs it, so the main conversation has its own line
