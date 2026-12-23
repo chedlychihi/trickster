@@ -47,7 +47,7 @@ Leaving and off:
 3. **Put X into Y**: `story put <x> into <y>` ends X and adds `from #<x>: <title>` to Y's checklist, once. Refused: Y is ended or an idea, X is running (agent, open PR), X is Y. A spec's yes is refused while a story on its `Grouped in:` line still stands alone, with that command.
 4. **A hold names its end**: `--after <id>`, `--until <date>` or `--ask`. Free text alone is refused. "On hold" on the page means `--ask`. A merge or an end of the held story clears it.
 5. **A track keeps "still to do"**: up to 30 lines, `story track todo <track> "<text>"`; `story add --from-track <track>.<n>` makes a line a story and ticks it at that story's merge. Shown by `story track list`.
-6. **An idea** needs only its text; `--file` is optional. `story accept <id>` makes it a story below the line. No date ends it; `story status` shows the number of ideas beside the line.
+6. **An idea** needs only its text; `--file` is optional. `story accept <id>` makes it a story below the line. No date ends it; `story status` shows the number of ideas beside the line. `--gap` marks a workflow gap: "Line reached", by day and at night, names every open one before its stories, until it is put into a story or ended.
 7. **One way to end** without a merge: `story end <id> answered | dropped --why "<text>"`. "Not doing" on the page ends with its reason, as today; a `milestone` it sends is accepted and ignored. The page's button stays off while a line is open, as today: then `story end`.
    - `end`, `put`, `accept` and `step move` are refused for an agent by the guard that refuses `drop` and `resolve` today. In Away an end, a put or an accept is only a proposal, as today.
    - Old commands (`done`, `drop`, `resolve`, `delete`, `triage …`, `sweep …`, `main …`, `upkeep`, `set --parent | --tag | --milestone | --size | --aim | --gain`) print the new one, change nothing and exit 1, for one release.
@@ -61,7 +61,7 @@ Leaving and off:
 | A | Done is real | 4 |
 | B | The merge waits for open lines | 4 |
 | C | Put into, ends and holds | 4 |
-| D | Track's still to do, ideas | 3 |
+| D | Track's still to do, ideas | 4 |
 | E | Story side without main stories | 4 |
 | F | Dashboard side without main stories | 3 |
 | G | Old code out | 4 |
@@ -71,7 +71,7 @@ Leaving and off:
 - A: files of a merged PR kept with the merged fact · Done rows · goes-back rows · git only
 - B: the check in `ready()` · tick with a commit, `step move` · lines at a new yes · the line's agent, "Needs you" after a merge past the gate
 - C: `put` and the spec's yes · `end`, old commands answer · holds with an end · agent guard and Away rule
-- D: still to do · `accept`, `--file` · number of ideas
+- D: still to do · `accept`, `--file` · number of ideas · `--gap` in "Line reached"
 - E: stage and in-flight limit · start check and cards · story check · status, needs-you
 - F: needs list and plan rows · the page's hold, "Not doing" and milestone · a tick on the page
 - G: `triage-*`, `sweep*` (`ownerRefusal` moves to `waits.js`) · `mains`, `upkeep`, `parent-repair`, `related` · `list-notes`, `resolve` · tests
@@ -146,7 +146,7 @@ Journey put-into (`test/story/put-into.test.js`):
 Journey holds (`test/story/holds-end.test.js`):
   1. Each of the three ends; words alone → refused; a merge and an end clear it
 Journey track-todo (`test/story/track-todo.test.js`):
-  1. A line, a story from it, its merge → ticked; the 31st line → refused; an idea without a home, accepted → below the line
+  1. A line, a story from it, its merge → ticked; the 31st line → refused; an idea without a home, accepted → below the line; two gaps open, one put into a story → "Line reached" names only the other, by day and at night
 Journey three-update (`test/install/three-things-update.test.js`):
   1. A project with each row of "Conversion", and one main that fits two rows → the first wins; the counts; running work the same; every ended part has its line
   2. A count differs → the old state is back; the older version → the old list

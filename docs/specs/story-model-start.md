@@ -89,7 +89,7 @@ After it: **22 stories and 33 ideas** instead of 90 entries. Guard fixes (#1184)
 | Tracks can be reordered (#1131) | into Workflow gaps run 23-12 (#1189) | built there; one order replaces it later |
 | Test suite clean-up (#64) | keep; parts D (#1137) and E (#1138) become its lines | PR 567 held only specs, so it is not done |
 | Orchestrator guardrails (#84) | end: theme | its 11 open steps are read first; real ones become ideas |
-| Small fixes in one gaps PR per run (#1157) | into Scripts do the mechanical steps (#967) | the gaps story of each run stays (`story-model-rules.md`, "A workflow gap"); "one command runs review to merge" is still wanted |
+| Small fixes in one gaps PR per run (#1157) | into Scripts do the mechanical steps (#967) | gaps are fixed on the spot or named when the line is reached (`story-model-rules.md`, "A workflow gap"); "one command runs review to merge" is still wanted |
 | Cards naming only a root file are refused (#779) | idea | one small fault, nobody plans it |
 | Session problems 20-12 (#1119) | drop | empty entry |
 

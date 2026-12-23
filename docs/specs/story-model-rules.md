@@ -122,14 +122,16 @@ Decisions, said by a person, always with a reason; `reopen` takes one back.
 
 ## A workflow gap
 
-A fault in how the work runs, not in what is built. It is never an idea and never only a line in a report (owner, 23-12).
+A fault in how the work runs, not in what is built. None is forgotten: each is fixed, put into a story, or dropped with a reason (owner, 23-12).
 
 | Case | What happens |
 |---|---|
-| A story in work already changes that part | a line on that story's checklist, fixed with it |
-| No such story | a line on the run's one story "Workflow gaps run <date>", above the line; the first gap makes it |
+| A story in work already changes that part, and its build has not started | a line on that story's checklist, fixed with it |
+| No such story | one line under Ideas, marked as a gap (`story idea "<text>" --gap`) |
+| Line reached | the open gaps are named first, before the next stories; together they are one story, first in the next stretch |
 
-- The merge waits for these lines as for any other. A gap met after that story's build started goes to the next run's gaps story.
+- The merge waits for a checklist line, so a gap put on a story cannot be left behind.
+- At night the gaps wait for the next stretch like all new builds; one that blocks the work is a blocker and starts at once.
 
 ## Who keeps the list in order
 
