@@ -221,4 +221,4 @@ Critic: spec-reviewer 23-12 at 7a452869, 8 findings, all taken
 - 6: the silent reviewer's line did not always come, its command was not known → taken, value 5, Touches D, reader-again 1 to 3.
 - 7: lens names, the approved fact and the accept were open → taken, value 1, test 3.
 - 8: files near 260 lines, the helper's record → taken, Touches C and the table of merge tests.
-Owner: recommended answers, unattended 23-12, values e0e33c65, main fdd08889a
+Owner: recommended answers, unattended 23-12, values 098c252d, main 571073bcd
