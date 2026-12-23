@@ -46,8 +46,9 @@ Leaving and off:
 | Part | One concern | Build items |
 |---|---|---|
 | A | The release check can be green | 1 |
-| B | The texts a friend reads | 6 |
+| B | The texts a friend reads first | 3 |
 | C | Setup holds on a friend's first day | 2 |
+| D | How a release and a problem are written down | 3 |
 
 ## Spec values
 1. **The release check is green at a release number.** The two tests in `test/install/update.test.js` ("N to N+1 backs up…", "reverting the pin…") expect what a project without an exact version does today.
@@ -137,9 +138,9 @@ Known: GitHub only. Setup finds test commands for JavaScript and Python; else yo
 | Hook and settings PRs cannot merge unreviewed (#851) | a safety gap a friend would get |
 | Smaller story model, both halves (#1191, #1192), tried on a copy of the real list | the user, 23-12: the release waits for it |
 | One section above the message box (#1197), app and terminal | the user, 23-12: "Yes, before release" |
-| Parts A, B and C | finds 2, 5 to 11, value 9 |
+| Parts A to D | finds 2, 5 to 11, value 9 |
 
-The day is the first one with all rows merged; 24-12 moves if needed. The cost story (#1190) goes in only if merged by then.
+The day is the first with all rows merged. The cost story (#1190) goes in only if merged by then.
 
 Later: every other open story, and: `doctor --setup` names no unapproved lane, says `gh found` without sign-in; no dashboard stop command; a self-made "[Retro]" story; 36 allow rules on one update line.
 
@@ -181,12 +182,13 @@ Steps 0 and 7 never use the owner's own Claude folder: it would move every proje
 ## Touches
 **Files and callers**:
 - A: `test/install/update.test.js`
-- B: `README.md`, `docs/onboarding.md`, `docs/specs/simple-install.md`, `docs/checks.md`, `CHANGELOG.md`, `skills/where/SKILL.md`, new `.github/ISSUE_TEMPLATE/problem.yml`
+- B: `README.md`, `docs/onboarding.md`, `skills/where/SKILL.md`
 - C: `scripts/install/analyse.js` (`proposeLanes`; caller `analyse`, read by `setup.js` and #1193's proposal), `package.json`, `scripts/checks/setup.js`, `scripts/install/repo-state.js` (`redact`; callers `first-push.js`, `fresh-repo.js`)
+- D: `docs/specs/simple-install.md`, `docs/checks.md`, `CHANGELOG.md`, new `.github/ISSUE_TEMPLATE/problem.yml`
 **Old tests**: `test/docs/phase4b-docs-targets.test.js` (README under 121 lines, links `docs/checks.md`), `test/install/setup.test.js` (README and onboarding name `/trickster:setup`)
 **Lanes**: install, docs
 **Build items**: 9
-**In flight**: #1189, then #1193; #1193 reads `analyse`, does not change it.
+**In flight**: after #1193, which reads `analyse`.
 
 ## Alternatives and non-goals
 | Rejected | Why |
@@ -195,7 +197,6 @@ Steps 0 and 7 never use the owner's own Claude folder: it would move every proje
 | Offer `#main` in the README | find 5 |
 | Release PR as the one merge on `main` | `trickster merge` writes a dev version onto a PR; the merge commit is not the checked one |
 | Version commit on the base head alone | the second release is refused: not a fast-forward |
-| A second glob matcher for old Node | one `engines` line does it |
 
 ## Design probe
 Uncovered: a friend with a teammate → value 3.
@@ -231,21 +232,20 @@ Rules:
 Test files: those above.
 
 ## Critique
-| # | Finding | Taken or declined, and why |
-|---|---|---|
-| 1 | Trial tags and `origin/stable` are still in the clone; protect before the push | taken: step 2, push by id, rules at step 5; deleting waits for question 2. Also: the local `origin/stable` is stale, so the old `stable` id is read from the remote |
-| 2 | A second release is refused | taken: release commit with both parents; a release PR declined (Alternatives). `docs/checks.md` in Touches; `CLAUDE.md` text under value 8 |
-| 3 | `update --rollback` does not help a first install and does not last | taken: two rows in the way back; tried in step 0 |
-| 4 | The day holds too much | taken: step 0; the day keeps install, setup, `doctor --setup` |
-| 5 | What must be merged | taken: #1189, #1193, #851, A to C; story model and cost story as written; question 1 |
-| 6 | Order of Remove | taken; names checked in `shim.js`, `rtk.js`, `statusline.js`, `git-hooks.js`. Not tried: step 0 |
-| 7 | Red tests on `main` | taken: #1189 has them; only the two update tests stay |
-| 8 | Cut what adds little | taken: no `front-door.test.js`, no second update run at 0.2.0, no story walk on the day. Kept: issue form, short notes, Windows run before the tag |
-| 9 | `path.matchesGlob` is missing before Node 22.5.0 (Node docs) | taken: value 9. `CLAUDE.md` still says Node >= 22 |
-| 10 | An `ssh://` password is printed; a password with `@` is cut wrongly | taken: value 9. An `ssh://git:secret@github.com` origin then counts as GitHub; git keeps the real address |
+Critic: spec-reviewer 23-12 at 5005c6b5, 10 findings, all taken
+- 1: Trial tags and `origin/stable` are still in the clone; protect before the push → taken: step 2, push by id, rules at step 5; deleting waits for question 2. Also: the local `origin/stable` is stale, so the old `stable` id is read from the remote
+- 2: A second release is refused → taken: release commit with both parents; a release PR declined (Alternatives). `docs/checks.md` in Touches; `CLAUDE.md` text under value 8
+- 3: `update --rollback` does not help a first install and does not last → taken: two rows in the way back; tried in step 0
+- 4: The day holds too much → taken: step 0; the day keeps install, setup, `doctor --setup`
+- 5: What must be merged → taken: #1189, #1193, #851, A to C; story model and cost story as written; question 1
+- 6: Order of Remove → taken; names checked in `shim.js`, `rtk.js`, `statusline.js`, `git-hooks.js`. Not tried: step 0
+- 7: Red tests on `main` → taken: #1189 has them; only the two update tests stay
+- 8: Cut what adds little → taken: no `front-door.test.js`, no second update run at 0.2.0, no story walk on the day. Kept: issue form, short notes, Windows run before the tag
+- 9: `path.matchesGlob` is missing before Node 22.5.0 (Node docs) → taken: value 9. `CLAUDE.md` still says Node >= 22
+- 10: An `ssh://` password is printed; a password with `@` is cut wrongly → taken: value 9. An `ssh://git:secret@github.com` origin then counts as GitHub; git keeps the real address
 
 ## Status
-23-12: drafted, critic taken in. Next: questions, then step 0 and build A to C.
+23-12: drafted, critic taken in. Next: questions, then step 0 and build A to D.
 Walk, 23-12, `fdd08889`, own temp and Claude folders, `claude` 2.1.332, a repository copy with a made-up 0.2.0 and 0.2.1. Worked: install with a `stable` branch, pinned copy, git hooks, `doctor --setup`, story, commit, update to 0.2.1, plugin removal (hooks and rules stay). Not walked (refused to an agent): `/trickster:setup`, lane approval, the merge.
 Release steps tried 23-12 in a throwaway repository with a bare origin: two releases by steps 3 and 6 both pushed; the second is a fast-forward of the first and differs from the base head only in the two version files. The old form's second push was refused (`non-fast-forward`), and no tag arrived.
 Tests at 0.2.0: two red, both in `test/install/update.test.js`. A second run over 99 more files was stopped unfinished: 853 passed, none red.
