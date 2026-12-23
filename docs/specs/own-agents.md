@@ -196,7 +196,7 @@ Critic: spec-reviewer 2026-12-23 at ecab5884, 8 findings, all taken
 - 6: another plugin's agent or an own file could speak under a core name → Spec value 7, one row in the verdict test
 - 7: two format numbers, #1191 not named, the old template → Rollout, Touches, spec v4
 - 8: two questions had a clear default and part C was too much → no owner question; adding to a core agent stays in #963
-Owner: recommended answers, unattended 23-12, values bcc5d271, main 498a5c4dc
+Owner: recommended answers, unattended 23-12, values bcc5d271, main ae7293d90
 
 ## Status
 Critic's findings in, 2026-12-23. Decided unattended (each the recommended answer):
