@@ -13,7 +13,7 @@ Problems, research, looks, sections. No full page is drawn, for every kind of sc
 | 6 Sections | `Sections:` | **wireframe**: a sheet may be rough; one sheet a section, `docs/specs/pictures/<spec>-<n>.png`; a `variant` or `new` part also gets its part sheet (rule `component-sheet`); answer rule `screen-drafting`. **component design**: does each part work alone, in all its data cases and everywhere it is used? | `Targets:`, `States:`, `## Components`, `Components:` |
 | 7 Draft read | a new agent, then `Improve:` | `ux-read.md`. **fresh eyes**: has the reader neither drawn this nor read it before? | `Draft read:` |
 | 8 The user judges the sections | the user's round | they answer by number ("3 and 7 are off") | `Accepted:` |
-| 9 Layout note | then the yes to the spec | what no sheet shows (rule `component-sheet`) | `## Layout note` |
+| 9 Layout note | then the trial offer (`ux-looks.md`), then the yes to the spec | what no sheet shows (rule `component-sheet`) | `## Layout note` |
 | 10 Try-out | the check of the built screen, no run of its own | `ux-built.md`. **usability test**: can the user finish their task? | the verdict's lens Task |
 
 - **self-review**: before the hand-in, is rule `screen-drafting` answered, and the lenses Task, Look and Real content ("The four lenses" in `ux-read.md`)? All are answered; written is each "no" and what was done about it, at most 10 lines in the hand-in. Never a second drawing round. Better fit stays the critic's.

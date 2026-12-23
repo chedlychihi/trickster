@@ -33,7 +33,7 @@ function lines(store, { list, facts, cwd = process.cwd(), env = process.env }) {
     const recorded = store.record({ story: String(item.id), kind: "look-back", by: "claude", data: {} });
     if (recorded.error) return [`! Look back not asked: ${recorded.error}`];
   }
-  return [`In use for a week: ${names.join(", ")}. What annoys you, what do you never look at, what is missing?`];
+  return [`Ask the user: In use for a week: ${names.join(", ")}. What annoys you, what do you never look at, what is missing?`];
 }
 
 module.exports = { lines };

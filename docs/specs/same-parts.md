@@ -101,7 +101,7 @@ Leaving and off:
    - It opens, closes and scrolls; filter, sort or search only when asked. At the top: "Trial, data of 23-12 14:00". Never a secret or token.
    - Deleted at the yes to the spec, or with the story's folder. No clock, setting or gate; at night "not tried" is noted.
 7. **The look back**: one line at the first session with the user, 7 days after the page is in use:
-   "In use for a week: invoices page. What annoys you, what do you never look at, what is missing?"
+   "Ask the user: In use for a week: invoices page. What annoys you, what do you never look at, what is missing?"
    - The days count from the `merged` fact. Where `branches.live` differs from the base, it must also hold the merge on the day of asking.
    - Printing the line writes the fact `look-back` on each named story, under the coordinator lock `orchestrate` already takes. Only the clone that holds the `merged` fact asks.
    - Only `Way: long`. All due pages in one line, asked once; silence ends it.
@@ -189,7 +189,7 @@ Test files: `test/story/same-parts.test.js`, `test/story/look-back.test.js`, `te
 ## Status
 - 23-12: answered 23-12, ready to agree. Changed by the answers: value 3 (rough looks first; the base look of a project is part of it), value 4 (research before looks) and value 5 (sections and a layout note, no full page) are new; the trial, the look back and the answers are now values 6 to 8. Built after the story model and the new board.
 - 23-12: tests first: the commit "Tests first: same parts and early findings (failing)".
-- 23-12: parts A to D built. Open: the trial of the old and new draft-read text on 3 logged drawings, the config override line.
+- 23-12: parts A to D built. The trial of the old and new draft-read text on 3 logged drawings: a tie (12 and 6 findings each), the new text stays. Open: the config override line, in its own PR after the update.
 
 ## Critique
 Critic: spec-reviewer 2026-12-23 at 671db788, 8 findings, all taken
