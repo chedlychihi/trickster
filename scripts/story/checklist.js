@@ -102,6 +102,8 @@ function toStory(list, item, step, to, { now, root }) {
 
 /** The line into its story's track, as "still to do" */
 function toTrack(list, item, step, now) {
+  // #x would stay "put into" the host and read as built at its merge: a lost wish
+  if (isFolded(step)) return refused(409, `#${item.id}.${step.id} is the wish #${step.from}: it goes to no track: trickster story reopen ${step.from} "<why>", or trickster story step move ${item.id}.${step.id} --to <story>`);
   const T = require("./tracks");
   const plan = T.planOf(list);
   if (!T.activeOf(plan).some((track) => track.id === item.track)) return refused(409, `#${item.id} is in no track: trickster story set ${item.id} --track <track>, or move the line --to <story>`);

@@ -47,7 +47,7 @@ After each merge and each agent's report (`trickster:tracker` for a big pass):
 - Reports go to `story log <id> --kind report --role <agent> --verdict <verdict> "<text>"` (no verdict: `--kind note`);
   decisions (`--source "<the owner's words>"`) and notes use their log types, never steps.
 - A merge waits for the checklist: each open line is ticked with its commit (`story tick <id>.<n> <commit>`), moved
-  (`story step move <id>.<n> --to <story>` or `--to track`) or dropped (`story step drop <id>.<n> --why "<text>"`).
+  (`story step move <id>.<n> --to <story>` or `--to track`, never a line "from #x") or dropped (`story step drop <id>.<n> --why "<text>"`).
 - A story leaves without a merge only by `story put <x> into <y>` or `story end <id> answered|dropped --why "<text>"`, on
   the user's yes; an agent proposes in its report. Nothing closes or is deleted by itself; a mistake: `story reopen`.
 - A track keeps what is not a story yet: `story track todo <track> "<text>"`; `story add --from-track <track>.<n>` makes it one.

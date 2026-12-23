@@ -41,7 +41,7 @@ Leaving and off:
    - Stories done before this update stay done; those without a PR show "no PR".
 2. **The merge waits for the checklist.** One check beside `lows` in `scripts/ship/review-refusal.js`: `ready()` prints it with the other reasons, and it is asked again right before the merge (`mergePr`, the train's `stillMay`), at night too. It prints each open line with its three commands:
    - `story tick <id>.<n> <commit>`: the commit must be on the story's branch. A tick on the page is "ticked by you", without a commit. The card review confirms the ticked lines against the diff. The merge ticks nothing by itself any more (`tickParts` goes).
-   - `story step move <id>.<n> --to <story>` or `--to track`: the main conversation only.
+   - `story step move <id>.<n> --to <story>` or `--to track`: the main conversation only; a line "from #x" never to a track (`story reopen <x>` instead).
    - `story step drop <id>.<n> --why "<text>"`: the main conversation only, never a line "from #x".
    - A new yes to the spec: a line whose text changed is unticked, a removed one ends as "spec changed".
    - A merge past the gate (by hand on GitHub), after the update: an open line "from #x" opens #x again, as today; the others stand under "Needs you". The ticks by the words "merge" and "ship" and the "Step home" question go.

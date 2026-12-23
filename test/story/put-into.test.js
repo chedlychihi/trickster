@@ -120,3 +120,11 @@ test("journey put-into: a drop of Y names every wish it holds, and reopening X t
   assert.ok(p.lines(4).some((step) => step.from === 3), "the other wish moved with its number");
   p.ok("end", "1", "dropped", "--why", "not needed é");
 });
+
+test("journey put-into: a taken-in wish never goes to a track's still to do: the refusal names how it stands alone again", T, (t) => {
+  const p = world(t, "Host é", "A wish é"); // #1, #2
+  p.ok("track", "add", "Shop", "--direction", "go é");
+  p.ok("set", "1", "--track", "shop");
+  p.ok("put", "2", "into", "1");
+  p.refused(["step", "move", `1.${p.lines(1)[0].id}`, "--to", "track"], {}, /trickster story reopen 2 "<why>"/);
+});
