@@ -4,24 +4,19 @@
 Belongs to `setup-asks.md`. Read from the code on 23-12. Keys without a prefix are `work.profiles.<name>.<key>`.
 A setting gets a question only when a user can judge it without knowing the code.
 
-## Asked (16 settings, 14 questions)
+## Asked (11 settings, 9 questions)
 
 | Setting | Question | Shipped value (normal) |
 |---|---|---|
 | `builders`, `stories` | `pace` | 2, 6 |
 | `modes.usageCap` | `stop` | 85 |
-| `heavySlots` | `heavy` | 2 |
 | `refinement` | `refine` | ask |
-| `shortLines` | `small` | 150 |
 | `uxFindings.proposals` | `looks` | 3 |
 | `agents.builder.model`, `agents.test-writer.model` | `build` | sonnet |
 | `agents.card-reviewer.model` | `review` | sonnet |
-| `builderCheck` | `check` | new |
-| `builderCheckOn` | `where` | pc |
 | `messageLines` | `lines` | 6 |
 | `recap` | `recap` | auto |
 | `cleanup` | `cleanup` | on |
-| `waitDays` | `waits` | 7 |
 
 ## Silent: a clone can set them with `trickster set`
 
@@ -35,7 +30,10 @@ A setting gets a question only when a user can judge it without knowing the code
 | `codexReviews` | none | risk |
 | `agents.security-reviewer`, `spec-reviewer`, `ux-reviewer` | opus, medium | review quality |
 | `agents.<other kinds>`, `effort`, `most` | as shipped | technical |
-| `heavy`, `priority` | heavySlots, normal | covered by `heavy` |
+| `heavySlots`, `heavy`, `priority` | 2, heavySlots, normal | the PC's load decides by itself |
+| `shortLines` | 150 | needs trickster words; Careful sets it to 0 |
+| `builderCheck`, `builderCheckOn` | new, pc | GitHub runs the rest; the second does nothing beside `new` |
+| `waitDays` | 7 | minor |
 | `partItems` | 4 | technical |
 | `quietMinutes` | 10 | technical |
 | `lessonMin` | 2 | technical |
@@ -43,7 +41,7 @@ A setting gets a question only when a user can judge it without knowing the code
 | `chatTitles` | off | minor |
 | `handoffDir` | `.trickster/handoffs` | technical |
 | `until` | 12:00 | old (`night` profile only; a night run names its time) |
-| `triage`, `planOrder`, `prepareMinutes`, `planSize`, `weeklyCap` | on, track, 180, 3, 85 | no effect: no script or skill reads them today |
+| `triage`, `planOrder`, `prepareMinutes`, `planSize`, `weeklyCap` | on, track, 180, 3, 85 | no effect once #1192 is merged; then removed |
 
 ## Silent: set in another way
 
