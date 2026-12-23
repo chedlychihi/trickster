@@ -193,7 +193,7 @@ Critic: spec-reviewer 23-12 at 5005c6b5, 8 findings, all taken
 - 6: Order of Remove → taken; names checked in `shim.js`, `rtk.js`, `statusline.js`, `git-hooks.js`. Not tried: step 0
 - 7: Red tests on `main` → taken: #1189 has them; only the two update tests stay
 - 8: Cut what adds little → taken: no `front-door.test.js`, no second update run at 0.2.0, no story walk on the day. Kept: issue form, short notes, Windows run before the tag
-Owner: recommended answers, unattended 23-12, values 4b36a6ce, main ac1acb1ea
+Owner: recommended answers, unattended 23-12, values 49fe38f5, main ac1acb1ea
 
 ## Status
 23-12: drafted, critic taken in. Next: questions, then step 0 and build A to D.
