@@ -64,7 +64,7 @@ From code or type file (2.1.354), not tried live.
 | Frame | around our rows only; round, 7 px inside; compact has none |
 | Button row | night rectangle left; Questions, Recap · Dashboard, GitHub · End session, fold right |
 | Agent row | role, title with its number, progress or time; its buttons stand in the opened line |
-| Last line | background tasks left, paging button right |
+| Last line | paging button, under the titles |
 | Block | under the buttons, in place of the two calmest rows (#1258); without agents over the button row |
 | Label (compact) | under the button row, one chip per agent, two lines at most, then "+N more" (the user, 23-12) |
 
@@ -99,7 +99,7 @@ From code or type file (2.1.354), not tried live.
    - Taking long: twice the usual time or more, known after two ended agents of that role.
    - Several failures share one row ("3 failed"); opened, each has Dismiss, and the last line "Dismiss all". A pressed row shows job, model and story in the line below it.
    - A paging button names what it hides ("8 more: 7 working, 1 done"); "Back" names the trouble.
-2. **Height.** About 54 px quiet (42 in the sheets; the app's round frame adds 12), 191 px at most; 3 and 8 terminal lines. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
+2. **Height.** The heights are value 9 of `section-by-kind.md`. Opening, paging or asking never changes it: one narrow line gets shorter words. When the place holds less, rows go to the next page; the section never scrolls.
 3. **How long.** Failed, background tasks too: until Dismiss. Stopped: until the next `prompt.submit` with origin `composer`, `bridge` or `unclassified`; that hook is built in part A. Value 7 (sending) stays strict. Done: 3 minutes. Dismissed ones stay away after a reload (`$.store`, one key per session, the newest 20 sessions).
 4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact, without a frame: about 28 px, with agents 58 px, with a label open 90 px. Each agent has its own chip in its role's colour: role, story or job, time (an ended one its state's word); background tasks share one; two lines at most, then "+N more", whose press names the rest (the user, 23-12, #1207). An open block stays open.
 5. **Dashboard and GitHub** act at once, in the default browser (Windows, macOS, Linux).

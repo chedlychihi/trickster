@@ -159,6 +159,7 @@ Journey section-repeat (`hooks/band/section-repeat.test.tsx`):
 - First real run: the owner's app after the update: heights, the bar, whether pressing a row is found.
 
 ## Critique
+Built code at 8b9b1e8d, 23-12, all CHANGES, all taken in one fix round: card-reviewer (paging, docs); ux-reviewer (widths, quiet buttons, role colour); security-reviewer (its findings reached the builder in the same list).
 Draft read: ux-reviewer 23-12 at 7ae121ad2f18f6e96905362c8c84bed9017b4b2e
 - 5 findings, all taken as words, no new drawing: over the usual time, the clock, the shared failure row, long role names, no blank line in a terminal: values 2, 4, 7, 8
 - The first draft was read by a second ux-reviewer on 23-12 (5 large, 6 small findings; improved once), before the owner's corrections; that version was not committed.
