@@ -11,7 +11,7 @@ const { activeOf, cleanTracks } = require("./tracks");
 const { nextLine } = require("./workflow-lines");
 const { computedSteps, panelSteps } = require("./plan-computed");
 const { aboveLine, countOf } = require("./one-list");
-const { freeLines } = require("./waits");
+const { freeLines, due } = require("./waits");
 
 const DAY = 86400000;
 const GOAL_MAX = 120;
@@ -26,8 +26,8 @@ function specStories(list, plan = {}) {
   return list.items.filter((item) => ["todo", "spec"].includes(item.stage) && (listed.has(item.id) || item.tag === "ship-blocker"));
 }
 
-/** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file } */
-function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, drift, clone = null }) {
+/** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file, waits } */
+function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, drift, clone = null, waitDays = 0 }) {
   const stages = stagesOf(config?.extensions).stages;
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
@@ -114,6 +114,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...lows, ...red, ...notes],
     unverified, file: null,
+    waits: due(list, { now, waitDays }).map(({ id, line }) => ({ id, line })), // #1213: the holds to ask, in Away too
     next: Object.fromEntries(open.filter((item) => IN_FLIGHT_IDS.includes(states.get(item.id).id)).map((item) => [item.id, nextLine({ state: states.get(item.id), route: item.route?.path })]).filter(([, line]) => line)), // #874: the map's line a story in flight gets
     ...(withStates ? { states: Object.fromEntries([...states].map(([id, one]) => [id, { id: one.id, text: one.text }])), parts: partsOf(), ...(panel ? { panel } : {}) } : {}),
   };

@@ -36,5 +36,5 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    `trickster story learn --apply <file>`, which files the ideas and prints the line to pass on. Learn's ideas and
    step 4's share one cap of 3, told in one line; nothing changes without the owner's yes.
 7. **Away.** If the user is leaving (not just clearing), offer the block (skill `orchestrate`): "Do the block now /
-   later / skip", then "Night run until <clock> / Away for 1 h / 3 h / 5 h" with the plan. Unattended proposals and questions are
+   later / skip", then "Night run until <clock> (its question round first) / Away for 1 h / 3 h / 5 h, with the plan". Unattended proposals and questions are
    `later` log entries (on the Inbox item when no story is in play); covered choices are `decision` log entries.

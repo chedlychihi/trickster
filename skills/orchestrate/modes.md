@@ -2,10 +2,10 @@
 
 Two choices, per clone: the work profile (how much runs) and away (off, or on until a
 time). `trickster work` prints both; `trickster work <profile>` sets the profile (unset: `work.default`, normal);
-`trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at session start. Offer `light`
-when the user is busy or a usage limit hit. A profile changes parallelism, never the checks.
+`trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at start. Offer `light`
+to a busy user or after a usage limit. A profile changes parallelism, never checks.
 Every mode has three usage limits, each on its own (`notice.md` "Slots"):
-- night cap: percent of the weekly plan limit for one night run, given only with its phrase; it ends with that night run;
+- night cap: percent of the weekly plan limit for one night run, given only with its phrase, ending with it;
 - weekly stop: `modes.usageCap` (team value, default 85); the owner's `trickster set modes.usageCap <50-100|off>` for this clone, `--unset` for the team value;
 - day estimate: 12.5% for each day since the user's own weekly reset, at most 100; the day estimate never stops work. The reset day is day 1, a day ends at 06:00 local, last reset = next reset minus 7 days; no reset time: print none.
 
@@ -13,32 +13,39 @@ Every mode has three usage limits, each on its own (`notice.md` "Slots"):
 |---|---|---|---|---|---|---|---|---|
 | Day estimate | 12.5 | 25 | 37.5 | 50 | 62.5 | 75 | 87.5 | 100 |
 
-At or over the night cap or the weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
-Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows, so a project edits them; `trickster settings` lists them all.
-Away or a night run: the UX round runs and no answer is waited for: breaks and `small` proposals are built, `big` ones are drawn and wait in the return report (`ux-round.md` "Away and night").
+At the night cap or weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
+Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows (`trickster settings`).
+Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night").
 
 - **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
-  or merge lane). On a tiny-route card the failing-test and fix commits come one after the other, then one review at the end.
-  Meanwhile the next 2-3 specs are prepared, each on its own local branch.
+  or merge lane). A tiny-route card: failing-test commit, fix commit, one review.
+  The next 2-3 specs are prepared meanwhile, each on a local branch.
 - **Normal** (`normal`): the slots of `notice.md` (2 `trickster:builder` agents, up to 6 stories in flight); a stronger model for features and
   shared code, a cheaper one for fixes, text rounds, tooling and docs.
 - **Turbo** (`turbo`): 3 builders, every slot proposed at once (still the user's pick), up to 8 stories in flight; the main conversation reads
-  reports only.
-- **Away**: the user is gone, gaming or asleep. It is a switch, not a pace: the profile decides how much runs.
-  The owner's words:
-  - "I'm gaming, keep working": `trickster work light`; away stays off.
+  only reports.
+- **Away**: the user is gone, gaming or asleep; a switch, not a pace (the profile decides how much runs). The owner's words:
+  - "I'm gaming, keep working": `trickster work light`, not away.
   - "away until 12": `trickster work --away 12:00` (the profile stays); "away for 3 hours": `--away 3`.
   - "away", "brb" or "continue until I'm back": `trickster work --away open`: open-ended, at most 24 h; no block, no new plan; the
-    current plan and slots go on (with no plan in flight, ask for one first and start nothing). More than 24 h is refused.
-- **Night run**: unattended until a clock time, in the clone's own profile (normal unless the owner set another); no Away.
-  - "night" or "until morning": the attended block first (`SKILL.md`), then a plan with an end time (the clock time given,
-    else `modes.morning`): stories in order with estimates that fit, every spec Q&A done.
+    plan and slots go on (no plan in flight: ask for one, start nothing). Over 24 h is refused.
+- **Night run**: unattended until a clock time, in the clone's own profile (normal unless set); no Away.
+  - "night", "until morning" or a yes to the offer: the attended block (`SKILL.md`), then in order:
+    1. Round, at most 4 questions: focus (tracks or the line), how many stories, until when (else `modes.morning`), what if done
+       early; recommend from the line and last night's merges. Answers go on the line (`story line after <id> --goal --until`).
+    2. Prep, until the night phrase: spec, critic and answers per story, open points in one round; a table: build order, size, ready.
+    3. Build, from the typed phrase: ready stories only; others are specced beside, named.
+  - Order (specs, builds, ships), in the focus: enabler first (others wait for it, or it slows every later one), then ready
+    before not ready, small before big. A big one starts beside and holds none back. After each merge, order again.
+  - Phrase with no round: ask in a message (the question tool blocks), start a background timer of 10 minutes; unanswered
+    at its end, take the recommended ones, said in the recap.
+  - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
-    the session sets neither. Both also pass in Away, and a typed "auto merge on" stays.
-  - It lapses by itself at its time, with nothing to end or return from; "night run off" ends it sooner, as does "end the session and the night run".
+    the session sets neither. Both pass in Away too; a typed "auto merge on" stays.
+  - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
-  - do the batch's gap lists and leftovers yourself; only a big screen change or a hard decision waits;
+  - do gap lists and leftovers yourself; only a big screen change or hard decision waits;
   - a round cap: answer it `--unattended`, once per story and night (`notice.md`);
   - proposals and new questions are `proposal` log entries (kind `later`; `story log <id> --kind proposal --exit <exit> "<text>"`), on
     the Inbox item when no story is in play; a choice the spec covers takes the recommended option as a `decision` log
@@ -49,15 +56,14 @@ Away or a night run: the UX round runs and no answer is waited for: breaks and `
   - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes no
     `trickster.config.json`, `.github/**` or `.claude/settings*.json`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
     main conversation only, and after away's time ran out it waits for the owner's next message. A night run also merges
-    a risky PR until its time, from the main conversation only, and leaves a ship-blocker's or hotfix's fix for the owner;
+    risky PRs until its time, from the main conversation only, and leaves a ship-blocker's or hotfix's fix for the owner;
     `work.awayMerge` does not apply to it;
-  - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), with the list updated and a session hand-off
-    saved, then run `trickster story status`: that output and `status.md` are the night report, no other report file is written.
-- A night run or an Away block ends with one recap of it (skill `recap`), then the question round, unasked: each open
-  point (proposals, waiting merges and looks), a few per round, each standing alone with the recommended answer first;
-  then what comes next. Nothing open: only what comes next. Also when "night run off" ended it.
-- Only a whole-message "back", "stop away" or "normal mode" ends Away (the keys unset; from profile `night` it returns to
+  - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), list updated, session hand-off saved,
+    then `trickster story status`: it and `status.md` are the night report, no other report file.
+- A night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
+  next. Nothing open: only what comes next. Also when "night run off" ended it.
+- Only a whole-message "back", "stop away" or "normal mode" ends Away (keys unset; profile `night` returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the
-  backlog; any other message, a request included, keeps it.
+  backlog; any other message keeps it.
 
-Sessions are short: after 4-6 merges or ~3 hours, "/clear, then orchestrate".
+Short sessions: after 4-6 merges or ~3 hours, "/clear, then orchestrate".

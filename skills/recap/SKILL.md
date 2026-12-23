@@ -5,7 +5,8 @@ description: "Use when the user types /recap or asks what is new or changed, and
 
 # Recap
 
-What is new and what it does for the user, printed by the command. Show its output unchanged, as the whole answer.
+What is new and what it does for the user, printed by the command. Show its output unchanged, as the whole answer. After a night run one goal line
+("6 planned, 5 merged", and why the rest is not) comes before it; the output itself stays unchanged.
 
 ## When
 
