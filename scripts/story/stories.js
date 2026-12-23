@@ -11,7 +11,7 @@ const management = require("./management");
 const criteria = require("./criteria");
 const { changeStep, tooLong, tooMany, MAX_OPEN } = require("./steps");
 
-const FORMAT = 4; // the newest list format this package writes (4: one order with a line, #1191)
+const FORMAT = 5; // the newest list format this package writes (5: ideas, stories and tracks, #1192)
 const { SIZES } = criteria;
 const MAX_AGENT = 40, BY = ["claude", "you"];
 const SETTABLE = ["inbox", "todo", "hold", "done"]; // the stages a typed change can reach: flags and a resolution; the rest follow the branch and the PR

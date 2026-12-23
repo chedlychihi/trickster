@@ -72,13 +72,6 @@ function pass(store) {
   return done.error ? [`Upkeep: not closed: ${done.error}`] : done.closed.map((item) => `Upkeep: closed #${item.id} ${item.title}`);
 }
 
-/** The update's state step: the first run after it asks */
-function askFirst(dir) {
-  if (!fs.existsSync(path.join(dir, "stories.json"))) return null;
-  writeJson(path.join(dir, "upkeep.json"), { waiting: true });
-  return "stories: finished main stories close by themselves after one yes (trickster story upkeep lists them)";
-}
-
 function run(rest, { store, env, out, err, caller }) {
   if (!rest.includes("--yes")) {
     const found = closable(store.read());
@@ -95,4 +88,4 @@ function run(rest, { store, env, out, err, caller }) {
   return 0;
 }
 
-module.exports = { promoteParents, closable, pass, run, askFirst };
+module.exports = { promoteParents, closable, pass, run };

@@ -83,7 +83,7 @@ function restoreDamaged(store, copy) {
   return replaceDamaged(store, () => {
     const { facts } = Facts.readFacts(store.factsFile);
     const letter = store.clone(), gone = goneIds(facts, letter);
-    const list = normalize(copy, { kinds: store.kinds });
+    const list = require("./cli-moves").converted(store, normalize(copy, { kinds: store.kinds }));
     list.items = list.items.filter((item) => !gone.has(item.id));
     const added = { ...list, items: [...list.items] };
     addBack(added, facts, { letter, gone, now: store.now() });
@@ -131,6 +131,11 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   store.reconcile();
   const watched = tick(store, { env, cwd: root });
   if (watched.error) return watched;
+  // facts from before the update bring main stories and parts back: converted as the update does it (#1192)
+  if (store.read().items.some((item) => item.parent || item.level === "main")) {
+    const three = store.change((list) => ({ status: 200, list: require("./cli-moves").converted(store, { ...list, version: OneList.VERSION }), restoring: true }));
+    if (three.error) return three;
+  }
   const marked = markArchived(store);
   if (marked.error) return marked;
   const list = store.read();

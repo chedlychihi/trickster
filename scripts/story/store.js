@@ -85,8 +85,15 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       throw error;
     }
   };
-  // a list of format 3 is read in the new form, worked out from it and plan.json (#1191)
-  const current = (stored) => { const list = normalize(stored, { kinds }); return list.version < FORMAT ? OneList().convert(list, OneList().oldPlan(dir, list)) : list; };
+  // a clone not updated yet: only the update converts its list, a format 4 one is refused (#1192); a format 3 one is still worked out on read (#1191)
+  const notUpdated = () => readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT;
+  const older = () => `${file} is in an older format: run /trickster:update`;
+  const current = (stored) => {
+    const list = normalize(stored, { kinds });
+    if (list.version >= FORMAT) return list;
+    if (list.version >= OneList().VERSION && stored && notUpdated()) throw new Error(older()); // a list of format 4
+    return list.version < OneList().VERSION ? OneList().convert(list, OneList().oldPlan(dir, list)) : list;
+  };
   const read = () => { const seen = look(); return observed(floored(current(raw()), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
@@ -96,7 +103,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const stored = raw();
         if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${stored.version}): update trickster first` };
         const old = stored ? stored.version < FORMAT : fs.existsSync(path.join(dir, "plan.json"));
-        if (old && readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT) return { status: 409, error: `${file} is in an older format: run /trickster:update` };
+        if (old && notUpdated()) return { status: 409, error: older() };
         if (old && OneList().oldPlan(dir, stored).unreadable) return { status: 409, error: "plan.json does not parse: fix or delete it" };
         const seen = look();
         const loaded = floored(current(stored), seen);

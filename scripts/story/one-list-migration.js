@@ -56,7 +56,11 @@ function migrate(dir, backup) {
     fs.rmSync(planFile, { force: true });
     require("./copies").baseline(dir);
     // the stages as every reader works them out: a main story whose PR and parts merged is done without a resolution
-    const seen = asRead(dir, made, { facts: readFacts(path.join(dir, "facts.jsonl")).facts, letter: cloneIdOf(dir) }, Date.now), count = OneList.countOf(seen);
+    const read = asRead(dir, made, { facts: readFacts(path.join(dir, "facts.jsonl")).facts, letter: cloneIdOf(dir) }, Date.now);
+    // the rules of this format, kept in the next step's file: a main story is done with its parts
+    const { stageWithParts } = require("./three-things-migration");
+    const seen = Object.defineProperties({ ...read, items: read.items.map((item) => ({ ...item, stage: stageWithParts(item, read.items) })) }, { facts: { value: read.facts } });
+    const count = OneList.countOf(seen);
     const openIn = (items, idea = false) => items.filter((item) => Boolean(item.inbox) === idea && open(item) && item.stage !== "done").length;
     const texts = made.items.length - list.items.length;
     const gone = [...new Set(plan.tracks.filter((one) => !one.retiredAt).flatMap((one) => one.stories))].filter((id) => !made.items.some((item) => item.id === id));

@@ -12,7 +12,7 @@ const { FORMAT } = require("../../scripts/lib/config");
 const base = projectTemplate();
 test.after(() => { try { base.check(); } finally { base.dispose(); } });
 
-const steps = () => MIGRATIONS.filter((one) => one.to > 19);
+const steps = () => MIGRATIONS.filter((one) => one.to > 19 && one.to <= 22); // step 23 ends main stories (#1192): these tests are about 20 to 22
 const mentions = (text, id) => text.split(/\r?\n/).filter((line) => new RegExp(`#${id}\\b`).test(line)).length > 0;
 
 /** A project just updated from format 19: main #2 with its only part done, main #4 with an open part #5, a plan over #4 */
