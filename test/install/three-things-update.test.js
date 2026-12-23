@@ -75,7 +75,7 @@ test("journey three-update: every row of the conversion is applied, the first th
   const p = oldProject(t);
   const before = p.list().items;
   const done = updated(p, sourceRepo(t));
-  assert.equal(read(p.config).version, OLD + 1, "the config's format rose by one");
+  assert.equal(read(p.config).version, require("../../scripts/lib/config").FORMAT, "the config is at this package's format");
   assert.equal(p.list().version, 5, "list format 5");
   const item = p.item;
   const open = (id) => !item(id).resolution && !item(id).inbox && !item(id).doneAt;

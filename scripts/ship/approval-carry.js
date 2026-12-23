@@ -17,7 +17,7 @@ const { holds, latestAccept, forcedAccept, openChanges } = require("./accept");
 
 const SHA = /^[0-9a-f]{40}$/;
 const MAX_CHAIN = 32;
-const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js"]; // #1142: the files that judge a PR's approval
+const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js"]; // #1142: the files that judge a PR's approval
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 
@@ -123,6 +123,16 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
   } catch (error) {
     return { carried: false, rule: error.rule || "2a", why: String(error.message).replace(/\s+/g, " ").slice(0, 200) };
   } finally { if (!local) run(root, "update-ref", "-d", ref); } // local mode never fetches into the ref and takes no packed-refs lock from a hook (#1028 R2)
+}
+
+/** #1198: the PR's own paths that differ between its earlier head `from` and `head`; null: not proven */
+function deltaSince(root, base, from, head) {
+  try {
+    if (!ancestor(root, from, head)) return null;
+    const tip = must(root, ["rev-parse", remoteBase(base)], "2a", `${base} is unreadable`);
+    const before = pathsOf(root, from, tip), after = pathsOf(root, head, tip);
+    return [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
+  } catch { return null; }
 }
 
 /** Per role the latest APPROVED verdict sha that is an ancestor of `head`, else null → { card, security }; `refs` are the story's refs */
@@ -234,4 +244,4 @@ function atHead(ctx, store, story, headRefOid) {
   } catch { return null; }
 }
 
-module.exports = { carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds };
+module.exports = { deltaSince, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds };

@@ -215,7 +215,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   const title = `Skill: ${need}`;
   if (need && !require("../story/store").openStore(top, { config: withDefaults(config), importing: true }).read().items.some((item) => item.title === title)) {
     changed = true;
-    require("../story/cli").main(["add", title, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
+    require("../story/cli").main(["add", title, "--details", `Run skill extend (/extend) for: ${need} (named at setup)`], { cwd: top, out, err });
   }
   out(changed ? "Next: trickster update (saves the pinned copy), then trickster doctor --git-hooks, then trickster approve <lane> per lane." : "Unchanged: setup wrote nothing.");
   return 0;

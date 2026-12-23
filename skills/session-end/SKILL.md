@@ -15,7 +15,7 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    commit on its branch, a "stopped at …" line via `story log <id> --kind note "<text>"`) and stop it. No process
    left (servers, test runs, wait loops you started).
 2. **Stories cleaned.** Skill `checkup` (wrong stages fixed); every story in progress has its stage, no agent, its next
-   step, and its open to-dos as steps (`trickster story step <id> "<verb …>"`). Notes and decisions use `story log`.
+   step, and its open to-dos as steps (`trickster story step add <id> task "<verb …>"`). Notes and decisions use `story log`.
    Each open step is ticked with its commit (`story tick <id>.<n> <commit>`), moved (`story step move <id>.<n> --to <story>`)
    or dropped on the user's yes (`story step drop <id>.<n> --why "<text>"`). Old ideas in the Inbox wait for the next
    session's sweep; nothing closes on its own.
@@ -26,8 +26,7 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    wrong brief) has its playbook line, told to the user: `Playbook: <file> now says …`.
    No Inbox ideas, no links. Merged worktrees and branches removed (skill `project-cleanup`).
 5. **Hand-off.** `trickster story handoff session "<text>"`, only what `trickster story status` cannot say (the view
-   prints this text under Notes): why the plan stands so, branches and traps, what is left above the line ("#id" each: the planner counts a story named twice without a start
-   as postponed), anything the user must do; then two more lines: "Milestones this session: …" (what reached a new
+   prints this text under Notes): why the plan stands so, branches and traps, what is left above the line ("#id" each), anything the user must do; then two more lines: "Milestones this session: …" (what reached a new
    state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming).
    Then one line to the user (rule `chat-messages`): "Session saved: /clear, then orchestrate".
 6. **Learn** (after the save, so a failure loses nothing; in Away too, asking nothing). Run `trickster story
