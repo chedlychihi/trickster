@@ -9,6 +9,7 @@ function world(t, config = {}) {
   for (let at = 1; at <= 4; at += 1) p.ok("add", `Feature ${at} é`, "--kind", "docs");
   for (let at = 5; at <= 7; at += 1) p.ok("add", `Part ${at} ü`, "--kind", "docs", "--parent", "1");
   p.ok("add", "Loose é", "--kind", "docs");
+  assert.equal(openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id <= 4 ? { ...one, level: "main" } : one)) } })).status, 200);
   p.ordered = () => openStore(p.main).read().items.filter((one) => !one.inbox).sort((a, b) => a.order - b.order).map((one) => one.id);
   p.item = (id) => openStore(p.main).read().items.find((one) => one.id === id);
   p.refused = (args, pattern) => {
