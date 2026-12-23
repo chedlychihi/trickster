@@ -29,13 +29,22 @@ The Texts table:
 | no target: the ux-reviewer draws it, the pick confirmed in Targets | the looks and the pick, then the sections in Targets | `skills/orchestrate/list.md` lines 39-40 |
 | copy the nearest confirmed drawing, compare with `dash-35.png` | research and looks, then sections from the list | `docs/rules/dashboard-look.md` lines 66-76 |
 | the list | the project's file of rule `screen-look` | `docs/rules/dashboard-look.md` (first lines) |
+| a screen story is seen late | anything the user sees is a screen story, named so at the first message about it; filing a story asks "does the user see this?" (a menu section too) | `skills/orchestrate/list.md`, `rules/collaborating.md` |
+| a last read, or `Confirm:`, after the improvement | rounds are fixed: draft, one critique by another agent, one improvement checked by the improver against the critique's list, then the user | `ux-round.md`, `ux-read.md`, `agents/ux-reviewer.md` (changed with this spec) |
 | replaced, one line on top | the old text stays | `docs/specs/design-way.md`, `docs/specs/ux-round.md`, `docs/specs/design-polish.md` |
 
-- `rules/component-sheet.md` line 29 says "from one drawing to the next": it gets new words, the text test refuses
-  "one drawing".
+- `rules/component-sheet.md` line 29 says "from one drawing to the next": it becomes "from one section draft to the next".
 - History, not changed: `screen-targets.md`, `screen-targets-values.md`, `draft-way.md`.
 
+## Build lines of part C from the night of 23-12
+
+- The researcher's guard (`scripts/hooks/references-write.js`) accepts `docs/references/<name>.md` in any worktree of the repository.
+- The draft read gate takes `Draft read: ux-reviewer <dd-mm> at <sha>, improved at <sha>`: `at` is the critique's commit, `improved at` comes after it and holds every picture as at the head.
+
 ## Test plan
+
+Journey same-parts, more: 6. a researcher writes a reference in a worktree → passes; another path or repository → refused (`test/unit/references.test.js`)
+7. pictures changed by the improvement, the line names both commits → agreed; changed again, or no real critique commit → refused (`test/story/draft-read-gate.test.js`)
 
 Texts (`test/docs/same-parts-texts.test.js`): the files of the Texts table (not its "replaced" row) and the two hook texts hold none of: "drawn once", "draw the screen once", "one drawing", "never 2-3 options", "never 3", "`Screen:`"; `ux-draw.md` names the runs of value 5 in that order; `ux-read.md` says no page is put together; `ux-built.md` has the three steps section, note, between, in that order; each look names product and pattern; the draft read compares new parts with the list; at night the pick waits
 

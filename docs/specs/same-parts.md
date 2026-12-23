@@ -77,7 +77,7 @@ Leaving and off:
    - No section in `ux-references`, or its newest line is older than `referenceMaxAgeDays`: research first (skill `ux-research`, 3 to 5 products).
    - Three looks: 3 patterns from 3 products, each look names both: "2: Linear, grouped list". One draft: at least 2 patterns, as today.
 5. **Sections, never a full page** (**wireframe**), for every kind of screen.
-   - The runs, in order: `Problems:` → the user's round → `Research:` (content and real products) → `Looks:` (three, or none by the table in value 3) → the pick → `Sections:` (one sheet a section, `docs/specs/pictures/<spec>-<n>.png`; a `variant` or `new` part also gets its part sheet) → draft read by a new agent → `Improve:` → last read → the user's yes to the sections → `## Layout note` → the yes to the spec. `Parts:` and `Screen:` go.
+   - The runs, in order: `Problems:` → the user's round → `Research:` (content and real products) → `Looks:` (three, or none by the table in value 3) → the pick → `Sections:` (one sheet a section, `docs/specs/pictures/<spec>-<n>.png`; a `variant` or `new` part also gets its part sheet) → one critique by another agent → one `Improve:`, self-checked against its list → the user's yes to the sections → `## Layout note` → the yes to the spec. `Parts:` and `Screen:` go.
    - "Draw it at once" skips the looks, never the sections: one draft of each section.
    - The draft read judges each section alone, then the sheets side by side for one look and facts shown twice. It puts no page together.
    - A sheet may be rough: what stands where, how it behaves, its data cases.
@@ -120,20 +120,20 @@ Leaving and off:
 |---|---|---|
 | A | The ready check: the word, the layout note, `States:` with several sheets; the trial goes at the yes | 4 |
 | B | The look back line; its fact | 2 |
-| C | Rule `screen-look`, the config line; the texts of the way | 2 |
+| C | Rule `screen-look`, config line, texts; the two night finds (data file) | 4 |
 | D | Faults are found before the critic: `docs/specs/early-findings.md` | 3 |
 
 One PR.
 
 ## Touches
 **Files and callers**:
-- A: `scripts/story/ready-check.js`; `scripts/story/spec-agree.js` (deletes the trial). `draft-read.js` and `ui-targets.js` take any confirmed picture: not changed
+- A: `scripts/story/ready-check.js`; `scripts/story/spec-agree.js` (deletes the trial). `ui-targets.js`: not changed
 - B: new `scripts/story/look-back.js`; `scripts/story/facts.js` (the kind); `scripts/story/orchestrate.js` (one line at the session start)
-- C: `trickster.config.json` (one override line, merged by the user after the update); `scripts/hooks/guided-collab.js`, `scripts/hooks/welcome.js` ("one drawing for screens")
+- C: `trickster.config.json` (one override line, merged by the user after the update); `scripts/hooks/guided-collab.js`, `scripts/hooks/welcome.js` ("one drawing for screens"); `scripts/hooks/references-write.js`, `scripts/story/draft-read.js`
 
 **Texts**, new: `rules/screen-look.md`, `docs/changes/1187-same-parts.md`. Changed: the Texts table in `docs/specs/same-parts-data.md`, with the old tests; most in `skills/orchestrate/ux-*.md`
 **Lanes**: story, docs, install, unit
-**Build items**: 11
+**Build items**: 13
 **Route**: risky (the config line, two hook texts)
 **In flight**: the new board (#965, `dashboard-look.md`) goes first; #1174 changes the same skill files
 

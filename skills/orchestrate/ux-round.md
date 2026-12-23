@@ -4,7 +4,7 @@ Read by the main conversation. Off when `ui.uxReviewer` is off. The brief of eac
 | Run | File (`trickster rule skill:orchestrate/ux-draw`, the others alike) |
 |---|---|
 | `Problems:`, `Parts:`, `Screen:`, `Improve:`, `Keep:` | `ux-draw`: the design way, the files it leaves |
-| Draft read, `Confirm:` | `ux-read`: the draft read, the four lenses |
+| Draft read | `ux-read`: the draft read, the four lenses |
 | Picture check, after `built` | `ux-built`: the built screen; the four lenses in `ux-read` |
 
 ## When
@@ -18,8 +18,8 @@ The main conversation never draws. One run after the other.
 1. `Problems: <what is asked>`. A screen that exists: start the screens lane's serve command, name its address in the brief, stop it after.
 2. The user adds points and says what belongs, what is merged, what goes; each answer is a `decision` on the story word for word, carried in the next brief.
 3. `Parts: <file>`: content, real screens and parts; nothing fresh in `ux-references`: `trickster:researcher` first, its file named.
-4. `--breaks` runs on the drawing (`trickster shot`) before its draft read. Commit the pictures before every draft read and before the last read. A clean first read is the last one. Else `Improve: <critique file>`, commit, then the last read by a new agent. At most two reads a drawing. Then write `Draft read: ux-reviewer <dd-mm> at <sha>` into `## Critique`: `spec-ready --agreed` refuses a screen story without it, and a picture changed after it.
-5. The user sees no picture that no draft read has seen, a single part or a correction too; the message that shows it says what the read found and lists what the draft leaves out, with the reasons (content inventory), never only in a hand-off. The user judges the result: scrolling, sizes and states are checked by the draft read and by tests, never shown one by one.
+4. `--breaks` runs on the drawing (`trickster shot`) before its draft read. Commit the pictures before the draft read. At most one read a drawing: its findings get one `Improve: <critique file>`, which checks its own result against that list; commit; no agent reads again before the user. Then write `Draft read: ux-reviewer <dd-mm> at <sha>, improved at <sha>` (nothing improved: no `improved at`) into `## Critique`: `spec-ready --agreed` refuses a screen story without it, and a picture changed after it.
+5. The user sees no drawing that had no draft read, a single part or a correction too; the message that shows it says what the read found and what stays unsolved, and lists what the draft leaves out, with the reasons (content inventory), never only in a hand-off. The user judges the result: scrolling, sizes and states are checked by the draft read and by tests, never shown one by one.
 6. `Screen:` draws the screen from the accepted parts (short way: the one drawing), then steps 4 and 5.
 
 The critic is tested too: a remark of the user on a drawing the critic let through is logged, one entry each: `trickster story retro log <id> --signal correction --subject "ux-round <n> <picture>@<sha7>" --evidence "<the user's words>"`.

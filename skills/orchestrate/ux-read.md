@@ -22,10 +22,10 @@ By a new agent that neither drew the drawing nor read it, and not told the earli
 - **design handoff**: does the next one see the idea, not only read it?
   - Critic to drawer: a cut-out of the spot with the finding's number, the concept's name and what the user sees, a small example, how to check it ("at a quarter size the red check is seen first").
   - The small example, for the 3 worst findings about looks (all when fewer; more only when words do not show it): change that one part in a copy of the drawing's page and shoot it, now and better; never edit the drawing. A wrong word or number needs text alone; for a big one a picture of a real product may stand instead.
-  - It shows the idea, it is no order: better is allowed, worse is not; the last read lays old, example and new side by side.
-- The findings of the last read are improved or told to the user with the picture. If improved, the same agent is continued once with `Confirm: <critique file>`:
-  - Each finding solved or not, and every spot changed since its read judged as new, with what is left where something was removed. Untouched spots are not read again: this is no third read. It records APPROVED at the new commit.
-  - What is unsolved or new is told with its number, never improved again before the user answers; a changed spot that is worse goes back to the old form, without another read.
+  - It shows the idea, it is no order: better is allowed, worse is not; the run `Improve:` lays old, example and new side by side.
+- One critique, one improvement, then the user. The findings are improved once or told to the user with the picture.
+  - The run `Improve:` checks its own result against the critique's list: each finding solved or not, and every changed spot judged as new, with what is left where something was removed. No agent reads again before the user.
+  - What is unsolved or new is told with its number, never improved again before the user answers; a changed spot that is worse goes back to the old form.
 
 ## The four lenses
 One reviewer goes through them in this order, for a drawing and for a built screen.
