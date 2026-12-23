@@ -150,7 +150,7 @@ Cost: one more agent per matching build.
 Changeability: one reader; another moment is one more key.
 
 ## Rollout
-- One format step for the whole story, in part A: the next free number at its merge (21 today). The migration changes only the number, so an older copy says "update trickster"; this repository's config moves in the same PR.
+- One format step for the whole story, in part A: the next free number at its merge (24 today). The migration changes only the number, so an older copy says "update trickster"; this repository's config moves in its own PR after the merge.
 - Without an entry nothing changes.
 
 ## Contract
