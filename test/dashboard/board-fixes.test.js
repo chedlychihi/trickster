@@ -1,7 +1,7 @@
 // Faults of the built board (.trickster/handoffs/965-ux-reviewer-built.md; #965). Hooks: board-sections-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { world, github, pr, ago, words, stateOf, open, need, section, press, point } = require("../helpers/board-sections-sample");
+const { world, github, pr, ago, words, stateOf, open, need, section, press, point, lib } = require("../helpers/board-sections-sample");
 
 const card = (page, id) => need(page, `[data-card="${id}"]`);
 const column = (page, id) => need(page, `[data-column="${id}"]`);
@@ -124,4 +124,65 @@ test("the stage line frames the columns that stand whole, and only a cut edge fa
   assert.ok(Math.abs(parseFloat(frame.style.left) - share) < 0.01 || String(frame.getAttribute("style")).includes(`left: ${share}%`), "from the second column");
   assert.ok(!row.classList.contains("l"), "nothing is cut at the left");
   assert.ok(!row.classList.contains("r") || row.children.length > 3, "a whole column at the right edge");
+});
+
+// The card review's findings (.trickster/handoffs/965-card-reviewer.md)
+test("an old state read after a write does not leave its steps behind for the new one", { timeout: 120000 }, (t) => {
+  const w = world(t);
+  const id = w.add("two steps");
+  const steps = (done) => [{ id: 1, text: "one", type: "task", done }, { id: 2, text: "two", type: "task", done: false }];
+  w.patch(id, { steps: steps(false) });
+  const { viewsOf } = require("../../scripts/dashboard/story-view"), { readState } = lib("dashboard", "data.js");
+  const old = readState(w.main);
+  w.patch(id, { steps: steps(true) });
+  viewsOf(old);
+  assert.equal(viewsOf(readState(w.main))[id].steps.done, 1);
+});
+
+test("'Failed' lists the story whose card is red on GitHub", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = w.add("red on GitHub");
+  w.move(id, "merge", { branch: "feature/94", pr: 94 });
+  github(t, w, [pr(94, "feature/94", [["unit", "FAILURE"]], ["a.js"])]);
+  const page = await open(t, await w.server());
+  await page.untilAdvancing(() => words(card(page, id)).includes("failed"), 40, "the red check");
+  await page.until(() => /1/.test(words(page.$('[data-filter="failed"]'))), 6000, "Failed counts it");
+});
+
+test("a Codex job whose runner is gone is not at work in the plan's shares", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = w.add("codex died");
+  w.line([id]);
+  w.write(`codex/${id}.json`, { id, branch: "feature/c", worktree: "wt", state: "running", runnerPid: 2147483646, startedAt: ago(30) });
+  assert.equal((await stateOf(await w.server())).plan.shares.working, 0);
+});
+
+test("a card in Merge says what still waits when no check has passed", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = w.add("open step, no check");
+  w.move(id, "merge", { branch: "feature/95", pr: 95 });
+  w.patch(id, { steps: [{ id: 1, text: "left", type: "task", done: false }] });
+  const page = await open(t, await w.server());
+  await page.until(() => page.$(`[data-card="${id}"]`), 6000, "the card");
+  assert.match(words(card(page, id)), /1 step still open/);
+});
+
+test("Reports with no document opens once one appears, without a reload", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const page = await open(t, await w.server());
+  await page.until(() => /No documents yet/.test(words(page.$('[data-section="reports"]'))), 6000, "the empty section");
+  w.doc(".trickster/handoffs/7-builder.md", 1);
+  w.add("something changes, so the page reads again");
+  await page.untilAdvancing(() => !/No documents yet/.test(words(page.$('[data-section="reports"]'))), 40, "the new report");
+});
+
+test("a failed log that stays unreadable draws nothing again at the next poll", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  github(t, w, [pr(96, "feature/96", [["unit", "FAILURE"]])], null); // no log: the read fails
+  const prs = require("../../scripts/dashboard/prs").createPrs({ root: w.main });
+  await prs.refresh();
+  const first = prs.checks();
+  assert.equal(first.rows[0].lines, null);
+  await prs.refresh();
+  assert.ok(prs.checks() === first, "the same answer, not drawn again");
 });
