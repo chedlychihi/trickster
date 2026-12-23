@@ -1,13 +1,13 @@
 <!-- template: spec v4 -->
 # Idea, story and track are the only things, and a merge leaves nothing behind
 
-Feature: main stories, parts, triage and sweep go; a story has a checklist, a merge waits for it, and Done means built. A second story, not filed yet; it starts after "One list with a line".
-Screens: none. `dashboard-src` does not change; the new board (#965) comes after this.
+Feature: main stories, parts, triage and sweep go; a story has a checklist, a merge waits for it, and Done means built. Filed as #1192; the number joins the title when the story has its own branch. It starts after "One list with a line".
+Screens: one menu entry goes, "Group by: Bigger story", with its picture before and after; nothing else on a page changes. The new board (#965) comes after this.
 Threat model: a sloppy agent, never a hostile one. Bug classes: a wish lost when stories are put together, a false Done, a merge that waits for ever, an entry lost in the update, a parent link that a reader still expects.
 Goal: the user, 22-12, about a story that counted as done: "I thought it was implemented".
 Who: the user and the main conversation, every day; reviewers and builders by their reports. Notifications: none new. Settings: value 9.
-Shared rules: `story-model-rules.md`. Why and what is lost: `story-model.md`. First story: `story-list-line.md`.
-Reuse: `tickParts`, `partSteps` of `scripts/story/spec-parts.js`; `reopen.js`; `check`, `ends`, `release` of `waits.js`; `mergeStories`; the folded-wish line of #1189 (`from #<id>: …`); the version-file list of the merge gate.
+Shared rules: `story-model-rules.md`. Conversion: `story-three-things-data.md`. Why and what is lost: `story-model.md`. First story: `story-list-line.md`.
+Reuse: `partSteps` of `scripts/story/spec-parts.js`; `reopen.js`; `check`, `ends`, `release` of `waits.js`; `mergeStories`; the folded-wish line of #1189 (`from #<id>: …`); `VERSION_FILES` of `scripts/lib/source.js`.
 Not included: small finds at the review (#1151); finding doubles by their words; the look of the board (#965).
 
 ## Use cases
@@ -35,83 +35,66 @@ Leaving and off:
 - 1. A story is dropped while it holds wishes of others 2. each is named and must be moved or dropped. → test: put-into
 
 ## Spec values
-1. **Done is real.** The rows of `story-model-rules.md`, "Done" and "When it goes back", word for word. The merge of a specs-only PR leaves the story where it was. Stories done before this update stay done; those without a PR show "no PR".
-2. **The merge waits for the checklist.** `trickster merge`, the train and auto-merge refuse while a line is open and print each with its three commands:
-   - `story tick <id>.<n>`; `story step move <id>.<n> --to <story>`; `story step move <id>.<n> --to track`.
-   - At night too. Reports, verdicts and questions are no lines (they go to the log or "Needs you") and never stop it. Lines from before the update whose text is a report are moved to the log first.
-   - A line shows its running agent: the job card's part ("Part B") names the line.
+1. **Done is real.** The rows of `story-model-rules.md`, "Done" and "When it goes back". The merge of a specs-only PR leaves the story where it was.
+   - Code: a merged PR with a file besides specs, `VERSION_FILES` and `docs/changes/`. Kind docs: any file except its own spec; `docs/changes/` alone never counts.
+   - Stories done before this update stay done; those without a PR show "no PR".
+2. **The merge waits for the checklist.** One check in `ready()` of `scripts/ship/merge.js`, which merge, train and auto-merge share, at night too. It prints each open line with its three commands:
+   - `story tick <id>.<n> <commit>`: the commit must be on the story's branch. The card review confirms the ticked lines against the diff. The merge ticks nothing by itself any more (`tickParts` goes).
+   - `story step move <id>.<n> --to <story>` or `--to track`: the main conversation only.
+   - A new yes to the spec: a line whose text changed is unticked, a removed one ends as "spec changed".
+   - A merge past the gate (by hand on GitHub): its open lines stand under "Needs you".
+   - Reports, verdicts and questions are no lines; older ones are moved to the log first. A line shows its running agent: the job card's part names it.
 3. **Put X into Y**: `story put <x> into <y>` ends X and adds `from #<x>: <title>` to Y's checklist, once. Refused: Y is ended or an idea, X is running (agent, open PR), X is Y. A spec's yes is refused while a story on its `Grouped in:` line still stands alone, with that command.
-4. **A hold names its end**: `--after <id>`, `--until <date>` or `--ask`. Free text alone is refused. A merge or an end of the held story clears it.
+4. **A hold names its end**: `--after <id>`, `--until <date>` or `--ask`. Free text alone is refused. "On hold" on the page means `--ask`. A merge or an end of the held story clears it.
 5. **A track keeps "still to do"**: up to 30 lines, `story track todo <track> "<text>"`; `story add --from-track <track>.<n>` makes a line a story and ticks it at that story's merge. Shown by `story track list`.
 6. **An idea** needs only its text; `--file` is optional. `story accept <id>` makes it a story below the line. No date ends it; `story status` shows the number of ideas beside the line.
-7. **One way to end** without a merge: `story end <id> answered | dropped --why "<text>"`. `done`, `drop`, `resolve`, `delete`, `triage …`, `sweep …`, `main …`, `upkeep`, `set --parent | --tag | --milestone | --size | --aim | --gain` print the new command, change nothing and exit 1, for one release.
-8. **The update** converts parents and parts (table), with counts before and after as in the first story.
-9. **Settings that go**: `triage` of each work profile, `stories.caps.inFlightPerMain`, `sweep.quickWins`, `sweep.perSection`, `findings.inboxDays`. No new one.
+7. **One way to end** without a merge: `story end <id> answered | dropped --why "<text>"`. "Not doing" on the page ends with "not doing (at the dashboard)", as today; a milestone typed there is ignored.
+   - `end`, `put`, `accept` and `step move` are refused for an agent by the guard that refuses `drop` and `resolve` today. In Away an end, a put or an accept is only a proposal, as today.
+   - Old commands (`done`, `drop`, `resolve`, `delete`, `triage …`, `sweep …`, `main …`, `upkeep`, `set --parent | --tag | --milestone | --size | --aim | --gain`) print the new one, change nothing and exit 1, for one release.
+8. **The update** alone converts, once (`story-three-things-data.md`), with counts before and after as in the first story. There is no second form on read.
+9. **Settings**: `triage` of each work profile, `stories.caps.inFlightPerMain`, `sweep.quickWins` and `sweep.perSection` are still accepted and do nothing. No new one.
 10. **The clean start** and the old small finds: `story-model-start.md`, once per project, with the user's yes to a table that shows both counts first. No command of its own.
-
-### Conversion
-
-| Today | After |
-|---|---|
-| main, no merged code PR, with parts | a story; each open part without a branch, PR or agent becomes a line and is ended "put into"; each part with one stays a story, `after` nothing |
-| main with a merged code PR or merged parts | done; its open parts are stories in its place, in their order |
-| main that only groups, no open part | done with its merged parts, else ended "dropped: was a theme" |
-| main whose only merged PR held specs | stays open |
-| ended part | unchanged, with "was part of #<id>: <title>" in its log |
-| hold in words / of a done story | "ask the user", asked again after `waitDays` / cleared |
-| `tag`, `milestone`, `note` | one log line each |
-| resolutions duplicate and moved / wont-do and parked | "put into" / "dropped", with their reason and time |
-| open steps that are reports | log |
-| track "General" | goes; its stories have no track, and that is no gap any more |
-
-Counts that must match: all entries; open before = open after + parts that became lines + mains that ended; lines before + parts = lines after; ends by kind; running work the same list. Every ended part names its line.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | A | Done is real | 4 |
-| B | The merge waits for open lines | 3 |
-| C | Put into, and one way to end | 4 |
-| D | Holds end | 2 |
-| E | Track's still to do, ideas | 3 |
-| F | The new form, worked out on read | 3 |
-| G | Story side without main stories | 4 |
-| H | Dashboard side without main stories | 2 |
-| I | Old code out | 4 |
-| J | The update | 3 |
-| K | Skills, rules, clean start | 4 |
+| B | The merge waits for open lines | 4 |
+| C | Put into, ends and holds | 4 |
+| D | Track's still to do, ideas | 3 |
+| E | Story side without main stories | 4 |
+| F | Dashboard side without main stories | 3 |
+| G | Old code out | 4 |
+| H | The update | 3 |
+| I | Texts and clean start | 4 |
 
 - A: files of a merged PR kept with the merged fact · Done rows · goes-back rows · git only
-- B: the gate for all three ways to merge · `step move` · the line's agent
-- C: `put` · the spec's yes · `end` · old commands answer
-- D: the hold's end · cleared by merge and end
-- E: still to do · `accept`, `--file` · number of ideas
-- F: `convert` pure · read gives the form · lines and "was part of"
-- G: stage and in-flight limit · start check and cards · story check · status, needs-you
-- H: needs list and plan rows · answers keep `parent` and `level` empty
-- I: `triage-*`, `sweep*` · `mains`, `upkeep`, `parent-repair`, `related` · `list-notes`, `resolve` · tests
-- J: format step with counts · config keys · way back
-- K: skills · rules and agents · the clean start's text · change note, old specs marked
+- B: the check in `ready()` · tick with a commit, `step move` · lines at a new yes · the line's agent, "Needs you" after a merge past the gate
+- C: `put` and the spec's yes · `end`, old commands answer · holds with an end · agent guard and Away rule
+- D: still to do · `accept`, `--file` · number of ideas
+- E: stage and in-flight limit · start check and cards · story check · status, needs-you
+- F: needs list and plan rows · the page's hold, "Not doing" and milestone · "Group by: Bigger story" goes
+- G: `triage-*`, `sweep*` (`ownerRefusal` moves to `waits.js`) · `mains`, `upkeep`, `parent-repair`, `related` · `list-notes`, `resolve` · tests
+- H: conversion · counts · way back
+- I: skills · rules and agents · the clean start's text · change note, old specs marked
 
-**Side by side:** A, C and E first (no common file but `cli.js`: C owns it, A and E hand it their lines). Then B and D; then F; then G and H; then I; then J and K.
+**Order:** A + C + D side by side (`cli.js` is C's; A and D hand it their lines), B, E + F, G, H + I.
 
 ## Touches
 **Files and callers**:
 - A: `scripts/story/stages.js`, `scripts/story/view.js`, `scripts/story/links.js`, `scripts/story/watcher.js`, `scripts/story/reopen.js`, `scripts/story/facts.js`
-- B: `scripts/ship/merge.js`, `scripts/ship/train.js`, `scripts/ship/auto-merge.js`, `scripts/story/steps.js`, `scripts/story/spec-parts.js`
-- C: `scripts/story/cli.js`, `scripts/story/cli-inbox.js`, `scripts/story/cli-more.js`, `scripts/story/resolve.js`, `scripts/story/spec-agree.js`, `scripts/story/extras.js`
-- D: `scripts/story/waits.js`, `scripts/story/sync.js`
-- E: `scripts/story/tracks.js`, `scripts/story/inbox.js`, `scripts/story/findings.js`
-- F: `scripts/story/one-list.js`, `scripts/story/store.js`
-- G: `scripts/story/mains.js`, `scripts/story/cards.js`, `scripts/story/check-invariants.js`, `scripts/story/management-facts.js`, `scripts/story/status.js`, `scripts/story/needs-you.js`, `scripts/story/stale-specs.js`, `scripts/hooks/agents-status-recover.js`, `scripts/ship/ship.js`
-- H: `scripts/dashboard/needs.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/actions-panel.js`, `scripts/dashboard/status-band.js`
-- I: deleted `scripts/story/triage-pass.js`, `scripts/story/triage-state.js`, `scripts/story/triage-proofs.js`, `scripts/story/sweep.js`, `scripts/story/sweep-apply.js`, `scripts/story/related.js`, `scripts/story/upkeep.js`, `scripts/story/parent-repair.js`, `scripts/story/criteria.js`; `scripts/codex/jobs.js`, `scripts/codex/review.js`, `bin/trickster.js`, `scripts/hooks/fact-guard.js`, `scripts/lanes/history.js`, `scripts/story/list-notes.js`. The in-flight limit moves from `mains.js` to `one-list.js`; `migrations.js` keeps what old steps need
-- J: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/lib/config-work.js`, `scripts/lib/config-workflow.js`, `trickster.config.json`
-- K: `skills/triage/SKILL.md` (goes), `skills/regroup/SKILL.md`, `skills/orchestrate/list.md`, `skills/orchestrate/idea.md`, `skills/feature-build/SKILL.md`, `skills/session-end/SKILL.md`, `rules/story-writing.md`, `agents/tracker.md`, `docs/rules/team-playbook.md`; new `docs/changes/three-things.md`
+- B: `scripts/ship/merge.js`, `scripts/story/steps.js`, `scripts/story/spec-parts.js`, `scripts/story/sync.js`, `scripts/story/needs-you.js`, `agents/card-reviewer.md`
+- C: `scripts/story/cli.js`, `scripts/story/cli-inbox.js`, `scripts/story/cli-more.js`, `scripts/story/resolve.js`, `scripts/story/spec-agree.js`, `scripts/story/extras.js`, `scripts/story/waits.js`, `scripts/hooks/agent-verbs.js`
+- D: `scripts/story/tracks.js`, `scripts/story/inbox.js`
+- E: `scripts/story/mains.js`, `scripts/story/cards.js`, `scripts/story/check-invariants.js`, `scripts/story/management-facts.js`, `scripts/story/status.js`, `scripts/story/stale-specs.js`, `scripts/hooks/agents-status-recover.js`, `scripts/ship/ship.js`
+- F: `scripts/dashboard/needs.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/actions-panel.js`, `scripts/dashboard/status-band.js`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/board/columns/groups.js`
+- G: deleted `triage-pass.js`, `triage-state.js`, `triage-proofs.js`, `sweep.js`, `sweep-apply.js`, `related.js`, `upkeep.js`, `parent-repair.js`, `criteria.js` in `scripts/story`; `scripts/codex/jobs.js`, `scripts/codex/review.js`, `bin/trickster.js`, `scripts/hooks/fact-guard.js`, `scripts/lanes/history.js`, `scripts/story/list-notes.js`. The in-flight limit moves to `one-list.js`
+- H: `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/story/one-list.js`, `scripts/story/store.js`
+- I: `skills/triage/SKILL.md` (goes), `skills/regroup/SKILL.md`, `skills/orchestrate/list.md`, `skills/orchestrate/idea.md`, `skills/feature-build/SKILL.md`, `skills/session-end/SKILL.md`, `rules/story-writing.md`, `agents/tracker.md`, `docs/rules/team-playbook.md`; new `docs/changes/three-things.md`
 
-**Old tests**: about 40 files on mains, parts, triage and sweep; each goes or is rewritten in the part that changes its code. By name before the test-writer starts, from `trickster map touches`: the first story changes many of them.
+**Old tests**: about 40 files on mains, parts, triage and sweep; each goes or is rewritten in the part that changes its code. Named before the test-writer starts: the first story changes many of them.
 **Lanes**: story, unit, ship, merge, dashboard, codex, lib, docs, install
-**Build items**: 36
+**Build items**: 33
 **Route**: risky (merge gate, state format)
 **In flight**: `story-model-start.md`, "Other stories"
 
@@ -119,19 +102,18 @@ Counts that must match: all entries; open before = open after + parts that becam
 | Rejected | Why |
 |---|---|
 | Keep main stories only for very big results | a thing that is story and theme at once is where "is it done?" gets lost |
-| Warn about an open line instead of waiting | 31 of 222 merged stories had one; a warning is what we have |
-| Reopen X when Y merges without its line (as #1189 does) | the merge waits now, so the case cannot come |
+| Warn about an open line instead of waiting | 6 of 427 merged stories had an open task and nobody saw it; a warning is what we have |
 | End ideas after 30 days | few come in, and nothing may vanish silently |
 
 ## Design probe
 Uncovered: a wish that was only said in chat → Not included.
 General form: work leaves the list only by being built, moved or ended with a reason.
-Wins: Done can be believed; the board draws no parts and no parents.
+Wins: Done can be believed.
 Cost: at a merge someone answers each open line; about 1,500 lines fewer.
 Changeability: a new end or a new case of Done is one row and one function.
 
 ## Rollout
-- Its own config FORMAT and list format 5, after the first story is on main.
+- Its own FORMAT and list format 5, after the first story is on main.
 - Part A keeps the file list of a PR in its merged fact; for older merges it is read once from git by the merge commit. Unknown: the story stays done.
 - The way back is that of the first story.
 
@@ -153,10 +135,12 @@ Journey real-done (`test/story/real-done.test.js`):
   3. No GitHub: own commits merged, an empty branch, a squashed branch → Done, not, asked once for the commit
 Journey merge-waits (`test/merge/merge-waits.test.js`):
   1. An open line at a single merge, in the train, by auto-merge at night → refused with the three commands; after each of them it merges
-  2. A question or a report among the steps → does not stop it
+  2. A tick without a commit, or with one of another branch → refused; a line reworded at a new yes → open again; a removed one → ended "spec changed"
+  3. A merge by hand on GitHub → the open lines under "Needs you"
+  4. A question or a report among the steps → does not stop it
 Journey put-into (`test/story/put-into.test.js`):
   1. X into Y → X ended, one line in Y, also when run twice; the yes for a spec with a lone story → refused, then accepted
-  2. Refused: a subagent; X running; Y ended → nothing written
+  2. Refused: X running; Y ended; a subagent with `end`, `put`, `accept` and `step move`, each by the hook and by the command → nothing written; in Away each is a proposal
   3. Race: Y merges while X is put into it → one of the two is refused
   4. Y dropped with wishes, X reopened → both named, the line is gone from Y
 Journey holds (`test/story/holds-end.test.js`):
@@ -164,22 +148,23 @@ Journey holds (`test/story/holds-end.test.js`):
 Journey track-todo (`test/story/track-todo.test.js`):
   1. A line, a story from it, its merge → ticked; the 31st line → refused; an idea without a home, accepted → below the line
 Journey three-update (`test/install/three-things-update.test.js`):
-  1. A project with each row of "Conversion" → the counts; running work the same; every ended part has its line
+  1. A project with each row of "Conversion", and one main that fits two rows → the first wins; the counts; running work the same; every ended part has its line
   2. A count differs → the old state is back; the older version → the old list
+Page (`test/dashboard/three-things-page.test.js`): "On hold" asks, "Not doing" ends with its reason, a milestone changes nothing, no "Bigger story"
 Rules (`test/unit/three-things.test.js`): `convert` twice gives the same; Done from files; which steps are lines
 Texts (`test/docs/three-things-texts.test.js`): no skill, rule or agent names a gone command or a main story
-Test files: `test/story/real-done.test.js`, `test/merge/merge-waits.test.js`, `test/story/put-into.test.js`, `test/story/holds-end.test.js`, `test/story/track-todo.test.js`, `test/install/three-things-update.test.js`, `test/unit/three-things.test.js`, `test/docs/three-things-texts.test.js`
+Test files: `test/story/real-done.test.js`, `test/merge/merge-waits.test.js`, `test/story/put-into.test.js`, `test/story/holds-end.test.js`, `test/story/track-todo.test.js`, `test/install/three-things-update.test.js`, `test/dashboard/three-things-page.test.js`, `test/unit/three-things.test.js`, `test/docs/three-things-texts.test.js`
 
 ## Critique
-Critic: spec-reviewer at e4ec4b2281ad58cf04b246afb5e799003957868a, 8 findings (of the draft this file was split from)
-- 1 taken: only risks and natural use → #1151 builds it; rules in `story-model-rules.md`
-- 2 taken: the merge waits; the rest is on the track → values 2 and 5
-- 3 taken: real Done, and when it goes back → value 1
-- 4 taken: one command, checked at the yes → value 3
-- 5 taken: a hold names its end → value 4
-- 6 taken: order of the stories → `story-model-start.md`
-- 7 taken: a line shows its agent → value 2
-- 8 taken: no clean-start tool, no dates on ideas → values 6 and 10
+Critic: spec-reviewer at e01b94d60a5911088de8c689222066e01fd553d0, 8 findings
+- 1 taken: controls of the page that would break → values 4, 7; "Group by" in `story-model.md`, "What you lose"
+- 2 taken: open mains that would have ended → `story-three-things-data.md`, "Conversion"
+- 3 taken: ideas under a main → `story-three-things-data.md`, "Conversion"
+- 4 taken: new verbs an agent could have used → value 7
+- 5 taken: a tick proved nothing; a wrong count → value 2, "Alternatives"
+- 6 taken: a line after a changed spec → value 2
+- 7 taken: Done for documents, version files → value 1
+- 8 taken: too many parts, two forms on read → Parts, value 8
 
 ## Status
-- 23-12: written in the full form. Next: file it as a story, put its number in the title, critic, yes. Its Touches are read again when the first story is merged.
+- 23-12: after the second critic. Next: the user's yes, its own branch with the number in the title, its Touches read again when the first story is merged.

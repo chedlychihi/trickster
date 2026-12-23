@@ -21,7 +21,7 @@ Not proven: a merge without GitHub was only read, not run. `trickster merge` rea
 
 ## The update
 
-- It converts, it never judges: no entry is dropped by it. The rows: `story-list-line-data.md` and `story-three-things.md`, "Conversion".
+- It converts, it never judges: no entry is dropped by it. The rows: `story-list-line-data.md` and `story-three-things-data.md`, "Conversion".
 - It prints each count before and after; one that differs puts the copy back.
 - Running work keeps number, branch, PR, card and agents.
 
@@ -31,27 +31,28 @@ The first story's conversion, run on 23-12 on a copy of the real list. The copy 
 
 | Checked | Result |
 |---|---|
-| Entries before / after | 967 / 967; 920 with a place, 47 ideas without; no number twice |
+| Entries before / after | 968 / 968; 924 with a place, 44 ideas without; no number twice |
 | Anything else on an entry changed | 0 |
-| Open stories of the batch, their order | the same 11; the 12th is an idea and stays one |
-| Above the line | 19 open: those 11 and 8 open parts of theirs |
+| Open stories of the batch, their order | the same 11; two more are ideas and stay ideas |
+| Above the line | 21 open: those 11, 8 open parts of theirs, and 2 parts of a listed idea |
 | Count | 39 of 50, the same as today's status (parts not counted) |
-| To do, whole order | the same 30 as today's plan |
+| To do, whole order | the same 29 as today's plan |
 | Running work below the line | none |
 | Entries in a track | none lost; 4 numbers in the track lists have no entry any more; two tracks count one more, a part of theirs |
 
 - Different on purpose: today running stories are listed first and held ones last; now each keeps its place.
-- Seven done stories have no `doneAt`; without the merged fact as a second source the count was wrong (31 of 43).
+- Seven done stories have no `doneAt`; without the merged fact as a second source the count was wrong (31 of 43 on the first run).
+- Run twice: the second time with the critic's rule for a listed idea's parts.
 - Not tried: writing the file, the backup, the way back, the second story's conversion.
 
 ## The way back
 
-Two halves, and both are needed:
+Two halves, and both are needed. The last backup of the older format is never pruned:
 
 1. The config PR of the update is reverted, for every clone. An older version refuses a newer config.
 2. Each clone updates to the older version, which puts back the copy of its state folder made before.
 
-Stories written after the update are not in that copy and must be entered again; the newer folder is kept beside it.
+Stories written after the update are not in that copy. Going back saves the newer state first (#1189) and names its folder, so they can be read there.
 
 ## The clean start
 
@@ -139,9 +140,9 @@ Today `lanes/history.js` writes them as finds on a list of their own. They stay 
 
 | # | Story, one PR each | Result | Main after it |
 |---|---|---|---|
-| 0 | The sweep story (#1151), cut to its parts A and C; exists, tests written | hook questions close; each find is answered before the merge; only risks and natural use are reported; slow tests keep their own home | old lists are closed to new finds; all else as today |
+| 0 | The sweep story (#1151), cut to hook questions and small finds; exists, tests written | hook questions close; each find is answered before the merge; only risks and natural use are reported; slow tests keep their own home | old lists are closed to new finds; all else as today |
 | 1 | One list with a line (#1191) | one answer to "what is next": batch, goal steps, rank and `plan.json` go | all entries still work, in one order; mains and parts still shown |
-| 2 | Three things (not filed yet) | idea, story, track: mains, parts, triage, sweep and typed "done" and "General" go; put into, still to do, the merge waits; then the clean start | the whole model; the board (#965) can start |
+| 2 | Three things (#1192) | idea, story, track: mains, parts, triage, sweep and typed "done" and "General" go; put into, still to do, the merge waits; then the clean start | the whole model; the board (#965) can start |
 
 - **Why 0 is first:** each review verdict with small finds reads the track file and "General" (`verdict-lows.js:32-47`). Removing those first would break it, or rewrite code that is then thrown away.
 - **Why two for the model, not one:** one PR would be about 9,000 changed lines in more than 100 files and mix two results. Two is the smallest number where each has one result and main works after it.
@@ -155,12 +156,12 @@ From their branches and specs on 23-12. "Side by side" means: no more than a few
 | Story | One list with a line | Three things | Shared files |
 |---|---|---|---|
 | Workflow gaps run 23-12 (#1189) | before | before | `tracks`, `store`, `stories`, `cli-status`, `related`, `triage-state`; its format-check fix is needed |
-| Sweep story (#1151), cut to A and C | before | before | `verdict-lows`, `list-notes`, `store`, `orchestrate`, `triage-*`; it ends new finds on lists |
+| Sweep story (#1151), as cut | before | before | `verdict-lows`, `list-notes`, `store`, `orchestrate`, `triage-*`; it ends new finds on lists |
 | Agent models per work profile (#1101) | before | before | `planner`, `orchestrate`, `cli-cards`, `config-work` |
-| Skill recap (#1010) | before; else side by side with A to D | before | `cli`, `orchestrate`, `orchestrate/batch.md` |
+| Skill recap (#1010) | before | before | `cli`, `orchestrate`, `orchestrate/batch.md` |
 | Speedometer (#1178) | after | side by side | `cli-status`, `status-print`, `next`, `orchestrate/batch.md` |
-| Lessons (#982) | side by side, not with part I | side by side, not with part K | `orchestrate`, `config-work`, `orchestrate/batch.md` |
-| Files agents and users read (#1174) | before part I, else after | before part K | all skills, rules, agents, both playbooks |
+| Lessons (#982) | side by side, not with part F | side by side, not with part I | `orchestrate`, `config-work`, `orchestrate/batch.md` |
+| Files agents and users read (#1174) | before part F, else after | before part I | all skills, rules, agents, both playbooks |
 | Test suite clean-up, its parts that move test files (#1137, #1138) | after | after | the test files both specs rewrite |
 | The new board (#965) | after | after | `status-band`, `new/state`, `data` |
 

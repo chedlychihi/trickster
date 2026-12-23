@@ -2,7 +2,7 @@
 # A smaller story model: idea, story, track
 
 Feature: three things instead of ten, and one list with a line.
-State: answered 23-12, not agreed, not built. Two stories build it: `story-list-line.md` (#1191), then `story-three-things.md`.
+State: answered 23-12, not agreed, not built. Two stories build it: `story-list-line.md` (#1191), then `story-three-things.md` (#1192).
 
 ## The three things
 
@@ -64,6 +64,8 @@ What really happened that day: merged with all four lines unticked, and the list
 - The list of small finds. What only a picky reader would notice is not kept anywhere.
 - Tags, quick wins, "remind me later", undo of a whole sorting round.
 - The track "General". A story may have no track.
+- On the board: "Group by: Bigger story". There are no bigger stories any more.
+- A milestone typed in a story's form is ignored.
 - Links to old parent stories, except one line of text. No old entry is deleted.
 
 ## Answered by the user, 23-12
@@ -79,7 +81,7 @@ What really happened that day: merged with all four lines unticked, and the list
 
 | Decision | Because |
 |---|---|
-| A merge waits until each checklist line is ticked, or moved to a named story or to the track's "still to do" | 31 of 222 merged stories have an open line |
+| A merge waits until each checklist line is ticked, or moved to a named story or to the track's "still to do" | 6 of 427 merged stories had an open task, and nobody saw it |
 | Done needs a merged change to more than specs and version files, or a document as the result | a PR with only specs closed the test clean-up |
 | Finds in the same files are fixed in one last batch before the approval, never after it | 60% of the finds were filed right at an approval |
 | Ideas do not end by themselves; their number stands beside the line | few come in, and nothing may vanish silently |

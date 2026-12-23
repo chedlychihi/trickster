@@ -16,7 +16,7 @@ Every section below, up to the Test plan.
 | The open batch | never closed since 19-12: 52 stories, 120 changes in 4 days |
 | Small finds on lists | 392 open; about 390 came in 4 days, 60% within 15 seconds of an approval |
 | "Done" with no PR | 66, all typed by hand |
-| Merged with an unticked step | 31 of 222 (some are old report lines) |
+| Merged with an open task | 6 of 427 |
 
 ## The list
 
@@ -43,7 +43,7 @@ Every section below, up to the Test plan.
 
 ## Checklist
 
-- A line has a text and a tick. It has no number, status or PR of its own.
+- A line has a text and a tick that names its commit. It has no number, status or PR of its own.
 - The spec's parts become the lines; the job card names its line, so the line shows the running agent.
 - Reports, verdicts and questions are never lines; they go to the log or to "Needs you".
 - **The merge waits** while a line is open. Three ways on: tick it, move it to a named story, or move it to the track's "still to do".
@@ -67,8 +67,8 @@ Computed at every read by one function. A person or agent stores only what is wa
 
 | Case | Needs |
 |---|---|
-| Code | a merged PR of this story that changed a file outside the specs and the version files |
-| A document is the result (kind docs) | a merged PR that changed that document |
+| Code | a merged PR of this story that changed a file besides specs, the version files and `docs/changes/` |
+| A document is the result (kind docs) | a merged PR that changed any file except its own spec; `docs/changes/` alone never counts |
 | No GitHub | the branch had commits of its own, by the same file rule, and they are on the main branch. A squashed branch asks once for the commit |
 
 **When it goes back:**

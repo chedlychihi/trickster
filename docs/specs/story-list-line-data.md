@@ -15,14 +15,26 @@ Every section below, up to the Test plan.
 | open batch, in its order; each main story with its parts | next, done ones too; the line comes after the last of them |
 | tracks in their order, their stories with parts | then these |
 | all others | last, by number |
-| ideas | no order; one listed in the batch stays an idea and is named |
+| ideas | no order; one listed in the batch stays an idea and is named, its parts that are stories go above the line at its place |
 | `batch.goal`, else `batch.name`; `batch.at`; `changes` of type joined | `line.goal`; `line.at`; `joined` on the story |
 | no open batch | no line |
-| track lists in `plan.json` | `track` on the story, a part takes its main's; `tracks` on the list keeps name, direction, retired ones and "General". A number in a track list without an entry is left out and named |
+| track lists in `plan.json` | `track` on the story: its own, else its main's; `tracks` on the list keeps name, direction, retired ones and "General". A number in a track list without an entry is left out and named |
 | typed goal steps: with a story / text only, open | the story goes above the line / an idea with that text |
 | "needs you" notes in `plan.json` | `needs` on the list |
 
-Counts that must match: all entries, open, ideas, entries per track (parts now count in their main's track), "needs you" notes, open stories above the line = open batch stories in the same order, the done count.
+Counts that must match: all entries, open, ideas, entries per track (parts without a track now count in their main's), "needs you" notes, open stories above the line = open batch stories in the same order, the done count.
+
+## Old commands
+
+They print the new command, change nothing and exit 1: `batch …`, `status step …`, `track order | move | remove | loose | keep | decline | first`, `next-list`, `plan --path`, `plan <minutes>`.
+
+## What the user sees
+
+| When | Text |
+|---|---|
+| the night's update | "needs the owner: this update migrates the config or state format (to <n>); run /trickster:update" (as today) |
+| `/trickster:update` | "Story list: 968 entries before and after; 43 stories and 44 ideas open. The line: 21 open above it, same order; 39 of 50 done. Older copy: <folder>" (the numbers of the trial) |
+| back to the older version | "The older list is back. Your newer list is kept in <folder>: stories filed after the update are only there" |
 
 ## Dashboard
 
@@ -38,14 +50,23 @@ No file of `dashboard-src` changes; the answers of the server keep their shape.
 
 The words "steps done", "Done this batch" and "Outside the batch" stay until #965 replaces those parts.
 
+## Build items
+
+- A: `convert(list, plan)` pure · `orderOf`, `aboveLine`, `countOf`, `tracksOf` · read adds the form, save strips it
+- B: next start with reasons, ship and train rank · Away plan, line reached · status text, drift, doctor · dashboard data
+- C: `line`, `move`, `joined` · `track` on the story, no end dates · start check and the two refusals · old commands answer; the slow-test call of "Batch done" moves to the daily run
+- D: format step with counts · older format: no write · `prune` spares · way back
+- E: `batch.js`, `goal-steps.js`, `placement.js` · rank and computed steps · their tests
+- F: gone commands replaced in skills and rules, no text merged · change note, old specs marked
+
 ## Old tests
 
-Each is rewritten in the part that changes what it checks:
+Each is rewritten in the part that changes what it checks (B readers, C writers, D update):
 - B: `test/unit/planner.test.js`, `test/unit/planner-journey.test.js`, `test/unit/story-next-list.test.js`, `test/story/story-next-list.test.js`, `test/unit/track-criteria.test.js`, `test/unit/track-criteria-more.test.js`
-- C: `test/story/plan-computed.test.js`, `test/story/status-goal.test.js`, `test/story/status.test.js`, `test/story/drift-lines.test.js`
-- D: `test/helpers/new-plan-sample.js`, `test/helpers/plan-panel-sample.js`, `test/dashboard/new-data-fields.test.js` (samples only; what they assert stays)
-- E and F: `test/story/plan-features.test.js`, `test/story/batch-add-outside.test.js`, `test/story/batch-start-edges.test.js`, `test/story/scope-lock.test.js`, `test/story/status-tracks.test.js`, `test/story/track-criteria.test.js`, `test/story/placement-store.test.js`, `test/story/plan-upkeep-placement.test.js`, `test/helpers/plan-world.js`
-- G: `test/lib/plan-upkeep-migration.test.js`, `test/unit/work-profiles.test.js`
+- B: `test/story/plan-computed.test.js`, `test/story/status-goal.test.js`, `test/story/status.test.js`, `test/story/drift-lines.test.js`
+- B: `test/helpers/new-plan-sample.js`, `test/helpers/plan-panel-sample.js`, `test/dashboard/new-data-fields.test.js` (samples only; what they assert stays)
+- C: `test/story/plan-features.test.js`, `test/story/batch-add-outside.test.js`, `test/story/batch-start-edges.test.js`, `test/story/scope-lock.test.js`, `test/story/status-tracks.test.js`, `test/story/track-criteria.test.js`, `test/story/placement-store.test.js`, `test/story/plan-upkeep-placement.test.js`, `test/helpers/plan-world.js`
+- D: `test/lib/plan-upkeep-migration.test.js`, `test/unit/work-profiles.test.js`
 
 The rest names a batch or `plan.json` only in its setup: `test/helpers/plan-world.js` and the samples carry most of it, others are found by the affected-tests list of each part.
 

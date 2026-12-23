@@ -102,7 +102,7 @@ On the list itself: `next` and `foreign` stay; `batch`, `lastBatch`, `trackPlace
 | `tracks` (which files belong to which track) | stays: proposes a new story's track |
 | `planner.*` (files clash) | stays |
 
-The update takes the keys out of the config, in the project's config PR.
+A key that goes is still accepted and does nothing; no config is edited for it.
 
 ## The 18 decisions of 05-12
 
