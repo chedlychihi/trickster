@@ -36,7 +36,7 @@ function startRule(readyPrs, { autoMerge, waitMinutes, now = Date.now() }) {
   return { start: Boolean(autoMerge) && (readyPrs.length >= 2 || waited), line: `${readyPrs.length} PR${readyPrs.length === 1 ? "" : "s"} ready: trickster merge --train` };
 }
 
-/** A red train split by order into two halves, the first one the longer */
+/** A red train split in order into halves, the first the longer */
 const halves = (list) => [list.slice(0, Math.ceil(list.length / 2)), list.slice(Math.ceil(list.length / 2))];
 
 /** The tip: each PR's `head` merged in order onto `base`, no checkout touched; a PR conflicting with the ones before, or
@@ -75,10 +75,10 @@ function redLeft(t, left) {
   }
 }
 
-/** #934 R9: asked again right before a member's merge (the night run may have ended); false after the line that says why it leaves */
+/** #934 R9: asked again right before a member's merge (a low, the night run's end); false after the line that says why it leaves */
 function stillMay(t, pr, head = pr.headRefOid) {
-  if (!t.auto) return true;
-  try { require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
+  try { require("./review-refusal").lowsAnswered(pr.store, pr.story); // #1151: a late low takes this one PR out, before mergePr could stop them all
+    if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
 /** One group of the train: built on the current base, gated once, merged in order, split in halves when red */

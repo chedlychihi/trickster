@@ -96,6 +96,10 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
       merged: done.filter((item) => timeOf(item) >= from).map((item) => ({ id: item.id, title: titleOf(item) })),
       mergedCount: done.filter((item) => !track.stories.includes(item.parent)).length }; // a part of a story in the track counts with it
   });
+  // #1151: a merge outside the gate left a low unanswered
+  const Lows = require("./verdict-lows"), lowFacts = facts.filter((one) => ["low", "low-answer"].includes(one.kind));
+  const lows = !lowFacts.length ? [] : list.items.filter((item) => item.stage === "done").flatMap((item) => Lows.lowsOf(lowFacts, [String(item.id), `${clone}-${item.id}`])
+    .filter((low) => !low.answered).map((low) => ({ text: `${nameOf(item)}: unanswered low ${item.id}.${low.n} (${oneLine(low.file, 60)}): ${Lows.answerWith(item.id, low)}`, story: item.id, source: "low" })));
   const notes = (plan.unreadable ? [] : plan.needs || []).map((note) => {
     const item = byId.get(note.story);
     const name = item ? `${nameOf(item)}: ` : note.story ? `#${Number(note.story)}: ` : "";
@@ -131,7 +135,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     plan: planned && { rows: planned.rows, lines: planned.lines, steps: own },
     tracks, free: freeLines(open, 5, titleOf), drift: drift ?? require("./drift").storyDrift({ list, plan, view }),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
-    needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...red, ...notes],
+    needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...lows, ...red, ...notes],
     unverified, file: null,
     next: Object.fromEntries(open.filter((item) => IN_FLIGHT_IDS.includes(states.get(item.id).id)).map((item) => [item.id, nextLine({ state: states.get(item.id), route: item.route?.path })]).filter(([, line]) => line)), // #874: the map's line a story in flight gets
     ...(withStates ? { states: Object.fromEntries([...states].map(([id, one]) => [id, { id: one.id, text: one.text }])), parts: partsOf() } : {}),

@@ -23,12 +23,19 @@ test("review-buckets: blocking is CHANGES and stays in the PR, for the seven kin
   assert.match(rule, /the diff adds.{0,80}normal use or a sloppy agent hits.{0,40}security hole.{0,40}false claim.{0,60}test that proves nothing.{0,60}`test-quality` \(high\).{0,60}unmet card bullet.{0,60}screen target.{0,60}`route up`.{0,20}## Low/);
 });
 
-test("review-buckets: everything else is a low, for the punch list and never CHANGES", { timeout: 10000 }, () => {
-  assert.match(doc("rules", "review-buckets.md"), /## Low Everything else is a low.{0,80}medium.{0,80}`Later:`.{0,200}punch list and never makes the verdict CHANGES/);
+test("review-buckets: a small find is a risk or met in natural use; the story's own files, another file, or not reported", { timeout: 10000 }, () => {
+  const text = doc("rules", "review-buckets.md");
+  assert.match(text, /Neither a risk nor met in natural use \| not reported, not filed/);
+  assert.match(text, /in files this story changes \| fixed in this story, before the approval/);
+  assert.match(text, /in other files \| one line under Ideas/);
+  assert.match(text, /one such batch at most\. After it only a risk, or a fault the fix itself made, asks for changes again/);
+  assert.match(text, /story low/);
+  assert.doesNotMatch(text, /punch list|Everything else is a low/i);
 });
 
-test("card-reviewer: lows go to one punch-list story per track, done when the track closes", { timeout: 10000 }, () => {
-  assert.match(flat("card-reviewer"), /ONE punch-list story per track.{0,200}links it to each merged story.{0,100}done together when the track closes/);
+test("card-reviewer: passes each low and marks a risk, and names no punch list", { timeout: 10000 }, () => {
+  assert.match(flat("card-reviewer"), /--low[\s\S]*--risk/);
+  assert.doesNotMatch(flat("card-reviewer"), /punch.list/i);
 });
 
 test("card-reviewer: a repeated class needs a Design fix at round 2", { timeout: 10000 }, () => {
@@ -41,12 +48,18 @@ test("spec-reviewer: a risky card's spec carries a threat-model line, written at
   assert.match(text, /spec wording is a low/i);
 });
 
-test("notice.md: step 2 keeps blocking findings in the PR and sends lows to one punch-list story per track", { timeout: 10000 }, () => {
-  assert.match(doc("skills", "orchestrate", "notice.md"), /Blocking findings \(rule `review-buckets`\) stay in the PR\. Every low [^.]*ONE punch-list story per track/);
+test("notice.md: step 2 keeps blocking findings in the PR and has each low answered", { timeout: 10000 }, () => {
+  const text = doc("skills", "orchestrate", "notice.md");
+  assert.match(text, /Blocking findings \(rule `review-buckets`\) stay in the PR\./);
+  assert.match(text, /story low/);
+  assert.doesNotMatch(text, /punch.list/i);
 });
 
-test("team playbook: blocking findings are fixed before merging; lows, introduced or not, go to the punch list", { timeout: 10000 }, () => {
-  assert.match(doc("docs", "rules", "team-playbook.md"), /Blocking findings \(rule `review-buckets`\) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story/);
+test("team playbook: blocking findings are fixed before merging; every low is answered before it too", { timeout: 10000 }, () => {
+  const text = doc("docs", "rules", "team-playbook.md");
+  assert.match(text, /Blocking findings \(rule `review-buckets`\) are fixed tests-first before merging/);
+  assert.match(text, /story low/);
+  assert.doesNotMatch(text, /punch-list story/);
 });
 
 test("the buckets are defined once: no file keeps its own list or the older bucket words", { timeout: 10000 }, () => {

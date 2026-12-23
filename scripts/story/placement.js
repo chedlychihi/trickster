@@ -22,7 +22,7 @@ function matches(item, entry) {
 
 /** Pure placement: parents first, explicit owner choice, map in track order, then General or refusal.
  * overflow is reserved for migration/batch/punch-list callers; an ordinary filing is refused whole. */
-function place(plan, list, ids, { config = {}, agent = true, track, overflow = false, generalOnly = false } = {}) {
+function place(plan, list, ids, { config = {}, agent = true, track, overflow = false } = {}) {
   if (plan.unreadable) return { ...refused(409, "plan.json is unreadable: fix or delete it before filing"), stateError: plan.stateError };
   if (plan.version > 1) return refused(409, "plan.json was written by a newer trickster");
   if (agent && track !== undefined) return refused(403, "Agents cannot choose --track: file without it to use the parent, map or General");
@@ -43,7 +43,7 @@ function place(plan, list, ids, { config = {}, agent = true, track, overflow = f
       target = active.find((one) => one.id === track || one.name === track);
       if (!target) { error = refused(404, `No active track "${track}": ${trackList(active)}`); return; }
     }
-    if (!target && !generalOnly) {
+    if (!target) {
       const matched = active.filter((one) => Object.hasOwn(config.tracks || {}, one.id) && matches(item, config.tracks[one.id]));
       target = matched[0];
       if (matched.length > 1) lines.push(`Matched tracks ${trackList(matched)}; chose ${target.id} (track order)`);
@@ -117,15 +117,10 @@ function fileBatch(store, ids) {
   return { said: done.error ? "" : placed?.said || "", error: done.error ? oneLine(done.error, 160) : "", unfiled: placed?.unfiled || [] };
 }
 
-// Part D keeps its chosen track and its overflow policy, while sharing the store's atomic filing.
-function punch(result, track, madeTrack) {
-  return { ...result, placement: { ids: [result.item.id], agent: madeTrack || !track, track: madeTrack ? undefined : track?.id, overflow: true, generalOnly: true } };
-}
-
 // Filing titles are positional text, not story ids: the call log's text (call-log.js) is compared whole.
 function matchesCall(cmd, args) {
   const clean = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
   return (Array.isArray(cmd) ? cmd : cmd.split(" ; ")).some((part) => clean(part) === clean(`story ${args.join(" ")}`));
 }
 
-module.exports = { place, prepare, project, recover, fileBatch, punch, matchesCall };
+module.exports = { place, prepare, project, recover, fileBatch, matchesCall };
