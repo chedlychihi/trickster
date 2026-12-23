@@ -86,7 +86,7 @@ function steps(store, item, { text }) {
     const missing = rows.filter((row) => !have.has(row.part));
     if (!missing.length) return saved;
     const open = openSteps(own.steps || []);
-    if (open + missing.length > MAX_OPEN) return { status: 400, error: `${open} open steps plus ${missing.length} new part rows is over ${MAX_OPEN}, the most a story keeps: split the spec into main stories` };
+    if (open + missing.length > MAX_OPEN) return { status: 400, error: `${open} open steps plus ${missing.length} new part rows is over ${MAX_OPEN}, the most a story keeps: split the spec into more stories` };
     for (const row of missing) {
       const added = changeStep(own, { add: `Part ${row.part}: ${row.concern}`, serves: 1 }, { now: store.now(), by: "claude", lines });
       if (added.error) return added;
