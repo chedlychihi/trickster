@@ -223,6 +223,7 @@ Critic: spec-reviewer 23-12 at 671631b6, 8 findings, all taken
 - 6: No check on everyday calls: taken (Test plan, Replay).
 - 7: Three guesses: taken (folder in value 3; `grep` flags in Alternatives; `git -C` in value 5).
 - 8: What each choice gains: taken (value 5 waits for its own yes; chat hook files not included; wrappers in; PowerShell texts as today).
+Owner: recommended answers, unattended 23-12, values 439bdf3b, main e593b228c
 
 ## Status
 - 23-12: critic's findings are in; no Q&A yet; nothing built.
