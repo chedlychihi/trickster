@@ -18,7 +18,7 @@
 .kq .qb{display:grid;grid-template-columns:minmax(0,1fr) 312px;grid-template-rows:minmax(0,1fr);min-height:0}
 .kq.slim .qb{grid-template-columns:minmax(0,1fr)}
 .kq .qp{display:flex;flex-direction:column;min-height:0;background:var(--bg);border-right:1px solid var(--line)}
-.kq .qp .frame{display:block;flex:0 1 404px;height:404px;min-height:0;overflow:hidden}
+.kq .qp .frame{display:block;flex:1 1 404px;height:404px;min-height:0;overflow:hidden}
 .kq .qp img{display:block;width:100%;cursor:zoom-in}
 .kq .qn{display:flex;align-items:center;gap:8px;flex:none;height:40px;padding:0 10px 0 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--b-support);background:var(--panel)}
 .kq .qn>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -29,6 +29,7 @@
 .kq .qs{padding:0 16px 12px;min-width:0;min-height:0;overflow-y:auto}
 .kq .qs .gl{height:36px;padding:14px 0 0;white-space:nowrap}
 .kq .qs .gl>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kq .qs .gl:has(>span){gap:6px}.kq .qs .gl:has(>span)>i{display:none}
 .kq .say2.whole{display:block;white-space:pre-wrap}
 .kq .kwant{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;align-items:start;padding-top:8px}
 .kq .kwant>.x-m{margin:1px 0 0 2px}

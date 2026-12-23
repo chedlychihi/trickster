@@ -85,7 +85,6 @@ function useStory(id, stamp) {
 /** Where it stands: beside the card on the side with more room, else at the window's edge */
 function placeBeside(card, el, slim) {
   if (!card?.getBoundingClientRect || !el) return null;
-  card.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   const at = card.getBoundingClientRect(), wide = window.innerWidth, high = window.innerHeight;
   const right = wide - at.right - 2 * GAP, left = at.left - 2 * GAP, room = Math.max(right, left);
   const width = slim ? Math.min(388, wide - 2 * GAP) : Math.min(1240, wide - 2 * GAP, Math.max(860, room));
@@ -144,15 +143,23 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const at = pictures.length ? Math.max(0, Math.min(open.picture || 0, pictures.length - 1)) : 0;
   const slim = !pictures.length;
   useLayoutEffect(() => {
-    if (!row) return;
-    setStyle(full ? null : placeBeside(cardEl(row.id), box.current, slim));
+    if (!row) return undefined;
+    const card = cardEl(row.id), place = () => setStyle(full ? null : placeBeside(card, box.current, slim));
+    card?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    place();
     box.current?.focus({ preventScroll: true });
-  }, [row?.id, full, slim, Boolean(story.data)]);
+    window.addEventListener("resize", place); // a smaller window moves it back inside
+    const off = () => window.removeEventListener("resize", place);
+    if (typeof ResizeObserver === "undefined") return off;
+    const sized = new ResizeObserver(place); // it grows as its story and its words arrive: it stands by its final height
+    sized.observe(box.current);
+    return () => { off(); sized.disconnect(); };
+  }, [row?.id, full, slim]);
   // an arrow past either end leaves the picture where it is
   useLayoutEffect(() => { if (open && (!row || open.picture !== at)) onOpen(row ? { id: open.id, picture: at } : null); }, [open?.picture, pictures.length, Boolean(row)]);
   if (!row) return null;
   const record = meta.views?.[row.id] || {}, column = stageOfRow(meta, row), idea = column === "inbox";
-  const title = idea ? bare(row.title) : titleOf(row); // an idea's text is shown whole
+  const title = idea ? bare(row.title) : row.short || row.title; // whole; the style cuts it
   const known = (meta.columns || []).find((one) => one.id === column);
   const place = record.place, second = [row.link?.pr && `PR ${row.link.pr}`, row.route?.path === "risky" && "security"].filter(Boolean).join(" · ");
   const ideas = Object.values(rows).filter((one) => stageOfRow(meta, one) === "inbox" && Number(one.from) === row.id);
