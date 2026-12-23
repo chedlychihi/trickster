@@ -42,7 +42,7 @@ Leaving and off:
 2. **The line** is `line: { order, goal, until, at }` on the list: `order` lies between two stories, `goal` one sentence (at most 120 characters), `until` free text that is only shown, `at` when this stretch began. Moving the line keeps `at`. A line set when there was none, when nothing open stood above it, or with `--new`, begins a stretch.
 3. **The count**: "38 of 50 done". All: open stories above the line, plus the done ones. Done: above the line, ended as done, finished after `at` (`doneAt`, else the time of its merged fact). Dropped, duplicate and moved ones count nowhere. A main story counts once, its parts not. Same number in the terminal, the status line and the dashboard.
 4. **Next start**: the first story above the line in stage To do or Spec with an agreed spec, that is not held, waits for no open story, shares no file with running work and finds a free place. At night the reasons "risky route" and "needs you" stay. The others keep their place and say why, the first reason that is true, in this order: "on hold: …", "waits for …", "no agreed spec", "shares <file> with …", "all places taken".
-5. **New stories** go below the line, after the last open story of their track; without a track last. A part goes right after its main story's last part and keeps a track of its own if it was filed with one. No idea gets an end date any more and none is applied: `expireIdeas` goes. A story or part that comes above the line one by one after `at` gets `joined: { at, why }` (a detour); stories that come above because the line itself moved do not.
+5. **New stories** go below the line, after the last open story of their track; without a track last. A part goes right after its main story's last part. Its track is the one it was filed in, never worked out from its main story. No idea gets an end date any more and none is applied: `expireIdeas` goes. A story or part that comes above the line one by one after `at` gets `joined: { at, why }` (a detour); stories that come above because the line itself moved do not.
 6. **Commands.** Only the main conversation changes order, line and track, with the batch's refusal today.
    - `story line` shows it; `line after <id> [--goal "…"] [--until "…"] [--new]`; `line none`.
    - `story move <id> first`, `--before <id>`, or `above --why "<reason>"` (last place above the line). A main story takes its parts along.
@@ -53,7 +53,7 @@ Leaving and off:
 7. **Line reached**:
    - the user is there, and nothing above it is open: "Line reached: 50 of 50 done. Next in the list: <five stories with their estimates>." The main conversation proposes a stretch and asks once.
    - night run on or Away, and nothing above it runs or can start: "Line reached: no new build. Write the specs of <the next three without an agreed spec>." The start check refuses builders by value 6.
-8. **The dashboard stays the same.** `/api/state` and `/api/plan` keep every field and its meaning; only where it comes from changes (`story-list-line-data.md`, "Dashboard"). No file under `ui.files` changes. "Next in the plan" stays the first six To do stories. One number may differ: a track counts its stories' parts.
+8. **The dashboard stays the same.** `/api/state` and `/api/plan` keep every field and its meaning; only where it comes from changes (`story-list-line-data.md`, "Dashboard"). No file under `ui.files` changes. "Next in the plan" stays the first six To do stories. A track's number and its rows stay as today.
 9. **The update** alone converts the saved state (`story-list-line-data.md`, "Conversion"). It counts before and after and refuses its own result when a count differs.
    - Other code works the new form out on read and strips it before each save. While `format.json` is older, it refuses to write: "run /trickster:update".
    - At night it stops and waits, as for every format step. In the morning the user runs `/trickster:update` and reads the counts (`story-list-line-data.md`, "What the user sees").
@@ -136,7 +136,7 @@ Journey list-update (`test/install/list-update.test.js`):
   4. A story filed after the update, two more updates, then the older version → the old list is back, the saved copy holds the new story; a second update converts again
   5. The new version on an older `format.json` → reads work, each write is refused, the file is unchanged
 Journey same-dashboard (`test/dashboard/one-list-dashboard.test.js`):
-  1. The tests-first commit saves today's `/api/state` and `/api/plan` of one project (`test/fixtures/one-list-dashboard.json`) → the same after the change, and again after an add, a move and a merge, but for the one number of value 8
+  1. The tests-first commit saves today's `/api/state` and `/api/plan` of one project (`test/fixtures/one-list-dashboard.json`) → the same after the change, and again after an add, a move and a merge; one track holds a main story whose part is in no track list: its number and rows stay
   2. On this story's branch, the files changed since main → none under `ui.files` (`isScreenChange`); on another branch skipped, an unreadable diff fails
 Rules (`test/unit/one-list.test.js`): `convert` twice gives the same; no order twice; `countOf` with a done story that has no `doneAt`; ideas never get a place
 Texts (`test/docs/one-list-texts.test.js`): no skill or rule names a gone command

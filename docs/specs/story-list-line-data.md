@@ -18,11 +18,11 @@ Every section below, up to the Test plan.
 | ideas | no order; one listed in the batch stays an idea and is named, its parts that are stories go above the line at its place |
 | `batch.goal`, else `batch.name`; `batch.at`; `changes` of type joined | `line.goal`; `line.at`; `joined` on the story |
 | no open batch | no line |
-| track lists in `plan.json` | `track` on the story: its own, else its main's; `tracks` on the list keeps name, direction, retired ones and "General". A number in a track list without an entry is left out and named |
+| track lists in `plan.json` | `track` on each story that stands in a list, a part too; a part in no list gets none and is still shown under its main story; `tracks` on the list keeps name, direction, retired ones and "General". A number in a track list without an entry is left out and named |
 | typed goal steps: with a story / text only, open | the story goes above the line / an idea with that text |
 | "needs you" notes in `plan.json` | `needs` on the list |
 
-Counts that must match: all entries, open, ideas, entries per track (parts without a track now count in their main's), "needs you" notes, open stories above the line = open batch stories in the same order, the done count.
+Counts that must match: all entries, open, ideas, entries per track, "needs you" notes, open stories above the line = open batch stories in the same order, the done count.
 
 ## Old commands
 
@@ -55,6 +55,7 @@ These calls keep their name, their arguments and the shape of their answer, also
 | `readPlan(dir)` of `tracks.js` | `{ tracks: [{ id, name, stories, retiredAt }], needs }`, worked out from the list; `stories` in the one order |
 | `orderOf(input, keep)` of `next-list.js` | the ids in the one order, filtered by `keep`; the rest of `input` is not read |
 | `knobsOf(state)` of `planner.js` | `{}` |
+| rows of a track (`status.js`) | running stories first by number, held ones last, the others in the one order: as today |
 | `localFacts`, `filesSignature` | unchanged; a `plan.json` that is not there is no change |
 
 The words "steps done", "Done this batch" and "Outside the batch" stay until #965 replaces those parts.

@@ -64,8 +64,7 @@ What really happened that day: merged with all four lines unticked, and the list
 - The list of small finds. What only a picky reader would notice is not kept anywhere.
 - Tags, quick wins, "remind me later", undo of a whole sorting round.
 - The track "General". A story may have no track.
-- On the board: "Group by: Bigger story". There are no bigger stories any more.
-- The field "Bigger story" in a story's form. It did nothing any more.
+- On the page, "Group by: Bigger story" and the field "Bigger story" do nothing any more. They stay visible until the new board (#965) removes them.
 - Links to old parent stories, except one line of text. No old entry is deleted.
 
 ## Answered by the user, 23-12

@@ -38,7 +38,7 @@ The first story's conversion, run on 23-12 on a copy of the real list. The copy 
 | Count | 39 of 50, the same as today's status (parts not counted) |
 | To do, whole order | the same 29 as today's plan |
 | Running work below the line | none |
-| Entries in a track | none lost; 4 numbers in the track lists have no entry any more; two tracks count one more, a part of theirs |
+| Entries in a track | none lost; 4 numbers in the track lists have no entry any more; the trial gave parts their main's track, so two tracks counted one more; the spec no longer does that |
 
 - Different on purpose: today running stories are listed first and held ones last; now each keeps its place.
 - Seven done stories have no `doneAt`; without the merged fact as a second source the count was wrong (31 of 43 on the first run).
