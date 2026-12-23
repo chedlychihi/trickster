@@ -207,9 +207,9 @@ test("under (named concepts) each of these texts holds in bold its own concepts 
   assert.deepEqual(wrong, []);
 });
 
-test("a drawing is read page first, then part by part, with a limit, and each changed spot again", () => {
+test("a drawing is read page first, then part by part, with a limit, and one read only", () => {
   const round = read("skills/orchestrate/ux-read.md");
-  const at = ["25 percent", "Part by part", "Confirm:"].map((words) => round.indexOf(words));
+  const at = ["25 percent", "Part by part", "No agent reads again"].map((words) => round.indexOf(words));
   assert.ok(at.every((place) => place >= 0), `all three stand there: ${at}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in this order");
   assert.match(round, /At most 12 findings/);

@@ -50,8 +50,8 @@ function screen(t, { config = UI, targets = true, owner = null, component = fals
     return p.commit(`pictures ${word}`);
   };
   /** a `Draft read:` line after the Critic line, naming `commit` (full sha, cut to 9 unless `raw`) */
-  p.line = (commit, raw = false) => {
-    const named = raw ? commit : commit.slice(0, 9);
+  p.line = (commit, raw = false, improved = null) => {
+    const named = `${raw ? commit : commit.slice(0, 9)}${improved ? `, improved at ${improved.slice(0, 9)}` : ""}`;
     fs.writeFileSync(p.file, fs.readFileSync(p.file, "utf8").replace(/^(Critic: .*)$/m, `$1\nDraft read: ux-reviewer 14-12 at ${named}`));
     return p.commit("draft read line");
   };
@@ -175,5 +175,19 @@ test("draft-read-gate 6: a component picture changed after the draft read is ref
   p.refused();
   assert.match(p.agreed(1, "--agreed").stderr, /a-part-row\.png/);
   p.component("one");
+  p.agreedOk();
+});
+
+// #1187 (docs/specs/same-parts-data.md): one critique, one improvement, no second read
+test("draft-read-gate 7: the improvement after the critique passes when the line names both; a later picture or no real critique commit is refused", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict(p.ready);
+  const improved = p.pictures("two");
+  p.line("0123456789abcdef0123456789abcdef01234567", true, improved);
+  p.refused();
+  p.line(p.ready, false, improved);
+  p.pictures("three");
+  p.refused();
+  p.pictures("two");
   p.agreedOk();
 });
