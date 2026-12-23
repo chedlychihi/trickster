@@ -10,7 +10,7 @@ const FROM = 7, TO = 35;
 
 /** The output lines: the question about every page due, or none */
 function lines(store, { list, facts, cwd = process.cwd(), env = process.env }) {
-  if (require("./round-cap").unattendedSince(cwd, store.config, store.now()) !== null) return [];
+  if (require("./round-cap").unattendedSince(cwd, store.config) !== null) return []; // the real clock: a mode read ends a lapsed Away
   const git = (...args) => { try { return execFileSync("git", args, { cwd, env, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; } };
   const { base, live } = store.config.branches;
   const own = (item, kind) => facts.findLast((fact) => fact.kind === kind && localIdOf(fact, store.clone()) === item.id);
