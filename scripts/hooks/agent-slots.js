@@ -74,4 +74,4 @@ function take(ctx, args, entry) {
   return why ? { why } : { notes };
 }
 
-module.exports = { take };
+module.exports = { take, SEVERAL };
