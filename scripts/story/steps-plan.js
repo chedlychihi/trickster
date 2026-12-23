@@ -1,0 +1,260 @@
+// Parts B and C of the next steps (#1256 values 5, 6, 9, 10): the snapshot keys openSteps cannot know alone, the call
+// lines of `trickster next` and the session start, and the overdue lines. Reads the facts, the story list, the specs and
+// cards and the saved GitHub answer; never GitHub. Tests: test/story/{open-steps,next-step-round,before-build,overdue}.test.js.
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { openSteps } = require("./open-steps");
+const { shipMore } = require("./steps-ship");
+const { localIdOf } = require("./sync");
+const { isAbove } = require("./one-list");
+const { oneLine } = require("./text");
+const Cards = require("./cards");
+
+const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
+const same = (a, b) => Boolean(a && b) && (String(a).startsWith(b) || String(b).startsWith(a));
+const quietOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
+const nowOf = (store) => Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
+
+/** The running agents of story `id`: the list's entries that are not gone (#1256 value 6) */
+function runningOn(store, id) {
+  const read = require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
+  const { gone } = require("./agent-pulse"), quiet = quietOf(store), now = nowOf(store);
+  return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
+}
+
+/** Has `role` (with this lens; a critic with this pass) a result at `head`, so a second start there is refused */
+function resultAt(facts, role, head, { lens = "", pass = false } = {}) {
+  if (!head) return false;
+  if (role === "spec-reviewer") return facts.some((one) => one.kind === "critiqued" && same(one.data?.commit, head) && (one.data.pass === "builder") === pass);
+  if (role === "ci-fixer" || role === "pr-shipper") {
+    const at = facts.findIndex((one) => one.kind === "agent-started" && one.data?.role === role && same(one.data.head, head));
+    return at >= 0 && facts.slice(at + 1).some((one) => one.kind === "agent-stopped" && one.data?.role === role && one.data.done);
+  }
+  const wanted = lens ? `${role}/${lens}` : role;
+  return facts.some((one) => one.kind === "verdict" && one.data?.role === wanted && same(one.data.sha, head));
+}
+
+/** A start through agents-status → { head (saved for a reviewer, ci-fixer and pr-shipper), taken: the line that refuses a
+ * second one after its result at that head } */
+function startHead(ctx, role, story, { gate, branch, lens, prompt, reviewer }) {
+  const counted = reviewer || ["ci-fixer", "pr-shipper", "spec-reviewer"].includes(role);
+  const head = gate.head || (counted ? require("../hooks/agent-gates").headOfBrief(ctx, branch || story.link?.branch) : null);
+  if (!counted || !head) return { head };
+  const facts = ctx.store.read().facts.filter((fact) => localIdOf(fact, ctx.store.clone()) === story.id);
+  const pass = /^Pass:[ \t]*builder\b/m.test(prompt);
+  return { head, taken: resultAt(facts, role, head, { lens, pass }) ? `#${story.id}: ${role} already has its result at head ${head.slice(0, 9)}: a second start needs a new head` : null };
+}
+
+const headOf = (store, branch) => (branch ? spawnSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout.trim() : "");
+
+/** The verdicts at the head: "running" while a reviewer works, else CHANGES, else APPROVED once every needed one approved */
+function reviewOf(store, facts, head, route, running) {
+  const names = require("../hooks/agent-gates").reviewersOf(store.config);
+  if (running.some((one) => names.includes(one.role))) return "running";
+  const latest = new Map();
+  for (const one of facts) if (one.kind === "verdict" && same(one.data?.sha, head)) latest.set(one.data.role, one.data.verdict);
+  if ([...latest.values()].includes("CHANGES")) return "CHANGES";
+  const approved = (role) => latest.get(role) === "APPROVED";
+  return approved("card-reviewer") && (route !== "risky" || approved("security-reviewer")) ? "APPROVED" : undefined;
+}
+
+/** The spec snapshot of one story that is not built (value 10), or undefined */
+function specOf(store, list, item, facts, sources) {
+  const Ready = require("./spec-ready");
+  const agreedFact = facts.findLast((one) => one.kind === "spec-agreed" && nowOf(store) - Date.parse(one.ts) <= store.config.state.retentionDays * 86400000);
+  const found = [...(sources.get(item.id)?.sources || [])].filter((one) => !one.key.startsWith("card:") && one.ids[0] === item.id);
+  const texts = found.map((one) => ({ key: one.key, ref: one.ref, text: String(spawnSync("git", ["show", `${one.ref}:${one.key}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout || "").replace(/\r\n?/g, "\n") }));
+  const own = texts.filter((one) => one.text && !/^(?:Belongs to|Replaced by) \S/m.test(one.text));
+  if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0, buildItems: 0 } : undefined;
+  const read = own.map((one) => {
+    const critique = Ready.critiqueOf(one.text);
+    const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass !== "builder");
+    const items = (require("./ready-check").partsOf(Ready.sectionOf(one.text, "Parts")) || []).reduce((sum, row) => sum + row.items, 0);
+    return { ...one, critiqued: Boolean(fact || critique?.at), findings: Number(fact ? fact.data.findings : critique?.count) || 0, answered: critique?.lines ?? 0, items, agreed: critique?.owner?.hash === Ready.valuesHash(one.text) };
+  });
+  const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
+  return {
+    file: open.key, critiqued: open.critiqued, findings: open.findings, answered: open.answered, buildItems: open.items, agreed: open.agreed,
+    readAsBuilder: !Ready.readRefusal(store, item), aboveLine: isAbove(list, item),
+  };
+}
+
+/** openSteps' `more` for parts B and C */
+function planMore(store, list, { sources = new Map(), seen = {}, unread = new Set() } = {}) {
+  const Results = require("./watch-results");
+  const saved = { ...Results.read(store.dir).stories, ...seen };
+  const unattended = require("./next-start").unattendedOf(store);
+  return (item, story, facts) => {
+    const running = runningOn(store, item.id);
+    const built = Boolean(story.built);
+    const branch = facts.findLast((one) => one.kind === "built")?.data?.branch || item.link?.branch;
+    const head = story.head || headOf(store, branch);
+    const card = Cards.readCard(store.dir, item.id);
+    const starts = facts.filter((one) => one.kind === "agent-started");
+    const agents = [...new Set(starts.map((one) => one.data.role))].flatMap((role) => {
+      const busy = running.some((one) => one.role === role);
+      return busy || resultAt(facts, role, head) ? [{ role, head }] : [];
+    });
+    const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
+    if (card) more.card = true;
+    if (Cards.testsWrittenOf(store, item.id, branch)) more.testsWritten = true;
+    if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
+    if (!built) return more;
+    const review = reviewOf(store, facts, head, story.route, running);
+    if (review) more.review = review;
+    // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
+    more.mergeTurn = true;
+    if (story.ci === "github" && story.pr && story.ship?.head === head) {
+      const answer = saved[item.id];
+      const stale = unread.has(item.id) || !answer || answer.head !== head || nowOf(store) - Date.parse(answer.at) > quietOf(store) * 60000;
+      more.run = !unread.has(item.id) && answer?.head === head ? { state: answer.state, failing: answer.failing || [] } : { state: "unread" };
+      if (stale) more.notRead = true;
+    }
+    return more;
+  };
+}
+
+/** → { list, steps: openSteps' rows with every key }; `budgetMs`: the spec reads' time limit */
+function stepsOf(store, { budgetMs = null, unread } = {}) {
+  const list = store.read();
+  const specs = list.items.filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
+  const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, budgetMs }) : new Map();
+  const ship = shipMore(store), plan = planMore(store, list, { sources, unread });
+  const stories = new Map();
+  const steps = openSteps(store, { list, more: (item, story, facts) => {
+    const own = ship(item, story, facts);
+    const more = { ...own, ...plan(item, { ...story, ...own }, facts) };
+    stories.set(item.id, { item, story: { ...story, ...more }, facts });
+    return more;
+  } });
+  // value 8: only the first n of startsOf get their builder's call; the others say why
+  const ready = new Set(steps.filter((one) => one.row === "card-saved").map((one) => one.item.id));
+  if (ready.size) {
+    const { blocked } = require("./next-start").startsOf(list, { store, ready });
+    for (const step of steps) if (step.row === "card-saved") step.waits = blocked.find((one) => one.item.id === step.item.id)?.reason;
+  }
+  return { list, steps, stories };
+}
+
+/** Why `role` cannot start on the story now (the hook's own reasons), or null */
+function waitsFor(store, item, role) {
+  const ctx = { root: store.root, store, now: nowOf(store), agentsFile: path.join(store.dir, "agents-active.json") };
+  const Start = require("../hooks/start-list");
+  const entry = require("../hooks/agents-status-lib").entryFor(role, item, new Date(ctx.now).toISOString());
+  const reasons = Start.LISTED.includes(role) ? [...Start.storyReasons(ctx, role, item).reasons] : [];
+  reasons.push(...[require("../hooks/agent-slots").placeFor(ctx, entry)].filter(Boolean));
+  return reasons.length ? oneLine(reasons[0]).slice(0, 200) : null;
+}
+
+/** The last fact that is not an agent's own start or stop: since when the step is open, or null */
+const sinceOf = (facts) => facts.findLast((one) => !one.kind.startsWith("agent-"))?.ts ?? null;
+const minutesOf = (store, ts) => (ts ? Math.floor((nowOf(store) - Date.parse(ts)) / 60000) : null);
+
+/** Is the call the session's: the one that started the story's last agent; after quietMinutes, or with no agent, everyone's */
+function sees(store, session, facts) {
+  const owner = facts.findLast((one) => one.kind === "agent-started" && one.data?.session)?.data.session;
+  const age = minutesOf(store, sinceOf(facts));
+  return !owner || owner === session || age === null || age >= quietOf(store);
+}
+
+const start = (role, brief) => `Start trickster:${role}: "${brief}"`;
+const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
+/** What one open row says, after `"Title" (#id): ` */
+function textOf(store, { item, story, row, who }, facts, session) {
+  const id = item.id, card = () => Cards.brief({ id, branch: story.branch });
+  const failing = (story.run?.failing || []).join(", ");
+  const red = `PR ${story.pr}, failing: ${failing}`;
+  const spec = story.spec?.file || "the spec";
+  const builder = () => {
+    if (who === "main") return `do the fix yourself (builders are 0): ${failing ? `${red}; ` : ""}${findings(story)}`;
+    const stopped = facts.findLast((one) => one.kind === "agent-stopped" && one.data?.role === "builder")?.data.agentId;
+    const by = facts.findLast((one) => one.kind === "agent-started" && one.data?.role === "builder")?.data.session;
+    const brief = `Fix round on #${id}, one brief: ${failing ? `${red}; ` : ""}${findings(story)}`;
+    return stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`;
+  };
+  switch (row) {
+    case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
+    case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
+    case "spec-unread": return `not read as its builder. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}. Pass: builder`)}`;
+    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}` : `no owner here: trickster story spec-ready ${id} --unattended`;
+    case "spec-ready": return who === "test-writer" ? `spec agreed. ${start("test-writer", card())}` : `spec agreed: save its job card (trickster story card save ${id} <file>)`;
+    case "tests-written": return `tests written: save its job card (trickster story card save ${id} <file>)`;
+    case "card-saved": {
+      if (who === "main") return `card saved: build it (trickster story card show ${id})`;
+      const codex = story.testsWritten && !require("../codex/kinds").kindOf(Cards.readCard(store.dir, id).text, store.config, store.root).never;
+      return codex ? `card saved: trickster codex run ${id}` : `card saved. ${start("builder", card())}`;
+    }
+    case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${start(who, card())}`;
+    case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
+    case "ship-stopped": return `ship stopped${story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""}. ${who === "main" ? `Ship it yourself (trickster ship --story ${id})` : start("pr-shipper", card())}`;
+    case "shipped": return `shipped, PR #${story.pr}. ${start(who, card())}`;
+    case "round-due": return builder();
+    case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
+    case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
+    case "run-missing": return `no run for this head on PR #${story.pr}: check GitHub Actions`;
+    default: return `${row}: ${who === "trickster" ? "trickster does it" : who}`;
+  }
+}
+
+/** The call lines `session` sees: `"Title" (#id): …`; a red base first */
+function callLines(store, session, options) {
+  const { steps, stories } = stepsOf(store, options);
+  const lines = [];
+  for (const [id, { item, story, facts }] of stories) {
+    if (!sees(store, session, facts)) continue;
+    const name = `"${oneLine(item.title)}" (#${id}): `;
+    if (story.notRead) lines.push(`${name}runs not read (PR #${story.pr}; the watch and trickster doctor read GitHub)`);
+    if (story.running.some((one) => DOING.includes(one.role))) continue;
+    for (const step of steps.filter((one) => one.item.id === id)) {
+      const { row, who } = step;
+      // trickster runs it itself; a reviewer that works, or a run not yet ended, holds the call
+      if ((who === "trickster" && row !== "approved") || story.running.some((one) => one.role === who)) continue;
+      let text = textOf(store, step, facts, session);
+      const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
+      const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;
+      if (why) {
+        const label = row.replace("-", " ");
+        text = step.waits && row === "approved" ? `${text} (waits for: ${why})` : step.waits || who === next ? `${label}, ${next || "builder"} waits for: ${why}` : `${text}; the ${next} then waits for: ${why}`;
+      }
+      lines.push(name + text);
+    }
+  }
+  return lines;
+}
+
+const LATE = { // row: [what happened, what did not]
+  "spec-committed": ["spec committed", "not read by a critic"], "spec-critiqued": ["critiqued", "findings not answered"], "spec-unread": ["critiqued", "not read as its builder"],
+  "spec-ready": ["spec agreed", "not started"], "tests-written": ["tests written", "no job card"], "card-saved": ["card saved", "no builder"],
+  built: ["built", "not shipped"], "built-open": ["built", "not shipped"], "ship-stopped": ["ship stopped", "no pr-shipper"], shipped: ["shipped", "not reviewed"],
+  "round-due": ["changes", "no fix started"], "run-red": ["run red", "no fix started"], "run-missing": ["shipped", "no run"],
+};
+
+/** Value 9: the steps that could start and have not after quietMinutes, at most 5, then `+N more` */
+function overdueLines(store, options) {
+  const { steps, stories } = stepsOf(store, options);
+  const lines = [];
+  for (const [id, { item, story, facts }] of stories) {
+    if (options?.unread?.has(id)) { lines.push(`${oneLine(item.title)}: runs not read (GitHub not reached)`); continue; }
+    const step = steps.find((one) => one.item.id === id);
+    const age = minutesOf(store, sinceOf(facts));
+    if (!step || !LATE[step.row] || step.who === "owner" || step.waits || age === null || age < quietOf(store) || story.running.length) continue;
+    const { row, who } = step;
+    const agent = !["trickster", "main"].includes(who);
+    if (agent && waitsFor(store, item, who)) continue;
+    const said = row === "built" && who === "trickster" ? require("../ship/auto-ship").whyNot(store.root, store, id) : null;
+    const reason = said ? said.replace(/^auto-ship: (?:\S+ skipped: )?/, "")
+      : who === "trickster" ? "no ship started yet" : row === "run-missing" ? `no run for this head on PR #${story.pr}`
+        : agent ? `no ${who} started` : "waits for the main conversation";
+    lines.push(`${oneLine(item.title)}: ${LATE[row][0]} ${age} min ago, ${LATE[row][1]}: ${oneLine(reason).slice(0, 200)}`);
+  }
+  return lines.length > 5 ? [...lines.slice(0, 5), `+${lines.length - 5} more`] : lines;
+}
+
+/** `trickster doctor`'s part (it and the watch alone read GitHub): reads the open runs, then the overdue lines */
+function doctorLines(store) {
+  const Results = require("./watch-results"), unread = new Set();
+  for (const one of Results.openOf(store, null)) if ((one.kind === "run" || one.kind === "ran") && Results.readRun(store, one, quietOf(store)) === null) unread.add(one.id);
+  return overdueLines(store, { unread });
+}
+
+module.exports = { callLines, overdueLines, doctorLines, startHead, stepsOf };

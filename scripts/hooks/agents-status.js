@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent; the main conversation's gets queued fact lines) and SubagentStop: the running agents keep
-// their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
+// Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent; the main conversation's: queued fact lines) and SubagentStop: the running agents keep their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
 // branch a job card's brief names), a SubagentStart or a tool use with no entry (a resume by message) agent-resumed,
 // a stop agent-stopped (its entry off), then the facts of the report's own lines (#313 part 3, scripts/story/fact-lines.js:
 // `fact: tests-written …`, `fact: built …`, `verdict: APPROVED sha=…`, each `via: hook`; a bad line writes a finding, no fact);
@@ -13,8 +12,7 @@
 // in-flight cap (mains.js heldBy; the capped fact is left), a gated role (agent-gates.js gatedRoles) whose brief ties to no
 // one story once the list holds a story (#707), or a builder or Codex naming none while prGate.testsFirst is set (a builder's
 // brief is `trickster story card brief`); and a builder's hand-back saying built without
-// its green end check (built-gate.js, #904). A plugin's agent `trickster:builder` is role builder.
-// Anything else never blocks: bad input or an error exits 0, a failure is a hook-failed fact. Tests: test/story/phase4-tests-first.test.js.
+// its green end check (built-gate.js, #904). A plugin's agent `trickster:builder` is role builder. Anything else never blocks: bad input or an error exits 0, a failure is a hook-failed fact. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
@@ -90,8 +88,10 @@ function start(input, ctx) {
     process.stderr.write(`Blocked: ${why}\n`); lib.problem(ctx, story.id, "brief-refused", role, why); refusalCause(ctx, why, story.id);
     return 2;
   }
+  const { head, taken } = require("../story/steps-plan").startHead(ctx, role, story, { gate, branch, lens, prompt, reviewer: gates.reviewersOf(config).includes(role) }); // #1256 value 6
+  if (taken) { process.stderr.write(`Blocked: ${taken}\n`); refusalCause(ctx, taken, story.id); return 2; }
   if (place(entry, story.id)) return 2;
-  fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
+  fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(head ? { head } : {}) });
   ctx.mark("start recorded");
   const seen = gates.reviewersOf(config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
   if (seen.length) notes.push(`Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.`);
@@ -186,7 +186,7 @@ function stopped(input, ctx) {
   // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
   const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
   const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
-  fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}) });
+  fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}), ...(["ci-fixer", "pr-shipper"].includes(role) && /^\W*DONE/.test(report || "") ? { done: true } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
   const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : lines().strayOf(input.last_assistant_message)[0]);
