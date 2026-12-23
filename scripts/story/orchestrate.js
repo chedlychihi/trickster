@@ -122,7 +122,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const of = (kinds) => recent.filter((one) => kinds.includes(one.kind)).map((one) => ({ ...one, id: localIdOf(one, store.clone()) })).filter((one) => one.id !== null);
   const lines = [];
   const section = (head, entries) => { if (entries.length) lines.push(head, ...[...new Set(entries)].map((one) => `  - ${one}`)); };
-  section("Merged:", require("./changes").storeLines(store, from).filter((line) => line.startsWith("  - ")).map((line) => line.slice(4)));
+  lines.push(...require("./recap").returnLines(store, from, cwd)); // #1010: what is new, in place of the list of merges
   if (require("./spec-ready").modeOf(store, "staleSpecs") !== "warn") section("Skipped, stale spec:", require("./stale-specs").pending(store, items).map((one) => `${name(one.item.id)}: ${one.line}`));
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
@@ -182,6 +182,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const unlinked = unlinkedIssues(data.issues, list.items);
     const found = [...leftOut({ ...data, stories, now: store.now() }).filter((item) => item.kind !== "merged-not-moved" || !merged.has(item.id)), ...unlinked];
     if (rest.includes("--no-status")) for (const gap of drift) out(gap.line);
+    for (const text of require("./look-back").lines(store, { list, facts: data.facts, cwd, env })) out(text); // #1187
     out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}${item.kind === "issue-without-story" ? "; " : "\n    → "}${item.fix}`).join("\n") : ghRead
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");

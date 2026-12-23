@@ -1,4 +1,5 @@
 <!-- template: spec v4 -->
+Replaced in part by `docs/specs/same-parts.md` (rough looks, then sections).
 # Design polish: the built screen gets the same design care as its target (story #1181)
 
 Goal: the user gets the best screen, also where they agreed to less because they did not know better. A confirmed target is the floor, not the ceiling.

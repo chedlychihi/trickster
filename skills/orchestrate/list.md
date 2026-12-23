@@ -34,10 +34,10 @@ apply --auto` does the Auto moves alone. Away: `later` proposals only. A new ite
    a resolution. Give the story "Done when" (1-5 lines), its first to-do and rank in Next; related work can share a branch.
    Work that speeds, cheapens or frees later stories (dev and release flow, checks, review quality): propose the `leverage` tag
    in the triage question (`story set <id> --tag leverage`); the user confirms. The same question proposes an aim, a gain
-   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims, gains, none yet: skill `triage`.
+   and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept still holds). Aims: skill `triage`.
    An accepted idea wanted now → replan (`plan.md`); else it waits in the Inbox.
-   A screen change's spec Q&A: compare first (rule `feature-spec`), all differences in one round; no target:
-   the ux-reviewer draws it (`ux-round.md`), the owner's pick confirmed in Targets.
+   Screen story (a page's look or content changes; said in the first message): compare first (rule `feature-spec`),
+   all differences in one round; no target: looks, then sections, in Targets (`ux-round.md`).
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 

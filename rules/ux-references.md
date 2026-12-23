@@ -7,7 +7,7 @@ kinds (a profile card, a post) in an override of this rule (`trickster doctor` l
 ## Line
 
 `- pattern · tool · link · YYYY-MM-DD · where it is used`; a pick against it ends the line with `not used: <why>`.
-An entry older than 6 months is researched again when its kind is next needed.
+A kind whose newest line is older than `referenceMaxAgeDays` (180) is researched again before its next looks.
 
 A line that opens with `offer:` is a feature to propose before a screen is drawn (the design way):
 `- offer: what you can do · product · link · YYYY-MM-DD · fits when <case>; costs <size>`.

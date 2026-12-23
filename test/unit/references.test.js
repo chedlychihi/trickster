@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, project, minimalConfig } = require("../helpers/project");
+const { ROOT, project, minimalConfig, gitIn } = require("../helpers/project");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const run = (cwd, args) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8", windowsHide: true });
@@ -111,6 +111,20 @@ test("research: the researcher's Write outside docs/references/ is refused by th
   assert.equal(ask("trickster:builder", path.join(main, "src", "x.js")).status, 0, "only the researcher is held to the folder");
   const registered = JSON.stringify(JSON.parse(read("hooks", "hooks.json")).hooks.PreToolUse);
   assert.match(registered, /references-write/);
+});
+
+test("research: the researcher may write a reference in any worktree of the repository, still nothing else there or elsewhere", { timeout: 120000 }, (t) => {
+  const { main, dir } = project(t);
+  const wt = path.join(dir, "work tree é");
+  gitIn(main, "worktree", "add", "-q", "-b", "docs/research", wt);
+  const other = project(t).main;
+  const hook = path.join(ROOT, "scripts", "hooks", "references-write.js");
+  const ask = (file, cwd = main) => spawnSync(process.execPath, [hook], { cwd, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: main },
+    input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Write", agent_type: "trickster:researcher", cwd, tool_input: { file_path: file } }) }).status;
+  const ref = path.join(wt, "docs", "references", "alpha-ref.md");
+  assert.equal(ask(ref), 0, "from the main checkout");
+  assert.equal(ask(ref, wt), 0, "from the worktree");
+  for (const bad of [path.join(wt, "src", "x.js"), path.join(wt, "docs", "references", "sub", "deep.md"), path.join(other, "docs", "references", "alpha-ref.md")]) assert.equal(ask(bad), 2, bad);
 });
 
 test("research: a file in docs/references/ with no entry (a drop during research) is noted by doctor", (t) => {

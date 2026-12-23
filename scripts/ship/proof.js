@@ -63,8 +63,10 @@ function prepare(gate, route, { profile }) {
 const readsLocalChecks = (gate) => gate.config.prGate.ci !== "github" && gate.config.prGate.requiredChecks.length > 0;
 function localChecks(ctx, gate, repo, pr, CI) {
   const statuses = require("../lib/gh").ghJson(["api", `repos/${repo}/commits/${pr.headRefOid}/statuses`, "--paginate", "--slurp"], { cwd: ctx.root }).flat();
-  const missing = statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success"
+  let missing = statuses.find((one) => one.context === gate.config.prGate.status)?.state !== "success"
     ? `PR head ${pr.headRefOid} has no green ${gate.config.prGate.status} status; run trickster check on that commit` : null;
+  const lanes = missing && require("../lanes/no-lanes"); // #1193: a check there posts nothing; say what the base lacks
+  if (lanes && lanes.noLanes(gate.config)) missing = `${missing}. The base has ${lanes.noLaneLine(ctx.root)}`;
   const list = gate.config.prGate.requiredChecks, kinds = { repo, list };
   if (!list.length) return { checks: { checks: [] }, added: [], refusal: missing }; // no CI unless requiredChecks is named
   const result = CI.readChecks(ctx, repo, pr.number);

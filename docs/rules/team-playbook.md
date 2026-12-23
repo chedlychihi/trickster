@@ -8,7 +8,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Every document (spec, card, hand-off, report, note) is structured: the answer first, a table for two or more attributes, else bullets or numbered steps, no paragraph over two sentences, each fact once (owner 21-12).
 - A status line starts with a bold state and names the story; no commit shas or agent ids.
 - The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
-- Screen work: measure against the target pictures side by side, settle each difference in one Q&A round, then build once.
+- Screen work: measure against the section sheets and the layout note side by side (a whole-page target: against it), settle each difference in one Q&A round, then build once.
 - A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target, not CSS unit tests; one agent builds, one review.
 
 ## Specs and features
@@ -33,6 +33,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - A problem's cause is found by reading the change and its code (the dirty file's diff, the check that fired), never guessed; the root-cause line cites what was read (owner 21-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
 - Spec `## Parts` rows after A are `Part <letter>:` steps of the same story, one branch, one PR; `--split` (with `--agreed`) makes part stories only when the owner picks it (#1164). Done story gets parts: `story reopen <id> "<why>"`.
+- Local optimum: an improvement (workflow, code, screen, cost) starts from the goal, not from today's step, and compares three angles before one is picked: tune the step, reach the goal another way, drop the step. The pick says why the others lost, also when the obvious one wins. No angle drops or weakens a safety gate, review or hook without the owner's yes (owner 23-12).
 - A change to how the workflow runs (who does a step, a harness format, a rule's wording) gets a Q&A with the owner first: options and a recommendation, never decided alone (owner 21-12).
 - Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`; related small stories go on one PR in ordered parts, one in flight, the owner's first.
 - With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (#866) a behind PR merges when its merge with main is clean and shares no file (`trickster switch behindOk off`, owner, turns it off). Otherwise after each merge: `trickster story catch-up --merged <sha>`, re-ship, delta review (the base merge's diff only); 2+ ready PRs use the train, most-clashing first.

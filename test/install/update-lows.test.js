@@ -40,3 +40,50 @@ test("update --from-chat refuses a plugin cache copy that differs from the tag, 
   assert.deepEqual(claude.updates(), [], "the cache copy never ran");
   assert.equal(currentOf(p.main).version, "0.1.2", "nothing moved");
 });
+
+// #1193 (docs/specs/never-stuck.md, value 6): a settings edit saved while the claude calls run is not lost
+const { read, scene } = require("../helpers/update-finishes");
+
+for (const [when, at, extra] of [["at the plugin update", "plugin marketplace update", {}], ["during an install that keeps failing", "plugin install", { FAKE_CLAUDE_FAIL: "install" }]]) {
+  test(`a permission change saved ${when} is kept in a named backup, its content never printed`, slow, (t) => {
+    const patch = { permissions: { allow: [], deny: ["Bash(rm -rf *)"] } };
+    const p = scene(t, { moves: false, extra: { ...extra, FAKE_CLAUDE_EDIT: JSON.stringify({ at, patch }) } });
+    const ran = p.update(["--from-chat", "0.3.0-dev.2"]);
+    assert.deepEqual(read(p.settings).permissions.allow, ["Read"], "the old bytes are back");
+    const [, file] = /saved in (.+\.json):/.exec(ran.text) || [];
+    assert.ok(file, ran.text);
+    assert.deepEqual(read(file).permissions, patch.permissions);
+    assert.doesNotMatch(ran.text, /rm -rf/);
+  });
+}
+
+test("an edit the claude calls make outside permissions is put back without a backup", slow, (t) => {
+  const p = scene(t, { extra: { FAKE_CLAUDE_EDIT: JSON.stringify({ at: "plugin update", patch: { enabledPlugins: {} } }) } });
+  const ran = p.update(["--from-chat", "0.3.0-dev.2"]);
+  assert.equal(ran.status, 0, ran.text);
+  assert.doesNotMatch(ran.text, /saved in .+\.json:/);
+});
+
+const OTHER = { hooks: { Stop: [{ hooks: [{ type: "command", command: "echo mine" }] }] }, env: { MINE: "secret value" } };
+const editing = (t) => scene(t, { extra: { FAKE_CLAUDE_EDIT: JSON.stringify({ at: "plugin update", patch: OTHER }) } });
+
+test("a hooks and env edit saved during the claude calls is kept in a named backup, its content never printed", slow, (t) => {
+  const p = editing(t);
+  const ran = p.update(["--from-chat", "0.3.0-dev.2"]);
+  assert.equal(ran.status, 0, ran.text);
+  assert.equal(read(p.settings).env, undefined, "the old bytes are back");
+  const [, file] = /saved in (.+\.json):/.exec(ran.text) || [];
+  assert.ok(file, ran.text);
+  assert.deepEqual([read(file).hooks, read(file).env], [OTHER.hooks, OTHER.env]);
+  assert.match(ran.text, /The settings in .* changed during the update/);
+  assert.doesNotMatch(ran.text, /secret value|echo mine/);
+});
+
+test("a backup folder that cannot be written overwrites nothing: exit 1, the edit still there", slow, (t) => {
+  const p = editing(t);
+  fs.mkdirSync(path.join(p.main, ".git", "trickster"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, ".git", "trickster", "update-reset"), "a file where the folder goes");
+  const ran = p.update(["--from-chat", "0.3.0-dev.2"]);
+  assert.equal(ran.status, 1, ran.text);
+  assert.deepEqual([read(p.settings).hooks, read(p.settings).env], [OTHER.hooks, OTHER.env]);
+});
