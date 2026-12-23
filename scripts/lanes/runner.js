@@ -27,11 +27,13 @@ function spawnWorker() {
   });
 }
 
-function attempt(root, lane, env, signal, onTail, side = 1, log = null) {
+// owner: whose config limits the run; agent: it is one whatever the environment says (a Codex job or review, #1260)
+function attempt(root, lane, env, signal, onTail, side = 1, log = null, owner = { root }) {
   return new Promise((resolve) => {
     const start = performance.now();
     const times = timesSetup(env);
-    env = times.env;
+    env = { ...times.env, TRICKSTER_RUN_WATCHED: "1" };
+    const run = require("./run-watch").planRun(owner, lane);
     const worker = spawnWorker();
     const abort = () => { if (worker.connected) worker.send({ stop: true }); }; // not disconnect(): it keeps "close" from firing
     signal?.addEventListener("abort", abort, { once: true });
@@ -39,12 +41,13 @@ function attempt(root, lane, env, signal, onTail, side = 1, log = null) {
     const reaper = watch(worker.pid);
     let diagnostic = "", stopOutput = "";
     worker.stderr.on("data", (chunk) => { diagnostic += chunk; });
-    worker.on("message", (message) => { if (typeof message?.chunk === "string") log?.write(message.chunk); else if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else if (result === undefined && message && "lanePid" in message) reaper.record(message); else result = message; });
+    worker.on("message", (message) => { if (typeof message?.chunk === "string") log?.write(message.chunk); else if (Array.isArray(message?.tail)) onTail?.(message.tail); else if (typeof message?.note === "string") console.log(message.note); else if (typeof message?.stopOutput === "string") stopOutput = scrub(message.stopOutput); else if (result === undefined && message && "lanePid" in message) reaper.record(message); else result = message; });
     worker.on("error", (error) => { result = { error: error.message }; });
     worker.on("close", async () => {
       if (result === undefined) await reaper.reap(); // the worker died with no result: kill the lane it left (#340)
       signal?.removeEventListener("abort", abort);
       result ??= { error: diagnostic || "lane worker stopped before reporting a result" };
+      if (result.stopped) console.log(result.stopped);
       const match = lane.failCount ? new RegExp(lane.failCount).exec(result.output || "") : null;
       const failCount = match?.[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : (result.code === 0 ? 0 : 1);
       resolve({ ...result, failed: readFails(times, root), fileTimes: readTimes(times, root), output: result.output || (signal?.aborted ? stopOutput : ""), failCount, seconds: (performance.now() - start) / 1000,
@@ -57,7 +60,7 @@ function attempt(root, lane, env, signal, onTail, side = 1, log = null) {
       if (mask) await setAffinity(worker.pid, mask); // before the command starts: the worker's children inherit it
       if (signal?.aborted) return; // the abort listener already told the worker to stop
       if (worker.connected) worker.send({ root, ...started(lane, laneCpus(cap), side), executable: lane.executable,
-        input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env });
+        input: lane.input, timeoutMinutes: lane.timeoutMinutes ?? 15, env, run });
     });
   });
 }
