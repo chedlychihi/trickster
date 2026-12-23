@@ -114,6 +114,7 @@ Critic 24-12 at 74b828d4, 8 findings; the draft let old keys stay in the file, a
 - 6: taken (value 3)
 - 7: taken (value 5)
 - 8: taken in the smallest form: `--auto` follows the marker alone (value 3)
+Owner: agreed 24-12, values cda700d0, main 8d61025c0
 
 ## Status
 - 24-12: rewritten after the critic, from the user's "this is a recurrent problem" and "Yes, fix the root". Next: the user's yes to the values.
