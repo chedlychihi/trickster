@@ -21,8 +21,8 @@ const hasCommit = () => { try { git("rev-parse", "--verify", "-q", "HEAD^{commit
 
 /** A branch from before trickster has no config (#1212, value 8); hooks/pinned.js says the same */
 function wayOut() {
-  let main = "origin/<your main branch>";
-  try { main = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD"); } catch { /* no origin/HEAD: the placeholder */ }
+  let main;
+  try { main = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD"); } catch { main = "origin/<your main branch>"; } // no origin/HEAD
   return `Setup pull request not merged yet? Merge it on GitHub first. Then: git merge ${main}.`;
 }
 
