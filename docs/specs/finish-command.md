@@ -19,7 +19,7 @@ This project, 17-12 to 23-12, 90 merged PRs.
 | Last reviewer's word to the merge | median 6 min, one in ten over 30 min, longest 70 min |
 | `pr-shipper` runs, most of them one command and its report | 75 since 20-12, 3.9% of all cost |
 
-What is left are the hand-overs between the steps.
+Left: the hand-overs between steps.
 
 ## What is wrong today
 
@@ -31,7 +31,7 @@ What is left are the hand-overs between the steps.
 | `notice.md:36` | reviewers start right after each ship | another PR merges first, the review is partly void |
 | `notice.md:41` | the conversation runs the catch-up after each merge | forgotten, or run twice |
 | `notice.md:45` | the conversation never ships; an agent does | 75 agent runs for one command each |
-| An open checklist line | found by the merge, after reviews and checks | the line is built, all reviews start again |
+| An open checklist line or small finding | found by the merge, after reviews | a late line voids them |
 
 ## Use cases
 - Has shipped and wants to know who reads it → Spec value 1
@@ -82,7 +82,7 @@ Leaving and off:
      | Story | Until |
      |---|---|
      | on hold, or waits for the user's answer | that ends |
-     | open checklist lines | the last tick |
+     | open lines (value 3) | the last one closes |
      | an open CHANGES | it is answered |
      | a red required check at its head | the check is green |
      | risky, approved, waits for the user's merge | it is merged |
@@ -92,12 +92,12 @@ Leaving and off:
      `Its turn: after "login form" (PR 12)` or `Its turn: now, start them`
    - Readers whose approval counts are left out. None left: `Readers: none missing`.
    - It is a line, not a gate.
-3. **Open checklist lines first.** Ship asks the merge's own check. With open lines it ships, then prints them with their commands, no readers: `No review yet: 2 lines open`. After the last tick the next ship or `trickster next <id>` names the readers.
+3. **Open lines first**: checklist lines and unanswered small findings (`Refusal.lows`). Ship asks the merge's checks; with open lines it ships and prints their commands, no readers: `No review yet: 2 lines open`. Once all are closed, ship or `trickster next <id>` names the readers.
 4. **The merge does the catch-up**, after it released its lock: after the last queued merge, or at the end of the train. In between it would move the next queued PR's branch and keep its worktree.
    - Once per different merge sha (a GitHub train has one, a local train one per PR), read from GitHub (`mergeCommit`) as the train does. Then one Next line.
    - `trickster merge <pr>` on a merged PR merges nothing: `PR #12: already merged`, the catch-up, the Next line, exit 0. A closed PR is refused as today.
    - A failure after the merge (tag, install) still runs the catch-up, then reports its error with today's code.
-   - It prints the catch-up's own lines, word for word: with `syncScope: none` "skipped: syncScope none".
+   - It prints the catch-up's lines word for word: with `syncScope: none` "skipped: syncScope none".
    - A conflict, a dirty folder or a failure never makes the merge fail: `catch-up not finished: trickster story catch-up --merged <sha>`.
    - The Next line: `Next: "search" (PR 14), start card-reviewer`, or `ship it again first` when the catch-up moved its branch.
 5. **A reviewer that stopped without a verdict** is named again at every such stop. The stop hook queues one line for the conversation:
@@ -108,7 +108,7 @@ Leaving and off:
    | a background command it started is still listed | `<role> stopped while its command <x> may still run: wait or start again` |
    | a ux-reviewer that only drew | none, as today |
 
-   - The list never learns that a command ended by itself, so the line says "may". Its row gets the id of the agent that started it.
+   - The list never learns that a command ended by itself: "may". Its row gets the starting agent's id.
    - Silent stops count per role and lens. At the second one the question of today comes too.
 6. **Who ships**: `notice.md` and the skill say: the conversation runs `trickster ship` in the background when nothing is red. `trickster:pr-shipper` is for a conflict or a red check only.
    - `notice.md:36` says "review only at the PR's turn to merge"; line 41 drops the catch-up command.
@@ -138,7 +138,7 @@ One PR; the parts are its checklist. D's texts can ship first.
 **Route**: risky (the merge check)
 **In flight**: the two specs named at the top; #1190 edits `notice.md` too
 
-**Reuse**: `readersOf`, `askedOf`, `verdictAt`, `catchUp`, the merge queue's loop, the hook's queue to the conversation. New: whose turn it is.
+**Reuse**: `readersOf`, `askedOf`, `verdictAt`, `Refusal.lows`, `catchUp`, the merge queue's loop, the hook's queue to the conversation. New: whose turn it is.
 
 **Merge tests without a card-reviewer's verdict**, measured 23-12 with value 1's check for a never reviewed story: 84 tests in 29 files turn red. They get an approval.
 
@@ -186,7 +186,7 @@ Journey ship-to-merge (`test/ship/ship-to-merge.test.js`), fake `gh`, real git:
   2. No story, code change → refused with both commands; linked and approved → merged
   3. Risky story, one lens missing → plain merge, `--auto` and train all refuse and name it; the user's accept → no lens asked, the security-reviewer still
   4. Two shipped stories → "now" and "after …"; the first merges → "Next: …". One row per line of value 2's table: the first is passed over, the second's turn is now
-  5. Two open lines → shipped, no readers named; ticked, `next` → the readers
+  5. An open line, an unanswered finding → shipped, no readers; closed, `next` → them
   6. Merge with `syncScope` touching, none, a conflict, a dirty folder → merged each time, the catch-up's own words
   7. Killed between merge and catch-up → the same command again: same end, no second merge; the tag fails → catch-up, then today's error and code
   8. Two queued merges, `syncScope: touching` → both worktrees cleaned up, one catch-up per sha, one Next line
