@@ -48,15 +48,14 @@ test("migration: no item keeps `hidden`; every other field, every item and the b
   assert.equal(after.version, before.version);
 });
 
-test("migration: the sweep leaves a freed idea in the Inbox, while the batch is open and after Batch done", T, (t) => {
+test("migration: the sweep leaves a freed idea in the Inbox, before and after the planned story is done", T, (t) => {
   const p = fixture(t);
   p.repair();
   p.sweep();
   assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "16 days untouched, still there");
   p.ok("done", "2");
-  p.ok("batch", "done");
   p.sweep();
-  assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "Batch done starts no expiry for them");
+  assert.deepEqual([3, 4].map((id) => p.item(id).stage), ["inbox", "inbox"], "finishing the plan starts no expiry for them");
   assert.equal(p.list().items.find((one) => one.id === 3).expiresAt ?? null, null);
   assert.deepEqual(p.facts().filter((fact) => fact.kind === "triaged" && fact.data?.exit === "decline"), [], "nothing declined");
 });

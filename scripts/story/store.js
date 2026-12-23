@@ -90,7 +90,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       return withLock(file, () => {
         const stored = raw();
         if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${stored.version}): update trickster first` };
-        const old = stored?.version < OneList.VERSION;
+        const old = stored ? stored.version < OneList.VERSION : fs.existsSync(path.join(dir, "plan.json"));
         if (old && readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT) return { status: 409, error: `${file} is in an older format: run /trickster:update` };
         if (old && OneList.oldPlan(dir, stored).unreadable) return { status: 409, error: "plan.json does not parse: fix or delete it" };
         const seen = look();

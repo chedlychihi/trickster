@@ -225,3 +225,36 @@ test("journey list-update: the new version on an older format.json reads the lis
     assert.deepEqual(p.saved(), before, `story ${args.join(" ")} wrote`);
   }
 });
+
+test("story restore: a copy of format 3 and, on a damaged list, a copy of format 4 come back with every story in a place of its own", T, (t) => {
+  const p = oldProject(t);
+  const src = sourceRepo(t);
+  const Copies = require("../../scripts/story/copies");
+  const copyNow = () => Copies.takeCopy(p.state, p.file("stories.json"), "another text", { factsFile: p.file("facts.jsonl") });
+  const old = copyNow(); // the list of format 3, as an older version copied it
+  updated(p, src);
+  const story = (...args) => {
+    const done = run(ROOT, p, ["story", ...args]);
+    assert.equal(done.status, 0, `story ${args.join(" ")}: ${done.stdout}${done.stderr}`);
+    return done.stdout;
+  };
+  const numbered = () => {
+    const orders = p.list().items.filter((item) => !item.inbox).map((item) => item.order);
+    assert.ok(orders.every(Number.isInteger) && new Set(orders).size === orders.length, String(orders));
+  };
+
+  story("restore", old);
+  assert.equal(p.list().version, 4, "converted as it is restored");
+  assert.equal(p.item(10).track, "shop", "the tracks of today stay");
+  assert.equal(p.list().line?.goal, "Safe carts");
+  numbered();
+  assert.match(story("list"), /Checkout form/);
+
+  const now = copyNow();
+  story("idea", "Filed after the copy", "--why", "It came later.", "--track", "shop");
+  story("triage", "18", "accept", "--main", "9", "--why", "Wanted."); // a story with a place, not in the copy
+  fs.writeFileSync(p.file("stories.json"), "{ torn");
+  story("restore", now);
+  assert.equal(p.item(18)?.title, "Filed after the copy");
+  numbered();
+});

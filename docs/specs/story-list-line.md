@@ -55,7 +55,7 @@ Leaving and off:
    - night run on or Away, and nothing above it runs or can start: "Line reached: no new build. Write the specs of <the next three without an agreed spec>." The start check refuses builders by value 6.
 8. **The dashboard stays the same.** `/api/state` and `/api/plan` keep every field and its meaning; only where it comes from changes (`story-list-line-data.md`, "Dashboard"). No file under `ui.files` changes. "Next in the plan" stays the first six To do stories. A track's number and its rows stay as today.
 9. **The update** alone converts the saved state (`story-list-line-data.md`, "Conversion"). It counts before and after and refuses its own result when a count differs.
-   - Other code works the new form out on read and strips it before each save. While `format.json` is older, it refuses to write: "run /trickster:update".
+   - Other code works the new form out on read. While `format.json` is older, it refuses to write: "run /trickster:update".
    - At night it stops and waits, as for every format step. In the morning the user runs `/trickster:update` and reads the counts (`story-list-line-data.md`, "What the user sees").
    - `version` in `trickster.config.json` rises by one, to commit in a PR as at every format step.
    - `prune` spares the last backup of an older format, so the way back stays open after later updates.
@@ -105,7 +105,7 @@ Changeability: a new reason not to start is one row and one function.
 - The next FORMAT and list format 4; one step in `scripts/lib/migrations.js`.
 - The step runs under the list's lock: read, convert, count, save the list, then remove `plan.json`. A left-over `plan.json` is ignored.
 - A list of format 3 is still read (part A), so a restored copy works.
-- Needs #1189 first: going back saves the current state before it restores.
+- Going back saves the newer state first, before it restores, and names its folder. A released older version restores without that save.
 - Way back and the trial on the real list: `story-model-start.md`.
 
 ## Contract

@@ -52,7 +52,7 @@ Two halves, and both are needed. The last backup of the older format is never pr
 1. The config PR of the update is reverted, for every clone. An older version refuses a newer config.
 2. Each clone updates to the older version, which puts back the copy of its state folder made before.
 
-Stories written after the update are not in that copy. Going back saves the newer state first (#1189) and names its folder, so they can be read there.
+Stories written after the update are not in that copy. Going back saves the newer state first (#1191) and names its folder, so they can be read there.
 
 ## The clean start
 
