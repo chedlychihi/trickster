@@ -3,7 +3,7 @@
 
 Goal: one **control strip**: who works on what, and what a user does most, in one place.
 Who: every trickster user.
-Targets: `docs/specs/pictures/menu-section-looks-1.png@a25a761`, `-2.png@160af8c`, `-3.png@9145fee`, `-4.png@2e648c6`, `-5.png@a3a5a7b`, `-6.png@1c7eb97`, `-7.png@928f31d`, `-8.png@f73c1e9`, `-9.png@62790d5` (owner confirmed: 6c0f4f70)
+Targets: `docs/specs/pictures/menu-section-looks-1.png@b896e4b`, `-2.png@3f57529`, `-3.png@d12d58e`, `-4.png@7b8ddb6`, `-5.png@afb4b64`, `-6.png@fc7f073`, `-7.png@b60c4a3`, `-8.png@76251c0`, `-9.png@a38cce2` (owner confirmed: 6c0f4f70)
 Way: look A as full view, look B as compact view; see `menu-section-looks.md`, `menu-section-problems.md`.
 States: quiet, night on, with agents, many agents, several failures, question, press Enter, waiting, not sent, not started, no repository, compact.
 Components: button row, agent row, last line, block, label.
@@ -69,10 +69,10 @@ From the code or Claude Code's type file (2.1.354), not tried live.
 
 | Width | Night on, then status | Agent row | Gives way, first to last |
 |---|---|---|---|
-| App 760 px | text, "End night", speech-bubble icon 28 px, its name beside it on hover | title with number, "failed 02:14, ran 12 min" | title |
-| App 520 px | chip "Night to 12:00", the same icon | no number, "at 02:14" | night's text, number, title, a message's reason |
-| Terminal 120 | text, `[ End night ]`, `[ Status ]` | number in its own column | title |
-| Terminal 80 | `[ Night ]`, plain `Status` | no number, "at 02:14" | night's text, number, title, a message's reason |
+| App 760 px | text, X ("End night"), speech bubble; 28 px, violet, name on hover | title with number, "failed 02:14, ran 12 min" | title |
+| App 520 px | button "Night to 12:00" (no room for the X), bubble | no number, "at 02:14" | night's text, number, title, a message's reason |
+| Terminal 120 | text, `[ x ]`, `[ Status ]` | number in its own column | title |
+| Terminal 80 | `Night [x] Status` | no number, "at 02:14" | night's text, number, title, a message's reason |
 
 - Never gives way: a button, the fold button beside a block, a state word, a count, a time, words to type (there "Try again" goes first).
 
@@ -113,7 +113,7 @@ From the code or Claude Code's type file (2.1.354), not tried live.
    - With a night on it goes value 7's way with `end the session and the night run`: "Press Enter to end the session and the night run.", "Night ending…" and "Ending…" only after that Enter; a failure names these words.
    - One new whole-message pattern of the switch hook; it gives only `nightRun` `off`. The night belongs to the clone, so it ends for its other open sessions too.
 9. **Recap and Ask why** send at once. Recap: `$.command.run({ command: "trickster:recap" })`, always; with nothing merged the recap's own sentence says so in the chat. Ask why sends role, job (cleaned, 200 characters) and story as a question; the row says "Reason not known."
-10. **Other surfaces.** VS Code and mobile: one sentence a row, buttons as words ("Night status" for the icon). Mobile has no Dashboard button: the address works on the computer only.
+10. **Other surfaces.** VS Code and mobile: one sentence a row, buttons as words ("End night", "Night status"). Mobile has no Dashboard button: the address works on the computer only.
     - `$.session.version()` is read once: pictures in buttons from 2.1.354; below it or unreadable, words.
     - An error in the section draws nothing and stops no prompt, tool or agent.
 
@@ -191,4 +191,4 @@ Critic: spec-reviewer 23-12 at 4f1b7d54, 8 findings, all taken
 - 8: "Dismiss all" and "2 taking long" are named; the fold button stays beside a block at every width (values 1, 4, Layout note)
 
 ## Status
-- 23-12: critic's findings, the owner's yes to the Enter step and the wish for a night status icon are in. The sheets were corrected to match the same day; the owner has confirmed the ones of 6c0f4f70, not yet these. Nothing built, nothing tried live.
+- 23-12: critic's findings, the owner's yes to the Enter step and the wish for a night status icon are in. The sheets were corrected to match the same day; the owner has confirmed the ones of 6c0f4f70, then asked for an X in place of "End night"; not yet confirmed these. Nothing built, nothing tried live.
