@@ -3,7 +3,7 @@
 
 Goal: one **control strip**: who works on what, and what a user does most, in one place.
 Who: every trickster user.
-Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `-2.png@1d4fc3b`, `-3.png@b49a206`, `-4.png@c685690`, `-5.png@e2f15ed`, `-6.png@17f3d98`, `-7.png@c10762b`, `-8.png@0ac8281`, `-9.png@93725c9` (owner confirmed: 6c0f4f70)
+Targets: `docs/specs/pictures/menu-section-looks-1.png@409a69e`, `-2.png@1d4fc3b`, `-3.png@b49a206`, `-4.png@c685690`, `-5.png@e2f15ed`, `-6.png@17f3d98`, `-7.png@c10762b`, `-8.png@0ac8281`, `-9.png@93725c9` (owner confirmed)
 Way: look A as full view, look B as compact view; see `menu-section-looks.md`, `menu-section-problems.md`.
 States: quiet, night on, with agents, many agents, several failures, question, press Enter, waiting, not sent, not started, no repository, compact.
 Components: button row, agent row, last line, block, label.
@@ -191,4 +191,4 @@ Critic: spec-reviewer 23-12 at 4f1b7d54, 8 findings, all taken
 - 8: "Dismiss all" and "2 taking long" are named; the fold button stays beside a block at every width (values 1, 4, Layout note)
 
 ## Status
-- 23-12: critic's findings, the owner's yes to the Enter step and the wish for a night status icon are in. The sheets were corrected to match the same day; the owner has confirmed the ones of 6c0f4f70, then asked for an X in place of "End night"; not yet confirmed these. Nothing built, nothing tried live.
+- 23-12: critic's findings, the owner's yes to the Enter step and the wish for a night status icon are in. The sheets were corrected to match the same day; the owner confirmed the ones of 6c0f4f70, asked for an X in place of "End night" and confirmed these at 264c20ad. Nothing built, nothing tried live.
