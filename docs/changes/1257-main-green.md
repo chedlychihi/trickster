@@ -1,0 +1,1 @@
+Main is green again. The status reader reads this clone's settings once for both its Away start and its wait days, so the session start and checkpoint hooks are back to their git call counts, and the workflow map lists the skill `questions`.
