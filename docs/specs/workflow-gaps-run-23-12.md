@@ -93,7 +93,8 @@ Leaving and off:
 | C | Ready by script, every spec passes | 2 |
 | D | Merge queue line | 1 |
 | E | Review and correction texts | 3 |
-| F | Sub-stories, restore, own config, ship's end, stable count | 5 |
+| F | Reopened story, restore of the list | 2 |
+| G | Own config, ship report, stable count | 3 |
 
 ## Touches
 | What | Files |
