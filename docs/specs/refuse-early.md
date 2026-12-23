@@ -55,11 +55,11 @@ Leaving and off:
 4. **Old tests are settled with the code.** A row belongs to the part that changes the behaviour: same commit, never a part of its own.
    - The end check runs the files of its part's rows, `keep` too; over 20 files it names them and GitHub runs them.
    - A search (5 s at most, starts no test) runs in every end check and in the ship before the push. It refuses each line that still calls something `gone`; `changed` only asks for a row: `test/a.test.js:43 still calls "story sweep": update, drop or merge it, or give it a keep row`. Lines the branch added and `keep` files pass. Out of time: it says so and refuses nothing.
-   - `--part <letters>` on the check judges those parts only; its run is stored with them and never counts as the whole story's `built` check.
-   - A part's ship (`ship --part`) judges only its own part's entries; the whole story's, or its last open part's, judges all.
+   - `--part <letters>` on the check judges those parts only; its run is stored with them and counts as `built` only while another part is open.
+   - A part's ship (`ship --part`) judges only its own part's entries; the whole story's, or its last open part's, judges all. A letter no part step has is refused; a dropped step is not open.
    - What the search cannot find, and who covers it: `refuse-early-data.md`.
 5. **"Not run" in a builder's and test-writer's report**, before `probe:`: `Not run: <test files or lanes>: <why>` or `Not run: none`. The hook that asks for a missing fact line asks builders and test-writers once.
-6. **A reviewer has its own copy.** `trickster worktree add <story> --review <sha> --as <role> [--lens <name>]` makes a detached folder `<ref>-review-<role>[-<lens>]`, shared folders linked. `worktree remove` with the same flags removes it, refused only for changed files or a commit no branch has; Its hand-offs move to the main checkout, never over one. `trickster cleanup` takes a forgotten one.
+6. **A reviewer has its own copy.** `trickster worktree add <story> --review <sha> --as <role> [--lens <name>]` makes a detached folder `<ref>-review-<role>[-<lens>]`, shared folders linked. `worktree remove` with the same flags removes it, refused only for changed files or a commit no branch has. Files of the profile's `handoffDir` move to the main checkout, never over one and never through a link. `trickster cleanup` takes a forgotten one.
    - A copy that stands at another commit is refused: exit 1, both shas, the ways out.
    - A branch that moved on: the reviewer moves its copy, reads `git diff <read>..<head>` and gives the verdict at the new head. After two such reads: `BLOCKED: the branch keeps moving`. A move that today's carry accepts (`approval-carry.js`) counts as none.
    - Before its verdict the reviewer compares the copy's sha with the one it read.
@@ -70,7 +70,7 @@ Leaving and off:
    - `wideRun` per work profile: `refuse` (default) or `allow`, read from the base's config and the clone's settings, never from the branch. A cheap word test comes first; only a wide command reads `origin/<base>`, without a fetch. An unreadable config refuses nothing: this gate saves time, it protects no branch.
    - Known limit: one lane after another, or a script that starts the tests, is not seen.
 8. **Every loop is closed on paper.** The Design probe has a row `Loop:` with three answers: what opens it, what closes it, who notices when it stays open; or `none: <reason>`. The ready check stops a new spec without it; for the doc lint the label is optional, so older specs stay valid. The spec-reviewer judges the answers.
-9. **An old dashboard never keeps the new one waiting.** Seen 23-12: after an update the old one held the port for a minute, although `self-update.js` and `ensure.js` should prevent it. First the case is reproduced in a test, then the existing part is fixed, no second one.
+9. **An old dashboard never keeps the new one waiting.** Reproduced in a test first, then the existing part is fixed, no second one.
 
 ## Touches
 **Files and callers**: `scripts/hooks/{agents-status,agents-status-recover,agent-slots,shell-gates}.js`, `scripts/story/{cards,cli-cards,cli,ready-check,probe-section,fact-check,worktrees,worktree-do}.js`, `scripts/codex/jobs.js`, `scripts/checks/{staged-lint,doc-growth}.js`, `scripts/lanes/{test-files,end-check}.js`, `scripts/ship/ship.js`, `scripts/lib/config-work.js`, `bin/trickster.js` (`tests`), `scripts/lanes/{check-options,check}.js`, `scripts/hooks/{fact-refusals,built-gate}.js`, `scripts/dashboard/{self-update,ensure}.js`. New: `hooks/start-list`, `hooks/wide-run`, `checks/old-tests`.
@@ -129,7 +129,7 @@ Journey old-tests (`test/story/old-tests.test.js`):
   3. One old call left → end check and ship refuse; an added "is gone" line, a `keep` row, another `--part` pass.
   4. A changed count the spec does not name → not found: the test states this limit.
   5. The word "sweep" in a title or a comment, `res.on("end", …)` for a gone `end` → no hit; a `changed` entry with a row → no line refused.
-  6. `check --part C` green → does not count as the whole story's check.
+  6. `check --part C` green → `built` only while another part is open.
 Journey wide-run (`test/install/wide-run.test.js`):
   1. `npm test`, `node --test test/`, 21 files, two lanes, behind `rtk`, in `bash -c` → refused, for the main conversation too.
   2. Passes: a named file, also with a name pattern; `npm test -- <file>` where the script holds no pattern; the words in a commit message, `grep` or `echo`; another repository's folder.
