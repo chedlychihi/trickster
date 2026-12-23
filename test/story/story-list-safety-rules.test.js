@@ -139,6 +139,9 @@ test("idle slot: story orchestrate prints one line per free builder slot with a 
   }
   mode(p, "normal");
   assert.match(idleLines(p)[0], /Idle slot: .*\(#1\) is ready/, "the first ready story on the path first");
+  const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "set", "work.profiles.normal.builders", "1"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_AGENT: "" } });
+  assert.equal(set.status, 0, set.stderr);
+  assert.equal(idleLines(p).length, 1, "the line reads the builders knob"); // #1101 value 5
 });
 
 test("idle slot: no ready story, no line", { timeout: 180000 }, (t) => {

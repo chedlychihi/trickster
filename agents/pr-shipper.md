@@ -30,4 +30,4 @@ On the GitHub route (`prGate.ci: github`) every round ships before its reviewers
 Hand-off and processes: rule `agent-reports`.
 
 Report (rule `agent-reports`): first line = the PR number and link or "queued: <file>", details in the hand-off file: the local check's result, what the user must do
-after the merge.
+after the merge. On the GitHub route, report after the required run has ended, with its result.

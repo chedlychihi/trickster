@@ -18,12 +18,13 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   const item = found.item;
   const step = match[2] ? item.steps.find((one) => one.id === Number(match[2])) : null;
   if (match[2] && !step) return refused(404, `No step ${match[2]} in #${item.id}`);
+  if (agent && require("./steps").isFolded(step)) return refused(403, require("./steps").foldedRefusal(item.id, step));
   if (step && require("./steps").isRoundCap(step)) return refused(409, require("./steps").capRefusal(item.id, step));
   if (!KINDS.includes(kind)) return refused(400, `A resolution is one of: ${KINDS.join(", ")}`);
   if (away || (agent && kind === "wont-do")) return require("./inbox").proposal(list, item, `${kind}${step ? ` step ${step.id}` : ""}: ${fields.reason || item.title}`, { by, now });
   const open = !step && M.openSteps(item);
   if (open) return refused(409, open);
-  const data = { kind, ...(step ? { step: step.id, stepType: step.type, serves: step.serves, stepText: step.text, ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
+  const data = { kind, ...(step ? { step: step.id, stepType: step.type, serves: step.serves, stepText: step.text, ...(step.from !== undefined ? { stepFrom: step.from } : {}), ...(step.details ? { stepDetails: step.details } : {}), stepAddedAt: step.addedAt || step.at } : {}) };
   if (["moved", "duplicate"].includes(kind)) {
     if (fields.to === undefined) return refused(400, `${kind} needs --to <story>`);
     const target = S.find(list, fields.to);
@@ -31,11 +32,16 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
     if (target.item.id === item.id) return refused(400, "Resolve into another story");
     if (step && kind === "moved" && target.item.stage !== "inbox") {
       if (target.item.stage === "done") return refused(400, "Move a step to an open story");
-      const checked = require("./steps").changeStep(target.item, { add: step.details || step.text, type: step.type, serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
+      const checked = require("./steps").changeStep(target.item, { add: step.details || step.text, type: step.type, from: step.from, serves: fields.serves || 1 }, { by, now, lines: target.item.doneWhen?.length ? target.item.doneWhen : list.items.find((one) => one.id === target.item.parent)?.doneWhen || [] });
       if (checked.error) return checked;
       data.serves = checked.item.steps.at(-1).serves;
     }
     data.to = target.item.id;
+    if (!step && !fields.wordsDuplicate && require("./steps").canFold(target.item, item)) {
+      const folded = require("./steps").foldStep(target.item, item, { by, now, ...(fields.asStep ? { text: String(item.details || item.title).split("\n\nWhy: ")[0] } : {}) });
+      if (folded.error) return folded;
+      data.folded = fields.asStep ? "step" : true;
+    }
   }
   if (kind === "done" && !step && emptyRootCause(item.details)) return refused(409, "Root cause is empty: write why it happened before closing (rule story-writing)");
   if (kind === "done") {

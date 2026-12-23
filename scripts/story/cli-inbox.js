@@ -10,7 +10,7 @@ const { OPTIONS } = require("./log-types");
 function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const fail = (message) => { err(message); return 1; };
-  const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT) };
+  const options = { by: env.TRICKSTER_AGENT || option("--by") || "you", now: store.now(), config: store.config, agent: Boolean(env.TRICKSTER_AGENT || caller?.()) };
   const mutate = (apply) => {
     const agent = Boolean(env.TRICKSTER_AGENT || caller?.());
     const result = store.change(apply, { why: option("--why"), agent, placement: { agent, track: option("--track") } });
@@ -103,19 +103,17 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return 0;
   }
   if (command === "log") {
-    if (option("--kind") === "note" && require("./list-notes").isPunch(S.find(store.read(), target.id).item) && (env.TRICKSTER_AGENT || caller?.()))
-      return fail('A subagent files punch-list notes only with trickster verdict <APPROVED|CHANGES> --sha <head> --low "<file>: <text>"');
+    if (option("--kind") === "note" && require("./list-notes").isPunch(S.find(store.read(), target.id).item))
+      return fail('Punch lists take no new note: a find is one line under Ideas: trickster story idea "<file>: <text>" --why "<what and why>"');
     const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
-    const from = typed.from === undefined ? undefined : Number(String(typed.from).replace(/^#/, ""));
     if (typed.idea !== undefined && option("--kind") !== "decision") return fail("--idea marks a decision: use --kind decision");
     const Ideas = require("./owner-ideas");
     const marked = typed.idea !== undefined;
     const done = mutate((list) => S.withItem(list, target.id, (item) => {
       if (marked) { typed.ideaText = Ideas.clean(typed.idea); typed.idea = Ideas.ideasOf(item).reduce((top, one) => Math.max(top, one.n), 0) + 1; } // the store's lock gives the number
-      const text = words.join(" ") || typed.ideaText || "", extra = option("--kind") === "note" ? require("./list-notes").filed(item, text, from) : {}; // a punch list's note: one line, its file (#917)
-      return extra.error ? extra : M.logEntry(item, option("--kind"), text, { ...options, fields: { ...typed, ...extra.fields }, cli: true });
+      return M.logEntry(item, option("--kind"), words.join(" ") || typed.ideaText || "", { ...options, fields: typed, cli: true });
     }, options));
     if (done === 0 && marked) {
       let hasSpec = true;

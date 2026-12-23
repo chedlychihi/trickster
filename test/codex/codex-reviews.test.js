@@ -9,7 +9,7 @@ const { put } = require("../helpers/lanes");
 const Facts = require("../../scripts/story/facts");
 const CLI = path.join(ROOT, "bin/trickster.js");
 const ROLES = ["card", "security"];
-const answer = (verdict = "APPROVED", extra = {}) => JSON.stringify({ verdict, findings: [], lows: [], classes: [], "design-fix": null, ...extra });
+const answer = (verdict = "APPROVED", extra = {}) => JSON.stringify({ verdict, findings: [], lows: [], risks: [], classes: [], "design-fix": null, ...extra });
 const say = (run) => `${run.stdout || ""}\n${run.stderr || ""}${run.out || ""}`;
 
 function fixture(t, { roles = ROLES, risky = false, built = true } = {}) {
@@ -85,12 +85,30 @@ test("no role runs the route's roles sequentially; retries skip recorded roles a
   const small = fixture(t); assert.equal(small.run().status, 0); assert.equal(small.facts().length, 1);
 });
 
+test("a Codex answer's risks are recorded as lows with risk set", { timeout: 120000 }, (t) => {
+  const p = fixture(t);
+  p.fake(answer("APPROVED", { risks: ["src/other.js: the answer file can be lost"] }));
+  const done = p.run("--role", "card");
+  assert.equal(done.status, 0, say(done));
+  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/other.js", true]]);
+});
+
+test("Codex is told the rule of the story's own files; a stray own-file low is recorded, the review never refused", { timeout: 120000 }, (t) => {
+  const p = fixture(t);
+  p.fake(answer("APPROVED", { lows: ["src/value.js: rounds wrong"] })); // the branch changes src/value.js
+  const done = p.run("--role", "card");
+  assert.equal(done.status, 0, say(done));
+  assert.deepEqual(p.facts().map(x => x.data.verdict), ["APPROVED"]);
+  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/value.js", false]]);
+  assert.match(p.calls()[0].input.split("Script review contract:")[1], /files? (?:the|this) (?:branch|story) change[sd][\s\S]*finding/i);
+});
+
 test("CHANGES findings, classes, lows and repeat-class design fixes use the shared judge and round cap", { timeout: 120000 }, (t) => {
-  const p = fixture(t), finding = "src/value.js:1 stale state", low = "src/value.js: simplify naming";
+  const p = fixture(t), finding = "src/value.js:1 stale state", low = "src/other.js: stale total";
   p.fake(answer("CHANGES", { findings: [finding], lows: [low], classes: ["stale state"] }));
   assert.equal(p.run("--role", "card").status, 0);
   assert.deepEqual(p.facts()[0].data.classes, ["stale state"]);
-  assert.ok(p.store.read().items.some(x => x.log.some(e => e.text === low)));
+  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/other.js", false]]);
   gitIn(p.wt, "commit", "--allow-empty", "-qm", "fix");
   assert.notEqual(p.run("--role", "card").status, 0); assert.equal(p.facts().length, 1);
   p.fake(answer("CHANGES", { findings: [finding], classes: ["stale state"], "design-fix": "src/value.js" }));
@@ -215,4 +233,21 @@ test("Codex approvals settle on green and merge output names their provenance", 
   assert.equal(p.facts("approved").length, 1);
   const line = require("../../scripts/ship/merge").codexVerdicts(p.store, { id: 1 }, p.head());
   assert.match(line, /Codex.*card-reviewer/);
+});
+
+test("lows that cannot be written leave no verdict, so running again reviews again and keeps the find", { timeout: 120000 }, (t) => {
+  const p = fixture(t), flag = path.join(p.dir, "lows fail"), preload = path.join(p.dir, "preload.js");
+  fs.writeFileSync(preload, `const fs = require("node:fs"), Facts = require(${JSON.stringify(path.join(ROOT, "scripts/story/facts"))}), real = Facts.appendFact;
+Facts.appendFact = (file, fact, ...rest) => { if (fact.kind === "low" && fs.existsSync(${JSON.stringify(flag)})) throw new Error("disk full"); return real(file, fact, ...rest); };`);
+  p.env.NODE_OPTIONS = `--require "${preload.replace(/\\/g, "/")}"`;
+  p.fake(answer("APPROVED", { lows: ["src/other.js: stale total"] }));
+  fs.writeFileSync(flag, "x");
+  const failed = p.run("--role", "card");
+  assert.notEqual(failed.status, 0, say(failed));
+  assert.equal(p.facts().length, 0, say(failed));
+  fs.rmSync(flag);
+  const done = p.run("--role", "card");
+  assert.equal(done.status, 0, say(done));
+  assert.equal(p.facts().length, 1);
+  assert.deepEqual(p.facts("low").map((x) => x.data.file), ["src/other.js"]);
 });
