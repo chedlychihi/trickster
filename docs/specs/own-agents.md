@@ -7,7 +7,7 @@ Targets: none (no screen change).
 Not included: adding text to a core agent, and pictures of screens that are no web page (both stay in #963); own agents that build from a job card or start at another moment; own agents in the work profiles; sharing between projects; a page to manage them.
 Reuse: `baseGate` (`scripts/ship/context.js`), `riskyList` (`scripts/story/route.js`), `loadOverrides` (`scripts/lib/overrides.js`), the core reviewers' verdict, round cap and carry. New: `scripts/lib/own-agents.js`, the one reader of the entries.
 
-- Example: a chat bot project asks for a "command tester" after each build. Today no step starts it and its result counts for nothing.
+- Example: a chat app project asks for a "command tester" after each build. Today no step starts it and its result counts for nothing.
 
 ## Use cases
 - Says in own words what the project needs → Spec value 1
@@ -44,7 +44,7 @@ Tried on 23-12 in a throwaway project with the real hooks; "read": only read in 
 | A PR with an agent file and code | the file is no risky path (read) | `scripts/story/route.js` |
 
 - Claude Code gives the files and the start by `description`; no place after a step, no result that counts, no check of the form.
-- Bot, website, library, documents only: each lacks a reviewer that knows the project. No test command found is #1193.
+- Chat app, website, library, documents only: each lacks a reviewer that knows the project. No test command found is #1193.
 
 ## Parts
 | Part | One concern | Build items |
@@ -58,7 +58,7 @@ Tried on 23-12 in a throwaway project with the real hooks; "read": only read in 
 
 ## Spec values
 
-1. **The user asks in own words.** Skill `extend` ("I need something that tests my bot's commands", or `/extend`) first looks for an answer that needs no new agent, and says which it found:
+1. **The user asks in own words.** Skill `extend` ("I need something that tests my tool's commands", or `/extend`) first looks for an answer that needs no new agent, and says which it found:
 
    | The wish | Answer |
    |---|---|

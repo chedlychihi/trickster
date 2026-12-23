@@ -5,7 +5,7 @@ description: "Use when the user types /extend or needs an own agent."
 
 # Extend
 
-The user says in their own words what the project needs ("I need something that tests my bot's commands").
+The user says in their own words what the project needs ("I need something that tests my tool's commands").
 
 1. First look for an answer that needs no new agent, and say which you found:
 
