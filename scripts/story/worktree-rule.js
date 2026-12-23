@@ -167,4 +167,4 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
     local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? (tree.all ? stays : { go: true, sha: have.remote }) : { exists: false } };
 }
 
-module.exports = { judge, judgeTree, listTrees, scan, first, keep, local, net, same };
+module.exports = { statusOf, judge, judgeTree, listTrees, scan, first, keep, local, net, same };

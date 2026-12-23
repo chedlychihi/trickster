@@ -112,11 +112,17 @@ function chainOf(store, item) {
   return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
 }
 
-/** null when the gates let the card or brief through; small-route builders write their own tests. */
-function gateRefusal(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
-  const main = require("./spec-ready").specReady(store, item, { route }) // the spec is ready first (#857)
-    || (start ? require("./spec-ready").readRefusal(store, item, { route }) : null); // a start, not a card: read as its builder (#1189)
-  if (main) return main;
+/** Every reason the gates refuse the card or brief with (none: it passes); small-route builders write their own tests. */
+function gateReasons(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
+  return [require("./spec-ready").specReady(store, item, { route }), // the spec is ready first (#857)
+    start ? require("./spec-ready").readRefusal(store, item, { route }) : null, // a start, not a card: read as its builder (#1189)
+    testsRefusal(store, item, route, who)].filter(Boolean);
+}
+
+/** The first of them, or null */
+const gateRefusal = (store, item, options) => gateReasons(store, item, options)[0] || null;
+
+function testsRefusal(store, item, route, who) {
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
   return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
@@ -131,7 +137,7 @@ function batchRefusal(store, item) {
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  return `#${item.id} is below the line: trickster story ${item.inbox ? `triage ${item.id} accept` : `move ${item.id} above`} --why "<reason>"`;
+  return `#${item.id} is below the line: trickster story ${item.inbox ? `accept ${item.id}` : `move ${item.id} above --why "<reason>"`}`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
@@ -231,4 +237,4 @@ function testsFirst(commits) {
 }
 
 
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
