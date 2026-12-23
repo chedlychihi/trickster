@@ -165,3 +165,21 @@ test("journey one-list: `line none` removes the line; each old command names the
     ["track", "order", "shop", "1"], ["track", "move", "1", "shop"], ["track", "remove", "1"], ["track", "loose"], ["track", "keep", "shop"], ["track", "decline", "Shop"], ["track", "first", "shop"],
     ["next-list"], ["plan", "--path"], ["plan", "30"]]) p.refused(args, named);
 });
+
+test("journey one-list: `line after` a main story keeps its parts above the line; a done story does not move", T, (t) => {
+  const p = world(t, 4);
+  p.ok("set", "3", "--parent", "2", "--why", "a part é");
+  p.ok("line", "after", "2");
+  assert.ok(p.stored(3).order < p.list().line.order, "the part is above the line with its main story");
+  assert.ok(p.stored(4).order > p.list().line.order);
+  p.ok("done", "1");
+  p.refused(["move", "1", "above", "--why", "again é"], /done/);
+});
+
+test("journey one-list: a main story whose only part was dropped is worked itself: its merge ends it", T, (t) => {
+  const p = world(t, 2);
+  p.ok("set", "2", "--parent", "1", "--why", "a part é");
+  p.ok("drop", "2", "--reason", "not needed é");
+  p.merge(1);
+  assert.equal(openStore(p.main).read().items.find((one) => one.id === 1).stage, "done");
+});
