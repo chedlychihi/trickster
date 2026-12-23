@@ -68,6 +68,15 @@ function takeHandoffs(main, folder) {
   return files.map((file, at) => `Moved ${file} to ${norm(made[at])}`);
 }
 
+const went = (ignored) => (ignored ? `: ${ignored} ignored file${ignored === 1 ? "" : "s"} went with it` : "");
+
+/** The one way out for a detached copy, `remove --review` and `trickster cleanup`: hand-offs moved, then removed → { moved, ignored } */
+function dropFolder(root, main, folder) {
+  const moved = takeHandoffs(main, folder), { ignored } = statusOf(folder);
+  removeFolder(root, folder);
+  return { moved, ignored };
+}
+
 /**
  * #1208: a reviewer's own detached copy, `<ref>-review-<role>[-<lens>]`, so the builder can go on committing. `remove` is
  * refused only for changed files or a commit no branch has; a forgotten one goes with `trickster cleanup`, as any folder
@@ -86,10 +95,9 @@ function review(ctx, command, args) {
     if (!held) throw new Error(`#${story.id} has no review copy at ${norm(folder)}`);
     if (local(folder, "status", "--porcelain", "--", ".", `:(exclude)${HANDOFFS}`).trim()) throw new Error(`${norm(folder)} stays: it holds changed files; commit them on a branch or delete them, then remove again`);
     if (local(folder, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1").trim()) throw new Error(`${norm(folder)} stays: it holds a commit no branch has; keep it with git branch <name> in that folder, then remove again`);
-    for (const line of takeHandoffs(main, folder)) console.log(line);
-    const { ignored } = statusOf(folder);
-    removeFolder(ctx.root, folder);
-    console.log(`Removed ${norm(folder)}${ignored ? `: ${ignored} ignored file${ignored === 1 ? "" : "s"} went with it` : ""}`);
+    const gone = dropFolder(ctx.root, main, folder);
+    for (const line of gone.moved) console.log(line);
+    console.log(`Removed ${norm(folder)}${went(gone.ignored)}`);
     return 0;
   }
   if (held) {
@@ -169,4 +177,4 @@ function main(args, cwd = process.cwd()) {
   return ({ add, remove, repair })[command](ctx, rest);
 }
 
-module.exports = { main, add, remove };
+module.exports = { dropFolder, went, main, add, remove };
