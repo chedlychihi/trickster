@@ -72,9 +72,9 @@ test("update names the source and the tag's commit before it changes anything", 
   assert.equal(failed.status, 1);
   const line = failed.stdout.split(/\r?\n/).find((one) => one.includes(commit));
   assert.ok(line && line.includes(src.dir) && line.includes(`v${NEXT}`), failed.stdout);
-  const fresh = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
-  const done = update(ROOT, fresh, src);
+  const fresh = project(t, { config: minimalConfig({ version: 23, trickster: undefined, ...DEV_CHANNEL, branches: { base: "main" } }) }), file = path.join(fresh.wt, "trickster.config.json"), older = fs.readFileSync(file, "utf8"), done = update(ROOT, fresh, src);
   assert.equal(done.status, 0, done.stderr);
+  assert.equal(fs.readFileSync(file, "utf8"), older, "an older file with nothing to replace keeps its bytes");
   const first = done.stdout.split(/\r?\n/).filter(Boolean);
   const named = first.findIndex((one) => one.includes(src.commitOf(`v${PIN}`)) && one.includes(src.dir));
   assert.ok(named >= 0 && named < first.findIndex((one) => /^Saved/.test(one)), done.stdout);

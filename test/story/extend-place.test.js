@@ -17,8 +17,8 @@ const config = (dir) => fs.readFileSync(path.join(dir, "trickster.config.json"),
 const PLACE = ["extend", "place", NAME, "--files", "src/commands/**", "--result", "stop"];
 
 /** a project whose worktree holds the agent's file and, unless `tried` is null, the hand-off of a try */
-function made(t, { agent = agentFile(), tried = "CHANGES: the planted fault found\nProcesses left: none\n", older = false } = {}) {
-  const p = project(t);
+function made(t, { agent = agentFile(), tried = "CHANGES: the planted fault found\nProcesses left: none\n", older = false, format } = {}) {
+  const p = project(t, format ? { config: minimalConfig({ version: format }) } : {});
   put(p.wt, FILE, agent);
   p.tried = path.join(p.dir, "try é.md");
   if (tried !== null) {
@@ -52,6 +52,16 @@ test("a good file and a passed try: `place` writes the entry and the config is v
   assert.deepEqual(agents(p.wt), [{ kind: "agent", name: NAME, files: ["src/commands/**"], result: "stop" }]);
   assert.doesNotThrow(() => loadConfig(p.wt));
 });
+
+// an agent entry is known from format 24: an older version then says the file is newer, not "unknown entry"
+for (const [before, after] of [[23, 24], [25, 25]]) {
+  test(`\`place\` into a config at format ${before} leaves it at ${after}`, T, (t) => {
+    const p = made(t, { format: before });
+    const run = p.place();
+    assert.equal(run.status, 0, say(run));
+    assert.equal(JSON.parse(config(p.wt)).version, after);
+  });
+}
 
 for (const [what, options, extra] of [
   ["no --tried", {}, []],

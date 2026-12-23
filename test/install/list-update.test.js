@@ -73,7 +73,7 @@ test("journey list-update: the old batch, tracks, parts, notes and typed steps b
   const item = p.item;
 
   assert.equal(list.version, 5, "list format 5");
-  assert.equal(read(p.config).version, FORMAT, "the config's format rose");
+  assert.equal(read(p.config).version, OLD, "nothing in the config is replaced: its number stays");
   assert.equal(fs.existsSync(p.file("plan.json")), false, "plan.json is gone");
   for (const gone of ["batch", "lastBatch", "trackPlacement"]) assert.equal(Object.hasOwn(list, gone), false, gone);
 

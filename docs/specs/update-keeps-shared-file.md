@@ -118,3 +118,4 @@ Owner: agreed 24-12, values cda700d0, main 8d61025c0
 
 ## Status
 - 24-12: rewritten after the critic, from the user's "this is a recurrent problem" and "Yes, fix the root". Next: the user's yes to the values.
+- 24-12: tests first, failing: `test/install/update-keeps-file.test.js`, `extend-place` and the old tests of the table. Next: build.
