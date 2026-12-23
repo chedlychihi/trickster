@@ -9,7 +9,7 @@ const { ROOT } = require("../helpers/project");
 const ROUTER_DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths: [".github/workflows/**",
   ".githooks/**", ".husky/**", "**/hooks/**", "**/install/**", "**/*install*.*", "**/*auth*", "**/*secret*", "**/*permission*", "scripts/git-guard.js", "scripts/lib/process-start.js", "scripts/lanes/approval*.js",
   "scripts/lanes/check.js", "scripts/lanes/schedule.js", "scripts/lanes/cache.js","scripts/lanes/plan.js", "scripts/lanes/import-map.js", "scripts/lib/profile.js", "scripts/lib/config-profiles.js", "scripts/lib/config-ci.js",
-  "scripts/lib/config-router.js", "scripts/lib/migrations.js", "scripts/story/route.js", "scripts/story/cards.js", "scripts/story/card-shape.js", "scripts/profile/**", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js",
+  "scripts/lib/config-router.js", "scripts/lib/migrations.js", "scripts/story/route.js", "scripts/story/cards.js", "scripts/story/card-shape.js", "scripts/profile/**", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js",
   "**/.claude/settings.json", "**/.claude/settings.local.json", "scripts/lib/switches.js", "scripts/lib/switch-rules.js", "scripts/lib/settings-deny.js", "scripts/lib/settings.js", "scripts/lib/workflow-mode.js",
   "scripts/lib/not-the-user.js", "scripts/lib/chat-hook.js", "scripts/ship/auto-merge.js", "scripts/ship/away-merge.js"] }; // #677 P8 and #851 joined the core list
 

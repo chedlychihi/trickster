@@ -13,7 +13,7 @@ Story text: `trickster rule rule:story-writing`.
 ## The sweep
 
 The board decisions in one place: at session start, and on "sweep" or "replan". After `story orchestrate --fix` and issue
-intake, `story line` shows the goal and the next starts (`plan.md`; its Clashes join the Path question). Ask in **one**
+intake, `story line` shows the goal and the next starts (`plan.md`; its `shares … with #n` lines join the Path question). Ask in **one**
 round: the path, the ideas worth taking in (`story accept`), stories to merge (`story put`) or end (`story end`). Give each
 proposal a reason. Away: proposals only.
 

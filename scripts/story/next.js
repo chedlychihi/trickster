@@ -57,6 +57,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     lines.push(...stale);
+    lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
     const short = require("../checks/short-path").nextText(store.root, store, item); // #973
     if (short) lines.push(short);
     return { id: item.id, state: state.id, line: nextLine(story), lines, head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };

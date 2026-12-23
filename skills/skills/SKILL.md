@@ -16,6 +16,7 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 | `/session-end` | Settle running work, clean stories, rank Next and leave a hand-off for the next session. |
 | `/assess` | Judge a part from both sides (defender and critic) or compare it with another folder; the top 5 improvements. |
 | `/regroup` | Overlapping open stories on one area become a few stories in one track, on one yes. |
+| `/extend` | Add your own agent or skill, for example a check that runs after each build. |
 | `/where` | The walkthrough (the daily loop, where to look, the modes, Codex), where things live, the workflow's words. |
 | `/sync` | Bring this clone onto the latest base branch and say which rules changed. |
 | `/retro` | Weekly or after a release: what went wrong, what helped, what to change. |
