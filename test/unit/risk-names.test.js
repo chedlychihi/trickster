@@ -1,5 +1,5 @@
 // #1265 values 4 and 5 (docs/specs/risk-follows-change.md): the names that are harmless by name, and the list the
-// security-reviewer reads. Interfaces: the head comment of test/journeys/risk-follows.test.js.
+// security-reviewer reads. Interfaces: the head comment of test/merge/risk-follows.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { riskyHit, routeOf } = require("../../scripts/story/route");

@@ -122,7 +122,7 @@ Changeability: One file says what is ordinary, one table holds the harmless name
 - Unchanged: who must approve, the card approval's own rule, the risky list's entries, Away, `nightRun`.
 
 ## Test plan
-Journey risk-follows (`test/journeys/risk-follows.test.js`):
+Journey risk-follows (`test/merge/risk-follows.test.js`):
   1. Approved, then a normal script changes → the security approval counts, the card's does not; `next` says both; the merge refuses until the card reviewer approved the new head, also on a story with a normal route.
   2. Then one case for each row of value 1's table → it does not count; `next` and the merge name the file or the reason.
   3. The approval's commit is missing here, or the switch is off → asked again.
@@ -132,7 +132,7 @@ Rules (`test/unit/risk-names.test.js`): each row of value 5 with its counter-exa
 Rules (`test/merge/settings-and-day-merge.test.js`): each kind of settings change of value 7; `riskyMerge` on and off by day, with `autoMerge` off, asked by an agent, with a workflow file.
 Forms a sloppy agent meets: the table in `docs/specs/risk-follows-change-data.md`, each a case in the file its value names.
 First real run: `trickster next` and `trickster merge` on a throwaway repository with an approved story, before the merge.
-Test files: `test/journeys/risk-follows.test.js`, `test/unit/risk-names.test.js`, `test/merge/settings-and-day-merge.test.js`
+Test files: `test/merge/risk-follows.test.js`, `test/unit/risk-names.test.js`, `test/merge/settings-and-day-merge.test.js`
 
 ## Critique
 Critic: spec-reviewer 23-12 at e1324e40, 8 findings, all taken; one part of 6 declined

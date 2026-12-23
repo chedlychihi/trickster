@@ -1,5 +1,5 @@
 // #1265 values 7 and 8 (docs/specs/risk-follows-change.md and its data file). Interfaces: the head comment of
-// test/journeys/risk-follows.test.js. `mayMerge` is called in process: the caller is ctx.caller, `got` is what `ready` found.
+// test/merge/risk-follows.test.js. `mayMerge` is called in process: the caller is ctx.caller, `got` is what `ready` found.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
