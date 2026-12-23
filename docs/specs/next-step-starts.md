@@ -58,7 +58,7 @@ Part A, shipping works again:
    - It lives while an agent, a ship or a run is open, and reads GitHub once a minute while a run is. `quietMinutes: 0` turns off only its question to quiet agents.
    - `Stop` asks for it once per open ship or run, only when no watch of this session runs: `A ship of "Title" runs. Start in the background: trickster agents --watch --session <id>`. Never for a subagent.
 
-Part B, from `built` to the next story:
+Parts B and D (values 7 and 8), from `built` to the next story:
 5. **One table, one function, one place.** The table names every event, its next step and who does it. `openSteps` computes the open rows from facts, run log and the last GitHub answer. `trickster next` prints them; session start, watch, starter and doctor reuse it.
    - **Who reads GitHub**: only the watch and `trickster doctor`; they save the answer with its time. `trickster next` and session start use it, and say `runs not read` when it is older than `quietMinutes`.
    - A call is shown only when its start would be allowed: `can-start` for builder and test-writer, the place count for other roles. Otherwise its line says what it waits for. It ends when the role starts at that head, or the head moves.
@@ -105,8 +105,9 @@ All parts:
 | Part | One concern | Build items |
 |---|---|---|
 | A | Shipping works again and wakes the conversation | 4 |
-| B | From `built` to the next story, nothing overdue unseen | 6 |
+| B | From `built` to the approval, nothing overdue unseen | 3 |
 | C | From the written spec to the builder | 2 |
+| D | The merge and what follows it, main red | 3 |
 
 One pull request; each part works alone, A lays the table and `openSteps`. The items and the build order: the data file.
 

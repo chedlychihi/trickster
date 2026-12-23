@@ -1,8 +1,9 @@
 <!-- template: spec -->
 ## Build items
 - A (4): the computed start; every way to `built`, also with concerns; the watch and `Stop`; the texts.
-- B (6): rows, calls and overdue lines; places and starts; background work; the merge start; after the merge (recap, freed stories, next story); main red, required and optional.
+- B (3): rows, calls and overdue lines; places and starts; background work.
 - C (2): the rows before the build; one run through the whole chain.
+- D (3): the merge start; after the merge (recap, freed stories, next story); main red, required and optional.
 
 # Next step starts: the table, samples, old tests and build order
 
@@ -27,11 +28,11 @@ Data file of the spec `next-step-starts.md`. One row: event, next step, who. "Sa
 | run-red | Run red, no reviewer runs or found anything | ci-fixer | none: the builder's check | B |
 | round-cap | Round cap reached | the owner | same | B |
 | run-missing | No run comes (Actions off, cancelled, nothing required) | main conversation, with the reason | none | B |
-| approved | Approved and green at the head | trickster merges | trickster ships (A) | B |
-| merge-refused | Merge refused | conflict: pr-shipper; else main conversation | same | B |
-| merged | Merged, no recap line | main conversation, `story recap <id>` | same | B |
-| base-red | A required run at the newest merge commit ended red | ci-fixer with lane and test, once per commit, before new work | none | B |
-| base-red-optional | An optional run there ended red | ci-fixer, at its normal place, once per failing test; holds nothing | none | B |
+| approved | Approved and green at the head | trickster merges | trickster ships (A) | D |
+| merge-refused | Merge refused | conflict: pr-shipper; else main conversation | same | D |
+| merged | Merged, no recap line | main conversation, `story recap <id>` | same | D |
+| base-red | A required run at the newest merge commit ended red | ci-fixer with lane and test, once per commit, before new work | none | D |
+| base-red-optional | An optional run there ended red | ci-fixer, at its normal place, once per failing test; holds nothing | none | D |
 
 - Screen changes: the picture check comes before the reviewers, as today.
 - A run "never comes" when GitHub shows none for the pushed head after `quietMinutes`, or it was cancelled. GitHub not reached: `runs not read`, nothing guessed.
@@ -105,8 +106,8 @@ Refusals and races, added to the spec's journeys:
 - **Step 1, one builder**: the table, `openSteps` with the closed-story filter, the ship row with its story (`scripts/lib/runs.js`).
 - **Step 2, two builders side by side**, each with its own rows file:
   - First (`steps-ship.js`), the rest of A: `scripts/ship/{auto-ship,ship}.js`, `scripts/codex/collect.js`, `scripts/story/{refact,agents-cli,agent-pulse}.js`, `scripts/checks/tool-facts.js`, `scripts/lanes/check.js`, `scripts/hooks/{agent-gates,agents-status,agents-status-recover,watch-ask}.js`, `hooks/hooks.json`, the texts.
-  - Second (`steps-plan.js`), C and the next-story half of B: `scripts/story/{next,next-start,orchestrate,spec-ready}.js`, `scripts/hooks/{welcome,checkpoint,agent-slots}.js`, `scripts/checks/doctor.js`.
-- **Step 3, the first builder**: merge start (`scripts/ship/merge.js`), main red, background work.
+  - Second (`steps-plan.js`), C, calls and places of B, the next-story item of D: `scripts/story/{next,next-start,orchestrate,spec-ready}.js`, `scripts/hooks/{welcome,checkpoint,agent-slots}.js`, `scripts/checks/doctor.js`.
+- **Step 3, the first builder** (D): merge start (`scripts/ship/merge.js`), main red, background work.
 
 ## Status
 - 23-12: written with the spec; read as its builder at a5a5d42a.
