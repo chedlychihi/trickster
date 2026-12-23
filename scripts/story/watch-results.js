@@ -70,7 +70,9 @@ function readRun(store, one, quietMinutes) {
   const result = readChecks({ root }, repo, one.pr, { timeout: 30000 });
   if (result.error) return null;
   const required = store.config.prGate.requiredChecks || [];
-  const checks = required.length ? result.checks.filter((check) => required.includes(check.name)) : result.checks;
+  // no required check reported yet: a failed check is red already (a lane job before its result job)
+  const named = result.checks.filter((check) => required.includes(check.name));
+  const checks = required.length && (named.length || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
   const failing = checks.filter((check) => check.bucket === "fail").map((check) => clean(check.name).slice(0, 200));
   let state = "open";
   if (failing.length) state = "red";
