@@ -131,7 +131,7 @@ function batchRefusal(store, item) {
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  return `#${item.id} is below the line: trickster story ${item.inbox ? `triage ${item.id} accept` : `move ${item.id} above`} --why "<reason>"`;
+  return `#${item.id} is below the line: trickster story ${item.inbox ? `accept ${item.id}` : `move ${item.id} above --why "<reason>"`}`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
