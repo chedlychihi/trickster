@@ -35,7 +35,7 @@ test("one look-asked fact: shownAt from its own clock, the labels only, the chec
   assert.equal(p.facts().filter((fact) => fact.kind === "look-shown").length, 0, "there is no look-shown fact kind");
   const { data } = asks[0];
   assert.ok(Date.parse(data.shownAt) >= before - 1000 && Date.parse(data.shownAt) <= Date.now() + 1000, data.shownAt);
-  assert.deepEqual(data.pictures, ["before /cart", "after /cart"]);
+  assert.deepEqual(data.pictures, ["after /cart", "before /cart"], "newest first (#1086 value 2)");
   assert.equal(data.head, PR_HEAD, "the PR head, never the checkout's HEAD"); assert.equal(data.pr, 1);
   assert.equal(p.item(1).stage, "look");
 });

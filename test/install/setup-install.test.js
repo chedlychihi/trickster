@@ -247,7 +247,7 @@ test("git-flags lets an alias that merges nothing through: gh alias set co 'pr c
 
 test("hooks.json runs shell-gates (git-flags inside) for Bash and PowerShell before a command", () => {
   const { hooks } = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8"));
-  const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"? shell-gates/.test(h.command)));
+  const entry = hooks.PreToolUse.find((one) => /Bash/.test(one.matcher) && /PowerShell/.test(one.matcher) && one.hooks.some((h) => /pinned\.js"?(?: [\w-]+)* shell-gates/.test(h.command)));
   assert.ok(entry, "no PreToolUse entry for Bash|PowerShell runs `pinned.js shell-gates` (which runs git-flags, #410)");
 });
 

@@ -107,6 +107,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     const recorded = store.record({ story: String(item.id), kind: "spec-agreed", by: "claude", data: { branch, commit, spec: key, values: hash } });
     if (recorded.error) return fail(`#${item.id}: the Owner line is committed (${commit.slice(0, 9)}) but its fact was refused: ${recorded.error}`);
   }
+  if (mode === "agreed") for (const one of require("./pictures").attachTargets(store, item.id, text, worktree)) out(one); // #1086 value 1
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
   if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);

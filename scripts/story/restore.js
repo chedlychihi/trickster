@@ -8,8 +8,23 @@ const { flagsOf } = require("./stages");
 const { emptyList, normalize } = require("./stories");
 const { parseRef, refIn, titleWithoutRef } = require("./clone");
 const Facts = require("./facts");
+const Archive = require("./archive");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
+
+/** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
+function markArchived(store) {
+  const held = Archive.lines(store.dir);
+  if (!held.size) return {};
+  return store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => {
+    const line = item.stage === "done" && held.get(item.id);
+    if (!line) return item;
+    const add = Archive.additions(line.value, item);
+    const known = new Set((line.value.steps || []).map((step) => step.id)); // a step rebuilt from a fact is shorter than the archived one
+    const texts = { details: line.value.details || "", log: line.value.log || [], steps: line.value.steps || [] };
+    return { ...Archive.rowFor(item, texts, { at: line.value.at, from: line.from, bytes: line.bytes }), details: add.details, log: add.log, steps: add.steps.filter((step) => !known.has(step.id)) };
+  }) } }));
+}
 
 function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   const store = openStore(root, { now });
@@ -56,6 +71,8 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   store.reconcile();
   const watched = tick(store, { env, cwd: root });
   if (watched.error) return watched;
+  const marked = markArchived(store);
+  if (marked.error) return marked;
   const list = store.read();
   const merged = list.items.filter((item) => item.closedBy?.by === "merge").length;
   return { status: 200, stories: list.items.length, merged, foreign: list.foreign.length };

@@ -34,6 +34,7 @@ function settingsOf(root) {
 }
 const read = (root, key) => settingsOf(root).read(key);
 const unset = (root, key, settings) => {
+  if (settings && !settings.present(key)) return; // nothing to unset: no git call
   try { git(root, "config", "--local", "--unset", key); } catch { /* already unset (another session) */ }
   settings?.refresh();
 };

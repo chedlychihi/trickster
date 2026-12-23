@@ -242,7 +242,7 @@ test("journey update: format 3 announces the \"dev\" pin of a format 2 dev confi
   assert.deepEqual(require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 3)?.config({ version: 2, trickster: "0.1.3", channel: "release" }), { version: 2, trickster: "0.1.3", channel: "release" });
 });
 
-// #64: proven by what the hooks did (their answers, the git commands and gh calls they made), never by elapsed time
+// #64: proven by what the hooks did (answers, git commands, gh calls), never by elapsed time; #825: no git, so maybe no trace
 test("journey update: offline after an update the hooks run from the saved copy, with no network call", (t) => {
   const p = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) }), src = sourceRepo(t);
   assert.equal(update(ROOT, p, src).status, 0);
@@ -255,6 +255,6 @@ test("journey update: offline after an update the hooks run from the saved copy,
     const ran = fire(ROOT, p.wt, name, payload, offline);
     assert.deepEqual([ran.status, said.test(ran.stderr), /trickster:update/.test(ran.stderr)], [status, true, false], `${name}: ${ran.stderr}`);
   }
-  const remote = fs.readFileSync(trace, "utf8").split(/\r?\n/).filter((line) => /\bgit[ -](ls-remote|fetch|clone|pull|push|remote-https?)\b/.test(line));
+  const remote = (fs.existsSync(trace) ? fs.readFileSync(trace, "utf8") : "").split(/\r?\n/).filter((line) => /\bgit[ -](ls-remote|fetch|clone|pull|push|remote-https?)\b/.test(line));
   assert.deepEqual([remote, fs.existsSync(`${gh}.calls`)], [[], false], "no git command reached a remote, no gh call");
 });

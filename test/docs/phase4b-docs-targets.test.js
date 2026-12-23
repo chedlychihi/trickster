@@ -12,7 +12,7 @@ const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
 const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "taste", "design-probe", "review-buckets"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
 const COMMANDS = ["--version", "references", "setup", "approve", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "tests"];
@@ -71,10 +71,11 @@ test("agent rules: the refusal, 'Matches the targets' with the four properties, 
   assert.match(builder, /30 minutes/); assert.match(builder, /story step/i);
 });
 
-test("agent rules: ux-reviewer's runs (draft read, Findings, Improve, Keep; no 2-3 options, no taste ideas, #892); spec-reviewer's flag; 40 lines each", () => {
+test("agent rules: ux-reviewer's runs (draft read, Improve, Keep, no Findings run (#1181); no 2-3 options, no taste ideas, #892); spec-reviewer's flag; 40 lines each", () => {
   const ux = read("agents", "ux-reviewer.md");
   assert.match(ux, /before the spec is final/i); assert.match(ux, /without a target/i);
-  for (const phrase of ["Findings:", "Improve:", "Keep:"]) assert.ok(ux.includes(phrase), phrase);
+  for (const phrase of ["Improve:", "Keep:"]) assert.ok(ux.includes(phrase), phrase);
+  assert.doesNotMatch(ux, /Findings:/);
   assert.doesNotMatch(ux, /2-3 (target )?options/i); assert.doesNotMatch(ux, /-option-N\.png/);
   assert.doesNotMatch(ux, /taste ideas/i);
   assert.match(read("agents", "spec-reviewer.md"), /not buildable: no target/);

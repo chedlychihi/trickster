@@ -10,7 +10,7 @@ const { openStore } = require("../story/store");
 const { parseRef, branchName } = require("../story/clone");
 const Cards = require("../story/cards");
 const { settings, executable, codexArgs } = require("./settings");
-const { git, clone, gitPrint } = require("./tree");
+const { git, clone, gitPrint, changeSet } = require("./tree");
 const { currentMode } = require("../lib/workflow-mode");
 
 const jobFile = (store, id) => path.join(store.dir, "codex", `${id}.json`);
@@ -63,7 +63,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const launch = executable(config.bin);
   const source = require("../lib/main-checkout").mainCheckout(root);
   const baseRoot = outside(source, config.worktreeRoot);
-  const rules = Cards.rules("codex", { root, config: store.config }); // before the job is saved: a refusal leaves no running job
+  const { kind } = require("./kinds").kindOf(card.text, store.config, root);
+  const rules = Cards.rules("codex", { root, config: store.config, kind }); // before the job is saved: a refusal leaves no running job
   const lock = acquireCoordinator(path.join(store.dir, "codex.lock"));
   let job;
   // The lock covers choosing and saving the job only: a second run then sees it running and is refused
@@ -115,6 +116,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   if (reason) try { require("./sweep").sweep(job.worktree); } catch (error) { reason += ` (sweep failed: ${error.message})`; }
   const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
   require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
+  // Needs reads this instead of cloning the job (#1175); a diff that is refused or fails saves no answer
+  if (!reason) try { done.changed = changeSet(done).length > 0; } catch (error) { done.changeError = error.message; } // Needs then reads the job itself
   saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report: job.report });
   return done;
 }

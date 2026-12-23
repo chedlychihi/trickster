@@ -84,9 +84,9 @@ function endedLine(root, config) {
   } catch { return ""; }
 }
 
-async function main() {
+async function main(raw) {
   let input = {};
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { /* no input: the project folder below */ }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { /* no input: the project folder below */ }
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   const config = require("../lib/config").loadConfig(root);
   if (!config) return;
@@ -121,4 +121,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(() => { /* a session start is never blocked by the welcome */ }).finally(() => { process.exitCode = 0; });
-module.exports = { sessionContext, unseen, orchestrateTimeout, worstCaseMs };
+module.exports = { main, sessionContext, unseen, orchestrateTimeout, worstCaseMs };

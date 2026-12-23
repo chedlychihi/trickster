@@ -93,9 +93,11 @@ function jobHead(job, main, source) {
   if (head === job.base) return head;
   const rows = git(job.worktree, ["rev-list", "--first-parent", "--parents", `${job.base}..${head}`]).split(/\r?\n/).filter(Boolean).map((line) => line.split(" "));
   const ok = (cmd) => { try { return git(job.worktree, cmd); } catch { return null; } };
+  // #1184: asked of the source repo: the job clone's grafts and objects are the agent's, and a commit the source lacks refuses
+  const inSource = (commit, tip) => { try { git(source, ["merge-base", "--is-ancestor", commit, tip]); return true; } catch { return false; } };
   if (rows.at(-1)?.[1] !== job.base) throw hold;
   for (const [sha, first, second, ...more] of rows) {
-    if (!second || more.length || !trusted.some((one) => ok(["merge-base", "--is-ancestor", second, one]) !== null)) throw hold;
+    if (!second || more.length || !trusted.some((one) => inSource(second, one))) throw hold;
     const merged = ok(["merge-tree", "--write-tree", first, second])?.split("\n")[0].trim();
     if (!merged || merged !== git(job.worktree, ["rev-parse", `${sha}^{tree}`]).trim()) throw hold;
   }

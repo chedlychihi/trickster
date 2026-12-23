@@ -64,7 +64,7 @@ test("every launcher form is refused, and words inside quotes or look-alike comm
 });
 
 const STATE_FILES = ["stories.json", "facts.jsonl", "view.json", "sync.json", "check-snapshot.json", "hook-calls.jsonl", "runs.jsonl", "checks.json",
-  "backups/list/manifest.jsonl", "cards/5.md", "cards/old/5.md", "pkg/current.json", "pkg/v1.0.0/bin/trickster.js"];
+  "backups/list/manifest.jsonl", "archive.jsonl", "backups/archive.jsonl", "cards/5.md", "cards/old/5.md", "pkg/current.json", "pkg/v1.0.0/bin/trickster.js"];
 
 /** The Windows 8.3 form of an existing path, null where the volume has none */
 function shortName(full) {
@@ -82,7 +82,7 @@ test("a subagent cannot Write or Edit a story file in the state folder, however 
   const refused = [...STATE_FILES.flatMap((name) => ["Write", "Edit"].map((tool) => file(path.join(state, name), tool))),
     file(".trickster/stories.json"), file(`${p.wt}/../my project/.trickster/stories.json`), file(`${state}/cards/../facts.jsonl`),
     ...(short ? [file(path.join(short, "stories.json")), file(path.join(short, "cards", "5.md"))] : [])];
-  const passed = [...["stories.json", "docs/view.json", "cards/5.md", "pkg/index.js", ".trickster/notes.md"].map((name) => file(path.join(p.main, name))),
+  const passed = [...["stories.json", "docs/view.json", "cards/5.md", "pkg/index.js", ".trickster/handoffs/notes.md"].map((name) => file(path.join(p.main, name))),
     file(path.join(p.wt, "test", "stories.json"), "Edit")];
   assert.deepEqual(await judge(p, refused, passed), []);
 });

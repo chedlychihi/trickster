@@ -34,9 +34,9 @@ function parallel(t, extra = {}) {
   }
   p.store = store; p.trees = {}; p.prs = []; p.count = 0;
   p.say = (run) => `${run.stdout}\n${run.stderr}`;
-  p.story = ({ files, branch, changed = {}, pr, tree = true, title } = {}) => {
+  p.story = ({ files, branch, changed = {}, pr, tree = true, title, kind = "chore" } = {}) => {
     const id = ++p.count;
-    store.change((list) => addStory(list, { title: title || `Story ${id} é`, kind: "chore" }));
+    store.change((list) => addStory(list, { title: title || `Story ${id} é`, kind }));
     if (files) Cards.saveCard(store.dir, id, cardText(...files), { for: "either", now: Date.now() });
     if (!branch) return id;
     if (!p.git("branch", "--list", branch).trim()) p.git("branch", branch, "main");

@@ -20,12 +20,12 @@
 //    is refused, raw or normalised. Limits: a script file, `node -e` building the words, a key built at run time, another
 //    tool writing .git/config; `traps flush` also asks the call log (scripts/lib/traps.js).
 //    #448: awayStarted joins the mode keys; on Write|Edit a subagent's file_path naming .git/config is refused.
-// #420 Part 1: a subagent's write to runs.jsonl or checks.json is refused (redirect, tee, copy, move, writing cmdlet, sed -i).
-//    Limits: a variable holding the path, `node -e`, a .NET call, Write and Edit; the merge gate re-runs the base's lanes.
+// #420 Part 1: a subagent's write to runs.jsonl or checks.json outside the state folder is refused too (agent-verbs.js); the merge
+//    gate re-runs the base's lanes.
 // #749: a call naming profile.json, approvals.json, switches.json or .git/trickster is refused unless a reader (cat, grep,
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
-// #1113: a subagent never ends a story or writes trickster's own story files (scripts/hooks/agent-verbs.js).
+// #1113, #1184: a subagent never ends a story or writes into trickster's own folders (agent-verbs.js, own-folders.js).
 // Anything else passes and a failure never blocks. Tests: test/story/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
@@ -53,13 +53,10 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   if ([text, text.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "")].some((one) => /awayEndedAt|traps\s+(?:flush|\$)|\.git[\\/]config|\bconfig\b.*\btrickster\.(?:mode|awayUntil|awayStarted|work|builderCheckOn)\b|--(?:remove|rename)-section\s+trickster\b/i.test(one))) return "Away's end marker, its mode keys, the traps flush and the git config are the owner's: a subagent never touches them (switch part D); ask the owner";
   // a line continuation (\ or PowerShell's backtick, then a newline) joins the lines; CR separates statements in PowerShell
   const joined = String(command || "").replace(/\\\r?\n|`\r?\n/g, " ");
-  // #420 Part 1: the runs log and the saved greens are the checks' own: a redirect or tee into one, or a writing command naming one
-  const NAMED = /runs\.jsonl|checks\.json/i;
-  const WRITER = /(?<![-\w])(?:cp|mv|copy|move|ren|rename|rm|del|truncate|dd|install|ln|set-content|add-content|out-file|copy-item|move-item|rename-item|remove-item|clear-content|new-item|sc|ac|ni|mi|cpi|xcopy|robocopy)\b/i;
-  if (/(?:>>?|\btee\b(?:\s+-\w+)*)\s*(?:"[^"]*|'[^']*|[^\s|;&]*)(?:runs\.jsonl|checks\.json)/i.test(joined) || joined.split(/[;|\r\n]|&&/).some((one) => NAMED.test(one) && (WRITER.test(one) || /\bsed\b.*\s(?:-[a-z]*i|--in-place)/i.test(one)))) return "the runs log and the saved checks are the check's own: a subagent never writes runs.jsonl or checks.json; run `trickster check` to record a result";
   // #749, #750: the owner's proof files and the trust folder: a call naming one needs a reader first (scripts/hooks/trust-guard.js)
   const trust = require("./trust-guard").refusal(joined);
-  if (trust) return trust;
+  // a write of the saved checks keeps its own message, which names the file
+  if (trust) return (/(?:runs\.jsonl|checks\.json)/i.test(joined) && commandRefusal(command, { root: cwd, cwd: at, tool })) || trust;
   // #957: the repository variable says which systems CI runs: writing it straight with gh is writing `trickster profile --ci`
   const bare = joined.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
   const write = /(?:^|\s)(?:-[a-zA-Z]*[fF]|--field|--raw-field|--input)|(?:-X|--method)[=\s]*(?:POST|PATCH|PUT|DELETE)/i;
@@ -154,9 +151,9 @@ function record(input) {
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 
-function main() {
+function main(raw) {
   let input;
-  try { input = JSON.parse(fs.readFileSync(0, "utf8") || "{}"); } catch { return 0; }
+  try { input = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; }
   if (!input || typeof input !== "object") return 0;
   // Write|Edit: only the path counts (#448); never logged, the call log is the shell's
   if (["Write", "Edit"].includes(input.tool_name)) {
@@ -184,7 +181,9 @@ function main() {
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
   const literal = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i.test(command.replace(/'[^']*'/g, "''"))
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
-  const why = feed || literal || (input.agent_id ? refusal(command, { cwd: process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd(), at: input.cwd, tool: input.tool_name }) : null);
+  const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  let why = feed || literal;
+  try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) { why = require("./own-folders").unfinished(command, root, error); }
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
     try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
@@ -195,4 +194,4 @@ function main() {
 }
 
 if (require.main === module) process.exitCode = main();
-module.exports = { refusal, trustFile };
+module.exports = { main, refusal, trustFile };

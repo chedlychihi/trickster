@@ -29,6 +29,8 @@ try { PLUGIN = JSON.parse(fs.readFileSync(PLUGIN_FILE || "plugin.json", "utf8"))
 const START = Date.now(); // the hook's budget counts from here
 const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "<owner>"; // from the plugin, never the config
 
+// #825: the plugin's own parts, for what needs no copy; never loaded by the git hooks' lone copy of this file
+const plugin = () => require("./stub-parts.js");
 /** Text that reaches the model or the owner's screen: printable ASCII only (replace first, cut second) */
 const ascii = (text, max = 400) => String(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
 
@@ -96,8 +98,9 @@ const cloneVersion = (raw, state) => namedVersion(raw) ?? devVersion(state);
 const ownVersion = (raw, state) => (raw?.channel === "dev" && !raw.pin ? undefined : namedVersion(raw)) ?? devVersion(state);
 
 /** What a hook started in `folder` would run: { skip } (not a trickster project), { problem, pin } or { dir, pin, sha, reload | behind } */
-function inspect(folder) {
-  const where = gitPaths(folder);
+function inspect(folder, fromDisk = false) {
+  const disk = fromDisk ? plugin().diskPaths(folder) : null;
+  const where = disk ? { top: disk.top, main: path.dirname(disk.common) } : gitPaths(folder);
   if (!where) return { skip: "not in a git checkout" };
   const configFile = path.join(where.top, CONFIG);
   if (!fs.existsSync(configFile)) return { ...where, skip: `no ${CONFIG}` };
@@ -130,7 +133,7 @@ function newerThan(dir, pin, raw, state) {
   const config = raw.version ?? 1;
   if (config > format) return `${CONFIG} is format ${config}, newer than trickster ${pin} reads (${format}): update trickster to the version that wrote it`;
   let marker = {};
-  try { marker = readJson(path.join(state, "format.json")); } catch { /* no marker: a state no update migrated */ }
+  const file = path.join(state, "format.json");  try { if (fs.existsSync(file)) marker = readJson(file); } catch { /* no marker: a state no update migrated */ }
   if ((marker.format ?? 1) > format) return `the state was migrated to format ${marker.format} by trickster ${marker.version}; trickster ${pin} reads format ${format} (its update restores the backup it left)`;
   return null;
 }
@@ -178,29 +181,56 @@ function unfinished(name, input, cause, said = "") {
 let stdin; // read once: main and the catch both need it
 const readStdin = () => { if (stdin === undefined) { try { stdin = fs.readFileSync(0, "utf8"); } catch (error) { stdin = ""; process.stderr.write(`trickster hooks/pinned.js: no stdin (${ascii(error.code || error.message)})\n`); } } return stdin; };
 
-function main(argv) {
-  const name = argv[0] || "";
-  if (!/^[\w-]+$/.test(name)) { process.stderr.write(`trickster hooks/pinned.js: not a hook name: ${ascii(name, 40)}\n`); return 0; }
+// #825: the hooks whose failure refuses a commit, push or merge; every other hook only reports
+const SAFETY = new Set(["fact-guard", "shell-gates", "references-write"]);
+const LONG = new Set(["PreToolUse", "Stop", "SubagentStop"]); // 60 s in hooks.json; every other event has 15 and answers within 12
+
+/** Writes the event's one answer, returns the exit code; `lost`: hooks with no answer (an older copy: any of them refuses) */
+function answerWith({ answer: { code: said = 0, stderr = "", context, systemMessage, raw }, lost, asToday }, input) {
+  const blocks = (name) => asToday || SAFETY.has(name);
+  const code = lost.some(({ name }) => blocks(name) && refuses(input, name)) ? 2 : said;
+  process.stdout.write(raw || ""); process.stderr.write(stderr);
+  for (const one of lost) unfinished(one.name, blocks(one.name) ? input : "", one.cause, one.said);
+  if (code === 2) for (const one of [context, systemMessage]) { if (one) process.stderr.write(`${one}\n`); }
+  else if (context || systemMessage) process.stdout.write(JSON.stringify({ ...(context ? { hookSpecificOutput: { hookEventName: eventOf(input), additionalContext: context } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
+  return code;
+}
+
+async function main(names) {
+  const bad = names.find((name) => !/^[\w-]+$/.test(name));
+  if (bad !== undefined || !names.length) { process.stderr.write(`trickster hooks/pinned.js: not a hook name: ${ascii(bad ?? "", 40)}\n`); return 0; }
   const input = readStdin();
   if (LOAD_ERROR) throw LOAD_ERROR;
-  const state = inspect(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  const guarded = names.some((name) => refuses(input, name));
+  const line = names[0] === "statusline"; // the owner's status line (also run from <state>/githooks): its text goes through as it is
+  const state = inspect(process.env.CLAUDE_PROJECT_DIR || process.cwd(), !guarded && !line);
   if (state.skip) return 0;
   if (state.problem) {
     const message = `trickster: ${ascii(state.problem)}. ${ascii(fixLine(state.pin))}\n`;
-    if (refuses(input, name)) { process.stderr.write(`Blocked: no commit, push or merge until the pinned package is trusted (${name} hook). ${message}`); return 2; }
+    if (guarded) { process.stderr.write(`Blocked: no commit, push or merge until the pinned package is trusted (${names.join(", ")} hook). ${message}`); return 2; }
     // the session-start version check: the session is told first, so it says so before any work
     if (eventOf(input) === "SessionStart") process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: `trickster refused this session's workflow: ${message.trim()} Tell the user this first; no commit or push works until then.` } }));
     process.stderr.write(message);
     return 0;
   }
-  const env = { ...process.env, TRICKSTER_LOADED: PLUGIN.version, ...(state.reload ? { TRICKSTER_RELOAD: state.reload } : {}), ...(state.behind ? { TRICKSTER_BEHIND: state.behind } : {}) };
-  const budget = Math.max(1000, HOOK_MS - (Date.now() - START)); // #824: inspect() used part of the stub's limit
-  const ran = spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", name], { input, stdio: ["pipe", "inherit", "pipe"], encoding: "utf8", maxBuffer: 1 << 24, env, windowsHide: true, timeout: budget, killSignal: "SIGKILL" });
-  // the child's stderr is held: a finished hook's text passes through, a crashed one's becomes the one line below
-  if (!ran.error && (ran.status === 0 || ran.status === 2)) { process.stderr.write(ran.stderr || ""); return ran.status; }
-  const last = String(ran.stderr || "").trim().split(/\r?\n/).filter(Boolean).pop();
-  const cause = ran.error?.code === "ETIMEDOUT" || ran.status === 124 ? `timed out (limit ${budget} ms)` : ran.error ? `did not run (${ran.error.message})` : ran.signal ? `was stopped by ${ran.signal}` : `exited with ${ran.status}`;
-  return unfinished(name, input, cause, last);
+  if (line) return spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", names[0]], { input, stdio: ["pipe", "inherit", "inherit"], windowsHide: true, timeout: HOOK_MS, killSignal: "SIGKILL" }).status === 2 ? 2 : 0;
+  // #825: until every safety hook of a guarded command answered, no way out of this process passes it
+  const missing = new Set(guarded ? names.filter((name) => SAFETY.has(name)) : []);
+  process.on("exit", () => { if (missing.size) process.exitCode = 2; });
+  Object.assign(process.env, { TRICKSTER_LOADED: PLUGIN.version, ...(state.reload ? { TRICKSTER_RELOAD: state.reload } : {}), ...(state.behind ? { TRICKSTER_BEHIND: state.behind } : {}) });
+  const left = (limit) => Math.max(1000, limit - (Date.now() - START)); // #824: inspect() used part of the stub's limit
+  const runner = path.join(state.dir, "scripts", "hooks", "run.js");
+  let done;
+  if (!fs.existsSync(runner) || (names.length === 1 && !plugin().hasMain(state.dir, names[0]))) done = await plugin().older(state.dir, names, input, process.env, left(HOOK_MS), SAFETY);
+  else {
+    const run = require(runner), ms = left(Math.min(HOOK_MS, LONG.has(eventOf(input)) ? 50000 : 12000));
+    const answer = (guarded ? run.own(names, input, ms) : await run.run(names, input, ms)) || { answered: [] }; // own process: an exit, hang or garble is seen
+    const lost = names.filter((name) => !answer.answered.includes(name)).map((name) => ({ name, cause: answer.crashed?.includes(name) ? "crashed" : answer.cause || "did not finish" }));
+    done = { answer, lost };
+  }
+  const code = answerWith(done, input);
+  missing.clear();
+  return code;
 }
 
 /** A git hook (git runs it at the checkout's top): the verified copy's git-guard decides; anything else refuses (1) */
@@ -218,13 +248,13 @@ if (require.main === module) {
   const argv = process.argv.slice(2);
   // a crashed plugin hook refuses a guarded command and lets the rest pass; a crashed git hook refuses (fail closed)
   const git = argv[0] === "--git";
-  try { process.exitCode = git ? gitHook(argv.slice(1)) : main(argv); } catch (error) {
+  new Promise((resolve) => resolve(git ? gitHook(argv.slice(1)) : main(argv))).then((code) => { process.exitCode = code; }, (error) => {
     if (git) process.stderr.write(`trickster hooks/pinned.js: ${ascii(error.message)}\n`);
     // #824: a stub that crashed checked nothing: a guarded command is refused, anything else passes
     let code = 0;
-    if (!git) code = unfinished(argv[0] || "", readStdin(), `crashed (${error.message})`);
+    if (!git) code = unfinished(argv.find((name) => SAFETY.has(name)) || argv[0] || "", readStdin(), `crashed (${error.message})`);
     process.exitCode = git ? 1 : code;
-  }
+  });
 }
 
 module.exports = { ascii, hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, ownVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
