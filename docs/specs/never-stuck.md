@@ -183,4 +183,4 @@ Tests left out, they pass today: an extension lane alone; the base's lane agains
 
 Open: if the measured check passes a ceiling of `.trickster-baselines/budgets.json`, raising it needs the user's yes.
 Tests first: the commit after 89948ccc, red on today's code and green on a throwaway build of all values. Not tested: `skip` for a `remove` whose scope never declared the marketplace (the real `claude`'s words are not known here), setup's question.
-Next: agreement, the build.
+Built 23-12: all nine values, plus one case met that day (an update refused its own `sparsePaths` line, value 6). `noLanes` sits in `scripts/lanes/unapproved.js` (the `check.modules` budget).
