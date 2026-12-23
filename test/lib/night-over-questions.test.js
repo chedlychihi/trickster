@@ -42,11 +42,14 @@ test("no question round while the night runs, without a night, for one set over 
   assert.doesNotMatch(say(p, "morning"), QUESTIONS);
 });
 
-test("back from Away brings the same round", { timeout: 120000 }, (t) => {
+test("back from Away brings the same round, also when its time ran out", { timeout: 120000 }, (t) => {
   const p = switchProject(t);
   p.git("config", "--local", "trickster.mode", "away");
   p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 36e5).toISOString());
   assert.match(say(p, "back"), QUESTIONS);
+  p.git("config", "--local", "trickster.mode", "away");
+  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() - 6e4).toISOString());
+  assert.match(say(p, "hello"), QUESTIONS, "ran out");
 });
 
 test("the orchestrate text names the round, for a night ended early too", () => {

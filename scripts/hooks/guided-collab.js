@@ -46,6 +46,8 @@ const LEAVING_CONTEXT = [
   "After the block (merges, morning steps and looks, triage, specs), ask: Night run until <clock> / Away for 1 h / 3 h / 5 h, with the plan; a night run starts with the owner's typed \"night run until HH:MM\", plus \"auto merge on\" if it should merge.",
 ].join(" ");
 const ONLY_DELTA = "Tell them only what changed while away, as one short list (below); never mention the backlog.";
+// #1210: what a night or Away left open is asked, not listed
+const QUESTION_ROUND = "Then ask with the question tool, unasked: first each open point (the `proposal` log entries, waiting merges and looks), a few per round, each standing alone with the recommended answer first; then what comes next.";
 const BACK_CONTEXT = `Away ended: the user is back (only a whole-message "back", "stop away" or "normal mode" ends it). ${ONLY_DELTA}`;
 const DAY = 24 * 3600e3;
 const SYNC_CONTEXT = "The user typed the keyword sync: run skill sync now, nothing else.";
@@ -117,7 +119,7 @@ function endedLine(settingsFor) {
     const at = mode.awayEndedAt(root, Date.now(), {}, settings);
     const from = at && settings.read("trickster.awayEndedFrom"); // read before the marker goes
     mode.clearEnded(root, settings);
-    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA}\n${delta(root, from || at - DAY)}` : null;
+    return at ? `Away ended at ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}: the summary waited for you. Run ${mode.statusCommand(from)} and show it. ${ONLY_DELTA} ${QUESTION_ROUND}\n${delta(root, from || at - DAY)}` : null;
   } catch { return null; }
 }
 
@@ -172,7 +174,23 @@ function endAway(prompt, settingsFor) {
     if (require("../lib/away-back").stillAway(prompt)) return null;
     const from = settings.read("trickster.awayStarted"); // read before the keys go
     mode.endAway(root, settings);
-    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it.\n${delta(root, from || Date.now() - DAY)}`;
+    return `${BACK_CONTEXT} Run ${mode.statusCommand(from)} and show it. ${QUESTION_ROUND}\n${delta(root, from || Date.now() - DAY)}`;
+  } catch { return null; } // never blocks the prompt
+}
+
+/** A night run ran out: the question round, with the owner's first message after it, once a night (#1210; marker <state>/night-over.json) */
+function nightOver() {
+  try {
+    const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    const { get, nightOn } = require("../lib/switches");
+    const { entry } = get(root, "nightRun");
+    if (!entry || entry.value === "off" || nightOn(root) || Date.now() - Date.parse(entry.at) > 7 * DAY) return null;
+    const file = require("node:path").join(require("../lib/main-checkout").stateDir(root), "night-over.json");
+    let told = null;
+    try { told = JSON.parse(fs.readFileSync(file, "utf8")).night; } catch { told = null; } // best-effort marker: a lost one only repeats the round
+    if (told === entry.at) return null;
+    require("../lib/artifacts").writeJson(file, { night: entry.at });
+    return `The night run ended at ${entry.value}: show its recap (skill recap) if it is not shown yet. ${QUESTION_ROUND}`;
   } catch { return null; } // never blocks the prompt
 }
 
@@ -185,7 +203,7 @@ function main(raw) {
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

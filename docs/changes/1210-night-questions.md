@@ -1,0 +1,1 @@
+- After a night run or Away, the first message you write brings the open points as questions, unasked: a few at a time, each with a recommended answer first, then what comes next. It comes once per night; a night set more than a week ago brings none (#1210).

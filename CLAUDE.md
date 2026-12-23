@@ -28,7 +28,7 @@ is built: its `## Status`, `CHANGELOG.md` and `docs/changes/`.
 
 ## Commands
 
-PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22, no dependencies, no build.
+PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22.5, no dependencies, no build.
 
 - `npm test`: the whole suite; one file: `node --test <file>`.
 - `node --check <file>` for syntax.
@@ -76,7 +76,11 @@ never waited for and never enforced (`docs/checks.md`).
 ## Releases
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
-- Release (owner's yes): `check --all` green, version commit on `stable` (never force-pushed or deleted), tag `v<version>`, `git push --atomic`, then one merge on `main` (`docs/specs/simple-install.md`).
+- Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on
+  both systems on it; `stable` (never force-pushed or deleted) and tag `v<version>` pushed by commit id in one
+  `git push --atomic`, never `--tags`; then one merge on `main` (`docs/specs/simple-install.md`).
 - A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
   repo's `trickster.config.json` in the same PR (else updates leave main dirty).
+- This repository's config may be one format behind the package; the next pull request brings it up, after
+  `/trickster:update` ran.
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
