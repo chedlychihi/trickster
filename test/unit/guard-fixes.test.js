@@ -131,7 +131,7 @@ test("every write form refused before the new reader is still refused, and norma
   assert.deepEqual([...wrong(p, bash, passed), ...wrong(p, power, shellPassed, "PowerShell")], []);
 });
 
-test("a guard that cannot finish refuses a removal next to the state folder and lets everything else through", T, (t) => {
+test("a guard that cannot finish refuses a subagent's command it could not read to its end, whatever it names", T, (t) => {
   const p = project(t);
   const judge = (command) => spawnSync(process.execPath, [path.join(__dirname, "..", "..", "scripts", "hooks", "fact-guard.js")], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
     env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_GIT_FLAGS_BUDGET_MS: "0.0001" }, input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: p.main, agent_id: "a1" }) });
