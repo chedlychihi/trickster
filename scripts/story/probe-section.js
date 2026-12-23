@@ -5,7 +5,8 @@
 // Tests: test/unit/design-probe-lint.test.js, test/unit/spec-use-cases.test.js.
 const PROBE_LABELS = ["Uncovered", "General form", "Wins", "Cost", "Changeability"];
 const HEADING = "## Design probe";
-const PROBE = { heading: HEADING, labels: PROBE_LABELS, maxLines: 12, maxAnswer: 240 };
+// #1208: `Loop:` may follow the five; the ready check asks a new spec for it, the doc lint does not (older specs stay valid)
+const PROBE = { heading: HEADING, labels: PROBE_LABELS, optional: ["Loop"], maxLines: 12, maxAnswer: 240 };
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 
 /** The lines outside fenced code, with comments cut */
@@ -25,13 +26,13 @@ function bodyOf(text, heading) {
 }
 
 /** A spec text, `{ heading, labels, maxLines, maxAnswer }` → { missing, problems: [one line each, none when valid], found: [{ label, parts }] } */
-function readSection(text, { heading, labels, maxLines, maxAnswer }) {
+function readSection(text, { heading, labels, optional = [], maxLines, maxAnswer }) {
   const where = `section "${heading}"`;
   const { starts, body } = bodyOf(text, heading);
   if (!starts) return { missing: true, problems: [`${where} is missing`], found: [] };
   const found = [];
   for (const line of body) {
-    const label = labels.find((one) => line.startsWith(`${one}:`));
+    const label = [...labels, ...optional].find((one) => line.startsWith(`${one}:`));
     if (label) found.push({ label, parts: [line.slice(label.length + 1).trim()] });
     else if (found.length) found.at(-1).parts.push(line.trim());
   }
@@ -43,8 +44,11 @@ function readSection(text, { heading, labels, maxLines, maxAnswer }) {
     const count = found.filter((one) => one.label === label).length;
     if (found.length && count !== 1) problems.push(`${where}: label "${label}:" ${count ? "appears twice" : "is missing"}`);
   }
-  const order = found.map((one) => one.label);
-  if (found.length === labels.length && new Set(order).size === order.length && order.join() !== labels.join()) problems.push(`${where}: labels out of order (${labels.join(" · ")})`);
+  for (const label of optional) if (found.filter((one) => one.label === label).length > 1) problems.push(`${where}: label "${label}:" appears twice`);
+  const order = found.map((one) => one.label).filter((one) => labels.includes(one));
+  const late = found.findIndex((one) => optional.includes(one.label));
+  if (late >= 0 && found.slice(late).some((one) => labels.includes(one.label))) problems.push(`${where}: "${found[late].label}:" comes after ${labels.join(" · ")}`);
+  if (order.length === labels.length && new Set(order).size === order.length && order.join() !== labels.join()) problems.push(`${where}: labels out of order (${labels.join(" · ")})`);
   for (const { label, parts } of found) {
     const answer = parts.filter(Boolean).join(" ");
     if (!answer) problems.push(`${where}: "${label}:" is empty`);

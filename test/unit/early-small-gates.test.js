@@ -18,7 +18,8 @@ const SPEC = "docs/specs/big é.md";
 
 /** A repo whose fetched base holds `onBase`; p.lint() → { line: the refusal or null, told: the lines printed } */
 function repo(t, { growth, onBase } = {}) {
-  const config = growth ? minimalConfig({ work: { profiles: { normal: { docs: { growth } } } } }) : minimalConfig();
+  const branches = { base: "main" }; // the ref below is origin/main; the default base is dev
+  const config = minimalConfig(growth ? { branches, work: { profiles: { normal: { docs: { growth } } } } } : { branches });
   const p = tpls.copy(t, { config });
   p.stage = (text, file = SPEC) => {
     const target = path.join(p.main, file);
@@ -72,7 +73,7 @@ test("ready check: a new spec without the Loop row is stopped; with it, or with 
   refused(p, /\bLoop\b/);
   for (const loop of ["Loop: the list opens it, the search closes it, a red check shows a miss", "Loop: none: nothing here stays open"]) {
     p.spec({ parts: { "Design probe": `${PROBE}\n${loop}` } });
-    const listed = p.ready();
+    const listed = p.ready("--agreed");
     assert.equal(listed.status, 0, `${loop}: ${listed.text}`);
   }
 });

@@ -118,6 +118,7 @@ General form: <the shared model or code it uses, or the follow-up that creates o
 Wins: <the small step that pays now; what this makes possible or cheaper later>
 Cost: <time, tokens, CI minutes, owner attention: where the waste is and what removes it>
 Changeability: <the one place the next change goes; what is data, not code; what would make it heavy>
+Loop: <what opens it, closes it, who notices it open | none: <reason>>
 
 ## Rollout
 <pin window: can the pinned copy read the new config or state; the migration step; what undoes it>

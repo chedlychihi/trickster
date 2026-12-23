@@ -77,6 +77,8 @@ function check(store, { text, parts, touches, branch }) {
     const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root); // the pictures are on the story's branch
     if (reason) stops.push(`a screen change needs an owner-confirmed "Targets:" line: ${reason}`);
   }
+  const probe = require("./probe-section").bodyOf(text, require("./probe-section").HEADING);
+  if (probe.starts && !probe.body.some((line) => line.startsWith("Loop:"))) stops.push('the "## Design probe" section needs a "Loop: <what opens it, what closes it, who notices when it stays open>" row, or "Loop: none: <reason>"');
   stops.push(...designStops(config, text));
   if (!files.length) return { stops, warns };
   const { refusal } = require("../lanes/approval");

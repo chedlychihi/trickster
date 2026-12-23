@@ -27,6 +27,12 @@ test("lint: a label missing is refused naming it", () => {
   assert.match(problemsOf(v3(text)).join("\n"), /Wins/);
 });
 
+test("lint: the Loop row is optional, and before one of the five labels it is refused", () => {
+  const [head, ...rows] = sectionOf().split("\n"), loop = "Loop: none: nothing here stays open";
+  assert.deepEqual(problemsOf(v3([head, ...rows, loop].join("\n"))), []);
+  assert.match(problemsOf(v3([head, loop, ...rows].join("\n"))).join("\n"), /Loop/);
+});
+
 test("lint: labels out of order are refused naming the section", () => {
   const [head, ...rest] = sectionOf().split("\n");
   const swapped = [head, rest[1], rest[0], ...rest.slice(2)].join("\n");
