@@ -51,7 +51,7 @@ const ARRANGE = {
     fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true });
     fs.writeFileSync(path.join(where.dir, "checks", "5000-live.json"), JSON.stringify({ at: ago(2 * 60000), branch: "feature/a-3-search", story: 3, lanes: [{ name: "dashboard", status: "running", seconds: 0 }] }));
     const page = await board(t, await serve(t, where.main));
-    return { page, click: () => { page.$('[data-strip="checks"] summary').click(); page.$('[data-control="stop-check"]').click(); page.$("[data-dialog] [data-confirm]").click(); } };
+    return { page, click: () => { page.$('[data-strip="checks"] summary').click(); page.$('[data-check] summary').click(); page.$('[data-control="stop-check"]').click(); page.$("[data-dialog] [data-confirm]").click(); } };
   },
 };
 

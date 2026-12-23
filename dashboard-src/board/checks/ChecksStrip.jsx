@@ -19,7 +19,7 @@ const TONE = { red: "red", running: "work", green: "green" };
 const MARK = { red: ["bad", "✕", "Failed"], running: ["work", "", "Running"], green: ["ok", "✓", "Passed"] };
 const Mark = ({ state }) => { const [kind, sign, word] = MARK[state] || ["todo", "", state === "skipped" ? "Skipped" : "Not run"]; return <span class={`x-m ${kind}`} role="img" aria-label={word} title={word}>{sign}</span>; };
 const since = (iso) => Math.max(0, Date.now() - (Date.parse(iso) || Date.now()));
-const link = (url) => (String(url || "").startsWith("https://github.com/") ? url : null);
+const link = (url) => { try { const at = new URL(url); return at.protocol === "https:" && at.host === "github.com" ? url : null; } catch { return null; } };
 const hhmm = (iso) => { const at = new Date(iso); return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`; };
 const nameOf = (one) => titleOf(one.title ? one : null) || cutTitle(one.branch) || "Check";
 const fullOf = (one) => one.title || one.branch || "Check";
