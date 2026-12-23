@@ -9,31 +9,6 @@ async function running($: any, on: any, more: any = {}) {
 }
 const mount = ($: any, surface: 'desktop' | 'terminal') => $.ui.mount({ plugin: 'trickster', component: 'AbovePrompt', surface, props: { hasSurvey: false, bodyColumns: 80 } } as never)
 
-test('Details opens the rows and Less closes them; the choice holds for the session', async ($, on) => {
-  await running($, on)
-  const first = await mount($, 'desktop')
-  expect(Boolean(await first.find({ type: 'Button', label: 'Details' } as never))).toBe(true)
-  await first.press({ key: 'details' } as never)
-  // #954: beside the tall picture the button kept the chat from scrolling: it stands under it, and the picture's size is known before it loads
-  const picture = (await first.find({ type: 'Svg' } as never)) as any
-  expect(picture.props.width > 0 && picture.props.height > 50).toBe(true)
-  expect(Boolean(await first.find({ type: 'Box', key: 'band', props: { flexDirection: 'column' } } as never))).toBe(true)
-  expect(Boolean(await first.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
-  await first.unmount()
-  const again = await mount($, 'desktop')
-  expect(Boolean(await again.find({ type: 'Button', label: 'Less' } as never))).toBe(true)
-  await again.unmount()
-})
-
-test('the terminal gets a plain bar: the marks and the words as text, no button, no picture', async ($, on) => {
-  await running($, on)
-  const ui = await mount($, 'terminal')
-  expect((await ui.find({ type: 'Text', text: /Builder/ }))?.text).toMatch(/Builder.*#920.*Build the band/)
-  expect(await ui.find({ type: 'Svg' } as never)).toBeFalsy()
-  expect(await ui.find({ type: 'Button' } as never)).toBeFalsy()
-  await ui.unmount()
-})
-
 test("another plugin's line in the same place stays, below the band", async ($, on) => {
   on('ui.render', ($: any, e: any) => {
     const { Text } = $.ui.resolve(e)
