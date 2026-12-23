@@ -1,5 +1,5 @@
 // #805: an idea with work never expires as an old idea, whether its facts are not reconciled yet or an older version
-// already consumed them; the two callers that could end ideas (the sweep, the orchestrator); since #1191 no idea expires by age.
+// already consumed them; the orchestrator could end ideas (the sweep is gone, #1192); since #1191 no idea expires by age.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { inbox, idea, line, PAST } = require("../helpers/inbox-work");
@@ -12,7 +12,6 @@ const declined = (p) => p.facts().split("\n").filter(Boolean).map((one) => { try
   .filter((one) => one.kind === "triaged").map((one) => Number(String(one.story).replace(/^[a-z]-/, ""))).sort();
 
 const CALLERS = [
-  ["story sweep", (p) => { const done = p.cli(["sweep"]); assert.equal(done.status, 0, done.stderr); }],
   ["story orchestrate", (p) => { const done = p.cli(["orchestrate", "--no-status"]); assert.equal(done.status, 0, done.stdout + done.stderr); }],
 ];
 

@@ -46,7 +46,7 @@ function headingStory(root, config, branch, stories) {
   } catch { return null; }
 }
 
-/** The story's place on the planner's path (`story plan --path`, 1 = first; #375's ship order); null: no story or off the path */
+/** The story's place on the planner's path (1 = first; #375's ship order); null: no story or off the path */
 function shipRank(store, story) {
   if (!story) return null;
   const list = store.read();

@@ -59,15 +59,15 @@ test("story shape: Root cause, Improve (names the rule, gate, prompt or code and
   assert.match(text("rules", "story-writing.md"), /Improve.{0,200}(rule, gate, prompt or code).{0,200}lesson'?s? home.{0,300}(does not close|never closes|cannot close).{0,80}Root cause.{0,40}empty/i);
 });
 
-test("close guard: story resolve done on a problem story with an empty Root cause is refused, naming the heading", { timeout: 120000 }, (t) => {
+test("close guard: story end answered on a problem story with an empty Root cause is refused, naming the heading", { timeout: 120000 }, (t) => {
   const { storyProject } = require("../helpers/story-mgmt");
   const p = storyProject(t);
   const shape = (cause) => `Root cause: ${cause}\nImprove: the playbook-loop rule\nFix: unblock the gate`;
   p.ok("add", "Gate held work up", "--details", shape(""));
-  const empty = p.run("resolve", String(p.id("Gate held work up")), "done", "--no-pr", "--reason", "docs only");
+  const empty = p.run("end", String(p.id("Gate held work up")), "answered", "--why", "docs only");
   assert.equal(empty.status, 1, `expected a refusal: ${empty.stdout}`);
   assert.match(empty.stderr, /Root cause/);
   assert.equal(p.item(p.id("Gate held work up")).stage === "done", false, "the story stays open");
   p.ok("add", "Gate held work up again", "--details", shape("the gate read a stale file"));
-  p.ok("resolve", String(p.id("Gate held work up again")), "done", "--no-pr", "--reason", "docs only");
+  p.ok("end", String(p.id("Gate held work up again")), "answered", "--why", "docs only");
 });

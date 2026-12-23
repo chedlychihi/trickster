@@ -125,14 +125,14 @@ test("drop closes only the story's linked PR: a second open PR stays open", T, (
   assert.deepEqual(prs.map((one) => [one.number, one.state]), [[7, "CLOSED"], [8, "OPEN"]]);
 });
 
-test("drop with no linked PR makes no gh close call and still resolves the story wont-do", T, (t) => {
+test("drop with no linked PR makes no gh close call and still ends the story as dropped", T, (t) => {
   const p = rounding(t);
   p.rounds(2);
   p.fix();
   p.changes(["src/f3.js:3 problem 3"]);
   assert.equal(p.answer("drop: nothing was shipped").status, 0);
   assert.equal(closes(p).length, 0);
-  assert.equal(p.item().resolution.kind, "wont-do");
+  assert.equal(p.item().resolution.kind, "dropped");
 });
 
 test("accept ships and merges nothing: no shipped or merged fact, no PR created, no auto-ship started", T, (t) => {
@@ -157,7 +157,7 @@ test("an APPROVED on a new head while the question is open starts no auto-ship",
 
 // ---------- fix round 1 (security review at 70b86cf)
 
-test("an agent's story set --pr to another branch's PR, then the owner's drop: no close call, PR 8 stays open, the story is wont-do", T, (t) => {
+test("an agent's story set --pr to another branch's PR, then the owner's drop: no close call, PR 8 stays open, the story is dropped", T, (t) => {
   const p = rounding(t);
   p.rounds(2);
   p.fix();
@@ -169,7 +169,7 @@ test("an agent's story set --pr to another branch's PR, then the owner's drop: n
   assert.equal(done.status, 0, say(done));
   assert.equal(closes(p).length, 0, JSON.stringify(p.calls()));
   assert.equal(JSON.parse(fs.readFileSync(p.file, "utf8"))[0].state, "OPEN");
-  assert.equal(p.item().resolution.kind, "wont-do");
+  assert.equal(p.item().resolution.kind, "dropped");
   assert.match(say(done), /no PR/);
 });
 

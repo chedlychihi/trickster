@@ -1,5 +1,5 @@
 // #675 design probe (docs/specs/design-probe.md), Test plan 6 and 8: a follow-up idea (`story idea ... --from <n> --probe`)
-// stores `from` and `probe`, stays an idea under a line, needs `--from`, never expires (the sweep); since #1191 no idea
+// stores `from` and `probe`, stays an idea under a line, needs `--from`, never expires; since #1191 no idea
 // gets an end date; `story retro log --signal probe-missing` is the main conversation's and the retro
 // gather lists it with its count. No test claims an agent is stopped from filing an idea (value 10). Story CLI in a temp
 // project (spaces, non-ASCII letters).
@@ -56,17 +56,14 @@ test("idea --probe: with a line set the idea is a plain Inbox idea (#732: no hid
   assert.deepEqual([idea.probe, idea.expiresAt ?? null], [true, null]);
 });
 
-test("idea --probe: snooze and a decline keep the probe flag", T, (t) => {
+test("idea --probe: an end keeps the probe flag", T, (t) => {
   const p = setup(t);
-  const snoozed = p.probe();
-  p.ok("triage", String(snoozed), "snooze", "--until", "2099-01-01");
-  assert.equal(p.item(snoozed).probe, true);
-  const declined = p.probe("follow-up of #2: another one ü");
-  p.ok("triage", String(declined), "decline", "--reason", "not now");
-  assert.equal(p.item(declined).probe, true);
+  const idea = p.probe();
+  p.ok("end", String(idea), "dropped", "--why", "not now");
+  assert.equal(p.item(idea).probe, true);
 });
 
-test("sweep: a 30-day-old probe idea and a plain from idea with a passed end date both stay in the Inbox", T, (t) => {
+test("no date ends an idea: a 30-day-old probe idea and a plain from idea with a passed end date both stay in the Inbox", T, (t) => {
   const p = setup(t);
   const probe = p.probe();
   p.ok("idea", "A plain finding ü", "--why", "Why and what", "--from", "2");
@@ -74,7 +71,7 @@ test("sweep: a 30-day-old probe idea and a plain from idea with a passed end dat
   const old = new Date(Date.now() - 30 * DAY).toISOString();
   p.patch(probe, { addedAt: old, touchedAt: old, updatedAt: old });
   p.patch(plain, { expiresAt: PAST });
-  p.ok("sweep");
+  p.ok("status", "--no-file");
   assert.equal(isIdea(p.item(probe)), true, "a probe follow-up never expires");
   assert.equal(isIdea(p.item(plain)), true, "no idea gets an end date applied");
 });

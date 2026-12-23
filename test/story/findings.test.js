@@ -36,7 +36,7 @@ test("findings.inboxDays is still accepted and sets no end date; a value outside
   }
 });
 
-for (const command of ["sweep", "orchestrate"]) test(`\`story ${command}\` keeps a finding idea whose stored end date has passed`, { timeout: 120000 }, (t) => {
+for (const command of ["orchestrate"]) test(`\`story ${command}\` keeps a finding idea whose stored end date has passed`, { timeout: 120000 }, (t) => {
   const p = simplify(t);
   const id = ideaFrom(p);
   p.patch(id, { expiresAt: PAST });
@@ -45,23 +45,12 @@ for (const command of ["sweep", "orchestrate"]) test(`\`story ${command}\` keeps
   assert.equal(declines(p).length, 0);
 });
 
-test("a snoozed idea is kept", { timeout: 120000 }, (t) => {
-  const p = simplify(t);
-  const id = ideaFrom(p);
-  p.ok("triage", String(id), "snooze", "--until", "2099-01-01");
-  p.patch(id, { expiresAt: PAST });
-  p.ok("sweep");
-  assert.equal(declines(p).length, 0);
-  assert.equal(p.item(id).snoozeUntil ? true : false, true, "still snoozed");
-});
-
 test("the retro prints the week's promoted ideas, and none expired", { timeout: 120000 }, (t) => {
   const p = simplify(t);
-  p.ok("main", "add", "Big theme é");
   const [old, kept] = [ideaFrom(p, "Stays é"), ideaFrom(p, "Is promoted ü")];
-  p.ok("triage", String(kept), "accept", "--main", String(p.id("Big theme é")));
+  p.ok("accept", String(kept));
   p.patch(old, { expiresAt: PAST });
-  p.ok("sweep");
+  p.run("orchestrate");
   const said = p.ok("retro", "gather", "--out", `${p.dir}/gathered.json`);
   assert.match(said, /expired: 0, promoted: 1/);
 });
@@ -93,13 +82,13 @@ test("an empty CHANGES at the sha of an earlier APPROVED leaves CHANGES standing
 // declined the same way, reason "untouched for <n> days"; the clock is `touchedAt` (time travel: set in the past).
 const OLD = { addedAt: PAST, updatedAt: PAST, touchedAt: PAST };
 
-// #713 (docs/specs/triage-pass.md value 3): the silent 14 days are gone: an untouched idea stays open, the triage pass asks about it
-test("an idea untouched for inboxDays days is no longer declined by the sweep: it stays in the Inbox", { timeout: 120000 }, (t) => {
+// #713 (docs/specs/triage-pass.md value 3): the silent 14 days are gone: an untouched idea stays open, it waits for the owner
+test("an idea untouched for inboxDays days is no longer declined: it stays in the Inbox", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   p.ok("idea", "Plain idea é", "--why", "Why and what");
   const id = p.id("Plain idea é");
   p.patch(id, { ...OLD, expiresAt: PAST });
-  p.ok("sweep");
+  p.run("orchestrate");
   assert.equal(isIdea(p.item(id)), true, "the idea stays in the Inbox");
   assert.equal(declines(p).length, 0);
 });
@@ -119,27 +108,25 @@ test("a touched idea stays: an edit within inboxDays keeps an old, unexpired-by-
   p.ok("idea", "Edited idea é", "--why", "Why and what");
   const id = p.id("Edited idea é");
   p.patch(id, { addedAt: PAST, expiresAt: PAST, updatedAt: PAST, touchedAt: new Date(Date.now() - 2 * DAY).toISOString() });
-  p.ok("sweep");
+  p.run("orchestrate");
   assert.equal(isIdea(p.item(id)), true, "touched 2 days ago: not untouched for 14");
   assert.equal(declines(p).length, 0);
 });
 
-test("a fresh idea and a snoozed untouched idea are not declined", { timeout: 120000 }, (t) => {
+test("a fresh idea and an old one are not declined", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   p.ok("idea", "Fresh idea é", "--why", "Why and what");
-  p.ok("idea", "Snoozed idea ü", "--why", "Why and what");
-  const [fresh, snoozed] = [p.id("Fresh idea é"), p.id("Snoozed idea ü")];
-  p.ok("triage", String(snoozed), "snooze", "--until", "2099-01-01");
-  p.patch(snoozed, OLD);
-  p.ok("sweep");
-  assert.deepEqual([isIdea(p.item(fresh)), declines(p).length], [true, 0]);
-  assert.ok(p.item(snoozed).snoozeUntil, "still snoozed");
+  p.ok("idea", "Old idea ü", "--why", "Why and what");
+  const [fresh, old] = [p.id("Fresh idea é"), p.id("Old idea ü")];
+  p.patch(old, OLD);
+  p.run("orchestrate");
+  assert.deepEqual([isIdea(p.item(fresh)), isIdea(p.item(old)), declines(p).length], [true, true, 0]);
 });
 
 test("the retro does not count an untouched idea as expired: nothing closed it", { timeout: 120000 }, (t) => {
   const p = simplify(t);
   p.ok("idea", "Forgotten idea é", "--why", "Why and what");
   p.patch(p.id("Forgotten idea é"), { ...OLD, expiresAt: PAST });
-  p.ok("sweep");
+  p.run("orchestrate");
   assert.match(p.ok("retro", "gather", "--out", `${p.dir}/gathered.json`), /expired: 0, promoted: 0/);
 });

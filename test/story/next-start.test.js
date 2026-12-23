@@ -34,7 +34,7 @@ test("journey next-start: held, waiting, without spec and sharing a file each ke
   shared(p, 1, 2, 5);
   p.ok("line", "after", "6", "--goal", "Safe agents");
   started(p, 5);
-  p.ok("hold", "1", "the owner said wait é");
+  p.ok("hold", "1", "the owner said wait é", "--ask");
   const text = report(p);
   says(text, 1, "on hold: the owner said wait é"); // held comes before the shared file
   says(text, 2, "shares docs/shared.md with");
@@ -53,13 +53,12 @@ test("journey next-start: with every place taken a ready story says so", T, (t) 
   says(report(p), 2, "all places taken");
 });
 
-test("journey next-start: below the line a builder, a test writer and a resumed agent are refused with the command; a blocker, a hotfix and a story with its own open PR start", T, (t) => {
+test("journey next-start: below the line a builder, a test writer and a resumed agent are refused with the command; a hotfix and a story with its own open PR start", T, (t) => {
   const p = world(t, { n: 5 });
   // the hotfix kind as the hotfix skill makes it: like a chore, so the spec gate asks #6 nothing, as it asks the docs stories #3 and #5
   const config = path.join(p.main, "trickster.config.json");
   fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(fs.readFileSync(config, "utf8")), extensions: [{ kind: "kind", name: "hotfix", like: "chore" }] }));
   const store = openStore(p.main);
-  p.ok("set", "3", "--tag", "ship-blocker");
   p.ok("add", "Live is broken é", "--kind", "fix"); // #6, made a hotfix as the hotfix skill's list holds it
   const file = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(file, "utf8"));
   fs.writeFileSync(file, JSON.stringify({ ...list, items: list.items.map((item) => (item.id === 6 ? { ...item, kind: "hotfix" } : item)) }));
@@ -69,7 +68,7 @@ test("journey next-start: below the line a builder, a test writer and a resumed 
   for (const role of ["builder", "test-writer"]) below(p, p.start(role, CARD(2)), 2);
   below(p, p.hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "builder", resume: "b-1", prompt: CARD(2) } }), 2);
   assert.equal(p.factsOf("agent-started", 2).length, 0);
-  for (const [id, role] of [[3, "test-writer"], [6, "test-writer"], [5, "builder"]]) started(p, id, role); // two test writers run at a time
+  for (const [id, role] of [[6, "test-writer"], [5, "builder"]]) started(p, id, role);
   p.ok("move", "2", "above", "--why", "asked for é");
   started(p, 2);
 });
@@ -94,10 +93,10 @@ function reached(t) {
 
 test("journey next-start: line reached by day names the next five stories with their estimates, and not while one still runs", T, (t) => {
   const p = reached(t);
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built é");
   started(p, 2);
   assert.doesNotMatch(p.ok("orchestrate", "--no-status"), /Line reached/, "#2 still runs");
-  p.ok("done", "2");
+  p.ok("end", "2", "answered", "--why", "built é");
   const text = p.ok("orchestrate", "--no-status");
   const line = /Line reached: 2 of 2 done\. Next in the list: (.+)/.exec(text);
   assert.ok(line, text);
@@ -110,8 +109,8 @@ for (const away of ["night run", "Away"]) {
     const p = world(t, { n: 2 }); // #1 will be held
     for (const n of [3, 4, 5, 6]) p.ok("add", `Feature ${n} é`, "--kind", "feature"); // no agreed spec
     p.ok("line", "after", "2");
-    p.ok("done", "2");
-    p.ok("hold", "1", "waits for a key é");
+    p.ok("end", "2", "answered", "--why", "built é");
+    p.ok("hold", "1", "waits for a key é", "--ask");
     if (away === "Away") {
       p.git("config", "trickster.mode", "away");
       p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());

@@ -33,18 +33,8 @@ test("plan.todo: the planner's six next stories first, then each track in the tr
   assert.equal(todo.filter((one) => one.group === "next").length, 6, "Next in the plan is the first six of orderOf");
   assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id), [10, ...late.slice(0, 5)], "the list's first six: story 10, moved on top, then the track's stories");
   assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(5), "the rest of the track, in order");
-  assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [1, 4, 11, 13, 2, 3], "the stories without a track stand last, under Other, in the list's order");
+  assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [1, 2, 3, 4, 11, 13], "the stories without a track stand last, under Other, in the list's order");
   assert.ok(state.plan.tracks.some((track) => track.id === "late"), "the group's id is a track of the plan, so the page can name it");
-});
-
-test("plan.todo: the stories on top of the list come first in the list's own order; a part stands in its main story's track", { timeout: 120000 }, async (t) => {
-  const { where, late } = project(t);
-  const part = add(where, { title: "A part", kind: "chore", parent: late[7] }).id;
-  lead(where, [late[5], 10, late[0]]);
-  const todo = (await stateOf(await serve(t, where.main))).plan.todo;
-  assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id).slice(0, 3), [late[5], 10, late[0]], "the top of the list first, in its order");
-  assert.equal(todo.find((one) => one.id === part).group, "late");
-  assert.ok(!todo.some((one) => one.id === 10 && one.group === "other"), "a story stands once");
 });
 
 test("plan.todo: a story that leaves To do leaves the list; the stories behind it move up", { timeout: 120000 }, async (t) => {

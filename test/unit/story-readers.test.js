@@ -56,7 +56,7 @@ test("retro gather: the playbook fixes are the `decision` log entries starting P
   assert.deepEqual(JSON.parse(fs.readFileSync(out, "utf8")).stories.playbookFixes, [{ id: 1, text: "Playbook: tests first" }]);
 });
 
-test("a merge closes its story; open steps retain one home question", () => {
+test("a merge closes its story; open steps stay open and ask nothing", () => {
   const { applyFact } = lib("story", "sync.js");
   const { stageOf } = lib("story", "stages.js"); // derived since #438 Fix 7: the merged fact writes the resolution
   const merged = (pr) => ({ kind: "merged", by: "watcher", ts: ago(0), data: { pr } });
@@ -65,19 +65,7 @@ test("a merge closes its story; open steps retain one home question", () => {
   const open = applyFact(story({ stage: "merge", link: { pr: 10, branch: "b" }, steps: [{ id: 1, type: "task", serves: 1, text: "Build the page", done: false }], nextStep: 2 }), merged(10), NOW).item;
   assert.equal(stageOf(open), "done");
   assert.equal(open.steps.length, 1);
-  assert.equal(open.log.filter((one) => one.type === "proposal").length, 1);
-});
-
-test("a main waits for its owner even after all children merge", () => {
-  const { applyFacts } = lib("story", "sync.js");
-  const merged = { story: "1", kind: "merged", by: "watcher", ts: ago(0), data: { pr: 10 } };
-  const area = story({ level: "main", stage: "todo", doneWhen: ["it works"] });
-  for (const stage of ["building", "done"]) {
-    const child = story({ id: 2, parent: 1, stage });
-    const result = applyFacts({ version: 3, items: [area, child] }, [merged], { now: NOW }).list.items[0];
-    assert.equal(result.stage, "todo");
-    assert.equal(result.resolution, undefined);
-  }
+  assert.equal(open.log.filter((one) => one.type === "proposal").length, 0);
 });
 
 // ---------- extras a and b

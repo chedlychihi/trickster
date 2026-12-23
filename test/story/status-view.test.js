@@ -142,10 +142,10 @@ test("a story whose spec read was cut reads not started and counts as unread, ne
   assert.match(cut.unverified.join("; "), /spec presence not read for 1 stories/);
 });
 
-test("spec presence is read for the To do stories above the line, the tracks and a listed main story's parts", { timeout: 60000 }, () => {
-  const items = [item(1), item(2), item(3, { level: "main" }), item(4, { parent: 3 }), item(5), item(6, { stage: "doing" })];
+test("spec presence is read for the To do stories above the line and in the tracks", { timeout: 60000 }, () => {
+  const items = [item(1), item(2), item(3), item(4), item(5), item(6, { stage: "doing" })];
   const plan = { tracks: [{ id: "a", stories: [2, 3, 6], retiredAt: null }, { id: "b-r1", stories: [5], retiredAt: iso(NOW) }] };
-  assert.deepEqual(status().specStories({ items: items.map((one, at) => ({ ...one, order: at + 1 })), line: { order: 1.5 } }, plan).map((one) => one.id), [1, 2, 3, 4]);
+  assert.deepEqual(status().specStories({ items: items.map((one, at) => ({ ...one, order: at + 1 })), line: { order: 1.5 } }, plan).map((one) => one.id), [1, 2, 3]);
 });
 
 test("a track with a dropped story and an id no longer in the list: neither has an open step, the missing one is skipped", T, () => {

@@ -21,7 +21,7 @@ function historyOf(item, facts) {
     if (fact.kind === "hold") enter("hold", fact);
     else if (fact.kind === "unhold") enter("todo", fact);
     else if (STARTS.includes(fact.kind)) { if (!["merge", "look", "done"].includes(log.at(-1).stage)) enter(workOf(fact), fact); }
-    else if (STAGE_OF[fact.kind]) enter(STAGE_OF[fact.kind], fact);
+    else if (STAGE_OF[fact.kind] && (fact.kind !== "merged" || require("./facts").isWork(fact))) enter(STAGE_OF[fact.kind], fact);
   }
   if (item.hold && log.at(-1).stage !== "hold") log.push({ stage: "hold", from: log.at(-1).stage, at: item.hold.at || item.updatedAt, by: item.hold.by || "you", why: item.hold.reason });
   if (item.resolution && log.at(-1).stage !== "done") log.push({ stage: "done", from: log.at(-1).stage, at: item.resolution.at, by: item.resolution.by || "you", why: item.resolution.kind });

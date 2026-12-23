@@ -29,11 +29,3 @@ test("convert: an idea never gets a place, listed in the batch or not", T, () =>
   const made = convert({ ...list(), batch: batch([5, 3], { at: at(3) }) }, plan());
   for (const item of made.items.filter((one) => one.inbox)) assert.equal(item.order ?? null, null, `#${item.id}`);
 });
-
-test("countOf: a part above the line whose main story is below it counts that main story once", T, () => {
-  const { countOf } = require("../../scripts/story/one-list");
-  const items = [story(2, "Part", { parent: 1, order: 1 }), story(3, "Part", { parent: 1, order: 2 }), story(1, "Main", { level: "main", order: 3 })];
-  assert.deepEqual(countOf({ items, line: { order: 2.5, at: at(2) } }), { done: 0, all: 1 });
-  const dropped = [story(2, "Part", { parent: 1, order: 1, resolution: { kind: "wont-do" } }), story(1, "Main", { level: "main", order: 2 })];
-  assert.deepEqual(countOf({ items: dropped, line: { order: 1.5, at: at(2) } }), { done: 0, all: 0 }, "a dropped part brings nothing in");
-});
