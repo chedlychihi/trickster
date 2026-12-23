@@ -172,4 +172,4 @@ Critic: spec-reviewer 2026-12-23 at 63a9cefbaf4916fdb3e4737206a0a0400826f97a, 8 
 Owner: recommended answers, unattended 23-12, values cad95489, main 335f9faac
 
 ## Status
-- 23-12: after the second critic; the user chose "Model first, then board". Branch on top of the first story. Read as a builder against the first story's code. Next: spec ready, then the failing tests.
+- 23-12: built (parts A to I) and tried on a copy of the real list: 980 entries kept, 36 stories and 40 ideas open before and after, no story left "merged, not done". Next: the reviews, the owner's yes, the update on the owner's clone, then the clean start of the list.

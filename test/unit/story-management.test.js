@@ -9,61 +9,29 @@ const { storyProject } = require("../helpers/story-mgmt");
 
 const refused = (done, pattern) => { assert.equal(done.status, 1, `expected a refusal, got exit ${done.status}: ${done.stdout}`); if (pattern) assert.match(done.stderr, pattern); };
 
-test("journey: an idea lands in the Inbox, then leaves by accept (as a step, or as a story), duplicate or decline", (t) => {
+test("journey: an idea lands in the Inbox, then leaves by accept, put into a story, or dropped with a reason", (t) => {
   const p = storyProject(t);
-  p.ok("main", "add", "Core");
-  const main = p.id("Core");
-  assert.equal(p.item(main).level, "main");
-  p.ok("add", "Ship login", "--parent", String(main), "--done-when", "Users can sign in");
+  p.ok("add", "Ship login", "--done-when", "Users can sign in");
   const login = p.id("Ship login");
-  assert.deepEqual([p.item(login).level, p.item(login).doneWhen, p.item(login).milestone], ["story", ["Users can sign in"], null]);
-
   p.ok("idea", "Add logout", "--why", "Why and what");
-  const idea = p.item(p.id("Add logout"));
-  assert.deepEqual([idea.stage, idea.level, idea.steps.length], ["inbox", "story", 0], "an idea is an Inbox item, never a step");
-  assert.equal(p.item(login).steps.length, 0);
-
-  p.ok("triage", String(idea.id), "accept", "--story", String(login));
-  assert.deepEqual(p.item(login).steps.map((step) => step.text), ["Add logout"], "accepted as a step on the story");
-  assert.equal(p.item(idea.id).stage, "done");
-  assert.deepEqual([p.item(idea.id).resolution.kind, p.item(idea.id).resolution.to], ["moved", login]);
-  assert.ok(p.facts().some((fact) => fact.kind === "triaged" && fact.data.exit === "accept"), "a triaged fact");
-
-  p.ok("idea", "Add logout button", "--why", "Why and what");
-  const twin = p.id("Add logout button");
-  p.ok("triage", String(twin), "duplicate", String(login));
-  const moved = p.item(login).log.find((entry) => entry.kind === "moved-in");
-  assert.match(moved.text, /Add logout button/, "the duplicate's text joins the log");
-  assert.match(moved.text, /Why: Why and what/, "and its why with it (#1118)");
-  assert.deepEqual([p.item(twin).stage, p.item(twin).resolution.kind, p.item(twin).resolution.to], ["done", "duplicate", login]);
+  const logout = p.id("Add logout");
+  assert.deepEqual([p.item(logout).stage, p.item(logout).steps.length, p.item(login).steps.length], ["inbox", 0, 0], "an idea is an Inbox item, never a step");
+  p.ok("put", String(logout), "into", String(login));
+  assert.deepEqual([p.item(logout).stage, p.item(logout).resolution.kind, p.item(logout).resolution.to], ["done", "put into", login]);
+  assert.match(p.item(login).steps.map((step) => step.text).join(), /Add logout/, "one line in the story");
 
   p.ok("idea", "Rewrite it in Rust", "--why", "Why and what");
   const rust = p.id("Rewrite it in Rust");
-  refused(p.run("triage", String(rust), "decline"), /reason/i);
-  assert.equal(p.item(rust).stage, "inbox", "a decline without a reason changes nothing");
-  p.ok("triage", String(rust), "decline", "--reason", "not our stack");
-  assert.deepEqual([p.item(rust).stage, p.item(rust).resolution.kind, p.item(rust).resolution.reason], ["done", "wont-do", "not our stack"]);
+  refused(p.run("end", String(rust), "dropped"), /why/i);
+  assert.equal(p.item(rust).stage, "inbox", "a drop without a reason changes nothing");
+  p.ok("end", String(rust), "dropped", "--why", "not our stack");
+  assert.equal(p.item(rust).stage, "done");
 
   p.ok("idea", "Dark mode", "--why", "Why and what");
   const dark = p.id("Dark mode");
-  p.ok("triage", String(dark), "accept", "--main", String(main));
-  assert.deepEqual([p.item(dark).stage, p.item(dark).parent, p.item(dark).level], ["todo", main, "story"], "accepted as a new story under a main story");
-  refused(p.run("triage", String(dark), "accept", "--main", String(main)), undefined); // no longer in the Inbox
-});
-
-test("journey: a duplicate exit into a Done story still joins its log; a bad exit or target is refused", (t) => {
-  const p = storyProject(t);
-  p.ok("add", "Old work");
-  p.ok("end", "1", "answered", "--why", "built");
-  p.ok("idea", "Old work again", "--why", "Why and what");
-  p.ok("triage", "2", "duplicate", "1");
-  assert.ok(p.item(1).log.some((entry) => entry.kind === "moved-in" && /Old work again/.test(entry.text)));
-  assert.equal(p.item(1).stage, "done");
-  p.ok("idea", "Another", "--why", "Why and what");
-  refused(p.run("triage", "3", "duplicate", "99"), /99/);
-  refused(p.run("triage", "3", "explode"));
-  refused(p.run("triage", "1", "decline", "--reason", "x"), undefined); // a story is not in the Inbox
-  assert.equal(p.item(3).stage, "inbox");
+  p.ok("accept", String(dark));
+  assert.equal(p.item(dark).stage, "todo");
+  refused(p.run("put", String(dark), "into", "99"), /99/);
 });
 
 test("journey: closing a story with an open step is refused naming it; move and drop the steps, then the merge closes it with its PR", (t) => {
@@ -158,39 +126,13 @@ test("journey: a merge writes resolution done with the PR; story done and story 
   assert.equal(p.item(1).stage, "done", "nothing was changed");
 });
 
-test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) => {
-  const p = storyProject(t);
-  p.ok("add", "Blocker");
-  for (const text of ["Far away", "Already due", "After the blocker"]) p.ok("idea", text, "--why", "Why and what");
-  p.ok("triage", "2", "snooze", "--until", "2099-01-01");
-  assert.deepEqual([p.item(2).stage, p.item(2).snoozeUntil], ["inbox", "2099-01-01"]);
-  assert.ok(p.facts().some((fact) => fact.kind === "triaged" && fact.data.exit === "snooze"));
-  p.ok("triage", "3", "snooze", "--until", "2020-01-01");
-  p.ok("list");
-  assert.ok(!p.item(3).snoozeUntil, "a date that has come: back in the Inbox");
-  p.ok("triage", "4", "snooze", "--on", "1");
-  assert.equal(p.item(4).snoozeOn, 1);
-  p.ok("fact", "1", "built", "--force", "test setup: no tool wrote it");
-  assert.ok(!p.item(4).snoozeOn, "#1 had a new fact: back in the Inbox");
-  assert.equal(p.item(2).snoozeUntil, "2099-01-01", "the other snooze stays");
-  refused(p.run("triage", "2", "snooze", "--until", "tomorrow"), /date|YYYY/i);
-  refused(p.run("triage", "2", "snooze"), /until|on/i);
-});
-
-test("journey: an agent's decline is a later proposal and it ends no story; its idea is allowed", (t) => {
+test("journey: an agent may add an idea, and ends no story", (t) => {
   const p = storyProject(t, {}, { TRICKSTER_AGENT: "builder" });
   p.ok("add", "A story");
   p.ok("idea", "Agent finding", "--why", "Why and what");
-  assert.equal(p.item(2).by, "builder", "an agent may add Inbox items");
-  const declined = p.run("triage", "2", "decline", "--reason", "not worth it");
-  assert.equal(declined.status, 0, declined.stderr);
-  assert.deepEqual([p.item(2).stage, p.item(2).resolution], ["inbox", undefined], "the item is not resolved");
-  const proposal = p.item(2).log.find((entry) => entry.kind === "later");
-  assert.match(proposal.text, /not worth it/);
-  assert.equal(proposal.by, "builder");
-  assert.ok(!p.facts().some((fact) => ["resolved", "triaged"].includes(fact.kind)), "no decision fact");
-  refused(p.run("end", "1", "dropped", "--why", "skip"), /subagent/);
-  assert.notEqual(p.item(1).stage, "done");
+  assert.equal(p.item(2).by, "builder");
+  for (const id of ["1", "2"]) refused(p.run("end", id, "dropped", "--why", "skip"), /subagent/);
+  assert.deepEqual([p.item(1).stage === "done", p.item(2).stage], [false, "inbox"]);
 });
 
 // #1192 part E: work has one size, a story; a hand-written `parent` or `level` counts for nothing.
