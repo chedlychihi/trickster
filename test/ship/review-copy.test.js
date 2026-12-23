@@ -180,7 +180,7 @@ test("the hand-off folder is the profile's handoffDir, not a fixed one", { timeo
 for (const [form, link, inside] of [["the .trickster folder linked to the main checkout's", ".trickster", ".trickster"], ["the hand-off folder linked elsewhere", ".trickster/handoffs", null]]) {
   test(`nothing is moved or deleted through a link: ${form}`, { timeout: 60000 }, (t) => {
     const p = reviewing(t);
-    ignore(p, ".trickster/");
+    ignore(p, ".trickster"); // no slash: on Linux the link is a symlink, which `.trickster/` does not match
     const copy = p.copy("card-reviewer");
     const target = inside ? path.join(p.main, inside) : path.join(p.dir, "elsewhere é");
     const real = inside ? path.join(target, "handoffs") : target;
