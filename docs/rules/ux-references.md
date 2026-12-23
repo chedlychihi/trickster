@@ -34,6 +34,8 @@ An entry older than 6 months is researched again when its kind is next needed.
 - results grouped (Stories, Pages, Actions) with key hints and recents before typing · Linear · https://linear.app/docs/command-menu · 2026-11-17 · the palette
 - a parent's card shows a progress ring and "2/5"; sub-issues list in the panel with status icons; the board can show or hide sub-issues · Linear · https://linear.app/docs/parent-and-sub-issues · 2026-11-18 · board: main story and sub-stories
 - a PR chip on the card with the state in its dot (draft grey, open amber, checks green or red, merged violet) · Linear / GitHub Projects · https://linear.app/docs/github-integration · 2026-11-18 · a card's PR chip
+- a red run opens on its failed steps only and says how many are hidden · Buildkite · https://buildkite.com/bazel/bazel-bazel/builds/39189 · 2026-12-23 · Checks page: an open check
+- why a run did not pass, as one plain sentence · GitHub Actions · https://github.com/cli/cli/actions/runs/48437083612 · 2026-12-23 · Checks page: a check without test lines
 
 ## Status overview
 
