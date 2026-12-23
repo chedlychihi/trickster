@@ -102,6 +102,7 @@ Draft read: ux-reviewer 23-12 at 1786b5625f8f06a190ac3b07f8cb8258aaa08901, the r
 - 6: compact labels keep icon and ground: value 4
 - 7: tones, light theme, widths, fonts: values 2 to 4
 - 8: pointer and keyboard: value 6, First real run
+Owner: recommended answers, unattended 23-12, values c5618e4b, main 538473392
 
 ## Status
 - 23-12: spec written, not built.
