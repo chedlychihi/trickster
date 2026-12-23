@@ -30,6 +30,11 @@ Tried: `sweep` on the story model's branch: 22 files, all 22 changed. A plain wh
 | `test/helpers/probe-spec.js` | update | the sample gets the loop row | B |
 | `test/story/story-agent-guard.test.js` | keep | the old verb stays, and the guard still refuses it | A |
 | `test/story/story-pipeline.test.js` | keep | the old verb still answers with the new one | A |
+| `test/helpers/parts-board.js` | update | the sample over 3 build items gets the entry | C |
+| `test/merge/merge-waits.test.js` | update | the same | C |
+| `test/story/gaps-run-22-12-loops.test.js` | update | reports carry "Not run" | G |
+| `test/unit/lost-worktree-journey.test.js` | update | `npm test` may read the project | E |
+| `test/docs/phase4b-docs.test.js` | update | one more story command | A |
 
 ### Alternatives per value
 
@@ -49,6 +54,7 @@ Tried: `sweep` on the story model's branch: 22 files, all 22 changed. A plain wh
 ### What the search cannot find (value 4)
 
 - A word search cannot find what the spec did not name, a call built from pieces, a changed count or order, a sub-command kept in a variable. Cover: the spec-reviewer compares the entry with the Contract; listed files really run; last, GitHub.
+- Nor a new requirement (an old sample lacks the word): name in the entry what old samples already hold. Nor a list of every command, skill or file that a new one must join.
 
 ## Test plan
 

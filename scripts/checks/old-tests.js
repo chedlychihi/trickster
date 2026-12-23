@@ -131,7 +131,7 @@ function search(git, ref, entries) {
 }
 
 const showOr = (git, ref, file) => { try { return git(["show", `${ref}:${file}`]).toString("utf8"); } catch (error) { if (error.code === "ETIMEDOUT") throw error; return ""; } };
-const dataOf = (git, ref, file) => showOr(git, ref, file.replace(/\.md$/, "-data.md"));
+const dataOf = (git, ref, file) => (file ? showOr(git, ref, file.replace(/\.md$/, "-data.md")) : "");
 
 /** One line per hit that no row lists, and one per entry over WIDE files instead */
 function unlisted(hits, rows) {
