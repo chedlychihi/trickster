@@ -46,7 +46,8 @@ Questions, options and values come from `trickster settings --ready [<set>] --js
 "(Recommended)" to the `recommended` one, "(now)" to the `now` one.
 
 1. **The set** (question tool, one choice): "How should trickster work for you? Only this copy of the project changes. You can change it at any
-   time." Options: each of `sets`, its `line` under it.
+   time." Options: each of `sets`, its `line` under it;
+   offer `balanced` as "Balanced (Recommended)".
 2. **"Want to adjust something?"** (multi-select, none is fine): the `topics` labels. Then one round for each ticked topic, from
    `trickster settings --ready <set> --json`. After the pace round, one text, no question: `Only you can type these, at any time: "auto merge on"
    (approved work merges by itself), "night run until 08:00".`

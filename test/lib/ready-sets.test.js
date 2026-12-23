@@ -226,3 +226,35 @@ test("a value its reader reads differently is named `not in effect` and the exit
   const read = (root, profile, knob) => (knob === "stories" ? 8 : 2);
   assert.deepEqual(readBack("", "normal", { pace: [2, 6] }, read), { code: 1, bad: { pace: "not in effect: jobs at once / stories: this project allows 8" } });
 });
+
+test("every write in another day profile is named: never `Nothing changes` over a removed value", { timeout: 120000 }, (t) => {
+  const reader = "second reader of a plan: always -> ask";
+  const a = project(t);
+  ok(ready(a, ["careful"]));
+  work(a, "turbo");
+  for (const said of [ok(show(a, ["fast"])), ok(ready(a, ["fast"]))]) {
+    assert.ok(said.includes(`also in normal: ${reader}`), said);
+    assert.doesNotMatch(said, /Nothing changes|in effect/);
+  }
+  assert.equal(a.saved()[key("normal", "refinement")], undefined);
+  const b = project(t);
+  ok(b.set([key("turbo", "refinement"), "always"]));
+  ok(b.set([key("turbo", "agents.card-reviewer.model"), "opus"]));
+  const balanced = ok(ready(b, ["balanced"]));
+  assert.ok(balanced.includes(`also in turbo: ${reader}: saved`), balanced);
+  assert.ok(balanced.includes("also in turbo: model that reads the code: opus -> sonnet"), balanced);
+  const c = project(t);
+  ok(c.set([key("turbo", "refinement"), "always"]));
+  const said = ok(ready(c, ["refine=ask"]));
+  assert.ok(said.includes(`also in turbo: ${reader}`), said);
+  assert.match(ok(ready(c, ["refine=ask"])), /^Nothing changes/);
+});
+test("with the night profile on, an answer without a set says night and never `in effect`", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  work(p, "night");
+  const said = ok(ready(p, ["recap=ask"]));
+  assert.match(said, /^After this: night/);
+  assert.match(said, /saved; counts by day, night keeps its own/);
+  assert.doesNotMatch(said, /in effect/);
+  assert.equal(p.values()[key("night", "recap")], "auto");
+});

@@ -8,21 +8,9 @@ const Config = require("../lib/config");
 const Work = require("../lib/config-work");
 const Store = require("../lib/main-checkout").cloneSettings;
 const { SETS, TOPICS, QUESTIONS } = require("./ready-table");
+const { DAY, keyOf, valueOf, valuesOf, asked, shown, changes } = require("./ready-list");
 
-const DAY = ["light", "normal", "turbo"];
 const RANK = { never: 0, ask: 1, always: 2 };
-const keyOf = (profile, knob) => (knob === "modes.usageCap" ? knob : `work.profiles.${profile}.${knob}`);
-
-/** One knob the way its reader reads it */
-function valueOf(config, root, profile, knob) {
-  if (knob === "modes.usageCap") return config.modes.usageCap;
-  if (knob === "stories") return require("../story/one-list").storyCap(config, root, profile).cap;
-  const kind = /^agents\.(.+)\.model$/.exec(knob)?.[1];
-  if (kind) return config.work.profiles[profile].agents?.[kind]?.model ?? Work.SHIPPED[kind].model;
-  return knob.split(".").reduce((value, part) => value?.[part], config.work.profiles[profile]);
-}
-const valuesOf = (config, root, profile, question) => question.knobs.map((knob) => valueOf(config, root, profile, knob));
-
 /** The project's own side of `root`: its config without this clone's values, the shipped one before a config exists */
 function contextOf(root) {
   const exists = fs.existsSync(path.join(root, Config.CONFIG_FILE));
@@ -31,7 +19,6 @@ function contextOf(root) {
   return { root, team: team.config, questions };
 }
 const effective = (context, entries) => Settings.apply(context.team, entries);
-const asked = (context) => context.questions.filter((one) => !one.hidden);
 
 /** The stricter of the wanted and the project's value: refinement and the short way are never loosened */
 function strict(question, value, project) {
@@ -123,31 +110,7 @@ function profiles(context, { set, answers }) {
   if (set) return { now, view: SETS[set].profile || context.team.work.default };
   if (answers.pace && (now === "light" || now === "night")) throw new Error("Light and Night have their own number: choose a set, or trickster work normal first");
   const view = now === "night" ? context.team.work.default : now; // night is left alone and nothing switches
-  return { now: view, view };
-}
-
-function shown(question, values) {
-  const one = [...new Set(values)].join(" / ");
-  if (question.id === "pace") return values.join(" / ");
-  if (question.id === "stop") return one === "off" ? one : `${one}%`;
-  if (question.id === "short") return one === "0" ? "off" : `${one} lines`;
-  return one;
-}
-
-/** The change list: [{ question?, text }] and the first and last line around it */
-function changes(context, request, { now, view }, before, after) {
-  const rows = [];
-  for (const question of context.questions) {
-    const from = valuesOf(before, context.root, now, question), to = valuesOf(after, context.root, view, question);
-    if (from.join() === to.join()) continue;
-    const moved = question.id === "pace" && now !== view ? ` (work profile ${view})` : "";
-    rows.push({ question, text: `${question.label}: ${shown(question, from)} -> ${shown(question, to)}${question.id === "lines" ? " lines" : ""}${moved}` });
-  }
-  if (now !== view && !rows.some((row) => row.question.id === "pace")) rows.unshift({ text: `work profile: ${now} -> ${view}` });
-  const own = Object.keys(request.answers).filter((id) => request.answers[id] !== "project").map((id) => context.questions.find((one) => one.id === id).label);
-  const head = `After this: ${request.set ? SETS[request.set].label : view}${own.length ? `, with your own ${own.join(" and ")}` : ""}`;
-  const same = asked(context).length - rows.filter((row) => row.question && !row.question.hidden).length;
-  return { head, rows, tail: `${same} ${same === 1 ? "answer stays as it is" : "answers stay as they are"}` };
+  return { now: view, view, night: now === "night" };
 }
 
 const current = (root, profile, knob) => valueOf(Config.loadConfig(root) || Settings.apply(Config.withDefaults({}), Store.readState(root).entries), root, profile, knob);
@@ -170,16 +133,17 @@ function run(root, args, { write, out }) {
   const entries = structuredClone(Store.readState(root).entries), before = effective(context, entries);
   const where = profiles(context, request);
   if (!write) {
+    const old = structuredClone(entries);
     plan(context, request, where.view, entries);
-    const list = changes(context, request, where, before, effective(context, entries));
-    for (const line of list.rows.length ? [list.head, ...list.rows.map((row) => row.text), list.tail] : ["Nothing changes"]) out(line);
+    const list = changes(context, request, where, { entries: old, config: before }, { entries, config: effective(context, entries) });
+    for (const line of list.unchanged ? ["Nothing changes"] : [list.head, ...list.rows.map((row) => row.text), list.tail]) out(line);
     return 0;
   }
   let wanted, old, fresh, failed = false;
   Store.update(root, (own) => {
-    old = effective(context, own);
+    old = { entries: structuredClone(own), config: effective(context, own) };
     wanted = plan(context, request, where.view, own);
-    fresh = effective(context, own);
+    fresh = { entries: structuredClone(own), config: effective(context, own) };
   }, {
     after: () => {
       if (!request.set) return;
@@ -188,12 +152,15 @@ function run(root, args, { write, out }) {
   });
   const list = changes(context, request, where, old, fresh);
   const { code, bad } = readBack(root, where.view, wanted);
-  if (!list.rows.length && !code && !failed) { out("Nothing changes"); return 0; }
+  if (list.unchanged && !code && !failed) { out("Nothing changes"); return 0; }
+  // only what was read back is called in effect: nothing without the profile, and only the profile in use
+  const status = (row) => {
+    if (where.night && row.question?.id !== "stop") return "saved; counts by day, night keeps its own";
+    if (row.other) return "saved";
+    return row.question?.follow ? "saved; Claude follows it" : "in effect";
+  };
   out(list.head);
-  for (const row of list.rows) {
-    if (row.question && bad[row.question.id]) continue;
-    out(failed ? row.text : `${row.text}: ${row.question?.follow ? "saved; Claude follows it" : "in effect"}`);
-  }
+  for (const row of list.rows) if (row.other || !row.question || !bad[row.question.id]) out(failed ? row.text : `${row.text}: ${status(row)}`);
   for (const line of Object.values(bad)) out(line);
   out(list.tail);
   if (failed) out("settings written, work profile not: run it again");
@@ -206,12 +173,13 @@ function json(root, args) {
   const clone = effective(context, Store.readState(root).entries);
   const now = WM.profileName(root, clone), view = set ? SETS[set].profile || context.team.work.default : now === "night" ? context.team.work.default : now;
   const project = (knob) => valueOf(context.team, root, "normal", knob);
-  const jobs = project("builders"), stop = Math.min(75, project("modes.usageCap"));
+  const jobs = valueOf(context.team, root, context.team.work.default, "builders"), stop = Math.min(75, project("modes.usageCap"));
   const fast = ["The main conversation builds", "One job at a time", "Two jobs side by side", "Three jobs side by side"][valueOf(context.team, root, "turbo", "builders")] || `${valueOf(context.team, root, "turbo", "builders")} jobs side by side`;
-  const screen = context.questions.some((one) => one.id === "looks") ? ` Offers one better version of a screen, not ${project("uxFindings.proposals")}.` : "";
+  const offers = project("uxFindings.proposals"), words = ["", "one", "two", "three", "four", "five"];
+  const screen = offers > 1 && context.questions.some((one) => one.id === "looks") ? ` Offers one better version of a screen, not ${words[offers] || offers}.` : "";
   const lines = {
     balanced: `The way this project is set up: ${jobs === 0 ? "the main conversation builds, one job at a time" : jobs === 1 ? "one job at a time" : `${jobs} jobs side by side`}, no new work after ${project("modes.usageCap")}% of your weekly Claude limit.`,
-    careful: `${jobs === 0 ? "The main conversation builds, one job at a time" : "One job at a time"}, no new work after ${stop}%. A second agent checks every plan before anything is built. Slower.`,
+    careful: `${project("builders") === 0 ? "The main conversation builds, one job at a time" : "One job at a time"}, no new work after ${stop}%. A second agent checks every plan before anything is built. Slower.`,
     fast: `${fast}; for a strong PC and a large Claude plan.${screen} Same tests and reviews.`,
   };
   const questionOf = (question) => {
