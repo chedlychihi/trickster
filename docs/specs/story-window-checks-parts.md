@@ -113,7 +113,7 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. 
 
 | | |
 |---|---|
-| Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: stories and branches that passed in the end, the sum of the day lines, names the oldest day read; says that a red one stands in Now · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries in words ("5 tries, 3 failed") and as signs: square passed, cross failed, dash stopped · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
+| Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: "n of m passed since <day>" sums the day lines, to the oldest day read; says that a red one stands in Now · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries in words ("5 tries, 3 failed") and as signs: square passed, cross failed, dash stopped · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
 | From | the board's Checks section and group line; GitLab, Buildkite and GitHub as above |
 | Given up | list beside detail (the row opens in place); tiles; "Stopped" when a part is red; "Not enough runs" |
 | Size and place | rows 51 px; order and number: value 13 |

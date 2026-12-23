@@ -5,7 +5,7 @@ Feature: the story window says once what it waits for, in formatted text; the Ch
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@2f9aa00, docs/specs/pictures/story-window-checks-part-documents.png@2011ba3, docs/specs/pictures/story-window-checks-part-checks.png@d4ae296, docs/specs/pictures/story-window-checks-part-story.png@43cd96b (owner confirmed)
 Way: long
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
-Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@9bd5c71; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
+Components: top docs/specs/pictures/story-window-checks-part-top.png@d93a14c; text docs/specs/pictures/story-window-checks-part-text.png@17a3c85; lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613; documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3; checks docs/specs/pictures/story-window-checks-part-checks.png@b456922; story docs/specs/pictures/story-window-checks-part-story.png@779aab4
 Threat model: a sloppy agent, never a hostile one. Bug classes: "nothing to do" while the user is waited for, red shown as grey or green, old GitHub data as now, text run as markup, a page that waits for GitHub.
 Family: the accepted board (#965, `board-sections.md` on its branch), parts unchanged; words and data of #1191, #1192. Folded in: #1018, #1132, #1133, #989.
 Parts file: `story-window-checks-parts.md`: all else, by heading; pieces 1-45.
@@ -42,7 +42,7 @@ Leaving and off: none: no switch, the runs file is a cache
 
 ## Spec values
 
-Words and layout: the sheets; a number in brackets is a piece.
+Words, layout: the sheets; (n) is a piece.
 
 ### Story window
 
@@ -84,7 +84,7 @@ Words and layout: the sheets; a number in brackets is a piece.
 ### Checks page
 
 10. **GitHub's finished runs are kept** in `<state>/github-runs.json`, a cache; the story store does not change.
-    - Read with the open-PR read: at server start, then each 60 s while a page is open. A page's request reads the file only.
+    - Read with the open-PR read: at server start, then each 60 s while a page is open. A page request only reads the file.
     - One `gh run list --limit 100`. Running ones are shown, not kept. For a finished run whose id and attempt are not held, one read of its jobs, at most 20 runs a round; the failed lines once a red part.
     - What is kept and which jobs are parts: parts file, "Data rules".
 11. **GitHub cannot be read** (no `gh`, not signed in, offline): kept rows stay, "GitHub not read", "last read <time>"; "All green" is not said. No github.com origin: this PC only, no note.
@@ -94,7 +94,7 @@ Words and layout: the sheets; a number in brackets is a piece.
     - Groups "Night to <day>" (18:00-08:00) and "<day>" (08:00-18:00), this PC's clock. A story, else a branch, is one row per group; tries less than 8 hours apart stay in one row, in the group of the newest.
     - A try is one check record of this PC, or all GitHub runs of one commit. A cancelled GitHub run is stopped; red wins over "stopped".
     - **The result counts per part**: a part has the result of the newest try, of either source, that ran it to an end. Skipped, reused, stopped or not run is no newer result. One red part makes the row red; a red run always has one. Systems: "Data rules".
-    - Red first, then newest; 5 rows, then "n more". 4 groups are read, "Older days" reads 4 more; the header sums all groups read, and grows with Older days.
+    - Red first, then newest; 5 rows, then "n more". 4 groups are read, "Older days" reads 4 more; the header, "n of m passed since <day>", sums all groups read, and grows with Older days.
     - Last line (35): the part that fails most on this PC, among parts with 10 runs or more, over their last 100; it opens the list.
 14. **Open row** (39, 40): one at a time, on the last try, failed parts first, "n passed" in one line.
     - The failing test's own lines, with Copy and Full log; a GitHub row has "Open on GitHub" instead. Stop asks once, this PC only.
@@ -121,7 +121,7 @@ Items: parts file. Order: E, A, B, C, D, one by one. A and B use E's `?run=`, B'
 
 ## Touches
 
-Read on origin/main `ef23761e`; again after #965 and #1192 merge.
+Read at `ef23761e`; again after #965, #1192 merge.
 
 | Part | Files |
 |---|---|
@@ -146,14 +146,14 @@ Rejected:
 - HTML strings from the server markdown: the pages take none.
 
 ## Design probe
-Uncovered: a forge other than GitHub; CI history before the first read → Not included
+Uncovered: other forges; CI history before the first read → Not included
 General form: one "what waits" list for board and window; one text node; a check is a try with parts.
 Wins: red is never hidden; documents read in place.
 Cost: one `gh` call a minute with a page open, one a new run.
 Changeability: a new check source writes the same try; a new case is one row of value 2.
 
 ## Rollout
-No config, no migration; an older version ignores the runs file.
+No config or migration; older versions ignore the runs file.
 
 ## Contract
 
@@ -170,7 +170,7 @@ No config, no migration; an older version ignores the runs file.
 
 ## Test plan
 
-`gh` is a fake node script.
+`gh` is faked in node.
 
 Journey window-waits (`test/dashboard/window-waits.test.js`):
   1. A green open PR, a question, a hold with `--until`, a red check, a proposal → its one block, never "nothing to do"; the board names the same wait
@@ -198,7 +198,7 @@ Journey checks-days (`test/dashboard/checks-days.test.js`):
   6. 7 stories in a night → 5 rows and "2 more"; tries 7 and 9 hours apart across 18:00 → one group, two groups; a part with 9 runs → never "fails most"
   7. `?run=` of a PC check and of a GitHub run → that row open; Failed leaves out a story that passed in the end; Stop only on this PC, after one question
   8. Only `plan` red, every lane skipped → red, `plan` is its red part
-Screens: compared with the six sheets (rule `feature-spec`), at 440 and 720 px too.
+Screens: against the six sheets (rule `feature-spec`), also at 440 and 720 px.
 
 ## Critique
 
