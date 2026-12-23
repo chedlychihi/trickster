@@ -2,7 +2,7 @@
 # A new project is never stuck: merge without lanes, updates that finish, switches that work (#1193)
 
 Goal: where a project gets stuck today, trickster finishes the job, or names the step that solves it.
-Feedback: GitHub 531, 557 (3, 4), 537, 486, 577. Screens, notifications, settings: none.
+Feedback: GitHub 531, 557, 537, 486, 577. Screens, notifications, settings: none.
 Reuse: `allLanes`, `DEFAULT_CHECK` (`scripts/lanes/`), `analyse(root).lanes`, `pullFirst`, `reset`, `ownFiles`, `prepareSettings`, `listTags` (`scripts/install/`), `pickUpdate`. New: `scripts/lanes/no-lanes.js`, none exists for "no lane at all".
 
 ## What was reproduced
@@ -71,7 +71,7 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
    - A changed file is trickster's own when HEAD's text and the file's text become equal once trickster's marketplace, plugin entry and allow, ask and deny rules are put into both (lists compared without order). Leftovers of older versions count too. Any other difference is the user's, a removed allow rule of trickster's too: named.
    - Before the pull such a file is saved with the existing `reset()` (diff backup) and put back to HEAD; after it the update writes the rules again, with `--auto` too when they were there. So pushed settings never stop the pull.
    - After the `claude` calls the file gets back the bytes it had before them, instead of `git checkout`; the same for a worktree's file.
-   - An edit saved meanwhile looks like theirs: other `permissions` are saved with the update backups first, named.
+   - An edit saved meanwhile looks like theirs: other `permissions`, and every other edit not trickster's own, are saved with the update backups first, named.
 7. **A newer version is taken; a new major never without its own yes.** The plugin follows a branch. A version counts as landed by its number, channel and direction.
    - Stable: only a release is newer; a dev version registers the marketplace again (value 8).
    - A version older than the clone's: refused before any `claude` call, naming `trickster update --rollback`.
@@ -111,20 +111,20 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| Write plugin records back | the cache is deleted with them |
-| Pull before the plugin moves | a newer config with the old copy blocks commits and pushes |
-| A Markdown linter as the example for documents | its default rules turn most documents red |
+| Write plugin records back | they die with the cache |
+| Pull before the plugin moves | a newer config with the old copy blocks commits |
+| A Markdown linter as the documents example | its default rules turn most documents red |
 
 Not included:
-- a new test command for a project that has lanes (531); the session-start newer-tag line (486)
+- a new test command for a project that has lanes (531); the newer-tag line (486)
 - refusing unsaved work off the base branch
 
 ## Design probe
-Uncovered: a project that wants no tests → Spec value 1 (a build or lint command is a lane).
+Uncovered: a project that wants no tests → Spec value 1 (build or lint counts).
 General form: fail closed, name the way out, check before the first change.
-Wins: a merge gate hole closes.
+Wins: a merge gate hole is closed.
 Cost: one more fetch and tag read per update.
-Changeability: the "no lane" rule and text are one file.
+Changeability: "no lane" rule and text are one file.
 
 ## Rollout
 No format change, no migration. Someone stuck now is freed by the next update.

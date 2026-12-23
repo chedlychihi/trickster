@@ -21,7 +21,7 @@ const { isDeepStrictEqual } = require("node:util");
 const { trustDir } = require("../lib/main-checkout");
 const { gitPaths, ownVersion, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
-const { prepareSettings, SETTINGS } = require("./plugin-settings");
+const { onlyTrickster, prepareSettings, SETTINGS } = require("./plugin-settings");
 const { CONFIG_FILE } = require("../lib/config");
 const { FOLDERS, defaultSource, checkSource, listTags, tagCommit, fetchTag, differences } = require("./source");
 const { compareVersions, higherMajor, majorOf, isRelease } = require("../lib/dev-version");
@@ -47,16 +47,17 @@ const bytesOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
 const permissionsOf = (bytes) => { try { return JSON.parse(String(bytes).trimStart()).permissions ?? null; } catch { return String(bytes); } };
 
 /** The bytes `file` had go back. The claude calls' own writes cannot be told from an edit the user saved meanwhile, so
- * other permissions are saved with the update's backups first and named (never printed); a failed save overwrites nothing */
+ * other permissions, or any difference not trickster's own, are saved with the update's backups first and named (never
+ * printed); a failed save overwrites nothing */
 function putBack(main, file, bytes, out) {
   const now = bytesOf(file);
   if (!bytes || now?.equals(bytes)) return;
-  if (now && !isDeepStrictEqual(permissionsOf(now), permissionsOf(bytes))) {
+  if (now && (!onlyTrickster(String(bytes), String(now)) || !isDeepStrictEqual(permissionsOf(now), permissionsOf(bytes)))) {
     const dir = path.join(trustDir(main), "update-reset");
     fs.mkdirSync(dir, { recursive: true });
     const saved = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.hrtime.bigint()}.json`);
     fs.writeFileSync(saved, now, { flag: "wx" });
-    out(`The permissions in ${file} changed during the update and were put back; the changed file is saved in ${saved}: copy what you want to keep.`);
+    out(`The settings in ${file} changed during the update and were put back; the changed file is saved in ${saved}: copy what you want to keep.`);
   }
   fs.writeFileSync(file, bytes);
 }
