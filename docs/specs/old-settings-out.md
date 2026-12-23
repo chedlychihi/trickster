@@ -33,7 +33,7 @@ Leaving and off:
 5. **This project's own file stays at 23 in this pull request:** the git hook of the installed version refuses a newer format. Right after the merge and this computer's update, a one-line pull request moves it to the new format.
 
 ## Touches
-**Files and callers**: `scripts/lib/config.js` (the format number), `scripts/lib/config-work.js`, `scripts/lib/migrations.js` (259 of 260 lines: the step joins its last list line), new `scripts/lib/migrations-25.js`, `scripts/install/backup.js` (saves and restores this computer's settings; its path and cache from `scripts/lib/main-checkout.js`), `scripts/story/workflow-map-steps.js`, `docs/checks.md`.
+**Files and callers**: `scripts/lib/config.js` (the format number), `scripts/lib/config-work.js`, `scripts/lib/migrations.js` (259 of 260 lines: the step joins its last list line), new `scripts/lib/migrations-25.js`, `scripts/install/backup.js` (saves and restores this computer's settings; its path and cache from `scripts/lib/main-checkout.js`), `scripts/story/workflow-map-steps.js`, `docs/checks.md`, `scripts/story/archive.js` (no second archive line for unchanged texts).
 **Gone or changed**: the five keys, the sentence about them in `docs/checks.md`, the format number.
 **Old tests** (searched by hand):
 
@@ -45,6 +45,8 @@ Leaving and off:
 | `test/unit/work-profiles.test.js` | update | the five leave the expected defaults, the `weeklyCap` assert and the `triage` test go | A |
 | `test/unit/ready-sets-rules.test.js` | update | the five leave the list of silent settings | A |
 | `test/unit/update-own-migration.test.js` | update | this repository's file may stay at 23 while the format is 25 | A |
+| `test/story/light-archive.test.js` | update | a race the story lane met: story 8 may rightly get two archive lines | A |
+| `test/story/light-archive.test.js` | update | a forced-order test for the second archive line the story lane met (`scripts/story/archive.js`) | A |
 | `test/unit/old-settings-out.test.js` | new | also the backup: a failed update keeps this computer's settings | A |
 
 **Lanes**: unit, lib, story. **Build items**: 4. **Route**: risky (a settings format step).
