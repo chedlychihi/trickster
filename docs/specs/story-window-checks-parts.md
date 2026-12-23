@@ -120,7 +120,7 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. 
 | Behaviour | the open row's address stays; the story number opens the story |
 | Any data | all green: one line, nothing to open · none yet · one part: no list, reason and command take the width · also drawn: no reason kept, search without result, Failed chosen, GitHub not read, running with Stop |
 
-How a row counts: "Data rules". Reasons in words: value 15.
+How a row counts: `story-window-checks-data.md`. Reasons in words: value 15.
 
 ### 6. What hangs on a story (`story`): tab Story
 
@@ -132,7 +132,7 @@ How a row counts: "Data rules". Reasons in words: value 15.
 | Behaviour | Full size opens the picture over the window; once collected, the group line opens the full change |
 | Any data | none: left out · Codex works, is finished and waits (`trickster codex collect`), failed (reason, `trickster codex run`) · a flat picture is shown whole |
 
-Not drawn, stay as today on the board's parts: the forms behind Add, Edit and Move to…, "Save or cancel your changes", the full log window.
+Not drawn, on the board's parts, with what they can do today: the forms behind Add, Edit and Move to…, "Save or cancel your changes", the full log window.
 
 From the board as they are: Checks section, open check, lines view, section head, group line, list footer, rows, Quick look head and picture part, Needs you row, command line, marks, tiles, font.
 
@@ -151,47 +151,20 @@ Offers, all in the sheets: a story's tries in one row; open on what failed; docu
 
 ## Content
 
-23-12: 92 stories, 652 checks of this PC, 500 runs on GitHub.
+23-12: 1026 entries: 19 open stories, 68 ideas, the rest ended; 652 checks of this PC, 500 runs on GitHub. Story rows are counted on the open stories.
 
 | Data | Usual / most | Empty |
 |---|---|---|
-| Title | 101 / 120 characters | never |
-| Details, markdown | 269 / 2539 characters; 3 with tables, 11 with folded-in stories | seldom |
-| Checklist lines | 0 / 34 | half |
-| History | 3 / 202 entries; text 142 / 2000 characters | never |
+| Title | 79 / 117 characters | never |
+| Details, markdown | 303 / 2539 characters; 1 with a table, 6 with "Merged from" blocks | seldom |
+| Stories put into it | 0 / 3 open, up to 30 on an ended one | most |
+| Checklist lines | 4 / 15 | seldom |
+| History | 16 / 182 entries; text 142 / 2000 characters | never |
 | Checks | 90 to 101 a day; a night up to 18 stories | new project |
 | Parts of a check | 3 / 10 here, 18 to 36 on GitHub | not started |
 | Failure lines | 93 / 194 characters a line | 36 red parts |
 
 Samples on the sheets, not data: the stage of #965 with its question, agents' times, the checklist's commits, "66 of 202", the Codex states, every case marked "example" or "sample", the proposal text of #64.
-
-## Data rules
-
-A run of GitHub (value 10):
-
-- The newest 500 runs are kept, none older than `state.retentionDays` (30). A broken file or another repository: started again empty.
-- The file holds the repository, `readAt`, and per run: id, attempt, branch, commit, workflow, result, times, address, parts (name, system, result, seconds); per red part the first failing test with its lines, at most 20 lines of 200 characters.
-- Skipped jobs are no parts. `plan` and the closing `check (…)` job are none when lane jobs really ran; otherwise each job is a part.
-- A red run is never green: when no part is red, its red job is shown as the red part.
-- A run whose jobs cannot be read is not kept; the next round tries again. The first read fetches the last 100 runs, none older.
-
-A part (value 13):
-
-- `lane <name> (<system>)` on GitHub is part `<name>`; the system is kept. Windows does not clear a red Ubuntu part.
-- A green run on this PC clears a red GitHub part of the same name on Ubuntu.
-- A run on a Windows PC counts as this PC: a red GitHub Windows part stays red until GitHub runs it on Windows again.
-
-A row (values 12, 13):
-
-- The group line counts its rows: stories, then branches without a story. Main is no row of a night; its line in Now says since when it is red.
-- Red now extends `redChecks` (`scripts/dashboard/needs.js`: main, or the branch of an open story) with open pull requests; an agent at work does not hide it here.
-- Now and Failed look only at the story's newest row.
-
-## Limits
-
-- Checklist: up to 6 open lines, then "n more open"; up to 3 done lines stay, more fold into "n done"; a line just ticked stays until the window closes.
-- History: 8 entries a day, then "n more on this day".
-- Codex change: 5 files, then "n more files".
 
 ## Build items
 
@@ -199,7 +172,8 @@ A row (values 12, 13):
 - B (4, 5): formatted text; pictures, last check, Codex and note; From other stories. The checklist stays until C.
 - C (6, 7): checklist; days and switch; agent runs in History, where the Runs tab goes.
 - D (8, 9): documents list; reader and reports; spec from the branch. Uses the text of B.
-- E (10-16): kept runs; Now and Earlier; open row and reasons; Failed, search, fails most, address.
+- E (12-16): `/api/checks` with Now and Earlier; open row and reasons; Failed, search, fails most, address.
+- F (10, 11): GitHub's runs read and kept; their tries in Earlier, the open row and an ended story's last check.
 
 ## Draft read 1
 
