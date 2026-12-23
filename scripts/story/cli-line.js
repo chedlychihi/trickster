@@ -13,8 +13,11 @@ function replaced(args = []) {
   const line = "trickster story line after <id>", move = 'trickster story move <id> first | --before <id> | above --why "<reason>"';
   const end = 'trickster story end <id> answered|dropped --why "<text>"';
   const sorted = `trickster story accept <id>, trickster story put <x> into <y>, or ${end}`;
+  // the ship-blocker mark is the one tag that stays (#1192): the night and Away merges read it
+  const marks = ["ship-blocker", "none"].includes(args[args.indexOf("--tag") + 1]);
+  if (command === "add" && args.includes("--tag") && !marks) return "trickster story add --tag is gone: trickster story add \"<title>\" --track <track>";
   if (command === "set") {
-    const gone = flag("--parent", "--tag", "--milestone", "--size", "--aim", "--gain");
+    const gone = flag("--parent", ...(marks ? [] : ["--tag"]), "--milestone", "--size", "--aim", "--gain");
     const instead = gone === "--parent" ? "trickster story put <id> into <story>, or trickster story set <id> --track <track>"
       : gone === "--tag" || gone === "--milestone" ? "trickster story set <id> --track <track>" : move;
     if (gone) return `trickster story set ${gone} is gone: ${instead}`;

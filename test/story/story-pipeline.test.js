@@ -17,6 +17,22 @@ const OLD = [
   [["set", "1", "--size", "S"], /story move/], [["set", "1", "--aim", "ship"], /story move/], [["set", "1", "--gain", "large", "--title", "New"], /story move/],
 ];
 
+test("the ship-blocker mark is still set and cleared by hand; every other tag is gone", { timeout: 120000 }, (t) => {
+  const p = storyProject(t);
+  p.ok("add", "Cart é", "--kind", "docs");
+  const tag = () => p.item(1).tag ?? null;
+  p.ok("set", "1", "--tag", "ship-blocker");
+  assert.equal(tag(), "ship-blocker");
+  p.ok("set", "1", "--tag", "none");
+  assert.equal(tag(), null);
+  for (const args of [["set", "1", "--tag", "research"], ["set", "1", "--tag"], ["add", "Tax é", "--tag", "ux"]]) {
+    const run = p.run(...args);
+    assert.equal(run.status, 1, args.join(" "));
+    assert.match(run.stderr, /--tag is gone: .*--track/, args.join(" "));
+  }
+  assert.equal(p.list().items.length, 1);
+});
+
 test("an old command typed by hand prints the new one, changes nothing and exits 1", { timeout: 300000 }, (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart é", "--kind", "docs");

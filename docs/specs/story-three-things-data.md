@@ -23,7 +23,7 @@ The first row that fits wins.
 | an idea under a main | stays an idea, "was part of" in its log |
 | an idea that has parts (here #689) | stays an idea; its open parts are stories in their place |
 | a hold in words / of a done story | "ask the user", asked again after `waitDays` / cleared |
-| `tag`, `milestone`, `note` | one log line each |
+| `tag`, `milestone`, `note` | one log line each; `tag: ship-blocker` on an open story stays (the night and Away merges read it) |
 | resolutions duplicate and moved / wont-do and parked | "put into" / "dropped", with their reason and time |
 | open steps that are reports | log |
 | an open line of a story that is done after the conversion | ended "before the update", with a log line; never under "Needs you" |
@@ -45,7 +45,7 @@ What no rule can know goes to the clean start: it reopens the test clean-up (#64
 - `upkeep.askFirst` (step 20) and what `migrate-types.js` needs of `mains.js` move there too.
 - `migrate-*.js` and `placement-migration.js` keep reading `parent` and `level`: they read old lists.
 - Old facts stay readable: `triaged`, `main-*` and the old resolved kinds are replayed by the table above.
-- This repository's `trickster.config.json` goes to 23 in the same PR.
+- This repository's `trickster.config.json` goes to 23 in its own PR right after the update: GitHub's check runs this branch with the released copy, whose format is 22.
 
 ## Done
 

@@ -13,13 +13,12 @@ const M = require("./management");
 const Waits = require("./waits");
 const { isLine, isFolded } = require("./steps");
 const { AGENT_REPORT, movedText } = require("./migrate-steps");
-const { cloneIdOf } = require("./clone");
-const { localIdOf } = require("./sync");
+const { contextOf, keepSpecs } = require("./three-things-state");
 
 const VERSION = 5;
 const BY = "migration";
 const BEFORE = "before the update";
-const GONE = ["parent", "level", "mainState", "feature", "mergedFrom", "tag", "milestone", "size", "aim", "gain", "note", "exit", "expiresAt"];
+const GONE = ["parent", "level", "mainState", "feature", "mergedFrom", "milestone", "size", "aim", "gain", "note", "exit", "expiresAt"];
 const RENAMED = { duplicate: "put into", moved: "put into", "wont-do": "dropped", parked: "dropped" };
 
 // ---------- the old rules of main stories (mains.js, spec-parts.js, upkeep.js)
@@ -100,6 +99,22 @@ function decide(main, items, ctx, at) {
   else if (!specsOnly) end(main, "dropped", { reason: "was a theme", by: "trickster" }, at);
 }
 
+/** A main with open lines, running work or a reopen stays open (the data file, "Conversion"): its old merge closes it no
+ * more (`reopenedPr`), else the new code reads it as Done and ends its lines */
+function keepOpen(items, ctx) {
+  const parents = new Set(items.map((item) => item.parent));
+  for (const item of items) {
+    if (item.inbox || item.resolution || item.doneAt || !(item.level === "main" || parents.has(item.id))) continue;
+    const merged = mergeOf(item, ctx);
+    if (!merged.work) continue;
+    const again = (item.reopenedAt || item.reopened) && !item.reopenedPr;
+    if (!(again || item.agent || (item.link && !merged.pr) || item.steps.some(isLine))) continue;
+    const last = (ctx.merged.get(item.id) || []).filter(Facts.isWork).at(-1)?.data?.pr;
+    const pr = (merged.pr && item.link?.pr) || last;
+    if (pr) item.reopenedPr = pr;
+  }
+}
+
 /** A story that merged before the update and never got its end (a main with an agreed spec, a branch): done, at its last merge */
 function endMerged(item, ctx, at) {
   if (item.inbox || item.resolution || !isDone(item, ctx)) return;
@@ -126,6 +141,7 @@ function convert(list, context = {}) {
   items.forEach((item) => moveReports(item, at));
   // a story that another names as its parent is a main story, also where no earlier step promoted it (#217)
   items.filter((item) => byId.has(item.parent) && !item.inbox).forEach((item) => { byId.get(item.parent).level = "main"; });
+  keepOpen(items, ctx);
   const depth = (item, seen = new Set()) => (!byId.has(item.parent) || seen.has(item.id) ? 0 : 1 + depth(byId.get(item.parent), seen.add(item.id)));
   items.filter((item) => item.level === "main" && !item.inbox).sort((a, b) => depth(b) - depth(a) || a.id - b.id).forEach((main) => decide(main, items, ctx, at));
   items.forEach((item) => endMerged(item, ctx, at));
@@ -149,10 +165,11 @@ function convert(list, context = {}) {
       // no question about a step of a done story is left under "Needs you"
       if (item.needs) item.needs = item.needs.split("\n").filter((line) => !line.startsWith("Step home:")).join("\n") || null;
     }
-    for (const key of ["tag", "milestone", "size", "aim", "gain"]) if (item[key] != null) logText(item, `${key}: ${item[key]}`, at);
+    const marked = item.tag === "ship-blocker" && !isDone(item, ctx);
+    for (const key of [...(marked ? [] : ["tag"]), "milestone", "size", "aim", "gain"]) if (item[key] != null) logText(item, `${key}: ${item[key]}`, at);
     if (item.note) logText(item, `the user's note: ${item.note.text ?? item.note}`, at);
     if (item.mergedFrom?.length) logText(item, `merged from: ${[item.mergedFrom].flat().map((one) => `#${one.id ?? one}`).join(", ")}`, at);
-    for (const key of GONE) delete item[key];
+    for (const key of [...GONE, ...(marked ? [] : ["tag"])]) delete item[key];
     if (item.inbox) delete item.order; // an idea has no place (normalize gives every entry a number)
   }
   const general = new Set((list.tracks || []).filter((track) => !track.retiredAt && (track.id === "general" || track.name === "General")).map((track) => track.id));
@@ -166,6 +183,7 @@ const KINDS = ["done", "answered", "put into", "dropped"];
 /** → { rows: [name, before, after] that must be equal, lines: what the update prints } */
 function counts(list, made, ctx) {
   const old = list.items.map((item) => { const copy = { ...item, steps: [...item.steps], log: [...item.log] }; moveReports(copy, new Date(ctx.now).toISOString()); return copy; });
+  keepOpen(old, ctx);
   const now = new Map(made.items.map((item) => [item.id, item]));
   const openStory = (item) => Boolean(item) && !item.inbox && !isDone(item, ctx);
   const ids = (items) => items.map((item) => item.id).sort((a, b) => a - b).join();
@@ -200,42 +218,6 @@ function counts(list, made, ctx) {
       `Ended by kind: ${tally(made.items.map(kindOf))}. Running work, unchanged: ${running.map((item) => `#${item.id}`).join(", ") || "none"}.`,
     ],
   };
-}
-
-// ---------- reading the state
-/** What convert() asks of the state folder. An old merge of an open story has no `files`: read once from git (`specs`: those found) */
-function contextOf(dir, list, root = path.dirname(dir)) {
-  const { facts } = Facts.readFacts(Facts.factsFileOf(dir));
-  const letter = cloneIdOf(dir);
-  const byId = new Map(list.items.map((item) => [item.id, item]));
-  const mine = (fact) => localIdOf(fact, letter);
-  const merged = new Map(), specs = new Set(), agreed = new Set();
-  for (const fact of facts) {
-    const item = byId.get(mine(fact));
-    if (!item) continue;
-    if (fact.kind === "spec-agreed") agreed.add(item.id);
-    if (fact.kind !== "merged") continue;
-    // a main's own PR with only specs is what the table asks about, also for a main of kind docs whose spec no fact names
-    const read = fact.data?.files || item.resolution ? fact : Facts.withFiles(root, fact, { kind: item.level === "main" ? undefined : item.kind, own: facts.filter((one) => mine(one) === item.id) });
-    if (read !== fact && read.data.files === "specs") specs.add(JSON.stringify(fact));
-    merged.set(item.id, [...(merged.get(item.id) || []), read]);
-  }
-  const Config = require("../lib/config");
-  const waitDays = Waits.waitDaysOf({ root, config: Config.loadConfig(root) || Config.withDefaults({}) });
-  return { merged, agreed, specs, waitDays, view: require("./view").readView(dir), now: Waits.clock()() };
-}
-
-/** A merge found to hold only specs is written into its fact, else the next read counts it as work and closes the story */
-function keepSpecs(dir, specs) {
-  if (!specs.size) return;
-  const file = Facts.factsFileOf(dir);
-  const text = fs.readFileSync(file, "utf8").split("\n").map((line) => {
-    let fact;
-    try { fact = JSON.parse(line); } catch { return line; }
-    return specs.has(JSON.stringify(fact)) ? JSON.stringify({ ...fact, data: { ...fact.data, files: "specs" } }) : line;
-  }).join("\n");
-  fs.writeFileSync(`${file}.tmp`, text);
-  fs.renameSync(`${file}.tmp`, file);
 }
 
 /** → the lines the update prints, or null (no list, or converted already) */
