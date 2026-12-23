@@ -249,7 +249,7 @@ The owner's answers (24-11), worded for any project:
   through it; PR titles, branches and facts carry the clone prefix, `cloneId` lives in `.trickster/`; the Windows base
   env below; an unapproved `devEnv.perWorktree` in an agent session stops the worktree's creation.
 - Phase 1 rulings (24-11): the hooks check a SHA-256 of the saved copy's files, the commit is kept for the moved-tag
-  check; Node >= 22; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
+  check; Node >= 22.5; a crashed plugin hook still passes in phase 1, phase 2's git hooks fail closed on a crash. The
   CLI's importer is generic (`import --from <adapter>`), its adapters are extensions.
 
 How later answers settle earlier ones (no question needed): round 6's config lanes replace round 1's "no lanes" (round 1
