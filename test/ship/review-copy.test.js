@@ -97,31 +97,51 @@ test("a copy that stands at another commit is refused with both shas and the way
   assert.equal(headOf(copy), p.sha, "not moved");
 });
 
-test("remove names a hand-off in the copy instead of deleting it, counts other ignored files, and says the next step", { timeout: 300000 }, (t) => {
+test("remove moves the copy's hand-offs to the main checkout, never over one, counts other ignored files and says the next step", { timeout: 300000 }, (t) => {
   const p = reviewing(t);
   fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), "*.log\n.trickster/\n");
   const copy = p.copy("card-reviewer");
-  const handoff = path.join(copy, ".trickster", "handoffs", "1-card-reviewer.md");
-  fs.mkdirSync(path.dirname(handoff), { recursive: true });
-  fs.writeFileSync(handoff, "findings\n");
-  const kept = p.drop("card-reviewer");
-  assert.notEqual(kept.status, 0, p.say(kept));
-  assert.match(p.say(kept), /1-card-reviewer\.md/);
-  assert.match(p.say(kept), /main checkout/);
-  assert.ok(fs.existsSync(handoff));
-  fs.rmSync(handoff);
+  const main = path.join(p.main, ".trickster", "handoffs");
+  fs.mkdirSync(main, { recursive: true });
+  fs.writeFileSync(path.join(main, "1-card-reviewer.md"), "round one\n");
+  fs.mkdirSync(path.join(copy, ".trickster", "handoffs"), { recursive: true });
+  fs.writeFileSync(path.join(copy, ".trickster", "handoffs", "1-card-reviewer.md"), "round two\n");
   fs.writeFileSync(path.join(copy, "note é.txt"), "mine\n");
-  assert.match(p.say(p.drop("card-reviewer")), /commit|delete/, "changed files: the next step");
+  const dirty = p.drop("card-reviewer");
+  assert.notEqual(dirty.status, 0, p.say(dirty));
+  assert.match(p.say(dirty), /commit|delete/, "changed files: the next step");
+  assert.equal(fs.existsSync(path.join(main, "1-card-reviewer-2.md")), false, "a refused remove moves nothing");
   fs.rmSync(path.join(copy, "note é.txt"));
   fs.writeFileSync(path.join(copy, "run.log"), "log\n");
   const done = p.drop("card-reviewer");
   assert.equal(done.status, 0, p.say(done));
+  assert.equal(fs.existsSync(copy), false);
+  assert.equal(fs.readFileSync(path.join(main, "1-card-reviewer.md"), "utf8"), "round one\n");
+  assert.equal(fs.readFileSync(path.join(main, "1-card-reviewer-2.md"), "utf8"), "round two\n");
+  assert.match(p.say(done), /1-card-reviewer-2\.md/);
   assert.match(p.say(done), /1 ignored file/);
 });
 
-test("both reviewer files send the hand-off to the main checkout's folder", () => {
+test("a hand-off that cannot be moved refuses the remove, names it and removes nothing", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), ".trickster/\n");
+  const copy = p.copy("card-reviewer");
+  const handoff = path.join(copy, ".trickster", "handoffs", "1-card-reviewer.md");
+  fs.mkdirSync(path.dirname(handoff), { recursive: true });
+  fs.writeFileSync(handoff, "findings\n");
+  fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
+  fs.rmSync(path.join(p.main, ".trickster", "handoffs"), { recursive: true, force: true });
+  fs.writeFileSync(path.join(p.main, ".trickster", "handoffs"), "a file where the folder belongs\n");
+  const kept = p.drop("card-reviewer");
+  assert.notEqual(kept.status, 0, p.say(kept));
+  assert.match(p.say(kept), /1-card-reviewer\.md/);
+  assert.equal(fs.readFileSync(handoff, "utf8"), "findings\n");
+});
+
+test("both reviewer files say the remove takes the hand-off along", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    assert.match(text, /hand-off.{0,80}main checkout/i, name);
+    assert.match(text, /hand-off.{0,80}remove/i, name);
+    assert.doesNotMatch(text, /main checkout's folder/i, name);
   }
 });
