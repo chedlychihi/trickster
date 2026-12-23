@@ -63,7 +63,7 @@ async function read($, prefix) {
 let writing = Promise.resolve();
 function keep($, prefix, change) {
   const done = writing.then(() => write($, prefix, change));
-  writing = done.catch(() => {});
+  writing = done.catch(() => null); // the caller gets the failure from `done`
   return done;
 }
 
