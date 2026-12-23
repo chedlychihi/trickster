@@ -180,8 +180,14 @@ test("the band's sources start programs only through $.process.run, read and wri
 test("the module has its own test, and claude plugin test runs it where the claude command exists", { timeout: 120000 }, (t) => {
   assert.ok(fs.existsSync(path.join(ROOT, "hooks", "band", "band.test.tsx")), "hooks/band/band.test.tsx is missing");
   const names = process.platform === "win32" ? ["claude.exe"] : ["claude"];
-  const found = (process.env.PATH || "").split(path.delimiter).flatMap((d) => names.map((n) => path.join(d, n))).find((f) => fs.existsSync(f));
-  if (!found) return t.skip("claude plugin test skipped: no claude command on this machine");
+  // #1206: a claude below 2.1.354 draws nothing for a button that holds a picture; inside a session the app's own claude comes first
+  const all = [process.env.CLAUDE_CODE_EXECPATH, ...(process.env.PATH || "").split(path.delimiter).flatMap((d) => names.map((n) => path.join(d, n)))].filter((f) => f && fs.existsSync(f));
+  const enough = (f) => {
+    const [major, minor, patch] = (/(\d+)\.(\d+)\.(\d+)/.exec(spawnSync(f, ["--version"], { encoding: "utf8", windowsHide: true, timeout: 30000 }).stdout) || []).slice(1).map(Number);
+    return major > 2 || (major === 2 && (minor > 1 || (minor === 1 && patch >= 354)));
+  };
+  const found = all.find(enough);
+  if (!found) return t.skip(`claude plugin test skipped: ${all.length ? "claude is older than 2.1.354" : "no claude command on this machine"}`);
   const ran = spawnSync(found, ["plugin", "test", ROOT], { cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 120000 });
   assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
 });
