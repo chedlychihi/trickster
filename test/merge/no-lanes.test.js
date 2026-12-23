@@ -66,7 +66,7 @@ test("a merge without a lane is refused with the way out, over a green status of
 });
 
 test("the merge train merges nothing without a lane", slow, (t) => {
-  const p = train(t, [{}], NONE);
+  const p = train(t, [{}], { ...NONE, template: tpls });
   const ran = p.train();
   assert.match(p.say(ran), LINE);
   assert.deepEqual(p.states(), { 1: "OPEN" });
