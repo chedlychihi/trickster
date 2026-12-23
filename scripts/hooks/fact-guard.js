@@ -146,10 +146,13 @@ function record(input) {
     if (!config) return;
     const dir = stateDir(root, { config });
     // R4 (#1123): a resumed agent's call has an id and no type: its role is its agents-active entry's
-    const roleOfId = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).find((one) => one.agentId === input.agent_id)?.role || ""; } catch { return ""; } };
-    const agent = input.agent_id ? (String(input.agent_type || roleOfId()).replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
+    const entryOfId = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, "agents-active.json"), "utf8")).find((one) => one.agentId === input.agent_id); } catch { return undefined; } };
+    // #1198: `from` is the plugin of the agent's type, the one mark of who it is; a call with no type takes its entry's
+    const entry = input.agent_id && !input.agent_type ? entryOfId() : null, type = String(input.agent_type || entry?.role || "");
+    const agent = input.agent_id ? (type.replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
+    const from = input.agent_id ? /^([\w.-]+):/.exec(type)?.[1] || entry?.from : undefined;
     const mark = { agent: Boolean(agent) };
-    if (dir) logCall(dir, { agent, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
+    if (dir) logCall(dir, { agent, from, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 

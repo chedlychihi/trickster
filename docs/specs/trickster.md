@@ -343,7 +343,7 @@ Config keys (values and an example: "## Config file"): `trickster` (version pin;
 protected, docsMap, scanRoots), `state` (dir, retentionDays), `prGate` (localCheck, status, redLogBytes, testsFirst, prTemplate,
 requiredChecks: optional, added in phase 5b2),
 `lint` (maxLines, specMarker: [lint-settings](lint-settings.md)), `tests` (slowFileSeconds, onFinding: [test-health](test-health.md)), `devEnv` (start, perWorktree, worktreeRoot, linkDirs), `dashboard` (port), `codex`, `modes`, `playbook`, `tools`,
-`extensions` (page, lane, agents, skills, stage, importer, override, kind, fact).
+`extensions` (page, lane, agents, skills, agent: [own-agents](own-agents.md), stage, importer, override, kind, fact).
 
 ## Config file
 

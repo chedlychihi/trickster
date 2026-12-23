@@ -95,7 +95,7 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
 `trickster.config.json` is checked against its schema; `trickster doctor` names a bad key. The main keys:
 `branches` (base and protected branches), `lanes` (the check commands and the files that trigger them), `prGate`
 (PR template, status name, required checks, router), `channel`, `ui`, `codex`, `planner`, `stories`, `dashboard`,
-`tools`, `runtime.docsMap` and `extensions` (a project's own story and fact kinds). Details: the
+`tools`, `runtime.docsMap` and `extensions` (a project's own story and fact kinds, and its own agents: `/extend`). Details: the
 [spec](docs/specs/trickster.md) and the specs under `docs/specs/`.
 
 ### More

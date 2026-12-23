@@ -53,6 +53,7 @@ const USAGE = `trickster ${VERSION}
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;
                                       --restart replaces the one running; --ensure starts one detached (session start);
                                       --link [--print] opens it with the key; --new-key locks every browser out; --address prints the address only
+  extend check|place <name> [--files <a,b>] [--result report|stop] [--tried <hand-off>]  a project's own agent or skill (skill extend)
   rule [<kind>:<name>]                an agent, skill or rule as a session uses it (the project's override first)
   doctor [--git-hooks [--chain] | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
                                       installs the git safety hooks (--chain: the project's own hooks run after them); --restore [--clone <letter>]
@@ -216,7 +217,7 @@ function main(argv) {
   if (["set", "settings", "unset"].includes(command)) return require("../scripts/settings/cli").main(command, rest); if (command === "switch") return require("../scripts/switch/cli").main(rest);
   if (command === "first-push") return require("../scripts/install/first-push").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
-  if (command === "work") return require("../scripts/work/cli").main(rest);
+  if (command === "work") return require("../scripts/work/cli").main(rest);  if (command === "extend") return require("../scripts/extend/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);
   if (command === "import") return require("../scripts/import/cli").main(rest);
   if (command === "check") return require("../scripts/lanes/check").main(rest);
