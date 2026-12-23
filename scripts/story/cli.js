@@ -188,6 +188,9 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "merge": {
       const into = local(rest[1]);
       if (into.error) return fail(into.error);
+      // merging a planned part away takes it out of the plan, as a move would
+      const list = store.read(), part = S.find(list, id).item;
+      if (part?.parent && list.line && require("./one-list").isAbove(list, part) && caller()) return fail(`story merge: ${Line.ONLY}`);
       const result = store.change((list) => {
         const a = S.find(list, id);
         const b = S.find(list, into.id);

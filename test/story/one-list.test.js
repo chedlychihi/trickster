@@ -183,3 +183,10 @@ test("journey one-list: a main story whose only part was dropped is worked itsel
   p.merge(1);
   assert.equal(openStore(p.main).read().items.find((one) => one.id === 1).stage, "done");
 });
+
+test("journey one-list: a subagent never merges a planned part away", T, (t) => {
+  const p = world(t, 3);
+  p.ok("set", "2", "--parent", "1", "--why", "a part é");
+  p.ok("line", "after", "3");
+  p.refused(["merge", "2", "3"], /main conversation/, { TRICKSTER_AGENT: "builder" });
+});
