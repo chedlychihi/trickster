@@ -17,3 +17,7 @@
 7. Every number and its answer (kept, dropped, changed) goes into the spec under `## UX round`, one line each. A kept one is a line in `docs/rules/taste.md` with its concept; the same choice twice becomes a rule line there. A dropped one is not made again on that screen.
 8. Only the user picks and confirms a target. The ux-reviewer changes no code and no `Targets:` line; no agent redraws a confirmed target to match the build. `trickster merge` refuses a screen story whose newest check of the built screen is not APPROVED, at night too; the user's whole message "Skip design check #<id>" lifts the check of that story; an agent cannot.
 9. With a round ahead the first-look question (`Look: first`) is not asked: the picture with the numbers is its picture.
+
+## The look back
+
+The answer to "In use for a week" is kept word for word on the story. A taste ("too much colour") is a dated `taste.md` line; never looked at, an idea "take <part> off <screen>"; missing or annoying, an idea, or a fix story when it hurts now; a fault a read let through, `trickster story retro log <id> --signal correction`.
