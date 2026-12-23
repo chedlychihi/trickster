@@ -151,3 +151,36 @@ test("every command of the map is accepted by the CLI with a story number; the h
   }
   assert.deepEqual(refused, []);
 });
+
+// #1190 (docs/specs/role-quality.md value 3): each role says how it starts; a role nothing calls is red.
+const RHYTHM = /\b(daily|weekly|monthly|session end)\b/i;
+/** The problems of one role: kind from STARTS, description from its file, callers: the skills and rules naming trickster:<role> */
+function roleProblems(name, { kind, description, callers, dueRows }) {
+  if (!["step", "some", "due", "request"].includes(kind)) return [`${name}: no row in STARTS`];
+  const found = RHYTHM.test(description) && kind !== "due" ? [`${name}: a rhythm in its description, but kind ${kind}`] : [];
+  if (kind === "due" && !dueRows.includes(`trickster:${name}`)) found.push(`${name}: due, but no row of the due line`);
+  if (kind !== "due" && !callers.some((file) => file !== `skills/${name}/SKILL.md`)) found.push(`${name}: no skill or rule names trickster:${name}`);
+  return found;
+}
+
+test("a role nothing calls is found: today's three cases", { timeout: 120000 }, () => {
+  const problems = (name, role) => roleProblems(name, { description: "", callers: [], dueRows: "", ...role });
+  assert.equal(problems("retro", { kind: "some", description: "Use for the weekly retro", callers: ["skills/retro/SKILL.md"] }).length, 2, "a rhythm, and only its own skill");
+  assert.equal(problems("docs-checker", { kind: "some" }).length, 1, "nothing names it");
+  assert.equal(problems("prompt-reader", { kind: "step", description: "Use at session end", callers: ["skills/session-end/SKILL.md"] }).length, 1);
+  assert.deepEqual(problems("retro", { kind: "due", description: "weekly", dueRows: "start trickster:retro" }), []);
+});
+
+test("every shipped role says how it starts, and something starts it", { timeout: 120000 }, () => {
+  const { STARTS } = require("../../scripts/story/workflow-map-others");
+  assert.ok(STARTS, "scripts/story/workflow-map-others.js exports STARTS");
+  const fixed = { step: ["card-reviewer", "spec-reviewer"], due: ["docs-checker", "prompt-reader", "retro"], request: ["module-reviewer", "researcher"] };
+  const kinds = Object.fromEntries(agentNames().map((name) => [name, Object.keys(fixed).find((kind) => fixed[kind].includes(name)) || "some"]));
+  assert.deepEqual({ ...STARTS }, kinds);
+  const walk = (folder) => fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(`${folder}/${entry.name}`) : [`${folder}/${entry.name}`]));
+  const files = ["skills", "rules"].flatMap(walk).filter((file) => file.endsWith(".md")).map((file) => [file, read(file)]);
+  const dueRows = read("scripts/story/roles-due.js");
+  const found = agentNames().flatMap((name) => roleProblems(name, { kind: STARTS[name], description: /^description:(.*)$/m.exec(read("agents", `${name}.md`))?.[1] || "",
+    callers: files.filter(([, text]) => new RegExp(`trickster:${name}\\b`).test(text)).map(([file]) => file), dueRows }));
+  assert.deepEqual(found, []);
+});

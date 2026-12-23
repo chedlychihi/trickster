@@ -134,6 +134,7 @@ Test files: `test/story/roles-due.test.js`, `test/unit/role-notes.test.js`, `tes
 
 ## Status
 - 23-12: critic's findings in. Cut for the friends release: parts A to D and G went to a story of their own with `lowest-cost.md`. Next: the yes, then the proof step of part E.
+- 23-12: tests first: the branch's `Tests first:` commit, both parts, failing.
 - Two questions, answered with the recommendation while the user was away: the retro line only on the owner's clone; `assess` stays the one named exception.
 - Read only, not tried: a start of each of the three roles; whether a subagent may run `story retro report` and `page`; whether the reports behind the verdicts are still there.
 - From the critic, not counted again: the corrected shares, 0 of 158 session starts, 538 KB and 1,296 entries, 113 merged PRs. "About 114 of 189" came with the job.

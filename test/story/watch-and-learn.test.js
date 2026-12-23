@@ -144,6 +144,18 @@ test("learn.enabled false: nothing printed, nothing written, exit 0", (t) => {
   assert.deepEqual(p.packFiles(), []);
 });
 
+test("story learn prints one path, the pack's file, and no message text", { timeout: 120000 }, (t) => {
+  const p = learnProject(t);
+  const file = p.write("s.jsonl", conversation(["is it running? KEEPME"]).lines);
+  const done = p.learn(["--transcript", file]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(done.stdout, /KEEPME|assistant one/);
+  const [line, ...more] = done.stdout.trim().split(/\r?\n/);
+  assert.deepEqual(more, [], done.stdout);
+  assert.deepEqual([path.basename(line)], p.packFiles(), line);
+  assert.match(JSON.parse(fs.readFileSync(line, "utf8")).windows[0].prompt, /KEEPME/);
+});
+
 test("no transcript found: one line, exit 0", (t) => {
   const p = learnProject(t);
   const done = p.learn([]);
