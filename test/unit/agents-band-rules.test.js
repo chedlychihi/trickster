@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { M, NOW, load, entry, ended, textsOf, idsOf, buttonsOf } = require("../helpers/band-view");
+const { M, NOW, load, entry, ended, textOf, textsOf, idsOf, buttonsOf } = require("../helpers/band-view");
 const T = { timeout: 120000 };
 const AGENTS = path.join(__dirname, "..", "..", "agents");
 // tone: [dark text, dark ground, light text, light ground, terminal rgb]
@@ -78,15 +78,14 @@ test("a time is written <1 min, N min rounded down, 1 h 05; no start, no time", 
   for (const [ms, text] of cases) assert.equal(fmtTime(ms), text, String(ms));
   assert.equal(fmtTime(null), "");
 });
-test("usually N min is the middle of the ended runs of the role, from two of them; before that no usual time", T, async () => {
+test("usually N min comes from the remembered runs of the role, never from the ended entries of the list", T, async () => {
   const { rowsOf } = await load("rows.mjs");
   const run = entry({ id: "now", role: "trickster:builder" });
-  const usual = (list) => rowsOf([...list, run], NOW).find((r) => r.id === "now").usual;
+  const usual = (list, runs) => rowsOf([...list, run], NOW, runs).find((r) => r.id === "now").usual;
   assert.equal(usual([]), null);
-  assert.equal(usual([ended("x", "trickster:builder", 10, "completed", 20 * M)]), null);
-  assert.equal(usual([ended("x", "trickster:builder", 10, "completed", 20 * M), ended("y", "trickster:builder", 10, "completed", 30 * M)]), 10);
-  assert.equal(usual([4, 10, 20].map((m, i) => ended(`e${i}`, "trickster:builder", m, "completed", (20 + i) * M))), 10);
-  assert.equal(usual([4, 10, 20].map((m, i) => ended(`e${i}`, "trickster:researcher", m, "completed", (20 + i) * M))), null);
+  assert.equal(usual([ended("x", "trickster:builder", 10, "completed", 20 * M), ended("y", "trickster:builder", 10, "completed", 30 * M)]), null);
+  assert.equal(usual([], { builder: { runs: [4 * M, 10 * M, 20 * M], at: NOW } }), 10);
+  assert.equal(usual([], { researcher: { runs: [10 * M], at: NOW } }), null);
 });
 test("states come from the report: running, waits, done, failed, stopped (killed too)", T, async () => {
   const { rowsOf } = await load("rows.mjs");
@@ -97,11 +96,11 @@ test("states come from the report: running, waits, done, failed, stopped (killed
 });
 test("order: failed, taking long, standing by, working longest first, then stopped and done; it moves with a state, never with the clock", T, async () => {
   const { rowsOf } = await load("rows.mjs");
-  const usual = [ended("u1", "trickster:builder", 5, "completed", 10 * M), ended("u2", "trickster:builder", 5, "completed", 10 * M)];
-  const list = [...usual, ended("d", "trickster:docs-checker", 5, "completed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M),
+  const runs = { builder: { runs: [5 * M, 5 * M, 5 * M], at: NOW } };
+  const list = [ended("d", "trickster:docs-checker", 5, "completed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M),
     entry({ id: "short", role: "trickster:researcher", started: NOW - 2 * M }), entry({ id: "work", role: "trickster:qa-runner", started: NOW - 30 * M }),
     entry({ id: "w", role: "trickster:tracker", status: "waiting" }), entry({ id: "long", started: NOW - 11 * M }), ended("f", "trickster:ci-fixer", 5, "failed", M)];
-  const ids = (at) => rowsOf(list, at).map((r) => r.id);
+  const ids = (at) => rowsOf(list, at, runs).map((r) => r.id);
   assert.deepEqual(ids(NOW), ["f", "long", "w", "work", "short", "s", "d"]);
   assert.deepEqual(ids(NOW + 30000), ids(NOW));
 });
@@ -156,9 +155,7 @@ test("#955: a stale waiting agent is not counted in the head, is never shown don
   const run = entry({ id: "r" });
   assert.match(headOf(rowsOf([stale, run], NOW)), /\b1 agent\b/);
   assert.deepEqual(rowsOf([stale], NOW), []);
-  const usual = (list) => rowsOf([...list, entry({ id: "now" })], NOW).find((r) => r.id === "now").usual;
-  const one = ended("x", "trickster:builder", 10, "completed", 20 * M);
-  assert.equal(usual([one, stale]), null, "the stale one is no ended run");
+  assert.equal(rowsOf([stale, entry({ id: "now" })], NOW).find((r) => r.id === "now").usual, null, "no remembered run, no usual time");
 });
 
 const drawn = async (list, view) => (await load("draw.mjs")).render(list, NOW, { surface: "terminal", width: 115, ...view });
@@ -192,4 +189,28 @@ test("a waiting agent silent for 60 minutes is left out of the rows and the head
   assert.equal(await drawn([old], {}), null, "only a stale wait: no section");
   assert.notEqual(await drawn([{ ...old, lastRequest: NOW - M }], {}), null, "a new request brings it back");
   assert.equal(textsOf(out).length, 1);
+});
+
+// moved here from the journey file, which is at its line limit
+test("compact shows every agent and command as its own chip: role, title, number, progress; two lines at most, then +N more", { timeout: 120000 }, async () => {
+  const task = (id) => entry({ id, role: undefined, job: `npm test ${id}`, story: null, backgroundTaskId: id });
+  const failed = { ...ended("f1", "trickster:retro", 5, "failed", M), story: "#920" };
+  const calm = [entry({ id: "w", status: "waiting", job: "Small findings", story: null }), ...["a1", "a2"].map((id) => entry({ id, story: null }))];
+  const app = await drawn([failed, ...calm, task("t1"), task("t2")], { compact: true, surface: "desktop", width: 95 });
+  const chips = app.lines.flatMap((line) => line.parts);
+  assert.equal(chips.length, 6);
+  assert.match(chips[0].text, /^Retro .*#920 failed$/);
+  assert.match(chips[1].text, /^Builder Small find.* \d+ min$/);
+  assert.match(chips.at(-1).text, /npm test t2 \d+ min$/);
+  assert.ok(chips.every((p) => p.button && !/ more|background tasks/.test(p.text)));
+  const crowd = Array.from({ length: 12 }, (_, i) => entry({ id: `c${i}`, story: "#920" }));
+  const two = await drawn([...crowd, task("t1"), task("t2")], { compact: true, surface: "desktop", width: 95, open: "label:more" });
+  assert.deepEqual([two.lines.length, two.lines[1].parts.at(-1).text], [3, `+${14 - two.lines[0].parts.length - two.lines[1].parts.length + 1} more`]);
+  assert.match(textOf(two.lines[2]), /^Builder .*#920, .*npm test t1.*npm test t2/);
+  assert.notEqual(chips[0].tone, "orange", "a failed chip has the quiet ground, not its role's");
+  assert.equal(chips[1].tone, "blue");
+  const one = async (view) => textsOf(await drawn([failed, ...calm], { compact: true, open: "label:f1", ...view })).at(-1);
+  for (const width of [115, 75]) assert.match(await one({ width }), /Failed \d\d:\d\d Ran 5 min.* Ask why Dismiss$/, String(width));
+  assert.match(await one({ width: 115 }), /^trickster:retro job #920 .*Ran 5 min, opus 5\.5 Ask why Dismiss$/);
+  assert.match(await one({ open: "label:w", width: 75 }), /12 min/);
 });

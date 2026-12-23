@@ -32,11 +32,60 @@ test("menu-section answers the state of the clone in the contract's shape and ne
   const key = require("../../scripts/dashboard/key").ensureKey(stateDir(p.main, { config: loadConfig(p.main) }));
 
   const { out, text } = ask(p.main, { do: "state" });
-  assert.deepEqual(Object.keys(out).sort(), ["autoMerge", "dir", "night", "nightSince", "repo", "titles"]);
+  assert.deepEqual(Object.keys(out).sort(), ["autoMerge", "dir", "night", "nightSince", "prs", "questions", "repo", "titles"]);
   assert.deepEqual([out.night, out.nightSince, out.autoMerge, out.repo], [null, null, false, "owner/name"]);
   assert.equal(fs.realpathSync.native(out.dir), fs.realpathSync.native(ROOT));
   assert.deepEqual(out.titles, { 1: "One section above the message box" });
   assert.ok(!text.includes(key), "the answer holds the dashboard key");
+});
+
+// #1258 (docs/specs/section-by-kind.md, Spec value 5 and Contract): how many are open, and which story a pull request is
+const merged = (fields) => (list) => ({ status: 200, list: { ...list, ...fields(list) } });
+const set = (store, id, fields) => assert.equal(store.change(merged((list) => ({ items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }))).status, 200);
+const storyProjectOf = (t, count) => {
+  const p = project(t);
+  for (let n = 1; n <= count; n += 1) { const added = cli(p.main, ["story", "add", `Story ${n} é`]); assert.equal(added.status, 0, added.stderr); }
+  return { ...p, store: require("../../scripts/story/store").openStore(p.main) };
+};
+
+test("questions counts needs, looks, a story's proposals once, plan notes, due holds, and merges only with auto merge off", T, (t) => {
+  const p = storyProjectOf(t, 6);
+  const { legacyMove } = require("../helpers/stage-moves");
+  const { appendFact, stamp, readFacts } = require("../../scripts/story/facts");
+  const { refOf } = require("../../scripts/story/clone");
+  const fact = (id, kind, data) => appendFact(p.store.factsFile, stamp({ story: refOf(id, p.store.clone()), kind, by: "hook", via: "hook", data }));
+  set(p.store, 1, { needs: "Which colour?" });
+  set(p.store, 2, { log: ["Split it", "Drop it"].map((text) => ({ at: new Date().toISOString(), by: "claude", type: "proposal", kind: "later", exit: "accept", text })) });
+  legacyMove(p.store, 3, "look", { branch: "feature/a-3-look", pr: 13 });
+  legacyMove(p.store, 4, "merge", { branch: "feature/a-4-merge", pr: 14 });
+  fact(4, "approved", { sha: "a".repeat(40), pr: 14 });
+  set(p.store, 5, { hold: { reason: "waits for an answer", at: "2026-01-01", ask: "2026-01-08", days: 7 } });
+  fact(6, "red", { sha: "b".repeat(40) });
+  assert.equal(p.store.change(merged(() => ({ needs: [{ n: 1, text: "Pick a name", story: null, by: "claude", at: new Date().toISOString() }] }))).status, 200);
+  const { needsLines } = require("../../scripts/story/needs-you");
+  const facts = readFacts(p.store.factsFile).facts.map((one) => ({ ...one, story: String(one.story).replace(/^.*-/, "") }));
+  assert.deepEqual(needsLines(p.store.read(), facts).map((line) => line.source).sort(), ["look", "merge", "needs", "proposals"], "the fixture's lines");
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "needs, proposals, look, merge, note, hold");
+  const { seedState, entry } = require("../helpers/switch");
+  const { trustDir } = require("../../scripts/lib/switches");
+  seedState(trustDir(p.main), { autoMerge: entry("on") });
+  const on = ask(p.main, { do: "state" }).out;
+  assert.deepEqual([on.autoMerge, on.questions], [true, 5]);
+});
+
+test("questions is 0 on an empty list and null on one that cannot be read, and the rest of the answer stays", T, (t) => {
+  const p = storyProjectOf(t, 0);
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 0);
+  fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, ".trickster", "stories.json"), "{ not json");
+  const { out } = ask(p.main, { do: "state" });
+  assert.deepEqual([out.questions, out.autoMerge], [null, false]);
+});
+
+test("prs names the story of each pull request and leaves out one that two stories have", T, (t) => {
+  const p = storyProjectOf(t, 3);
+  for (const [id, pr] of [[1, 634], [2, 7], [3, 7]]) set(p.store, id, { link: { pr, branch: `feature/a-${id}-x` } });
+  assert.deepEqual(ask(p.main, { do: "state" }).out.prs, { 634: "1" });
 });
 
 test("menu-section refuses any other request", T, (t) => {
