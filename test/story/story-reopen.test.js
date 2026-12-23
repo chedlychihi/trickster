@@ -28,6 +28,24 @@ test("reopen: a Done story is open again, counted, its PR link kept", { timeout:
   assert.deepEqual([item.reopened, item.link.pr, item.resolution], [1, 7, undefined]);
 });
 
+test("reopen: the reason is taken plain or after --why and kept in the story's log; an empty one is refused", { timeout: 120000 }, (t) => {
+  for (const words of [["the total is wrong é"], ["--why", "the total is wrong é"]]) {
+    const p = project(t);
+    const done = p.run("reopen", "1", ...words);
+    assert.equal(done.status, 0, done.stderr);
+    assert.match(done.stdout, /\(#1\): the total is wrong é/);
+    assert.match(p.list().items.find((one) => one.id === 1).log.map((one) => one.text).join("\n"), /reopened: the total is wrong é/, words.join(" "));
+  }
+  const p = project(t);
+  const before = fs.readFileSync(path.join(p.state, "stories.json"), "utf8");
+  for (const words of [[], [" "], ["--why"], ["--why", ""]]) {
+    const done = p.run("reopen", "1", ...words);
+    assert.equal(done.status, 1, `${JSON.stringify(words)}: ${done.stdout}`);
+    assert.match(done.stderr, /Usage: story reopen/);
+  }
+  assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), before);
+});
+
 test("reopen: a story stays a plain story, with or without children (one-pr-per-story R8)", { timeout: 120000 }, (t) => {
   for (const child of [false, true]) {
     const p = project(t, { child });
