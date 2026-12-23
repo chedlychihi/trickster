@@ -52,7 +52,7 @@ Two halves, and both are needed. The last backup of the older format is never pr
 1. The config PR of the update is reverted, for every clone. An older version refuses a newer config.
 2. Each clone updates to the older version, which puts back the copy of its state folder made before.
 
-Stories written after the update are not in that copy. Going back saves the newer state first (#1191) and names its folder, so they can be read there.
+Stories written after the update are not in that copy. From the next format on, going back saves the newer state first (#1191) and names its folder. The first step back, from format 22 to the version before it, runs the older code and saves nothing: copy `.trickster/stories.json` aside by hand before it (tried 23-12: a story filed after the update was gone).
 
 ## The clean start
 

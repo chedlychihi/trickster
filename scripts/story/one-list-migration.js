@@ -8,8 +8,8 @@ const { withLock, writeJson } = require("../lib/artifacts");
 const { readState } = require("../lib/state-read");
 const { normalize } = require("./stories");
 const { readFacts } = require("./facts");
-const { localIdOf } = require("./sync");
 const { cloneIdOf } = require("./clone");
+const { asRead } = require("./store");
 const OneList = require("./one-list");
 
 const open = (item) => !item.resolution && !item.doneAt;
@@ -55,16 +55,15 @@ function migrate(dir, backup) {
     writeJson(file, made, { flush: true });
     fs.rmSync(planFile, { force: true });
     require("./copies").baseline(dir);
-    const clone = cloneIdOf(dir);
-    const facts = readFacts(path.join(dir, "facts.jsonl")).facts.map((fact) => ({ ...fact, story: localIdOf(fact, clone) })).filter((fact) => fact.story !== null);
-    const count = OneList.countOf(made, facts);
-    const openIn = (items, idea = false) => items.filter((item) => Boolean(item.inbox) === idea && open(item)).length;
+    // the stages as every reader works them out: a main story whose PR and parts merged is done without a resolution
+    const seen = asRead(dir, made, { facts: readFacts(path.join(dir, "facts.jsonl")).facts, letter: cloneIdOf(dir) }, Date.now), count = OneList.countOf(seen);
+    const openIn = (items, idea = false) => items.filter((item) => Boolean(item.inbox) === idea && open(item) && item.stage !== "done").length;
     const texts = made.items.length - list.items.length;
     const gone = [...new Set(plan.tracks.filter((one) => !one.retiredAt).flatMap((one) => one.stories))].filter((id) => !made.items.some((item) => item.id === id));
     const ideas = (list.batch?.ids || []).filter((id) => list.items.some((item) => item.id === id && item.inbox));
-    const line = count ? `The line: ${openIn(OneList.aboveLine(made))} open above it, same order; ${count.done} of ${count.all} done.` : "No line (no batch was open).";
+    const line = count ? `The line: ${openIn(OneList.aboveLine(seen))} open above it, same order; ${count.done} of ${count.all} done.` : "No line (no batch was open).";
     return [
-      `Story list: ${list.items.length} entries before and after; ${openIn(made.items)} stories and ${openIn(made.items, true)} ideas open. ${line} Older copy: ${backup?.dir}`,
+      `Story list: ${list.items.length} entries before and after; ${openIn(seen.items)} stories and ${openIn(seen.items, true)} ideas open. ${line} Older copy: ${backup?.dir}`,
       ...(texts ? [`Typed steps without a story, now ideas: ${texts}`] : []),
       ...(gone.length ? [`Left out of the tracks, no such entry: ${hashes(gone)}`] : []),
       ...(ideas.length ? [`Listed in the batch, still ideas: ${hashes(ideas)}`] : []),

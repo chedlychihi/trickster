@@ -12,11 +12,8 @@ const { at, story, track, batch, writeOld } = require("../helpers/old-list");
 
 const T = { timeout: 300000 };
 const { FORMAT } = require("../../scripts/lib/config");
-const OLD = FORMAT - 1; // a format before the newest; the list in it is the old form
-const OLD_VERSION = "0.1.3";
-const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-const raw = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null);
-
+const OLD = FORMAT - 1, OLD_VERSION = "0.1.3"; // a format before the newest; the list in it is the old form
+const raw = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null), read = (file) => JSON.parse(raw(file));
 const items = () => [
   story(1, "Cart page", { level: "main", feature: true, done: 4 }),
   story(2, "Checkout", { level: "main", feature: true }),
@@ -34,13 +31,14 @@ const items = () => [
   story(14, "Dark theme wish", { idea: true }),
   story(15, "Checkout address", { parent: 2, done: 5 }),
   story(16, "Loose fonts"),
+  { ...story(17, "Returns", { level: "main" }), link: { pr: 8, branch: "feature/returns" } }, // merged, not resolved: the view says so
 ];
-const open = () => batch([1, 2, 4, 7, 5], { changes: [{ type: "joined", id: 5, why: "a customer asked", at: at(5) }] });
+const open = () => batch([1, 2, 4, 7, 5, 17], { changes: [{ type: "joined", id: 5, why: "a customer asked", at: at(5) }] });
 const plan = () => ({ version: 1,
   tracks: [track("shop", "Shop", [10, 9, 999]), track("docs", "Docs", [12]), track("old-r1", "Old", [], at(2))],
   needs: [{ n: 1, text: "Pick a colour", story: 13, by: "claude", at: at(2) }],
   goal: { next: 3, steps: [{ n: 1, text: "Coupons first", story: 13, pr: null, state: "", done: false }, { n: 2, text: "Ask about shipping", story: null, pr: null, state: "", done: false }] } });
-const facts = [{ ts: at(4), story: "4", kind: "merged", by: "watcher", via: "tool", data: { pr: 7 } }];
+const facts = [{ ts: at(4), story: "4", kind: "merged", by: "watcher", via: "tool", data: { pr: 7 } }, { ts: at(5), story: "17", kind: "merged", by: "watcher", via: "tool", data: { pr: 8 } }];
 
 /** An old project at the format before, run by trickster 0.1.3 */
 function oldProject(t, { list = items(), batch: night = open(), plan: tracks = plan() } = {}) {
@@ -49,6 +47,7 @@ function oldProject(t, { list = items(), batch: night = open(), plan: tracks = p
   p.config = path.join(p.main, "trickster.config.json");
   p.state = writeOld(p.main, { items: list, batch: night, plan: tracks, facts, format: OLD, version: OLD_VERSION });
   p.file = (name) => path.join(p.state, name);
+  fs.writeFileSync(p.file("view.json"), JSON.stringify({ at: at(5), prs: { 8: { state: "MERGED", branch: "feature/returns", mergedAt: at(5) } }, branches: {} }));
   fs.mkdirSync(p.file("pkg"), { recursive: true });
   fs.writeFileSync(p.file(path.join("pkg", "current.json")), JSON.stringify({ version: OLD_VERSION, at: at(1) }));
   p.list = () => read(p.file("stories.json"));
@@ -89,7 +88,7 @@ test("journey list-update: the old batch, tracks, parts, notes and typed steps b
   const top = above(list);
   assert.equal(top[0], 6, "the open ship-blocker is first");
   assert.ok(inOrder([1, 2, 3, 4, 8, 5], top), `the batch's order, parts with their main story, a listed idea's part at its place: ${top}`);
-  assert.deepEqual([...top].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 8, 13, 15], "above the line: blockers, the batch, the story of a typed step");
+  assert.deepEqual([...top].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 8, 13, 15, 17], "above the line: blockers, the batch, the story of a typed step");
   assert.equal(item(7).inbox, true, "the listed idea stays an idea");
   assert.match(done.stdout, /#7\b/, "and is named");
   const below = placed.filter((one) => one.order > list.line.order).sort((a, b) => a.order - b.order).map((one) => one.id);
@@ -108,7 +107,8 @@ test("journey list-update: the old batch, tracks, parts, notes and typed steps b
 
   const line = /Story list: (\d+) entries before and after; (\d+) stories and (\d+) ideas open\. The line: (\d+) open above it, same order; (\d+) of (\d+) done\. Older copy: (.+)/.exec(done.stdout);
   assert.ok(line, `the counts are printed:\n${done.stdout}`);
-  assert.equal(line[5], "2", "done since the batch began: #1 and #4 (no doneAt); a part counts nowhere");
+  assert.equal(line[5], "3", "done since the batch began: #1, #4 (no doneAt) and #17 (merged, no resolution); a part counts nowhere");
+  assert.match(run(ROOT, p, ["story", "line"]).stdout, new RegExp(`${line[5]} of ${line[6]} done`), "the command counts the same");
   assert.ok(fs.existsSync(line[7].trim()), `the older copy it names: ${line[7]}`);
 });
 
@@ -252,9 +252,9 @@ test("story restore: a copy of format 3 and, on a damaged list, a copy of format
 
   const now = copyNow();
   story("idea", "Filed after the copy", "--why", "It came later.", "--track", "shop");
-  story("triage", "18", "accept", "--main", "9", "--why", "Wanted."); // a story with a place, not in the copy
+  story("triage", "19", "accept", "--main", "9", "--why", "Wanted."); // a story with a place, not in the copy
   fs.writeFileSync(p.file("stories.json"), "{ torn");
   story("restore", now);
-  assert.equal(p.item(18)?.title, "Filed after the copy");
+  assert.equal(p.item(19)?.title, "Filed after the copy");
   numbered();
 });

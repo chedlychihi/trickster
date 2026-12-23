@@ -20,6 +20,35 @@ const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 const OneList = () => require("./one-list"); // loaded only to write or to read an old list: `check` has a ceiling on modules
 
+// A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
+function asRead(dir, list, seen, now) {
+  const view = require("./view").readView(dir);
+  list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
+  const mine = new Map();
+  for (const fact of seen.facts) {
+    const id = localIdOf(fact, seen.letter);
+    if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
+  }
+  const { part } = require("./mains");
+  const parents = new Set(list.items.filter(part).map((item) => item.parent));
+  const emptied = new Set(list.items.filter((item) => !item.inbox && !part(item)).map((item) => item.parent)); // parts it had and dropped
+  const own = list.items.map(({ leaf: _, ...item }) => {
+    const leaf = item.level === "main" && emptied.has(item.id) && !parents.has(item.id);
+    const facts = mine.get(item.id) || [];
+    const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged" && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
+    const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
+    const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
+    // A draft is only an observation. Do not expose an empty shipped-PR field for it.
+    const { pr: emptyPr, ...branchLink } = item.link || {};
+    const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
+    const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
+    return { ...item, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+  });
+  if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
+  const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
+  return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
+}
+
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
   const dir = stateDir(root, { config: settings });
@@ -43,34 +72,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     if (Number.isSafeInteger(maxId)) ids.push(maxId);
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
-  // A story's stage is derived on every read (stageOf: the view, a local merged fact) and never written (stripped on save)
-  const observed = (list, seen = look()) => {
-    const view = require("./view").readView(dir);
-    list = Waits.release(list, now(), view); // a hold whose ends are reached reads as free; the next write keeps it (#931)
-    const mine = new Map();
-    for (const fact of seen.facts) {
-      const id = localIdOf(fact, seen.letter);
-      if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
-    }
-    const { part } = require("./mains");
-    const parents = new Set(list.items.filter(part).map((item) => item.parent));
-    const emptied = new Set(list.items.filter((item) => !item.inbox && !part(item)).map((item) => item.parent)); // parts it had and dropped
-    const own = list.items.map(({ leaf: _, ...item }) => {
-      const leaf = item.level === "main" && emptied.has(item.id) && !parents.has(item.id);
-      const facts = mine.get(item.id) || [];
-      const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged" && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
-      const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
-      const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
-      // A draft is only an observation. Do not expose an empty shipped-PR field for it.
-      const { pr: emptyPr, ...branchLink } = item.link || {};
-      const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
-      const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
-      return { ...item, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
-    });
-    if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
-    const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
-    return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
-  };
+  const observed = (list, seen = look()) => asRead(dir, list, seen, now);
   const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, ...item }) => item) });
   // a damaged list names the command that gets it back (#1189)
   const raw = () => {
@@ -236,4 +238,4 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   return api;
 }
 
-module.exports = { openStore };
+module.exports = { openStore, asRead };
