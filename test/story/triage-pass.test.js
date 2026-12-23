@@ -16,11 +16,11 @@ const range = (from, to) => Array.from({ length: to - from + 1 }, (_, at) => fro
 
 test("filing: an idea is placed in a track and stays in the Inbox, in no plan and no quick win", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1, { size: "S", title: "Placed Ω idea" })]);
-  const moved = p.cli(["track", "move", "1", "alpha"]);
+  const moved = p.cli(["set", "1", "--track", "alpha"]);
   assert.equal(moved.status, 0, moved.stderr);
   assert.equal(p.homeOf(1), "alpha");
   assert.equal(p.stage(1), "inbox", "a home is never an acceptance");
-  assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Placed Ω idea/);
+  assert.equal(p.item(1).order, undefined, "an idea has no place in the list");
   assert.ok(!JSON.parse(p.cli(["sweep", "--json"]).stdout).quickWins.some((win) => win.id === 1), "no quick win because of a home");
 });
 
@@ -34,10 +34,10 @@ test("filing: `story idea` prints the active tracks' names on one line", { timeo
 test("filing: an agent that places a story is told to propose it, and nothing changes", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), main(10)]);
   const before = p.bytes();
-  for (const args of [["track", "move", "1", "alpha"], ["set", "1", "--parent", "10"]]) {
+  for (const args of [["set", "1", "--track", "alpha"], ["set", "1", "--parent", "10"]]) {
     const done = p.cli(args, { TRICKSTER_AGENT: "tracker" });
     assert.notEqual(done.status, 0, args.join(" "));
-    assert.match(done.stderr, /propos/i, args.join(" "));
+    assert.match(done.stderr, args.includes("--track") ? /only the main conversation/ : /propos/i, args.join(" "));
   }
   assert.deepEqual(p.bytes(), before);
 });
@@ -114,15 +114,15 @@ test("pass: a story changed between check and apply is dropped and named, the ot
   assert.deepEqual([1, 2, 3].map((id) => p.stage(id)), ["done", "inbox", "done"]);
 });
 
-test("pass: during a plan an accept under a planned feature with no why drops that entry alone", { timeout: 120000 }, (t) => {
+test("pass: during a plan an accept under a planned feature needs no why", { timeout: 120000 }, (t) => {
   const p = pile(t, [fresh(1), fresh(2), main(10)]);
-  assert.equal(p.cli(["batch", "set", "Night", "10"]).status, 0);
+  assert.equal(p.cli(["line", "after", "10"]).status, 0);
   p.pack();
   const answers = [{ id: 1, exit: "accept", main: 10, reason: "" }, { id: 2, exit: "accept", main: 10, reason: "same area é" }];
   p.check(answers);
   const applied = p.apply(answers);
-  assert.match(applied.stdout + applied.stderr, /#1\b[^\n]*say why/);
-  assert.deepEqual([p.item(1).parent, p.item(2).parent], [undefined, 10]);
+  assert.equal(applied.status, 0, applied.stdout + applied.stderr);
+  assert.deepEqual([p.item(1).parent, p.item(2).parent], [10, 10]); // parts are a checklist (#1191)
 });
 
 test("pass: undo takes back the homes and closings, and names a story that changed since", { timeout: 120000 }, (t) => {

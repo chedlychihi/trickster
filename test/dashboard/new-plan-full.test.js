@@ -34,7 +34,7 @@ test("the plan data carries the goal, its steps, the start, what is next and at 
   assert.deepEqual(plan.goal, { title: "Round two", text: GOAL });
   assert.equal(plan.startedAt, s.startedAt);
   assert.deepEqual(plan.next, { id: s.building, short: "Temp folders" });
-  assert.deepEqual(plan.steps.map((step) => [step.text, step.done]), s.texts.map((text, at) => [text, at < 3]));
+  assert.deepEqual(plan.steps.map((step) => [step.story, step.done]), [...s.done, s.building, s.waiting].map((id, at) => [id, at < 3]));
   assert.equal(plan.steps[3].pr, 413, "the building step names its story's PR");
   const stories = (id) => plan.tracks.find((one) => one.id === id).stories;
   const item = (id) => s.where.store.read().items.find((one) => one.id === id);

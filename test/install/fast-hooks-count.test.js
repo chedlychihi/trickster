@@ -66,9 +66,9 @@ const ROWS = [
   ["SubagentStart", ["agents-status"], 15, 1, 0, 0, { hook_event_name: "SubagentStart", ...AGENT }],
   ["SubagentStop", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "SubagentStop", last_assistant_message: "DONE", ...AGENT }],
   ["Stop", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
-  ["PreCompact", ["checkpoint"], 15, 1, 3, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
+  ["PreCompact", ["checkpoint"], 15, 1, 2, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
   ["user prompt", PROMPT, 15, 1, 1, 0, { hook_event_name: "UserPromptSubmit", prompt: "hello" }],
-  ["SessionStart", ["welcome"], 15, 3, 7, 1, { hook_event_name: "SessionStart", source: "startup" }],
+  ["SessionStart", ["welcome"], 15, 3, 6, 1, { hook_event_name: "SessionStart", source: "startup" }],
 ];
 
 /** Fires each row in `dir`; returns "label: got ... want ..." for every row that differs */

@@ -108,7 +108,7 @@ function mergeStories(list, { from, into }, now) {
   const tasks = [...(into.tasks || []), ...(from.tasks || []).map((task, at) => ({ ...task, id: Math.max(0, ...(into.tasks || []).map((one) => one.id)) + at + 1 }))];
   const snapshot = Object.fromEntries(Object.entries(from).filter(([key]) => !CARRIED.includes(key)));
   const merged = require("./steps").foldStep({
-    ...into, details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
+    ...into, ...(!into.track && from.track ? { track: from.track } : {}), details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
     after: uniqueWaits([...(into.after || []), ...(from.after || [])].filter((entry) => entry.id !== into.id && entry.id !== from.id)),
     ...(pictures.length ? { pictures } : {}), ...(tasks.length ? { tasks } : {}), ...(into.note || from.note ? { note: into.note || from.note } : {}),
     mergedFrom: [...(into.mergedFrom || []), ...(from.mergedFrom || []), { ...snapshot, mergedAt: iso(now) }], updatedAt: iso(now), touchedAt: iso(now),

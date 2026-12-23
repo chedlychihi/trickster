@@ -42,6 +42,15 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   return lines;
 }
 
+/** #1151: why the merge waits for the story's unanswered lows, each with its command, else null */
+function lows(store, story) {
+  const Lows = require("../story/verdict-lows");
+  const open = Lows.openOf(store, story.id);
+  return open.length ? `#${story.id} has ${open.length === 1 ? "an unanswered low" : "unanswered lows"}: ${open.map((low) => `${Lows.answerWith(story.id, low)} (${low.file}: ${low.text})`).join(", ")}` : null;
+}
+/** The same asked right before a merge: thrown */
+const lowsAnswered = (store, story) => { const why = story && lows(store, story); if (why) throw new Error(why); };
+
 /** Added to a refusal that has another reason; pending never hides a red sibling, optional checks never enter. No polling here. */
 function reds(checks, list, repo, github) {
   const red = (checks.checks || []).filter((one) => list.includes(one.name) && one.bucket === "fail");
@@ -49,4 +58,4 @@ function reds(checks, list, repo, github) {
 }
 
 const refuse = (lines, added = []) => { if (lines.filter(Boolean).length) throw new Error(keyed([...new Set(lines.filter(Boolean).map(clean))].join("; "), added)); };
-module.exports = { reviews, reds, refuse };
+module.exports = { reviews, reds, refuse, lows, lowsAnswered };

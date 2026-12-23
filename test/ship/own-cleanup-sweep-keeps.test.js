@@ -42,13 +42,13 @@ for (const [name, reason, how] of UNREAD) {
   });
 }
 
-test("Batch done never fails because the sweep cannot read GitHub", { timeout: 120000 }, (t) => {
+test("the line reached never fails because the sweep cannot read GitHub", { timeout: 120000 }, (t) => {
   const p = sweeping(t);
   ready(p);
   p.env.FAKE_GH_DOWN = "1";
-  const run = p.batchDone();
+  const run = p.lineReached();
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, /^Batch sweep done:/m);
+  assert.match(run.stdout, /^Line reached: /m);
   assert.match(p.say(run), /GitHub[^\n]*cannot be read/, "the sweep said so");
   p.stays();
 });

@@ -8,7 +8,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { inbox, story } = require("../helpers/inbox-work");
-const { changesOf } = require("../helpers/simplify");
 const { board, say, THREE, SPEC } = require("../helpers/parts-board");
 
 const SPLIT = ["--agreed", "--split"];
@@ -26,14 +25,14 @@ test("parts-as-stories: --agreed --split on a 3-row spec makes children for B an
   assert.deepEqual(p.steps(), [], "the split path adds no steps");
 });
 
-test("parts-as-stories: parts of a planned feature are recorded as joins, the spec as their why", { timeout: 300000 }, (t) => {
+test("parts-as-stories: parts of a story above the line are marked as joined, with date and why", { timeout: 300000 }, (t) => {
   const p = board(t);
-  const planned = p.cli(["batch", "set", "Night", "1"]);
+  const planned = p.cli(["line", "after", "1"]);
   assert.equal(planned.status, 0, say(planned));
   assert.equal(p.agreed(...SPLIT).status, 0);
-  const joins = changesOf(p.saved().batch, "joined");
+  const joins = p.saved().items.filter((item) => item.joined);
   assert.deepEqual(joins.map((one) => one.id), [2, 3]);
-  for (const join of joins) assert.ok(join.why.includes(SPEC) && Number.isFinite(Date.parse(join.at)), JSON.stringify(join));
+  for (const { joined } of joins) assert.ok(joined.why.includes(SPEC) && Number.isFinite(Date.parse(joined.at)), JSON.stringify(joined));
 });
 
 test("parts-as-stories: a story with children that is agreed again makes nothing new, with or without --split", { timeout: 300000 }, (t) => {

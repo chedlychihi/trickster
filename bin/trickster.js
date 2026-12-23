@@ -36,11 +36,11 @@ const USAGE = `trickster ${VERSION}
   worktree add <story> [--at <folder>] | remove <story>  a story's own folder with the shared folders linked (devEnv.linkDirs);
                                       remove: its links first, then the folder; refused for changed files, a running agent, an unmerged PR
   cleanup [--dry-run]                 the sweep: merged stories' folders and branches, saved versions, old agents, runs, temp folders;
-                                      --dry-run prints what would go and what stays, removes nothing; by itself at Batch done after its first run
+                                      --dry-run prints what would go and what stays, removes nothing; also run when the line is reached
   next [<story>] [--json]             where a story is and what comes next, who does it, the command, what is yours (the workflow map)
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
   story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
-  story track add|set|order|move|remove|retire|list    tracks of the plan view; story status need add|done: notes; status step add|state|done|drop|clear: goal steps
+  story track add|set|retire|list    tracks of the plan view; story line, story move: the order and its line; story status need add|done: notes
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
   switch [<name> [<value> | --clear]]  list, print or set the clone's owner switches (the local merge gate: localGate on|off)
@@ -48,7 +48,7 @@ const USAGE = `trickster ${VERSION}
   profile [<name> | --clear] [--story <id>]  print or choose quick, standard, strict for this clone or story
   work [<profile>] [--away <hours|HH:MM|open|off>] [--checks github|pc|default]  work profile, away and builder's check
   agents [--session <id>] [--watch]   the running agents and background commands; --watch waits for a quiet one (exit 0 lines, 2 none, 3 off)
-  traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day or at Batch done)
+  traps add "<line>" | flush [--batch]  queue an agent-trap line; flush the queue to the docs/traps branch (one docs PR a day, or now with --batch)
   hook <name>                         run one hook of this package (the plugin's hooks call it)
   dashboard [--port N] [--restart]    the local dashboard on 127.0.0.1: prints its address;
                                       --restart replaces the one running; --ensure starts one detached (session start);

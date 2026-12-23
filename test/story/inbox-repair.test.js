@@ -13,8 +13,8 @@ const SHA = "a".repeat(40);
 const WORK = [line(1, "agent-started", { role: "builder" }), line(1, "built"), line(1, "merged", { pr: 11, at: MERGED }, MERGED), line(2, "built")];
 /** #1 merged and #2 built, both stuck; #3 only reviewed */
 const stuck = (t, options = {}) => inbox(t, [idea(1), idea(2), idea(3)], { facts: [...WORK, line(3, "agent-started", { role: "card-reviewer" })], ...options });
-/** a stored story with the defaults any write adds */
-const filled = (item) => JSON.parse(JSON.stringify(require("../../scripts/story/stories").normalize({ items: [item] }).items[0]));
+/** a stored story with the defaults any write adds; an idea has no place in the list (#1191) */
+const filled = (item) => { const full = JSON.parse(JSON.stringify(require("../../scripts/story/stories").normalize({ items: [item] }).items[0])); if (full.inbox) delete full.order; return full; };
 const inInbox = (p) => p.saved().items.filter((one) => one.inbox).map((one) => one.id);
 const moves = (p, id) => (p.item(id).log || []).filter((entry) => entry.type === "stage-move").length;
 const repaired = (p) => { assert.deepEqual(inInbox(p), [3]); assert.equal(p.stage(1), "done"); };
@@ -100,7 +100,9 @@ test("reading the list writes nothing; a refused or listless change leaves the r
 test("a newer trickster's list or a held lock gets no write; the next free write repairs", T, (t) => {
   const p = stuck(t, { list: { version: 99 } });
   const newer = p.raw();
-  assert.equal(p.store().reconcile().status, 409);
+  const refused = p.store().reconcile();
+  assert.equal(refused.status, 409);
+  assert.match(refused.error, /format 99/, "it says which format the file has");
   assert.equal(p.raw(), newer);
   fs.writeFileSync(p.file, newer.replace('"version": 99', '"version": 3'));
   const lock = `${p.file}.lock`;

@@ -1,10 +1,10 @@
 // The three projects of the tiles journey (test/dashboard/plan-panel-tiles.test.js, #1096): things that wait, one story for each drift gap,
-// and a batch with stories that joined and finished.
+// and a stretch with stories that joined and finished.
 const fs = require("node:fs");
 const path = require("node:path");
 const { patch, ago, legacyMove, board, serve, keyed, openPage } = require("./new-board-sample");
 const { placeAll } = require("./dashboard-live");
-const { bare, make, finish, openBatch, planFile, writePlan, openPlan, track, DAY } = require("./plan-panel-sample");
+const { bare, make, finish, openStretch, planFile, writePlan, openPlan, track, DAY } = require("./plan-panel-sample");
 
 /** Adds a story to a stored track (made when missing) */
 function intoTrack(where, id, story) {
@@ -56,16 +56,14 @@ function batchSample(t) {
   const where = bare(t);
   const first = make(where, "In from the start");
   const changes = [], joined = [];
-  const change = (type, id, why, minutes) => changes.push({ type, id, why, at: at(minutes) });
+  const change = (id, why, minutes) => changes.push({ id, why, at: at(minutes) });
   for (let n = 1; n <= 13; n += 1) {
     const id = make(where, `${NAME("Detour", n)}, in full`, { short: NAME("Detour", n) });
     joined.push(id);
-    change("joined", id, `why ${NAME("number", n)}`, 1000 - n * 10);
+    change(id, `why ${NAME("number", n)}`, 1000 - n * 10);
   }
-  change("joined", joined[1], "the second reason", 1); // Detour 02 again: now the newest
-  const gone = make(where, "Left again", { short: "Left again" });
-  change("joined", gone, "came", 500);
-  change("removed", gone, "went", 400);
+  change(joined[1], "the second reason", 1); // Detour 02 again: now the newest
+  make(where, "Left again", { short: "Left again" }); // below the line: no detour
   for (let n = 1; n <= 13; n += 1) {
     const id = make(where, `${NAME("Finished", n)}, in full`, { short: NAME("Finished", n) });
     finish(where, id, { at: at(300 - n * 10), ...(n === 13 ? {} : { pr: 600 + n }) });
@@ -73,7 +71,7 @@ function batchSample(t) {
   for (const [title, how, when] of [["Dropped story", { kind: "wont-do" }, at(5)], ["Moved story", { kind: "moved" }, at(5)], ["Old finish", { pr: 599 }, at(5000)]]) {
     finish(where, make(where, title, { short: title }), { ...how, at: when });
   }
-  openBatch(where, [first, ...joined], { changes });
+  openStretch(where, [first, ...joined], { joined: changes });
   return { where };
 }
 

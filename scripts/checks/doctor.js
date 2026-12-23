@@ -120,6 +120,8 @@ function referenceNotes(root, config) {
 
 /** Test files no lane's command names (docs/specs/merge-train.md, "Lanes and ship"), once a lane names test files at all */
 function laneNotes(root, config) {
+  const lanes = require("../lanes/no-lanes");
+  if (lanes.noLanes(config)) return [`warning: ${lanes.noLaneLine(root)}`]; // #1193
   // shortcut: JS/TS test names only (*.test.js, *.spec.ts, …); add other languages' patterns when a project needs them
   const files = require("../ship/context").git(root, "ls-files", "-z").split("\0")
     .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
