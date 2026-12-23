@@ -202,3 +202,5 @@ Owner: recommended answers, unattended 23-12, values bcc5d271, main 498a5c4dc
 Critic's findings in, 2026-12-23. Decided unattended (each the recommended answer):
 1. An agent only reports unless the user picks "stop the merge"; an entry means after each build; on request needs no entry.
 2. Adding text to a core agent is not in this story and not before the friends release: a line in `CLAUDE.md` or the team playbook does it today.
+
+Tests first: the commit "Tests first: own agents and skills (failing)" on this branch.
