@@ -1,6 +1,7 @@
 // One shared unref clock and snapshot for all streams; no background work without a client.
 const { versionIn } = require("./state-cache");
 const { rowsOf, diffRows } = require("./rows");
+const { unparented } = require("./data");
 
 // read() gives the kept state (state-cache.js): the same `state.drawn` Map means nothing changed, so a tick draws nothing
 function createEvents({ read, snapshot, boot, version = versionIn, tickMs = 1000, pingMs = 15000, onOpen = () => {}, onIdle = () => {} }) {
@@ -11,7 +12,7 @@ function createEvents({ read, snapshot, boot, version = versionIn, tickMs = 1000
 
   // Keep the sequence and row snapshot consistent across HTTP reads and every stream.
   function rowsNow(state) {
-    const next = rowsOf(state);
+    const next = rowsOf(unparented(state));
     if (sentRows) {
       const { upsert, gone } = diffRows(sentRows, next);
       if (upsert.length || gone.length) { seq += 1; for (const res of clients) event(res, "rows", { boot, seq, upsert, gone }); }

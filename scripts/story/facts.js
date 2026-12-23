@@ -11,6 +11,7 @@ const { readState } = require("../lib/state-read");
 const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 KINDS.push("codex-started", "codex-done", "codex-red");
 KINDS.push("cloud-done"); // a cloud build pushed its Status update (the watcher, docs/specs/cloud-return.md)
+KINDS.push("reverted"); // #1192: a later merged PR reverted the story's merge (the watcher)
 KINDS.push("resolved", "triaged", "main-added", "main-renamed", "main-merged", "main-retired");
 KINDS.push("capped"); // a start held by an in-flight cap (data.cap names it: inFlightPerMain | inFlight); the story stays in To do
 KINDS.push("verdict"); // a reviewer's verdict line as the agent-stop hook read it, on the full head sha (#392); never typed by hand
@@ -25,7 +26,8 @@ KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the sto
 const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set"];
 KINDS.push("low", "low-answer"); // #1151: a reviewer's find in another file and the main conversation's one answer to it
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
-const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], merged: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
+const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };
+REQUIRED.reverted = ["pr", "by"];
 REQUIRED["story-branch"] = ["branch", "sha"];
 REQUIRED["profile-set"] = ["by", "from", "to"];
 REQUIRED["switch-set"] = ["by", "name", "from", "to"];
@@ -52,6 +54,46 @@ function lineOf(fact) {
 // A project's own fact kinds: the config's `fact` extensions { name, requires } (requires: like REQUIRED)
 const extensionFacts = (config) => (config?.extensions || []).filter((one) => one.kind === "fact");
 
+/** #1192: a merge that is work (Done, count, tick, first use): every merged fact but one of only specs; no files known counts */
+const isWork = (fact) => fact?.kind === "merged" && fact.data?.files !== "specs";
+
+/** Which changed files are work (#1192): not a change note, not a spec, not a version file; kind docs: all but the story's
+ * own spec (`own`: its facts) */
+function workFile(kind, own = []) {
+  const specs = new Set(own.map((one) => one.data?.spec).filter(Boolean));
+  const { VERSION_FILES } = require("../lib/source");
+  return (file) => !file.startsWith("docs/changes/") && (kind === "docs" ? !specs.has(file) : !file.startsWith("docs/specs/") && !VERSION_FILES.includes(file));
+}
+
+/** A merged fact with `files` ("work" | "specs") as git shows the merge (`data.from`, else its first parent, to `data.sha`);
+ * git cannot read it: no `files`. Writers pass none. `kind` docs: all but its own spec counts; `own`: this story's facts */
+function withFiles(root, fact, { kind, own = [] } = {}) {
+  if (fact.kind !== "merged") return fact;
+  const { files: _, ...data } = fact.data || {};
+  const commit = /^[0-9a-f]{7,64}$/i;
+  if (!commit.test(String(data.sha || ""))) return { ...fact, data };
+  const git = (...args) => require("node:child_process").execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] });
+  const diff = () => git("diff", "--name-only", "--no-renames", commit.test(String(data.from || "")) ? data.from : `${data.sha}^1`, data.sha).split(/\r?\n/).filter(Boolean);
+  let names;
+  try { names = diff(); } catch {
+    // a merge made on GitHub is not in this clone yet: fetch once, else the files stay unknown and the merge counts as work
+    try { git("fetch", "-q", "origin"); names = diff(); } catch { return { ...fact, data }; }
+  }
+  return { ...fact, data: { ...data, files: names.some(workFile(kind, own)) ? "work" : "specs" } };
+}
+
+/** #1192, read only: `specsPr` the linked PR merged with only specs (it counts for nothing); `back` why the story is Building again */
+function marksOf(item, facts, view) {
+  const pr = item.link?.pr;
+  if (!pr || item.resolution) return {};
+  const merges = facts.filter((fact) => fact.kind === "merged" && fact.data?.pr === pr);
+  if (merges.length && !merges.some(isWork)) return { specsPr: pr };
+  const reverted = item.reopenedPr === pr && facts.findLast((fact) => fact.kind === "reverted" && fact.data?.pr === pr);
+  if (reverted) return { back: `reverted by PR #${reverted.data.by}` };
+  const state = view.prs?.[pr]?.state;
+  return !merges.length && state !== "OPEN" && state !== "MERGED" && (state === "CLOSED" || facts.some((fact) => fact.kind === "closed" && fact.data?.pr === pr)) ? { back: "PR closed" } : {};
+}
+
 /** The problem of a fact before it is written (its kind, its story, its data), or null; extra: the project's own kinds */
 function problemOf(fact, extra = []) {
   // a core kind first: an extension named like one (an unvalidated config) is ignored
@@ -61,7 +103,8 @@ function problemOf(fact, extra = []) {
   const required = own ? own.requires || [] : lookup(REQUIRED, fact.kind) || [];
   const lacking = required.filter((key) => [undefined, null, ""].includes(fact.data?.[key]));
   if (lacking.length) return `a ${fact.kind} fact needs data ${required.join(", ")} (missing: ${lacking.join(", ")})`;
-  if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, moved, duplicate, wont-do or parked";
+  if (fact.kind === "merged" && [undefined, null, ""].includes(fact.data?.pr) && !fact.data?.sha) return "a merged fact needs data pr (without GitHub: sha)";
+  if (fact.kind === "resolved" && !require("./resolve").KINDS.includes(fact.data.kind)) return "A resolved fact needs kind done, answered, put into, dropped, moved, duplicate, wont-do or parked";
   if (fact.kind === "first-use" && !["waiting", "done"].includes(fact.data.value)) return "A first-use fact is waiting or done";
   if (fact.kind === "triaged" && !["accept", "duplicate", "decline", "snooze"].includes(fact.data.exit)) return "A triaged fact needs exit accept, duplicate, decline or snooze";
   return fact.kind === "forced" ? forcedProblem(fact.data.fields) : null;
@@ -154,4 +197,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };
+module.exports = { isWork, workFile, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };

@@ -1,9 +1,8 @@
 // The next steps are computed (#981): open ship-blockers, then every open story of the active tracks or above the line, in the one order
 // (#1191); a story once. Nothing computed is stored.
 // Tests: test/story/plan-computed.test.js.
-const { theme, part } = require("./mains");
 const { DONE_IDS } = require("./status-state");
-const { aboveLine, blocker } = require("./one-list");
+const { aboveLine, blocker, stretchOf } = require("./one-list");
 
 const SKIPPED = ["inbox", "hold"];
 const waitsOf = (item, specs) => [...new Set([...(item.after || []).map((entry) => entry.id).filter((id) => id !== undefined), ...(specs?.get(item.id)?.depends || [])])];
@@ -16,14 +15,14 @@ function computedSteps({ list, active, typed = [], specs, states, rowOf, nameOf,
     const row = rowOf(item);
     return { n: null, text: `${nameOf(item)}${row.parts ? ` ${row.parts}` : ""}`, state: { id: row.state.id, text: row.state.text }, done: DONE_IDS.includes(row.state.id), story: item.id, pr: null };
   };
-  const blockers = list.items.filter((item) => item.tag === "ship-blocker" && !theme(item) && live(item) && item.stage !== "done");
+  const blockers = list.items.filter((item) => item.tag === "ship-blocker" && live(item) && item.stage !== "done");
   const seen = new Set([...blockers.map((item) => item.id), ...typed.map((row) => row.story).filter(Boolean)]);
   const own = typed.filter((row) => !blockers.some((item) => item.id === row.story));
   const wanted = [...new Set([...active.flatMap((track) => track.stories), ...(list.line ? aboveLine(list).map((item) => item.id) : [])])].map((id) => byId.get(id)).sort((a, b) => (a?.order ?? 0) - (b?.order ?? 0)).flatMap(({ id }) => {
-    const item = byId.get(id), main = byId.get(item?.parent)?.level === "main" ? byId.get(item.parent) : item; // a main story is one row
-    if (!live(main) || seen.has(main.id)) return [];
-    seen.add(main.id);
-    return [main];
+    const item = byId.get(id);
+    if (!live(item) || seen.has(item.id)) return [];
+    seen.add(item.id);
+    return [item];
   });
   const order = [], placed = new Set();
   const place = (item) => {
@@ -34,32 +33,6 @@ function computedSteps({ list, active, typed = [], specs, states, rowOf, nameOf,
   };
   wanted.forEach(place);
   return { blockers: blockers.map(mk), rows: [...blockers.map(mk), ...own, ...order.map(mk)] };
-}
-
-/** The stories above the line with their open blockers as a table, when the line's own stories are all main stories;
- * else null. Context: states, mergedAt (id → ts), nameOf, clean */
-function planView(list, { states, mergedAt, nameOf, clean }) {
-  if (!list.line) return null;
-  const byId = new Map(list.items.map((item) => [item.id, item]));
-  const above = aboveLine(list);
-  // the stretch's own stories: a part stands under its main story, one done before the line began is of an earlier stretch
-  const since = Date.parse(list.line.at);
-  const features = above.filter((item) => !blocker(item) && !above.some((one) => one.id === item.parent)
-    && !(item.stage === "done" && !(Date.parse(item.doneAt || mergedAt.get(String(item.id))) > since)));
-  if (!features.length || features.some((item) => item.level !== "main")) return null;
-  const inside = (item) => features.some((one) => one.id === item.id || one.id === item.parent);
-  // every live part, and a listed story's own work (a part, a PR or branch of its own, or no live part)
-  const counted = above.filter((item) => inside(item) && part(item) && (item.parent || item.link || !above.some((one) => one.parent === item.id && part(one))));
-  const rows = features.map((feature, at) => {
-    const parts = counted.filter((item) => item.id === feature.id || item.parent === feature.id);
-    return { n: at + 1, id: feature.id, text: nameOf(feature), total: parts.length, added: parts.filter((item) => item.joined).length,
-      done: parts.filter((item) => states.get(item.id).id === "merged" || mergedAt.has(String(item.id))).length,
-      out: above.filter((item) => item.parent === feature.id && item.resolution && item.resolution.kind !== "done").length };
-  });
-  const lines = above.filter((item) => item.joined).sort((a, b) => String(a.joined.at).localeCompare(String(b.joined.at)))
-    .map((item) => `Added: ${nameOf(byId.get(item.id))} ${String(item.joined.at).slice(0, 10)}: ${clean(item.joined.why, 80)}`);
-  const blockers = list.items.filter((item) => blocker(item) && !theme(item) && !SKIPPED.includes(item.stage) && item.stage !== "done" && !inside(item));
-  return { rows, lines, blockers: blockers.map(nameOf) };
 }
 
 // One derived stage (#1096): the saved stage, or how far the facts are when that is further. A branch, PR or agent only moves a To do.
@@ -81,38 +54,28 @@ function ownStage(item, stateId) {
   return fact && (item.stage === "doing" || (FLOW.includes(item.stage) && FLOW.indexOf(fact) > FLOW.indexOf(item.stage))) ? fact : item.stage;
 }
 
-/** What a story shows, for Steps and the track rows: on hold by its own hold or with every open part held, else its first open part not on hold speaks for it. idOf: story id → state id */
+/** What a story shows, for Steps and the track rows. idOf: story id → state id */
 function followOf(list, item, idOf) {
-  const open = item.level === "main" ? list.items.filter((one) => one.parent === item.id && part(one) && one.stage !== "done" && !DONE_IDS.includes(idOf(one.id))) : [];
-  const hold = held(item) || (open.length > 0 && open.every(held));
-  const lead = hold ? undefined : open.find((one) => !held(one));
-  const who = lead || item;
-  return { hold, lead, open, stage: hold ? "hold" : ownStage(who, idOf(who.id)) };
+  const hold = held(item);
+  return { hold, lead: undefined, open: [], stage: hold ? "hold" : ownStage(item, idOf(item.id)) };
 }
 
 /**
- * The plan's own steps (#1096 value 4), for the dashboard: open ship-blockers, the owner's open typed steps, then the other batch stories
- * in their order; each story once. Hold and parts: followOf. Context: list, blockers and typed (the step rows), states, nameOf, clean.
+ * The dashboard's steps under a line (#1096 value 4): open ship-blockers, then every story the count counts, done and held ones too, in list
+ * order; each once. A held one says what it waits for. The terminal keeps computedSteps' short list.
  */
-function planSteps({ list, blockers, typed, states, nameOf, clean }) {
+function panelSteps({ list, facts, blockers, states, nameOf, clean }) {
   const { waitsFor } = require("./links");
   const byId = new Map(list.items.map((item) => [item.id, item]));
-  const isDone = (id) => DONE_IDS.includes(states.get(id)?.id);
-  const since = Date.parse(list.line?.at); // done before this stretch is no step of it
-  const planned = aboveLine(list).filter((item) => part(item) && !(item.stage === "done" && !(Date.parse(item.doneAt) > since)))
-    .map((item) => ({ n: null, text: nameOf(item), state: states.get(item.id), done: isDone(item.id), story: item.id, pr: null }));
-  const seen = new Set();
-  const once = [...blockers, ...typed.filter((row) => !row.done), ...planned].filter((row) => !row.story || (!seen.has(row.story) && seen.add(row.story)));
-  return once.map((row) => {
+  const first = new Set(blockers.map((row) => row.story));
+  const stretch = stretchOf(list, facts).filter(({ item }) => !first.has(item.id))
+    .map(({ item, done }) => ({ n: null, text: nameOf(item), state: states.get(item.id), done, story: item.id, pr: null }));
+  return [...blockers, ...stretch].map((row) => {
     const item = byId.get(row.story);
-    if (!item) return row;
-    const { hold, lead, open } = followOf(list, item, (id) => states.get(id)?.id);
-    const state = lead ? states.get(lead.id) : row.state;
-    if (row.done || !hold) return { ...row, state };
+    if (row.done || !held(item)) return row;
     const waits = waitsFor(list, item);
-    const reason = (held(item) ? item : open[0]).hold?.reason || "on hold";
-    return { ...row, state, hold: true, waits: clean(waits.length ? `Waits for ${waits.join(", ")}` : reason, 120) };
+    return { ...row, hold: true, waits: clean(waits.length ? `Waits for ${waits.join(", ")}` : item.hold?.reason || "on hold", 120) };
   });
 }
 
-module.exports = { OF_STATE, WORK, followOf, computedSteps, planSteps, planView };
+module.exports = { OF_STATE, WORK, followOf, computedSteps, panelSteps };

@@ -2,7 +2,7 @@
 
 After the spec is agreed and `trickster:test-writer`'s fact is recorded (or the card takes the tiny route), the main conversation reads
 the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--route tiny|normal|risky]` saves it and prints its route (refused with a
-part missing, on a main story (use its sub-stories), without a required `tests-written` fact, or a risky card without a `First real run` row). A `trickster:builder` brief is only
+part missing, without a required `tests-written` fact, or a risky card without a `First real run` row). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
 The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and ends its report with the fact line, then the fix commit.

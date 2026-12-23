@@ -55,15 +55,6 @@ test("invariant 5: a 120-character step whose details say more is clean; one sto
   assert.deepEqual(breaks({ items: [item(1, { steps: [{ ...own, details: whole }] })] }), ["5:1"]);
 });
 
-test("invariant 7: an Inbox item under a main with room in flight is clean; under a main at inFlightPerMain it breaks; planned stories never count", () => {
-  const main = item(9, { level: "main" });
-  const children = (count, stage) => Array.from({ length: count }, (_, at) => item(10 + at, { parent: 9, stage }));
-  const queued = item(1, { stage: "inbox", parent: 9 });
-  assert.deepEqual(breaks({ items: [main, ...children(1, "building"), queued] }), []);
-  assert.deepEqual(breaks({ items: [main, ...children(2, "building"), queued] }), ["7:1"]);
-  assert.deepEqual(breaks({ items: [main, ...children(5, "todo"), queued] }), [], "five planned stories fill nothing");
-});
-
 test("without gh the saved snapshot keeps the known invariant 8 breaks, so gh's next run does not call them new", (t) => {
   const fs = require("node:fs");
   const path = require("node:path");

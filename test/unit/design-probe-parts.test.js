@@ -1,5 +1,5 @@
 // #675 design probe (docs/specs/design-probe.md), Test plan 3: `card save` fails closed when no spec is found or git
-// fails (a feature card is refused with the note, a Fix card saves), reads a sub-story's parent spec, treats a held
+// fails (a feature card is refused with the note, a Fix card saves), treats a held
 // story like a todo one, and never refuses a missing `Probe` row. Temp repos with spaces and non-ASCII letters.
 // Interface these tests assume (the spec leaves it): scripts/story/design-probe.js `cardRefusal(store, item, { route, git })`
 // returns the refusal line (the whole "card refused: ..." text) or null, `git` like specSources' option.
@@ -14,7 +14,7 @@ const { storyProject, CLI } = require("../helpers/story-mgmt");
 const { v4Text, commitSpec, cardFile } = require("../helpers/probe-spec");
 
 const T = { timeout: 120000 };
-const NO_SPEC = (id) => new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found \\(looked for docs/specs/\\*\\.md whose first heading names [^\\n]*\\(#${id}\\) or its parent, on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`);
+const NO_SPEC = (id) => new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found \\(looked for docs/specs/\\*\\.md whose first heading names [^\\n]*\\(#${id}\\), on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`);
 
 function setup(t) {
   const p = storyProject(t, { branches: { base: "main" } }, {});
@@ -61,24 +61,9 @@ test("fail closed: a git that times out refuses a feature card with the timeout 
   const items = store.read().items;
   const timedOut = () => ({ error: Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }) });
   const line = cardRefusal(store, items.find((item) => item.id === feature), { route: "normal", git: timedOut });
-  assert.match(line, new RegExp(`card refused: #${feature}: no spec found \\(looked for docs/specs/\\*\\.md whose first heading names #${feature} or its parent, on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`));
+  assert.match(line, new RegExp(`card refused: #${feature}: no spec found \\(looked for docs/specs/\\*\\.md whose first heading names #${feature}, on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`));
   assert.match(line, /git timed out after 10 s/);
   assert.equal(cardRefusal(store, items.find((item) => item.id === fix), { route: "normal", git: timedOut }), null);
-});
-
-test("sub-story: a sub-story of a story with a valid spec saves", T, (t) => {
-  const p = setup(t);
-  const parent = p.add("Cart é", "--kind", "feature");
-  commitSpec(p, parent, { text: v4Text(parent) });
-  saved(p.save(p.add("Cart part ü", "--kind", "feature", "--parent", String(parent))));
-});
-
-test("sub-story: a sub-story of a story whose spec lacks the section is refused naming that spec", T, (t) => {
-  const p = setup(t);
-  const parent = p.add("Cart é", "--kind", "feature");
-  commitSpec(p, parent, { text: v4Text(parent, { parts: { "Design probe": null } }) });
-  const part = p.add("Cart part ü", "--kind", "feature", "--parent", String(parent));
-  refused(p.save(part), new RegExp(`card refused: [^\\n]*\\(#${part}\\): spec docs/specs/probe-fixture\\.md has no "## Design probe" section \\(rule design-probe\\)`));
 });
 
 test("hold: a story on hold saves like a todo one, and is refused alike without the section", T, (t) => {
@@ -87,7 +72,7 @@ test("hold: a story on hold saves like a todo one, and is refused alike without 
   commitSpec(p, good, { text: v4Text(good) });
   const bad = p.add("Grid ü", "--kind", "feature");
   commitSpec(p, bad, { text: v4Text(bad, { parts: { "Design probe": null } }) });
-  for (const id of [good, bad]) p.ok("hold", String(id), "waiting for the owner");
+  for (const id of [good, bad]) p.ok("hold", String(id), "waiting for the owner", "--ask");
   saved(p.save(good));
   refused(p.save(bad), new RegExp(`card refused: [^\\n]*\\(#${bad}\\): spec docs/specs/probe-fixture\\.md has no "## Design probe" section`));
 });

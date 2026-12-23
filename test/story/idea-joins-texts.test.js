@@ -25,8 +25,8 @@ test("list.md holds the test of worth and the four states in four lines, also fo
   assert.match(block, /Away/, "also for Away");
 });
 
-test("triage and feature-build each name the idea's mark in one line", { timeout: 120000 }, () => {
-  for (const file of [["skills", "triage", "SKILL.md"], ["skills", "feature-build", "SKILL.md"]]) {
+test("the list steps and feature-build each name the idea's mark in one line", { timeout: 120000 }, () => {
+  for (const file of [["skills", "orchestrate", "list.md"], ["skills", "feature-build", "SKILL.md"]]) {
     const named = read(...file).split("\n").filter((line) => line.includes("--idea"));
     assert.equal(named.length, 1, `${file.join("/")}: one line names --idea`);
     assert.match(named[0], /spec/i);
@@ -43,5 +43,5 @@ test("rules: the changed files keep their size limits and the new file exists", 
     const size = lines(...file.split("/"));
     assert.ok(size < 260, `${file}: ${size} lines`);
   }
-  for (const file of [["skills", "orchestrate", "list.md"], ["skills", "triage", "SKILL.md"], ["skills", "feature-build", "SKILL.md"]]) assert.ok(lines(...file) <= 90, `${file.join("/")} is over 90 lines`);
+  for (const file of [["skills", "orchestrate", "list.md"], ["skills", "feature-build", "SKILL.md"]]) assert.ok(lines(...file) <= 90, `${file.join("/")} is over 90 lines`);
 });

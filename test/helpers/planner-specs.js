@@ -1,7 +1,7 @@
 // The spec-aware planner's journey project (docs/specs/spec-aware-planner.md, Test plan "Journeys", story #326): a temp
 // git repo (helpers/project.js: spaces and non-ASCII letters in its path), config version 3, base branch main, clone a,
 // and the stories the spec names. The list and facts are written as files (no gh, no fact reconcile); specs and
-// branches are real git commits. Used by test/unit/planner-journey.test.js, sweep.test.js and story.test.js.
+// branches are real git commits. Used by test/story/story.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { storyProject } = require("./story-mgmt");

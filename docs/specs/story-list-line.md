@@ -136,7 +136,7 @@ Journey list-update (`test/install/list-update.test.js`):
   4. A story filed after the update, two more updates, then the older version → the old list is back, the saved copy holds the new story; a second update converts again
   5. The new version on an older `format.json` → reads work, each write is refused, the file is unchanged
 Journey same-dashboard (`test/dashboard/one-list-dashboard.test.js`):
-  1. The tests-first commit saves today's `/api/state` and `/api/plan` of one project (`test/fixtures/one-list-dashboard.json`) → the same after the change, and again after an add, a move and a merge; one track holds a main story whose part is in no track list: its number and rows stay
+  1. The tests-first commit saves today's `/api/state` and `/api/plan` of one project (`test/fixtures/one-list-dashboard.json`) → the same after the change, and again after an add, a move and a merge; one track holds a main story whose part is in no track list: its number and rows stay (the saved answers and this comparison went with #1192)
   2. On this story's branch, the files changed since main → none under `ui.files` (`isScreenChange`); on another branch skipped, an unreadable diff fails
 Rules (`test/unit/one-list.test.js`): `convert` twice gives the same; no order twice; `countOf` with a done story that has no `doneAt`; ideas never get a place
 Texts (`test/docs/one-list-texts.test.js`): no skill or rule names a gone command

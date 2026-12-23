@@ -69,12 +69,12 @@ test("`needs` keeps the derived stage and groups the story under Needs you", T, 
   assert.match(p.ok("list"), /Needs you \(1\):[\s\S]*#1\b/);
 });
 
-test("a PR closed without a merge has no view row: a branch ahead is doing, else To do", T, (t) => {
+test("a PR closed without a merge has no view row: the story is Building again (#1192)", T, (t) => {
   const p = simplify(t);
   p.seed([story(1, { link: { pr: 5, branch: "feature/a" } }), story(2, { link: { pr: 6, branch: "feature/b" } })]);
   p.view(fresh({ prs: { ...pr(5, "CLOSED", "feature/a"), ...pr(6, "CLOSED", "feature/b") }, branches: branch("feature/a", 2) }));
-  assert.match(shown(p, 1), /^Doing$/i);
-  assert.equal(shown(p, 2), "To do");
+  assert.equal(shown(p, 1), "Building");
+  assert.equal(shown(p, 2), "Building");
 });
 
 test("a local `merged` fact makes a story Done even when the view still shows its PR open (a stale view)", T, (t) => {
@@ -109,7 +109,7 @@ test("`story set --stage` is removed; `story hold <id> \"<why>\"` and `story res
   p.view(fresh({}));
   p.refuses(["set", "1", "--stage", "building"], /--stage/);
   p.refuses(["hold", "1"], /why|reason/i);
-  p.ok("hold", "1", "waiting for the owner");
+  p.ok("hold", "1", "waiting for the owner", "--ask");
   assert.equal(shown(p, 1), "On hold");
   assert.equal(p.item(1).hold.reason, "waiting for the owner");
   p.ok("resume", "1");
