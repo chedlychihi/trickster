@@ -112,7 +112,7 @@ Leaving and off:
 **Last step**, after refuse early and the question round are merged: the help line of the command file, one row of the skills table.
 **Room**: `skills/setup/SKILL.md` has 4 lines and 400 bytes left: pointers only, the rest goes to `reference.md` (2.4 KB free).
 **Gone or changed**: `Speed or safety first?` (B), the setup skill's `description` (B), `doctor --setup` output (B)
-**Old tests**: 7 files, all `keep`; the table stands in `setup-asks-data.md`. Searched in `test/`: none calls something that goes.
+**Old tests**: 7 files, all `keep`; the table stands in `setup-asks-data.md`. Searched by hand: none calls something that goes.
 **Lanes**: lib, install, unit, docs. **Build items**: 5. **Route**: risky for A (writes the guarded settings file); B normal.
 **In flight**: #1212 changes the same skill description: the later one takes both. #1213 also spends description characters.
 
