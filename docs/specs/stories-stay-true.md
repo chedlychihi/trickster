@@ -160,6 +160,7 @@ Critic: spec-reviewer 23-12 at fb61badb, 8 findings, all taken
 - 6: two stories a day as a job; the alarm names the command; unclear points in Needs you
 - 7: one closing command, printed at the ship; the old lessons settled in this story
 - 8: the case and test machinery dropped, the filing rule stays as text
+Owner: agreed 23-12, values c975391b, main ae7293d90
 
 ## Status
 - 23-12: critic done. Next: the question round. Built after #1192 and #1208 are merged.
