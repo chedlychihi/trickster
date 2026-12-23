@@ -34,10 +34,10 @@ test("the skill names its three triggers, once per area, every open story read i
   assert.match(text, /subagent never/i);
 });
 
-test("the skill's proposal is one table with at most 7 parts and one question; nothing moves before the yes", { timeout: 120000 }, () => {
+test("the skill's proposal is one table with at most 7 stories and one question; nothing moves before the yes", { timeout: 120000 }, () => {
   const text = flat(read(...SKILL));
   assert.match(text, /one table/i);
-  assert.match(text, /at most 7 parts/i);
+  assert.match(text, /at most 7 stories/i);
   assert.match(text, /already solved|solved/i);
   assert.match(text, /yes, or what should change/i);
   assert.match(text, /nothing (is )?moved? before the yes/i);
