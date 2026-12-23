@@ -5,7 +5,7 @@
 // test/story/watch-result.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
-const { shipsOf, snapshotOf, containsIn } = require("./open-steps");
+const { shipsOf, snapshotOf, containsIn, firstOf } = require("./open-steps");
 
 const FILE = "runs-seen.json";
 const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
@@ -51,7 +51,7 @@ function openOf(store, session) {
     const queued = branch && queue.find((entry) => entry.branch === branch);
     if (queued) return [{ ...one, kind: "ship", key: `ship:${queued.id}` }];
     if (!built || !snap.ship) return [];
-    const last = shipsOf(item.id, built, branch, snap.head, runs, contains).last;
+    const last = shipsOf(item.id, firstOf(facts, built), branch, snap.head, runs, contains).last;
     if (snap.ship.head !== snap.head) return [];
     if (last.status !== "green") return [{ ...one, kind: "red", key: `red:${item.id}:${last.at}`, reason: last.reason }];
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
@@ -70,7 +70,9 @@ function readRun(store, one, quietMinutes) {
   const result = readChecks({ root }, repo, one.pr, { timeout: 30000 });
   if (result.error) return null;
   const required = store.config.prGate.requiredChecks || [];
-  const checks = required.length ? result.checks.filter((check) => required.includes(check.name)) : result.checks;
+  // no required check reported yet: a failed check is red already (a lane job before its result job)
+  const named = result.checks.filter((check) => required.includes(check.name));
+  const checks = required.length && (named.length || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
   const failing = checks.filter((check) => check.bucket === "fail").map((check) => clean(check.name).slice(0, 200));
   let state = "open";
   if (failing.length) state = "red";

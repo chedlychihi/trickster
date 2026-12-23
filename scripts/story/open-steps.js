@@ -15,6 +15,9 @@ function shipsOf(id, fact, branch, head, runs, contains) {
   return { done, last: done || own.at(-1) };
 }
 
+/** The first fact of this kind for the same commit: a built or approval reported again does not ask for a second ship */
+const firstOf = (facts, fact) => facts.find((one) => one.kind === fact.kind && (one.data?.commit ?? one.data?.sha) === (fact.data?.commit ?? fact.data?.sha)) || fact;
+
 /** Is `sha` the commit `head`, or does it contain it */
 const containsIn = (root) => (head, sha) => {
   if (!head || !sha) return false;
@@ -35,7 +38,7 @@ function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
   if (facts.slice(at + 1).some(isWork) || now - Date.parse(fact.ts) > retentionDays * 86400000) return null;
   const head = String(fact.data?.commit || "");
   const branch = fact.data?.branch || item.link?.branch;
-  const { done, last } = shipsOf(item.id, fact, branch, head, runs, contains);
+  const { done, last } = shipsOf(item.id, firstOf(facts, fact), branch, head, runs, contains);
   return { ...story, head, built: { head, concerns: fact.data?.concerns === true, openPart: false }, ...(last ? { ship: { head: done ? head : last.sha, status: last.status } } : {}) };
 }
 
@@ -69,4 +72,4 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   });
 }
 
-module.exports = { openSteps, snapshotOf, shipsOf, containsIn };
+module.exports = { openSteps, snapshotOf, shipsOf, containsIn, firstOf };

@@ -246,4 +246,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   }
 }
 
-module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, briefLens, WHY };
+/** The head of the branch a start works on (#1256 value 6), or null */
+const headOfBrief = (ctx, branch) => (branch && /^[\w./][\w./-]*$/.test(branch) ? require("./review-gate").headOf(ctx, branch) || null : null);
+
+module.exports = { earlierClasses, judge, reviewersOf, gatedRoles, storyIn, branchHead, headOfBrief, briefLens, WHY };

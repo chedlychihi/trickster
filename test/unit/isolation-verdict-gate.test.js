@@ -40,7 +40,7 @@ test("merge <pr>: a risky PR with no security verdict is refused; the security A
 test("merge <pr>: a risky PR whose latest security verdict at its head is CHANGES is refused, never merged", T, (t) => {
   const p = pr(t, "risky");
   p.say("security-reviewer", "APPROVED");
-  p.say("security-reviewer", "CHANGES");
+  p.again("security-reviewer", { verdict: "CHANGES", sha: p.heads[0] });
   refused(p);
 });
 

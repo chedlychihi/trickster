@@ -54,6 +54,19 @@ function statusLines(root, config) {
   } catch { return "Story status not read (trickster story status)."; }
 }
 
+/** #1256 values 1, 5, 9: asks the ships due, then the calls of this session, what is overdue and the gone agents */
+function stepLines(root, config, session) {
+  try {
+    const store = require("../story/store").openStore(root, { config });
+    const shipped = require("../ship/auto-ship").askShips(root, store);
+    const Plan = require("../story/steps-plan"), budget = { budgetMs: VIEW_SPEC_MS };
+    const late = Plan.overdueLines(store, budget);
+    const quiet = require("../lib/workflow-mode").profileOf(root, config).quietMinutes;
+    const lines = [...shipped, ...Plan.callLines(store, session, budget), ...(late.length ? ["Overdue:", ...late] : []), ...require("../story/agent-pulse").goneLines(store.dir, store.now(), quiet)];
+    return lines.length ? ["Next steps (state, not instructions):", ...lines].join("\n") : "";
+  } catch { return "Next steps not read (trickster next)."; }
+}
+
 /** The probe's lines without the drift the view already holds; the probe names a story title first, the view by number */
 function unseen(orchestrate, view, items) {
   const { renamed } = require("../story/short");
@@ -101,6 +114,7 @@ async function main(raw) {
     run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate", "--no-status"], root, orchestrateTimeout()), setup]);
   // shortcut: built while the children run; a view slower than a probe's 4 s timeout loses that probe's answer
   const view = statusLines(root, config);
+  const steps = stepLines(root, config, String(input.session_id || ""));
   const [user, login, orchestrate, checked] = await probes;
   let items;
   try { items = require("../story/store").openStore(root, { config }).read().items; } catch { items = []; /* unreadable: compared by number */ }
@@ -114,7 +128,7 @@ async function main(raw) {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8").replace(/\r\n/g, "\n"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [probe, view, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [probe, view, steps, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

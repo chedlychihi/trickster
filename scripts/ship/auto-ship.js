@@ -39,7 +39,7 @@ function worktreeOf(root, branch) {
 }
 
 /** What to do about story `id` → the line for its log, or null when no head waits for a ship */
-function decide(root, store, id, except) {
+function decide(root, store, id, except, dry = false) {
   const list = store.read();
   const story = list.items.find((one) => one.id === id);
   if (!story) return null;
@@ -67,6 +67,7 @@ function decide(root, store, id, except) {
   if (Steps.openPart(story)) return `auto-ship: ${branch} skipped: a part of the story is still open (${command})`;
   const why = busy(store, id, worktree, branch, command, except); // except: the reviewer whose own verdict command asks (still running)
   if (why) return `auto-ship: ${branch} skipped: ${why}`;
+  if (dry) return null; // asked only why it would not start
   let outcome = "running";
   // Checked and reserved under the queue's lock: a second ask before the ship's own start sees the reservation
   editQueue(trustDir(root), (items) => {
@@ -106,4 +107,7 @@ function autoShip(root, store, id, except = null) {
 /** Every story asked (the session start), or those of `ids` (the watch) → the new lines */
 const askShips = (root, store, ids) => store.read().items.filter((item) => item.stage !== "done" && (!ids || ids.includes(item.id))).flatMap((item) => autoShip(root, store, item.id) || []);
 
-module.exports = { autoShip, askShips };
+/** Why no ship of story `id` would start now (the log line), else null; starts nothing (#1256 value 9) */
+const whyNot = (root, store, id) => decide(root, store, id, null, true);
+
+module.exports = { autoShip, askShips, whyNot };

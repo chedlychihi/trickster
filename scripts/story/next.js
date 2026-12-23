@@ -21,6 +21,15 @@ function staleVerdicts(store, item, facts) {
     .map(([role, data]) => `${role} approved at ${String(data.sha).slice(0, 7)}, head ${head.slice(0, 7)}: re-review`);
 }
 
+/** #1256: the open calls of this session, then each agent that stopped without a report; never breaks `next` */
+function openLines(store) {
+  try {
+    const quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes;
+    const now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
+    return [...require("./steps-plan").callLines(store, process.env.CLAUDE_CODE_SESSION_ID || ""), ...require("./agent-pulse").goneLines(store.dir, now, quiet)];
+  } catch (error) { return [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
+}
+
 const USAGE = "trickster next [<story> | #<story> | <clone>-<story>] [--json]";
 
 function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
@@ -64,7 +73,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
-  else out(stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.");
+  else out([stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.", ...openLines(store)].join("\n"));
   return 0;
 }
 
