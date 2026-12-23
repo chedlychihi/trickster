@@ -1,21 +1,31 @@
 <!-- template: spec -->
 # Menu section: three rough looks (story #1197)
 
-**Picked: A, with B as its compact view.** Section drafts: `draft-1-buttons.png` to `draft-5-compact-2.png` (seven pictures) in `.trickster/handoffs/menu/`, made by `draft.mjs`.
+**Picked: A, with B as its compact view.** Section drafts, improved once after a fresh reader's ten findings: `docs/specs/pictures/menu-section-looks-1.png` to `-9.png`, made by `draft.mjs` in `.trickster/handoffs/menu/`. Each picture ends with the line of its `--breaks` run: `breaks: 0` for all nine, measured at normal size, because in the doubled pictures the check reports whole buttons as cut.
 
-| Section | What it settles | Shared piece | Pattern from |
+| Section (pictures) | What it settles | Shared piece | Pattern from |
 |---|---|---|---|
-| 1. Button row | Night on the left ("Start night" or "End night"), then on the right Dashboard, Recap, End session, the GitHub icon and the fold button. Starting shows in the button itself; without a GitHub repository that button is absent | The chips of the menu trial | VS Code's status bar |
-| 2. Agent rows | State word, title, role, time. Order: failed, taking long, standing by, working. Stopped and done behind "1 stopped, 1 done". Several failures share one line. A press on a row shows the job's words and the model | `ROLE_ICONS`, `STATE_ICONS`, `TONES`, `cut` | Claude Code's agent view |
-| 3. Many agents | Four agent rows (or job line, or failures) and one last line, never more: 179 px, with a question 224 px | The pages of today's Details, "+N more" | Claude Code's agent view |
-| 4. Question | One block for end session, start night and end night. Yes sends and the button says "Ending…"; no closes. It counts again when an agent ends, and closes with a sentence when the night ended by itself | New: a sentence with two buttons | GitHub's Danger Zone |
-| 5. Compact view | B's strip, 34 px (66 px with one label open; 520 px wide: 64 and 96), same buttons in the same place. Several failures share one label, several long ones too. A label opens one line with the sign's word | The button row and the agent row; new: the label | tmux's status line; the fold: VS Code's bottom panel |
+| 1. Button row (1, 2) | Left the night: "Start night", or the text "Night run until 12:00" with the button "End night"; narrow and compact one button "Night to 12:00", whose question offers the end. Right: Dashboard, Recap, End session, GitHub icon, fold button | The chips of the menu trial | VS Code's status bar |
+| 2. Agent rows (3, 4) | State word, title, role, time. Order: failed, taking long, standing by, working. Red and amber only for trouble; the role's colour stays on its icon and name. Several failures share one line | `ROLE_ICONS`, `STATE_ICONS`, `TONES`, `cut` | Claude Code's agent view |
+| 3. Many agents (5) | Four agent rows and one last line, never more: 179 px. Every paging button names the trouble it hides | The pages of today's Details, "+N more" | Claude Code's agent view |
+| 4. Question (6, 7) | One block for the three questions and for messages ("The dashboard did not start"). It covers the two calmest lines, or the button row when no agent is listed, so the height stays | New: a sentence with one or two buttons | GitHub's Danger Zone |
+| 5. Compact view (8, 9) | One strip, 34 px (66 px with a label open; 520 px wide: 64 and 96). Labels say the state: "Failed: Ship and merge". Several failures share one label, several long ones too | The button row and the agent row; new: the label | tmux's status line; the fold: VS Code's bottom panel |
 
-- **Recap** (needs #1010): the same button as Dashboard; a press shows the recap in the chat at once and changes nothing, so it does not ask.
-- **What gives way when the row is too narrow:** first the words "until 12:00" beside "End night" (gone at 520 px, at 80 columns and in compact; the question names the time), then in compact the titles on the labels are cut, then the GitHub button goes. The other buttons keep their words.
-- **Fold:** starts in full; the choice is kept for the next session (`$.store`, which Claude Code keeps between sessions). In the terminal the button is the word "Fold" or "List".
-- **An open question** stays open when the view switches: a block in A, in B the place of the strip, where only the fold button stays beside it. At 520 px and 80 columns B has two lines: the buttons, then the labels or the question.
-- **Gone against today:** the bar for the usual time (now the words "usually 10") and a quiet session without a row. In compact also role, minutes and story number until a label is pressed; model and job's words only in the full view.
+- **State words**, the same everywhere: working, standing by, taking long, failed, stopped, done. Counts stand before names, so only names are cut.
+- **Ended agents:** "failed 02:14, ran 12 min"; in a narrow row "at 02:14", the opened line says how long it ran. Failed stays until Dismiss, stopped until the user's next message, done for 3 minutes.
+- **Ask why:** no reason of a failure is stored (the band keeps role, job, model, status and times; the run log only an outcome word). The opened line says "Reason not known." and its button sends the question to Claude on the press.
+- **End session ends the night too** (decided); agents and background tasks finish or are stopped.
+- **Recap** (needs #1010): shows the recap in the chat at once, without a question. With nothing to recap it says so.
+- **What gives way when the row is too narrow:** first the night's text, then titles, then at 80 columns the GitHub button (`[ Night to 12:00 ]` needs its room) and the reason of a failed dashboard start.
+- **Fold:** starts in full; the choice is kept for the next session (`$.store`). In the terminal the button is "Compact" or "Full". An open question stays open when the view switches.
+- **Compact with agents in the terminal** has two lines, also at 120 columns (it was one): the state words need the room. Without agents it is one line.
+- **VS Code and mobile** draw a button as plain words, so a row is one sentence: "Failed: Ship and merge, Check fixer, 12 min".
+- **Left as it is:** the Check fixer's yellow. It comes from `agents/ci-fixer.md`, a test ties the two, and Claude Code shows it elsewhere. The amber of "Taking long" always has its clock and words.
+- **Gone against today:** the bar for the usual time (now the words "usually 10") and a quiet session without a row.
+
+**New for the build:** note a user message, to clear stopped agents; keep failed background tasks; send "Ask why"; the reason of a failed dashboard start (its start prints one).
+
+**Not covered:** an agent that waits for the user's answer (the band's states do not know it: "waiting" is an agent's own work, a plan's approval or its helper); 45 columns; another plugin's row; the live app and a real terminal.
 
 ## The three looks
 - Pictures in `.trickster/handoffs/menu/`: `look-a.png`, `look-b.png`, `look-c.png`, all made by `looks.mjs` from the same sample agents. The problem numbers are those of `menu-section-problems.md`.
@@ -36,9 +46,8 @@
 | Leaves open | 13; 6 in part: 12 agents plus the question need about 250 px, over the 240 px of the band's tests, so one row less | 13; in part 1 (role is an icon, missing in the terminal), 4, 5 and 9 (no minutes until pressed) | 13; in part 1 (with many agents the names need "Show all") |
 
 Open in all three:
-- Problem 2, in part: a missed end notice is a matter of code, and a stopped agent is not drawn.
+- Problem 2, in part: a missed end notice is a matter of code.
 - Problem 7, in part: the end time is always 12:00; another one must be typed.
-- Problem 10: no GitHub repository, and a dashboard that is still starting, are not drawn.
 - Problem 14, in part: another plugin's row and a 45-column terminal are not drawn.
 
 Needed for the build:
