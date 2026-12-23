@@ -10,6 +10,7 @@ const { project, minimalConfig, ROOT, DEV_CHANNEL } = require("../helpers/projec
 const { sourceRepo } = require("../helpers/source");
 const { settingsProject, entry } = require("../helpers/session-settings");
 const { trustDir } = require("../../scripts/lib/main-checkout");
+const { backUp, restore } = require("../../scripts/install/backup");
 const Config = require("../../scripts/lib/config");
 
 const OLD = 22;
@@ -154,4 +155,46 @@ test("settings lists none of the five and still lists the settings that count", 
 // Passes today: guards this repository's file (kept at format 23 in this PR) against a refusal once the keys are unknown.
 test("this project's own settings file loads", { timeout: 120000 }, () => {
   Config.parseConfig(fs.readFileSync(path.join(ROOT, "trickster.config.json"), "utf8")); // the text only: no clone layer
+});
+
+// The backup covers this computer's settings too: a failed update leaves them as they were.
+test("an update that fails after the step leaves this computer's settings byte for byte", { timeout: 120000 }, (t) => {
+  const p = oldProject(t, { profiles: { normal: { stories: 5 } }, clone: CLONE() });
+  const before = fs.readFileSync(p.settingsFile);
+  // the config is written after the state steps: fail its rename, once the keys are already gone
+  const script = `
+    const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict");
+    const [top, source, root, settings] = process.argv.slice(1);
+    const rename = fs.renameSync;
+    fs.renameSync = (from, to) => {
+      if (path.basename(to) !== "trickster.config.json") return rename(from, to);
+      assert.doesNotMatch(fs.readFileSync(settings, "utf8"), /triage/);
+      throw new Error("injected config write failure");
+    };
+    process.exitCode = require(path.join(root, "scripts/install/update")).main(["--source", source], { cwd: top, out: () => {} });
+  `;
+
+  const done = spawnSync(process.execPath, ["-e", script, p.main, src().dir, ROOT, p.settingsFile], { encoding: "utf8", windowsHide: true, timeout: 90000 });
+
+  assert.match(done.stderr, /injected config write failure.*backup is restored/s, done.stdout);
+  assert.deepEqual(fs.readFileSync(p.settingsFile), before);
+});
+
+test("restore removes settings the backup found absent, and an older backup leaves them as they are", { timeout: 120000 }, (t) => {
+  const p = oldProject(t, { profiles: { normal: { stories: 5 } } });
+  const state = path.join(p.main, ".trickster");
+  const backup = backUp(state, p.configFile, { from: "0.0.1", to: "0.0.2" });
+  const later = JSON.stringify({ "work.profiles.normal.stories": entry(4) });
+  fs.mkdirSync(path.dirname(p.settingsFile), { recursive: true });
+  fs.writeFileSync(p.settingsFile, later);
+  const marker = path.join(backup.dir, "plugin-settings.json");
+  const covered = fs.readFileSync(marker, "utf8");
+
+  fs.writeFileSync(marker, JSON.stringify({ existed: false })); // a backup from before this file was covered
+  restore(state, backup, p.configFile);
+  assert.equal(fs.readFileSync(p.settingsFile, "utf8"), later);
+
+  fs.writeFileSync(marker, covered);
+  restore(state, backup, p.configFile);
+  assert.equal(fs.existsSync(p.settingsFile), false);
 });
