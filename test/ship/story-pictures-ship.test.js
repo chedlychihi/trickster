@@ -4,17 +4,19 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("../helpers/project");
+const { gitIn, templateSet } = require("../helpers/project");
 const { shipping } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
 
+const tpls = templateSet(); // each config's fixture built once (#711)
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const HOUR = 3600000;
 const UI = { ui: { files: ["web/**"] } };
 
 /** Story #1 on feature/x in a ship fixture; screen files are web/** */
 function screen(t, config = UI) {
-  const p = shipping(t, { ...config, prGate: { testsFirst: [] } }); // the chore story holds screen code: no tests-first here
+  const p = shipping(t, { template: tpls, ...config, prGate: { testsFirst: [] } }); // the chore story holds screen code: no tests-first here
   openStore(p.wt).change((list) => addStory(list, { title: "Cart page é", kind: "chore", branch: "feature/x" }));
   fs.writeFileSync(p.body, "## Changes\nAdded the requested behavior.\n\n## How it was tested\nRan the tests.\n");
   const shot = path.join(p.dir, "shot é.png");
