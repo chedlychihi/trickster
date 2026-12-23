@@ -190,6 +190,7 @@ Critic: spec-reviewer 23-12 at dbb4e217, 8 findings
 
 Small parts: the tick stays (the board's sign for done; older days have none while closed). Taken: 11 pictures, #1094 as the last one, main green since 16:11, "written at" alone, no reason for "not finished".
 Corrected besides: by merge time Sunday has 15 and Saturday 13 merged stories, and Earlier has 28 days (the read confirmed 14, 8 and 27 by finish time).
+Owner: agreed 23-12, values d70d84d0, main 09ea1d061
 
 ## Status
 
