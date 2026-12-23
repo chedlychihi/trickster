@@ -61,10 +61,11 @@ function build(entries, now, view) {
   const alt = `${headOf(all)}. ${all.map((r) => sentence(r, titleOf(r))).join("; ")}`;
 
   // no reason of a failure is stored: the row asks Claude, with the role, the job and the story; never a command's text
-  const whyButton = (r) => ({ key: `why:${r.id}`, text: "Ask why", button: true,
+  const whyButton = (r) => ({ key: `why:${r.id}`, text: "Ask why", button: true, tone: "gray",
     press: { why: `Why did the ${r.kind === "task" ? "background command" : r.role.name} fail? Job: "${cut((plain(r.title) || "Background command").replace(/["“”„]/g, "'"), 200)}"${r.story ? ` (story ${plain(r.story)})` : ""}. Answer briefly and change nothing.` } });
-  const dismissButton = (r) => ({ key: `dismiss:${r.id}`, text: "Dismiss", button: true, press: { dismiss: [r.id] } });
-  const roleOf = (r) => ({ text: r.role.name, color: hex(r.role.term),
+  const dismissButton = (r) => ({ key: `dismiss:${r.id}`, text: "Dismiss", button: true, tone: "gray", press: { dismiss: [r.id] } });
+  // in an app the name has its icon's colour; a terminal keeps its own
+  const roleOf = (r) => ({ text: r.role.name, color: terminal || words ? hex(r.role.term) : TONES[r.role.tone][0],
     ...(terminal || words ? {} : { svg: iconSvg(ROLE_ICONS[r.role.icon], r.role.tone, 20), alt: r.role.icon, icon: { path: ROLE_ICONS[r.role.icon], box: 20 }, tone: r.role.tone }) });
   // a cell of an app is as wide as a digit; the table is for bold letters at 12 px: at the app's size they are up to 4 % wider (#1207)
   const icon = terminal ? 0 : 2.9, spare = terminal ? 0 : 1.3;
@@ -173,7 +174,7 @@ function build(entries, now, view) {
   for (let i = 0; i < page.blank; i++) lines.push({ key: `blank:${i}`, parts: [{ text: " " }] });
 
   const buttons = [];
-  const button = (key, text, press) => buttons.push({ key, text, press, button: true });
+  const button = (key, text, press) => buttons.push({ key, text, press, button: true, ...(key === "dismiss-all" && { tone: "gray" }) });
   const held = page.expanded?.key ?? page.opened?.row.id ?? view.open;
   if (page.back) button("back", terminal ? page.back : `‹ ${page.back}`, { page: page.page - 1, open: held });
   if (page.expanded && page.items.includes(page.expanded)) {

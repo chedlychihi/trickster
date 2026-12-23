@@ -69,7 +69,7 @@ export function compactLines(all, titleOf, { open = "", wide = false, columns = 
   const opened = items.find((item) => open === `label:${idOf(item)}`);
   const line = (parts) => lines.push({ key: "open", flow: true, ...(chips && { indent: INDENT }), parts });
   if (opened?.group) {
-    line([{ text: cutTo(opened.group.map(titleOf).join(", "), columns - 16) }, { key: "dismiss-all", text: "Dismiss all", button: true, press: { dismiss: opened.group.map((r) => r.id) } }]);
+    line([{ text: cutTo(opened.group.map(titleOf).join(", "), columns - 16) }, { key: "dismiss-all", text: "Dismiss all", button: true, tone: "gray", press: { dismiss: opened.group.map((r) => r.id) } }]);
   } else if (opened) {
     const r = opened.row, failed = r.state === "failed";
     // `end`: not part of the words' width; a `flow` line draws them right after the words

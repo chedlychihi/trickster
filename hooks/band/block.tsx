@@ -42,15 +42,21 @@ export function drawLine(ui: any, line: any, press: (what: any) => unknown, pict
   // a `join` part stands in the column of the one before it: the number right after its title
   const columns: any[][] = []
   for (const p of line.parts.filter((p: any) => !p.end)) p.join && columns.length ? columns.at(-1)!.push(p) : columns.push([p])
+  // buttons that follow one another stand as one pair, the small gap between them
+  const paired = pictures ? columns.reduce((all: any[][], c) => (c[0].button && !line.labels && all.at(-1)?.[0].button ? (all.at(-1)!.push(...c), all) : [...all, c]), []) : columns
   // `apart`: the first command's chip stands off the agents' chips
-  const column = ([first, next]: any[], i: number) => next
+  const column = (cell: any[], i: number) => {
+    const [first, next] = cell
+    if (next && first.button) return <Box key={`pair-${first.key}`} flexDirection="row" alignItems="center" gap={SPACE.buttons} flexShrink={0}>{cell.map(part)}</Box>
+    return next
     ? <Box key={`column-${first.key ?? i}`} flexDirection="row" alignItems={pictures ? 'center' : undefined} gap={1} flexShrink={1} width={first.w + next.room}>{part({ ...first, w: undefined }, 0)}{part(next, 1)}</Box>
     : first.apart ? <Box key={`apart-${first.key}`} flexShrink={0} marginLeft={pictures ? 1 : undefined}>{part(first, i)}</Box> : part(first, i)
+  }
   const middle = pictures ? 'center' : undefined
   const right = line.parts.filter((p: any) => p.end)
   return (
     <Box key={line.key} flexDirection="row" alignItems={middle} justifyContent={line.flow ? undefined : 'space-between'} gap={1} paddingLeft={line.indent} marginTop={pictures && line.apart ? SPACE.rows : undefined}>
-      <Box flexDirection="row" alignItems={middle} gap={pictures && line.labels ? SPACE.buttons : 1}>{columns.map(column)}</Box>
+      <Box flexDirection="row" alignItems={middle} gap={pictures && line.labels ? SPACE.buttons : 1}>{paired.map(column)}</Box>
       {right.length > 0 && <Box flexDirection="row" alignItems={middle} flexShrink={0} gap={pictures ? SPACE.buttons : 1}>{right.map(part)}</Box>}
     </Box>
   )
