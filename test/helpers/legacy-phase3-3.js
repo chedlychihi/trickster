@@ -72,8 +72,8 @@ test("retro report: exactly 5 findings with evidence and the 5 sections; the tre
 test("CLI: estimate and plan, the story of a branch, a decision, a round, a hand-off", (t) => {
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
-  run("add", "Fix the login", "--size", "S", "--branch", "fix/1-fix-the-login");
-  assert.match(run("estimate", "1"), /Fix the login \(#1\): .+= 38 min/);
+  run("add", "Fix the login", "--branch", "fix/1-fix-the-login");
+  assert.match(run("estimate", "1"), /Fix the login \(#1\): .+= 48 min/);
   assert.match(story(p.wt, ["plan", "60"]).stderr, /is gone: trickster story line/); // #1191: the list and its line are the plan
   assert.match(run("of", "--branch", "fix/1-fix-the-login"), /^Fix the login \(#1\)/);
   assert.equal(story(p.wt, ["of", "--branch", "main"]).status, 1);
@@ -128,8 +128,9 @@ test("review 3: a deleted or merged-away story leaves a fact; doctor --restore d
   run("story", "add", "Keep");
   run("story", "add", "Delete me");
   run("story", "add", "Merge me");
-  run("story", "delete", "2");
-  run("story", "merge", "3", "1");
+  // the commands are gone (#1192); a list's old facts about them still replay
+  lib("store").openStore(p.main).change((list) => lib("stories").removeStory(list, "2"));
+  lib("facts").appendFact(path.join(p.main, ".trickster", "facts.jsonl"), { story: "a-3", kind: "merged-into", by: "you", data: { into: "a-1" } });
   const facts = fs.readFileSync(path.join(p.main, ".trickster", "facts.jsonl"), "utf8");
   assert.match(facts, /"story":"a-2","kind":"removed"/);
   assert.match(facts, /"story":"a-3","kind":"merged-into".+"into":"a-1"/);

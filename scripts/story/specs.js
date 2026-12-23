@@ -1,7 +1,7 @@
 // The spec-aware planner's reads (story #326): each open story's spec files (from its
 // branch, else the base branch, through read-only git) and its saved job card, parsed into the files it changes, the
 // stories it depends on and the config FORMATs it claims; (the start and ship checks over them: overlap.js). Never writes.
-// Tests: test/unit/specs.test.js, test/unit/planner-journey.test.js, test/story/story.test.js.
+// Tests: test/unit/specs.test.js, test/story/story.test.js.
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const Cards = require("./cards");

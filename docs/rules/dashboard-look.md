@@ -57,7 +57,7 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Tile | bordered card, icon box, title, big count; 240px list, whole rows | what waits or changed | `board/plan/PlanTiles.jsx` |
 | Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column | progress of a group | `board/plan/PlanTracks.jsx` |
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
-| Homeless row | "n stories without a home", Triage copies `/triage` | stories in no track | `shared/Triage.jsx` |
+| Homeless row | "n stories without a home"; its Triage button still copies `/triage`, a command that is gone (#1192) | stories in no track | `shared/Triage.jsx` |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 

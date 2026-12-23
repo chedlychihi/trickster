@@ -1,5 +1,6 @@
 <!-- template: spec v4 -->
 # Triage that keeps up: a home for every story, and list stories that empty themselves (story #917, part 2 of #713)
+Replaced in part by `docs/specs/story-three-things.md` (#1192): no main stories, parts, triage or sweep.
 
 Feature: every untreated story gets a home cheaply (a track or a main story) or is proposed as a step, a duplicate or closed, and the notes collected in punch
   lists become part of related work or of small fix stories. Built in two parts.

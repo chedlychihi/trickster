@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { storyProject, CLI } = require("./story-mgmt");
+const { commitFor } = require("./tick");
 const { ROOT } = require("./project");
 
 const DAY0 = "2026-12-13";
@@ -26,7 +27,8 @@ function waitsProject(t, count = 3, config = {}) {
     if (done.status !== 0) throw new Error(`story ${args.join(" ")} at ${day}: exit ${done.status}: ${done.stderr}`);
     return done.stdout;
   };
-  p.finish = (day, id, kind = "done", ...more) => p.okAt(day, "resolve", String(id), kind, ...(kind === "done" ? ["--no-pr"] : []), "--reason", "settled", ...more);
+  p.finish = (day, id, kind = "done", ...more) => (String(id).includes(".") ? p.okAt(day, "tick", String(id), commitFor(p.main, String(id).split(".")[0])) : more[0] === "--to" ? p.okAt(day, "put", String(id), "into", more[1])
+    : p.okAt(day, "end", String(id), kind === "done" ? "answered" : "dropped", "--why", "settled"));
   p.asks = (day) => p.okAt(day, "orchestrate");
   p.view = (prs) => fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: noon(DAY0), prs, branches: {} }));
   p.bytes = () => ["stories.json", "facts.jsonl"].map((name) => fs.readFileSync(path.join(p.state, name), "utf8"));

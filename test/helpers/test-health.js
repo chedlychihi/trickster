@@ -6,7 +6,6 @@ const path = require("node:path");
 const { fixture, seed, check, put, command } = require("./lanes");
 const { gitIn } = require("./project");
 
-const TITLE = "Punch list: tests";
 const REPORT = "reports/t.xml";
 const A = "test/a.test.js", B = "test/b.test.js";
 
@@ -81,10 +80,11 @@ function history(p) {
 const records = (p, name) => history(p).filter((one) => one.keys.includes(name));
 
 const items = (p) => require("../../scripts/story/store").openStore(p.main).read().items;
-const punchLists = (p) => items(p).filter((item) => item.title === TITLE);
-const punch = (p) => { const all = punchLists(p); assert.equal(all.length, 1, `one "${TITLE}": ${JSON.stringify(all)}`); return all[0]; };
-const notes = (item) => (item.log || []).filter((entry) => entry.type === "note");
-const notesFor = (item, file) => notes(item).filter((entry) => entry.text.includes(file));
+/** The ideas the check filed: one per file and kind (#1192) */
+const ideas = (p) => items(p).filter((item) => /^(flaky|slow): /.test(item.title));
+const found = (p) => { const all = ideas(p); assert.ok(all.length, "the finding is filed as an idea"); return all; };
+const notes = (filed) => filed.map((idea) => ({ text: idea.details }));
+const notesFor = (filed, name) => notes(filed).filter((entry) => entry.text.includes(name));
 /** Everything the clone's story files say */
 const storyText = (p) => ["stories.json", "facts.jsonl"].map((name) => path.join(p.state, name))
   .filter((file) => fs.existsSync(file)).map((file) => fs.readFileSync(file, "utf8")).join("\n");
@@ -98,5 +98,5 @@ function close(p, id) {
   assert.equal(items(p).find((item) => item.id === id).stage, "done");
 }
 
-module.exports = { close, TITLE, REPORT, A, B, commit, lanesProject, junitProject, report, slow, fails, passes, output, green, red, lines, finding,
-  history, records, items, punchLists, punch, notes, notesFor, storyText };
+module.exports = { close, REPORT, A, B, commit, lanesProject, junitProject, report, slow, fails, passes, output, green, red, lines, finding,
+  history, records, items, ideas, found, notes, notesFor, storyText };

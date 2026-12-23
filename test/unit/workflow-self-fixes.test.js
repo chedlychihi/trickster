@@ -46,22 +46,6 @@ test("fix 2: a brief naming several stories gets none; 'card on story #N' or a s
   assert.deepEqual(jobs, ["lo", "#2", "#3"]);
 });
 
-test("fix 3: a main story takes no job card and no agent; its sub-story does", (t) => {
-  const { main } = project(t);
-  assert.equal(story(main, ["add", "The main one", "--kind", "chore"]).status, 0);
-  assert.equal(story(main, ["add", "The sub one", "--kind", "chore", "--parent", "1"]).status, 0);
-  const card = path.join(main, "card.md");
-  const text = require("../helpers/card").smallCard({ files: ["src/sub.js"] }); // #742: a card names its files
-  fs.writeFileSync(card, text);
-  const refused = story(main, ["card", "save", "1", card]);
-  assert.notEqual(refused.status, 0);
-  assert.match(refused.stderr, /main story|sub-stor/i);
-  assert.equal(story(main, ["card", "save", "2", card]).status, 0);
-  assert.equal(hook(main, { subagent_type: "explore-cheap", description: "go", prompt: "Job card on story #1, branch b" }).status, 0);
-  assert.doesNotMatch(factsOf(main), /"story":"?1"?[^\n]*agent-started|agent-started[^\n]*"story":"?1"?/);
-  assert.ok(!agentsOf(main).some((one) => one.job.startsWith("#1")), "no agent entry on the main story");
-});
-
 test("fix 4: rules or skills name docs/parity.md as the one parity checklist", () => {
   const named = [...mdFiles("skills"), ...mdFiles("rules")].filter((file) => read(file).includes("docs/parity.md"));
   assert.ok(named.length > 0, "no rule or skill names docs/parity.md");
@@ -75,18 +59,17 @@ test("fix 5: ship-a-branch names trickster ship, not by hand; the notice says pr
   assert.match(flat(read("skills", "orchestrate", "notice.md")), /pr-shipper[^.]*outside Light/i);
 });
 
-test("fix 6: a shipped fact ticks the story's ship task, a merged fact its merge task, and the story reaches Done", (t) => {
+test("fix 6: a shipped and a merged fact tick no line by its words, and the story reaches Done (#1192)", (t) => {
   const { main } = project(t);
   assert.equal(story(main, ["add", "Ship me", "--kind", "chore", "--done-when", "it ships"]).status, 0);
   for (const text of ["Write the code", "Ship the branch", "Merge the PR"]) assert.equal(story(main, ["step", "add", "1", "task", text, "--serves", "1"]).status, 0);
-  assert.equal(story(main, ["tick", "1", "1"]).status, 0);
   assert.equal(story(main, ["fact", "1", "shipped", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, branch: "chore/x" })]).status, 0);
   let shown = story(main, ["show", "1"]).stdout;
-  assert.match(shown, /\[x\] 2\. Ship the branch/i, "the ship task");
-  assert.doesNotMatch(shown, /\[x\] 3\. Merge/i);
+  assert.match(shown, /\[ \] 2\. Ship the branch/i, "the ship line stays open");
+  assert.match(shown, /\[ \] 3\. Merge/i);
   assert.equal(story(main, ["fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, base: "main", sha: "abc1234" })]).status, 0);
   shown = story(main, ["show", "1"]).stdout;
-  assert.match(shown, /\[x\] 3\. Merge the PR/i, "the merge task");
+  assert.match(shown, /\[ \] 3\. Merge the PR/i, "the merge line stays open");
   assert.match(shown, /· Done/);
 });
 

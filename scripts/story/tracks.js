@@ -12,7 +12,7 @@ const { oneLine, iso, refused } = require("./text");
 const { readState, UnreadableStateError } = require("../lib/state-read");
 const OneList = require("./one-list");
 
-const MAX = { tracks: 9, id: 30, name: 60, direction: 120, stories: 60, retired: 20, needs: 12, text: 160 };
+const MAX = { tracks: 9, id: 30, name: 60, direction: 120, stories: 60, retired: 20, needs: 12, text: 160, todo: 30, line: 2000 };
 const activeOf = (plan) => (plan.tracks || []).filter((track) => !track.retiredAt);
 
 /** { version, tracks: [{ id, name, stories, retiredAt }], needs }, worked out from the list (a list of format 3: from it and
@@ -20,7 +20,7 @@ const activeOf = (plan) => (plan.tracks || []).filter((track) => !track.retiredA
 function readPlan(dir) {
   const file = path.join(dir, "stories.json");
   try {
-    let list = readState(file, null) || { version: OneList.VERSION, items: [] };
+    let list = readState(file, null) || require("./stories").emptyList();
     if (!Array.isArray(list.items)) throw new Error("invalid list structure");
     if (list.version < OneList.VERSION) {
       const old = OneList.oldPlan(dir, list);
@@ -118,16 +118,11 @@ function fillAccepted(store, id, ref) {
 
 /** The refusal for stories placed into `target` (active: the tracks as they would be), or null */
 function placeProblem(list, active, target, ids) {
-  const trackOf = (id) => active.find((track) => track.stories.includes(id));
   if (target.stories.length > MAX.stories) return `A track holds ${MAX.stories} stories: remove one first`;
   for (const id of ids) {
     const item = list.items.find((one) => one.id === id);
     if (!item) return `No story #${id}`;
     if (item.stage === "done") return `#${id} is closed: a track takes open stories`;
-    const home = item.parent && trackOf(item.parent);
-    if (home && home !== target) return `#${id} is a part of #${item.parent}, which is in track ${home.id}: trickster story set ${id} --track ${home.id}`;
-    const away = list.items.find((one) => one.parent === id && trackOf(one.id) && trackOf(one.id) !== target);
-    if (away) return `#${id} has part #${away.id} in track ${trackOf(away.id).id}: trickster story set ${away.id} --track none first`;
   }
   return null;
 }
@@ -156,6 +151,18 @@ const VERBS = {
     if (bad) return refused(400, bad);
     const next = { ...track, ...(name === undefined ? {} : { name: name.trim() }), ...(direction === undefined ? {} : { direction: direction.trim() }) };
     return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? next : one)) }, said: said(active.map((one) => (one === track ? next : one)), next, "updated") };
+  },
+  /** #1192 value 5: a line of the track's "still to do"; only open lines count toward the 30 */
+  todo({ words: [ref, value = ""] }, plan, list) {
+    const active = activeOf(plan);
+    const track = pick(active, ref);
+    if (!track) return unknown(ref);
+    const text = value.trim(), bad = lineProblem("still-to-do line", text, MAX.line);
+    if (bad) return refused(400, bad);
+    const lines = track.todo || [];
+    if (lines.filter((line) => !require("./track-todo").taken(line, list).done).length >= MAX.todo) return refused(409, `A track holds ${MAX.todo} open still-to-do lines: make one a story first (trickster story add --from-track ${track.id}.<n>)`);
+    const next = { ...track, todo: [...lines, { n: Math.max(0, ...lines.map((line) => line.n)) + 1, text }] };
+    return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? next : one)) }, said: said(active.map((one) => (one === track ? next : one)), next, `still to do ${next.todo.at(-1).n} added`) };
   },
   move({ words: [ref, to], first, before }, plan, list) {
     const id = Number(ref);
@@ -187,7 +194,7 @@ const VERBS = {
     while (plan.tracks.some((one) => one.id === `${track.id}-r${n}`)) n += 1;
     const gone = { ...track, id: `${track.id}-r${n}`, stories: [], retiredAt: iso(now) };
     const retired = [...plan.tracks.filter((one) => one.retiredAt), gone].sort((a, b) => String(a.retiredAt).localeCompare(String(b.retiredAt))).slice(-MAX.retired);
-    return { plan: { ...plan, tracks: [...active.filter((one) => one !== track), ...retired] }, said: said(active, track, "retired") };
+    return { plan: { ...plan, tracks: [...active.filter((one) => one !== track), ...retired] }, said: said(active, track, `retired${(track.todo || []).filter((line) => !line.story).map((line) => `\n  still to do, not a story: ${line.text}`).join("")}`) };
   },
 };
 
@@ -208,4 +215,4 @@ const NEEDS = {
   },
 };
 
-module.exports = { fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, fillAccepted, write, lineProblem, VERBS, NEEDS };
+module.exports = { pick, fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, fillAccepted, write, lineProblem, VERBS, NEEDS };

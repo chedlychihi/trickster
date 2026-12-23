@@ -100,7 +100,7 @@ test("skills where and skills name every stage, mode and typed skill the map nam
   const { STAGES } = require("../../scripts/story/stages");
   const mapped = new Set(W.entries().map((one) => one.skill).filter(Boolean));
   const typed = typedSkills().filter((name) => mapped.has(name));
-  assert.ok(typed.length >= 2, "the map names typed skills (orchestrate, triage, ...)");
+  assert.ok(typed.length >= 1, "the map names a typed skill");
   const absent = (text, names) => names.filter((name) => !text.includes(name.toLowerCase()));
   assert.deepEqual(absent(where, require("../../scripts/lib/config").MODES), [], "where: modes");
   assert.deepEqual(absent(where, STAGES.map((stage) => stage.label)), [], "where: stages");

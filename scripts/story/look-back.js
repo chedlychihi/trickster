@@ -13,7 +13,7 @@ function lines(store, { list, facts, cwd = process.cwd(), env = process.env }) {
   if (require("./round-cap").unattendedSince(cwd, store.config) !== null) return []; // the real clock: a mode read ends a lapsed Away
   const git = (...args) => { try { return execFileSync("git", args, { cwd, env, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; } };
   const { base, live } = store.config.branches;
-  const own = (item, kind) => facts.findLast((fact) => fact.kind === kind && localIdOf(fact, store.clone()) === item.id);
+  const own = (item, kind) => facts.findLast((fact) => (kind === "merged" ? require("./facts").isWork(fact) : fact.kind === kind) && localIdOf(fact, store.clone()) === item.id);
   const due = list.items.filter((item) => {
     if (item.stage !== "done" || (item.resolution && item.resolution.kind !== "done") || own(item, "look-back")) return false;
     const merged = own(item, "merged");

@@ -11,11 +11,6 @@
 - The PR without shared code first; work held for a merge (file moves, shared refactors) starts once nothing open uses
   those files.
 
-## Main stories
-
-A story with part stories (a split the owner said yes to, `--split`) is a main story (`story set <id> --parent <n>`; no limit) and closes by itself once every part is done
-or dropped. After an update the first close waits: `story upkeep` lists, the owner says yes, then `story upkeep --yes`.
-
 ## Improvements
 
 During a batch, note what the runs show: a slow step, a fix made twice, a flaky test, an agent far over its time, a
@@ -42,14 +37,9 @@ First: every in-flight branch, worktree and question in its story, the improveme
 `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), the intake of open GitHub issues, done unprompted
 (`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
 issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
-if gh cannot be read, say so as skill `triage` does), then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
+if gh cannot be read, say so, never call it fine), then `trickster cleanup` (it sweeps what crashes and merges on GitHub left behind; the first
 sweep in a clone only prints its list: running it for real is the owner's yes, an agent only shows the list; `--dry-run` shows it any time).
 Then the recap when the user is there (skill `recap`), and one line to the user: "Line reached: /clear, then orchestrate".
-
-The triage pass (skill `triage`) runs right after, when anything is untreated or due; never at session start or after a merge.
-`trickster story triage pack` writes the pile to one file. Fewer than 5 items: answer it yourself, no agent; else one agent on the cheapest model reads that file only.
-`trickster story triage check <answer>` sets the homes and prints a numbered list, 20 at a time, a round each: put it in one question, all, all but the numbers typed
-(`story triage apply <answer> --except 3,7`) or none; apply prints the next 20 and the owner may stop after any round. Away: the return report says what waits.
 
 The next-stretch question offers at most one new track, only for 3 or more open stories in no track sharing an angle (name,
 direction in one line, stories; none with 9 active tracks), and each track whose stories are all merged to close. Only

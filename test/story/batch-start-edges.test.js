@@ -18,30 +18,6 @@ const held = (result, id) => {
   assert.match(result.stderr, new RegExp(`#${id} is below the line: trickster story move ${id} above --why`));
 };
 
-test("a part above the line starts while its main story stands below it, even when the brief mentions the main story", { timeout: 120000 }, (t) => {
-  const p = world(t, { n: 2 });
-  p.ok("set", "2", "--parent", "1");
-  p.ok("move", "2", "first");
-  p.ok("line", "after", "2");
-  for (const role of ["builder", "test-writer", "codex"]) {
-    const result = p.start(role, `${CARD(2)}\nParent story #1.`);
-    assert.equal(result.status, 0, result.stderr);
-    assert.equal(p.factsOf("agent-started", 2).at(-1)?.data.role, role);
-  }
-  assert.equal(p.factsOf("agent-started", 1).length, 0);
-});
-
-test("a main story moved above the line brings its part along, and the part starts", { timeout: 120000 }, (t) => {
-  const p = world(t, { n: 3 });
-  p.ok("set", "3", "--parent", "2");
-  p.ok("line", "after", "1");
-  held(p.start("builder", `${CARD(3)}\nParent story #2.`), 3);
-  p.ok("move", "2", "above", "--why", "owner");
-  const result = p.start("builder", `${CARD(3)}\nParent story #2.`);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(p.factsOf("agent-started", 3).length, 1);
-});
-
 test("a resumed builder start is held after a manual edit moves its story below the line", { timeout: 120000 }, (t) => {
   const p = world(t, { n: 2 });
   p.ok("line", "after", "2");
