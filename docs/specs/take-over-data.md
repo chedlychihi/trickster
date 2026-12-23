@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Take over a project: the tables (#1212)
+# Take over a project: the tables
 
 Belongs to `take-over.md`; each value there names its table.
 
