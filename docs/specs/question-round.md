@@ -16,6 +16,7 @@ Not included: a button on the dashboard or above the message box; a new command;
 - Has nothing open → Spec value 1
 - Comes back after a night run or Away → Spec value 4
 - Wants to say what a night is for before it starts → Spec value 5
+- Wants finished work merged through the night, not piled up at the end → Spec value 5
 
 ## User journeys
 First and daily:
@@ -65,12 +66,13 @@ Leaving and off:
 | Prep | until the night phrase | each story of the night gets its spec, critic and answers, most urgent first; open points in one round; a table says ready or not |
 | Build | from the typed night phrase | only stories that are ready; the others are specced beside it and named |
 
+   - **Order: what can ship soonest goes first** (**flow**, shortest job first). Ready before not ready, small before big (the spec's build items), inside the chosen focus. A big story starts beside the small ones and never holds a finished one back. After each merge the rest is ordered again. The table of Prep shows this order, each story with its size. `modes.md` says it for the night, `plan.md` for the day.
    - The answers go on the line (`story line after <id> --goal --until`), so a new conversation knows them.
    - The phrase typed with no round before: the round comes at once; no answer in 10 minutes: the recommended ones, said in the recap.
    - The morning recap starts with the goal: "6 planned, 5 merged", and why the rest is not.
 
 ## Touches
-**Files and callers**: new `skills/questions/SKILL.md`; `skills/skills/SKILL.md` (table row), `skills/orchestrate/{SKILL,modes}.md`, `scripts/hooks/guided-collab.js`, `scripts/story/{needs-you,orchestrate,status,cli-status}.js`, `scripts/dashboard/needs.js`.
+**Files and callers**: new `skills/questions/SKILL.md`; `skills/skills/SKILL.md` (table row), `skills/orchestrate/{SKILL,modes,plan}.md`, `scripts/hooks/guided-collab.js`, `scripts/story/{needs-you,orchestrate,status,cli-status}.js`, `scripts/dashboard/needs.js`.
 **Size**: new name and description at most 70 characters (`Use when asked /questions, a question round or what you need.`); 83 are free (6371 of 6454). If another merge takes them first, shorten the description of `windows-shell`. No ceiling is raised.
 **Gone or changed**: the text of `QUESTION_ROUND`; the round's wording in `modes.md`; the proposals count after a `decision` with source `answer <n>`; steps (a) and (b) of the block before Away; the first lines of "Night run" in `modes.md`; the list of core skills.
 **Old tests** (searched in `test/`):
@@ -126,7 +128,7 @@ Journey answered-proposal (`test/story/questions-round.test.js`):
 Journey round-text (same file):
   1. The skill names phrases, sources, 4 at a time, `No questions left`, closing commands, typed Look OK.
 Journey night-start (`test/lib/night-start.test.js`):
-  1. `modes.md` names the three stages in order, the four questions, the 10 minutes and the goal line of the recap; `SKILL.md` offers the round, not a finished plan.
+  1. `modes.md` names the three stages in order, the four questions, the 10 minutes, the order (ready and small first, ordered again after each merge; `plan.md` too) and the goal line of the recap; `SKILL.md` offers the round, not a finished plan.
 Journey night-over-questions (existing): the hook and `modes.md` name skill `questions`.
 Test files: `test/story/questions-round.test.js`, `test/lib/night-start.test.js`, `test/lib/night-over-questions.test.js`
 
@@ -141,5 +143,6 @@ Critic: spec-reviewer 23-12 at f7840f4c, 6 findings, all taken
 Owner: agreed 23-12, values 5ca5faf3, main dcc2f53f7
 
 ## Status
+- 23-12: the order added on the user's words ("the nights plan should be what can we ship now fast , so work doesnt plie up", "its part of trickster product").
 - 23-12: part B added on the user's words ("it starts by question rounds about what to do, what to expect from the night … then prep … then it can start").
 - 23-12: critic and Q&A done. Next: tests, after #1192 is merged.
