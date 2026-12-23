@@ -2,22 +2,22 @@
 # A new project is never stuck: merge without lanes, updates that finish, switches that work (#1193)
 
 Goal: where a project gets stuck today, trickster finishes the job, or names the step that solves it.
-Feedback: GitHub 531, 557 (3 and 4), 537, 486, 577 (last comment). Screens, notifications, settings: none.
+Feedback: GitHub 531, 557 (3, 4), 537, 486, 577. Screens, notifications, settings: none.
 Reuse: `allLanes`, `DEFAULT_CHECK` (`scripts/lanes/`), `analyse(root).lanes`, `pullFirst`, `reset`, `ownFiles`, `prepareSettings`, `listTags` (`scripts/install/`), `pickUpdate`. New: `scripts/lanes/no-lanes.js`, none exists for "no lane at all".
 
 ## What was reproduced
 
-On `fdd08889`, throwaway projects, `gh` and `claude` faked.
+On `fdd08889`, `gh` and `claude` faked.
 
-| Typed | What came out | Root cause |
+| Typed | What came out | Root cause (on that commit) |
 |---|---|---|
-| `check`, `--light`, `--all`, `ship`, `"lanes": []` | **exit 0, a green "local checks" status**; only `--no-post` is red | `scripts/lanes/check.js:172` |
-| `merge 1` after that | **merged; "Merge gate green: ;", nothing was run** | `scripts/ship/merge-gate.js:235` |
-| `update --from-chat`, clean checkout, committed settings without trickster's rules | plugin new, project old, exit 1: "uncommitted files …: .claude/settings.json", on every retry; also with a changed `notes.txt` | `scripts/install/plugin-update.js:48` writes the file, the last step refuses it (`pull-first.js:102`) |
-| the same with the user's own line in the settings | **the line is gone** | dev channel: `git checkout --`, `plugin-update.js:73` |
-| `update --from-chat 420`, 421 comes out meanwhile | plugin 421, project 419, exit 1 | only the exact version counts, `plugin-update.js:78` |
-| the plugin did not move and the new install fails | no plugin left; two commands to type | `plugin-update.js:89` removes first |
-| `switch`, `profile`, `check --plan`; base `dev`, default `main` without a config | exit 1, "refs/remotes/origin/main has no trickster.config.json" | `scripts/lib/config-base.js:22,28`: only origin/HEAD is read |
+| `check`, `--light`, `--all`, `ship`, `"lanes": []` | **exit 0, a green "local checks" status**; only `--no-post` is red | `lanes/check.js` |
+| `merge 1` after that | **merged; "Merge gate green: ;", nothing was run** | `ship/merge-gate.js` |
+| `update --from-chat`, clean checkout, committed settings without trickster's rules | plugin new, project old, exit 1: "uncommitted files …: .claude/settings.json", on every retry; also with a changed `notes.txt` | `plugin-update.js` writes the file, `pull-first.js` refuses it |
+| the same with the user's own line in the settings | **the line is gone** | dev channel: `git checkout --` |
+| `update --from-chat 420`, 421 comes out meanwhile | plugin 421, project 419, exit 1 | only the exact version counts |
+| the plugin did not move and the new install fails | no plugin left; two commands to type | it removes first |
+| `switch`, `profile`, `check --plan`; base `dev`, default `main` without a config | exit 1, "refs/remotes/origin/main has no trickster.config.json" | `lib/config-base.js`: only origin/HEAD is read |
 
 ## Use cases
 - Checks or ships without a lane → Spec value 1
@@ -68,10 +68,12 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
    - Example: `trickster update: uncommitted files in the main checkout: notes.txt; commit or stash them, then run trickster update. The plugin was not touched`, exit 1.
    - Also for `--latest` and after a merge. Tags not readable: `trickster's repository cannot be read (<reason>). The plugin was not touched`, exit 1; `--latest` keeps its skip line.
 6. **`.claude/settings.json`: trickster's lines never block, the user's never go.**
-   - A changed file is trickster's own when HEAD's text and the file's text become equal once trickster's marketplace, plugin entry and allow, ask and deny rules are put into both (lists compared without order). Leftovers of older versions count too. Any other difference is the user's: named.
+   - A changed file is trickster's own when HEAD's text and the file's text become equal once trickster's marketplace, plugin entry and allow, ask and deny rules are put into both (lists compared without order). Leftovers of older versions count too. Any other difference is the user's, a removed allow rule of trickster's too: named.
    - Before the pull such a file is saved with the existing `reset()` (diff backup) and put back to HEAD; after it the update writes the rules again, with `--auto` too when they were there. So settings another clone pushed never stop the pull.
    - After the `claude` calls the file gets back the bytes it had before them, instead of `git checkout`; the same for a worktree's file.
-7. **A newer version is taken; a new major never without its own yes.** The plugin follows a branch, so it lands on the newest version there.
+7. **A newer version is taken; a new major never without its own yes.** The plugin follows a branch. A version counts as landed by its number, channel and direction.
+   - Stable: only a release is newer; a dev version registers the marketplace again (value 8).
+   - A version older than the clone's: refused before any `claude` call, naming `trickster update --rollback`.
    - A higher major than the version asked for is out: stop before any `claude` call, `trickster 1.0.0 is out and is a new major: the plugin would move to it. On your yes: /trickster:update --from-chat 1.0.0. The plugin was not touched`, exit 1. Stable looks at releases only.
    - Session start (`--latest`) does the same: its `needs the owner` line, no `claude` call, exit 0, also when a version of today's major is newer. `pickUpdate` asks for a higher major on the dev channel too.
    - It lands on a newer one of the same major: `trickster 0.1.4-dev.421 came out during the update: taking it instead of 0.1.4-dev.420`. No re-install for it.
@@ -90,10 +92,11 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
 **Files and callers**:
 - A: new `scripts/lanes/no-lanes.js`; `scripts/lanes/check.js` (`runCheck`; caller `ship.js`); `scripts/lanes/plan-line.js`; `scripts/ship/proof.js` (`localChecks`); `scripts/ship/merge-gate.js` (`runGate`; callers: merge, both trains, `dev-release.js`); `scripts/checks/doctor.js` (`laneNotes`); `scripts/checks/setup.js`; `skills/setup/SKILL.md` step 3; `scripts/audit/budget-runs.js`
 - B: `scripts/install/plugin-update.js` (caller `latest.js`), `scripts/install/pull-first.js` (caller `update.js`), `scripts/install/own-writes.js` (callers `pull-first.js`, `latest.js`), `scripts/install/plugin-settings.js`, `scripts/install/update.js`, `scripts/install/latest.js`, `scripts/lib/dev-version.js` (`pickUpdate`; caller `latest.js`)
-- C: `scripts/lib/config-base.js` (10 callers: they change only where it failed before)
+- C: `scripts/lib/config-base.js`
 - Texts: `docs/checks.md` (no lane), `skills/update/SKILL.md` step 3, new `docs/changes/1193-never-stuck.md`
 
 **Old tests**:
+- `test/helpers/import.js` (`openImportedPr`): a lane on the base, approved; `dev-pin-rewrite.test.js`: the refusal names `--rollback`, `--from-chat` starts on `PIN`
 - `test/install/dev-pin.test.js` "a committed settings file git cannot restore stops …": it finishes, git is no longer asked
 - `test/install/update-no-pr-session.test.js` "session start on stable takes the newest tag of the same major …": no 1.0.0 in its tags; "… never takes a new major": a 0.1.4 beside it
 - `test/install/setup-install-part2.test.js`, `setup-install-review.test.js`, `slim-package.test.js`: `TRICKSTER_SOURCE` names a local repository (the tags are read)
@@ -107,19 +110,20 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
-| Write Claude Code's plugin records back | its cache is deleted with them |
+| Write plugin records back | the cache is deleted with them |
 | Pull before the plugin moves | a newer config with the old copy blocks commits and pushes |
-| A Markdown linter as the example for documents | its default rules turn most existing documents red |
+| A Markdown linter as the example for documents | its default rules turn most documents red |
 
 Not included:
-- a new test command offered to a project that has lanes (531); the session-start line about a newer tag (486)
-- refusing unsaved work on another branch than the base
+- a new test command offered to a project that has lanes (531); the session-start newer-tag line (486)
+- refusing unsaved work on a non-base branch
+- keeping a settings edit saved while the `claude` calls run: the old bytes overwrite it
 
 ## Design probe
 Uncovered: a project that wants no tests → Spec value 1 (a build or lint command is a lane).
-General form: fail closed with the way out in the same line; check before the first change.
+General form: fail closed, name the way out, check before the first change.
 Wins: a merge gate hole closes.
-Cost: one more fetch and one tag read per update.
+Cost: one more fetch and tag read per update.
 Changeability: the "no lane" rule and text are one file.
 
 ## Rollout
@@ -153,8 +157,7 @@ Journey update-finishes (`test/install/update-finishes.test.js`), fake `claude` 
 Journey config-base-fallback (`test/unit/config-base-fallback.test.js`):
   1. origin/HEAD is live without a config, base has one → `switch autoMerge on`, `profile standard`, `check --plan` work
   2. A broken config on origin/HEAD → error, no fallback
-Rules (unit tests, same files): the example for documents is red on a conflict marker and green without
-Can still fail: the real `claude` may treat its records differently than the fake. One real update in a throwaway project before the release, on the user's yes. Setup's question is text: read, not tested.
+Rules: the documents example is red on a conflict marker, green without
 Test files: `test/merge/no-lanes.test.js`, `test/install/update-finishes.test.js`, `test/unit/config-base-fallback.test.js`
 
 ## Critique
@@ -179,6 +182,7 @@ Decided unattended (each the recommended answer):
 6. A dev project takes a release of the same major, and asks before a higher one.
 
 Not reproduced, left out: 531 "every merge is refused" (only until a full `check` ran); 486, the record lost on the normal path; 537, leftovers of `trickster update` itself (it restores its backup).
+Can still fail: the real `claude` may treat its records differently than the fake. One real update in a throwaway project before the release, on the user's yes. Setup's question is text: read, not tested.
 Tests left out, they pass today: an extension lane alone; the base's lane against a PR's changed one; both refs with a config; no ref with one.
 
 Open: if the measured check passes a ceiling of `.trickster-baselines/budgets.json`, raising it needs the user's yes.

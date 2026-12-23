@@ -59,7 +59,7 @@ green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/bu
 Two more work-profile knobs (#855) steer the plan, not the checks: `planOrder` (`track`, default, or `gain`) is the path's order after ship-blockers, stories in progress and the ones others wait on;
 `prepareMinutes` (0 to 1440, default 180) is how much of the path's work `story plan --path` counts as prepared before a run. `triage` (#713) is `on` (default), `ask` (the homes come in the numbered list too) or `off` (no pass, the 14-day expiry as before).
 
-Updates write the defaults: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
+Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
 
 ## Per-clone switches

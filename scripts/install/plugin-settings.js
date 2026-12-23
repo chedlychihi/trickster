@@ -65,14 +65,16 @@ function prepareSettings(top, version = VERSION, channel = "stable", allow = [])
 }
 
 /** #1193: do the two settings texts differ only in trickster's own lines (its marketplace, plugin entry and rules,
- * lists without order, leftovers of older versions too)? Any other difference is the user's. Unreadable: no. */
+ * lists without order, leftovers of older versions too)? Any other difference is the user's, an allow rule of ALLOW that
+ * `right` no longer has too (an update never adds one unasked). Unreadable: no. */
 function onlyTrickster(left, right) {
   const full = (text) => {
     const { next } = withTrickster(JSON.parse(text.trimStart()), "stable", ALLOW);
     for (const list of ["allow", "ask", "deny"]) next.permissions[list] = [...(next.permissions[list] ?? [])].sort();
     return next;
   };
-  try { return isDeepStrictEqual(full(left), full(right)); } catch { return false; }
+  const allows = (text) => JSON.parse(text.trimStart()).permissions?.allow ?? [];
+  try { return isDeepStrictEqual(full(left), full(right)) && !ALLOW.some((rule) => allows(left).includes(rule) && !allows(right).includes(rule)); } catch { return false; }
 }
 
 /** `next` (parsed settings) with trickster's entries and rules put in; pure, throws on a malformed shape */

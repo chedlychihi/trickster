@@ -5,75 +5,16 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN } = require("../helpers/project");
-const { sourceRepo } = require("../helpers/source");
-const { temp, tagRepo, claudeHome, setCurrent, currentOf, devMerge } = require("../helpers/dev-pin");
+const { ROOT, PIN, minimalConfig } = require("../helpers/project");
+const { tagRepo, setCurrent, currentOf, devMerge } = require("../helpers/dev-pin");
+const { CONFIG, SETTINGS, NOTES, PLUGIN, MINE, PRIOR, text, read, scene, real, onOne, pushedElsewhere } = require("../helpers/update-finishes");
 const { FORMAT } = require(path.join(ROOT, "scripts", "lib", "config.js"));
 const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
 const { FOLDERS } = require(path.join(ROOT, "scripts", "install", "source.js"));
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const slow = { timeout: 240000 };
-const CONFIG = "trickster.config.json", SETTINGS = path.join(".claude", "settings.json"), NOTES = "notes é.txt";
-const PLUGIN = "trickster@trickster";
-const MINE = "Bash(my own tool)";
-const PRIOR = PIN.replace(/-dev\.(\d+)$/, (_, n) => `-dev.${Number(n) - 1}`); // the version before this package
 const UNTOUCHED = /The plugin was not touched/;
-const text = (value) => `${JSON.stringify(value, null, 2)}\n`;
-const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
-
-/**
- * A project on `from` (plugin and clone), its settings committed without trickster's rules, pushed to its origin.
- * `to`: the version the plugin lands on. `real`: the new plugin's own update is this package's real one (`to` is then PIN).
- */
-function scene(t, { from = "0.3.0-dev.1", to = "0.3.0-dev.2", channel = "dev", moves = true, real = false, extra = {} } = {}) {
-  const p = project(t, { config: minimalConfig({ version: FORMAT, trickster: undefined, channel, branches: { base: "main" } }) });
-  p.settings = path.join(p.main, SETTINGS);
-  for (const dir of [p.main, p.wt]) {
-    fs.mkdirSync(path.join(dir, ".claude"));
-    fs.writeFileSync(path.join(dir, SETTINGS), text({ permissions: { allow: ["Read"] } }));
-    fs.writeFileSync(path.join(dir, NOTES), "one\n");
-    gitIn(dir, "add", "-A"); gitIn(dir, "commit", "-qm", "settings and notes");
-  }
-  p.remote = bareRemote(p);
-  p.git("branch", "--set-upstream-to=origin/main", "main");
-  p.claude = claudeHome(t, { main: p.main, from, to, moves, extra: { FAKE_CLAUDE_DROPS: "1", ...extra } });
-  p.records = path.join(p.claude.home, ".claude", "plugins", "installed_plugins.json");
-  p.claude.env.FAKE_CLAUDE_RECORDS = p.records;
-  p.installed = (...list) => fs.writeFileSync(p.records, JSON.stringify({ version: 2, plugins: { [PLUGIN]: list } }));
-  p.plugin = () => read(p.records).plugins[PLUGIN].map((one) => one.version);
-  p.installed({ scope: channel === "dev" ? "local" : "project", projectPath: p.main, version: from });
-  setCurrent(p.main, from);
-  fs.writeFileSync(path.join(p.main, ".trickster", "format.json"), JSON.stringify({ format: FORMAT, version: from })); // --auto migrates nothing
-  if (real) {
-    const source = sourceRepo(t).dir, cli = path.join(ROOT, "bin", "trickster.js");
-    p.claude.setBin(`Promise.resolve(require(${JSON.stringify(cli)}).main(["update", "--source", ${JSON.stringify(source)}, ...process.argv.slice(2).filter((one) => one === "--auto")])).then((code) => { process.exitCode = code; });\n`);
-  }
-  p.update = (args, env = {}) => {
-    const ran = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "update", ...args], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.claude.env, ...env } });
-    return { status: ran.status, text: `${ran.stdout}\n${ran.stderr}`, lines: ran.stdout.split(/\r?\n/) };
-  };
-  p.calls = () => p.claude.calls().map((one) => one.args.join(" "));
-  p.addAllow = (dir = p.main) => {
-    const file = path.join(dir, SETTINGS), now = read(file);
-    fs.writeFileSync(file, text({ ...now, permissions: { ...now.permissions, allow: [...now.permissions.allow, MINE] } }));
-  };
-  p.head = () => p.git("rev-parse", "HEAD").trim();
-  return p;
-}
-const real = (t, options = {}) => scene(t, { from: PRIOR, to: PIN, real: true, ...options });
-const onOne = (p, version) => assert.deepEqual([...p.plugin(), currentOf(p.main).version], [version, version], "the plugin and this clone are on one version");
-
-/** Another clone commits `files` (name → text) on main and pushes */
-function pushedElsewhere(p, files) {
-  const other = path.join(p.dir, "other clone ñ");
-  gitIn(p.dir, "clone", "-q", "-b", "main", p.remote, other);
-  for (const [key, value] of [["user.email", "t@example.com"], ["user.name", "t"], ["commit.gpgsign", "false"]]) gitIn(other, "config", key, value);
-  for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(other, name), body);
-  gitIn(other, "add", "-A"); gitIn(other, "commit", "-qm", "another clone"); gitIn(other, "push", "-q", "origin", "main");
-  return gitIn(other, "rev-parse", "HEAD").trim();
-}
 
 // ---------- value 5: checks first
 
@@ -90,6 +31,12 @@ const BLOCKED = [
   ["an unsaved file", (p) => fs.appendFileSync(path.join(p.main, NOTES), "mine\n"), /uncommitted files in the main checkout: .*notes é\.txt/],
   ["the user's own settings line", (p) => p.addAllow(), /uncommitted files in the main checkout: \.claude\/settings\.json/],
   ["a diverged branch", (p) => { pushedElsewhere(p, { [NOTES]: "theirs\n" }); fs.writeFileSync(path.join(p.main, NOTES), "ours\n"); p.git("commit", "-qam", "ours"); }, /diverged from origin\/main/],
+  ["an allow rule of trickster's that the user removed", (p) => {
+    fs.writeFileSync(p.settings, text({ permissions: { allow: ["Read", "Bash(npm test)"] } }));
+    p.git("commit", "-qam", "npm test allowed"); p.git("push", "-q", "origin", "main");
+    fs.writeFileSync(p.settings, text({ permissions: { allow: ["Read"] } }));
+  }, /uncommitted files in the main checkout: \.claude\/settings\.json/],
+  ["a version older than this clone's", (p) => { setCurrent(p.main, "0.3.0-dev.5"); }, /0\.3\.0-dev\.2 is older than 0\.3\.0-dev\.5.*trickster update --rollback/],
   ["tags that cannot be read", () => ({ TRICKSTER_SOURCE: path.join(ROOT, "no such repository") }), /repository cannot be read/],
 ];
 test("what would stop the update stops it before the plugin moves, every byte as it was", slow, async (t) => {
@@ -166,6 +113,15 @@ test("a dev project that lands on a release of the same major takes it, never ca
   assert.match(ran.text, /trickster 0\.3\.0 is a release and newer than 0\.3\.0-dev\.2: taking it/);
   assert.doesNotMatch(ran.text, /major/);
   onOne(p, "0.3.0");
+});
+
+test("on stable a dev version the plugin already shows is not taken: the plugin is registered at stable again", slow, (t) => {
+  const p = scene(t, { channel: "stable", from: "0.3.0", to: "0.3.1", moves: false });
+  fs.writeFileSync(p.claude.env.FAKE_CLAUDE_STATE, JSON.stringify({ version: "0.3.2-dev.5", target: "0.3.1", moves: false })); // another project follows dev
+  const ran = p.update(["--from-chat", "0.3.1"]);
+  assert.equal(ran.status, 0, ran.text);
+  assert.doesNotMatch(ran.text, /came out during the update/);
+  onOne(p, "0.3.1");
 });
 
 const CHANNELS = [["stable", "0.3.0", "0.3.1"], ["dev", "0.3.1-dev.1", "0.3.1-dev.2"]];
@@ -247,6 +203,18 @@ test("the sparsePaths an earlier update wrote, with no record of it, block no up
   assert.equal(ran.status, 0, ran.text);
   onOne(p, PIN);
   assert.deepEqual(read(p.settings).extraKnownMarketplaces.trickster.source.sparsePaths, [...FOLDERS]);
+});
+
+test("the update after a merge does not put back an allow rule of trickster's that the user removed", slow, (t) => {
+  const allow = (list) => text({ ...committed(true), permissions: { ...committed(true).permissions, allow: list } });
+  const p = devMerge(t, { to: "0.1.3-dev.1" }, { base: { ".claude/settings.json": allow(["Bash(npm test)"]) } });
+  const file = path.join(p.main, SETTINGS);
+  fs.writeFileSync(file, allow([]));
+  const merged = p.merge();
+  assert.equal(merged.status, 0, p.say(merged));
+  assert.match(p.say(merged), /\.claude\/settings\.json/, "named");
+  assert.doesNotMatch(merged.stdout, /^Updated this clone to /m);
+  assert.equal(fs.readFileSync(file, "utf8"), allow([]));
 });
 
 test("the update after a merge is not skipped for the sparsePaths an earlier update wrote", slow, (t) => {

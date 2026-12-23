@@ -46,6 +46,8 @@ const putBack = (file, bytes) => { if (bytes && !bytesOf(file)?.equals(bytes)) f
 
 /** #1193 value 5: why the update must not start, asked before the first write or claude call; null to go on */
 function stopReason({ main, config, channel, version, tags }) {
+  const current = ownVersion(config, path.join(main, config?.state?.dir ?? ".trickster"));
+  if (newer(current, version)) return `trickster update: ${version} is older than ${current}, this clone's version, and an update never moves back; on purpose: trickster update --rollback. ${UNTOUCHED}`;
   try { checkFirst({ top: main, main }, config); } catch (error) { return `trickster update: ${error.message}. ${UNTOUCHED}`; }
   let listed = tags;
   try { listed ??= listTags(checkSource(process.env.TRICKSTER_SOURCE || defaultSource())); } catch (error) {
@@ -89,13 +91,15 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     // a failed update line is not the end: the version check below decides whether the re-register fallback runs
     if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
     let found = shownVersion();
-    if (found !== version && !newer(found, version)) {
+    // value 7: a version counts as landed by number, channel (stable: releases only) and direction
+    const landedOn = (one) => newer(one, version) && (dev || isRelease(one));
+    if (found !== version && !landedOn(found)) {
       out(`The plugin is not on ${version} yet: registering the marketplace${dev ? "" : " at the stable branch"} again.`);
       if (!register(main, { cli, dev, scope, out })) return false;
       found = shownVersion();
     }
     // value 7: the plugin follows a branch, so it lands on the newest version there
-    if (newer(found, version)) {
+    if (landedOn(found)) {
       if (majorOf(found) > majorOf(version)) {
         const state = path.join(main, config?.state?.dir ?? ".trickster");
         out(`${newMajor(found)}. The plugin is on it already, this project stays on ${ownVersion(config, state)}`);
