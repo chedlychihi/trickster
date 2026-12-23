@@ -191,6 +191,13 @@ function setProfile(root, name) {
   setKey(root, "trickster.work", name);
 }
 
+/** The clone's own profile goes, the project's counts again (#1211); away and night stay. Throws when git cannot write */
+function clearProfile(root) {
+  const settings = settingsOf(root);
+  if (settings.present("trickster.work")) git(root, "config", "--local", "--unset", "trickster.work");
+  if (["light", "normal", "turbo"].includes(settings.read("trickster.mode").toLowerCase())) git(root, "config", "--local", "--unset", "trickster.mode");
+}
+
 /** Away on, until `until` (a Date) or open-ended (24 h ceiling); the profile of an old trickster.mode value is kept in trickster.work first.
  * awayStarted and awayUntil are written before the mode: a crash between the writes reads as no away */
 function startAway(root, { until } = {}) {
@@ -215,4 +222,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
