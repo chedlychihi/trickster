@@ -38,7 +38,7 @@ function listText(list, { file, all = false, config } = {}) {
 }
 
 /** One story printed whole but for its long texts (full: as stored) */
-function showText(item, { full = false, list } = {}) {
+function showText(item, { full = false, list, card = "" } = {}) {
   if (require("./list-notes").isPunch(item)) return require("./list-notes").showText(item); // a punch list shows its notes, no card (#917)
   const text = (value) => (full ? String(value) : clip(value));
   const view = list?.view;
@@ -52,7 +52,9 @@ function showText(item, { full = false, list } = {}) {
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);
   if (item.level === "main" && item.doneWhen?.length) lines.push(...doneWhenLines(item, list?.items || []));
-  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}`);
+  // #1192: the job card's title names the parts its agent builds ("parts B and D")
+  const named = /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card).split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
+  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}${item.agent && !step.done && named.includes(/^Part ([^\s:]+):/.exec(step.text)?.[1]) ? ` · ${item.agent} on it` : ""}`);
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => (picture.label ? `${picture.label}: ${picture.path}` : picture.path)).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);

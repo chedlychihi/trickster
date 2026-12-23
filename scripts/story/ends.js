@@ -24,6 +24,8 @@ function putInto(list, x, y, options) {
   if (ended(y)) return refused(409, `#${y.id} has ended: nothing is put into it`);
   const running = x.agent ? `${x.agent} is on it` : list.view.prs?.[x.link?.pr]?.state === "OPEN" || require("./draft-prs").forStory(x, list.view) ? `PR #${x.link.pr || "(draft)"} is open` : null;
   if (running) return refused(409, `#${x.id} is running (${running}): end that first`);
+  const busy = require("./checklist").merging(options.root, y);
+  if (busy) return refused(409, busy);
   if (!canFold(y, x)) return refused(409, `#${x.id} has merged work of its own: it can't become a line of #${y.id}`);
   return M.event(list, x, "resolved", { kind: "put into", to: y.id, folded: true }, options);
 }
@@ -48,7 +50,7 @@ function run(command, rest, { store, out, err, local, cwd, caller }) {
   if (into.error) return fail(into.error);
   const away = require("../lib/workflow-mode").currentMode(cwd, store.config) === "Away";
   const why = clean(option("--why") ?? "");
-  const options = { by: "claude", now: store.now(), config: store.config };
+  const options = { by: "claude", now: store.now(), config: store.config, root: store.root };
   let proposed = false;
   const done = store.change((list) => {
     const found = S.find(list, target.id), host = into.id === undefined ? {} : S.find(list, into.id);

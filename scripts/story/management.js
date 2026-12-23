@@ -26,7 +26,7 @@ function doneWhenGate(item, previous, stage) {
 
 function openSteps(item) {
   const open = (item.steps || []).filter((step) => !step.done);
-  return open.length ? `#${item.id} has ${open.length} open steps (${open.map((step) => step.id).join(", ")}): resolve each with trickster story resolve ${item.id}.<step> <kind>` : null;
+  return open.length ? `#${item.id} has ${open.length} open steps (${open.map((step) => step.id).join(", ")}): tick, move or drop each: trickster story tick ${item.id}.<step> <commit>, trickster story step move|drop ${item.id}.<step>` : null;
 }
 
 /** A merge's open steps when each is a report (#276): they stay as resolved steps, their text joins the log; else the item as it is */

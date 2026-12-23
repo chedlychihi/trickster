@@ -75,18 +75,17 @@ test("fix 5: ship-a-branch names trickster ship, not by hand; the notice says pr
   assert.match(flat(read("skills", "orchestrate", "notice.md")), /pr-shipper[^.]*outside Light/i);
 });
 
-test("fix 6: a shipped fact ticks the story's ship task, a merged fact its merge task, and the story reaches Done", (t) => {
+test("fix 6: a shipped and a merged fact tick no line by its words, and the story reaches Done (#1192)", (t) => {
   const { main } = project(t);
   assert.equal(story(main, ["add", "Ship me", "--kind", "chore", "--done-when", "it ships"]).status, 0);
   for (const text of ["Write the code", "Ship the branch", "Merge the PR"]) assert.equal(story(main, ["step", "add", "1", "task", text, "--serves", "1"]).status, 0);
-  assert.equal(story(main, ["tick", "1", "1"]).status, 0);
   assert.equal(story(main, ["fact", "1", "shipped", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, branch: "chore/x" })]).status, 0);
   let shown = story(main, ["show", "1"]).stdout;
-  assert.match(shown, /\[x\] 2\. Ship the branch/i, "the ship task");
-  assert.doesNotMatch(shown, /\[x\] 3\. Merge/i);
+  assert.match(shown, /\[ \] 2\. Ship the branch/i, "the ship line stays open");
+  assert.match(shown, /\[ \] 3\. Merge/i);
   assert.equal(story(main, ["fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", JSON.stringify({ pr: 7, base: "main", sha: "abc1234" })]).status, 0);
   shown = story(main, ["show", "1"]).stdout;
-  assert.match(shown, /\[x\] 3\. Merge the PR/i, "the merge task");
+  assert.match(shown, /\[ \] 3\. Merge the PR/i, "the merge line stays open");
   assert.match(shown, /· Done/);
 });
 

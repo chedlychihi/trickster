@@ -35,7 +35,7 @@ const fact = (story, kind, data = {}) => ({ ts: AT, story: String(story), kind, 
 const cappedBy = (p, id, cap) => p.facts().filter((one) => String(one.story).replace(/^\D*/, "") === String(id) && one.data?.cap === cap);
 const started = (p, id) => p.store().record({ story: String(id), kind: "agent-started", by: "builder", data: { role: "builder", branch: `feature/a-${id}-x` } });
 
-test("merge: a story with two open steps is Done with its stage-move and merged entries, its old needs line gone, and one question proposing a home for both steps", { timeout: 120000 }, (t) => {
+test("merge: a story with two open steps is Done with its stage-move and merged entries, its old needs line gone, its steps left as they are and no question (#1192)", { timeout: 120000 }, (t) => {
   const p = listed(t, [item(1, "Cart total é", { stage: "merge", needs: "Merge PR #101 when it is green", link: { pr: 101, branch: "feature/1-cart" },
     steps: steps(["Try a cache for totals é", "Document the rounding"]), nextStep: 3 })], { facts: [fact(1, "pr", { pr: 101 })], prs: [pr(101, "MERGED", "feature/1-cart")] });
   assert.equal(p.store().record({ story: "1", kind: "merged", by: "trickster", data: { pr: 101 } }).status, 200);
@@ -44,15 +44,13 @@ test("merge: a story with two open steps is Done with its stage-move and merged 
   assert.equal(done.needs, null, "the merge's needs-you line is gone");
   assert.ok(done.log.some((entry) => entry.type === "stage-move" && entry.to === "done"), "a stage-move entry");
   assert.ok(done.log.some((entry) => entry.type === "fact" && entry.kind === "merged"), "a fact entry");
-  const asks = done.log.filter((entry) => entry.type === "proposal");
-  assert.equal(asks.length, 1, "one Needs-you question");
-  assert.match(asks[0].text, /Try a cache for totals é/);
-  assert.match(asks[0].text, /Document the rounding/);
+  assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 0, "no home question");
+  assert.deepEqual(done.steps.map((step) => step.done), [false, false], "the merge ticks nothing");
   const check = p.story("check");
   assert.doesNotMatch(check.stdout, /#1\b/, `invariants 1-3 clean for #1:\n${check.stdout}`);
 });
 
-test("merge: a story under a main with twelve open steps is Done at its merge; its steps get the one question, the move never refused", { timeout: 120000 }, (t) => {
+test("merge: a story under a main with twelve open steps is Done at its merge; no question, the move never refused (#1192)", { timeout: 120000 }, (t) => {
   const many = steps(["Part 2: wire the dashboard", ...Array.from({ length: 11 }, (_, at) => `Leftover ${at + 1}`)]);
   const p = listed(t, [main(1, "Checkout"), item(2, "Self-maintaining part 5", { parent: 1, stage: "merge", link: { pr: 301, branch: "feature/2-part5" }, steps: many, nextStep: 13 })],
     { facts: [fact(2, "pr", { pr: 301 })], prs: [pr(301, "MERGED", "feature/2-part5")] });
@@ -61,7 +59,7 @@ test("merge: a story under a main with twelve open steps is Done at its merge; i
   assert.equal(done.stage, "done");
   assert.equal(done.pendingMerge, undefined, "no pending merge waits for the steps");
   assert.doesNotMatch(String(done.needs), /Move refused/);
-  assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 1, "one question for all twelve steps");
+  assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 0, "no home question");
 });
 
 test("merge: separate children keep their own PRs, and only the merged child closes", { timeout: 120000 }, (t) => {

@@ -1,6 +1,7 @@
 // Story management, PR 1, part 2 (docs/specs/story-management.md): main stories, milestones, caps, steps as to-dos,
 // the log, and the facts rebuilt by doctor --restore. Part 1: story-management.test.js.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -58,12 +59,12 @@ test("steps are to-dos: the text stored whole (#345); task, tick and untick are 
   p.ok("step", "add", "1", "task", "via the task alias", "--serves", "1");
   assert.deepEqual(p.item(1).steps.map((step) => step.text).slice(1), ["short one", "via the task alias"]);
   assert.ok(!p.item(1).tasks?.length, "tasks merge into steps");
-  p.ok("tick", "1", "3", "--by", "builder");
+  p.ok("tick", "1.3", commitFor(p.wt, 1), "--by", "builder");
   const step = p.item(1).steps[2];
   assert.deepEqual([step.done, step.doneBy, typeof step.doneAt, typeof step.addedAt], [true, "builder", "string", "string"]);
   p.ok("untick", "1", "3");
   assert.equal(p.item(1).steps[2].done, false);
-  p.ok("tick", "1", "2");
+  p.ok("tick", "1.2", commitFor(p.wt, 1));
   assert.equal(p.item(1).steps[1].done, true);
 
   p.ok("log", "1", "--kind", "decision", "--source", "owner 28-11", "Use the hosted form"); // #313: a decision names its source

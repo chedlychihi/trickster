@@ -1,5 +1,5 @@
 // One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, what a story with part steps does
-// after the agreeing run: the merge ticks its part steps (R6), its row reads `parts n/m done` and the plan, track and next-list counts see one
+// after the agreeing run: the merge ticks nothing (#1192), its row reads `parts n/m done` and the plan, track and next-list counts see one
 // story (R5), a night run never holds it as too big by its total items (R5, Spec value 6), the texts name one PR (R10).
 // Steps and split: one-pr-per-story.test.js; reopen and links: one-pr-per-story-reopen.test.js.
 const test = require("node:test");
@@ -18,27 +18,15 @@ const NOW = Date.parse("2026-12-01T09:00:00Z");
 const part = (id, letter, concern, done = false) => makeStep(id, `Part ${letter}: ${concern}`, { now: NOW, serves: 1, done });
 const PARTS = [part(1, "A", "Reopen", true), part(2, "B", "Children made"), part(3, "C", "Parent stage")];
 
-test("one-pr-per-story: the merge ticks the part steps left open and asks nothing about them", { timeout: 300000 }, (t) => {
-  const p = inbox(t, [story(1, { kind: "feature", title: "Cart totals", link: { pr: 101, branch: "feature/x" }, steps: PARTS, nextStep: 4 })],
-    { facts: [line("1", "pr", { pr: 101 })], view: { prs: { 101: { state: "MERGED", branch: "feature/x" } } } });
-  assert.equal(p.store().record({ story: "1", kind: "merged", by: "trickster", data: { pr: 101 } }).status, 200);
-  const done = p.item(1);
-  assert.equal(p.stage(1), "done");
-  assert.deepEqual(done.steps.map((step) => step.done), [true, true, true], "parts B and C are closed done by the merge");
-  assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 0, "no question for part steps");
-});
-
-test("one-pr-per-story: the merge asks only about the open steps that are no part step", { timeout: 300000 }, (t) => {
+test("one-pr-per-story: the merge ticks no line and asks nothing about them (#1192)", { timeout: 300000 }, (t) => {
   const other = makeStep(4, "Try a cache for totals", { now: NOW, serves: 1 });
   const p = inbox(t, [story(1, { kind: "feature", title: "Cart totals", link: { pr: 101, branch: "feature/x" }, steps: [...PARTS, other], nextStep: 5 })],
     { facts: [line("1", "pr", { pr: 101 })], view: { prs: { 101: { state: "MERGED", branch: "feature/x" } } } });
   assert.equal(p.store().record({ story: "1", kind: "merged", by: "trickster", data: { pr: 101 } }).status, 200);
   const done = p.item(1);
-  assert.deepEqual(done.steps.map((step) => step.done), [true, true, true, false], "only the part steps are ticked");
-  const asks = done.log.filter((entry) => entry.type === "proposal");
-  assert.equal(asks.length, 1);
-  assert.match(asks[0].text, /Try a cache for totals/);
-  assert.doesNotMatch(asks[0].text, /Part [BC]:/);
+  assert.equal(p.stage(1), "done");
+  assert.deepEqual(done.steps.map((step) => step.done), [true, false, false, false], "only what was ticked before");
+  assert.equal(done.log.filter((entry) => entry.type === "proposal").length, 0, "no question");
 });
 
 /** a project whose track `alpha` holds story #1 (3 part steps, A done) and #2 (plain), as plan.json */

@@ -164,7 +164,7 @@ test("one-pr-per-story: --split with --unattended is refused, nothing is written
   assert.deepEqual([p.head(), p.raw()], before, "no step, no child");
 });
 
-test("one-pr-per-story: a row added to the table later gets a step; a removed row is listed and its step left", { timeout: 300000 }, (t) => {
+test("one-pr-per-story: a row added to the table later gets a step; a removed row is listed and its line ends as spec changed", { timeout: 300000 }, (t) => {
   const p = board(t);
   assert.equal(p.agreed("--agreed").status, 0);
   const file = path.join(p.wt, ...SPEC.split("/"));
@@ -174,7 +174,7 @@ test("one-pr-per-story: a row added to the table later gets a step; a removed ro
   assert.equal(again.status, 0, say(again));
   assert.deepEqual(texts(p), ["Part A: Reopen", "Part B: Children made", "Part C: Parent stage", "Part D: A later concern"]);
   assert.match(again.stdout, /removed[^\n]*\bC\b/i, "the removed row is listed");
-  assert.equal(p.steps()[2].done, false, "its step is left as it is");
+  assert.equal(p.steps()[2].resolution?.reason, "spec changed", "its line has ended");
 });
 
 test("one-pr-per-story: a sub-story with a Parts table gets steps, not children", { timeout: 300000 }, (t) => {
@@ -197,4 +197,17 @@ test("one-pr-per-story: a story that already has part children never gets steps;
   assert.match(again.stdout, /parts: created [^\n]*\(#4\)/);
   assert.ok(p.child("D"));
   assert.deepEqual(p.steps(), [], "the old path only");
+});
+
+test("one-pr-per-story: the lines of the parts the job card names show the running agent", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  assert.equal(p.agreed("--agreed").status, 0);
+  p.edit((list) => { list.items[0].agent = "builder"; });
+  const cards = path.join(path.dirname(p.file), "cards");
+  fs.mkdirSync(cards, { recursive: true });
+  fs.writeFileSync(path.join(cards, "1.json"), JSON.stringify({ id: 1, text: "# Cart totals: parts A and C (#1)\n" }));
+  const shown = p.cli(["show", "1"]).stdout;
+  assert.match(shown, /Part A: Reopen · builder on it/);
+  assert.match(shown, /Part C: Parent stage · builder on it/);
+  assert.doesNotMatch(shown, /Part B: Children made · /);
 });

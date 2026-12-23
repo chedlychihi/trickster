@@ -6,9 +6,8 @@
 const { theme } = require("./mains");
 const { parseRef } = require("./clone");
 const { stageOf } = require("./stages");
-const { setTask } = require("./extras");
 const { samePr } = require("./links");
-const { iso, clip } = require("./text");
+const { iso } = require("./text");
 const Management = require("./management-facts");
 const Waits = require("./waits");
 const { isWork } = require("./facts");
@@ -62,15 +61,11 @@ function factTarget(item, fact) {
   }
 }
 
-/** The merge's log entries (stage-move, fact) and, for the open steps left, the one question asking each a home */
+/** The merge's log entries: stage-move and fact */
 function mergeEntries(item, from, fact, at) {
   const { logEntry } = require("./management");
   const pr = fact.data?.pr, what = pr ? `PR #${pr}` : "its branch";
-  const open = (item.steps || []).filter((step) => !step.done);
-  const lines = open.map((step) => `${step.id}. ${clip(step.text, 160)}`);
-  const home = open.length ? [`Step home: ${open.length} open step${open.length === 1 ? "" : "s"} left after ${what} merged; give each a new story, another open story, or wont-do: ${lines.join("; ")}`.slice(0, 2000)] : [];
-  return [["stage-move", `${from} → done: ${what} merged`, { from, to: "done", why: "merged" }], ["fact", `merged ${what}`, { kind: "merged", via: fact.via || "tool" }],
-    ...home.map((text) => ["proposal", text, { exit: "step-home" }])].reduce((next, [type, text, fields]) => logEntry(next, type, text, { by: fact.by || "trickster", now: at, fields }).item, item);
+  return [["stage-move", `${from} → done: ${what} merged`, { from, to: "done", why: "merged" }], ["fact", `merged ${what}`, { kind: "merged", via: fact.via || "tool" }]].reduce((next, [type, text, fields]) => logEntry(next, type, text, { by: fact.by || "trickster", now: at, fields }).item, item);
 }
 
 /** One fact applied (`items`: the list's, for the sub-stories; `own`: this story's facts) → { item, changes: [{ story, field, old, new, why }], notes } */
@@ -98,17 +93,8 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   const changes = [];
   const notes = [];
   let next = { ...item, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) };
-  // Tick only open delivery tasks, before the Done gate sees them; keep hand ticks and their attribution intact.
   const specs = fact.kind === "merged" && !isWork(fact); // #1192: a merge of only specs ends nothing
-  const taskPrefix = specs ? undefined : { shipped: /^ship/i, merged: /^merge/i }[fact.kind];
   if (specs) { next.specsPr = target.pr; notes.push(`PR #${target.pr} held only specs: the story is not done`); }
-  for (const task of item.tasks || []) {
-    if (taskPrefix && !task.done && taskPrefix.test(task.text)) next = setTask(next, task.id, true, fact.by, now).item;
-  }
-  for (const step of item.steps || []) {
-    if (taskPrefix && !require("./steps").isFolded(step) && !step.done && taskPrefix.test(step.text)) next = require("./steps").changeStep(next, { step: step.id, done: true }, { by: fact.by, now }).item || next;
-  }
-  // #1151: before the merge's log entries, so "Step home" never names a question the hook wrote
   if (fact.kind === "merged") next = require("./round-cap").closeByMerge(next, { pr: target.pr, at: Date.parse(target.merge.at) || Date.parse(fact.ts) || now, facts: own, by: fact.by });
   // A merge writes the story's Done (its resolution) unless it already has one, is held, or is a main story
   if (isWork(fact) && !item.resolution) {
@@ -116,7 +102,6 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const at = Date.parse(fact.ts) || now;
     const mergedAt = Date.parse(target.merge.at) || at; // the Done is dated by the merge, not by when it was recorded
     const from = stageOf({ ...item, resolution: undefined }, view);
-    next = require("./spec-parts").tickParts(next, { by: fact.by, now: at }); // part steps are closed by the merge (story #1164 R6)
     next = require("./management").moveReports(next, fact.by, at);
     next = { ...next, doneAt: iso(mergedAt), needs: null, agent: null, resolution: { ...require("./management").resolution("done", { pr: target.pr }, fact.by, mergedAt), merged: true } };
     next = mergeEntries(next, from, fact, at);
@@ -170,7 +155,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
   return { ...list, items, inboxRepaired: true };
 }
 
-/** A new merge reopens surviving sources from the steps under the list's lock; removed sources keep the step-home question. */
+/** A new merge reopens, under the list's lock, the wishes whose line it left open (a merge past the gate, #1192). */
 function reopenFolded(list, item, fact, touched, now) {
   const { isFolded } = require("./steps");
   const S = require("./stories"), M = require("./management");

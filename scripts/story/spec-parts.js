@@ -6,6 +6,7 @@ const S = require("./stories");
 const Links = require("./links");
 const { event } = require("./management");
 const { shortOf } = require("./short");
+const { iso } = require("./text");
 
 const letterOf = (child) => /^Part: \S+ (\S+)[^\S\n]*$/m.exec(String(child.details || ""))?.[1];
 
@@ -92,7 +93,6 @@ function create(store, item, { key, text }) {
 const PART = /^Part ([^\s:]+):/;
 const partLetter = (step) => PART.exec(String(step.text))?.[1];
 const partSteps = (item) => (item.steps || []).filter((step) => !require("./steps").isFolded(step) && step.type === "task" && partLetter(step));
-const ticked = (step) => step.done || require("./steps").noTick(step);
 
 /** `parts n/m done` from the part steps of `item`, or null without any (story #1164 R5) */
 function partsLine(item) {
@@ -100,16 +100,25 @@ function partsLine(item) {
   return steps.length ? `parts ${steps.filter((step) => step.done).length}/${steps.length} done` : null;
 }
 
-/** The merge's tick: every open part step done (story #1164 R6), so none gets a question */
-function tickParts(item, { by, now }) {
-  const { changeStep } = require("./steps");
-  const open = partSteps(item).filter((step) => !ticked(step));
-  const next = open.reduce((one, step) => changeStep(one, { step: step.id, done: true }, { by, now }).item || one, item);
-  return open.length ? require("./management").logEntry(next, "note", `the merge closed part steps built outside it: ${open.map((step) => step.text.split(":")[0]).join(", ")}`, { by, now }).item : next;
+const CHANGED = "spec changed";
+function reconciled(item, rows, now) {
+  const { resolution } = require("./management");
+  const mine = new Set(partSteps(item));
+  return { ...item, steps: item.steps.map((step) => {
+    const gone = step.resolution?.reason === CHANGED;
+    if (!mine.has(step) || (step.resolution && step.resolution.kind !== "done" && !gone)) return step; // moved or dropped by hand
+    const row = rows.find((one) => one.part === partLetter(step));
+    if (!row) return gone ? step : { ...step, done: true, doneBy: "claude", doneAt: iso(now), resolution: resolution("dropped", { reason: CHANGED }, "claude", now) };
+    const text = require("./text").clean(`Part ${row.part}: ${row.concern}`);
+    if (!gone && text === step.text) return step;
+    const { doneAt, doneBy, commit, resolution: old, ...open } = step;
+    return { ...open, text, done: false };
+  }) };
 }
 
 /** The steps of `item` for the spec `{ text }`: one `Part <letter>: <concern>` task step per row, serving Done-when line 1,
- *  all or nothing (story #1164 R1, R2) → { created: [letters], removed: [letters], steps: true } or { error } */
+ *  all or nothing (story #1164 R1, R2). A later yes reconciles them (#1192): a changed line is open again, a removed one ends
+ *  as "spec changed" → { created: [letters], removed: [letters], steps: true } or { error } */
 function steps(store, item, { text }) {
   const { sectionOf } = require("./spec-ready");
   const { MAX_OPEN, openSteps, changeStep } = require("./steps");
@@ -121,11 +130,16 @@ function steps(store, item, { text }) {
     if (filled.error) return filled;
     let own = filled.item;
     const lines = own.doneWhen?.length ? own.doneWhen : list.items.find((one) => one.id === own.parent)?.doneWhen || [];
-    if (rows.length < 2) return filled;
+    let saved = filled;
+    if (rows.length && partSteps(own).length) {
+      own = reconciled(own, rows, store.now());
+      saved = { ...filled, list: { ...filled.list, items: filled.list.items.map((one) => (one.id === item.id ? own : one)) } };
+    }
+    if (rows.length < 2) return saved;
     if (!lines.length) return { error: `#${item.id}: set a Done-when line first (trickster story set ${item.id} --done-when "…"): each part step serves line 1` };
     const have = new Set(partSteps(own).map(partLetter));
     const missing = rows.filter((row) => !have.has(row.part));
-    if (!missing.length) return filled;
+    if (!missing.length) return saved;
     const open = openSteps(own.steps || []);
     if (open + missing.length > MAX_OPEN) return { status: 400, error: `${open} open steps plus ${missing.length} new part rows is over ${MAX_OPEN}, the most a story keeps: split the spec into main stories` };
     for (const row of missing) {
@@ -143,4 +157,4 @@ function steps(store, item, { text }) {
 /** A night run holds a story as too big by its card's items, but never one with part steps: its parts are built one after the other (story #1164 R5) */
 const heldBig = (item) => Boolean(item.route?.tooBig) && !partSteps(item).length;
 
-module.exports = { heldBig, create, steps, stageWithParts, shipLine, ownCard, partsLine, partSteps, tickParts };
+module.exports = { heldBig, create, steps, stageWithParts, shipLine, ownCard, partsLine, partSteps };

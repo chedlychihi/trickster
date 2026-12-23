@@ -113,7 +113,7 @@ function run(command, args, context) {
     if (plan.unreadable) return require("./state-refusal").reportStateError(plan.stateError,
       { root: store.root, command: `story track ${args[0]}`, err, message: `trickster story track ${args[0]}: plan.json does not parse: fix or delete it` });
     const { tracks } = build(store, { since }).model;
-    out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : trackLines(tracks).join("\n"));
+    out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : [...require("./track-todo").lines(plan, store.read()), ...trackLines(tracks)].join("\n"));
     return 0;
   }
   const built = build(store, { since });

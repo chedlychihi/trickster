@@ -2,6 +2,7 @@
 // and no text is ever lost. `trickster cleanup` is the run that archives. Pinned here: the row's `archived.from` and
 // `archived.bytes` are the line's byte offset and length in archive.jsonl. Every child ends before its test does.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -131,7 +132,7 @@ test("writing to an archived story makes it whole in the same write; reopened, i
   const p = fixture(t, [1, 2, 3, 4, 5, 6].map((id) => story(id)));
   p.ok("cleanup");
   assert.ok(p.read().items.every((one) => one.archived), "all archived");
-  p.ok("story", "tick", "1", "1"); // the step it names is in the archive
+  p.ok("story", "tick", "1.1", commitFor(p.main, 1)); // the step it names is in the archive
   has(JSON.stringify(p.row(1)), marks(1), "after ticking a step");
   assert.ok(!p.row(1).archived);
   p.ok("story", "set", "2", "--details", "NEW-DETAILS");

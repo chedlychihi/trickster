@@ -13,9 +13,10 @@ function replaced([command, sub, third] = []) {
   const end = 'trickster story end <id> answered|dropped --why "<text>"';
   const by = ["done", "drop", "delete"].includes(command) ? `${end} (a story with built work is Done by its merge)`
     : command === "resolve" && !/\.\d+$/.test(sub || "") ? `${end}, or trickster story put <x> into <y>`
+    : command === "resolve" ? 'trickster story step move <id>.<n> --to <story>|track, or trickster story step drop <id>.<n> --why "<text>" (to end the story: trickster story end <id> dropped --why "<text>")'
     : command === "merge" ? "trickster story put <x> into <y>"
     : command === "milestones" ? "trickster story list"
-    : command === "step-done" || command === "step-undo" ? "trickster story tick | untick <id> <n>"
+    : command === "step-done" || command === "step-undo" ? "trickster story tick <id>.<n> <commit> | untick <id> <n>"
     : command === "batch" ? line
     : command === "status" && sub === "step" ? move
     : command === "track" && ["order", "move", "remove", "loose", "keep", "decline", "first"].includes(sub) ? `trickster story set <id> --track <track> (or --track none), or ${move}`
