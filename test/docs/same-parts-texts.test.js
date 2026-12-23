@@ -17,6 +17,10 @@ test("ux-draw.md: the runs are problems, research, looks, sections, improve, in 
   }
 });
 
+test("a screen story is named in the first message about it, where stories are filed and in the collaboration rule", () => {
+  for (const file of ["skills/orchestrate/list.md", "rules/collaborating.md"]) assert.match(read(file), /screen story[^\n]*first message|first message[^\n]*screen story/i, file);
+});
+
 test("ux-read.md: no page is put together, and each new part is compared with the list", () => {
   const text = read("skills/orchestrate/ux-read.md");
   assert.doesNotMatch(text, /put them together once/i);

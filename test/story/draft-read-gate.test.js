@@ -185,9 +185,42 @@ test("draft-read-gate 7: the improvement after the critique passes when the line
   const improved = p.pictures("two");
   p.line("0123456789abcdef0123456789abcdef01234567", true, improved);
   p.refused();
+  assert.match(p.agreed(1, "--agreed").stderr, /improved at <sha>/, "the refusal names the form with an improvement");
   p.line(p.ready, false, improved);
   p.pictures("three");
   p.refused();
   p.pictures("two");
   p.agreedOk();
+});
+
+// #1187: a correction the user asks for gets no new read; `improved at` names its commit
+test("draft-read-gate 7b: a picture changed after the read, with `improved at` naming that commit, passes", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  p.verdict(p.ready);
+  p.line(p.ready);
+  const corrected = p.pictures("two");
+  p.refused();
+  p.line(p.ready, false, corrected);
+  p.agreedOk();
+});
+
+test("draft-read-gate 7c: with `improved at`, an `at` later than the verdict counts; one before the pictures or before the verdict is refused", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  const before = p.git("-C", p.wt, "log", "--format=%H", "--diff-filter=A", "--", PIC).trim();
+  const none = p.git("-C", p.wt, "rev-parse", `${before}~1`).trim();
+  const later = p.pictures("two");
+  const improved = p.pictures("three");
+  p.line(none, false, improved);
+  p.refused();
+  p.verdict(p.ready);
+  p.line(later, false, improved);
+  p.agreedOk();
+});
+
+test("draft-read-gate 7d: an `at` older than the newest verdict does not count, even with `improved at`", { timeout: 300000 }, (t) => {
+  const p = board(t);
+  const second = p.pictures("two");
+  p.verdict(second);
+  p.line(p.ready, false, p.pictures("three"));
+  p.refused();
 });

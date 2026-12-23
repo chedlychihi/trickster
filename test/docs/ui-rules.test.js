@@ -78,10 +78,10 @@ test("the screens rule asks every screen spec for its feature keep-list, drops s
   assert.match(before, /drop names its reason and the owner sees it/);
 });
 
-test("the visual-templates rule asks for 2 good choices and keeps the approved list in the project", () => {
+test("the visual-templates rule asks for 3 rough looks and keeps the approved list in the project", () => {
   const text = read("rules/visual-templates.md");
-  assert.match(text, /2 good (design )?choices/i);
-  assert.match(text, /never 3/i);
+  assert.match(text, /3 rough looks/i);
+  assert.doesNotMatch(text, /never 3|2 good (design )?choices/i);
   assert.match(text, /docs\/rules\/approved-screens\.md/);
 });
 
@@ -131,7 +131,7 @@ test("this repo's taste file holds the template headings and seeded lines of the
   const entries = read(file).split("## Lines")[1].split("\n").filter((line) => /^- /.test(line));
   assert.ok(entries.length >= 8, `${entries.length} seeded lines`);
   for (const entry of entries) assert.match(entry, /^- \d\d-\d\d · [^·]+ · [^·]+ · (instead of|over) \S/, entry);
-  assert.match(entries.join("\n"), /2 (good )?(design )?choices/, "the #342 pick of 2 choices");
+  assert.match(entries.join("\n"), /3 rough looks/i, "the #342 pick, now 3 rough looks (#1187)");
   assert.match(entries.join("\n"), /Dashboard/);
 });
 
