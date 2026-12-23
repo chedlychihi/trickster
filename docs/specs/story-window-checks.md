@@ -223,7 +223,7 @@ Critic: spec-reviewer 2026-12-23 at 38b38724, 8 findings, all taken
 - 8: each test step shows something only its part gives; window-waits 2, checks-history 1, 2, 5
 
 Draft read: ux-reviewer 23-12 at 1a6979ad, no findings (the read before, at e91ffb74: 4, all taken)
-Owner: recommended answers, unattended 23-12, values 76dc2103, main fdd08889a
+Owner: agreed 23-12, values 258d52dc, main 2a57f4e5c
 
 ## Status
 
