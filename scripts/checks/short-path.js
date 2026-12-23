@@ -22,7 +22,7 @@ const isText = (file, config) => /\.md$/i.test(file) || isDocsFile(file, config)
 function baseOf(root, store) {
   const { base, live } = store.config.branches;
   let ref, name = base;
-  try { ref = baseRef(root, base); } catch { ref = baseRef(root, name = live); } // a single-branch repository keeps the default base
+  try { ref = baseRef(root, base); } catch (error) { if (!/^base branch not found/.test(error.message)) throw error; ref = baseRef(root, name = live); } // a single-branch repository keeps the default base
   const at = { ...store, config: { ...store.config, branches: { ...store.config.branches, base: name } } };
   const config = parseConfig(git(root, "show", `${ref}:${CONFIG_FILE}`), `${ref}:${CONFIG_FILE}`);
   const limit = Math.min(...[config, loadConfig(root) || config].map((one) => profileOf(root, one).shortLines ?? 0));

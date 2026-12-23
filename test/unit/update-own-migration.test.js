@@ -248,6 +248,8 @@ test("a release-channel project keeps its exact pin and the PR line", slow, (t) 
 });
 
 
-test("this repository's committed config is in the format the update writes", () => {
-  assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, CONFIG), "utf8")).version, FORMAT);
+// The installed hook refuses a config newer than itself, so the PR that raises FORMAT cannot carry it: one step behind, never two
+test("this repository's committed config is in the format the update writes, or one step behind it", () => {
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, CONFIG), "utf8"));
+  assert.ok(version === FORMAT || version === FORMAT - 1, `format ${version}, the package writes ${FORMAT}`);
 });

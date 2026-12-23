@@ -181,8 +181,10 @@ function targetComparison(text, root, config, story) {
 }
 
 /** Does a card path (a file, `dir/`, `dir/**`, a `*` glob, or a short path) cover this changed file? */
-function covers(pattern, file) {
-  const wanted = pattern.replace(/\\/g, "/");
+function covers(pattern, changed) {
+  // #1184: Windows names a file in any case, so a card's path matches in any case there
+  const one = (text) => (process.platform === "win32" ? text.toLowerCase() : text);
+  const wanted = one(pattern.replace(/\\/g, "/")), file = one(changed);
   if (wanted.endsWith("/") || wanted.endsWith("/**")) return file.startsWith(wanted.replace(/\*+$/, ""));
   if (wanted.includes("*")) return new RegExp(`^${wanted.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")}$`).test(file);
   return file === wanted || file.endsWith(`/${wanted}`);
