@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, SETUP, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig } = require("./git-flags-parse");
 const { ENCODED, nesting } = require("./git-flags-nest");
+const { withCleaned } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
 
@@ -208,9 +209,9 @@ function savedRule(reason) {
 
 /** The first refusal of the line's readings: the nesting rule first, then the plain checks on the line and on each
  *  substitution body; over the budget or a failing check refuses (crash halfway after reading: the spec's Failure modes) */
-function check(readings, agent) {
+function check(typed, agent) {
   try {
-    const bodies = [];
+    const readings = withCleaned(typed), bodies = []; // #1200: and the line as the shell's own rules read it
     for (const [command, powershell] of readings) {
       const found = nesting(command, powershell);
       if (found.refusal) return found.refusal;
