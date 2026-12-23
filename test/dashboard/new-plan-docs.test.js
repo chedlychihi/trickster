@@ -17,8 +17,8 @@ const CHIPS = { handoff: "Hand-off", night: "Night report", review: "Review" };
 test("the listing gives every document newest first, with its kind, subject, date and story", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const list = await listing(await serve(t, s.where.main));
-  assert.equal(list.total, 7);
-  assert.deepEqual(list.rows.map((row) => [row.kind, row.title, row.story?.id ?? null]), s.docs.map((one) => [one.kind, one.subject, one.story]));
+  assert.equal(list.total, 6, "the spec is left out (#965)");
+  assert.deepEqual(list.rows.map((row) => [row.kind, row.title, row.story?.id ?? null]), s.docs.filter((one) => one.kind !== "spec").map((one) => [one.kind, one.subject, one.story]));
   assert.equal(list.rows[0].story.short, "Temp folders", "the story by its short title");
   assert.ok(list.rows.every((row) => Number.isFinite(Date.parse(row.at))), "each with its date");
 });
@@ -28,8 +28,8 @@ test("the listing comes 20 at a time, and filters by kind and by track", { timeo
   manyNotes(s.where.main, 25);
   const dashboard = await serve(t, s.where.main);
   const first = await listing(dashboard), next = await listing(dashboard, "?from=20");
-  assert.deepEqual([first.total, first.rows.length, next.rows.length], [32, 20, 12]);
-  assert.equal(new Set([...first.rows, ...next.rows].map((row) => `${row.dir}/${row.name}`)).size, 32, "no row twice");
+  assert.deepEqual([first.total, first.rows.length, next.rows.length], [31, 20, 11]);
+  assert.equal(new Set([...first.rows, ...next.rows].map((row) => `${row.dir}/${row.name}`)).size, 31, "no row twice");
   const night = await listing(dashboard, "?kind=night");
   assert.deepEqual([night.total, night.rows.map((row) => row.title)], [2, ["7 stories merged", "An older night"]]);
   const track = await listing(dashboard, "?track=dashboard");
@@ -66,20 +66,20 @@ test("an opened track shows at most 3 documents of its stories and a way to all 
   await page.until(() => rows(page, "[data-dialog]").length === 4, 6000, "the track's 4 documents in a window");
 });
 
-test("All reports shows the last 5 by date with their story or the whole goal, and Show all", { timeout: 120000 }, async (t) => {
+test("Reports shows the rows newest first with their story or the whole goal, five then a footer, and no button to a list", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
+  manyNotes(s.where.main, 1);
   const page = await openDocs(t, s.where);
   const table = page.$('[data-docs="all"]');
-  assert.match(words(table), /All reports/);
   const shown = rows(page, '[data-docs="all"]');
   assert.deepEqual(titles(shown).slice(0, 5), s.docs.slice(0, 5).map((one) => one.subject));
   assert.match(words(table.querySelector("[data-list-foot]")), /^2 more/, "the rest scrolls inside (#965)");
-  assert.match(words(shown[0]), /Temp folders/);
-  const number = shown[0].querySelector(`a[href="/story/${s.building}"]`);
-  assert.equal(words(number), `#${s.building}`, "the story's number is the link");
+  const story = shown[0].querySelector(`a[href="/story/${s.building}"]`);
+  assert.equal(words(story), "Temp folders", "the story's title is the link");
+  assert.match(words(shown[0]), new RegExp(`#${s.building}`));
   assert.match(words(shown[4]), /Whole goal/);
   assert.ok(words(shown[2]).includes(CHIPS.review));
-  assert.match(words(table.querySelector("[data-docs-all]")), /Show all 7/);
+  assert.equal(page.$('[data-section="reports"] [data-docs-all]'), null);
 });
 
 test("the night report opens as read-only text with its path, and closing returns to the Plan", { timeout: 120000 }, async (t) => {
@@ -99,24 +99,6 @@ test("the night report opens as read-only text with its path, and closing return
   assert.equal(page.writes().length, 0, "reading writes nothing");
 });
 
-test("Show all opens the full list 20 at a time, with kind filters, and a row opens its document", { timeout: 120000 }, async (t) => {
-  const s = docsSample(t);
-  manyNotes(s.where.main, 25);
-  const page = await openDocs(t, s.where);
-  page.$('[data-docs="all"] [data-docs-all]').click();
-  await page.until(() => rows(page, "[data-dialog]").length === 20, 6000, "the first 20 rows");
-  assert.match(words(page.$("[data-dialog]")), /32 documents, newest first/);
-  assert.deepEqual([...page.$$("[data-dialog] [data-docs-filter]")].map(words), ["All", "Hand-off", "Night report", "Spec", "Review", "Pictures"]);
-  page.$("[data-dialog] [data-docs-more]").click();
-  await page.until(() => rows(page, "[data-dialog]").length === 32, 6000, "the rest");
-  assert.equal(page.$("[data-dialog] [data-docs-more]"), null, "no more");
-  page.$('[data-dialog] [data-docs-filter="review"]').click();
-  await page.until(() => rows(page, "[data-dialog]").length === 1, 6000, "the reviews only");
-  assert.deepEqual(titles(rows(page, "[data-dialog]")), ["Round 1, two fixes asked"]);
-  page.$("[data-dialog] [data-doc-open]").click();
-  await page.until(() => page.$("[data-doc-text]"), 6000, "the review's text");
-});
-
 test("a hand-off window names the folder the file is really in", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
@@ -125,7 +107,7 @@ test("a hand-off window names the folder the file is really in", { timeout: 1200
   assert.ok(words(page.$("[data-dialog]")).includes(`.trickster/handoffs/${s.building}-builder.md`));
 });
 
-test("a story's target and after screenshots are one Pictures row, and its window shows both", { timeout: 120000 }, async (t) => {
+test("a story's target and after screenshots are one Pictures row of its track, not of Reports, and its window shows both", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const names = ["20261216090000-0000000a.png", "20261216090100-0000000b.png", "20261216090200-0000000c.png"];
   const folder = path.join(s.where.store.dir, "pictures");
@@ -134,7 +116,12 @@ test("a story's target and after screenshots are one Pictures row, and its windo
   const at = new Date().toISOString();
   patch(s.where, s.building, { pictures: ["Target: plan", "After: plan", "A sketch"].map((label, i) => ({ label, at, path: `pictures/${names[i]}` })) });
   const page = await openDocs(t, s.where);
-  const found = rows(page, '[data-docs="all"]').filter((el) => el.getAttribute("data-kind") === "pictures");
+  assert.equal(rows(page, '[data-docs="all"]').filter((el) => el.getAttribute("data-kind") === "pictures").length, 0, "left out of Reports (#965)");
+  await page.until(() => page.$('[data-track="dashboard"] [data-track-toggle]'), 6000, "the track");
+  page.$('[data-track="dashboard"] [data-track-toggle]').click();
+  const place = '[data-track="dashboard"] [data-docs="track"]';
+  await page.until(() => rows(page, place).length, 6000, "the track's documents");
+  const found = rows(page, place).filter((el) => el.getAttribute("data-kind") === "pictures");
   assert.deepEqual(titles(found), ["2 screenshots"]);
   found[0].querySelector("[data-doc-open]").click();
   await page.until(() => page.$("[data-dialog] img"), 6000, "the pictures window");
