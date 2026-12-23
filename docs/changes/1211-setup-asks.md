@@ -1,1 +1,1 @@
-- Setup asks how trickster should work: three ready sets (Balanced, Careful, Fast), then four short topics; written after one permission and read back. Later: `/trickster:setup how` or plain words. `doctor --setup` and `work <profile>` say the profile and the number of own values (#1211).
+- Setup asks how trickster should work: three ready sets (Balanced, Careful, Fast), then four short topics; written after one permission and read back. Later: `/trickster:settings` or plain words. `doctor --setup` and `work <profile>` say the profile and the number of own values (#1211).

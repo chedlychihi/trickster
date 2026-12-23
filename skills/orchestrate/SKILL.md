@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Use when the user says \"orchestrate\", hands over a batch of stories, asks to \"continue\" or \"finish the stories\" with agents, at the start of a session that resumes such a batch, and on every agent's completion notice."
+description: "Use when the user says \"orchestrate\", hands over a batch of stories, asks to \"continue\" or \"finish the stories\" with agents, when a session resumes such a batch, and on every agent's completion notice."
 ---
 
 # Orchestrate
