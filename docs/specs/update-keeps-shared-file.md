@@ -1,111 +1,117 @@
 <!-- template: spec v4 -->
 # An update leaves the shared settings file alone (#1253)
 
-Feature: Local state stays local: the format number of `trickster.config.json` moves when a person changes a setting, not when a clone updates.
+Feature: Local state stays local: an update no longer writes `trickster.config.json` only to raise its format number.
 Targets: none (no screen change).
-Threat model: a sloppy agent. Bug classes: an old file read as if it were new; a conversion lost; a file half old, half new; a gate read from a format it does not know.
-Goal: after an update there is nothing to commit, and a chat that was open goes on working.
+Threat model: a sloppy agent. Bug classes: an old key left in the file that a hook reads raw; a file half old, half new; a line that asks for a commit of the wrong file.
+Goal: after an update there is nothing to commit, and a chat that was open goes on working, except when the new version really replaces a setting this project uses.
 Who: every user, at each update that brings a new format. Notifications: none new. Settings: none.
-Reuse: `parseConfig` in `scripts/lib/config.js` already converts a file of format 5 or newer each time it is read; `MIGRATIONS`, `REPAIRS`, `own-writes.js`.
+Reuse: `parseConfig` in `scripts/lib/config.js` already converts a file of format 5 or newer at each read; the state marker (`format.json`) already says which format this clone has.
 Not included, and what the user loses until then:
-- `.claude/settings.json`: an update still adds the guard rules of a new owner-only command there (9 commits since 1 December). Its rules protect worktree sessions too, so another home needs a trial first.
-- The story list's own format (`format.json` in the state folder): it is this clone's already. A chat open on the version before may still ask for a reload when the list itself changes form.
+- `.claude/settings.json`: an update still adds the guard rules of a new owner-only command there, and that needs a commit. Those rules protect worktree sessions too, so another home needs a trial first.
+- The story list's own format: it is this clone's already. A chat open on the version before may still ask for a reload when the list itself changes form.
+- Going back over a format with `--rollback`: refused or restored by the marker, as today.
 
 **Root cause**: a number that belongs to one clone (which formats its trickster knows) is written into a file all clones share through git.
 
-| Seen since 1 December | Number |
+| Measured 24-12, this repository, since 1 December | Number |
 |---|---|
-| Commits on main that moved the number | 19 |
-| Patches for the effects | 4: the update's own writes never block the next one (#1126, #1184), main's changes set aside at a pull (8 times on 23-12), the sentence "may be one format behind" in CLAUDE.md |
-| Chats that stopped with "config format newer than this package knows" | each one open during such an update |
+| Commits on main that raised the number | 18 |
+| of these: the update changed nothing but the number | 13 |
+| of these: a step replaced a key the file really held (formats 8, 9, 15, 16) | 5 |
+| Patches for the effects | the update's writes never block the next one (#1126, #1184); main's changes set aside at a pull; "may be one format behind" in CLAUDE.md |
 
 ## Use cases
 - Updates trickster and looks at `git status` → Spec value 1
 - Has a second chat open on the version before → Spec value 1
 - Works with a teammate who has not updated yet → Spec value 1
-- Updates a project whose file is years old, or holds a value now refused → Spec value 2
-- Changes a setting in the file, by setup or by hand → Spec value 3
-- Updates unattended → Spec value 4
+- Updates a project whose file holds a key the new version replaces → Spec value 2
+- Updates again and again with the number left behind → Spec value 3
+- Adds an own agent to a file with an older number → Spec value 4
 - Reads what to commit after an update → Spec value 5
 
 ## User journeys
 First and daily:
-- 1. The user updates to a version with a new format 2. `git status` is as before 3. every command reads the settings right. → test: update-keeps-file
+- 1. The user updates to a version with a new format 2. `git status` is as before 3. every command and hook reads the settings right. → test: update-keeps-file
 Failure and recovery:
-- 1. The file holds a value the new version refuses 2. the update repairs that and says what to commit. → test: update-keeps-file
+- 1. The file holds a replaced key 2. the update writes the file once and names it for the commit. → test: update-keeps-file
 Another person or machine:
 - 1. A teammate or an open chat still runs the version before 2. it reads the same file and goes on. → test: update-keeps-file
 Leaving and off:
-- 1. The user goes back to the version before with `--rollback` 2. the file fits, nothing to undo. → test: update-keeps-file
+- 1. The user goes back to the version before with `--rollback` 2. the file is untouched; the marker decides, as today. → test: update-keeps-file
 
 ## Spec values
-1. **An update does not write the file only because the format is newer.** The number and every byte stay. The conversions of format 5 and newer run at each read, as today.
-2. **It still writes the file when reading is not enough**, all conversions at once with the newest number, and says so:
-   - the file is older than format 5;
-   - a step marked `file: true`: its reading differs from its conversion (format 17 and the like, where test lists become a pattern read from the disk), and the file holds what that step converts;
-   - a `REPAIRS` step changes something: a value the format allowed and the new version refuses;
-   - an exact `pin` moves.
-3. **Whoever writes the file writes it whole.** Setup and `trickster settings` in the shared file convert the old file first, then set the newest number. A person who types a newer key into an older file: each step keeps a key that already has its new form, so nothing is converted twice.
-4. **An unattended update (`--auto`)** no longer stops for a new format of the file. It still stops when a step changes the state folder, or when value 2 would write.
-5. **The texts**: after an update no line asks for a commit unless value 2 wrote. `CLAUDE.md` drops "and migrates this repo's `trickster.config.json` in the same PR …"; a step says instead whether reading is enough. `CLAUDE.md` also says that feedback from projects is read when the line is reached (the user's answer of 23-12).
-6. **A newer file is still refused** by an older version, with today's sentence: it could hold a gate the old one does not know. That now happens only after a person changed a setting with the newer version.
+1. **The update converts the file as today, then compares: does anything but `version` differ?** No: the file is not written, every byte stays, the number too.
+2. **Yes: it writes the file whole with the newest number, once**, and names it for the commit. That covers a replaced key, a repaired value, a moved `pin` and the old exact version (`trickster`). So no old key ever stays in the file, and a hook or program that reads it raw stays right.
+3. **What came from the file's number now comes from the clone's marker** (missing: the file's number), since the file's may stay behind for good:
+   - a step's notice is printed once per clone, not at every update; the same for the "Workflow transition" line and its deferral;
+   - `--auto` stops when the marker is older than the newest format, no longer because the file is.
+4. **`trickster extend place`** writes an entry only format 24 knows: it raises an older number to 24. Then an older version answers "config format newer than this package knows", not "unknown entry". Setup writes the newest number, as today.
+5. **The texts**: the line after an update names exactly the files whose bytes changed, also in a dev project, and is missing when none did. `skills/update/SKILL.md` follows. `CLAUDE.md` keeps "a change to the config or state format adds a step with its test" and drops the rest of that line; it also says that feedback from projects is read when the line is reached (the user's answer of 23-12).
 
 ## Touches
-**Files and callers**: `scripts/install/update.js`, `scripts/lib/migrations.js`, `scripts/lib/migrations-16.js`, `scripts/lib/migrations-25.js`, `scripts/lib/config.js` (one function: does this file need writing), `scripts/install/setup.js`.
+**Files and callers**: `scripts/install/update.js`, `scripts/extend/cli.js`.
 **Texts**: `CLAUDE.md`, `skills/update/SKILL.md`.
-**Gone or changed**: none: no command, flag or key goes; an update prints a line less.
+**Gone or changed**: none: no command, flag or key goes.
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/install/update.test.js` | update | an older file keeps its bytes; a file under format 5 is still written | A |
-| `test/unit/update-own-migration.test.js` | keep | an update that did write is still nobody's work | A |
-| `test/install/three-things-update.test.js` | update | the list converts, the file stays | A |
-| `test/lib/ux-findings-migration.test.js` | keep | the step's conversion is the same | A |
+| `test/docs/dev-config-format.test.js` | update | the two cases that force this repository's number to the newest go; the lint case stays | A |
+| `test/unit/update-own-migration.test.js` | update | its file holds a replaced key, so the update still writes | A |
+| `test/install/list-update.test.js` | update | the list converts, the file's number stays | A |
+| `test/install/three-things-update.test.js` | update | the same | A |
+| `test/install/update.test.js` | update | an older file keeps its bytes; a replaced key is written | A |
+| `test/install/update-no-pr-update.test.js` | keep | the old exact version still stops `--auto` | A |
 
-**Lanes**: install, unit, lib. **Build items**: 3. **Route**: risky (the update and the settings every gate reads).
-**In flight**: pictures apart (#1252) changes the update's parts file, not these; the board (#965) none.
+**Lanes**: install, unit, docs. **Build items**: 3. **Route**: risky (the update, and the settings every gate reads).
+**In flight**: `CLAUDE.md` also changes in "PC stays usable" (#1260), another line; it merges first.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | An update writes the file only where reading is not enough | 3 |
+| A | An update writes the file only when a setting is replaced | 3 |
 
 ## Alternatives and non-goals
 
 | Taken | Tune what exists | Another way | Drop it |
 |---|---|---|---|
-| The number moves with a changed setting | a small pull request after each update: 19 so far, and the open chat still stops | the update opens that pull request itself: a GitHub run each time | no number at all: an old version could read a gate it does not know |
+| Write only when a key is replaced: 13 of 18 writes gone, one comparison | a small pull request after each update: 18 so far, and the open chat still stops | never write, convert at each read only: all 18 gone, but five programs and hooks read the file raw and would meet old keys | no number at all: an old version could read a gate it does not know |
 
 ## Design probe
 Relies on it: Yes: every command and hook reads this file.
 Uncovered: The guard rules in the other shared file are still written by an update.
 General form: What one clone knows never goes into a file all clones share.
-Wins: 19 commits in 23 days, a clean main after each update, and no stopped chat.
-Loop: A new format step opens it, its test closes it: the step says whether reading is enough. A test fails when a step says nothing.
-Cost: Older files run some small conversions at each read; measured in the test plan.
-Changeability: One function decides whether to write; a step carries one mark.
+Wins: No commit after 13 of 18 updates with a new format, and no stopped chat after them.
+Loop: A new format step opens it, the update's comparison closes it; the line that names the changed file is what the user sees when it did write.
+Cost: The small conversions run at each read for good: 0.2 ms at the oldest format, 0.1 ms today.
+Changeability: One comparison in the update; a new step needs nothing extra.
 
 ## Rollout
-- With the next update. A file at any format from 5 on stays as it is; this repository's stays at 23.
-- The pull request that would have moved this repository's file to 25 is no longer needed.
+- With the next update. This repository's file stays at 23; the pull request that would have moved it to 25 is no longer needed.
 
 ## Contract
-- Changed: when an update writes `trickster.config.json`; when `--auto` stops.
+- Changed: when an update writes `trickster.config.json`; which files its last line names; when `--auto` stops.
 - Unchanged: what every setting means, the refusal of a newer file, the backup before an update, `--rollback`.
 
 ## Test plan
 Journey update-keeps-file (`test/install/update-keeps-file.test.js`):
-  1. A project at format 23 updates to this version → the file has the same bytes, `git status` is clean, no line asks for a commit; a command reads the values the conversions give.
-  2. The version before reads the same file → works. (Two saved copies in one project.)
-  3. The file holds a refused value, is at format 4, or holds a list that a `file: true` step converts → written whole, newest number, the commit line.
-  4. `--auto` with only a newer file format → updates; with a state step → stops as today.
-  5. `--rollback` → the old copy runs, the file untouched.
-Rules (`test/unit/format-steps.test.js`): each step from 5 on: converted at read equals converted by the update, for a sample that holds its keys, or the step is marked `file: true`; each step run twice changes nothing the second time; a new step without either fails here.
-Speed: reading a format 5 file against a newest one, 200 times: under 1 ms more each.
+  1. A project at format 23 with current guard rules updates → same bytes, `git status` clean, no commit line; a second update prints no notice again.
+  2. The version before reads that file and a hook runs → works.
+  3. One case each: a file with `graph` (step 17), with a list lane (step 8), a stable file with the old exact version → written whole with the newest number, the line names only the files that changed; then a hook runs → not refused.
+  4. `--auto` with the marker at the newest format and the file behind → updates; with the marker behind → stops as today.
+  5. `--rollback` → the file untouched.
+Rules (`test/story/extend-place.test.js`): an entry placed into a file at 23 → 24; into one at 25 → 25.
 First real run: `trickster update` on a made-up project at format 23, before the merge.
 
 ## Critique
+Critic 24-12 at 74b828d4, 8 findings; the draft let old keys stay in the file, and most findings were its price. Measured again: 13 of 18 moves replaced nothing. So the simpler rule of values 1 and 2 took its place.
+- 1, 4, 5: old keys met by raw readers, by setup and `references`, and the mark per step: gone with the simpler rule; `extend place` stays (value 4)
+- 2: taken as (b): rollback works as today, the text no longer promises more
+- 3: taken: three old tests more
+- 6: taken (value 3)
+- 7: taken (value 5)
+- 8: taken in the smallest form: `--auto` follows the marker alone (value 3)
 
 ## Status
-- 24-12: draft, from the user's "this is a recurrent problem" and "Yes, fix the root". Next: the critic.
+- 24-12: rewritten after the critic, from the user's "this is a recurrent problem" and "Yes, fix the root". Next: the user's yes to the values.
