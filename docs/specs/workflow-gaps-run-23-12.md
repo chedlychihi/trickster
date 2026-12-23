@@ -170,7 +170,7 @@ Critic: spec-reviewer at 4f836915, 10 findings
 - 8 taken: the queue does not know the session yet → value 7.
 - 9 taken → values 8 and 9 are one line each.
 - 10 taken → Touches, old tests.
-Owner: recommended answers, unattended 22-12, values 2454c2cd, main 9177b0f1a
+Owner: recommended answers, unattended 23-12, values 2188ab4d, main fdd08889a
 
 Critic: spec-reviewer at a6ee69604a5d8bc2423076d57e095a6b7375c49a, 5 findings
 - 1 taken: the old merged PR was the cause → value 11.
