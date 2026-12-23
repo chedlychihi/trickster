@@ -6,12 +6,13 @@ import { Icon } from "../../shared/Icon.jsx";
 import { Head } from "../../shared/Head.jsx";
 import { StoryNumber } from "./PlanSteps.jsx";
 import { planDate } from "./plan.js";
-import { Section } from "../Section.jsx";
+import { Section, Segments } from "../Section.jsx";
 import { CutList } from "../ListFoot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { plural } from "../../shared/words.js";
 
+const NAMED = { handoff: "hand-off", night: "night report", review: "review" };
 const KINDS = { handoff: "Hand-off", night: "Night report", spec: "Spec", review: "Review", pictures: "Pictures" };
 
 /** One read per url (null: none); `retry` asks again, `more` appends the next page */
@@ -59,13 +60,49 @@ export function Latest({ docs, open }) {
   </section>;
 }
 
-export function AllReports({ docs, open, showAll, size }) {
+const clock = (at) => { const date = new Date(at); return Number.isFinite(date.getTime()) ? `${two(date.getDate())}-${two(date.getMonth() + 1)}, ${two(date.getHours())}:${two(date.getMinutes())}` : ""; };
+
+/** A row of the Reports section: the whole row opens the document, the story's title opens the story */
+function ReportRow({ doc, open, isNew }) {
+  const at = new Date(doc.at);
+  return <div class="rep" data-doc data-kind={doc.kind}>
+    <span class="rep-ico"><Icon name="file" size={18} /></span>
+    <span class="b"><button type="button" class="rep-open" data-doc-open data-doc-title title={doc.title} onClick={() => open(doc)}>{doc.title}</button>
+      <span>{KINDS[doc.kind]}{isNew && <> · <span class="t-new">New</span></>}</span></span>
+    <span class="b">{doc.story ? <><span><a href={`/story/${doc.story.id}`} title={doc.story.short}>{doc.story.short}</a></span><span>#{doc.story.id}</span></> : <><span>Whole goal</span><span /></>}</span>
+    <span class="b" data-doc-date title={planDate(doc.at)?.exact}><span>{Number.isFinite(at.getTime()) ? DAYS[at.getDay()] : ""}</span><span>{clock(doc.at)}</span></span>
+    <span class="rep-go"><Icon name="right" size={14} /></span>
+  </div>;
+}
+
+export function AllReports({ docs, open, size, news }) {
   const rows = docs.data?.rows || [];
-  return <section class="plan-docs doc-table" data-docs="all">
-    <Head title="All reports" count={rows.length ? `last ${shownOf(rows.length, size.value)}` : null} action={rows.length > 0 && <button type="button" class="btn" data-small data-docs-all onClick={showAll}>Show all {docs.data.total}</button>} />
-    {waiting(docs, 5) || (rows.length ? <><div class="doc-columns" aria-hidden="true"><span>Date</span><span>Kind</span><span>Subject</span><span>Story or track</span></div><CutList count={rows.length} rows={size.value} row={31}>{rows.map((doc) => <Row key={`${doc.dir}/${doc.name}`} doc={doc} open={open} />)}</CutList></>
+  return <div data-docs="all">
+    {waiting(docs, 5) || (rows.length ? <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={size.value}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>
       : <Empty>The first hand-off or night report an agent writes shows here.</Empty>)}
-  </section>;
+  </div>;
+}
+
+const keyOf = (doc) => `${doc.dir}/${doc.name}@${doc.at}`;
+const KEPT = 200;
+const store = () => `trickster-read:${document.getElementById("app")?.getAttribute("data-project") ?? ""}`;
+/** The opened `dir/name@at` this browser keeps; null: none yet, or unreadable */
+function readKept() {
+  try { const kept = JSON.parse(localStorage.getItem(store())); return Array.isArray(kept) && kept.every((one) => typeof one === "string") ? kept : null; } catch { return null; }
+}
+const keep = (keys) => {
+  const newest = [...new Set(keys)].sort((a, b) => (a.slice(a.lastIndexOf("@") + 1) < b.slice(b.lastIndexOf("@") + 1) ? 1 : -1)).slice(0, KEPT);
+  try { localStorage.setItem(store(), JSON.stringify(newest)); } catch { /* no storage: nothing counts as new */ }
+};
+/** Which of the newest documents this browser has not opened; the first visit, and an unreadable value, count all as read */
+function newOnes(recent) {
+  if (!recent) return new Map();
+  let kept = readKept();
+  if (!kept) { kept = recent.map(([key]) => key); keep(kept); }
+  // a full list says nothing of what is older than its oldest
+  const oldest = kept.length >= KEPT ? kept.map((key) => key.slice(key.lastIndexOf("@") + 1)).sort()[0] : "";
+  const read = new Set(kept);
+  return new Map(recent.filter(([key]) => !read.has(key) && key.slice(key.lastIndexOf("@") + 1) > oldest));
 }
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -76,16 +113,20 @@ const dayOf = (at) => { const date = new Date(at); return Number.isFinite(date.g
 /** The Reports section: read with the page, as its header names them while it is closed; read again when it opens */
 export function Reports() {
   const docs = useDocs("/api/reports");
-  const [doc, setDoc] = useState(null), [list, setList] = useState(null);
+  const [doc, setDoc] = useState(null);
   const rows = docs.data?.rows || [], total = docs.data?.total;
   const size = useRows("reports", rows.length);
-  const newest = rows[0];
+  const news = newOnes(docs.data?.recent), read = total - news.size;
+  const newest = docs.data?.newest;
+  const open = (one) => { const kept = readKept(); if (kept) keep([...kept, keyOf(one)]); setDoc(one); };
+  const toRead = Object.entries(NAMED).map(([id, word]) => [[...news.values()].filter((kind) => kind === id).length, word]).filter(([n]) => n).map(([n, word]) => plural(n, word)).join(", ");
   const lead = newest && <StoryLine line={false} id={newest.story?.id ?? null} title={newest.title} lead={<span class="h-kind"><Icon name="file" size={18} /></span>}
     facts={[newest.story && `#${newest.story.id}`, dayOf(newest.at)]} />;
-  return <Section name="reports" title="Reports" inert={total === 0} answer={total === 0 ? "No documents yet" : total > 0 ? plural(total, "document") : docs.failed ? "Not read" : "Reading"}
-    caption={newest ? `newest ${dayOf(newest.at)}` : undefined} lead={{ closed: lead }} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${rows.length} rows`} onOpen={(shown) => { if (shown && docs.data) docs.retry(); }}>
-    <AllReports docs={docs} size={size} open={setDoc} showAll={() => setList({ track: null })} />
-    {list && <DocList track={list.track} open={setDoc} onClose={() => setList(null)} />}
+  const answer = total === 0 ? "No documents yet" : total > 0 ? (news.size ? <><span class="t-new">{news.size} new</span>, {read} read</> : `All read, ${plural(total, "document")}`) : docs.failed ? "Not read" : "Reading";
+  return <Section name="reports" title="Reports" inert={total === 0} answer={answer}
+    bar={news.size ? <Segments tones={[...Array.from({ length: news.size }, () => "new"), ...Array.from({ length: read }, () => "read")]} /> : null}
+    caption={toRead ? `to read: ${toRead}` : undefined} lead={{ closed: lead }} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${total} rows`} onOpen={(shown) => { if (shown && docs.data) docs.retry(); }}>
+    <AllReports docs={docs} size={size} open={open} news={news} />
     {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
   </Section>;
 }

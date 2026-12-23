@@ -29,8 +29,7 @@ test("every section of the open Plan has the one header, with its count and acti
   assert.equal(headOf(page, '[data-docs="latest"]'), "Latest", "no count");
   assert.match(headOf(page, ".plan-tracks"), /^Tracks ?2$/);
   assert.match(headOf(page, '[data-track="dashboard"] [data-docs="track"]'), /^Notes and specs ?4 ?All 4 documents$/);
-  assert.match(headOf(page, '[data-docs="all"]'), /^All reports ?last 5 ?Show all 10$/);
-  for (const place of ['[data-track="dashboard"] [data-docs="track"]', '[data-docs="all"]']) assert.ok(page.$(`${place} [data-head] [data-docs-all]`), `the action of ${place} is in its header`);
+  for (const place of ['[data-track="dashboard"] [data-docs="track"]']) assert.ok(page.$(`${place} [data-head] [data-docs-all]`), `the action of ${place} is in its header`);
 });
 
 test("a goal and a track name keep their full text in title", { timeout: 120000 }, async (t) => {

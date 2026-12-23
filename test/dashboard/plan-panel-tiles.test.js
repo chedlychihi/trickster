@@ -51,17 +51,17 @@ test("a Needs you row has the block's word on its button and its full text on ho
   const s = waitingSample(t);
   const { dashboard, page } = await panel(t, s.where);
   const box = tile(page, "needs");
-  for (const [text, word] of [[no(2), "Answer"], [no(s.look), "Look"], [/The newest check is red/, "Open"], [/2 proposals wait/, "Review"], [/1 proposal waits/, "Review"]]) {
+  for (const [text, word] of [[no(2), "Answer"], [no(s.look), "Look"], [/The newest check is red/, "Open"], [/2 proposals to review/, "Review"], [/1 proposal to review/, "Review"]]) {
     assert.ok(rowWith(box, text, word), `a row ${text} with "${word}"`);
   }
-  assert.match(words(rowWith(box, /2 proposals wait/, "Review")), no(s.two));
+  assert.match(words(rowWith(box, /2 proposals to review/, "Review")), no(s.two));
   const question = rowWith(box, no(2), "Answer");
   assert.ok(S.titled(question, s.full), "the whole title on hover");
   assert.ok(S.titled(question, LONG_ASK), "the whole question on hover");
   assert.equal(box.querySelector("img"), null, "a title is text");
   const list = (await stateOf(dashboard)).status.needsList.filter((one) => one.kind === "proposal");
   assert.deepEqual(list.map((one) => [one.id, one.count]).sort((a, b) => a[0] - b[0]), [[s.two, 2], [s.one, 1]]);
-  assert.match(words(page.$(`[data-need="${s.two}"]`)), /2 proposals wait/, "the block says it too");
+  assert.match(words(page.$(`[data-need="${s.two}"]`)), /2 proposals to review/, "the block says it too");
 });
 
 test("an answered row says so in the tile with Undo, and a refused answer shows the reason", { timeout: 120000 }, async (t) => {
