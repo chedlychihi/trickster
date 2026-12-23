@@ -26,6 +26,7 @@ Commands you type: /skills, /checkup (where things stand). Next step of one stor
 ## Where things live
 
 - The config: `trickster.config.json` at the project's root (committed); /trickster:setup writes it.
+- How trickster works for you (the settings profile): /trickster:settings.
 - The state: `.trickster/` in the main checkout (gitignored, shared by every worktree): `stories.json`,
   `facts.jsonl` (every change of state, append only), `cards/`, `handoffs/`, `agents-active.json`, `memory.json`,
   `pkg/v<pin>/` (the pinned copy the hooks run), `backups/` (the last update's backup).

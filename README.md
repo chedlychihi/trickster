@@ -26,7 +26,7 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
    A new repository has no pull request: Claude asks you to allow `trickster first-push` instead.
 4. Ask Claude to run `trickster doctor --setup`. No line may start with `fail`; each one names its fix.
 
-How trickster works for you (pace, checks, messages): type `/trickster:setup how`, or say "make trickster faster".
+How trickster works for you (pace, checks, messages): type `/trickster:settings`, or say "make trickster faster".
 
 ### The release, once it exists
 Releases will live on the branch `stable`. Once it exists, run these two in place of step 1, then go on with step 2.
