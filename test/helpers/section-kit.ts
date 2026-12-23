@@ -1,6 +1,6 @@
 // The engine beneath the section's journeys (#1197, docs/specs/menu-section.md): clock, agents, store, message box,
 // programs, and readers of the drawing. Used by hooks/band/section-*.test.tsx (claude plugin test).
-import { mock } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 
 export const M = 60000
 
@@ -105,4 +105,22 @@ export const lit = async (ui: any): Promise<string[]> => {
   }
   walk(await ui.drawn())
   return found
+}
+
+/** Every node of one type in the drawing, or below `root` */
+export const nodes = (root: any, type: string): any[] => {
+  if (Array.isArray(root)) return root.flatMap(node => nodes(node, type))
+  if (!root || typeof root !== 'object') return []
+  return [...(root.type === type ? [root] : []), ...nodes(root.children, type)]
+}
+/** #1206: every Button is plain, has a label and holds one card: an Svg, or a Box without border and ground */
+export async function everyButtonSmall(ui: any) {
+  const all = nodes(await ui.drawn(), 'Button')
+  expect(all.length).toBeGreaterThan(0)
+  const card = (node: any) => node?.type === 'Svg' || (node?.type === 'Box' && !node.props?.borderStyle && !node.props?.backgroundColor)
+  const large = all.filter(({ props, children }) => {
+    const held = [children].flat().filter(Boolean)
+    return !(props?.plain === true && props.label && held.length === 1 && card(held[0]))
+  })
+  expect(large.map(node => node.props?.key ?? node.props?.label)).toEqual([])
 }
