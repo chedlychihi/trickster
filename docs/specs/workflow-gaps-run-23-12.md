@@ -102,6 +102,8 @@ Leaving and off:
 | A | `scripts/story/resolve.js`, `scripts/story/steps.js`, `scripts/story/triage-state.js`, `scripts/story/inbox.js`, `scripts/story/extras.js`, `scripts/story/stories.js`, `scripts/story/sync.js`, `scripts/story/tracks.js`, `scripts/story/cli-status.js`, `skills/orchestrate/plan.md` |
 | B | `scripts/lib/causes.js`, `rules/agent-traps.md` |
 | D to G | the files of "Second half" in Rollout, plus `scripts/lib/artifacts.js`, `bin/trickster.js`; C follows after #1101 |
+| C | `scripts/story/spec-ready.js`, `scripts/story/cards.js`, `scripts/story/cli-cards.js`, `scripts/story/fact-lines.js`, `scripts/lib/config-work.js`, `agents/spec-reviewer.md`, `skills/feature-build/SKILL.md`, `docs/specs/work-profiles.md`, `docs/specs/stale-specs.md` |
+| Old tests | `test/unit/work-profiles.test.js`, `test/unit/stale-specs.test.js`, `test/unit/retro-intake-hooks.test.js`, `test/helpers/look-ok-chat.js` |
 | Docs | new `docs/changes/1189-gaps-run-23-12.md` |
 | New tests | `test/story/gaps-23-12-folded.test.js`, `test/story/gaps-23-12-tracks.test.js`, `test/story/gaps-23-12-ready.test.js`, `test/merge/gaps-23-12-queue.test.js`, `test/unit/gaps-23-12.test.js`, `test/docs/gaps-23-12-texts.test.js` |
 
