@@ -220,5 +220,5 @@ Draft read: ux-reviewer 23-12 at e91ffb74, 4 findings, all taken
 ## Status
 
 - 23-12, decided by the user: yes to the six sheets; GitHub checks from the board's source; Runs moves into History (three tabs); History opens on decisions and stages, agent reports folded; no light look on any page; no full page is drawn.
-- 23-12: the critic's 8 findings are taken; the values wait for the user's yes. No draft read of the sheets as they are now; nothing is built.
-- Next: the user's yes to the values, then tests after #1187 and #965 have merged.
+- 23-12: the 8 findings of the critic and the 4 of the second drawing read are taken. After the user's yes, corrections changed four sheets (lists, documents, checks, story): the user is told and has not looked at them again. Nothing is built.
+- Next: tests after #1187 and #965 have merged.
