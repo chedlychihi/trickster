@@ -156,3 +156,4 @@ Owner: agreed 23-12, values 10cf7a7e, main 0f8016d51
 
 ## Status
 - 23-12: after the second critic; the 8 findings of the first are in too. Next: the user's yes.
+- 23-12: tests first: commit "Tests first: one list with a line (failing)", six test files of the Test plan.

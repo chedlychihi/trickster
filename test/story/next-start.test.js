@@ -1,0 +1,125 @@
+// docs/specs/story-list-line.md, values 4, 6 and 7, journey next-start (#1191): why a story above the line does not start,
+// no start below the line, and what happens when the line is reached. The story CLI, the real hooks and a Codex job with a
+// fake codex, in throwaway projects.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { world, CARD } = require("../helpers/facts-kept");
+const { fixture } = require("../helpers/codex");
+const { ROOT } = require("../helpers/project");
+const { openStore } = require("../../scripts/story/store");
+const { saveCard } = require("../../scripts/story/cards");
+
+const T = { timeout: 180000 };
+const { CARD: JOB_CARD } = require("../helpers/codex");
+
+/** What the main conversation reads: the line, the status and the orchestrator's check */
+const report = (p) => [p.ok("line"), p.ok("status", "--no-file"), p.ok("orchestrate", "--no-status")].join("\n");
+/** One line of the report names the story and says `reason` */
+const says = (text, id, reason) => assert.ok(text.split("\n").some((line) => new RegExp(`#${id}(?!\\d)`).test(line) && line.includes(reason)), `#${id} says "${reason}":\n${text}`);
+const shared = (p, ...ids) => ids.forEach((id) => saveCard(p.state, id, JOB_CARD.replace("`value.js`", "`docs/shared.md`")));
+const started = (p, id, role = "builder") => { const done = p.start(role, CARD(id)); assert.equal(done.status, 0, done.stderr); };
+const below = (p, result, id) => {
+  assert.equal(result.status, 2, `#${id} started below the line: ${result.stdout}${result.stderr}`);
+  assert.ok(result.stderr.includes(`#${id} is below the line: trickster story move ${id} above --why "<reason>"`), result.stderr);
+};
+
+test("journey next-start: held, waiting, without spec and sharing a file each keep their place and say the first reason; the next one starts", T, (t) => {
+  const p = world(t, { n: 4 }); // #1 held, #2 shares a file, #3 free, #4 waits for #7
+  p.ok("add", "Runs é", "--kind", "docs"); // #5
+  p.ok("add", "No spec é", "--kind", "feature"); // #6
+  p.ok("add", "Later é", "--kind", "docs"); // #7, below the line
+  p.ok("set", "4", "--after", "7");
+  shared(p, 1, 2, 5);
+  p.ok("line", "after", "6", "--goal", "Safe agents");
+  started(p, 5);
+  p.ok("hold", "1", "the owner said wait é");
+  const text = report(p);
+  says(text, 1, "on hold: the owner said wait é"); // held comes before the shared file
+  says(text, 2, "shares docs/shared.md with");
+  says(text, 4, "waits for");
+  says(text, 6, "no agreed spec");
+  assert.match(text, /next: #3(?!\d)/, "the third starts");
+  started(p, 3);
+});
+
+test("journey next-start: with every place taken a ready story says so", T, (t) => {
+  const p = world(t, { n: 2 });
+  const file = path.join(p.main, "trickster.config.json");
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), stories: { caps: { inFlight: 1 } } }));
+  p.ok("line", "after", "2");
+  started(p, 1);
+  says(report(p), 2, "all places taken");
+});
+
+test("journey next-start: below the line a builder, a test writer and a resumed agent are refused with the command; a blocker, a hotfix and a story with its own open PR start", T, (t) => {
+  const p = world(t, { n: 5 });
+  const store = openStore(p.main);
+  p.ok("set", "3", "--tag", "ship-blocker");
+  p.ok("add", "Live is broken é", "--kind", "fix"); // #6, made a hotfix as the hotfix skill's list holds it
+  const file = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify({ ...list, items: list.items.map((item) => (item.id === 6 ? { ...item, kind: "hotfix" } : item)) }));
+  store.record({ story: "5", kind: "pr", by: "ship", via: "tool", data: { pr: 7, branch: "feature/x" } });
+  fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ prs: { 7: { state: "OPEN", branch: "feature/x" } }, branches: {} }));
+  p.ok("line", "after", "1");
+  for (const role of ["builder", "test-writer"]) below(p, p.start(role, CARD(2)), 2);
+  below(p, p.hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "builder", resume: "b-1", prompt: CARD(2) } }), 2);
+  assert.equal(p.factsOf("agent-started", 2).length, 0);
+  for (const id of [3, 6, 5]) started(p, id, "test-writer");
+  p.ok("move", "2", "above", "--why", "asked for é");
+  started(p, 2);
+});
+
+test("journey next-start: a Codex job below the line is refused with the command and starts nothing", T, (t) => {
+  const p = fixture(t);
+  const cli = (...args) => require("node:child_process").spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", ...args], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true, timeout: 120000 });
+  p.store.change((list) => require("../../scripts/story/stories").addStory(list, { title: "Above é", kind: "docs" })); // #2
+  for (const args of [["move", "2", "first"], ["line", "after", "2"]]) { const done = cli(...args); assert.equal(done.status, 0, done.stderr); }
+  const done = p.run(["run", "1"]);
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.ok((done.stdout + done.stderr).includes('#1 is below the line: trickster story move 1 above --why "<reason>"'), done.stdout + done.stderr);
+  assert.equal(openStore(p.main).read().facts.filter((fact) => fact.kind === "codex-started").length, 0);
+});
+
+/** Stories 1 and 2 (above the line), 3 … 9 below it */
+function reached(t) {
+  const p = world(t, { n: 9 });
+  p.ok("line", "after", "2");
+  return p;
+}
+
+test("journey next-start: line reached by day names the next five stories with their estimates, and not while one still runs", T, (t) => {
+  const p = reached(t);
+  p.ok("done", "1");
+  started(p, 2);
+  assert.doesNotMatch(p.ok("orchestrate", "--no-status"), /Line reached/, "#2 still runs");
+  p.ok("done", "2");
+  const text = p.ok("orchestrate", "--no-status");
+  const line = /Line reached: 2 of 2 done\. Next in the list: (.+)/.exec(text);
+  assert.ok(line, text);
+  assert.deepEqual([...line[1].matchAll(/#(\d+)/g)].map((found) => Number(found[1])), [3, 4, 5, 6, 7]);
+  assert.equal((line[1].match(/\d+ min/g) || []).length, 5, `an estimate each: ${line[1]}`);
+});
+
+for (const away of ["night run", "Away"]) {
+  test(`journey next-start: ${away}, when nothing above the line can start: no new build, the next three specs`, T, (t) => {
+    const p = world(t, { n: 2 }); // #1 will be held
+    for (const n of [3, 4, 5, 6]) p.ok("add", `Feature ${n} é`, "--kind", "feature"); // no agreed spec
+    p.ok("line", "after", "2");
+    p.ok("done", "2");
+    p.ok("hold", "1", "waits for a key é");
+    if (away === "Away") {
+      p.git("config", "trickster.mode", "away");
+      p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
+    } else {
+      const trust = require(path.join(ROOT, "scripts", "lib", "main-checkout.js")).trustDir(p.main);
+      fs.mkdirSync(trust, { recursive: true });
+      fs.writeFileSync(path.join(trust, "switches.json"), JSON.stringify({ nightRun: { value: "12:00", at: new Date().toISOString(), by: "owner" } }));
+    }
+    const text = p.ok("orchestrate", "--no-status");
+    assert.match(text, /Line reached: no new build\. Write the specs of [^\n]*#3[^\n]*#4[^\n]*#5/, text);
+    assert.doesNotMatch(/Line reached[^\n]*/.exec(text)[0], /#6/, "three, no more");
+    below(p, p.start("builder", CARD(3)), 3);
+  });
+}
