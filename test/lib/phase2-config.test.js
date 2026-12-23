@@ -114,6 +114,8 @@ test("extensions: a known kind with its own keys", () => {
   assert.match(errorsOf(valid({ extensions: [{ kind: "theme", name: "x" }] })).join(), /^extensions\[0\]\.kind: .*page/);
   assert.deepEqual(errorsOf(valid({ extensions: [{ kind: "stage", name: "Waiting for deploy", endsWith: "deployed" }] })), ["extensions[0].after: missing"]);
   assert.deepEqual(errorsOf(valid({ extensions: [{ kind: "agents", dir: ".claude/agents", module: "x.js" }] })), ["extensions[0].module: unknown key"]);
+  assert.deepEqual(errorsOf(valid({ extensions: [{ kind: "agent", name: "command-tester", files: ["src/**"], result: "stop" }] })), []);
+  assert.match(errorsOf(valid({ extensions: [{ kind: "agent", name: "builder" }] })).join(), /^extensions\[0\]\.name: builder is a core agent$/);
 });
 
 test("extensions: an override names a core agent, skill or rule and a file inside the project (spec, Overrides)", () => {
