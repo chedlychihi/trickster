@@ -13,7 +13,7 @@ const SPEC = "docs/specs/ready-1.md";
 /** `fields`: story #1's own fields (steps, doneWhen: []); `owner`: "agreed" writes the Owner line at once (for --still-right) */
 function board(t, rows = THREE, items = [], owner = null, { fields = {}, body = "" } = {}) {
   const p = inbox(t, [story(1, { kind: "feature", title: "Cart totals", link: { branch: "feature/x" }, ...fields }), ...items]);
-  const parts = { Parts: [TABLE(rows), body].filter(Boolean).join("\n\n"), Touches: "- `src/cart.js`" };
+  const parts = { Parts: [TABLE(rows), body].filter(Boolean).join("\n\n"), Touches: "- `src/cart.js`\n\n**Gone or changed**: none: this sample only changes the cart" };
   const draft = readySpec(p, 1, { branch: "feature/x", critique: false, parts });
   assert.equal(critic(p, draft, { id: 1, findings: 1 }).status, 0);
   readySpec(p, 1, { branch: "feature/x", at: draft.sha.slice(0, 9), owner, parts });

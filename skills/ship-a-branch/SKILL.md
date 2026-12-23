@@ -10,7 +10,8 @@ round ships first (ship merges the base); reviewers start on the shipped head.
 
 1. Start from a clean, built, approved work branch carrying the story's ref (`trickster story pr-name <id>` prints
    the branch and title: `<clone>-<n>` so the other clone's watcher finds it).
-2. Write the PR body to a file (skill `pr-format`), then run (`--title` and `--body` are required):
+2. Write the PR body to a file (skill `pr-format`), then run (`--title` and `--body` are required; a part's PR adds
+   `--part <letter>`):
 
    ```sh
    trickster ship --title "<title>" --body <body.md> --story <id>

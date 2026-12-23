@@ -26,7 +26,7 @@ const ASKED = {
   messageLines: "scripts/checks/doctor.js", recap: "scripts/story/recap.js", cleanup: "scripts/story/cleanup.js",
 };
 const SILENT = [ // [why no question, knobs]
-  ["gate", ["specReady", "specCases", "staleSpecs", "uxFindings.rounds", "builderCheck"]],
+  ["gate", ["specReady", "specCases", "staleSpecs", "uxFindings.rounds", "builderCheck", "wideRun"]],
   ["team", ["docs.growth", "docs.fold", "docs.sizes.spec", "docs.sizes.rule", "docs.sizes.skill", "docs.sizes.agent", "docs.sizes.doc"]],
   ["risk", ["codexNever", "codexPromptPaths", "codexReviews"]],
   ["the PC's load decides", ["heavySlots", "heavy", "priority"]],
