@@ -145,3 +145,19 @@ test("both reviewer files say the remove takes the hand-off along", () => {
     assert.doesNotMatch(text, /main checkout's folder/i, name);
   }
 });
+
+test("trickster cleanup takes a forgotten copy the same way: hand-offs moved, ignored files counted", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), "*.log\n.trickster/\n");
+  const copy = p.copy("card-reviewer");
+  fs.mkdirSync(path.join(copy, ".trickster", "handoffs"), { recursive: true });
+  fs.writeFileSync(path.join(copy, ".trickster", "handoffs", "1-card-reviewer.md"), "findings\n");
+  fs.writeFileSync(path.join(copy, "run.log"), "log\n");
+  age(copy);
+  let done = p.run("cleanup", []);
+  if (fs.existsSync(copy)) done = p.run("cleanup", []); // the first sweep in a clone may only print its list
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(fs.existsSync(copy), false, p.say(done));
+  assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "handoffs", "1-card-reviewer.md"), "utf8"), "findings\n");
+  assert.match(p.say(done), /1-card-reviewer\.md.*1 ignored file|1 ignored file.*1-card-reviewer\.md/);
+});
