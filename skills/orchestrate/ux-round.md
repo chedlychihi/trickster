@@ -31,4 +31,9 @@ The critic is tested too: a remark of the user on a drawing the critic let throu
 - The return report lists each built one with before and after picture, reason and undo (a new PR reverts the commit), then the big ones with their picture. A kept one is a `taste.md` line only after the user's yes.
 
 ## The story's pictures
-`Before: <screen> <width>` at spec time (a new screen has none), each drawing as `<screen> <width>: final`, `After: <screen> <width>` when built and after a fix round (`trickster story picture`); `built` is refused without a newer After (`built-gate.js`; or a report line `no picture: <reason>`).
+Added with `trickster story picture`, by an agent only to its brief's story. A label is its sentence: understood without the chat.
+- `Before: <screen> <width>` at spec time (a new screen has none), each drawing as `<screen> <width>: final`, `After: <screen> <width>` when built and after a fix round: commit, shoot, add. `built` and `ship` are refused without a newer After (or a line `no picture: <reason>`).
+- `spec-ready --agreed` adds each `Targets:` picture as `Target: <name>`.
+- Working pictures, copied from the hand-off folder: `Draft: <screen>`, a drawing shown to the user (the drawing agent, before it reports); `Critic: <what the user sees>`, a finding cut out or now beside better (the critic, those that stop the draft). A proposal still waiting for the user has no label yet.
+- `Lesson: <what was learned>`: a remark's picture worth keeping (main conversation, with the remark's log line).
+- At most 20 working pictures; they go seven days after the story is done. The user's own carry `--by you` and stay.

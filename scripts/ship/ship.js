@@ -144,6 +144,13 @@ async function ship(ctx, opts) {
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
     const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973
     if (words) return stop(4, words);
+    if (story && gate.config.ui) { // #1086 value 3: before any lane or push
+      const ask = require("../lib/after-picture").shipAsk(ctx.root, store, { id: story.id, base, head: sha, config: gate.config, bodyFile });
+      if (ask) return stop(4, ask);
+      body = fs.readFileSync(bodyFile, "utf8");
+      const written = healed(template(ctx.root, ctx.config));
+      if (!written.ok) return stop(2, written.errors.join("\n"));
+    }
     let checked;
     try {
       if (github) {
