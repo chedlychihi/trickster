@@ -39,11 +39,12 @@ Remove, in this order:
 2. In every clone, in your own terminal: `git config --unset core.hooksPath`. Had your own hooks folder?
    `.trickster/githooks/chain.json` names it: set `core.hooksPath` back to it.
 3. On GitHub, revert the setup pull request, merge, pull. No such pull request: delete `trickster.config.json`
-   and `.github/workflows/trickster-ci.yml`, and commit.
+   and `.github/workflows/trickster-ci.yml`, take trickster's lines out of `CLAUDE.md`, `.claude/settings.json` and
+   `.gitignore`, and commit. The two playbooks in `docs/rules/` are yours: keep or delete them.
 4. `claude plugin uninstall trickster@trickster --scope project`
    `claude plugin marketplace remove trickster --scope project`
 5. Delete `.trickster/` (your stories are in it).
-6. Delete the `statusLine` entry in `.claude/settings.local.json`. `CLAUDE.md` and `.claude/settings.json` should hold nothing of trickster's.
+6. Delete the `statusLine` entry in `.claude/settings.local.json` if it names `.trickster`; another one is your own. `CLAUDE.md` and `.claude/settings.json` should hold nothing of trickster's.
 
 ### Something wrong?
 Open an issue: https://github.com/chedlychihi/trickster/issues/new?template=problem.yml. Everyone can read it.

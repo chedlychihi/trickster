@@ -300,7 +300,7 @@ Claude's defaults (24-11, technical, from the spec review; not asked):
   reuses a lane on the merged tip only when its files hold the same content there.
   Changed-files planning of the check (part 3) comes later.
   Status: tests-first commits `22a6115`, `7b6165f`; built (area lanes and collect certification with command/files fingerprints).
-- "Before a release" = `trickster check --all` (`releaseRunsAll`): every lane, no cache. A project's release tooling is
+- "Before a release" = the GitHub run on both systems; `check --all` is every lane, no cache. A project's release tooling is
   its own extension. The checks in one page: [checks](../checks.md).
 - `state.retentionDays: 30` covers check results, runs, screenshots and logs; stories, facts and hand-offs never expire.
 - Dashboard: `dashboard.port` null (each clone derives its own port in 7777 to 8776, #1065), bound to 127.0.0.1, no auth (local only).

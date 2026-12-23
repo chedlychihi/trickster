@@ -50,4 +50,4 @@ Commands you type: /skills, /checkup (where things stand), /triage (sort the Inb
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
 - **Lane**: one test command trickster may run, with the files that trigger it.
 - **Pinned copy**: the saved, SHA-checked copy of trickster in `.trickster/pkg/` that the hooks run.
-- **Pin**: the trickster version in the config; the plugin, the package and the pin must match at session start.
+- **Pin**: the trickster version this clone runs (`.trickster/pkg/current.json`; a config can fix one with `pin`); plugin and pinned copy must match at session start.
