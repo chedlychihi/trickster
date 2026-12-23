@@ -30,7 +30,7 @@ branch and PR (the others with `story put <x> into <host>`, their steps with `st
 Never keep related stories as separate jobs.
 A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one part in flight, each green and
 reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
-happens and written on the story; one branch and one PR for all parts (steps `Part <letter>:`).
+happens and written on the story; one branch and one PR for all parts (steps `Part <letter>:`), part PRs only with the owner's yes.
 
 ## The plan in chat
 
