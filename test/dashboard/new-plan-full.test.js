@@ -57,7 +57,7 @@ test("the Plan row says how many steps are done, when the goal started and what 
   const next = head.querySelector("[data-plan-next]");
   assert.ok(next, "[data-plan-next]");
   assert.match(words(next), /Temp folders.*next in the plan/);
-  assert.ok(link(next, s.building), "the story's number is the link");
+  assert.ok(next.querySelector(`a[href="/story/${s.building}"]`), "the story's title is its link (#965)");
 });
 
 test("the open Plan shows the goal and the steps left, and an opened track its stories", { timeout: 120000 }, async (t) => {
