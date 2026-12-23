@@ -50,12 +50,13 @@ test("doctor notes the test files set aside with their stories, and does not lis
   const p = project(t, { config: minimalConfig({ lanes: [{ name: "unit", command: "node --test test/a.test.js", files: ["test/**"] }] }) });
   const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(p.main, file)), { recursive: true }); fs.writeFileSync(path.join(p.main, file), text); };
   const aside = ["test/b.test.js", "test/c.test.js", "test/d.test.js"];
-  for (const file of ["test/a.test.js", "test/new.test.js", ...aside]) put(file, "");
+  for (const file of ["test/a.test.js", "test/new.test.js", "src/__tests__/cart.js", ...aside]) put(file, "");
   const notes = () => require("../../scripts/checks/doctor").laneNotes(p.main, require("../../scripts/lib/config").loadConfig(p.main)).join("\n");
   gitIn(p.main, "add", "-A");
   put(".trickster-baselines/takeover.json", JSON.stringify({ parts: [], items: [], broken: aside.map((file, at) => ({ file, since: "2026-12-20", story: `a-${at + 1}`, lane: "unit" })) }));
   const unnamed = notes();
   assert.match(unnamed, /test\/new\.test\.js/);
+  assert.match(unnamed, /src\/__tests__\/cart\.js/, "doctor and the take over share what a test file is");
   for (const file of aside) assert.ok(!unnamed.split("\n").some((line) => /no lane names/.test(line) && line.includes(file)), `${file} is set aside, not forgotten`);
 
   const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "doctor"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 90000,

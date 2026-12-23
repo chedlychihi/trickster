@@ -42,6 +42,11 @@ const PREPARE = "sets core.hooksPath: each install turns trickster's git hooks o
 const bare = (file) => String(file).replace(/^\.\//, "").replace(/\/+$/, "");
 /** Is this file set aside, by itself or by a folder of broken[]? */
 const isAside = (broken, file) => broken.some((one) => bare(file) === bare(one.file) || bare(file).startsWith(`${bare(one.file)}/`));
+// A test file, for the take over and for doctor: a test or spec name (JS, TS, Python), else a script under test/ or
+// __tests__/ (node's and jest's defaults). Fixtures never; a helper only by its name
+const TEST_NAME = /(^|[._/-])(test|spec)\.[cm]?[jt]sx?$|(^|\/)(test_[^/]*|[^/]*_test)\.py$/;
+const TEST_FOLDER = /(^|\/)(test|__tests__)\/(?!(.*\/)?helpers\/).*\.[cm]?[jt]sx?$/;
+const isTestFile = (file) => !/(^|\/)(__)?fixtures(__)?\//.test(file) && (TEST_NAME.test(file) || TEST_FOLDER.test(file));
 const parse = (text) => { try { return JSON.parse(String(text).replace(/^\uFEFF/, "")) || {}; } catch { return {}; } };
 
 /** Every tracked file, never cut */
@@ -176,4 +181,4 @@ function survey(top) {
   return { parts, secrets: secrets.map((hit) => ({ file: clean(hit.file), where: clean(hitLine(hit)) })), stopped: stopped.map(hitLine), notes };
 }
 
-module.exports = { survey, bare, isAside, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };
+module.exports = { survey, bare, isAside, isTestFile, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };

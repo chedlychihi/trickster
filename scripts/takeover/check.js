@@ -5,8 +5,8 @@ const path = require("node:path");
 const { git } = require("../install/repo-state");
 const { loadConfig, withDefaults, CONFIG_FILE } = require("../lib/config");
 const { trustDir, stateDir } = require("../lib/main-checkout");
-const { survey, bare, isAside, configParts, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
-const { load, render, uncovered } = require("./plan");
+const { survey, bare, isAside, isTestFile, configParts, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
+const { load, render, code, uncovered } = require("./plan");
 const { remote, prStates, mainBranch } = require("./remote");
 
 const PATH_KINDS = ["agent", "skill", "command", "rules", "plan", "ci", "githooks"];
@@ -140,25 +140,32 @@ function leftOver(ctx, top) {
 }
 
 const EXCLUDE = /--(?:exclude|ignore)[= ]["']?([\w./-]+)["']?/g;
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(test_[^/]*|[^/]*_test)\.py$/;
+const UNSEEN = /\.(go|rb|java|kt|rs|php|cs|swift)$/;
 
 /** What the lane commands do not show to run: a note to look at, never an open point, for a command's text proves no run.
- * Named: each test file no command names and nothing sets aside, and each excluded path without a broken entry. "" for none */
+ * Named: each test file no command names and nothing sets aside, and each excluded test path without a broken entry.
+ * Returns the block for a given mark of a name (plain in the terminal, a code span in the pull request), or null */
 function unproven(plan, top, lanes) {
-  const files = tracked(top).filter((file) => TEST_FILE.test(file) && !/(^|\/)fixtures\//.test(file));
+  const all = tracked(top), files = all.filter(isTestFile);
   const named = new Set(), left = [], own = [];
   for (const lane of lanes) {
     const command = lane.testGlob ? require("../lanes/globs").expandLane(top, lane).command : lane.command;
-    left.push(...[...command.matchAll(EXCLUDE)].map((hit) => bare(hit[1])));
+    left.push(...[...command.matchAll(EXCLUDE)].map((hit) => bare(hit[1])).filter((path) => files.some((file) => isAside([{ file: path }], file))));
     const words = new Set(command.replace(EXCLUDE, "").split(/\s+/).map((word) => bare(word.replace(/["']/g, ""))));
     const its = files.filter((file) => words.has(file));
     for (const file of its) named.add(file);
     if (!its.length) own.push(`${clean(lane.name)} picks its files itself`);
   }
   const list = [...new Set([...left, ...files.filter((file) => !named.has(file))])].filter((file) => !isAside(plan.broken, file));
-  if (!list.length) return "";
-  const more = list.length > 10 ? `, +${list.length - 10} more` : "";
-  return [`not proven to run, look at them: ${list.slice(0, 10).map(clean).join(", ")}${more}`, ...own].join("; ");
+  const unseen = all.some((file) => UNSEEN.test(file)) ? ["test files of other languages (Go, Ruby, Java and the like) are not looked at"] : [];
+  if (!list.length && !unseen.length) return null;
+  // every name is shown; only a folder with more than 10 of them is one line
+  const folders = new Map();
+  for (const file of list) folders.set(path.posix.dirname(file), [...(folders.get(path.posix.dirname(file)) || []), file]);
+  return (mark) => {
+    const names = [...folders].flatMap(([dir, its]) => (its.length > 10 && dir !== "." ? [`${mark(`${dir}/`)} (${its.length} files)`] : its.map(mark)));
+    return [`not proven to run${names.length ? `, look at them: ${names.join(", ")}` : ""}`, ...(names.length ? own : []), ...unseen].join("; ");
+  };
 }
 
 /** Each lane approved and green on this commit; the setup check without a fail line */
@@ -218,18 +225,18 @@ function check(top, { env, out, err }) {
       || plan.parts.some((row) => String(row.id).endsWith(`:${file}`) && row.do !== "keep" && row.do !== "leave"));
     for (const file of changed) if (!named.includes(file)) open.push(`${clean(file)}: changed or gone without a row that says so`);
     const left = leftOver(ctx, top);
-    const look = config ? unproven(plan, top, ctx.lanes) : "";
+    const look = config ? unproven(plan, top, ctx.lanes) : null;
     open.push(...openStories(plan, ctx), ...openLines(plan, ctx, top, playbooks), ...openSettings(plan, ctx, top), ...left.open);
     if (config) open.push(...openGates(top, ctx.lanes, config, env));
     for (const line of open) out(`open: ${line}`);
-    for (const line of [...left.notes, ...(look ? [look] : [])]) out(`note: ${line}`);
+    for (const line of [...left.notes, ...(look ? [look(clean)] : [])]) out(`note: ${line}`);
     out(`files changed: ${changed.length}, named in the table: ${named.length}`);
     if (open.length) {
       out([`way back: README "Stop or remove" step 2, then step 4; then git switch ${main} && git branch -D ${BRANCH} (step 4 deletes your stories)`,
         `still there after that: ${LEFT}`, "to go on: settle each \"open:\" line, then trickster audit --check again"].join("\n"));
       return 1;
     }
-    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, githubParts(top, env, plan, ctx.states), survey(top).secrets), ...(look ? ["", look] : []), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
+    out(["ok: every row is done, nothing is gone without a row, each lane is green", "", "For the pull request:", "", render(plan, githubParts(top, env, plan, ctx.states), survey(top).secrets), ...(look ? ["", look(code)] : []), "", wayBack(clean(plan.at), main), "", "How trickster works for you is changed with `/trickster:settings`."].join("\n"));
     return 0;
   } catch (error) { err(`trickster audit --check: ${error.message}`); return 1; }
 }

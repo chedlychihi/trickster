@@ -101,7 +101,7 @@ The number is the Spec value; the three right columns say why each lost.
 - Any other runner, or a script that chains commands: the lane is not split. The build or lint command is the lane, and one story says "Make the tests run".
 
 Odd cases (value 7):
-- Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. `--check` blocks on a `broken[]` entry with no story, or whose file or folder is not at the base. A folder entry covers its files. Each test file no lane command names and nothing sets aside, and each `--exclude` or `--ignore` path without an entry, is named in a `note:` and in the pull request (10 names, then `+n more`); it blocks nothing.
+- Only names of plain letters, digits and `._/-` go into a command; else the file's folder is set aside. `--check` blocks on a `broken[]` entry with no story, or whose file or folder is not at the base. A folder entry covers its files. Each test file no lane command names and nothing sets aside, and each `--exclude` or `--ignore` path without an entry, is named in a `note:` and in the pull request (every name; a folder with more than 10 is one line). A test file is a `test` or `spec` name, or a script under `test/` or `__tests__/`; other languages are said not to be looked at; it blocks nothing.
 - Over 10 files: one story per folder. All red, or tests that cannot start: the build or lint command is the lane, else setup's "No lane" way; one story "Make the tests run".
 - The user says no to the run: the last result on the main branch counts, and the row says "not run here".
 

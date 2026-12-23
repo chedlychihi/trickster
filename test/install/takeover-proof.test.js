@@ -94,7 +94,7 @@ test("a red test in no lane and not recorded: green, named in the block and in t
   const run = await finished(t, { "test/red.test.js": "process.exit(1);\n" });
   assert.equal(run.status, 0, run.text);
   assert.match(block(run.stdout), /test\/red\.test\.js.*unit picks its files itself/);
-  assert.match(run.stdout.slice(run.stdout.indexOf("For the pull request:")), /not proven to run, look at them: test\/red\.test\.js/);
+  assert.match(run.stdout.slice(run.stdout.indexOf("For the pull request:")), /not proven to run, look at them: `test\/red\.test\.js`/, "a code span there: no mention");
 });
 
 test("the only lane is lint: green, and the block is printed", LONG, async (t) => {
@@ -103,12 +103,22 @@ test("the only lane is lint: green, and the block is printed", LONG, async (t) =
   assert.match(block(run.stdout), /test\/a\.test\.js/);
 });
 
-test("a file a lane names counts as named, whatever its name says; more than 10 are counted", LONG, (t) => {
-  const many = Object.fromEntries(Array.from({ length: 12 }, (_, at) => [`test/n${String(at).padStart(2, "0")}.test.js`, ""]));
-  const out = block(checked(t, { files: { "test/eslint.test.js": "", ...many }, lanes: [lane("unit", "node --test test/eslint.test.js")] }));
-  assert.match(out, /test\/n00\.test\.js/);
-  assert.match(out, /test\/n09\.test\.js, \+2 more/);
-  assert.doesNotMatch(out, /eslint|n10|picks its files/);
+test("every name is printed, a folder with more than 10 is one line; a file a lane names counts as named", LONG, (t) => {
+  const many = Object.fromEntries(Array.from({ length: 12 }, (_, at) => [`src/__tests__/n${at}.js`, ""]));
+  const few = Object.fromEntries(Array.from({ length: 9 }, (_, at) => [`lib/n${at}.test.js`, ""]));
+  const out = block(checked(t, { files: { "test/eslint.test.js": "", ...many, ...few }, lanes: [lane("unit", "node --test test/eslint.test.js")] }));
+  assert.match(out, /src\/__tests__\/ \(12 files\)/);
+  for (const at of [0, 8]) assert.match(out, new RegExp(`lib/n${at}\\.test\\.js`));
+  assert.doesNotMatch(out, /eslint|more|picks its files|not looked at/);
+});
+
+test("every name a test file goes by is seen; an excluded build folder is no test; other languages are said not to be looked at", LONG, (t) => {
+  const names = ["src/__tests__/cart.js", "a-test.js", "a_test.js", "a-spec.ts", "a_spec.js", "test/plain.js", "test.js"];
+  const files = { ...Object.fromEntries(names.map((name) => [name, ""])), "dist/out.js": "", "test/helpers/h.js": "", "test/fixtures/f.test.js": "", "cmd/main.go": "" };
+  const out = block(checked(t, { files, lanes: [lane("lint", "npm run lint -- --ignore=dist")] }));
+  for (const name of names) assert.ok(out.includes(name), `${name}: ${out}`);
+  assert.doesNotMatch(out, /\bdist\b|helpers|fixtures/);
+  assert.match(out, /test files of other languages \(Go, Ruby, Java[^)]*\) are not looked at/);
 });
 
 test("a folder set aside covers its files; a set-aside path the base does not have is open", LONG, (t) => {

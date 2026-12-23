@@ -174,4 +174,4 @@ function stories(top, { env, out, err }) {
   return 0;
 }
 
-module.exports = { planCommand, stories, render, load, uncovered, BRANCH };
+module.exports = { planCommand, stories, render, code, load, uncovered, BRANCH };
