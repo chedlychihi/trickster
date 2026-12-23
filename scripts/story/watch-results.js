@@ -1,0 +1,90 @@
+// Ships and runs a session waits for (#1256 value 4), for `trickster agents --watch` (agents-cli.js) and its Stop ask
+// (hooks/watch-ask.js). <state>/runs-seen.json keeps the last GitHub answer of each story
+// (stories.<id> = { pr, head, state: open|red|green|none, failing: [check names], at }), what a watch already told a
+// session (told) and what Stop already asked for (asked). Only the watch and doctor read GitHub. Test:
+// test/story/watch-result.test.js.
+const path = require("node:path");
+const { readJson, writeJson, withLock } = require("../lib/artifacts");
+const { shipsOf, snapshotOf, containsIn } = require("./open-steps");
+
+const FILE = "runs-seen.json";
+const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
+function edit(dir, change) {
+  const file = path.join(dir, FILE);
+  return withLock(file, () => { const data = read(dir); const result = change(data); writeJson(file, data); return result; });
+}
+const save = (dir, id, answer) => edit(dir, (data) => { (data.stories ||= {})[id] = answer; });
+/** `keys` not yet in data[list][session], stored there now */
+const fresh = (dir, list, session, keys) => edit(dir, (data) => {
+  const had = (data[list] ||= {})[session || "-"] || [];
+  const added = keys.filter((key) => !had.includes(key));
+  data[list][session || "-"] = [...had, ...added].slice(-200);
+  return added;
+});
+
+// a watch that runs: a file with its pid, so Stop does not ask for a second one
+const markerOf = (dir, session) => path.join(dir, `watch-${/^[\w-]+$/.test(session || "") ? session : "all"}.json`);
+const mark = (file) => writeJson(file, { pid: process.pid });
+const unmark = (file) => { try { if (readJson(file, {}, { warn: () => {} }).pid === process.pid) require("node:fs").rmSync(file, { force: true }); } catch { /* a stale marker's pid is dead */ } };
+const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
+
+/** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
+ * kind "ship" (in the queue), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
+ * "shipped" (green, nothing on GitHub to wait for), "ran" (the run ended) */
+function openOf(store, session) {
+  const { root, config } = store;
+  const trust = require("../lib/main-checkout").trustDir(root);
+  const queue = (readJson(path.join(trust, "ship-queue.json"), { items: [] }, { warn: () => {} }).items || []).filter((one) => require("../lib/parent-watch").pidAlive(one.pid));
+  const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl"));
+  const seen = read(store.dir).stories || {};
+  const list = store.read(), clone = store.clone(), contains = containsIn(root);
+  const { localIdOf } = require("./sync");
+  return list.items.flatMap((item) => {
+    if (item.stage === "done") return [];
+    const facts = list.facts.filter((fact) => localIdOf(fact, clone) === item.id);
+    if (session && facts.findLast((fact) => fact.kind === "agent-started")?.data?.session !== session) return [];
+    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains });
+    if (!snap) return [];
+    const built = facts.findLast((fact) => fact.kind === "built");
+    const branch = built?.data?.branch || item.link?.branch;
+    const one = { id: item.id, title: item.title, pr: snap.pr };
+    const queued = branch && queue.find((entry) => entry.branch === branch);
+    if (queued) return [{ ...one, kind: "ship", key: `ship:${queued.id}` }];
+    if (!built || !snap.ship) return [];
+    const last = shipsOf(item.id, built, branch, snap.head, runs, contains).last;
+    if (snap.ship.head !== snap.head) return [];
+    if (last.status !== "green") return [{ ...one, kind: "red", key: `red:${item.id}:${last.at}`, reason: last.reason }];
+    if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
+    const answer = seen[item.id];
+    const ended = answer?.head === snap.head && answer.state !== "open";
+    return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
+  });
+}
+
+/** GitHub's answer for an open run, saved → its state; null: not read, nothing guessed */
+function readRun(store, one, quietMinutes) {
+  const root = store.root;
+  const repo = require("../ship/context").originRepo(root);
+  if (!repo) return null;
+  const { readChecks, clean } = require("../ship/pr-checks");
+  const result = readChecks({ root }, repo, one.pr, { timeout: 30000 });
+  if (result.error) return null;
+  const required = store.config.prGate.requiredChecks || [];
+  const checks = required.length ? result.checks.filter((check) => required.includes(check.name)) : result.checks;
+  const failing = checks.filter((check) => check.bucket === "fail").map((check) => clean(check.name).slice(0, 200));
+  let state = "open";
+  if (failing.length) state = "red";
+  else if (checks.some((check) => check.cancelled)) state = "none";
+  else if (checks.length && !checks.some((check) => check.bucket === "pending") && required.every((name) => checks.some((check) => check.name === name))) state = "green";
+  else if (!checks.length && store.now() - Date.parse(one.shippedAt) > (quietMinutes || 10) * 60000) state = "none";
+  save(store.dir, one.id, { pr: one.pr, head: one.head, state, failing, at: new Date(store.now()).toISOString() });
+  return state;
+}
+
+/** One line of a result */
+function lineOf(one) {
+  const what = { red: `ship stopped${one.reason ? `: ${one.reason}` : ""}`, shipped: "shipped", ran: one.state === "none" ? "no run comes" : `run ${one.state}` }[one.kind];
+  return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
+}
+
+module.exports = { openOf, readRun, lineOf, fresh, read, save, markerOf, mark, unmark, watched };

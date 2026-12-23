@@ -88,6 +88,11 @@
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" chat-titles", "timeout": 60 }
         ]
+      },
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" watch-ask", "timeout": 30 }
+        ]
       }
     ],
     "SubagentStop": [

@@ -91,7 +91,7 @@ function start(input, ctx) {
     return 2;
   }
   if (place(entry, story.id)) return 2;
-  fact(ctx, story.id, "agent-started", { role, ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
+  fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
   ctx.mark("start recorded");
   const seen = gates.reviewersOf(config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
   if (seen.length) notes.push(`Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.`);

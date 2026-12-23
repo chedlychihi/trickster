@@ -1,9 +1,11 @@
 // `trickster agents [--session <id>] [--watch]` (#983): one line per running agent and background
 // command. --watch waits until a local entry of the session has been quiet for the profile's `quietMinutes` and was not asked
-// yet: it prints the lines, stores `askedAt`, exits 0; exit 2 when nothing runs, 3 when the knob is 0 (off). The orchestrator
-// asks the agent and starts the watch again. Cloud entries and entries with no session are listed, never watched.
+// yet (it stores `askedAt`), or until a ship or run of the session's story has a result (#1256, watch-results.js): it prints
+// the lines and exits 0; exit 2 when nothing runs, 3 when the knob is 0 (off) and no ship or run is open. The orchestrator
+// reads the lines and starts the watch again. Cloud entries and entries with no session are listed, never watched.
 const path = require("node:path");
 const pulse = require("./agent-pulse");
+const results = require("./watch-results");
 
 const POLL_MS = Number(process.env.TRICKSTER_WATCH_MS) || 5000;
 const MAX_MS = 8 * 3600000;
@@ -33,24 +35,43 @@ async function main(args) {
     return 0;
   }
   const quietMinutes = require("../lib/workflow-mode").profileOf(root, config).quietMinutes ?? 10;
-  if (!quietMinutes) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
+  const every = Number(process.env.TRICKSTER_WATCH_MS) || 60000; // how often an open run is read from GitHub
+  const marker = results.markerOf(dir, session);
   const end = Date.now() + MAX_MS;
-  for (;;) {
-    const now = Date.now();
-    if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
-    const running = scan(dir, session, now).filter((one) => one.watched);
-    if (!running.length) return 2;
-    const quiet = running.filter((one) => !one.asked && one.quiet >= quietMinutes);
-    if (quiet.length) {
-      for (const one of quiet) {
-        const target = one.entry || one.row, file = path.join(dir, one.entry ? "agents-active.json" : pulse.FILE);
-        pulse.markAsked(file, (item) => item.since === target.since && item.role === target.role && item.job === target.job && item.id === target.id, now);
+  const shipping = new Set();
+  let looked = 0, open = [];
+  try {
+    for (;;) {
+      const now = Date.now();
+      if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
+      const store = require("./store").openStore(root);
+      if (now - looked >= every) { // #1256 value 1: the watch asks for the ships too
+        looked = now;
+        for (const one of results.openOf(store, session)) if (one.kind === "run") results.readRun(store, one, quietMinutes);
+        try { require("../ship/auto-ship").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
-      console.log(quiet.map((one) => one.line).join("\n"));
-      return 0;
+      open = results.openOf(store, session);
+      open.filter((one) => one.kind === "ship").forEach((one) => shipping.add(one.id));
+      const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "shipped" && shipping.has(one.id)));
+      const news = ended.length ? results.fresh(dir, "told", session, ended.map((one) => one.key)) : [];
+      if (news.length) { console.log(ended.filter((one) => news.includes(one.key)).map(results.lineOf).join("\n")); return 0; }
+      const waiting = open.some((one) => one.kind === "ship" || one.kind === "run");
+      const running = scan(dir, session, now).filter((one) => one.watched);
+      if (!quietMinutes && !waiting) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
+      if (!running.length && !waiting) return 2;
+      const quiet = quietMinutes ? running.filter((one) => !one.asked && one.quiet >= quietMinutes) : [];
+      if (quiet.length) {
+        for (const one of quiet) {
+          const target = one.entry || one.row, file = path.join(dir, one.entry ? "agents-active.json" : pulse.FILE);
+          pulse.markAsked(file, (item) => item.since === target.since && item.role === target.role && item.job === target.job && item.id === target.id, now);
+        }
+        console.log(quiet.map((one) => one.line).join("\n"));
+        return 0;
+      }
+      results.mark(marker);
+      await sleep(Math.min(POLL_MS, every));
     }
-    await sleep(POLL_MS);
-  }
+  } finally { results.unmark(marker); }
 }
 
 module.exports = { main };

@@ -102,7 +102,7 @@ function autoShip(root, store, id, except = null) {
   return line;
 }
 
-/** Every story asked (the watch, the session start) → the new lines */
-const askShips = (root, store) => store.read().items.filter((item) => item.stage !== "done").flatMap((item) => autoShip(root, store, item.id) || []);
+/** Every story asked (the session start), or those of `ids` (the watch) → the new lines */
+const askShips = (root, store, ids) => store.read().items.filter((item) => item.stage !== "done" && (!ids || ids.includes(item.id))).flatMap((item) => autoShip(root, store, item.id) || []);
 
 module.exports = { autoShip, askShips };
