@@ -97,9 +97,9 @@ test("the train skips a draft", () => {
   assert.deepEqual(lib("scripts", "ship", "train.js").pick(prs, { max: 5, batch: [] }), [2]);
 });
 
-test("builderCheckOn accepts pc or github, defaults to pc in every profile, and rejects other values", () => {
+test("builderCheckOn accepts pc or github, no profile holds a default, and rejects other values", () => {
   const { withDefaults, validateConfig, FORMAT } = lib("scripts", "lib", "config.js");
-  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, "pc");
+  for (const profile of Object.values(withDefaults({}).work.profiles)) assert.equal(profile.builderCheckOn, undefined); // #1260: not set follows prGate.ci
   for (const value of ["pc", "github"]) {
     assert.deepEqual(validateConfig({ version: FORMAT, work: { profiles: { normal: { builderCheckOn: value } } } }), []);
   }

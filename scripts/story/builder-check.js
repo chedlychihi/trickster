@@ -12,6 +12,10 @@ function builderCheckOf(root, config) {
 
 /** #863: the card's "Before you finish" text and proof-list line for the work profile's builderCheck (read at card time) */
 function builderCheckText(root, config) {
+  return `${checkText(root, config)}\n${require("../lib/workflow-mode").placeOf(root, config).line}`;
+}
+
+function checkText(root, config) {
   const { name, value, note } = builderCheckOf(root, config);
   const where = require("../lib/workflow-mode").checksOf(root, config);
   const place = where.value === "github" ? "On GitHub through a draft PR: 3 to 8 minutes, at most 9; exit 3 means run the same command again. `--here` runs on the PC once; `--all` uses GitHub's lane plan."
@@ -24,7 +28,8 @@ function builderCheckText(root, config) {
   ].join("\n");
   if (value === "new") return [
     `after your last commit run \`trickster check --no-post --story <id>\`: only the test files your branch added or changed, through an approved lane runner (profile ${name}: new); then ${audit}`,
-    "   This runs on the PC; CI runs the lanes. An unapproved runner is not run, never green.",
+    where.value === "github" ? "   No test runs on this PC: it lints and audits here, then pushes, opens a draft PR and waits for GitHub (exit 3: run it again, or `--here` once)."
+      : "   This runs on the PC; CI runs the lanes. An unapproved runner is not run, never green.",
     '   A later commit needs the check again: "built" needs it green at the branch head on a clean tree.',
     "   Proof list: `[x] new tests: GREEN <sha9>`.",
   ].join("\n");
