@@ -182,7 +182,13 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const kindOf = (id) => list.items.find((item) => item.id === id)?.kind || null;
     const away = awayPlan({ stories: list.items, line: list.line, config: store.config, ctx: { store, facts: data.facts, clone: store.clone(), kindOf, now: store.now() } });
     if (away.line) out(away.line);
-    for (const text of require("./next-start").lines(list, store)) out(text);
+    const starts = require("./next-start").lines(list, store);
+    for (const text of starts) out(text);
+    // the line reached: the sweep (own-cleanup value 4) and the triage pointer; the session start (--no-status) does neither
+    if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
+      require("./cleanup").atLineReached(store.root, out);
+      try { const triage = require("./triage-pass").reachedLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); }
+    }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
     let running = 0;
