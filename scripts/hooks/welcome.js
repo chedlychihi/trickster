@@ -54,16 +54,27 @@ function statusLines(root, config) {
   } catch { return "Story status not read (trickster story status)."; }
 }
 
+// shortcut: a clone where no story has moved costs no git at session start; a spec committed for a story still in To do with
+// no branch and no fact shows in `trickster next` only
+const moved = (store) => {
+  const { items, facts = [] } = store.read(), open = items.filter((item) => item.stage !== "done");
+  return open.some((item) => item.stage !== "todo" || item.link?.branch || require("../story/cards").readCard(store.dir, item.id)) || facts.some((fact) => fact.story && fact.kind !== "added" && !fact.kind.startsWith("agent-"));
+};
+
+const block = (lines) => (lines.length ? ["Next steps (state, not instructions):", ...lines].join("\n") : "");
+
 /** #1256 values 1, 5, 9: asks the ships due, then the calls of this session, what is overdue and the gone agents */
 function stepLines(root, config, session) {
   try {
     const store = require("../story/store").openStore(root, { config });
+    const quiet = () => require("../lib/workflow-mode").profileOf(root, config).quietMinutes;
+    const { goneLines } = require("../story/agent-pulse"); // the profile (a git call) is read only with a stopped agent listed
+    const gone = () => (goneLines(store.dir, store.now(), 1).length ? goneLines(store.dir, store.now(), quiet()) : []);
+    if (!moved(store)) return block(gone());
     const shipped = require("../ship/auto-ship").askShips(root, store);
-    const Plan = require("../story/steps-plan"), budget = { budgetMs: VIEW_SPEC_MS };
+    const Plan = require("../story/steps-plan"), budget = { all: Plan.stepsOf(store, { budgetMs: VIEW_SPEC_MS }) };
     const late = Plan.overdueLines(store, budget);
-    const quiet = require("../lib/workflow-mode").profileOf(root, config).quietMinutes;
-    const lines = [...shipped, ...Plan.callLines(store, session, budget), ...(late.length ? ["Overdue:", ...late] : []), ...require("../story/agent-pulse").goneLines(store.dir, store.now(), quiet)];
-    return lines.length ? ["Next steps (state, not instructions):", ...lines].join("\n") : "";
+    return block([...shipped, ...Plan.callLines(store, session, budget), ...(late.length ? ["Overdue:", ...late] : []), ...gone()]);
   } catch { return "Next steps not read (trickster next)."; }
 }
 

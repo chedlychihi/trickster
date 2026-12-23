@@ -62,6 +62,16 @@ test("Stop asks for the watch once per open ship or run, never a subagent, and h
   assert.ok(commands.some((command) => /\bwatch-ask\b/.test(command)), commands.join("\n"));
 });
 
+test("the block survives the hook runner that hooks.json starts", T, (t) => {
+  const p = world(t);
+  shipped(p, "pending");
+  const input = JSON.stringify({ cwd: p.main, hook_event_name: "Stop", session_id: "s1", last_assistant_message: "done" });
+  const run = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "run.js"), "30000", "chat-titles", "watch-ask"], { input, cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
+  const answer = JSON.parse(run.stdout);
+  assert.equal(answer.decision, "block", run.stdout);
+  assert.match(answer.reason, asked);
+});
+
 test("Stop says nothing while a watch of the session runs", T, async (t) => {
   assert.ok(fs.existsSync(script("watch-ask")), "no watch-ask hook yet: scripts/hooks/watch-ask.js");
   const p = world(t);

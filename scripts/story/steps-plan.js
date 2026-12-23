@@ -174,7 +174,7 @@ function textOf(store, { item, story, row, who }, facts, session) {
 
 /** The call lines `session` sees: `"Title" (#id): …`; a red base first */
 function callLines(store, session, options) {
-  const { steps, stories } = stepsOf(store, options);
+  const { steps, stories } = options?.all || stepsOf(store, options); // `all`: one stepsOf for both
   const base = Merge.baseLines(store, session), lines = [...base.first]; // a required red first
   for (const [id, { item, story, facts }] of stories) {
     if (!sees(store, session, facts)) continue;
@@ -211,7 +211,7 @@ const LATE = { // row: [what happened, what did not]
 
 /** Value 9: the steps that could start and have not after quietMinutes, at most 5, then `+N more` */
 function overdueLines(store, options) {
-  const { steps, stories } = stepsOf(store, options);
+  const { steps, stories } = options?.all || stepsOf(store, options); // `all`: one stepsOf for both
   const lines = [];
   for (const [id, { item, story, facts }] of stories) {
     if (options?.unread?.has(id)) { lines.push(`${oneLine(item.title)}: runs not read (GitHub not reached)`); continue; }
