@@ -36,7 +36,7 @@ const DEFAULTS = {
   },
 };
 DEFAULTS.profiles.light.staleSpecs = "block"; // #1189 value 5: a stale spec is refused in Light too
-for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [], wideRun: "refuse" });
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { codexReviews: [], wideRun: "refuse" });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);

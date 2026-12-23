@@ -86,11 +86,12 @@ function wholeLanes(root, config, runs) {
   }).length;
 }
 
-/** `check --all` stays free where GitHub runs it, and as the end check of a `builderCheck: all` profile */
+/** `check --all` is free only as an end check: of a `builderCheck: all` profile, or where GitHub runs it (#1260: the plain form runs here) */
 function freeCheck(root, config, args) {
   const Mode = require("../lib/workflow-mode");
   const endCheck = args.includes("--no-post") && args.includes("--story") && !args.includes("--light");
-  if (endCheck && Mode.profileOf(root, config).builderCheck === "all") return true;
+  if (!endCheck) return false;
+  if (Mode.profileOf(root, config).builderCheck === "all") return true;
   return !args.includes("--here") && Mode.checksOf(root, config, { ci: config.prGate.ci }).value === "github";
 }
 

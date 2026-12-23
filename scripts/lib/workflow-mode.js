@@ -71,9 +71,9 @@ function profileName(root, config, settings = settingsOf(root)) {
 /** The profile's knobs: { name, builders, heavy, priority, stories } */
 const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, ...config.work.profiles[name] }; };
 
-/** Where the builder checks: clone, profile, then pc. An unread base never enables GitHub. */
+/** Where the builder checks: clone, profile, else by the base's prGate.ci (#1260). An unread base never enables GitHub. */
 function checksSetting({ profile, clone, ci }) {
-  const set = clone || profile || "pc", from = clone ? "clone" : profile ? "profile" : "default";
+  const set = clone || profile || (ci === "github" ? "github" : "pc"), from = clone ? "clone" : profile ? "profile" : "default";
   return { value: set === "github" && ci !== "github" ? "pc" : set, set, from,
     ...(set === "github" && ci !== "github" ? { note: "checks run on the PC: the base's prGate.ci is not github (or could not be read)" } : {}) };
 }
@@ -82,7 +82,19 @@ function checksOf(root, config, { ci, settings = settingsOf(root) } = {}) {
   const profile = work?.builderCheckOnSet?.includes(name) || !work?.builderCheckOnSet ? work?.profiles?.[name]?.builderCheckOn : undefined;
   if (ci === undefined) { try { ci = require("./config-base").loadBaseConfig(root).prGate.ci; } catch { ci = null; } }
   const clone = work?.builderCheckOnClone?.includes(name) ? profile : settings.read("trickster.builderCheckOn"); // loadConfig alone applies the layer
-  return { ...checksSetting({ profile, clone, ci }), name };
+  return { ...checksSetting({ profile, clone, ci }), name, ci };
+}
+/** #1260: where the end check runs ("github" | "pc" | "none") and why, as one line for settings, work, the card and the check */
+function placeOf(root, config, { here = false, all = false } = {}) {
+  const check = require("../story/builder-check").builderCheckOf(root, config);
+  const where = checksOf(root, config);
+  const say = (value, why) => ({ value, check, where,
+    line: `end check: ${{ github: "on GitHub", pc: "on this PC", none: "no tests" }[value]}${why ? ` (${why})` : ""}` });
+  if (check.value === "none" && !all) return say("none", "builderCheck none");
+  if (here) return say("pc", "--here");
+  if (where.value === "github") return check.value === "related" ? say("pc", "builderCheck related") : say("github");
+  if (where.ci !== "github") return say("pc", "prGate.ci is not github");
+  return say("pc", where.from === "clone" ? "set to pc by this clone" : `set to pc by profile ${where.name}`);
 }
 function setChecks(root, value, { args = ["work", "--checks", value] } = {}) {
   if (!["pc", "github", "default"].includes(value)) throw new Error("--checks: choose github, pc or default");
@@ -222,4 +234,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, placeOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

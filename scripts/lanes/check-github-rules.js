@@ -3,6 +3,7 @@ const WM = require("../lib/workflow-mode");
 const { isRun } = require("../ship/pr-checks");
 
 const settingOf = WM.checksSetting;
+const AGAIN = "run the same command again, or `--here` once"; // exit 3's way out (#1260)
 const draftTitle = (ref, title) => `#${ref}: ${title} (draft)`;
 const labelChanges = (have, want) => ({ add: want.filter((one) => !have.includes(one)), remove: have.filter((one) => !want.includes(one)) });
 const clip = (text, max = 40) => String(text ?? "").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
@@ -39,4 +40,4 @@ function judge({ sha, repo, required, checks, headBefore, headAfter }) {
   return result(0, "green");
 }
 
-module.exports = { settingOf, judge, clip, labelChanges, draftTitle, workBranchProblem, latest };
+module.exports = { AGAIN, settingOf, judge, clip, labelChanges, draftTitle, workBranchProblem, latest };

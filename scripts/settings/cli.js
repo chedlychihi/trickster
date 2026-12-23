@@ -38,7 +38,11 @@ function main(verb, args, { cwd = process.cwd(), out = console.log, err = consol
       const changed = Settings.change(root, { ...options, args: [`clone-${verb}`, ...args] });
       out(options.reset ? "clone settings reset" : options.clear ? `${changed.key}: unset` : `${changed.key} ${JSON.stringify(changed.value)} (clone)`);
     } else if (args[0] === "--json") out(JSON.stringify(Settings.details(root), null, 2));
-    else Settings.lines(root).forEach((line) => out(line));
+    else {
+      Settings.lines(root).forEach((line) => out(line));
+      const lib = require("../lib/config");
+      out(require("../lib/workflow-mode").placeOf(root, lib.loadConfig(root) || lib.withDefaults({})).line);
+    }
     return 0;
   } catch (error) { err(error.message); return 1; }
 }
