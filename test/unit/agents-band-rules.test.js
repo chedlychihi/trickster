@@ -165,7 +165,7 @@ const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s"
 test("seven agents: four rows and a button that names the rest; the next page keeps the height and names the trouble behind", T, async () => {
   const first = await drawn(SEVEN(), {}), next = await drawn(SEVEN(), { page: 1 });
   assert.deepEqual([...idsOf(first), ...idsOf(next)], ["f", "w", "r1", "r2", "r3", "s", "d"]);
-  assert.deepEqual(buttonsOf(first).slice(1), ["3 more: 1 working, 1 stopped, 1 done"]);
+  assert.deepEqual(buttonsOf(first), ["3 more: 1 working, 1 stopped, 1 done"]);
   assert.deepEqual(buttonsOf(next), ["Back: 1 failed"]);
   assert.equal(next.lines.length, first.lines.length);
   assert.deepEqual(idsOf(await drawn(SEVEN(), { page: 99 })), idsOf(next), "past the last shows the last");

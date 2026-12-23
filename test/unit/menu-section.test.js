@@ -67,7 +67,7 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   assert.deepEqual(needsLines(p.store.read(), facts).map((line) => line.source).sort(), ["look", "merge", "needs", "proposals"], "the fixture's lines");
   assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "needs, proposals, look, merge, note, hold");
   const { seedState, entry } = require("../helpers/switch");
-  const { trustDir } = require("../../scripts/lib/switches");
+  const { trustDir } = require("../../scripts/lib/main-checkout");
   seedState(trustDir(p.main), { autoMerge: entry("on") });
   const on = ask(p.main, { do: "state" }).out;
   assert.deepEqual([on.autoMerge, on.questions], [true, 5]);
