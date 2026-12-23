@@ -34,5 +34,5 @@ Source: `hooks/band/register.tsx`, `hooks/band/types.d.ts` (only the three saved
 - **Box**: row or column, gap, wrap, border and ground colour. The frame, the wrapping and the right edge belong to it, not to the picture.
 - **Place**: `maxRows` counts all plugins' rows together, 20 px each as measured in #955. `bodyColumns` times 8 is only an estimate of the width.
 - **Other plugins**: each has its own row. The frame goes around our rows only, and the band stays away while a survey is shown.
-- **Night and End session**: these stay the user's own act. A press writes the words in the message box; the user sends them.
+- **Night and End session**: these stay the user's own act. A press asks first, in the section; only a yes sends the words (`$.prompt.submit` with `consent`, not tried yet), a no sends nothing.
 - **Keep**: role colour and icon, time, failed and stopped as word plus icon, at most two lines of labels, Details inside its place, nothing moving, no word "waits" on a label.

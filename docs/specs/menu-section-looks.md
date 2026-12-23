@@ -1,6 +1,23 @@
 <!-- template: spec -->
 # Menu section: three rough looks (story #1197)
 
+**Picked: A, with B as its compact view.** Section drafts: `draft-1-buttons.png` to `draft-5-compact-2.png` (seven pictures) in `.trickster/handoffs/menu/`, made by `draft.mjs`.
+
+| Section | What it settles | Shared piece | Pattern from |
+|---|---|---|---|
+| 1. Button row | Night on the left ("Start night" or "End night"), then on the right Dashboard, Recap, End session, the GitHub icon and the fold button. Starting shows in the button itself; without a GitHub repository that button is absent | The chips of the menu trial | VS Code's status bar |
+| 2. Agent rows | State word, title, role, time. Order: failed, taking long, standing by, working. Stopped and done behind "1 stopped, 1 done". Several failures share one line. A press on a row shows the job's words and the model | `ROLE_ICONS`, `STATE_ICONS`, `TONES`, `cut` | Claude Code's agent view |
+| 3. Many agents | Four agent rows (or job line, or failures) and one last line, never more: 179 px, with a question 224 px | The pages of today's Details, "+N more" | Claude Code's agent view |
+| 4. Question | One block for end session, start night and end night. Yes sends and the button says "Ending…"; no closes. It counts again when an agent ends, and closes with a sentence when the night ended by itself | New: a sentence with two buttons | GitHub's Danger Zone |
+| 5. Compact view | B's strip, 34 px (66 px with one label open; 520 px wide: 64 and 96), same buttons in the same place. Several failures share one label, several long ones too. A label opens one line with the sign's word | The button row and the agent row; new: the label | tmux's status line; the fold: VS Code's bottom panel |
+
+- **Recap** (needs #1010): the same button as Dashboard; a press shows the recap in the chat at once and changes nothing, so it does not ask.
+- **What gives way when the row is too narrow:** first the words "until 12:00" beside "End night" (gone at 520 px, at 80 columns and in compact; the question names the time), then in compact the titles on the labels are cut, then the GitHub button goes. The other buttons keep their words.
+- **Fold:** starts in full; the choice is kept for the next session (`$.store`, which Claude Code keeps between sessions). In the terminal the button is the word "Fold" or "List".
+- **An open question** stays open when the view switches: a block in A, in B the place of the strip, where only the fold button stays beside it. At 520 px and 80 columns B has two lines: the buttons, then the labels or the question.
+- **Gone against today:** the bar for the usual time (now the words "usually 10") and a quiet session without a row. In compact also role, minutes and story number until a label is pressed; model and job's words only in the full view.
+
+## The three looks
 - Pictures in `.trickster/handoffs/menu/`: `look-a.png`, `look-b.png`, `look-c.png`, all made by `looks.mjs` from the same sample agents. The problem numbers are those of `menu-section-problems.md`.
 - Heights are measured in the drawings (app 760 px, terminal 120 columns), not in the live app or a real terminal.
 
