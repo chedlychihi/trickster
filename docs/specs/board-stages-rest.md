@@ -16,7 +16,7 @@ Sections, stage line with View at its right, columns, Done as today.
 
 | Column | Holds |
 |---|---|
-| Idea | every idea |
+| Idea | every idea that is not snoozed; it comes back on its day or when its story moves |
 | To do | accepted, no spec yet |
 | Spec | being specced, or agreed |
 | Tests, Building, Checks, Look, Merge | by the record's stage |
@@ -55,7 +55,7 @@ Second line of the head:
 | Idea | "4 new, 26 over a week old" |
 | To do | "6 next in the plan, 6 on hold" |
 | Spec | "4 agreed, all on hold"; with work: as below |
-| Others | "1 red, 1 quiet, 1 at work"; "Waits for you" (in Merge only without open steps), all with a queued merge: "Merge is queued"; "Nobody on it"; "All on hold" |
+| Others | "1 red, 1 quiet, 1 at work"; "Waits for you" (in Merge only without open steps or lows), all with a queued merge: "Merge is queued"; "Nobody on it"; "All on hold" |
 
 ## Groups in To do
 
@@ -113,11 +113,14 @@ Lines #1192 left for this board (`story-three-things-data.md`, "The page"), all 
 
 ## Test plan
 
+A "never" case (nothing shown, no row, no word) stands in the same test as its positive twin, so an empty page cannot pass it.
+
 | Journey | Cases |
 |---|---|
-| board-columns | 45 cards: 20, 40, 45 on scroll, no request; a shrink and a filter; the opening place with and without movement; the groups of To do, below the line: Later; no line: places over all of To do; idea groups by day; a project's own stage with a limit; no order change under the pointer |
+| board-columns | 45 cards: 20, 40, 45 on scroll, no request; a shrink and a filter; the opening place with and without movement; the groups of To do, below the line: Later; no line: places over all of To do; idea groups by day; a snoozed idea is out, and back on its day or when its story moves; a project's own stage with a limit; no order change under the pointer |
 
 ## Status
 
+- 23-12, last: the critic's findings 6, 7 and 8 (`board-sections.md`, "Critique").
 - 23-12, later: checked against `board-cards-1` to `-5`; the text of 21-12, hanging parts, punch lists and grouping by bigger story are out.
 - 23-12: written from the accepted target; agreement and state: `board-sections.md`.

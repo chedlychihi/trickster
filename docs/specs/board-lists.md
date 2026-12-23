@@ -103,6 +103,8 @@ A detour is a story that came above the line on its own, after the line was set 
 | Queued merge | a file in the merge queue | the running merge takes it | the merge died: the file no longer counts and the card says "waits for your merge" again |
 | New report | the file is written | opened in this browser | "3 new" stays |
 | Idea | `story idea` | `story accept`, `put` or `end` | "26 over a week old" in the column's head |
+| Snoozed idea, not in the column | it is snoozed until a day or on a story | by itself: its day comes, or its story moves | nobody has to: it stands in the column again |
+| Low of a review | the reviewer's verdict | `story low <id>.<n>` | the merge refuses; card and Now say how many are unanswered |
 
 ## Resizing
 
@@ -158,6 +160,8 @@ The line of 08-12 about kind and risk icons is replaced already (22-12); its col
 
 ## Test plan
 
+A "never" case (nothing shown, no row, no word) stands in the same test as its positive twin, so an empty page cannot pass it.
+
 | Journey | Cases |
 |---|---|
 | board-sections | each row of the sorting table; no line: Next is all of To do; a line with nothing left above it: "All started" and how many stand below; a detour is not in Done; a story above because the line moved is no detour; no line: no Done, no Detours; Done and Detours show title and PR of a story the page has no row of; rows a list and the footer's count, never for one row; 80 rows: 20 drawn, 20 more, no request; an empty group; the plan's failure line; the font is served with its type |
@@ -166,5 +170,6 @@ The line of 08-12 about kind and risk icons is replaced already (22-12); its col
 
 ## Status
 
+- 23-12, last: the critic's findings 6, 7 and 8 (`board-sections.md`, "Critique").
 - 23-12, later: on the list with a line (#1191); `--planned`, typed steps and the batch are gone; the table of what opens and closes is new.
 - 23-12: written from the accepted target; agreement and state: `board-sections.md`.

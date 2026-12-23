@@ -37,14 +37,15 @@ Every section below, up to the Test plan.
 | `group` | `next`, `loose`, `later`, `hold` (To do only) | `board-stages-rest.md`, "Groups in To do" |
 | `steps` | `{ done, all, next }` | the whole checklist: `item.steps` of type `task`, without moved and dropped ones (`noTick` of `scripts/story/steps.js`) and agents' reports. Parts and wishes from other stories ("from #12: …") count; questions do not. `next`: text of the first open one, without "Part 2: ", at most 120 signs |
 | `parts` | `[{ text, done }]` | the lines "Part 2: …" among those steps (`partSteps` of `scripts/story/spec-parts.js`), without that front; at most 120 signs each |
-| `open` | number | steps the merge waits for (`openLines` of `steps.js`), only in Merge. Left out for a pull request of only specs: the story has no `tests-written`, `built` or `codex-started` fact and no builder or test-writer started |
+| `open` | number | steps the merge waits for (`openLines` of `steps.js`), only in Merge. Left out for a pull request of only specs, judged by its changed files as the merge does (`workFile` of `scripts/story/facts.js`, the files from `prs.js`). Files not read: the open steps count |
+| `lows` | number | reviewers' lows without an answer (`lowsOf` of `scripts/story/verdict-lows.js`, from facts already read), only in Merge, for a pull request of only specs too: the merge waits for them |
 | `check` | `{ state, done, all, part, at, from }` | table "Data" |
 | `merging` | true: its merge is queued or running | the merge lock `<git folder>/trickster/merge` is live (its `pid` runs) and names the PR, or a file of it waits in `<git folder>/trickster/merge-queue/`; or it stands in a running train (`heldByTrain`). A queue without a live lock does not count: nobody takes it. Folder: `trustDir`, no git start |
 | `testsAt` | time | newest `tests-written` fact, only in stage Tests |
 
 A left-out field means "none". A row that arrives before its record (`from` is not the row's stage) stands in its own stage until the next read. Part 5 adds `views` beside `placed` and `plan.todo`; part 7 switches the page to it and removes both.
 
-**Stage.** The base is the stage the store derives on each read (`stageOf` of `scripts/story/stages.js`, `displayOf` of `scripts/story/history.js`); the record never works it out a second way. One change there, one line in `displayOf`: it reads back only to the last merge of real work, so a reopened story starts anew for every reader.
+**Stage.** The base is the stage the store derives on each read (`stageOf` of `scripts/story/stages.js`, `displayOf` of `scripts/story/history.js`); the record never works it out a second way. One change there, one line at the top of `displayOf`: only the facts after the last merge of real work count, for the stage "merge" too, so a reopened story starts anew for every reader.
 
 First match wins:
 
@@ -64,8 +65,9 @@ First match wins:
 
 | Worked out | Kept until | Costs a redraw |
 |---|---|---|
-| `place`, `group`, `steps`, `parts`, `track` | stories, facts, view or config change. Not `agents-active.json`: a sign of life leaves the order alone | nothing |
-| `check`, `merging`, agents, `stage` by GitHub's list | the state changes; never with the order, whose key (`filesSignature`) has no checks and no PRs. The state's key (`signature` of `state-cache.js`) gets the merge queue and lock, so a queued merge shows at once | at most 100 ms at 1,000 stories |
+| `place`, `group`, `steps`, `parts`, `track` | stories, facts, view or config change, or the To do ids that are not on hold change (part of the key: a hold ends on its day with no file written; `todoOrder` does it so today). Not `agents-active.json`: a sign of life leaves the order alone | nothing |
+| `plan.shares`, `tracks[].waiting`, `.working` | nothing: counted from `views` and `needsList` on each redraw, outside the kept `planOf` | a count |
+| `check`, `merging`, agents, `stage` by GitHub's list | the state changes; never with the order, whose key (`filesSignature`) has no checks and no PRs. The state's key (`signature` of `state-cache.js`) gets the merge queue, the lock and the branch heads, before its `if (config)`: the page's version (`versionIn`) calls it without a config. So a queued merge shows at once | at most 100 ms at 1,000 stories |
 | branch heads | `branch-heads.js` (`board-agents-checks.md`, "Agents") reads them beside the page; a new head changes the key | no git start |
 
 **Place** (the list's order, never changed here):
@@ -104,8 +106,8 @@ A round sign is a stage, on hold or done, never a step.
 | Moving | an agent, a Codex job or a check works on it | blue | agents and check lead the lower part |
 | Red | its newest check failed | red, over blue | also with an agent on it |
 | Quiet | every agent on it is quiet | amber | time and running step amber, no blue left. One of two quiet: only its row is amber |
-| Waits for the merge | Merge, check passed, nobody on it, not `merging`, no step `open` | none | last line "Passed, waits for your merge"; no steps row; same in the Plan's Now |
-| Waits for its steps | the same, but steps are `open`: the merge refuses until they are ticked, moved or dropped | none | last line "Passed, 2 steps still open"; the steps (or Parts) row stays; no "!" and no entry in Needs you; the head says "Nobody on it" |
+| Waits for the merge | Merge, check passed, nobody on it, not `merging`, no step `open`, no `lows` | none | last line "Passed, waits for your merge"; no steps row; same in the Plan's Now |
+| Waits for its steps or lows | the same, but steps are `open` or `lows` stand: the merge refuses until each step is ticked, moved or dropped and each low answered | none | last line "Passed, 2 steps still open", "Passed, 1 low unanswered", both: "Passed, 2 steps still open, 1 low unanswered"; the steps (or Parts) row stays while a step is open; no "!" and no entry in Needs you; the head says "Nobody on it" |
 | Merge queued | `merging` | none | last line "Passed, merge is queued" (check not passed: its own line, then "Merge is queued"), never "waits for you": not on the card, in the column's head, in Now or Quick look. No "!" and no entry in Needs you |
 | Merge, check not passed | runs, failed or not read | blue, red, none | the check's own line; not read: no check row. Never "passed" |
 | Still | nobody on it | none | done pieces in dimmed green |
@@ -150,7 +152,7 @@ A preview beside the card, read only (a dialog named by the title; the board beh
 |---|---|---|---|
 | Steps without questions, next step's name | `progress` counts every step (`rows.js`) | `steps` of the record; `progress` stays for finished stories only | no steps row |
 | Parts | lines "Part 2: …" of the checklist; "parts n/m done" is a ready text | `parts` of the record; the page no longer reads the ready text | no Parts row |
-| Steps the merge waits for | only the merge asks (`openLines`) | `open` of the record; `needsList` leaves such a story's merge row out | Needs you asks for a merge that is refused |
+| Steps and lows the merge waits for | only the merge asks (`openLines`, `openOf`) | `open` and `lows` of the record; `needsList` leaves such a story's merge row out | Needs you asks for a merge that is refused |
 | Check a story | runs on this PC, by branch; "Checks passed" is written without looking | an open PR takes GitHub's, from the read each minute (`prs.js`); else this PC's newest run of the branch, only while it runs or when its `sha` is the branch head (`branch-heads.js`; not known yet: no check row). A stopped run or one of an older commit is no answer. `needsOf`'s merge line reads the same field | no check row; Needs you says "PR 607 waits to merge", without "passed" |
 | Quiet agent | no last sign of life | `doingAt` and `quietMinutes` of `board-agents-checks.md` | the running time |
 | Risk word | `route.why` holds a file or a reason | "security" for `route.path: risky`: that route is the one with a security reviewer; `route.why` in `title` | no word |
@@ -160,7 +162,7 @@ A preview beside the card, read only (a dialog named by the title; the board beh
 | Last event | in the story's log, up to 2000 signs | read with the story | the group is left out |
 | Small copies of pictures | full files, about 300 KB | none: loaded only near the view (`loading="lazy"`), kept by the browser | |
 
-Reused: `orderOf`, `isAbove`, `displayOf`, `stageOf`, `noTick`, `openLines`, `partSteps`, `trustDir` for the record; `source` of `dashboard-src/story/Pictures.jsx` and the story read of `scripts/dashboard/story-data.js` for Quick look.
+Reused: `orderOf`, `isAbove`, `displayOf`, `stageOf`, `noTick`, `openLines`, `workFile`, `lowsOf`, `partSteps`, `trustDir` for the record; `source` of `dashboard-src/story/Pictures.jsx` and the story read of `scripts/dashboard/story-data.js` for Quick look.
 
 ## Rejected
 
@@ -178,19 +180,23 @@ Kind, tag and version, description, branch, dates of change, names of steps on h
 | Not drawn | Rule here |
 |---|---|
 | Clicks, keys, scrolling | the table "Use" |
+| A merge that waits for a missing review | not shown: the card says "Passed, waits for your merge" and the merge names the review |
 | The story window's own names ("Review, step 4 of 6") | stay until #1186; it reads the record then |
 
 ## Test plan
 
+A "never" case (nothing shown, no row, no word) stands in the same test as its positive twin, so an empty page cannot pass it.
+
 | Journey | Cases |
 |---|---|
 | board-one-record | each row of the stage table; on hold with a merged PR: Merge; reopened: old facts do not count; a draft: Building; a question, a report, a moved and a dropped line are no steps; a "Part 2:" line is a step and a part; places follow `orderOf`: with a line only above it, none left above: no places, without a line all; the drawn Plan and card of one story say the same stage, steps, parts, place and track |
-| board-one-record, cost | 1,000 stories: after a sign of life, a new check and a changed story `viewsOf` starts git 0 times, and `orderOf` runs 0, 0 and 1 times. Counts, never seconds |
-| board-one-record, merge and check | PR in the queue, in the lock, in a running train: "merge is queued" on card, head, Now and no entry in Needs you; a dead lock, and a queue without a live one, do not count. Open steps in Merge: "2 steps still open", no entry in Needs you; a pull request of only specs waits for the owner all the same. A PC run at the branch head shows, a stopped one and one of an older commit do not |
+| board-one-record, cost | 1,000 stories: after a sign of life, a new check and a changed story `viewsOf` starts git 0 times, and `orderOf` runs 0, 0 and 1 times. Counts, never seconds. A hold whose day comes with no file written gets its place |
+| board-one-record, merge and check | PR in the queue, in the lock, in a running train: "merge is queued" on card, head, Now and no entry in Needs you; a dead lock, and a queue without a live one, do not count. Open steps in Merge: "2 steps still open", no entry in Needs you; a docs story with no facts, one open step and a changed guide is not in Needs you, the same with only its own spec changed is; files not read: the open step counts. One low unanswered: "1 low unanswered", no "!", no entry in Needs you; answered: it waits for the owner. A reopened story in Merge ignores the look asked before its last merge. A PC run at the branch head shows, a stopped one and one of an older commit do not |
 | board-cards | each state of the card; red wins over blue, one of two agents quiet stays blue; "passed" only from a passed check; nothing drawn without data; reasons in their order, with the day; only parts: one row with the bar; parts open and stay open over a live update; keys; markup stays text |
 | board-quick-look | Space on focus and pointer, never in a field or on a button; the focus returns; arrows; a failed read |
 
 ## Status
 
+- 23-12, last: the critic's findings 1, 2, 6 and 8 (`board-sections.md`, "Critique").
 - 23-12, later: the record on today's story model: parts are lines of the checklist, places end at the line, a merge waits for open steps; no worker thread.
 - 23-12: written from the accepted target; agreement and state: `board-sections.md`.
