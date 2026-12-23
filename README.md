@@ -30,7 +30,7 @@ How trickster works for you (pace, checks, messages): type `/trickster:setup how
 
 ### Newest development version
 To try what is on `main` instead of the release. New project: run these two, then step 2 above. Coming from the release? First set
-`"channel": "dev"` in `trickster.config.json` by a pull request, do step 3 of "Stop or remove", run these two, then type `/trickster:update`.
+`"channel": "dev"` in `trickster.config.json` by a pull request, do step 3 of "Stop or remove", run these two, then start Claude Code there and type `/trickster:update`.
 
 ```sh
 claude plugin marketplace add chedlychihi/trickster#main --scope local --sparse .claude-plugin agents bin hooks rules scripts skills

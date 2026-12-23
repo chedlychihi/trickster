@@ -65,3 +65,14 @@ test("the README keeps both ways to install, the release and the newest developm
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
   for (const version of ["stable", "main"]) assert.match(readme, new RegExp(`plugin marketplace add chedlychihi/trickster#${version} [^\\n]*--sparse \\.claude-plugin agents bin hooks rules scripts skills$`, "m"));
 });
+
+test("the change list of the spec's example, word for word", { timeout: 120000 }, (t) => {
+  const p = settingsProject(t, { ui: { lookStep: true } });
+  assert.deepEqual(ok(p.settings(["--ready", "fast", "lines=12"])).trim().split(/\r?\n/), [
+    "After this: Fast, with your own message length",
+    "jobs at once / stories: 2 / 6 -> 3 / 8 (work profile turbo)",
+    "better versions of a screen: 3 -> 1",
+    "message length: 6 -> 12 lines",
+    "6 answers stay as they are",
+  ]);
+});

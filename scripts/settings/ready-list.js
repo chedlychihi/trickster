@@ -38,7 +38,8 @@ function changes(context, request, { now, view, night }, before, after) {
     for (const profile of question.id === "stop" ? [] : DAY) { // the weekly stop is one value for every profile
       const old = read(before, profile, question), next = read(after, profile, question);
       if (old.join() !== next.join()) {
-        if (!(profile === view && main && old.join() === from.join())) others.push({ question, other: true, text: `also in ${profile}: ${moveText(question, old, next)}` });
+        if (!(main && old.join() === from.join() && next.join() === to.join())) // a change the main line already says is not repeated
+          others.push({ question, other: true, text: `also in ${profile}: ${moveText(question, old, next)}` });
       } else if (owns(before, profile, question) && !owns(after, profile, question)) {
         others.push({ question, other: true, text: `also in ${profile}: your own ${question.label} goes, it is the project's` });
       }
