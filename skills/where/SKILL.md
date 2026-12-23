@@ -11,10 +11,10 @@ https://github.com/chedlychihi/trickster/blob/main/docs/onboarding.md
 
 ## Walkthrough
 
-Daily loop: tell Claude the idea in your own words. A story is added; a feature gets a spec Q&A, a fix a short spec.
+Daily loop: tell Claude the idea in your own words. It is saved as an idea or becomes a story; a feature gets a spec Q&A, a fix a short spec.
 `trickster:test-writer` commits the failing tests first, then `trickster:builder` (or Codex when it is on) writes the code, a
 reviewer checks it, the local check runs only the lanes the change touches, and the PR merges once its commit status
-is green (and, for a screen, after your Look OK). The watcher records the merge.
+is green and every line of the checklist is ticked, moved or dropped (and, for a screen, after your Look OK). The watcher records the merge.
 Where to look: `trickster story list` (the stories and what needs you), `trickster doctor` (this clone's state),
 `trickster doctor --setup` (what a new clone still needs), the playbooks (the config's `playbook` keys), the retro
 (skill `retro`).
@@ -42,6 +42,7 @@ Commands you type: /skills, /checkup (where things stand). Next step of one stor
 
 - **Story**: one piece of work on the list, with a stage (Inbox, To do, Spec, Tests, Building, Checks, Your look,
   Waiting merge, Done, On hold).
+- **Idea**: a wish that is no story yet. **Track**: stories with one goal. **Checklist**: the lines of one story.
 - **Fact**: what happened (an agent started, tests written, built, shipped, merged); the facts move the stages.
 - **Round**: related stories on one branch and one PR.
 - **Job card**: the brief `trickster:builder` gets; refused without the story's `tests-written` fact.
