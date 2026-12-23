@@ -1,21 +1,32 @@
-<!-- template: spec -->
+<!-- template: spec v4 -->
 # A project's own agents and skills work like the built-in ones (#1198)
 
-Feature: an **extensible workflow**: the core stays fixed, and each project adds its own agents and skills to it, in trickster's form.
-Targets: none (no screen changes; the agents section already shows any agent by its name)
+Goal: an **extensible workflow**: the core stays fixed, and each project adds its own agents and skills to it, in trickster's form.
 Who: a user who sets up trickster in any kind of project.
+Targets: none (no screen change).
+Not included: adding text to a core agent, and pictures of screens that are no web page (both stay in #963); own agents that build from a job card or start at another moment; own agents in the work profiles; sharing between projects; a page to manage them.
+Reuse: `baseGate` (`scripts/ship/context.js`), `riskyList` (`scripts/story/route.js`), `loadOverrides` (`scripts/lib/overrides.js`), the core reviewers' verdict, round cap and carry. New: `scripts/lib/own-agents.js`, the one reader of the entries.
 
-## Why
+- Example: a chat bot project asks for a "command tester" after each build. Today no step starts it and its result counts for nothing.
 
-- The user: "trickster should create agents and skills in its form of workflow for the users", for any type of project.
-- Example: a chat bot project asks for a "command tester" that runs after each build, before the merge. Today it can run, but no step starts it and its result counts for nothing.
+## Use cases
+- Says in own words what the project needs → Spec value 1
+- Wants a built-in agent to know one more fact → Spec value 1
+- Wants proof that the new agent works → Spec value 3
+- Wants the agent to run after each build by itself → Spec value 5
+- Wants its "no" to stop the merge → Spec value 6
+- Deletes the agent's file and must still be able to merge → Spec value 7
 
-| Use case | Spec value |
-|---|---|
-| Says in own words what the project needs | 1 |
-| Wants the agent to run at its moment by itself | 4, 5 |
-| Wants its "no" to stop the merge | 6 |
-| Wants a built-in agent to know one more thing | 9 |
+## User journeys
+First and daily:
+- 1. the user types a wish 2. `extend` makes the file, tries it, places it by PR 3. the entry is on the base → test: extend-place
+- 1. a build touches its `files` 2. `next` names the agent 3. it approves 4. `merge` passes → test: own-agents-merge
+Failure and recovery:
+- 1. the agent says CHANGES 2. the merge is refused by name 3. a fix, then APPROVED 4. merged → test: own-agents-verdict
+Another person or machine:
+- 1. another clone merged the entry 2. after the next fetch this clone asks for the agent too → test: own-agents-merge
+Leaving and off:
+- 1. the file is gone on the base 2. the refusal says so 3. a PR takes the entry out 4. nothing asks for it → test: own-agents-merge
 
 ## What exists and stays
 
@@ -23,49 +34,41 @@ Tried on 23-12 in a throwaway project with the real hooks; "read": only read in 
 
 | Today | Result | Where |
 |---|---|---|
-| An agent file in `.claude/agents/`, started with a job card's brief | runs; tied to the story; shown in the agents section and by `trickster agents` | `scripts/hooks/agents-status.js` |
-| Its hand-back | accepted, saved on the story as a report; "CHANGES" there stops nothing | `scripts/hooks/agent-gates.js:31` |
-| `{ "kind": "agents", "dir" }` in the config | two readers: `doctor` (a missing `description:` only), the dashboard (shows it nowhere) | `scripts/checks/doctor.js:33`, `scripts/dashboard/registry.js:41` |
-| `trickster next` after a build | names the reviewers, never the project's agent | `scripts/story/next.js` |
-| A verdict of the agent | refused: only core reviewers (read) | `scripts/story/verdict.js:41` |
-| `review.reviewers`, the key the code reads for more reviewers | **dead**: the config check refuses it, "review: unknown key" | `scripts/hooks/agent-gates.js:29` |
-| Effort in the agent's own file | not checked: `max` started | `scripts/hooks/agent-slots.js:59` |
-| Merge | asks for card and security only (read) | `scripts/checks/short-path.js:33`, `scripts/ship/review-refusal.js` |
-| An own file named like a core reviewer | the name's prefix is cut, so it can speak as the core one (read) | `scripts/hooks/agents-status.js:32` |
-| Override | replaces a whole core file; later core changes are missed, an update only warns | `scripts/lib/overrides.js` |
+| An agent file in `.claude/agents/`, started with a brief | runs; tied to the story; shown in the agents section | `scripts/hooks/agents-status.js` |
+| Its hand-back | saved on the story as a report; "CHANGES" there stops nothing | `scripts/hooks/agent-gates.js:31` |
+| `trickster next` after a build | never names it | `scripts/story/next.js` |
+| Its verdict | refused: only core reviewers (read) | `scripts/story/verdict.js:41` |
+| `review.reviewers`, the key the code reads for more reviewers | **dead**: the config check refuses it | `scripts/hooks/agent-gates.js:29` |
+| Merge | asks for card and security only (read) | `scripts/checks/short-path.js:33` |
+| An own file, or another plugin's agent, named like a core reviewer | can speak as the core one: the prefix is cut, the mark `other` is not read (read) | `scripts/story/verdict.js` |
+| A PR with an agent file and code | the file is no risky path (read) | `scripts/story/route.js` |
 
-Claude Code gives these, so they are not built twice:
+- Claude Code gives the files and the start by `description`; no place after a step, no result that counts, no check of the form.
+- Bot, website, library, documents only: each lacks a reviewer that knows the project. No test command found is #1193.
 
-| Part | What it gives |
-|---|---|
-| `.claude/agents/<name>.md` | `name`, `description`, `tools`, `model`, `effort`; new files seen within seconds; unknown fields ignored without a word |
-| `.claude/skills/<name>/SKILL.md` | the same for skills; Claude starts one by its `description`, the user by `/<name>` |
-| Not given | a place after a step, a result that counts, a check of the form |
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | An own agent has a place, and its result counts | 4 |
+| B | Trickster makes one | 3 |
 
-### Four kinds of project
-
-| Step | Bot | Website | Library, command line | Documents only | Answer |
-|---|---|---|---|---|---|
-| Setup finds the test command | pytest, npm | npm | npm, pytest; **not Rust, Go, Java** | **none** | left to #1193, value 4 |
-| Check and merge without a test command | not hit | not hit | **false green** | **false green** | left to #1193, values 1-3 |
-| Tests first, screens, look step | works; no screens (`ui: null`) | works | as bot | no code, no test asked | none needed |
-| Picture of a screen that is no web page | **no** | not needed | **no** | not needed | left out, stays in #963 |
-| Reviewer that knows the project | **missing** | **missing** | **missing** | **missing** | this story |
-| Ship and merge | need GitHub | same | same | same | left out: GitHub stays a condition of trickster |
+- A: 1 entry kind, format step, reader, risky path · 2 verdict and start · 3 approved, carry and merge · 4 `next`, the brief, skill `orchestrate`
+- B: 1 `trickster extend check` and `place` · 2 skill `extend`, its map entry, the `/skills` row, setup's "need" story points to it · 3 doctor's line
+- Order: A, B. After A an entry written by hand works, without a skill. The release needs both.
 
 ## Spec values
 
-1. **The user asks in own words.** Skill `extend` ("I need something that tests my bot's commands", or `/extend`). It first looks for an answer that needs no new agent, and says which it found:
+1. **The user asks in own words.** Skill `extend` ("I need something that tests my bot's commands", or `/extend`) first looks for an answer that needs no new agent, and says which it found:
 
    | The wish | Answer |
    |---|---|
    | one command decides it | a lane |
-   | a built-in agent does it, but lacks a fact about the project | an addition to that agent or rule (value 9) |
+   | a built-in agent does it, but lacks a fact about the project | one line in `CLAUDE.md` or the team playbook, works today |
    | a built-in agent does it, but wrongly for this project | an override, as today |
    | steps the main conversation follows | a skill |
    | a judgement or job of its own, with fresh eyes | an agent |
 
-   - Then one round of at most 4 questions: its job, when it starts, for which files, what its result does. Never what the wish already says.
+   - Then one round of at most 4 questions the wish does not answer: its job, its files, after each build or on request, whether its "no" stops the merge.
 2. **The form.** Files live in the project's repository, so an update never touches them: `.claude/agents/<name>.md` or `.claude/skills/<name>/SKILL.md`. `trickster extend check <name>` refuses a file outside the form and names every fault at once:
 
    | Part | Agent | Skill |
@@ -73,125 +76,128 @@ Claude Code gives these, so they are not built twice:
    | Head | `name` (as the file), `description` from "Use when", `tools`, `model`, `effort` | `name`, `description` from "Use when" |
    | Body | reads rule `agent-traps`; Input, Steps, Limits, Report (rule `agent-reports`) | numbered steps, how it ends |
    | Limits | effort `low` or `medium`; `tools` listed, no `*`, never `Agent`; `Edit` only when its job is to change files, never with result `stop` | no wider permission (`allowed-tools`) |
+   | Refused keys | `permissionMode`, `hooks`, `mcpServers` | `hooks` |
    | Size | 6 KB | 6 KB |
    | Name | not a core agent, skill, rule or gate | same |
-
-   - Refused: `permissionMode`, `hooks` and `mcpServers` in an agent, `hooks` in a skill.
-3. **Tried once before it counts.** The skill gives the agent one sample job; for result `stop` the sample holds one planted fault that it must find.
-   - A fresh agent gets the file as its brief, with the listed tools only: a session may not see a new file in another worktree.
+3. **Tried once before it is placed.** The skill gives the agent one sample job; for result `stop` the sample holds one planted fault that it must find.
+   - A fresh agent gets the file as its brief: a session may not see a new file in another worktree.
    - Proof: its hand-off file, newer than the agent file, first line a status word (`CHANGES` for the planted fault). A failed try: improve and try again, at most twice, then ask the user.
-   - A skill is run once on a sample, with no config entry: Claude Code calls it by its description.
-4. **Its place is one entry**, written by `trickster extend place <name> --start built --files "src/commands/**" --result stop --tried <hand-off>`:
+   - A skill is run once on a sample and needs no entry: Claude Code calls it by its description.
+4. **Its place is one entry.** It means "after each build" and counts once it is on the base. On request needs no entry.
 
-   `{ "kind": "agent", "name": "command-tester", "start": "built", "files": ["src/commands/**"], "result": "stop", "tried": "3f9c1a20b7de" }`
+   `{ "kind": "agent", "name": "command-tester", "files": ["src/commands/**"], "result": "stop" }`
 
    | Key | Values | Default |
    |---|---|---|
-   | `start` | `built` (after each build, beside the reviewers), `ask` (only when asked) | `ask` |
    | `files` | patterns; it is asked for only when the change touches one | all files |
-   | `result` | `report`, `stop` (needs `start: built`) | `report` |
-   | `tried` | hash of the agent file at its try; line ends do not count | none: it does not count yet |
+   | `result` | `report`, `stop` | `report` |
 
-   - The file and the entry go in one PR. A config change already takes the risky route: the security-reviewer reads it.
-5. **The next step names it.** After a build, `trickster next` adds one line per agent whose `files` match: `also start command-tester (stops the merge) with: Job card on story #12, branch feature/x. …`. Skill `orchestrate` starts what `next` names.
+   - Written by `trickster extend place command-tester --files "src/commands/**" --result stop --tried <hand-off>`. `place` refuses without a passed try; the try is not kept in the config.
+   - The file and the entry go in one PR. The file of every entry is a risky path, like the config, also in a PR that holds code too: the security-reviewer reads each change of it.
+5. **The next step names it.** `trickster next` adds one line per agent as soon as the story's branch has a commit that touches its `files`, built or not, until it answered. A change of documents only, which has no builder, gets it too.
+   - Example: `also start command-tester (stops the merge) with: Job card on story #12, branch feature/x. …`. Skill `orchestrate` starts what `next` names.
 6. **`stop` makes it a reviewer.** It records its verdict with `trickster verdict`, like the core ones; rounds, findings and the round cap work as for them.
    - `approved` is written, and the merge passes, only with its APPROVED. The approval stands until a file under its `files` changes; with approval carry off, only at the same commit.
+   - The user's accept at the round cap stands for its APPROVED at that head. A later commit asks for it again.
    - Refusal: `PR #7: #12 needs command-tester's APPROVED at 1a2b3c4: start it with trickster next 12`.
    - `report` never stops: the merge prints `command-tester did not run` and goes on.
-   - It can only add a stop: core reviews, checks and gates are asked as before, in every check profile. The user's accept at the round cap answers its CHANGES too.
-7. **No dead end.** The merge reads the entries of the base, never of the PR. A PR that changes only `trickster.config.json` and `.claude/**` asks for no own agent, so an entry whose file is gone can always be taken out. An open CHANGES of an agent counts only while the base has its entry.
+   - It can only add a stop: core reviews and gates stay, in every check profile.
+7. **One source, no dead end.** Verdict, start, `next`, `approved` and merge all read the entries of the fetched base, never of the branch. So a PR cannot let itself off.
+   - File gone on the base: `PR #7: #12 needs command-tester, but its file is gone: take its entry out in a PR of its own`. A PR that changes only `trickster.config.json` and `.claude/**` asks for no own agent.
+   - An open CHANGES of an agent counts only while the base has its entry.
    - An unread diff asks for every `stop` agent. A PR without a story that needs one: refused, with the `story add` command that the security review names today.
-   - A start is refused when the file of a placed agent has effort above medium, or an own file has a core agent's name with no override.
-8. **`trickster doctor` says what is wrong**, one line each, never a new exit code:
-   - `note: agent <name>: nobody calls it (no entry, not named in CLAUDE.md, a playbook, a rule or a skill); place it with trickster extend place, or delete it`
-   - `note: agent <name>: changed since its try; try it again` (it still counts: an edit never turns a stop off)
-   - `problem: agent <name>: entry without a file` · `… not tried, does not count yet` · each fault of value 2
-9. **Adding to a core part** (from #963): `{ "kind": "override", "adds": "agent:card-reviewer", "file": "docs/rules/card-reviewer-more.md" }`. The core text stays and follows updates; the project's text comes after it.
-   - `trickster rule` prints both, the project's under `## This project adds`. For an agent, the session start and the job card's brief carry the line `Also read: <file>`.
-   - One `adds` or `replaces` per core part. A safety gate is refused, as today. Size 6 KB.
-10. **Project-neutral core**: examples and tests use made-up names; the test of neutral words covers the new skill.
-
-Owner questions (the draft follows the first option):
-
-| # | Question | Options |
-|---|---|---|
-| 1 | What may a new agent do when the user does not say? | **report only (Recommended)**: it stops a merge only when the user picks that · stop the merge |
-| 2 | At which moments can it start by itself? | **after the build, or on request (Recommended)** · also after the spec draft and after the merge: one more part |
-| 3 | Is "add to a core agent or rule" (#963) in this story? | **yes, as the last part (Recommended)**: most wishes need this, not a new agent · no, release with parts A and B |
-
-## Parts
-
-| Part | One concern | Build items |
-|---|---|---|
-| A | An own agent has a place, and its result counts | 1 entry kind `agent`, format 22, one reader `own-agents.js` · 2 verdict and start (values 6, 7) · 3 `approved` and merge ask for it · 4 `next`, the brief, skill `orchestrate` |
-| B | Trickster makes one | 1 `trickster extend check` and `place` · 2 skill `extend`, its map entry, the `/skills` row, setup's "need" story points to it · 3 doctor's lines |
-| C | A project adds to a core part | 1 `adds` in the config · 2 `trickster rule`, session start, brief · 3 doctor and update name it |
-
-- Order: A, B, C. Each ships alone: after A an entry written by hand works; B writes it; C needs neither. The release needs A and B.
+   - A verdict under a core name counts only from trickster's own agent or its override. Another plugin's agent, or an own file whose head says that `name:` (the file name does not matter), is refused.
+   - A start is refused when the file of a placed agent has effort above medium.
+8. **`trickster doctor` keeps one line** for an entry that can never work, and never a new exit code:
+   - `note: agent command-tester: its file .claude/agents/command-tester.md is missing`
+   - `note: agent command-tester: no file of this project matches src/commands/**, so nothing ever starts it`
+9. **Project-neutral core**: examples and tests use made-up names; the test of neutral words covers the new skill.
 
 ## Touches
+**Files and callers**:
+- A, config: new `scripts/lib/own-agents.js` (the schema too: `config.js` has 258 of 260 lines); `scripts/lib/config.js`, `scripts/lib/migrations.js` (259 lines), `trickster.config.json`; `scripts/story/route.js` (`riskyList` and the list in `routeOf`)
+- A, verdict and start: `scripts/story/verdict.js`, `scripts/hooks/agent-gates.js` (the dead key goes), `scripts/hooks/agents-status.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/agent-slots.js`
+- A, merge: `scripts/hooks/review-settle.js`, `scripts/ship/review-refusal.js`, `scripts/ship/accept.js`, `scripts/ship/approval-carry.js` (knows only card and security, lines 136 and 158)
+- A, next step: `scripts/story/next.js`, `scripts/story/cards.js`, `skills/orchestrate/notice.md`
+- B: new `scripts/extend/cli.js`, `skills/extend/SKILL.md`; `bin/trickster.js`, `scripts/checks/doctor.js`, `scripts/story/workflow-map-others.js`, `scripts/install/setup.js`, `skills/skills/SKILL.md`
+- Texts: `docs/specs/trickster.md` is at its 800 lines: "Config file" is rewritten, no line added
 
-Route: risky (config format, hooks, merge gate): security-reviewer twice, test-writer first.
+**Old tests**:
+- `test/lib/phase2-config.test.js` "extensions: a known kind with its own keys": gains the kind `agent`
+- `test/story/phase4-tests-first.test.js` "gatedRoles: …": the own reviewer comes from an entry, no longer from `review.reviewers`
+- `test/story/brief-names-story.test.js`, `test/story/verdict-command.test.js`: the list of reviewers comes from the entries
+- `test/docs/phase4b-docs.test.js`, `test/unit/workflow-map.test.js`: skill and command `extend`. None is deleted
 
-| Part | Files | Lanes |
-|---|---|---|
-| A | new `scripts/lib/own-agents.js` (the schema too: `config.js` has 258 of 260 lines); `scripts/lib/config.js`, `migrations.js`, `trickster.config.json`; `scripts/hooks/agent-gates.js` (the dead key goes), `agent-slots.js`, `review-settle.js`; `scripts/ship/review-refusal.js`, `accept.js`; `scripts/story/next.js`, `cards.js`; `skills/orchestrate/notice.md` | lib, story, merge, unit, docs |
-| B | new `scripts/extend/cli.js`, `skills/extend/SKILL.md`; `bin/trickster.js`, `scripts/checks/doctor.js`, `scripts/story/workflow-map-others.js`, `scripts/install/setup.js`, `skills/skills/SKILL.md` | unit, story, install, docs |
-| C | `scripts/lib/config.js`, `overrides.js`, `scripts/hooks/welcome.js`, `scripts/story/cards.js`, `bin/trickster.js`, `scripts/install/update-parts.js` | lib, story, install, unit |
-
-- `docs/specs/trickster.md` is at its 800 lines: "Config file" and "Overrides" are rewritten, no line added.
-- #1193 changes `doctor.js` and setup too: build after it merges.
+**Lanes**: lib, story, merge, unit, install, docs
+**Build items**: 7
+**Route**: risky (config format, hooks, merge gate): security-reviewer twice, test-writer first.
+**In flight**: #1191 changes `scripts/lib/migrations.js`, `scripts/lib/config.js`, `scripts/story/next.js`, `scripts/story/cards.js`, `scripts/checks/doctor.js` and `bin/trickster.js` too: whoever is second merges main first. #1193 changes `scripts/checks/doctor.js` and setup: part B after it. #1151 names `scripts/story/verdict.js`, `scripts/hooks/agent-gates.js` and `scripts/ship/review-refusal.js`.
 
 ## Alternatives and non-goals
-
-| Considered | Why not |
+| Rejected | Why |
 |---|---|
 | The place in the agent file's own head | a gate must be read from the base's config |
-| Bring `review.reviewers` to life | it says who may give a verdict, not when, for which files, or that it is needed |
+| Bring `review.reviewers` to life | it says who may give a verdict, not for which files |
+| A key for the moment, or a hash of the try | one moment is enough; security reads each change of the file |
 
-- Not in this story: pictures of screens that are no web page (stays in #963); own agents that build from a job card; own agents in the work profiles' settings; sharing between projects; a page to manage them.
-- The old kinds `agents` and `skills` (a folder) stay valid, unchanged.
+- The old kinds `agents` and `skills` (a folder) stay valid.
 
 ## Design probe
-
-| Question | Answer |
-|---|---|
-| Worst abuse | an agent that always approves: the core reviews still decide |
-| Cost | one more agent per build that touches its `files` |
-| Not known yet | how well such agents find real faults: the first real run shows it |
-
-## Test plan
-
-| Can fail | Test |
-|---|---|
-| A needed agent never ran and the merge passes | `own-agents-merge`: `stop`, matching file, no verdict → refused by name; other file → passes; also with check profile `quick` |
-| A "no" is lost | `own-agents-verdict`: CHANGES holds `approved` and the merge; a fix and APPROVED release it |
-| Two at once: card-reviewer and own agent approve in the same second | `own-agents-verdict`: exactly one `approved`, written by the later one |
-| Stale state: approved, then a new commit | `own-agents-merge`: a file under `files` changed → asked again; another file → stands |
-| A PR lets itself off | `own-agents-merge`: the PR removes the entry or empties the agent file and changes code → the base's entry counts |
-| Crash halfway: file written, no entry | `extend-place`: doctor names it; running `place` again finishes; the config is never half written |
-| A manual change: file deleted or edited | `extend-doctor`: both lines; the PR that takes the entry out merges |
-| A dangerous file | `extend-check`: every fault of value 2, all named in one run |
-| A core name taken | `own-agents-verdict`: own `card-reviewer` without an override is refused at its start; with one it runs as today |
-| An untried agent counts | `extend-place`: no hand-off, an older one, or APPROVED on the planted fault → refused, config unchanged |
-| An addition hides the core text | `core-adds`: rule, skill and agent keep the core text; a gate is refused; an update keeps the project's file |
-| **First real run** | a fresh project that is no website: one wish typed in Claude Code → agent made, tried, placed; the next build starts it, a planted fault stops the merge |
-
-## Old tests
-
-- `test/lib/phase2-config.test.js:116` (kinds and unknown keys): gains the kind `agent`.
-- `test/story/brief-names-story.test.js` and `verdict-command.test.js`: the list of reviewers now comes from the entries.
-- `test/docs/phase4b-docs.test.js`, `test/unit/workflow-map.test.js`: skill and command `extend`. None is deleted.
+Uncovered: an agent that always approves → Spec value 6 (the core reviews still decide).
+General form: a reviewer is a name, the files it reads and what its "no" does.
+Wins: a project's own check has fresh eyes and a real stop.
+Cost: one more agent per matching build.
+Changeability: one reader; another moment is one more key.
 
 ## Rollout
+- One format step for the whole story, in part A: the next free number at its merge (21 today). The migration changes only the number, so an older copy says "update trickster"; this repository's config moves in the same PR.
+- Without an entry nothing changes.
 
-- Part A: config format 22. The migration changes only the number, with its test; this repository's config moves in the same PR. Why a number: an older copy then says "update trickster", not "unknown kind".
-- Part C adds the key `adds`: format 23 the same way, or 22 when released with A.
-- Without an entry nothing changes. Off: take the entry out by PR.
+## Contract
+| Item | Change |
+|---|---|
+| Config `extensions` | new kind `agent`: `name`, `files`, `result` |
+| Commands | new `trickster extend check` and `trickster extend place` |
+| `trickster verdict`, `next`, merge | values 5, 6 and 7 |
 
-## Status
-
-- 23-12: draft. Next: the critic, then the Q&A with the three owner questions.
-- To check in part B: a running session sees the new agent after the merge (documented, not tried).
+## Test plan
+Journey own-agents-merge (`test/merge/own-agents-merge.test.js`), a real `trickster` run, fake `gh`:
+  1. `stop`, a matching file, no verdict → refused by name, also with check profile `quick`; another file → passes
+  2. Documents only, its `files` match → `next` names it before any build state, the merge asks for it
+  3. Approved, then a new commit: a file under `files` → asked again; another file → stands; carry off → asked again
+  4. The PR takes the entry out, or empties the agent file, and changes code → the base's entry counts
+  5. The entry reaches the base from another clone → asked for after the fetch, by `next` and merge alike
+  6. File gone on the base → the line of value 7; the PR that takes the entry out → merges
+  7. `report` did not run → one line, merged
+Journey own-agents-verdict (`test/story/own-agents-verdict.test.js`):
+  1. CHANGES → no `approved`, merge refused; a fix and APPROVED → released
+  2. card-reviewer and the own agent approve in the same second → exactly one `approved`, by the later one
+  3. The user's accept at the round cap → stands at that head; a new commit → asked again
+  4. Refused: a core name from another plugin, or from an own file whose head says it; with an override → as today
+  5. Refused: a start with effort above medium; a verdict of an agent only the branch has an entry for
+Journey extend-place (`test/story/extend-place.test.js`):
+  1. A good file and a passed try → the entry is written, the config is valid
+  2. Refused: no hand-off, an older one, APPROVED on the planted fault → config unchanged
+  3. A dangerous file → every fault of value 2, all named in one run
+  4. Stopped halfway: file written, no entry → `place` again finishes; the config is never half written
+  5. File deleted, or `files` that match nothing → doctor's line, exit code as before
+Rules (unit tests): `test/unit/own-agents.test.js`: defaults, unknown keys, the same name twice; the file of an entry is risky, with code in the PR too; the migration.
+First real run: a fresh project that is no website, one wish typed in Claude Code → agent made, tried, placed; the next build starts it, a planted fault stops the merge.
+Can still fail: a running session may not see the new agent after the merge; the first real run shows it.
+Test files: `test/merge/own-agents-merge.test.js`, `test/story/own-agents-verdict.test.js`, `test/story/extend-place.test.js`, `test/unit/own-agents.test.js`
 
 ## Critique
+Critic: spec-reviewer 2026-12-23 at ecab5884, 8 findings, all taken
+- 1: an agent file in a PR with code is no risky path → Spec value 4: the file of every entry is one
+- 2: steps read different entries, and the carry knows only card and security → Spec value 7: the fetched base for all; `scripts/ship/approval-carry.js` in Touches
+- 3: the accept at the round cap and a file that is gone led nowhere → Spec values 6 and 7
+- 4: a change of documents only is never "built", so nothing named the agent → Spec value 5, one case in the merge test
+- 5: `start`, `tried` and three doctor lines were more than needed → Spec values 4 and 8: name, files, result; one line kept
+- 6: another plugin's agent or an own file could speak under a core name → Spec value 7, one row in the verdict test
+- 7: two format numbers, #1191 not named, the old template → Rollout, Touches, spec v4
+- 8: two questions had a clear default and part C was too much → no owner question; adding to a core agent stays in #963
+
+## Status
+Critic's findings in, 2026-12-23. Decided unattended (each the recommended answer):
+1. An agent only reports unless the user picks "stop the merge"; an entry means after each build; on request needs no entry.
+2. Adding text to a core agent is not in this story and not before the friends release: a line in `CLAUDE.md` or the team playbook does it today.
