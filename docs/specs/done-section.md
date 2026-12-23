@@ -162,7 +162,7 @@ Rules (`test/unit/done-words.test.js`): day and time words; as many names as fit
 
 ## Critique
 
-Draft read: ux-reviewer 23-12 at 31cfdbf94706099ed46e96332abf99994d04c063
+Draft read: ux-reviewer 23-12 at 31cfdbf94706099ed46e96332abf99994d04c063, improved at ad5d3595d3b6083ee2430f99f0860ceeb703f303
 
 | # | Finding | Answer |
 |---|---|---|
