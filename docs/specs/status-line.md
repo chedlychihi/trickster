@@ -8,12 +8,12 @@ Goal: the terminal shows who is working, with no step anyone has to remember.
 1. The status line's first line: repository folder, branch, context bar with percent, lines added and removed, model.
    A value Claude Code does not send is left out (context: `--%`).
 2. Under it, the running agents from `<state>/agents-active.json` (the agents-status hook's list, entries under 12 h):
-   a dot in the role's colour (`color:` of `agents/<role>.md`, else grey), role, `#<story>` when the job has one, age
-   (`4m`, `1h04`; orange from 30 min, red from 60).
-3. Agents sit in columns of fixed width, as many as `COLUMNS` fits (at least one; unknown width: one), at most 5 rows,
-   then `+N more`. A long role is cut with an ellipsis. No agent: only the first line.
+   role name (the band's role table, else the raw name) in its colour, the job's words with `#<story>` once after them,
+   age (`<1 min`, `4 min`, `1 h 04`; orange from 30 min, red from 60).
+3. One agent a row, at most 5 rows, then `+N more`. A long role or title is cut with an ellipsis (title width from
+   `COLUMNS`); number and age are never cut. No agent: only the first line.
    Each agent row and the `+N more` line start with an invisible mark (SGR `22;55`), so the agents band (`docs/specs/agents-band.md`) takes them out while it draws the same agents.
-4. Every shown text has its control characters removed. Bad input, no config or an unreadable list never prints an
+4. Every shown text has its escapes, control characters and direction marks removed. Bad input, no config or an unreadable list never prints an
    error: what can be shown is shown, exit 0.
 5. The command is `node "<main checkout>/<state>/githooks/pinned.js" statusline`, so it runs the verified pinned copy
    and survives updates. `statusLine` goes in `.claude/settings.local.json` (this clone) with `refreshInterval` 10.
@@ -27,7 +27,7 @@ Goal: the terminal shows who is working, with no step anyone has to remember.
 9. `setup --statusline` itself makes `<state>/githooks/pinned.js` and its `plugin.json` when missing (git hooks
    declined). The settings file is the main checkout's `.claude/settings.local.json`, added to `.gitignore`; the path in
    the command is quoted with `shPath`. The setup skill carries the step, so a teammate gets the proposal.
-10. Fixed look: column 30 cells, bar 10 cells, branch from git in the session's folder, folder name of the repository
+10. Fixed look: role column 18 cells, bar 10 cells, branch from git in the session's folder, folder name of the repository
     top, 24-bit colour codes. A role is shown text; it reaches a path only when it matches `[a-z0-9-]+`.
 
 ## Touches

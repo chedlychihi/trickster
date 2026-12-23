@@ -175,7 +175,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     } else if (installed) fs.rmSync(copy, { recursive: true, force: true });
     if (installed) { if (record) writeJson(recordFile, record); else fs.rmSync(recordFile, { force: true }); }
     if (!backup) throw error;
-    try { restore(state, backup, configFile); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
+    try { restore(state, backup, configFile, { ownSettings: true }); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
     finished(state);
     refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`, error);
   }

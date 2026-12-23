@@ -41,7 +41,7 @@ test("the Balanced line and the recommended answers follow the project and the s
 test("doctor --setup and `work <profile>` say the profile and the number of own values that apply to it", { timeout: 120000 }, (t) => {
   const p = settingsProject(t);
   for (const [key, value] of [["work.profiles.turbo.messageLines", "3"], ["modes.usageCap", "75"], ["work.profiles.normal.recap", "ask"]]) ok(p.set([key, value]));
-  const LINE = "works as: turbo, 2 values of your own (change it: /trickster:setup how)";
+  const LINE = "works as: turbo, 2 values of your own (change it: /trickster:settings)";
   const work = ok(cli(["work", "turbo"], p.wt, { TRICKSTER_AGENT: "" }));
   assert.ok(work.split(/\r?\n/).includes(LINE), work);
   const doctor = cli(["doctor", "--setup"], p.wt).stdout;
@@ -49,12 +49,13 @@ test("doctor --setup and `work <profile>` say the profile and the number of own 
   assert.doesNotMatch(ok(cli(["work"], p.wt)), /works as/);
 });
 
-test("the setup skill asks from --ready --json, writes with set --ready and names `how`; the old question is gone, the description no longer", { timeout: 120000 }, () => {
+test("the setup questions come from --ready --json and are written with set --ready; the old question is gone, the description no longer", { timeout: 120000 }, () => {
   const read = (file) => fs.readFileSync(path.join(ROOT, "skills", "setup", file), "utf8");
-  const skill = read("SKILL.md"), all = `${skill}\n${read("reference.md")}`;
+  const skill = read("SKILL.md"), all = `${skill}\n${read("reference.md")}\n${read(path.join("..", "settings", "SKILL.md"))}`;
   assert.match(all, /settings --ready[^\n]*--json/);
   assert.match(all, /set --ready/);
-  assert.match(all, /\/trickster:setup how/);
+  assert.match(skill, /skill `settings`/);
+  assert.doesNotMatch(all, /^## How trickster works for you$[^]*^## How trickster works for you$/m, "one copy");
   assert.doesNotMatch(all, /speed or safety first\?/i);
   const description = /^description: "(.*)"/m.exec(skill)[1];
   assert.match(description, /or how it works/);
@@ -75,4 +76,16 @@ test("the change list of the spec's example, word for word", { timeout: 120000 }
     "message length: 6 -> 12 lines",
     "6 answers stay as they are",
   ]);
+});
+
+test("/trickster:settings is a skill of its own, listed, and no user text sends people to `setup how`", { timeout: 120000 }, () => {
+  const read = (...file) => fs.readFileSync(path.join(ROOT, ...file), "utf8");
+  const skill = read("skills", "settings", "SKILL.md");
+  for (const word of ["/trickster:settings", "settings profile", "change how trickster works", "make trickster faster", "shorter messages"]) assert.ok(skill.includes(word), word);
+  for (const file of [["skills", "skills", "SKILL.md"], ["skills", "where", "SKILL.md"], ["README.md"]]) assert.match(read(...file), /\/trickster:settings/, file.join("/"));
+  assert.ok(require("../../scripts/story/workflow-map").ENTRIES.some((one) => one.id === "settings" || one.skill === "settings"), "the workflow map knows it");
+  const texts = ["README.md"];
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).forEach((one) => (one.isDirectory() ? walk(`${dir}/${one.name}`) : texts.push(`${dir}/${one.name}`)));
+  for (const dir of ["skills", "rules", "agents", "hooks", "scripts", "bin", "docs/changes"]) walk(dir);
+  assert.deepEqual(texts.filter((file) => /setup how\b/.test(read(file))), []);
 });
