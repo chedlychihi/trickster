@@ -142,7 +142,8 @@ Critic: spec-reviewer 23-12 at 818fc18e, 8 findings, all taken
 - 1: the line moves into the view and reads files only; tested through the welcome hook → value 1.
 - 2: one try a day, then the next due row; every end of `story learn` is a try → value 1.
 - 3: problems grouped, the 20 most frequent; the zeros go to the proof step; the sentence about `Write` corrected → value 2, Why.
-- 4 and 5: went with part G.
+- 4: went with part G.
+- 5: went with part G.
 - 6: the caller check is a test, doctor keeps one note → value 3.
 - 7: `config-work.js` and `agent-slots.js` added, 3 at once → value 4, Touches.
 - 8: `story learn` prints a path and the role reads the file → value 2.
