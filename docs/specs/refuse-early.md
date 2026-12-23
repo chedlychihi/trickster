@@ -168,6 +168,7 @@ Second read (builder) 23-12 at acbd95c7, 8 findings, all taken
 - 6: the old dashboard comes back (user's note, 23-12) → value 9, part H
 - 7: `Loop:` optional for the lint; files added → value 8, Touches
 - 8: folder name and removal → value 6
+Owner: agreed 23-12, values 57c6dec0, main ae7293d90
 
 ## Status
 - 23-12: critic and Q&A done. Second read in. Next: tests, after own agents and skills is merged.
