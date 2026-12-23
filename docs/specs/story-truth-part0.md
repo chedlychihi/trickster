@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Story truth, part 0: outside changes are seen, the owner's commands ask (story #689)
 
+Belongs to `story-truth.md`.
+
 Feature: part 0 of `docs/specs/story-truth.md` (its value 1), in two PRs. 0a: the tool logs each write of
   the story list and names a change it did not make. 0b: the commands that end a story or change the batch
   ask the owner (Claude Code's Allow prompt), and the plain ways to write the tool's files are refused.

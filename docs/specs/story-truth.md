@@ -1,6 +1,7 @@
 <!-- template: spec -->
 # Story truth: a story's state is computed, proven and repaired (story #689)
 
+Replaced by `stories-stay-true.md` and the story model (`story-model.md`).
 Feature: a story's state is one pure function of its intent, its facts and one cached read of git and GitHub.
   Done needs a merged PR of its own; other ends are named with a reason; a story with parts ends through its
   parts; safe breaks repair themselves; an idea with no kind or home is untriaged; `story list` shows every

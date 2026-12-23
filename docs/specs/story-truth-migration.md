@@ -1,6 +1,8 @@
 <!-- template: spec -->
 # Story truth: migration, files per part and tests (story #689)
 
+Belongs to `story-truth.md`.
+
 Feature: the second file of `docs/specs/story-truth.md`: what each format and repair step does to an existing
   list, which files each part touches, and which test proves each value. Part and value numbers are that
   file's; values here are M1-M6.
