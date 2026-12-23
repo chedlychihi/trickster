@@ -7,10 +7,10 @@ const { rowsOf } = require("./workflow-map-events");
 const { isWork } = require("./facts");
 const { localIdOf } = require("./sync");
 
-/** This story's ship rows newer than the fact (an older row counts by its branch) → { done: the latest that contains
- * `head`, last: that one, else the latest } */
+/** This story's ship rows newer than the fact, or of this very head (a head is shipped once; a row with no story counts
+ * by its branch) → { done: the latest that contains `head`, last: that one, else the latest } */
 function shipsOf(id, fact, branch, head, runs, contains) {
-  const own = runs.filter((row) => row.kind === "ship" && (row.story ? String(row.story) === String(id) : row.branch === branch) && Date.parse(row.at) > Date.parse(fact.ts));
+  const own = runs.filter((row) => row.kind === "ship" && (row.story ? String(row.story) === String(id) : row.branch === branch) && (Date.parse(row.at) > Date.parse(fact.ts) || (head && String(row.sha || "").startsWith(head))));
   const done = own.findLast((row) => contains(head, String(row.sha || "")));
   return { done, last: done || own.at(-1) };
 }
