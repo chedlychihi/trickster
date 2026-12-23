@@ -58,10 +58,12 @@ Remove, in this order:
 
 4. In every clone: delete `.trickster/` (your stories are in it), before the next step stops git from ignoring it.
    Delete the `statusLine` entry in `.claude/settings.local.json` if it names `.trickster`; another one is your own.
-5. Setup made a pull request? `git restore .claude/settings.json`, revert that pull request on GitHub, merge, pull.
+5. Setup made a pull request? Look at `git diff .claude/settings.json`: only trickster's lines there, then
+   `git restore .claude/settings.json`; else keep your own edits aside first. Revert that pull request on GitHub, merge, pull.
    It did not? Delete `trickster.config.json` and `.github/workflows/trickster-ci.yml`, take trickster's lines out of
    `CLAUDE.md`, `.claude/settings.json` and `.gitignore`, and commit. The two playbooks in `docs/rules/` are yours:
    keep or delete them.
+   Both ways: `.gitignore` still needs the line `.claude/settings.local.json`. That file is private; add the line if it is gone.
 
 ### Something wrong?
 Open an issue: https://github.com/chedlychihi/trickster/issues/new?template=problem.yml. Everyone can read it.
