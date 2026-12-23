@@ -27,7 +27,7 @@ function mergedSince(facts, since, clone) {
   const from = Date.parse(since) || 0;
   const found = new Map();
   for (const fact of facts) {
-    if (fact.kind !== "merged" || !(Date.parse(fact.ts) >= from)) continue;
+    if (!require("./facts").isWork(fact) || !(Date.parse(fact.ts) >= from)) continue;
     const id = localIdOf(fact, clone);
     if (id !== null) found.set(id, [...(found.get(id) || []), fact]);
   }

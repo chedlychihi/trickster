@@ -96,15 +96,18 @@ function recordPrs(store, prs, options) {
     const found = factsOf(list, prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir, options);
     if (!found.facts.length && !found.foreign.length) return { status: 200, found };
     let items = list.items;
-    for (const { own, ...fact } of found.facts) {
+    for (const one of found.facts) {
+      const { own, ...fact } = one;
       if (own && fact.kind === "merged") items = items.map((item) => item.id === parseRef(fact.story).id
         ? { ...item, storyBranchRule: require("./branch-setting").ruleOf(store, item) } : item);
-      Facts.appendFact(store.factsFile, Facts.stamp(fact), store.now());
+      const written = Facts.withFiles(store.root, fact, fact.kind === "merged" ? { kind: own ? list.items.find((item) => item.id === parseRef(fact.story).id)?.kind : undefined, own: Facts.readFacts(store.factsFile).facts.filter((all) => all.story === fact.story) } : {});
+      one.data = written.data;
+      Facts.appendFact(store.factsFile, Facts.stamp(written), store.now());
     }
     const refs = new Set(list.foreign.map((one) => one.ref));
     return { status: 200, found, list: { ...list, items, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
   });
-  if (!saved.error) for (const fact of saved.found.facts.filter((one) => one.own && one.kind === "merged")) {
+  if (!saved.error) for (const fact of saved.found.facts.filter((one) => one.own && Facts.isWork(one))) {
     require("./first-use").afterMerge(store, parseRef(fact.story).id, fact.story);
   }
   return saved;
@@ -123,7 +126,10 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   const sync = readJson(syncFile, {});
   const startedAt = new Date(store.now()).toISOString();
   let read;
-  try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
+  try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) {
+    require("./git-done").merged(store); // #1192: without GitHub, git says what stands on the base
+    return { status: 502, error: `GitHub not read: ${error.message}` };
+  }
   // facts not applied yet and the one-time repair first: a worked story is out of the Inbox before the link match
   const ready = store.reconcile();
   if (ready.error) return { status: ready.status, error: `Stories not reconciled: ${ready.error}` };
@@ -133,8 +139,10 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   const agents = staleAgents(store, sync.agentsSeen);
   for (const item of agents.stale) store.record({ story: String(item.id), kind: "agent-stopped", by: "watcher", via: "watcher", data: { role: item.agent } }, { reconcile: false });
   const cloud = require("./cloud").cloudReturns(store, { cwd }); // docs/specs/cloud-return.md
+  const reverted = require("./git-done").reverts(store, read.prs);
   let done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
+  require("./git-done").toTop(store, reverted);
   // the view the stages derive from (stageOf); gh unread: the last view stays and shows its age
   const View = require("./view");
   const seen = View.observe({ root: store.root, items: store.read().items, base: store.config.branches?.base, env, now: store.now() });

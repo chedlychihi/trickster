@@ -27,7 +27,7 @@ function tracksOf(list) {
 function countOf(list, facts = list.facts || []) {
   if (!list.line) return null;
   const byId = new Map(list.items.map((item) => [item.id, item]));
-  const merged = new Map(facts.filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
+  const merged = new Map(facts.filter(require("./facts").isWork).map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
   const since = Date.parse(list.line.at);
   const stateOf = (item) => (item.stage !== "done" && !item.resolution ? "open"
     : (item.resolution?.kind ?? "done") === "done" && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);

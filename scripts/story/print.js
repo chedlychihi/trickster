@@ -15,7 +15,7 @@ function line(list, item, when) {
   const steps = done.all ? `  ${done.done}/${done.all}` : "";
   const waits = waitsFor(list, item);
   const extra = [
-    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.parent ? `↑ #${item.parent}` : "", item.tag ? `tag: ${item.tag}` : "",
+    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.parent ? `↑ #${item.parent}` : "", item.tag ? `tag: ${item.tag}` : "", item.back || "",
     item.agent ? `${item.agent} on it` : "", item.needs ? `needs you: ${clip(item.needs, 120)}` : "", waits.length ? `waits for ${waits.join(", ")}` : "",
     item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
   ].filter(Boolean).map((text) => `  · ${text}`).join("");
@@ -32,7 +32,7 @@ function listText(list, { file, all = false, config } = {}) {
   if (inbox.length) lines.push(`Inbox (${inbox.length}): ideas to triage`, ...inbox.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
   for (const state of statesOf(open).filter((group) => group.items.length)) lines.push(`${state.label} (${state.items.length}):`, ...state.items.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
   const done = list.items.filter((item) => item.stage === "done").sort((a, b) => Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0) || b.id - a.id);
-  lines.push(`Done (${done.length}):`, ...done.map((item) => line(list, item, `done ${day(item.doneAt)}${item.closedBy?.pr ? ` · PR #${item.closedBy.pr} merged` : ""}`)));
+  lines.push(`Done (${done.length}):`, ...done.map((item) => line(list, item, `done ${day(item.doneAt)}${item.closedBy?.pr ? ` · PR #${item.closedBy.pr} merged` : " · no PR"}`)));
   if (list.foreign?.length) lines.push(`Other clone (${list.foreign.length}):`, ...list.foreign.map((one) => `  ${one.ref} ${one.title}${one.pr ? ` → PR #${one.pr}` : ""}   (merged ${day(one.mergedAt)})`));
   return lines.join("\n");
 }

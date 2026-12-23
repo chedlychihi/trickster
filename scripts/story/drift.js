@@ -16,7 +16,7 @@ function storyDrift({ list, plan = {}, view = list.view || {} }) {
     const family = new Set([item.id]);
     for (let parent = item.parent; byId.has(parent) && !family.has(parent); parent = byId.get(parent).parent) family.add(parent);
     const reopened = item.reopenedPr && item.reopenedPr === item.link?.pr;
-    const merged = !reopened && (view.prs?.[item.link?.pr]?.state === "MERGED" || (item.stage === "done" && !item.resolution));
+    const merged = !reopened && ((view.prs?.[item.link?.pr]?.state === "MERGED" && item.specsPr !== item.link.pr) || (item.stage === "done" && !item.resolution));
     const title = shortTitle(oneLine(String(item.title).replace(/^\s*(?:(?:feature|fix|chore|docs|other)\s*:|\[(?:feature|fix|chore|docs|other)\])\s*/i, ""), 200));
     const add = (gap, command, detail = gap) => found.push({ id: item.id, gap, command, line: `#${item.id} (${title}): ${detail}; ${command}` });
     // stageOf without a view reads the saved flags/resolution/legacy stage, never the derived merged-PR stage.

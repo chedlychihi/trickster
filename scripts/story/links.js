@@ -16,7 +16,7 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
   const fields = typeof proposed === "object" && proposed !== null ? proposed : { pr: proposed };
   const reopened = item.reopenedPr && item.reopenedPr === link.pr;
   const changed = ["pr", "branch"].some((key) => link[key] != null && fields[key] !== undefined && (fields[key] ?? null) !== link[key]) || (reopened && asked && fields.pr === link.pr);
-  if (!changed) return null;
+  if (!changed || (item.specsPr && item.specsPr === link.pr)) return null; // #1192: a specs-only PR releases its link
   if (reopened && (fields.pr === undefined ? true : fields.pr === link.pr ? !asked : view.prs?.[fields.pr]?.state === "OPEN" && !items.some((one) => one.id !== item.id && one.link?.pr === fields.pr))) return null;
   const observed = view.prs?.[link.pr];
   if (observed?.state === "CLOSED" && !observed.mergedAt && !item.resolution?.pr) return null;

@@ -88,4 +88,7 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
   return { item: { ...item, steps, nextStep, needs } };
 }
 
-module.exports = { askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
+/** #1192: a line of the checklist: an open task step (a report, a question or an ended step is none) */
+const isLine = (step) => (step?.type ?? "task") === "task" && !step.done && !step.resolution;
+
+module.exports = { isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };

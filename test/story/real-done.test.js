@@ -115,3 +115,21 @@ test("journey real-done: without GitHub, own commits merged are Done, an empty b
   const asks = String(p.item(3).needs || "").split("\n").filter((line) => /commit/i.test(line));
   assert.equal(asks.length, 1, `asked once for the commit: ${p.item(3).needs}`);
 });
+
+test("journey real-done: a reverted story is on the list again at the top of its track", T, (t) => {
+  const p = world(t);
+  p.ok("track", "add", "Cart é", "--direction", "Carts work.");
+  p.ok("add", "Waiting é", "--kind", "chore", "--track", "Cart é"); // #1
+  p.branch("feature/s2", ["src/s2.js"]);
+  p.ok("add", "Merged é", "--kind", "chore", "--branch", "feature/s2", "--pr", "2", "--track", "Cart é"); // #2
+  const oid = p.merge("feature/s2", "Merge pull request #2");
+  p.pr(2, "MERGED", "feature/s2", { oid });
+  p.watch();
+  const git = (...args) => gitIn(p.main, ...args);
+  git("switch", "-q", "-c", "revert-2-feature/s2", "main");
+  git("revert", "--no-edit", "-m", "1", oid);
+  git("switch", "-q", "main");
+  p.pr(9, "MERGED", "revert-2-feature/s2", { oid: p.merge("revert-2-feature/s2", "Merge pull request #9"), title: 'Revert "PR 2"' });
+  p.watch();
+  assert.ok(p.item(2).order < p.item(1).order, `the reverted story stands first: ${p.item(2).order}, ${p.item(1).order}`);
+});

@@ -43,7 +43,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     const room = Math.min(TAIL_MAX, LINE_MAX - `${head} | ${state.text}; next: `.length);
     return step && room > 1 ? { ...state, text: `${state.text}; next: ${oneLine(step.text.replace(/^next:\s*/i, ""), room)}` } : state;
   };
-  const mergedAt = new Map(facts.filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story), fact.ts]));
+  const mergedAt = new Map(facts.filter(require("./facts").isWork).map((fact) => [String(fact.story), fact.ts]));
   const open = list.items.filter((item) => item.stage !== "done");
   const states = new Map(list.items.map((item) => [item.id, stateFor(item)]));
 

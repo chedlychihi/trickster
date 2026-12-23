@@ -11,12 +11,13 @@ const { samePr } = require("./links");
 const { iso, clip } = require("./text");
 const Management = require("./management-facts");
 const Waits = require("./waits");
+const { isWork } = require("./facts");
 
 const AGENT_STAGE = { builder: "doing", "test-writer": "doing", codex: "doing" }; // the roles whose start the in-flight caps hold
 const INBOX_FIELDS = ["inbox", "expiresAt", "snoozeUntil", "snoozeOn", "snoozeSeen", "exit", "filedInBatch"];
 
-/** Whether the fact is work on its story: a builder, test-writer or Codex start, a built, a PR link or a merge (#805) */
-function isWork(fact) {
+/** Whether the fact starts work on its story: a builder, test-writer or Codex start, a built, a PR link or a merge (#805) */
+function startsWork(fact) {
   const data = fact.data || {};
   if (["agent-started", "agent-resumed"].includes(fact.kind)) return Object.hasOwn(AGENT_STAGE, data.role);
   if (["pr", "shipped"].includes(fact.kind)) return Number.isInteger(data.pr);
@@ -64,11 +65,11 @@ function factTarget(item, fact) {
 /** The merge's log entries (stage-move, fact) and, for the open steps left, the one question asking each a home */
 function mergeEntries(item, from, fact, at) {
   const { logEntry } = require("./management");
-  const pr = fact.data?.pr;
+  const pr = fact.data?.pr, what = pr ? `PR #${pr}` : "its branch";
   const open = (item.steps || []).filter((step) => !step.done);
   const lines = open.map((step) => `${step.id}. ${clip(step.text, 160)}`);
-  const home = open.length ? [`Step home: ${open.length} open step${open.length === 1 ? "" : "s"} left after PR #${pr} merged; give each a new story, another open story, or wont-do: ${lines.join("; ")}`.slice(0, 2000)] : [];
-  return [["stage-move", `${from} → done: PR #${pr} merged`, { from, to: "done", why: "merged" }], ["fact", `merged PR #${pr}`, { kind: "merged", via: fact.via || "tool" }],
+  const home = open.length ? [`Step home: ${open.length} open step${open.length === 1 ? "" : "s"} left after ${what} merged; give each a new story, another open story, or wont-do: ${lines.join("; ")}`.slice(0, 2000)] : [];
+  return [["stage-move", `${from} → done: ${what} merged`, { from, to: "done", why: "merged" }], ["fact", `merged ${what}`, { kind: "merged", via: fact.via || "tool" }],
     ...home.map((text) => ["proposal", text, { exit: "step-home" }])].reduce((next, [type, text, fields]) => logEntry(next, type, text, { by: fact.by || "trickster", now: at, fields }).item, item);
 }
 
@@ -83,17 +84,24 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     const text = `PR #${target.pr ?? item.link?.pr} ignored: #${item.id} is linked to PR #${item.link?.pr}`;
     return { item: require("./management").logEntry(item, "note", text, { by: fact.by, now }).item, changes: [], notes: [] };
   }
+  if (fact.kind === "reverted") { // #1192: open again over the reverted PR, which counts no more
+    const { resolution, doneAt, ...rest } = item;
+    const open = resolution?.merged ? { ...rest, reopenedPr: fact.data.pr, reopened: (item.reopened || 0) + 1, reopenedAt: iso(now) } : item;
+    return { item: require("./management").logEntry(open, "note", `reverted by PR #${fact.data.by}`, { by: fact.by, now }).item, changes: [], notes: [] };
+  }
   if (fact.kind === "merged" && theme(item)) return { item, changes: [], notes: [] };
   if (fact.kind === "merged" && require("./links").staleMerge(item, target.pr)) { // the old PR of a reopened story: it neither closes the story nor ticks its steps (story #1164)
     return { item: require("./management").logEntry(item, "note", `merged fact for PR #${target.pr} ignored: #${item.id} was reopened over it`, { by: fact.by, now }).item, changes: [], notes: [] };
   }
-  if (isWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
+  if (startsWork(fact) || fact.kind === "spec-agreed") item = outOfInbox(item); // the owner's yes to a spec is its triage (#857)
   const why = `${fact.kind} ${fact.ts || ""}`.trim();
   const changes = [];
   const notes = [];
   let next = { ...item, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) };
   // Tick only open delivery tasks, before the Done gate sees them; keep hand ticks and their attribution intact.
-  const taskPrefix = { shipped: /^ship/i, merged: /^merge/i }[fact.kind];
+  const specs = fact.kind === "merged" && !isWork(fact); // #1192: a merge of only specs ends nothing
+  const taskPrefix = specs ? undefined : { shipped: /^ship/i, merged: /^merge/i }[fact.kind];
+  if (specs) { next.specsPr = target.pr; notes.push(`PR #${target.pr} held only specs: the story is not done`); }
   for (const task of item.tasks || []) {
     if (taskPrefix && !task.done && taskPrefix.test(task.text)) next = setTask(next, task.id, true, fact.by, now).item;
   }
@@ -103,7 +111,8 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   // #1151: before the merge's log entries, so "Step home" never names a question the hook wrote
   if (fact.kind === "merged") next = require("./round-cap").closeByMerge(next, { pr: target.pr, at: Date.parse(target.merge.at) || Date.parse(fact.ts) || now, facts: own, by: fact.by });
   // A merge writes the story's Done (its resolution) unless it already has one, is held, or is a main story
-  if (fact.kind === "merged" && !item.resolution && !item.hold) {
+  if (isWork(fact) && !item.resolution) {
+    delete next.hold; // a merge of a held story clears it
     const at = Date.parse(fact.ts) || now;
     const mergedAt = Date.parse(target.merge.at) || at; // the Done is dated by the merge, not by when it was recorded
     const from = stageOf({ ...item, resolution: undefined }, view);
@@ -114,7 +123,7 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
     changes.push({ story: item.id, field: "resolution", old: null, new: "done", why });
     notes.push("merged → Done");
   }
-  if (isWork(fact)) delete next.freed; // work on the story ends the mark of a hold that ended by itself (#931)
+  if (startsWork(fact)) delete next.freed; // work on the story ends the mark of a hold that ended by itself (#931)
   if (target.hold !== undefined && JSON.stringify(target.hold ?? null) !== JSON.stringify(item.hold ?? null)) {
     const { hold, ...rest } = next;
     next = target.hold ? { ...rest, hold: target.hold, ...(Array.isArray(fact.data?.after) ? { after: fact.data.after.map((entry) => ({ ...entry })) } : {}) } : rest; // the hold fact carries its ends
@@ -151,7 +160,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     if (!item.inbox || item.resolution) return item;
     const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
     const parked = seen.findLastIndex((fact) => fact.kind === "resolved" && fact.data?.kind === "parked" && fact.data.step === undefined);
-    const work = seen.slice(parked + 1).filter((fact) => isWork(fact) && !(fact.kind === "merged" && theme(item)) && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
+    const work = seen.slice(parked + 1).filter((fact) => startsWork(fact) && !(fact.kind === "merged" && theme(item)) && !(isMove(item, fact) || samePr(item, factTarget(item, fact), view)));
     if (!work.length) return item;
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
@@ -231,4 +240,4 @@ function groupChanges(list, now, touched = []) {
   return list;
 }
 
-module.exports = { isWork, AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges, closeSettled };
+module.exports = { startsWork, AGENT_STAGE, factTarget, applyFact, repairInbox, applyFacts, localIdOf, groupChanges, closeSettled };

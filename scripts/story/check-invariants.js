@@ -9,6 +9,7 @@ const { execFileSync } = require("node:child_process");
 const { ghJson } = require("../lib/gh");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { localIdOf } = require("./sync");
+const { isWork } = require("./facts");
 const { noTick, isFolded } = require("./steps");
 const { inFlight, capOf, theme } = require("./mains");
 
@@ -20,8 +21,8 @@ const SNAPSHOT = "check-snapshot.json";
 const keyOf = (one) => `${one.invariant}:${one.story}`;
 
 /** Is the story's linked PR merged: gh's state (prs: [{ number, state }]) or a merged fact for that PR (the planner passes facts only) */
-const merged = (item, facts, { prs = [], clone = null } = {}) => Boolean(item.link?.pr) && ((prs || []).some((one) => Number(one.number) === Number(item.link.pr) && one.state === "MERGED")
-  || (facts || []).some((one) => one.kind === "merged" && Number(one.data?.pr) === Number(item.link.pr) && localIdOf(one, clone) === item.id));
+const merged = (item, facts, { prs = [], clone = null } = {}) => Boolean(item.link?.pr) && item.specsPr !== item.link.pr && ((prs || []).some((one) => Number(one.number) === Number(item.link.pr) && one.state === "MERGED")
+  || (facts || []).some((one) => isWork(one) && Number(one.data?.pr) === Number(item.link.pr) && localIdOf(one, clone) === item.id));
 
 /**
  * The breaks of the list: [{ invariant, story, cause, fix }], at most one per invariant and story, in invariant
@@ -45,7 +46,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
   for (const item of items) {
     const done = item.stage === "done";
     if (!done && !theme(item) && isMerged(item)) add(1, item, `PR #${item.link.pr} merged, story still ${item.stage}`, "trickster story orchestrate --fix");
-    const record = has(item.id, "pr") && has(item.id, "merged");
+    const record = has(item.id, "pr") && (factsOf.get(item.id) || []).some(isWork);
     if (done && !theme(item) && !record && !item.resolution && !has(item.id, "resolved")) add(2, item, "Done without a merge record (pr and merged facts) or a resolution", `trickster story fact ${item.id} merged --data '{"pr":<n>}', or trickster story resolve ${item.id} done --reason "<why no PR>"`);
     if (item.needs && (done || isMerged(item))) add(3, item, `needs-you line left after ${done ? "Done" : "the merge"}: ${String(item.needs).slice(0, 60)}`, `trickster story set ${item.id} --needs ""`);
     const open = (item.steps || []).filter((step) => !isFolded(step) && !step.done && !noTick(step));

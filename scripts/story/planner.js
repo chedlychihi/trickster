@@ -6,6 +6,7 @@ const { storyEstimate } = require("./estimates");
 const { localIdOf } = require("./sync");
 const { covers } = require("./cards");
 const { merged } = require("./check-invariants");
+const { isWork } = require("./facts");
 
 const PATH_SIZE = 6;
 const POSTPONED_AFTER = 2;
@@ -44,7 +45,7 @@ const knobsOf = () => ({});
 function mergedOf(list, facts, clone = null) {
   return openOf(list).flatMap((item) => {
     if (!merged(item, facts, { clone })) return [];
-    const at = Math.max(...(facts || []).filter((one) => one.kind === "merged" && localIdOf(one, clone) === item.id && Number(one.data?.pr) === Number(item.link.pr)).map((one) => Date.parse(one.ts)));
+    const at = Math.max(...(facts || []).filter((one) => isWork(one) && localIdOf(one, clone) === item.id && Number(one.data?.pr) === Number(item.link.pr)).map((one) => Date.parse(one.ts)));
     return startedAfter(item, facts, at, clone) ? [] : [{ id: item.id, pr: item.link.pr }];
   });
 }

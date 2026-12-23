@@ -100,7 +100,7 @@ async function ship(ctx, opts) {
       const { readFacts } = require("../story/facts");
       const merged = linked.story.resolution?.pr || readFacts(linked.store.factsFile).facts.some((fact) => fact.kind === "merged" && require("../story/sync").localIdOf(fact, linked.store.clone()) === linked.story.id && fact.data?.pr === linked.story.link.pr)
         || require("../story/view").readView(linked.store.dir).prs?.[linked.story.link.pr]?.state === "MERGED";
-      if (merged) return stop(2, require("../story/links").samePr(linked.story, 0));
+      if (merged && linked.story.specsPr !== linked.story.link.pr) return stop(2, require("../story/links").samePr(linked.story, 0));
     }
     const base = opts.base || ctx.config.branches.base;
     const early = unapproved(base);

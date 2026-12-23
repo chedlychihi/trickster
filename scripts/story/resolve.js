@@ -49,7 +49,7 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
       if (!String(fields.reason || "").trim()) return refused(400, "--no-pr needs a reason");
       data.reason = fields.reason;
     } else {
-      const merges = facts.filter((fact) => fact.kind === "merged" && require("./sync").localIdOf(fact, clone) === item.id);
+      const merges = facts.filter((fact) => require("./facts").isWork(fact) && require("./sync").localIdOf(fact, clone) === item.id);
       const merge = merges.at(-1);
       const pr = fields.pr === undefined ? merge?.data?.pr : Number(fields.pr);
       if (!merge || merge.data?.pr !== pr || (item.link?.pr && item.link.pr !== pr)) return refused(409, "Done needs the story's merge fact, or --no-pr --reason");
