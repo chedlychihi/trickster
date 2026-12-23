@@ -78,7 +78,7 @@ function limitOf(root, env) {
     const base = require("../lib/config-base").loadBaseConfig(root);
     const config = require("../lib/settings").apply(base, require("../lib/main-checkout").cloneSettings.readState(root).entries);
     percent = require("../lib/workflow-mode").profileOf(root, config).maxMemory ?? percent;
-  } catch { /* no base config to read: the shipped limit holds, never the branch's */ }
+  } catch { percent = SHIPPED_PERCENT; } // no base config to read: the shipped limit holds, never the branch's
   if (percent >= 100) return null;
   const limit = Math.floor((os.totalmem() * percent) / 100), seam = Number(env.TRICKSTER_MAX_MEMORY_BYTES);
   return seam > 0 ? Math.min(limit, seam) : limit;
@@ -182,13 +182,15 @@ function watchRun(plan, { pid, root, minutes, onMemory, say }) {
     async end(kill) {
       if (!table) return kill(); // no reading yet: the tree is all there is to know
       let timer;
-      try { see(await Promise.race([source.read(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("late")), END_MS); })])); }
-      catch { /* the last reading stands */ } finally { clearTimeout(timer); }
+      const late = new Promise((resolve) => { timer = setTimeout(resolve, END_MS, null); });
+      const next = await Promise.race([source.read(), late]).catch(() => null); // none: the last reading stands
+      clearTimeout(timer);
+      if (next) see(next);
       let pids = [], failed;
       try { pids = kill(); } catch (error) { failed = error; }
       for (const one of stillOurs(list, table)) {
         if (one === process.pid) continue;
-        try { process.kill(one, "SIGKILL"); pids.push(one); } catch { /* gone */ }
+        try { process.kill(one, "SIGKILL"); pids.push(one); } catch (error) { if (error.code !== "ESRCH") failed ??= error; }
       }
       if (failed) throw failed;
       return pids;
