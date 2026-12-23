@@ -8,7 +8,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Every document (spec, card, hand-off, report, note) is structured: the answer first, a table for two or more attributes, else bullets or numbered steps, no paragraph over two sentences, each fact once (owner 21-12).
 - A status line starts with a bold state and names the story; no commit shas or agent ids.
 - The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
-- Screen work: measure against the target pictures side by side, settle each difference in one Q&A round, then build once.
+- Screen work: measure against the section sheets and the layout note side by side (a whole-page target: against it), settle each difference in one Q&A round, then build once.
 - A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target, not CSS unit tests; one agent builds, one review.
 
 ## Specs and features

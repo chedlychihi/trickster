@@ -1,6 +1,6 @@
 # Dashboard look (story #404)
 
-This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
+The project's file of rule `screen-look`. This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
 look new work follows. Colours, type, spacing, radius and motion come by name from `scripts/dashboard/tokens.js`, the
 one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12
 (`docs/specs/pictures/dashboard-plan-mock.html`) is history: where it differs from this file, this file holds.
@@ -65,13 +65,12 @@ Patterns: a page is bordered panels, each with a section header; long bodies scr
 line with a hairline between them; green done, blue in work, amber waits on the owner, red failed or drift.
 ## This dashboard: how a screen is drawn (owner 19-12)
 
-A dashboard draft never starts from a blank page. In order:
+A dashboard draft never starts from a blank page: research and looks, then sections from the list (`ux-draw.md`). In order:
 
 1. Read `docs/rules/dashboard-look.md` (pages, panel style, components and patterns) and `docs/rules/taste.md`.
 2. Look at today's screen (before pictures). What it shows stays unless the spec or the owner drops it.
-3. Copy the `.html` of the nearest confirmed drawing in `docs/specs/pictures/` (`dash-35.html` for panels, or a later
-   confirmed one for the same page) and change it. Build only from the listed components and patterns.
+3. Make the looks, then each section from the listed components and patterns, with the Panel style above.
 4. A chip, badge or bar shows only data that exists today, or the spec says which new data it needs.
 5. A new element is added to the component list in the same PR.
-6. Compare the drawing side by side with `dash-35.png` and today's screen before showing it to the owner.
+6. Compare the sections side by side with today's screen before showing them to the owner.
 

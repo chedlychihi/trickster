@@ -22,7 +22,7 @@ instead of what` (`over what` against a recommendation); a taste seen twice beco
 - 29-11 · Dashboard In flight · an agent table · instead of agent chips
 - 29-11 · Dashboard tables · equal column widths · instead of widths by content
 - 29-11 · Dashboard story chip · the main's short title as the chip · instead of the story's number alone
-- 29-11 · target drafts · 2 good choices (#342) · over 3 options
+- 23-12 · target drafts · 3 rough looks, one pick, then sections (#1187) · over 2 full choices (#342)
 - 30-11 · Dashboard · desktop only: no narrow-screen drafts, shots, CSS or tests · instead of a narrow-screen layout
 - 01-12 · Dashboard look · the mock's picks are in `docs/rules/dashboard-look.md`, added to `web-design` · instead of replacing it
 - 08-12 · Dashboard Board · labels have 4 px corners, not pills; story cards keep a coloured left edge; card footer: kind and risk as icons on the time line (owner 08-12) · over the mock

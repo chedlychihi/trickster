@@ -103,12 +103,12 @@ test("ux-reviewer names the screen kind and hands a missing kind back to the mai
   assert.doesNotMatch(ux, /then the review goes on/i);
 });
 
-test("skill ux-research runs in the main conversation: the owner picks 2-3 products, one researcher per pick, patterns never from memory", () => {
+test("skill ux-research runs in the main conversation: the owner picks among 3 to 5 products, one researcher per pick, patterns never from memory", () => {
   assert.equal(front("skills/ux-research/SKILL.md").name, "ux-research");
   assert.match(front("skills/ux-research/SKILL.md").description, /^Use (when|before|whenever)\b/);
   const skill = flat("skills/ux-research/SKILL.md");
   assert.match(skill, /main conversation/i);
-  assert.match(skill, /2-3 comparable products/);
+  assert.match(skill, /3 to 5 comparable products/);
   assert.match(skill, /owner picks/i);
   assert.match(skill, /never invent/i);
   assert.match(skill, /override/i);

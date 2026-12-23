@@ -1,4 +1,5 @@
 <!-- template: spec v4 -->
+Replaced in part by `docs/specs/same-parts.md` (rough looks, then sections).
 # UX round: after each UI build the owner picks fixes for what still looks off (story #892)
 
 Changed by `docs/specs/design-polish.md` (#1181): four lenses replace "What is judged", the `Findings:` run and the `UX round: <screen>` story are gone, the round runs at night too. The steps as they stand: `skills/orchestrate/ux-round.md` and the files it names.

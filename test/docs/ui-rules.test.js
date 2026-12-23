@@ -20,7 +20,7 @@ const headings = (file) => lines(file).filter((line) => /^## /.test(line)).map((
 const RULE_HEADINGS = {
   "web-design": ["Direction", "What a page says", "The system", "Banned", "States", "Screenshots", "A redesign"],
   "ux-references": ["Line", "Settings panel", "List", "Dashboard page"],
-  "visual-templates": ["Draft: two good choices", "Showing screens", "What approved screens share", "Approved screens"],
+  "visual-templates": ["Draft: three rough looks", "Showing screens", "What approved screens share", "Approved screens"],
   screens: ["Before a screen", "Load it on screen files"],
   taste: ["Who writes", "Line", "Lines"],
 };
@@ -164,7 +164,7 @@ const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: tr
 const inOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); assert.ok(found >= 0, `${marker} missing or out of order`); at = found + marker.length; } };
 
 test("the eight steps of the design way stand once, in order, in ux-draw.md, the four lenses in ux-read.md, the night's commits in ux-round.md", () => {
-  inOrder(read("skills/orchestrate/ux-draw.md"), ["Screen brief", "Content", "Real screens", "Parts", "Draft read", "judges", "screen", "Try-out"]);
+  inOrder(read("skills/orchestrate/ux-draw.md"), ["Screen brief", "Content", "Real screens", "Rough looks", "Sections", "Draft read", "judges", "Layout note", "Try-out"]);
   inOrder(read("skills/orchestrate/ux-read.md").split("## The four lenses")[1], ["Task", "Look", "Real content", "Better fit"]);
   assert.match(read("skills/orchestrate/ux-round.md"), /Polish: <part>/, "the night rules");
   const elsewhere = ["skills", "rules", "agents"].flatMap(filesUnder).filter((file) => file !== "skills/orchestrate/ux-draw.md" && /Try-out/.test(read(file)));
@@ -173,7 +173,7 @@ test("the eight steps of the design way stand once, in order, in ux-draw.md, the
 
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
-  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle"],
+  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design patterns", "diverge, then converge", "wireframe"],
   "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose"],
   "skills/orchestrate/ux-round.md": [],
   "skills/orchestrate/ux-built.md": [],

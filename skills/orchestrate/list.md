@@ -36,8 +36,10 @@ apply --auto` does the Auto moves alone. Away: `later` proposals only. A new ite
    in the triage question (`story set <id> --tag leverage`); the user confirms. The same question proposes an aim, a gain
    and the track (`triage <id> accept … --aim --gain --track`, one write; a track gone or full: the accept holds, the line says so). Aims, gains, none yet: skill `triage`.
    An accepted idea wanted now → replan (`plan.md`); else it waits in the Inbox.
+   A story that changes how a page looks or what stands on it (a menu section too) is called a screen story in the first message about it (not a `Words:` spec or a project without `ui.files`).
    A screen change's spec Q&A: compare first (rule `feature-spec`), all differences in one round; no target:
-   the ux-reviewer draws it (`ux-round.md`), the owner's pick confirmed in Targets.
+   the ux-reviewer makes the looks, the owner picks, then the sections stand in Targets (`ux-round.md`).
+   An answer to the look back ("In use for a week") is kept word for word on the story: a taste is a dated `taste.md` line; never looked at, an idea "take <part> off <screen>"; missing or annoying, an idea (a fix story when it hurts now); a fault a read let through, `trickster story retro log <id> --signal correction`.
    Three or more open stories on one screen, page or module, or a planned redesign: offer skill `regroup`, once per area.
 4. Its card only after the spec is agreed and the test-writer's `tests-written` fact (`job-card.md`).
 
