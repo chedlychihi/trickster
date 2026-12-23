@@ -53,9 +53,11 @@ one table a part.
 | Given up | what today's screen or its data show and the drawing leaves out, what else went, each with its reason |
 | Size and place | how large, where it stands, what it may cover, at each window width |
 | Behaviour | hover, click, keyboard, what scrolls and what stays, how it grows and closes up. **Interaction design**: does the user see what each action does? **Progressive disclosure**: is the short answer shown and the detail one click away? **Signifiers**: does what can be clicked show it? |
-| Any data | none, few, many, a very long text, a missing piece, loading, not read, bad; numbers from `## Content` |
+| Any data | **edge cases**: none, few, many, a very long text, a missing piece, loading, not read, bad, two at once (two failed and one late), sums (a total and the rows it counts); numbers from `## Content` |
 | Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
 
+- One example world for all sheets: the same names, times and counts. `Way: long`: `## Content` ends with one table, case | example | sheet, written before the first sheet; a case that cannot happen says why instead of a sheet. `Way: short`: no table; one line under the sheet names the cases the change touches.
+- A drawing's page marks each use of a part with `data-part="<name>"`, a state after the name (`row selected`): `trickster shot --breaks` notes two of one name and state that differ.
 - A shared part is judged in every place of "Used in": the change fits there too, or it becomes a named variant with
   its reason.
 - A later story that uses a part unchanged lists its old picture; only a change draws it again.

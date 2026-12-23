@@ -173,11 +173,11 @@ test("the eight steps of the design way stand once, in order, in ux-draw.md, the
 
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
-  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design patterns", "diverge, then converge", "wireframe"],
-  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose"],
+  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design patterns", "diverge, then converge", "wireframe", "self-review"],
+  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose", "root cause"],
   "skills/orchestrate/ux-round.md": [],
   "skills/orchestrate/ux-built.md": [],
-  "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing"],
+  "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing", "edge cases"],
   "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
   "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
   "agents/ux-reviewer.md": [],

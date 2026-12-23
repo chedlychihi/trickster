@@ -3,6 +3,7 @@
 ## The draft read (named concepts)
 By a new agent that neither drew the drawing nor read it, and not told the earlier verdicts; its brief names the user and their questions. It writes its own list first, then opens the older critique and says which findings are solved.
 
+0. Open with the table of cases in `## Content` (short way: the line under the sheet): a case without a sheet or a reason is a finding. A read whose brief has no `Breaks:` line says so as its first finding.
 1. Sections first: each section alone at 25 percent, then the sheets side by side for one look and facts shown twice; no page is put together. What is seen first, second, third, and is that what the user must know? Count what has emphasis (tiles, bold, colour).
 2. Compare each `new` part with the list (rule `screen-look`) by its job and looks, not its name: one that exists is a finding (use it, or a `variant` with its reason). A new page or redesign without a pick line in `## Screen brief` is a finding.
 3. Part by part: list every visible part (each header with its left, middle and right, group line, row kind, button, chip, label, count, small bar, open panel, line under a list, icon kind with its number on the page, empty area over 30 px, at the edges too). Each at full size, three answers in a few words:
@@ -18,6 +19,8 @@ By a new agent that neither drew the drawing nor read it, and not told the earli
 6. The three remarks the user will most likely make next, as findings.
 
 - **design critique**: is each finding a fault, or a clearly better form, against a known one? "Normal", "consistent" and "acceptable" are no answers; the same weakness in every section is one big finding. A product named from memory says so.
+- **root cause**: does each finding end with where it could have been caught, one word of `brief`, `drawing`, `script`, `critic` (only a fresh reader could see it)? `## Critique` counts them: `Caught earlier by: brief 2, drawing 1, script 1, critic 3`. A concept found on two screens is proposed as a rule line: it sharpens its line in `screen-drafting`, or goes into `docs/rules/taste.md`.
+- For the first five screens read this way the main conversation also writes the tokens of drawing and reads under that line; the fifth one's return report compares findings and tokens with the screen before.
 - At most 12 findings a read, worst first (`Way: short` at most 5). Small parts have their own list beside it, at most 6 (a button or a chip stands in every row, so its fault does too): size, room inside, words, colour, its states, every place it is used; large findings never push them out.
 - `Way: short`, a correction and the built screen: list only the changed parts and what touches them.
 - **design handoff**: does the next one see the idea, not only read it?

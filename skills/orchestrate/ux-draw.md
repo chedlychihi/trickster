@@ -30,6 +30,7 @@ The looks (step 4):
 - "Draw it at once" skips the looks, never the sections: one draft of each section.
 - After the layout note, before the yes to the spec, offer the trial (**usability test** with real data): "try it first / build it". Only then, and only when asked, the page is put together before the build, never as a target. It is one file, `.trickster/handoffs/<id>-drafts/trial-<screen>.html`: the accepted sections in the note's order, with real rows, no server, no outside address. It opens, closes and scrolls; filter, sort or search only when asked. At the top: "Trial, data of 23-12 14:00". Never a secret or token. It is deleted at the yes to the spec. No clock or gate; at night "not tried" is noted.
 
+- **self-review**: before the hand-in, is rule `screen-drafting` answered, and the lenses Task, Look and Real content ("The four lenses" in `ux-read.md`)? All are answered; written is each "no" and what was done about it, at most 10 lines in the hand-in. Never a second drawing round. Better fit stays the critic's.
 - **content inventory**: what do today's screen and its data show, part by part? Listed before drawing; what the draft leaves out stands in the sheet's "Given up" row with its reason.
 - **interaction pattern**: is there a known feature (resizable panels, saved views, a command palette) that fits the user's own words?
   - Offered in the round of step 1: one question with several choices, at most 3, "none of these" is a full answer; none fits: no question.
