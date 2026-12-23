@@ -72,12 +72,12 @@ Leaving and off:
 
 ## Touches
 **Files and callers**: new `scripts/ship/approval-subject.js` (what is ordinary; joins `GATE_FILES`), new `scripts/lib/settings-diff.js` (value 7), `scripts/ship/approval-carry.js`, `scripts/ship/review-refusal.js`, `scripts/ship/auto-merge.js`, `scripts/lib/config-router.js` (the harmless names), `scripts/story/route.js` (one function for `riskyList` and `routeOf`; `config.js` fills `riskyPaths` with the core's own, which are not the project's), `scripts/checks/short-path.js`, `scripts/lib/profile.js`, `scripts/ship/behind-ok.js`, `scripts/lib/switches.js`, `scripts/hooks/switch-chat.js`, `scripts/story/next.js`, `scripts/hooks/review-gate.js`, `agents/security-reviewer.md`, `agents/card-reviewer.md`, `skills/orchestrate/approvals.md`, `skills/orchestrate/batch.md`, and last `notice.md` and the checks page.
-**Gone or changed**: changed `re-review` (A); changed `anything else` (B)
+**Gone or changed**: changed `re-review` (A); changed `anything else, runs again` (B)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/merge/merge-pipeline.test.js` | update | the re-review line has its reason | A |
+| `test/merge/merge-pipeline.test.js`, `test/unit/workflow-self-fixes.test.js` | update | the re-review line has its reason | A |
 | `test/unit/approval-subjects.test.js` | update | for security: `docs/guide.md`, `docs/pictures/notes.md`, `scripts/plain.*`, code renamed into test, `test/auth.test.js` | B |
 | `test/ship/review-once.test.js` | keep | an approval of the base still never counts | B |
 | `test/story/work-router.test.js`, `test/unit/phase5c-checks-router.test.js` | keep | `src/git/hooks/pre.js` and the list stay | C |
