@@ -77,9 +77,9 @@ export async function recap($: any) {
   try { await $.command.run({ command: 'trickster:recap' }) } catch { /* nothing ran; the button stays */ }
 }
 
-/** Framed as the plugin's message: the job's words are an agent's, never the user's own */
+/** The plugin's message, without `consent`: the job's words are an agent's and never get the user's standing */
 export async function askWhy($: any, text: string) {
-  try { await $.prompt.submit({ text, consent: 'Pressed "Ask why"' }) } catch { /* nothing was sent; the button stays */ }
+  try { await $.prompt.submit({ text }) } catch { /* nothing was sent; the button stays */ }
 }
 
 /** The user's own Enter on one of the words */

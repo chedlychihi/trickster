@@ -18,7 +18,7 @@ export type World = {
   hold: null | Promise<void>
   held: () => void
   runs: { argv: string[]; stdin: string }[]
-  sent: { text: string; origin: any }[]
+  sent: { text: string; origin: any; byPerson: boolean }[]
   fills: { text: string; mode?: string }[]
   commands: string[]
 }
@@ -51,13 +51,13 @@ export function world(on: any, more: Partial<World> = {}): World {
     w.box = (e.mode === 'append' ? w.box : '') + (w.fill === 'other' ? 'x ' : '') + e.text
     return { isFilled: true }
   })
-  on('prompt.submit', (_$: any, e: any) => { w.sent.push({ text: e.text, origin: e.origin }); return { text: e.text } })
+  on('prompt.submit', (_$: any, e: any) => { w.sent.push({ text: e.text, origin: e.origin, byPerson: e.isByPerson === true }); return { text: e.text } })
   on('command.run', (_$: any, e: any) => { w.commands.push(e.command); return { text: 'ok' } })
   on('process.run', async (_$: any, e: any) => {
     const argv: string[] = [...e.argv]
     w.runs.push({ argv, stdin: e.init?.stdin ?? '' })
     const done = (exitCode: number, stdout: string) => ({ value: { exitCode, stdout, stderr: '' } })
-    if (argv.includes('menu-section')) return done(0, JSON.stringify(/"github"/.test(e.init?.stdin ?? '') ? { ok: true } : w.state))
+    if (argv.includes('menu-section')) return done(0, w.state === null ? 'refused' : JSON.stringify(/"github"/.test(e.init?.stdin ?? '') ? { ok: true } : w.state))
     if (argv.includes('--ensure')) {
       if (w.hold) { w.held(); await w.hold }
       return done(w.ensure.exitCode, w.ensure.stdout)

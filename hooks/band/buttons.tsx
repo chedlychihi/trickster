@@ -18,13 +18,14 @@ async function ask($: any, request: { do: 'state' | 'github' }) {
   return JSON.parse(ran.stdout)
 }
 
+/** Gives the answer read just now; nothing when none was read or it cannot be read */
 export async function readState($: any, force = false) {
   try {
     const now = await $.clock.now()
     if (!force && now - menu.at < STATE_EVERY_MS) return
     menu.at = now
     const out = await ask($, { do: 'state' })
-    if (typeof out?.dir === 'string') menu.state = out
+    if (typeof out?.dir === 'string') return (menu.state = out)
   } catch { /* the last answer stays */ }
 }
 
@@ -43,7 +44,8 @@ export async function startDashboard($: any, redraw: () => unknown) {
     menu.failure = ''
     asking.open = null
     await redraw()
-    const dir = menu.state?.dir
+    // only the copy checked now is run: the remembered answer is for display
+    const dir = (await readState($, true))?.dir
     if (!dir) failed = "this project's trickster did not answer"
     for (const flag of dir ? ['--ensure', '--link'] : []) {
       const ran = await $.process.run(['node', `${dir}/bin/trickster.js`, 'dashboard', flag], { cwd: await rootOf($), timeoutMs: 120000 })

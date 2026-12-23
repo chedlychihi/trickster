@@ -101,7 +101,7 @@ From code or type file (2.1.354), not tried live.
 3. **How long.** Failed, background tasks too: until Dismiss. Stopped: until the next `prompt.submit` with origin `composer`, `bridge` or `unclassified`; that hook is built in part A. Value 7 (sending) stays strict. Done: 3 minutes. Dismissed ones stay away after a reload (`$.store`, one key per session, the newest 20 sessions).
 4. **Full or compact.** Full at first. The fold button switches, for all projects. Compact: 34 px, with agents 64 px, with a label open 96 px. Several failures share one label, with "Dismiss all" when open; several long ones too ("2 taking long"). An open block stays open.
 5. **Dashboard and GitHub** act at once, in the default browser (Windows, macOS, Linux).
-   - Dashboard: "Dashboard starting…" cannot be pressed; `--ensure` with a limit of 120 s, then `--link`. On failure: its reason, Try again, Close.
+   - Dashboard: "Dashboard starting…" cannot be pressed; a fresh `menu-section` answer names the copy (none: "did not answer"); `--ensure` with a limit of 120 s, then `--link`. On failure: its reason, Try again, Close.
    - GitHub: this project's `origin` on github.com; else no button.
    - `menu-section.js` runs through `hooks/pinned.js`, so only the verified copy answers. Read every 60 s and after a press. Unreadable: the last answer stays; with none yet, no night button.
    - Its answer never holds the dashboard key. Programs get argument lists; no text of an agent or a story becomes an argument.
@@ -115,7 +115,7 @@ From code or type file (2.1.354), not tried live.
 8. **End session.** Yes sends `end the session` at once. Not sent: "End session was not sent. Try again, or type "end the session" in the message box."
    - With a night on it goes value 7's way with `end the session and the night run`: "Press Enter to end the session and the night run.", "Night ending…" and "Ending…" only after that Enter; a failure names these words.
    - One new whole-message pattern of the switch hook; it gives only `nightRun` `off`. The night is the clone's: it ends for other sessions too.
-9. **Recap and Ask why** send at once. Recap: `$.command.run({ command: "trickster:recap" })`, always; with nothing merged the recap says so. Ask why sends role, job (cleaned, 200 characters) and story as a question; the row says "Reason not known."
+9. **Recap and Ask why** send at once. Recap: `$.command.run({ command: "trickster:recap" })`, always; with nothing merged the recap says so. Ask why sends role, job (cleaned, 200 characters) and story as a question, without `consent` (an agent's words never count as the user's) and with no quote mark inside the job; the row says "Reason not known."
 10. **Other surfaces.** VS Code and mobile: one sentence a row, buttons as words ("End night", "Night status"). Name in a hover `Text` right of both icons (keyed `Box`).
     - Mobile has no Dashboard button, and GitHub is a `Link`.
     - `$.session.version()` is read once: pictures in buttons from 2.1.354; below it or unreadable, words.
@@ -181,7 +181,7 @@ Journey section-old-engine (`hooks/band/section-old-engine.test.tsx`):
 - First real run before part A ships: which `origin.kind` the app's Enter has.
 - First real run before part C, app and terminal, throwaway project:
   - Yes fills the box; whether the module sees an emptied box; whether Enter alone works in the terminal (then "Press Enter" there too).
-  - The status message is sent by a press while the box holds text. `consent` refused: Ask why and End session take the Enter way, the status goes without it.
+  - The status message is sent by a press while the box holds text. `consent` refused: End session takes the Enter way, the status goes without it.
 - Test files: the five `hooks/band/section-*.test.tsx` above, `test/unit/menu-section.test.js`
 
 ## Critique
@@ -207,7 +207,7 @@ Owner: recommended answers, unattended 23-12, values d5625a3e, main 6808d869d
 ## Status
 - 23-12: both critics' findings in; sheets confirmed at 264c20ad. Tests first: the branch's "Tests first" commits.
 - 23-12: parts A, B and C (C1 night, status, End session; C2 Recap, Ask why) built; the unit tests and `claude plugin test .` are green.
-- 23-12: the picture check of the built section (5 findings) fixed. Left as they are: no thin line under the button row, no tint behind a block, compact labels without icons.
+- 23-12: the picture check of the built section (5 findings) fixed. Left as they are: no thin line under the button row, no tint behind a block, compact labels without icons, "Less" (no arrow) beside a block.
 - Not tried live, app or terminal: every item of "First real run" (Test plan), the hover names, the button pictures, `$.command.run` for the recap,
   whether `prompt.edit`/`prompt.change` redraw after a changed box, and whether the app's Enter has `origin.kind` `composer`.
 - Not built: the fallbacks for a refused `consent` (waits for the first real run).

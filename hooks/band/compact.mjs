@@ -19,11 +19,12 @@ export function compactLines(rows, tasks, titleOf, { open = "", wide = false, wi
   const trouble = Object.keys(TROUBLE).map((state) => [state, rows.filter((r) => r.state === state)]).filter(([, list]) => list.length);
   const rest = rows.filter((r) => !TROUBLE[r.state]);
   const count = [rest.length && `${rest.length} ${trouble.length ? "more" : rest.length === 1 ? "agent" : "agents"}`, tasks.length && `${tasks.length} background`].filter(Boolean).join(", ");
-  // a label's name gives way to the other labels
+  const textOf = (state, list, room = Infinity) => `${TROUBLE[state][0]} ${list.length > 1 ? `${list.length} ${NAMES[state]}` : `${STATE_WORDS[state]}: ${size(titleOf(list[0])) > room ? cut(titleOf(list[0]), room) : titleOf(list[0])}`}`;
+  // names stay whole while the line fits, else each gets an equal share
+  const whole = trouble.reduce((n, [state, list]) => n + size(textOf(state, list)) + 1, size(count)) <= width;
   const share = Math.floor((width - size(count)) / Math.max(1, trouble.length)) - 6;
   const labels = trouble.map(([state, list]) => {
-    const [mark, color] = TROUBLE[state];
-    return label(state, `${mark} ${list.length > 1 ? `${list.length} ${NAMES[state]}` : `${STATE_WORDS[state]}: ${cut(titleOf(list[0]), Math.max(8, share - size(STATE_WORDS[state]) - 4))}`}`, color);
+    return label(state, textOf(state, list, whole ? undefined : Math.max(8, share - size(STATE_WORDS[state]) - 4)), TROUBLE[state][1]);
   });
   if (count) labels.push(label("more", count));
 

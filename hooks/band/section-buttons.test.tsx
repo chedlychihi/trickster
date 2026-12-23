@@ -89,3 +89,14 @@ test('an answer that cannot be read keeps the last one', { timeout: 120000 }, as
   expect(await buttons(ui, /^GitHub$/)).toHaveLength(1)
   await ui.unmount()
 })
+
+test('Dashboard runs only a copy that was checked just now, never the remembered one', { timeout: 120000 }, async ($: any, on: any) => {
+  const w = world(on)
+  await startSession($)
+  const ui = await mount($)
+  w.state = null
+  await press(ui, /^Dashboard$/)
+  expect(w.runs.some(r => r.argv.includes('dashboard'))).toBe(false)
+  expect(await screen(ui)).toMatch(/this project's trickster did not answer/)
+  await ui.unmount()
+})

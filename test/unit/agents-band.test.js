@@ -233,3 +233,12 @@ test("every line fits a narrow terminal: a failed row, the open group, paging an
     for (const line of out.lines) assert.ok(cells(line) <= (view.compact ? 75 : 71), `${JSON.stringify(view)} ${cells(line)}: ${textOf(line)}`);
   }
 });
+
+test("a shortened paging button still names the trouble behind it; compact names stay whole while they fit", { timeout: 120000 }, async () => {
+  const failed = (id) => ended(id, "trickster:ci-fixer", 5, "failed", M);
+  const work = (id, minutes) => entry({ id, job: LONG, started: NOW - minutes * M });
+  const list = [...history(), ...["f1", "f2", "f3"].map(failed), ...["r1", "r2", "r3", "r4"].map((id) => work(id, 5)), work("slow", 200)];
+  for (const id of ["r5", "r6", "r7", "r8"]) list.push(work(id, 5));
+  assert.match(textOf(lastOf(await drawn(list, { width: 75, open: "f3" }))), /more: 1 taking long…/);
+  assert.equal(textsOf(await drawn([failed("f1"), entry({ id: "a1" })], { compact: true, width: 75 }))[0], "✗ Failed: trickster:ci-fixer job 1 more");
+});
