@@ -177,7 +177,7 @@ Critic: spec-reviewer 23-12 at a48781c3, 7 findings, all taken
 Owner: recommended answers, unattended 23-12, values 56955c43, main ef23761e0
 
 ## Status
-Draft, 23-12. No code, no tests.
+Tests first, 23-12: the commit "Tests first: safety before the release (failing)". No code.
 Decided, unattended 23-12: a pull request that changes permission rules always waits for the user's yes.
 After the merge, for the main conversation: close the 18 solved notes of #1114 (1 to 11, 16, 21, 22, 23, 25, 27, 31).
-Next: the failing tests.
+Next: the build.
