@@ -98,17 +98,17 @@ All parts:
 **Gone or changed**: changed `already linked` (A); changed `no shippable hand-off saved` (A); changed `PR only when the user says` (A)
 **Old tests** (searched by hand): the table in `next-step-starts-data.md`
 
-**Lanes**: ship, story, codex, install, unit, docs, merge. **Build items**: 10. **Route**: risky (hooks, process starts, merges).
+**Lanes**: ship, story, codex, install, unit, docs, merge. **Build items**: 12. **Route**: risky (hooks, process starts, merges).
 **In flight**: #1208 (refuse early) brings `can-start` and changes the same hooks, ship and notice: the build starts after its merge.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Shipping works again and wakes the conversation | 4: computed start; every way to `built`, concerns; watch and `Stop`; texts |
-| B | From `built` to the next story, nothing overdue unseen | 4: rows, calls, overdue lines; places, background work; merge start; after the merge |
-| C | From the written spec to the builder | 2: the seven rows; one run through the whole chain |
+| A | Shipping works again and wakes the conversation | 4 |
+| B | From `built` to the next story, nothing overdue unseen | 6 |
+| C | From the written spec to the builder | 2 |
 
-One pull request; each part works alone, A lays the table and `openSteps`. Build order: the data file.
+One pull request; each part works alone, A lays the table and `openSteps`. The items and the build order: the data file.
 
 ## Alternatives and non-goals
 

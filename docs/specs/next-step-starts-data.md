@@ -1,4 +1,9 @@
 <!-- template: spec -->
+## Build items
+- A (4): the computed start; every way to `built`, also with concerns; the watch and `Stop`; the texts.
+- B (6): rows, calls and overdue lines; places and starts; background work; the merge start; after the merge (recap, freed stories, next story); main red, required and optional.
+- C (2): the rows before the build; one run through the whole chain.
+
 # Next step starts: the table, samples, old tests and build order
 
 Data file of the spec `next-step-starts.md`. One row: event, next step, who. "Same" means as on the GitHub route.
