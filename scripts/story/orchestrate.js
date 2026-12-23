@@ -182,6 +182,7 @@ async function main(rest, { store, env, out, cwd = process.cwd() }) {
     const unlinked = unlinkedIssues(data.issues, list.items);
     const found = [...leftOut({ ...data, stories, now: store.now() }).filter((item) => item.kind !== "merged-not-moved" || !merged.has(item.id)), ...unlinked];
     if (rest.includes("--no-status")) for (const gap of drift) out(gap.line);
+    for (const text of require("./look-back").lines(store, { list, facts: data.facts, cwd, env })) out(text); // #1187
     out(found.length ? found.map((item) => `- [${item.kind}] ${item.text}${item.kind === "issue-without-story" ? "; " : "\n    → "}${item.fix}`).join("\n") : ghRead
       ? "Nothing left out: every story's state matches git, gh and the facts."
       : "Nothing left out in the readable local state; the GitHub check is incomplete.");
