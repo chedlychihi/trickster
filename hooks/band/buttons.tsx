@@ -1,5 +1,5 @@
 import { chipSvg, drawsPictures } from './chips.mjs'
-import { LIT, chipButton } from './block.tsx'
+import { LIT, SPACE, chipButton } from './block.tsx'
 import { asking, litQuestion, nightStatus, question, recap } from './ask.tsx'
 
 // The button row (#1197, docs/specs/menu-section.md, Spec values 5 to 10): the night on the left; Dashboard, Recap, End session,
@@ -94,11 +94,12 @@ export function buttonRow($: any, ui: any, view: View) {
   }
   const hoverName = (key: string, name: string) => pictures && view.wide &&
     <Box key={`name-${key}`} display="none" hover={{ scope: key, display: 'flex' }}><Text>{name}</Text></Box>
-  const gap = terminal ? 1 : 'xs'
+  const middle = pictures ? 'center' : undefined
+  const gap = terminal ? 1 : pictures ? SPACE.buttons : 'xs'
   const nightText = narrowTerminal ? 'Night' : view.compact || !view.wide ? `Night to ${night}` : `Night run until ${night}`
-  const moon = (text: string) => <Box key="night" flexDirection="row" gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET} wrap="truncate-end">{text}</Text></Box>
+  const moon = (text: string) => <Box key="night" flexDirection="row" alignItems={middle} gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET} wrap="truncate-end">{text}</Text></Box>
   // what runs now, in its button's place
-  const busy = (key: string, icon: string, text: string) => <Box key={key} flexDirection="row" gap={1}>{pictures && <Svg source={chipSvg(icon)} alt={icon} width={14} height={14} />}<Text dimColor>{text}</Text></Box>
+  const busy = (key: string, icon: string, text: string) => <Box key={key} flexDirection="row" alignItems={middle} gap={1}>{pictures && <Svg source={chipSvg(icon)} alt={icon} width={14} height={14} />}<Text dimColor>{text}</Text></Box>
   const left = wait ? [moon(wait === 'start' ? 'Night starting…' : 'Night ending…')]
     : !menu.state ? []
       : !night ? [chip('night', 'Start night', () => question('start', view.redraw), { lit: open === 'start' })]
@@ -110,9 +111,9 @@ export function buttonRow($: any, ui: any, view: View) {
           hoverName('status', 'Night status'),
         ]
   return (
-    <Box key="buttons" flexDirection="row" justifyContent="space-between" gap={1}>
-      <Box flexDirection="row" gap={gap}>{left}</Box>
-      <Box flexDirection="row" flexShrink={0} gap={gap}>
+    <Box key="buttons" flexDirection="row" alignItems={middle} justifyContent="space-between" gap={1}>
+      <Box flexDirection="row" alignItems={middle} gap={gap}>{left}</Box>
+      <Box flexDirection="row" alignItems={middle} flexShrink={0} gap={gap}>
         {!phone && (menu.starting ? busy('dashboard', 'Dashboard', view.wide ? 'Dashboard starting…' : 'Dashboard…') : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
         {chip('recap', 'Recap', () => recap($))}
         {wait === 'session' ? busy('end', 'End session', 'Ending…') : chip('end', narrowTerminal ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session' })}

@@ -76,4 +76,4 @@ First real run: the owner's app after the update; before the merge the built sec
 Test files: `hooks/band/section-spacing.test.tsx`, `test/unit/section-columns.test.js`
 
 ## Status
-Done: tests, spaces, columns. Next: the owner's look in the real app.
+- 23-12: tests first, then built; drawn with the app's CSS rules and compared with both sheets. Not seen in the real app yet: First real run.

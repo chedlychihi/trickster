@@ -3,7 +3,7 @@ import type { Register } from 'claude-code'
 
 import { render, cutAgentRows, scrollCorrection } from './draw.mjs'
 import { bandOn } from './rows.mjs'
-import { drawLine, drawRule, withBlock } from './block.tsx'
+import { SPACE, drawLine, drawRule, withBlock } from './block.tsx'
 import { asking, askBlock, askWhy, settle, userSent } from './ask.tsx'
 import { buttonRow, engineVersion, menu, pictured, readState, startDashboard } from './buttons.tsx'
 
@@ -188,7 +188,7 @@ async function abovePrompt($: any, e: any, next: any) {
     seen.drawing = Boolean(out)
     if (!terminal) place = { maxRows: e.props.maxRows, requestId: e.requestId }
     const ui = $.ui.resolve(e)
-    const { Box } = ui
+    const { Box } = ui, app = pictured(e.surface)
     const wide = e.props.bodyColumns >= (terminal ? 115 : 95)
     const redraw = () => update($, tick, (n: number) => n + 1)
     const width = e.props.bodyColumns, count = out?.lines.length ?? 0
@@ -205,7 +205,8 @@ async function abovePrompt($: any, e: any, next: any) {
     if (compact && !block) lines.splice(1, 0, ...rule.splice(0))
     return (
       <Box flexDirection="column">
-        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}>{withBlock(ui, head, lines, block, folding, rule)}</Box>
+        <Box key="band" flexDirection="column" borderStyle={compact ? undefined : 'round'} borderDimColor={compact ? undefined : true} paddingX={compact ? undefined : 1}
+          paddingY={app && !compact ? SPACE.frame : undefined} gap={app ? (compact ? SPACE.labels : SPACE.frame) : undefined}>{withBlock(ui, head, lines, block, folding, rule, app && !compact)}</Box>
         {below}
       </Box>
     )

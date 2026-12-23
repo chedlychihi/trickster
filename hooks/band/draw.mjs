@@ -6,6 +6,7 @@ import { ROLE_ICONS, STATE_ICONS } from "./icons.mjs";
 import { pageOf } from "./pages.mjs";
 import { compactLines } from "./compact.mjs";
 import { STATE_WORDS, timeText, sentence } from "./sentences.mjs";
+import { chipWidth } from "./letters.mjs";
 
 // The status line marks the rows of its agents with this (scripts/hooks/statusline.js AGENT_MARK); the band draws them itself and cuts them
 const AGENT_MARK = "\x1b[22;55m";
@@ -62,18 +63,25 @@ function build(entries, now, view) {
 
   const singles = page.items.filter((i) => i.row).map((i) => i.row);
   const groupState = (n) => stateOf("failed", `${n} failed`);
-  // an app's letters are narrower than a cell (0.8: an estimate, to check in the real app)
-  const icon = terminal ? 0 : 3, spare = terminal ? 0 : 1, cells = (n) => (terminal ? n : Math.ceil(n * 0.8));
+  // a cell of an app is as wide as a digit; the table is for bold letters at 12 px: at the app's size they are up to 4 % wider (#1207)
+  const icon = terminal ? 0 : 3, spare = terminal ? 0 : 1;
+  const cells = (texts) => (terminal ? widest(texts) : Math.ceil((Math.max(0, ...texts.map(chipWidth)) / chipWidth("0")) * 1.04));
+  const cutTo = (text, room) => {
+    let letters = terminal ? room : size(text);
+    while (!terminal && letters > 1 && cells([cut(text, letters)]) > room) letters--;
+    return cut(text, letters);
+  };
   const col = {
-    state: cells(Math.max(terminal ? 13 : 11, widest(page.items.map((i) => (i.group ? groupState(i.group.length) : stateOf(i.row.state)).text)))) + icon,
-    story: wide ? widest(singles.map((r) => r.story || "")) : 0,
-    role: cells(widest(singles.map((r) => r.role.name))) + icon,
-    time: cells(widest(singles.filter((r) => r.state !== "failed").map((r) => timeText(r, wide)))) + spare,
+    state: Math.max(terminal ? 13 : cells(["Standing by"]), cells(page.items.map((i) => (i.group ? groupState(i.group.length) : stateOf(i.row.state)).text))) + icon,
+    story: wide && singles.some((r) => r.story) ? cells(singles.map((r) => r.story || "")) + spare : 0,
+    role: cells(singles.map((r) => r.role.name)) + icon,
+    time: cells(singles.filter((r) => r.state !== "failed").map((r) => timeText(r, wide))),
   };
   const inner = Math.max(20, columns - 4);
   // the title gives way: whatever sign, the other columns, the gaps and Dismiss leave, at least 8
-  const fixed = 1 + col.state + col.story + col.role + Math.max(col.time, ...singles.filter((r) => r.state === "failed").map((r) => cells(size(timeText(r, wide))) + 12)) + (col.story ? 5 : 4);
-  col.title = Math.min(cells(widest(singles.map(titleOf))) + spare, Math.max(8, inner - fixed));
+  const fixed = 1 + col.state + col.story + col.role + Math.max(col.time, ...singles.filter((r) => r.state === "failed").map((r) => cells([timeText(r, wide)]) + 12)) + (col.story ? 5 : 4);
+  // an app gives a short title the sheet's 32 cells too, so the columns stand apart
+  col.title = Math.min(Math.max(terminal ? 0 : 32, cells(singles.map(titleOf)) + spare), Math.max(8, inner - fixed));
 
   const sign = (id, open) => ({ w: 1, key: `sign:${id}`, text: open ? "⌄" : "›", press: { open: id } });
   const rowLine = (r, open) => {
@@ -82,7 +90,7 @@ function build(entries, now, view) {
     return { key: r.id, id: r.id, parts: [
       sign(r.id, open),
       { w: col.state, ...stateOf(r.state) },
-      { w: col.title, key: `title:${r.id}`, text: cut(titleOf(r), terminal ? col.title : Math.floor(col.title / 0.8)), bold: true, press: { open: r.id } },
+      { w: col.title, key: `title:${r.id}`, text: cutTo(titleOf(r), col.title), bold: true, press: { open: r.id } },
       ...(col.story ? [{ w: col.story, text: r.story || "", dim: true }] : []),
       { w: col.role, ...roleOf(r) },
       { w: r.state === "failed" ? undefined : col.time, text: timeText(r, wide), color: r.state === "long" ? "warning" : undefined, dim: r.state !== "long" },
