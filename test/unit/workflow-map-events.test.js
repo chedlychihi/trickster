@@ -86,3 +86,20 @@ test("an approved row names what waits on the user; autoMerge off and an unatten
   assert.equal(found(rowsOf, { ...approved, autoMerge: false }, "approved")?.who, "main");
   assert.equal(found(rowsOf, { spec, unattended: true }, "spec-answered")?.who, "main");
 });
+
+test("a closed story has no snapshot, and only a ship row of this story after its built counts", () => {
+  const { snapshotOf } = require("../../scripts/story/open-steps");
+  const now = Date.parse("2026-01-10T00:00:00Z");
+  const fact = (kind, data, ts = "2026-01-09T00:00:00Z") => ({ kind, data, ts });
+  const made = fact("built", { branch: "feature/x", commit: H });
+  const row = (extra) => ({ kind: "ship", sha: H, status: "green", at: "2026-01-09T01:00:00Z", branch: "feature/x", ...extra });
+  const of = (item, facts, runs = []) => snapshotOf({ id: 1, stage: "building", ...item }, facts, runs, { now, retentionDays: 30, contains: (head, sha) => head === sha });
+  for (const item of [{ stage: "done" }, { stage: "hold" }, { inbox: true }, { resolution: { kind: "dropped" } }]) assert.equal(of(item, [made]), null, JSON.stringify(item));
+  assert.equal(of({}, [made, fact("merged", { pr: 3 })]), null, "merged after built");
+  assert.ok(of({}, [fact("merged", { pr: 3 }), made]).built, "built after a merge");
+  assert.equal(of({}, [fact("built", { commit: H }, "2025-11-01T00:00:00Z")]), null, "older than the run log");
+  assert.deepEqual(of({}, [made], [row({ story: "1" })]).ship, { head: H, status: "green" });
+  assert.deepEqual(of({}, [made], [row()]).ship, { head: H, status: "green" }, "an older row counts by its branch");
+  for (const other of [{ story: "2" }, { at: "2026-01-08T00:00:00Z" }]) assert.equal(of({}, [made], [row(other)]).ship, undefined, JSON.stringify(other));
+  assert.equal(of({}, [made], [row({ story: "1", sha: N })]).ship.head, N, "a ship of another head leaves built open");
+});
