@@ -75,7 +75,7 @@ Leaving and off:
 **Files and callers**: new `skills/questions/SKILL.md`; `skills/skills/SKILL.md` (table row), `skills/orchestrate/{SKILL,modes,plan}.md`, `scripts/hooks/guided-collab.js`, `scripts/story/{needs-you,orchestrate,status,cli-status}.js`, `scripts/dashboard/needs.js`.
 **Size**: new name and description at most 70 characters (`Use when asked /questions, a question round or what you need.`); 83 are free (6371 of 6454). If another merge takes them first, shorten the description of `windows-shell`. No ceiling is raised.
 **Gone or changed**: the text of `QUESTION_ROUND`; the round's wording in `modes.md`; the proposals count after a `decision` with source `answer <n>`; steps (a) and (b) of the block before Away; the first lines of "Night run" in `modes.md`; the list of core skills.
-**Old tests** (searched in `test/`):
+**Old tests** (searched by hand):
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
