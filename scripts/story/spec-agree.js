@@ -38,6 +38,15 @@ function withOwner(text, owner, header) {
   return lines.join(eol);
 }
 
+/** #1187: the trial page (real rows) goes at the yes: `<state>/handoffs/<id>-drafts/trial-*.html`, nothing else; a linked folder is left alone */
+function dropTrials(store, id) {
+  const folder = path.join(store.dir, "handoffs", `${id}-drafts`);
+  try {
+    if (!fs.lstatSync(folder).isDirectory()) return;
+    for (const name of fs.readdirSync(folder)) if (/^trial-.*\.html$/.test(name)) fs.rmSync(path.join(folder, name), { force: true });
+  } catch (error) { if (error.code !== "ENOENT") throw error; }
+}
+
 function run(rest, { store, env, out, err, local, caller }) {
   const fail = (line) => { err(line); return 1; };
   const target = local(rest[0]);
@@ -108,6 +117,7 @@ function run(rest, { store, env, out, err, local, caller }) {
     if (recorded.error) return fail(`#${item.id}: the Owner line is committed (${commit.slice(0, 9)}) but its fact was refused: ${recorded.error}`);
   }
   if (mode === "agreed") for (const one of require("./pictures").attachTargets(store, item.id, text, worktree)) out(one); // #1086 value 1
+  if (mode !== "still-right") dropTrials(store, item.id);
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
   if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);

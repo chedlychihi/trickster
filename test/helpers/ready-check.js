@@ -33,7 +33,7 @@ function scene(t, knobs, ui = {}) {
   p.ready = (...args) => { const done = p.cli(["spec-ready", "1", ...args]); return { status: done.status, text: `${done.stdout}${done.stderr}` }; };
   p.file = path.join(p.wt, "docs", "specs", "ready-1.md");
   p.head = () => p.git("-C", p.wt, "rev-parse", "HEAD").trim();
-  p.component = `Components: row ${PIC}@${hash}`;
+  p.component = `Components: same row ${PIC}@${hash}`;
   /** a ux-reviewer's draft read of the pictures at the head */
   p.read = () => p.record(1, "verdict", { role: "ux-reviewer", verdict: "APPROVED", sha: p.head() });
   return p;

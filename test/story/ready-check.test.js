@@ -105,7 +105,7 @@ test("ready-check: Way: long asks for the screen brief, the content and Componen
     p.read();
     refused(p, missing);
   }
-  p.spec({ targets: "confirmed", parts: CART, sections: BRIEF + CONTENT, way: ["Way: long", p.component] });
+  p.spec({ targets: "confirmed", parts: CART, sections: `${BRIEF + CONTENT}\n## Layout note\nheader, list\n`, way: ["Way: long", p.component] });
   p.read();
   const done = p.ready("--agreed");
   assert.equal(done.status, 0, done.text);
