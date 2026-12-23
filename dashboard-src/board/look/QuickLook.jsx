@@ -95,7 +95,8 @@ const Line = ({ done, work, text }) => <div class={done ? "kid off" : "kid"}><Bo
 
 function Now({ meta, row, record, column, askOf }) {
   const need = needOf(meta, row.id), asked = need && askedOf(need, row, askOf), workers = workersOf(meta, row.id);
-  const check = checkOf(record, column, workers.length > 0);
+  let check = checkOf(record, column, workers.length > 0);
+  if (check?.passed && need?.kind === "merge") check = null; // the line above says it: one sentence
   if (!asked && !workers.length && !check) return null;
   return <><Head name="Now" />
     {asked && <div class="kwant"><span class="x-m you" role="img" aria-label="Waits for you">!</span><span><b>{asked.title}</b><span>{asked.text}</span></span></div>}
@@ -130,6 +131,7 @@ function Rest({ story, record, column, ideas, now, work }) {
 
 export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const [full, setFull] = useState(false), [style, setStyle] = useState(null), box = useRef(null);
+  const [broken, setBroken] = useState(""); // the picture that could not be read
   const close = useKeys(open, onOpen, full, setFull, box);
   const row = open ? rows[open.id] : null;
   const story = useStory(row ? row.id : null, row?.updatedAt);
@@ -147,29 +149,30 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const record = meta.views?.[row.id] || {}, column = stageOfRow(meta, row), title = titleOf(row);
   const known = (meta.columns || []).find((one) => one.id === column);
   const place = record.place, second = [row.link?.pr && `PR ${row.link.pr}`, row.route?.path === "risky" && "security"].filter(Boolean).join(" · ");
-  const ideas = Object.values(rows).filter((one) => one.stage === "inbox" && Number(one.from) === row.id);
+  const ideas = Object.values(rows).filter((one) => stageOfRow(meta, one) === "inbox" && Number(one.from) === row.id);
   const picture = pictures[at];
   const work = workersOf(meta, row.id).length > 0;
   const move = (by) => onOpen({ id: row.id, picture: at + by });
   const bar = picture && <div class="qn"><span><b>{picture.name}</b></span>
-    <button type="button" class="act" onClick={() => setFull(!full)}>{full ? "Back" : "Full size"}</button>
+    <button type="button" class="act big" onClick={() => setFull(!full)}><Icon name="expand" size={13} />{full ? "Back" : "Full size"}</button>
     <span>{at + 1} of {pictures.length}</span>
-    <button type="button" class="act" aria-label="Previous picture" onClick={() => move(-1)}>‹</button>
-    <button type="button" class="act" aria-label="Next picture" onClick={() => move(1)}>›</button>
+    <button type="button" class="act" aria-label="Previous picture" onClick={() => move(-1)}><span class="turn"><Icon name="right" size={14} /></span></button>
+    <button type="button" class="act" aria-label="Next picture" onClick={() => move(1)}><Icon name="right" size={14} /></button>
   </div>;
   return (
     <div class={["kq", slim && "slim", full && "full"].filter(Boolean).join(" ")} data-look role="dialog" aria-label={`Quick look: ${title}`} tabindex={-1} ref={box} style={style || undefined}>
       <div class="qh">{column && <Glyph stage={column} />}
         <span class="b"><span title={row.title}>{title}</span>
           <span class="qsub"><span>#{row.id}{column && ` · ${stageWord(known || { id: column })}`}</span>
-            {record.track && <span class="ktr"><Icon name="flag" size={13} /><span>{record.track.name}</span></span>}
+            <span class={record.track ? "ktr" : "ktr none"}><Icon name="flag" size={13} /><span>{record.track?.name || "No track"}</span></span>
             {place && column !== "inbox" && <b class={place === 1 ? "kchip next" : "kchip"}>{place === 1 ? "Next" : ordinal(place)} in plan</b>}</span>
           {second && <span>{second}</span>}
         </span>
         <button type="button" class="act" onClick={close}><Icon name="x" size={14} />Close</button>
       </div>
       {full && picture ? <div class="kfull">{bar}<img src={picture.src} alt={picture.name} onClick={() => setFull(false)} /></div> : <div class="qb">
-        {picture && <div class="qp"><img src={picture.src} alt={picture.name} onClick={() => setFull(true)} />{bar}</div>}
+        {picture && <div class="qp">{broken === picture.src ? <span class="no">Could not read the picture</span>
+          : <img src={picture.src} alt={picture.name} onClick={() => setFull(true)} onError={() => setBroken(picture.src)} />}{bar}</div>}
         <div class="qs">
           <Now meta={meta} row={row} record={record} column={column} askOf={askOf} />
           <Rest story={story} record={record} column={column} ideas={ideas} now={clock} work={work} />
