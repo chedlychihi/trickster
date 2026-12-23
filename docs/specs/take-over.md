@@ -161,5 +161,6 @@ Owner: agreed 23-12, values c43a127c, main ae7293d90
 
 ## Status
 - 23-12: critic and the user's answers done. Built after #1198.
+- 23-12: tests first: the `Tests first:` commit of this branch.
 - Not tried: `trickster check` on the first branch while the main branch has no config; the merge that brings the config to an older branch (read in the code: the hook runs with the merged files in place); how well a small model reads foreign agents.
 - Known limit: the scan finds the secret forms it knows; an unknown one looks like text.
