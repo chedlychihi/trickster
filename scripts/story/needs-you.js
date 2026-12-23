@@ -52,8 +52,8 @@ function awayPlan({ stories = [], line: drawn, config, ctx = {} }) {
   const above = new Set(require("./one-list").aboveLine({ items: stories, line: drawn }).map((item) => item.id));
   const path = require("./planner").rankPath({ items: stories }, { ...ctx, config }).all.filter((entry) => above.has(entry.id));
   const ready = new Set(planned(stories, extensionKinds(config)).ready.map((item) => item.id));
-  const { cap } = require("./mains").storyCap(config, ctx.store?.root);
-  const flying = new Set(require("./mains").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
+  const { cap } = require("./one-list").storyCap(config, ctx.store?.root);
+  const flying = new Set(require("./one-list").inFlight({ items: stories }).map((one) => one.id)); // a story in flight is no new start
   const leftOut = [];
   const open = new Set(path.map((entry) => entry.id));
   let minutes = 0;

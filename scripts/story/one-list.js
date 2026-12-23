@@ -3,6 +3,7 @@
 // Tests: test/unit/one-list.test.js, test/story/one-list.test.js.
 const path = require("node:path");
 const { readState } = require("../lib/state-read");
+const { IN_FLIGHT } = require("./stages");
 
 const VERSION = 4; // the list format with one order and a line
 const at = (now) => new Date(now).toISOString();
@@ -183,4 +184,29 @@ function setLine(list, id, { goal, until, fresh }, { now = Date.now() } = {}) {
   return { status: 200, list: { ...list, line }, item, lineMoved: true };
 }
 
-module.exports = { VERSION, placed, blocker, sorted, aboveLine, isAbove, tracksOf, countOf, oldPlan, convert, settle, move, sided, setLine };
+/** The stories in flight (Tests, Build, Checks, or an agent), `except` left out: a story with several lines running counts once */
+const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includes(item.stage) || item.agent) && item.stage !== "done" && item.id !== except);
+
+/** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
+ * the config, (b) for normal only an explicit `stories.caps.inFlight`, (c) the profile's built-in value; read at every start, never cached */
+function storyCap(config, root) {
+  const WM = require("../lib/workflow-mode");
+  const work = config?.work || require("../lib/config").withDefaults({}).work;
+  const name = root ? WM.profileName(root, { work }) : work.default;
+  const legacy = config?.stories?.caps?.inFlight;
+  if (name === "normal" && legacy !== undefined && !work.storiesSet?.includes("normal")) return { cap: legacy, profile: name, knob: "stories.caps.inFlight" };
+  return { cap: work.profiles[name].stories, profile: name, knob: `work.profiles.${name}.stories` };
+}
+
+/** The cap a start of `item` would break: { cap, reason } naming inFlight and the stories in flight, else null (a story already in flight is no new start) */
+function heldBy(list, item, config, root) {
+  if (!item || IN_FLIGHT.includes(item.stage)) return null;
+  const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
+  // #973: a story whose diff is short holds no start; git is asked only when a cap is full
+  const short = (one) => one.link?.branch && require("../checks/short-path").pathOf(root, { config }, one.link.branch).path === "short";
+  const counted = (stories, cap) => (!root || stories.length < cap ? stories : stories.filter((one) => !short(one)));
+  const { cap, profile, knob } = storyCap(config, root), all = counted(inFlight(list, item.id), cap);
+  return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;
+}
+
+module.exports = { inFlight, storyCap, heldBy, VERSION, placed, blocker, sorted, aboveLine, isAbove, tracksOf, countOf, oldPlan, convert, settle, move, sided, setLine };

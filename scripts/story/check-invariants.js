@@ -50,7 +50,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
     const open = (item.steps || []).filter((step) => !isFolded(step) && !step.done && !noTick(step));
     if (open.length > MAX_OPEN) add(4, item, `${open.length} open steps (at most ${MAX_OPEN})`, `trickster story step move ${item.id}.<step> --to <story>|track, or split the story`);
     const cut = (item.steps || []).find((step) => typeof step.details === "string" && step.text.length >= CUT_AT && step.details.length > step.text.length && step.details.startsWith(step.text));
-    if (cut) add(5, item, `step ${cut.id} stored cut at ${cut.text.length} characters (its whole text in details)`, `trickster story step ${item.id} "<the whole text>", then trickster story resolve ${item.id}.${cut.id} duplicate`);
+    if (cut) add(5, item, `step ${cut.id} stored cut at ${cut.text.length} characters (its whole text in details)`, `trickster story step add ${item.id} task "<the whole text>", then trickster story step drop ${item.id}.${cut.id} --why "cut copy"`);
     const hand = (factsOf.get(item.id) || []).find((one) => AGENT_FACTS.includes(one.kind) && one.via !== undefined && !VIA_OK.includes(one.via));
     const agentForced = (factsOf.get(item.id) || []).find((one) => one.via === "forced" && one.agent);
     if (!hand && agentForced) add(6, item, `${agentForced.kind} fact forced by an agent (${agentForced.agent}): only the main conversation forces`, `trickster story log ${item.id} --kind note "<why it stands>"; ask the owner to review the forced fact`);

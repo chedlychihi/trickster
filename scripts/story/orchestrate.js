@@ -137,9 +137,7 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const redRuns = [...new Map(runs.map((run) => [`${run.kind} ${run.branch}`, run])).values()].filter((run) => run.status === "red" && since(run.at))
     .map((run) => `${run.kind} red on ${run.branch}: ${cut(run.red?.[0]?.lane || "red", 60)}`);
   section("New failures:", [...of(["red", "codex-red"]).map((one) => name(one.id)), ...redRuns, ...processWarnings({ facts: recent, now: store.now() })]);
-  const triage = require("./triage-pass").waitingLine(store);
-  if (triage && lines.length) lines.push(triage);
-  return lines.length ? ["While you were away:", ...lines] : triage ? ["Nothing happened while you were away.", triage] : ["Nothing happened while you were away."];
+  return lines.length ? ["While you were away:", ...lines] : ["Nothing happened while you were away."];
 }
 
 /** The weekly stop (this clone's) and the night run with its night cap, read fresh before each job (#1003) */
@@ -186,11 +184,10 @@ async function main(rest, { store, env, out, cwd = process.cwd(), caller = () =>
     if (away.line) out(away.line);
     const starts = require("./next-start").lines(list, store);
     for (const text of starts) out(text);
-    // the line reached: the sweep (own-cleanup value 4) and the triage pointer; the session start (--no-status) does neither
+    // the line reached: the sweep (own-cleanup value 4); not at the session start (--no-status)
     if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
       // only the main conversation with the user there removes anything (#1191)
       if (!caller() && require("../lib/workflow-mode").currentMode(cwd, store.config) !== "Away") require("./cleanup").atLineReached(store.root, out);
-      try { const triage = require("./triage-pass").reachedLine(store); if (triage) out(triage); } catch (error) { out(`triage not read: ${error.message}`); }
     }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list

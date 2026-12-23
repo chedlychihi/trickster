@@ -87,9 +87,9 @@ test("merge: the builder slot is free in the same call", { timeout: 180000 }, (t
   const store = openStore(p.main);
   const changed = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (item.id === 1 ? { ...item, agent: "builder" } : item)) } }));
   assert.ok(!changed.error, changed.error);
-  assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 1);
+  assert.equal(require("../../scripts/story/one-list").inFlight(store.read()).length, 1);
   const merged = p.run("merge", ["1"]);
   assert.equal(merged.status, 0, say(merged));
   assert.equal(store.read().items.find((item) => item.id === 1).agent, null);
-  assert.equal(require("../../scripts/story/mains").inFlight(store.read()).length, 0, "the slot is free");
+  assert.equal(require("../../scripts/story/one-list").inFlight(store.read()).length, 0, "the slot is free");
 });

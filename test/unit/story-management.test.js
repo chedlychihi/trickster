@@ -194,7 +194,7 @@ test("journey: an agent's decline is a later proposal and it ends no story; its 
 });
 
 // #1192 part E: work has one size, a story; a hand-written `parent` or `level` counts for nothing.
-const { heldBy } = require("../../scripts/story/mains");
+const { heldBy } = require("../../scripts/story/one-list");
 const { storyDrift } = require("../../scripts/story/drift");
 const { countOf } = require("../../scripts/story/one-list");
 const { whatChanged, changeLines } = require("../../scripts/story/changes");

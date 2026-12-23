@@ -113,10 +113,8 @@ function recordPrs(store, prs, options) {
 /** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
 function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   // finished main stories close after the facts are in (story-pipeline R8); a subagent's tick closes nothing
-  const upkeep = () => (env.TRICKSTER_AGENT || caller?.() ? [] : require("./upkeep").pass(store));
   if (pr !== undefined) {
     const repaired = require("./watcher-merge").repair(store, pr, { env, cwd, repo, closedPrs, factsOf });
-    if (!repaired.error) upkeep();
     return repaired;
   }
   const syncFile = path.join(store.dir, "sync.json");
@@ -159,7 +157,7 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   if (read.backlog) next.backlog = read.backlog;
   else delete next.backlog;
   writeJson(syncFile, next);
-  return { status: 200, upkeep: upkeep(), recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
+  return { status: 200, recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
     ...(read.warning ? { warning: read.warning } : {}) };
 }
 
@@ -214,7 +212,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     if (done.error) err(done.error);
     if (done.warning) err(done.warning);
     if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
-    for (const line of [...(done.cloud || []), ...(done.upkeep || [])]) out(line);
+    for (const line of done.cloud || []) out(line);
     return done.error ? 1 : 0;
   };
   // the daily upkeep (daily.js), after the tick and whatever GitHub answered; a subagent's tick runs none

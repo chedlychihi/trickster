@@ -157,6 +157,12 @@ const waitDaysOf = (store) => {
 };
 
 const VALUE_FLAGS = ["--after", "--until", "--by"];
+/** What the owner decides is the main conversation's, never an agent's and never Away: a refusal, nothing changed. "" when allowed. */
+function ownerRefusal(store, { env = process.env, cwd, caller }, { agent, away }) {
+  if (env.TRICKSTER_AGENT || caller?.()) return `${agent}; nothing was changed`;
+  return require("../lib/workflow-mode").currentMode(cwd || store.root, store.config) === "Away" ? `Away: ${away}; nothing was changed` : "";
+}
+
 /** `story hold <id> "<why>" (--after <n>|"PR <n>"… | --until <date> | --ask)`, `hold <id> --still-true`, `resume <id>` (cli-more.js) */
 function run(command, rest, { store, env = process.env, out, err, local, caller }) {
   const S = require("./stories");
@@ -173,7 +179,7 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
   const why = rest.slice(1).find((arg, at, all) => !arg.startsWith("--") && !VALUE_FLAGS.includes(all[at - 1]));
   if (command === "hold" && !stillTrue && !why) return fail(USAGE);
   if (stillTrue) {
-    const refused = require("./triage-pass").ownerRefusal(store, { env, caller }, { agent: "Still true is the owner's answer: ask the main conversation to record it", away: "still true waits for your return" });
+    const refused = ownerRefusal(store, { env, caller }, { agent: "Still true is the owner's answer: ask the main conversation to record it", away: "still true waits for your return" });
     if (refused) return fail(refused);
   }
   let line = null;
@@ -229,4 +235,4 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
   }));
 }
 
-module.exports = { dayOf, offsetOf, plusDays, daysBetween, ddmm, nextDays, clock, entryState, ends, release, check, holdFrom, due, freeLines, waitDaysOf, run };
+module.exports = { ownerRefusal, dayOf, offsetOf, plusDays, daysBetween, ddmm, nextDays, clock, entryState, ends, release, check, holdFrom, due, freeLines, waitDaysOf, run };

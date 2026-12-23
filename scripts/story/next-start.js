@@ -14,7 +14,7 @@ const RUNNING = ["spec", "tests", "building", "checks", "look", "merge"];
 /** → { next: item | null, blocked: [{ item, reason }], reached: "the Line reached text" | "" } */
 function startsOf(list, { store, config = store.config, facts = list.facts || [], clone = store.clone(), unattended = false, now = store.now() } = {}) {
   if (!list.line) return { next: null, blocked: [], reached: "" };
-  const mains = require("./mains"), extra = extensionKinds(config);
+  const mains = require("./one-list"), extra = extensionKinds(config);
   const open = list.items.filter((item) => item.stage !== "done" && !item.inbox);
   const merged = new Set(mergedOf(list, facts, clone).map((one) => one.id));
   const above = aboveLine(list).filter((item) => item.stage !== "done" && !merged.has(item.id));
