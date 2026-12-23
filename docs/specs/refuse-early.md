@@ -74,7 +74,7 @@ Leaving and off:
 
 ## Touches
 **Files and callers**: `scripts/hooks/{agents-status,agents-status-recover,agent-slots,shell-gates}.js`, `scripts/story/{cards,cli-cards,cli,ready-check,probe-section,fact-check,worktrees,worktree-do}.js`, `scripts/codex/jobs.js`, `scripts/checks/{staged-lint,doc-growth}.js`, `scripts/lanes/{test-files,end-check}.js`, `scripts/ship/ship.js`, `scripts/lib/config-work.js`, `bin/trickster.js` (`tests`), `scripts/lanes/{check-options,check}.js`, `scripts/hooks/{fact-refusals,built-gate}.js`, `scripts/dashboard/{self-update,ensure}.js`. New: `hooks/start-list`, `hooks/wide-run`, `checks/old-tests`.
-**Texts**: rules `feature-spec`, `design-probe`, `agent-reports`, `agent-traps`; `agents/*.md`, `skills/*/*.md`, `test/*/*.js`; `docs/checks.md`, `docs/rules/team-playbook.md`.
+**Texts**: rules `feature-spec`, `design-probe`, `agent-reports`, `agent-traps`; the agent, skill and test files listed in `refuse-early-data.md`; `docs/checks.md`, `docs/rules/team-playbook.md`.
 **Gone or changed**: changed `stop BLOCKED` for a moved branch (F); changed a report without `Not run:` (G); changed a spec over 3 build items without `**Gone or changed**:` (C); changed a Design probe without `Loop:` (B); gone `story triage` in the below-the-line text (A)
 **Old tests**: the table in `refuse-early-data.md`
 **Lanes**: story, unit, install, docs, ship. **Build items**: 24. **Route**: risky for A, E, F; else normal.

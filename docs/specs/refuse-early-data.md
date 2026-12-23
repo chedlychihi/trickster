@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Refuse early: the search and the old tests
+# Refuse early: the search and the old tests (#1208)
 
 Belongs to `refuse-early.md` (#1208).
 
@@ -55,6 +55,47 @@ Tried: `sweep` on the story model's branch: 22 files, all 22 changed. A plain wh
 
 - A word search cannot find what the spec did not name, a call built from pieces, a changed count or order, a sub-command kept in a variable. Cover: the spec-reviewer compares the entry with the Contract; listed files really run; last, GitHub.
 - Nor a new requirement (an old sample lacks the word): name in the entry what old samples already hold. Nor a list of every command, skill or file that a new one must join.
+
+## Touched files
+Touches: the changed agent, skill and test files
+  `agents/builder.md`
+  `agents/card-reviewer.md`
+  `agents/pr-shipper.md`
+  `agents/security-reviewer.md`
+  `agents/spec-reviewer.md`
+  `agents/test-writer.md`
+  `skills/orchestrate/notice.md`
+  `skills/ship-a-branch/SKILL.md`
+  `skills/worktree/SKILL.md`
+  `test/dashboard/old-steps-aside.test.js`
+  `test/docs/faster-stories-rules.test.js`
+  `test/docs/phase4b-docs.test.js`
+  `test/helpers/built-hook.js`
+  `test/helpers/fact-refusals.js`
+  `test/helpers/parts-board.js`
+  `test/helpers/probe-spec.js`
+  `test/install/wide-run.test.js`
+  `test/merge/builder-check-github.test.js`
+  `test/merge/merge-waits.test.js`
+  `test/ship/review-copy.test.js`
+  `test/story/fact-recording-profiles.test.js`
+  `test/story/gaps-run-22-12-loops.test.js`
+  `test/story/gaps-run-22-12-starts.test.js`
+  `test/story/next-start.test.js`
+  `test/story/old-tests-reviews.test.js`
+  `test/story/old-tests.test.js`
+  `test/story/ready-check.test.js`
+  `test/story/start-list.test.js`
+  `test/story/story-facts-by-tool.test.js`
+  `test/story/story-screens.test.js`
+  `test/unit/builder-end-check-hook.test.js`
+  `test/unit/design-probe-lint.test.js`
+  `test/unit/early-rules.test.js`
+  `test/unit/early-small-gates.test.js`
+  `test/unit/lane-folders.test.js`
+  `test/unit/lost-worktree-journey.test.js`
+  `test/unit/ready-sets-rules.test.js`
+  `test/unit/work-profiles.test.js`
 
 ## Test plan
 
