@@ -160,6 +160,14 @@ function settling(t, { old, gone, rows }) {
   return p;
 }
 
+/** Story #1 with the part steps A and B → ok(...story args) */
+function addParts(p) {
+  const ok = (...args) => { const run = p.run("story", args); assert.equal(run.status, 0, run.stderr); };
+  ok("set", "1", "--done-when", "the verbs are new");
+  for (const part of ["A", "B"]) ok("step", "add", "1", "task", `Part ${part}: x`, "--serves", "1");
+  return ok;
+}
+
 test("D: one old call left: the end check and the ship refuse it before anything is pushed; an added `is gone` line and a keep file pass", T, (t) => {
   const p = settling(t, {
     old: { "test/sweep.test.js": call('p.ok("sweep")'), "test/kept.test.js": call('p.refused("sweep")') },
@@ -181,20 +189,20 @@ test("D: one old call left: the end check and the ship refuse it before anything
   assert.equal(green.status, 0, green.out);
 });
 
-test("D: --part judges those parts only, and its green run is not the story's built check", T, (t) => {
+test("D: --part judges those parts only; its green run is built only while another part is open", T, (t) => {
   const p = settling(t, {
     old: { "test/sweep.test.js": call('p.ok("sweep")'), "test/tally.test.js": call('p.ok("tally")') },
     gone: "gone `story sweep` (A); gone `story tally` (B)",
     rows: [["`test/sweep.test.js`", "update", "the new verb", "A"], ["`test/tally.test.js`", "update", "the new verb", "B"]],
   });
   // a part's ship judges its own part only, while another part is open
-  const ok = (...args) => { const run = p.run("story", args); assert.equal(run.status, 0, run.stderr); };
-  ok("set", "1", "--done-when", "the verbs are new");
-  for (const part of ["A", "B"]) ok("step", "add", "1", "task", `Part ${part}: x`, "--serves", "1");
+  const ok = addParts(p);
   const shipped = p.run("ship", [...p.args, "--story", "1", "--part", "A"]);
   const told = `${shipped.stdout}\n${shipped.stderr}`.replace(/\\/g, "/");
   assert.match(told, /sweep\.test\.js:3 still calls/, told);
   assert.doesNotMatch(told, /tally\.test\.js:\d+ still calls/, told);
+  assert.match(p.check().out, /add --part <letter>/, "the refusal says how one part is checked");
+  assert.match(p.check("--part", "Z").out, /--part Z: no part of #1/);
   p.change({ "test/sweep.test.js": call('p.ok("end")') }, "part A");
   const whole = p.check();
   assert.equal(whole.status, 1, whole.out);
@@ -208,8 +216,13 @@ test("D: --part judges those parts only, and its green run is not the story's bu
   const message = `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${head}`;
   assert.equal(hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "trickster:builder", prompt: "Job card on story #1, branch feature/x." } }).status, 0);
   const hand = hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "b1", tool_input: { message } });
-  assert.equal(hand.status, 2, `the hand-back is refused: the part run proves no build: ${hand.stderr}`);
-  assert.match(hand.stderr, /trickster check --no-post --story 1/);
+  assert.equal(hand.status, 0, `built while part B is open: ${hand.stderr}`);
+  const whole2 = p.run("ship", [...p.args, "--story", "1"]);
+  assert.match(`${whole2.stdout}\n${whole2.stderr}`.replace(/\\/g, "/"), /tally\.test\.js:3 still calls[\s\S]*add --part <letter>/, "the ship without --part judges all");
+  ok("tick", "1", "2");
+  const last = hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "b1", tool_input: { message } });
+  assert.equal(last.status, 2, `no other part open: a part run proves no build: ${last.stderr}`);
+  assert.match(last.stderr, /trickster check --no-post --story 1/);
 });
 
 test("D: a changed thing only asks for a row", T, (t) => {
@@ -227,6 +240,7 @@ test("D: a changed thing only asks for a row", T, (t) => {
 test("D: the end check runs the files of its part's rows, keep too", T, (t) => {
   const p = settling(t, { old: { "test/kept.test.js": marks("kept"), "test/other.test.js": marks("other") }, gone: ENTRY,
     rows: [["`test/kept.test.js`", "keep", "still true", "A"], ["`test/other.test.js`", "keep", "still true", "B"]] });
+  addParts(p);
   const run = p.check("--part", "A");
   assert.equal(run.status, 0, run.out);
   assert.equal(p.ran("kept"), true, run.out);

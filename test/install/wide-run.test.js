@@ -120,6 +120,10 @@ test("a word the shell fills in is not judged: the ways agents here run affected
     'node --test --test-name-pattern "^C:" test/a/one.test.js', "node --test --test-concurrency=2 test/a/one.test.js test/b/one.test.js 2>&1 | grep -E fail",
     "node --test --test-isolation none test/a/one.test.js", "node --env-file .env.test --test test/a/one.test.js", "npm.cmd test -- $files"]) p.passes(command);
   p.refused("npm test > $log");
+  // only the file words are judged: a flag's value with a $ hides no folder run
+  p.refused("node --test --test-name-pattern 'a$' test/");
+  p.refused('node --test --test-reporter "$r"');
+  p.passes("node --test --test-name-pattern 'a$' test/a/one.test.js");
 });
 
 test("two whole lanes in one command: a testGlob lane counts the files of its glob", { timeout: 300000 }, (t) => {

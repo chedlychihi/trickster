@@ -161,3 +161,47 @@ test("trickster cleanup takes a forgotten copy the same way: hand-offs moved, ig
   assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "handoffs", "1-card-reviewer.md"), "utf8"), "findings\n");
   assert.match(p.say(done), /1-card-reviewer\.md.*1 ignored file|1 ignored file.*1-card-reviewer\.md/);
 });
+
+const handoffIn = (folder, at, name, text) => { fs.mkdirSync(path.join(folder, at), { recursive: true }); fs.writeFileSync(path.join(folder, at, name), text); };
+const ignore = (p, line) => fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), `${line}\n`);
+
+test("the hand-off folder is the profile's handoffDir, not a fixed one", { timeout: 60000 }, (t) => {
+  const p = cleaning(t, { worktree: false, config: { work: { profiles: { normal: { handoffDir: "reports é/agents" } } } } });
+  ignore(p, "reports é/");
+  const sha = p.git("rev-parse", "feature/pr1").trim(), flags = ["1", "--review", sha, "--as", "card-reviewer"];
+  assert.equal(p.run("worktree", ["add", ...flags]).status, 0);
+  const trees = path.join(p.dir, "trees é"), copy = path.join(trees, fs.readdirSync(trees).find((name) => name.endsWith("card-reviewer")));
+  handoffIn(copy, "reports é/agents", "1-card-reviewer.md", "findings\n");
+  const done = p.run("worktree", ["remove", ...flags]);
+  assert.equal(done.status, 0, p.say(done));
+  assert.equal(fs.readFileSync(path.join(p.main, "reports é", "agents", "1-card-reviewer.md"), "utf8"), "findings\n");
+});
+
+for (const [form, link, inside] of [["the .trickster folder linked to the main checkout's", ".trickster", ".trickster"], ["the hand-off folder linked elsewhere", ".trickster/handoffs", null]]) {
+  test(`nothing is moved or deleted through a link: ${form}`, { timeout: 60000 }, (t) => {
+    const p = reviewing(t);
+    ignore(p, ".trickster/");
+    const copy = p.copy("card-reviewer");
+    const target = inside ? path.join(p.main, inside) : path.join(p.dir, "elsewhere é");
+    const real = inside ? path.join(target, "handoffs") : target;
+    handoffIn(real, ".", "1-builder.md", "mine\n");
+    fs.mkdirSync(path.dirname(path.join(copy, link)), { recursive: true });
+    fs.symlinkSync(target, path.join(copy, link), "junction");
+    const done = p.drop("card-reviewer");
+    assert.equal(done.status, 0, p.say(done));
+    assert.equal(fs.existsSync(copy), false);
+    assert.deepEqual(fs.readdirSync(real).filter((name) => name.startsWith("1-builder")), ["1-builder.md"], "not copied beside itself");
+    assert.equal(fs.readFileSync(path.join(real, "1-builder.md"), "utf8"), "mine\n");
+  });
+}
+
+test("a remove that fails after the move still says where each hand-off went", { timeout: 60000 }, (t) => {
+  const p = reviewing(t);
+  ignore(p, ".trickster/");
+  const copy = p.copy("card-reviewer");
+  handoffIn(copy, ".trickster/handoffs", "1-card-reviewer.md", "findings\n");
+  p.git("worktree", "lock", copy);
+  const done = p.drop("card-reviewer");
+  assert.notEqual(done.status, 0, p.say(done));
+  assert.match(p.say(done), /Moved \.trickster\/handoffs\/1-card-reviewer\.md to /);
+});

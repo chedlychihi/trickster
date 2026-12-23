@@ -226,6 +226,9 @@ test("a draft: merge refuses it, back on the PC the check runs here and the draf
 
 test("#1208: a green --part check on GitHub stores its part, so it never counts as the whole story's", { timeout: 240000 }, (t) => {
   const p = onGithub(t);
+  const set = (...args) => { const done = p.run("story", args); assert.equal(done.status, 0, p.say(done)); };
+  set("set", "1", "--done-when", "both parts");
+  for (const part of ["A", "B"]) set("step", "add", "1", "task", `Part ${part}: x`, "--serves", "1");
   const green = p.check([...ARGS, "--part", "A"]);
   assert.equal(green.status, 0, green.out);
   assert.equal(rows(p).at(-1).part, "A");

@@ -31,4 +31,13 @@ test("D: a part's ship judges its own part; the whole story's, or its last open 
   assert.equal(Old.shipParts({ steps: [step("A", true), step("B", false)] }, "B"), "");
   assert.equal(Old.shipParts({ steps: [step("A", false), step("B", false)] }, "A,B"), "");
   assert.equal(Old.shipParts({ steps: [step("A", false), step("B", false)] }, ""), "");
+  const dropped = { ...step("B", false), resolution: { kind: "dropped" } };
+  assert.equal(Old.shipParts({ steps: [step("A", false), dropped] }, "A"), "", "a dropped step is not open");
+  assert.equal(Old.shipParts({ steps: [step("A", true), step("B", true)] }, "Z"), "Z", "an unknown letter is kept, to be refused");
+});
+
+test("B: the ship skill and the pr-shipper say a part's ship takes --part", () => {
+  for (const file of ["skills/ship-a-branch/SKILL.md", "agents/pr-shipper.md"]) {
+    assert.match(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "..", file), "utf8"), /--part <letter/, file);
+  }
 });
