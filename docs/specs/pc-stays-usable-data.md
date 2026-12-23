@@ -50,7 +50,7 @@ Read from the code on 23-12, with #1208's branch at fa7b4647.
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/unit/check-github.test.js` | update | nothing set follows `prGate.ci` | A |
+| `test/unit/check-github.test.js` | update | nothing set is this PC | A |
 | `test/merge/one-proof.test.js` | update | its `new` cases name this PC | A |
 | `test/story/old-tests.test.js` | update | names this PC | A |
 | `test/helpers/mechanical.js` | update | names this PC | A |

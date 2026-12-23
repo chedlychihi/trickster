@@ -111,7 +111,7 @@ Changeability: The limit is a setting; the next test tool goes into `testLane`.
 ## Test plan
 Journey end-check-place (`test/merge/end-check-place.test.js`, a fake `gh`):
   1. `new` on GitHub → one draft PR, no test process here, "built" accepted. Red or exit 3 → no "built".
-  2. Nothing set → by `prGate.ci`; the four readers print the same line. `--here` → this PC.
+  2. Nothing set → this PC, and setup asks; the four readers print the same line. `--here` → this PC.
   3. A file run green, one with changes, one red, one only by name → the first two with commit, the others "not run here". `none` → the old tests named, none runs.
 Journey run-limits (`test/lib/run-limits.test.js`; a test seam only lowers the limit):
   1. Growth outside the heap, in a grandchild whose parent ended → all ended, the line; a process beside it lives on. In the merge gate → red, nothing saved.
