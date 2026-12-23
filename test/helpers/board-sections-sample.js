@@ -5,7 +5,7 @@
 //   plan      [data-list="needs|drift|now|done|detours|next|loose|later|hold|tracks"]; a story line is [data-line="<id>"] ([data-line=""]: no story)
 //   foot      [data-list-foot], inside its list or column
 //   agents    [data-agent="<id>"] a card, [data-agent-step] one commit; checks: [data-check="<id>"] a row, its title link first
-//   columns   [data-columns] [data-column="inbox|todo|..."], [data-column-head], [data-group="next|loose|later|hold"]
+//   columns   [data-columns] [data-column="inbox|todo|..."], [data-column-head], [data-group="next|loose|later|hold"], an idea [data-idea="<id>"]; the stage line nav[aria-label="Stages"] button[aria-label="Checks, 3 stories, 1 red"]
 //   card      [data-card="<id>"] with data-tone="work|red|quiet" (none: no attribute), its title link a[href="/story/<id>"];
 //             [data-card-parts] is the Parts row (a control), [data-part-row="<id>"] an opened part
 //   quick     [data-look] role="dialog"; keys are keydown on the focused element or the document
@@ -67,7 +67,13 @@ function world(t, { config = {} } = {}) {
 
 const FAKE = `const fs = require("node:fs"), path = require("node:path"), args = process.argv.slice(2), here = (name) => path.join(__dirname, name);
 fs.appendFileSync(here("calls"), JSON.stringify(args) + "\\n");
-if (args[0] === "pr" && args[1] === "list") { if (fs.existsSync(here("down"))) process.exitCode = 1; else process.stdout.write(fs.readFileSync(here("prs.json"))); }
+const one = () => JSON.parse(fs.readFileSync(here("prs.json"))).find((pr) => String(pr.number) === args[2]);
+if (args[0] === "pr" && (args[1] === "view" || args[1] === "diff")) {
+  const found = one(); // a PR without \`files\`: they cannot be read
+  if (!found || !found.files || fs.existsSync(here("down"))) process.exitCode = 1;
+  else process.stdout.write(args[1] === "diff" ? found.files.map((file) => file.path).join("\\n") : JSON.stringify(found));
+}
+else if (args[0] === "pr" && args[1] === "list") { if (fs.existsSync(here("down"))) process.exitCode = 1; else process.stdout.write(fs.readFileSync(here("prs.json"))); }
 else if (args[0] === "run" && args[1] === "view") process.stdout.write(fs.readFileSync(here("log.txt")));
 `;
 /** GitHub for `w`: origin names github.com, `prs` is what `pr list` answers → { set(prs), down(), calls() } */
@@ -83,8 +89,8 @@ function github(t, w, prs, log = "") {
   return { set: (next) => file("prs.json", JSON.stringify(next)), down: () => file("down", "1"),
     calls: () => (fs.existsSync(path.join(dir, "calls")) ? fs.readFileSync(path.join(dir, "calls"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []) };
 }
-/** One PR as `gh pr list` gives it; checks: [[name, "SUCCESS" | "FAILURE" | "" (running)]] */
-const pr = (number, branch, checks) => ({ number, headRefName: branch, isDraft: false, statusCheckRollup: checks.map(([name, conclusion], at) => ({ __typename: "CheckRun", name, workflowName: "ci",
+/** One PR as `gh pr list` gives it; checks: [[name, "SUCCESS" | "FAILURE" | "" (running)]]; `files`: its changed paths (none: not read) */
+const pr = (number, branch, checks, files) => ({ ...(files ? { files: files.map((path) => ({ path, additions: 1, deletions: 0 })) } : {}), number, headRefName: branch, isDraft: false, statusCheckRollup: checks.map(([name, conclusion], at) => ({ __typename: "CheckRun", name, workflowName: "ci",
   status: conclusion ? "COMPLETED" : "IN_PROGRESS", conclusion, startedAt: ago(5), completedAt: conclusion ? ago(1) : null, detailsUrl: `https://github.com/o/shop/actions/runs/${number}/job/${number}${at}` })) });
 
 /** Polls until `get()` is truthy → that value */
