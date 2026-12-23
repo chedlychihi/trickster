@@ -27,7 +27,9 @@ function drawings(t) {
     src.git("commit", "-q", "-m", text);
     return String(src.git("rev-parse", "HEAD:docs/drawing.png")).trim();
   };
-  const unneeded = [commit("an old drawing"), commit("today's drawing")];
+  const first = commit("an old drawing");
+  const old = String(src.git("rev-parse", "HEAD")).trim(); // the older commit itself: a fetch with history asks for it
+  const unneeded = [first, commit("today's drawing"), old];
   src.git("tag", "-f", "-a", `v${PIN}`, "-m", `v${PIN}`);
   return { src, unneeded };
 }
