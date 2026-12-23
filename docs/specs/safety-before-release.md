@@ -167,7 +167,7 @@ Critic: spec-reviewer 23-12 at a48781c3, 7 findings, all taken
 - 6: Texts: taken (Touches).
 - 7: Wording: taken ("Can still fail"; punch list note 15 open).
 Security read 23-12 at aebf1000, 6 findings: 1 to 5 end value 6 (five commands refused today would pass: a script, Makefile or hook written and then run; a subagent's setup line; a misread heredoc end; PowerShell quotes; `gh codespace ssh`); 6 taken (value 5, "no `source`" means the key is absent; chat-sender).
-Owner: recommended answers, unattended 23-12, values 56955c43, main ef23761e0
+Owner: recommended answers, unattended 23-12, values 057ef1fb, main 571073bcd
 
 ## Status
 Tests first, 23-12: the commits "Tests first: safety before the release (failing)" and "Tests first: sender and quoted text (failing)" (quoted text left the story). No code.
