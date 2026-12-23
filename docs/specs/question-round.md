@@ -119,6 +119,7 @@ Critic: spec-reviewer 23-12 at f7840f4c, 6 findings, all taken
 - 4: the full text is read before asking; answered lines leave a longer list; outdated ones are closed
 - 5: the look is shown and marked first; what happens when something is off
 - 6: the block before Away uses the skill too; the night round with nothing open goes on
+Owner: agreed 23-12, values 0a74cd8b, main dcc2f53f7
 
 ## Status
 - 23-12: critic and Q&A done. Next: tests, after #1192 is merged.
