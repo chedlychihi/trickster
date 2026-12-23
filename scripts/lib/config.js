@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const CONFIG_FILE = "trickster.config.json";
-const FORMAT = 23; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
+const FORMAT = 24; // the newest config format this package reads; `trickster update` migrates older ones (lib/migrations.js)
 const MODES = ["Light", "Normal", "Turbo", "Away"];
 const { KINDS: STORY_KINDS, coreStage } = require("../story/stages");
 const { KINDS: FACT_KINDS, STORYLESS } = require("../story/facts");
@@ -13,7 +13,7 @@ const { stageRepair } = require("./stage-repair");
 const { isThemeToken, isThemeValue } = require("../dashboard/tokens"); const PLANNER = require("./config-planner");
 const Router = require("./config-router"); const TOOLS = require("./config-tools"); const KnownErrors = require("./known-errors-config"); // prGate.router (#300); tools, graph (#377); knownErrors (#378)
 const Workflow = require("./config-workflow"); const CI = require("./config-ci"); // prGate.ci (#644)
-const Profiles = require("./config-profiles"); const Work = require("./config-work"); // #813
+const Own = require("./own-agents"); const Profiles = require("./config-profiles"); const Work = require("./config-work"); // #813
 
 class ConfigError extends Error {
   constructor(message, errors = [message]) {
@@ -60,6 +60,7 @@ const EXTENSION = {
   lane: obj(LANE, ["name", "command", "files"]),
   agents: obj({ dir: str }, ["dir"]),
   skills: obj({ dir: str }, ["dir"]),
+  agent: Own.SCHEMA,
   stage: obj({ name: rule(str, plain, "must not be an Object.prototype name"), after: str, endsWith: str, line: str }, ["name", "after", "endsWith"]), // line: one plain-words line for the workflow map (#874)
   importer: obj({ name: str, module: str }, ["name", "module"]),
   kind: obj({ name: kindName, like: str }, ["name", "like"]), // a story kind behaving as `like` for the gates
@@ -151,15 +152,15 @@ function validateConfig(raw) {
   const folder = (dir) => path.posix.normalize(String(dir).replace(/\\/g, "/")).replace(/\/+$/, "").toLowerCase();
   const stateFolder = folder(raw.state?.dir ?? DEFAULTS.state.dir);
   if (raw.devEnv?.worktreeRoot !== undefined && `${folder(raw.devEnv.worktreeRoot)}/`.startsWith(`${stateFolder}/`)) errors.push(`devEnv.worktreeRoot: ${raw.devEnv.worktreeRoot} is inside the state folder ${raw.state?.dir ?? DEFAULTS.state.dir}: choose a folder outside it`);
-  // A kind or fact extension: never a core kind, never twice; a kind's like a core kind or a branch prefix; a stage
+  // A kind, fact or agent extension: never a core one, never twice; a kind's like a core kind or a branch prefix; a stage
   // ends with a core fact kind or a fact extension
-  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS] };
-  const named = { kind: new Set(), fact: new Set() };
+  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS], get agent() { return Own.takenNames(); } };
+  const named = { kind: new Set(), fact: new Set(), agent: new Set() };
   const likes = [...STORY_KINDS, ...(raw.branches?.prefixes || DEFAULTS.branches.prefixes)];
   (raw.extensions || []).forEach((item, index) => {
     if (!Object.hasOwn(core, item.kind)) return;
     const at = `extensions[${index}]`;
-    if (core[item.kind].includes(item.name)) errors.push(`${at}.name: ${item.name} is a core ${item.kind === "kind" ? "story" : "fact"} kind`);
+    if (core[item.kind].includes(item.name)) errors.push(`${at}.name: ${item.name} is a core ${{ kind: "story kind", fact: "fact kind", agent: "agent" }[item.kind]}`);
     else if (named[item.kind].has(item.name)) errors.push(`${at}.name: ${item.kind} extension ${item.name} twice`);
     named[item.kind].add(item.name);
     if (item.kind === "kind" && !likes.includes(item.like)) errors.push(`${at}.like: must be a core kind or a branch prefix (${likes.join(", ")})`);
