@@ -220,3 +220,16 @@ test("compact names the trouble and counts the rest; two of a kind share one lab
   assert.deepEqual(textsOf(await drawn([failed("f1"), failed("f2")], { compact: true, open: "label:failed" })), ["✗ 2 failed", "trickster:retro job, trickster:retro job Dismiss all"]);
   assert.match(textsOf(await drawn([entry({ id: "a1" }), task], { compact: true, open: "label:more" }))[1], /^1 working: Build the band, 1 background: npm test$/);
 });
+
+test("every line fits a narrow terminal: a failed row, the open group, paging and the compact names", { timeout: 120000 }, async () => {
+  const failed = (id) => ended(id, "trickster:ci-fixer", 5, "failed", M);
+  const work = (id) => entry({ id, job: LONG, role: "trickster:security-reviewer" });
+  const task = entry({ id: "t", role: undefined, job: LONG, story: null, backgroundTaskId: "b1" });
+  const cells = (line) => line.parts.reduce((n, p) => n + (p.w ?? [...p.text].length) + (p.button ? 4 : 0) + 1, -1);
+  const many = [...["f1", "f2", "f3"].map(failed), ...["r1", "r2", "r3", "r4"].map(work), task];
+  for (const [list, view] of [[[failed("f1"), work("r1"), task], {}], [many, {}], [many, { open: "group" }], [many, { open: "f1" }],
+    ...["label:failed", "label:more"].map((open) => [many, { compact: true, open }])]) {
+    const out = await drawn(list, { width: 75, ...view });
+    for (const line of out.lines) assert.ok(cells(line) <= (view.compact ? 75 : 71), `${JSON.stringify(view)} ${cells(line)}: ${textOf(line)}`);
+  }
+});

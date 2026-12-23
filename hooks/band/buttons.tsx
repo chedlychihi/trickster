@@ -1,4 +1,5 @@
 import { chipSvg, drawsPictures } from './chips.mjs'
+import { LIT } from './block.tsx'
 import { asking, nightStatus, question, recap } from './ask.tsx'
 
 // The button row (#1197, docs/specs/menu-section.md, Spec values 5 to 10): the night on the left; Dashboard, Recap, End session,
@@ -76,12 +77,13 @@ export function buttonRow($: any, ui: any, view: View) {
   const narrowTerminal = terminal && !view.wide
   const repo = menu.state?.repo, night = menu.state?.night, wait = asking.pending?.kind, open = asking.open?.q
   const chip = (key: string, label: string, run: () => unknown, more: { words?: boolean; tone?: string; lit?: boolean; plain?: boolean } = {}) => {
-    const props = { key, variant: more.lit ? 'primary' : undefined, plain: more.plain ? true : undefined, onPress: () => run() }
-    return pictures
+    const props = { key, plain: more.plain ? true : undefined, onPress: () => run() }
+    const button = pictures
       ? <Button {...props} label={label}>
         <Box flexDirection="row" gap={1}><Svg source={chipSvg(label, more.tone)} alt={label} width={14} height={14} />{more.words !== false && <Text>{label}</Text>}</Box>
       </Button>
       : <Button {...props}>{label}</Button>
+    return more.lit ? <Box key={`lit-${key}`} backgroundColor={LIT}>{button}</Box> : button
   }
   // an icon button of the night: words in a terminal and where no picture is drawn; else its name shows after both icons on hover
   const icon = (key: string, name: string, short: string, run: () => unknown, lit = false) => {
@@ -91,12 +93,14 @@ export function buttonRow($: any, ui: any, view: View) {
   }
   const hoverName = (key: string, name: string) => pictures && view.wide &&
     <Box key={`name-${key}`} display="none" hover={{ scope: key, display: 'flex' }}><Text>{name}</Text></Box>
+  const gap = terminal ? 1 : 'xs'
   const nightText = narrowTerminal ? 'Night' : view.compact || !view.wide ? `Night to ${night}` : `Night run until ${night}`
-  const left = wait ? [<Text key="night" color={VIOLET}>{wait === 'start' ? 'Night starting…' : 'Night ending…'}</Text>]
+  const moon = (text: string) => <Box key="night" flexDirection="row" gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET} wrap="truncate-end">{text}</Text></Box>
+  const left = wait ? [moon(wait === 'start' ? 'Night starting…' : 'Night ending…')]
     : !menu.state ? []
       : !night ? [chip('night', 'Start night', () => question('start', view.redraw), { lit: open === 'start' })]
         : [
-          <Box key="night" flexDirection="row" gap={1}>{pictures && view.wide && <Svg source={chipSvg('Start night', 'purple')} alt="Night" width={14} height={14} />}<Text color={VIOLET}>{nightText}</Text></Box>,
+          moon(nightText),
           icon('endNight', 'End night', narrowTerminal ? '[x]' : 'x', () => question('stop', view.redraw), open === 'stop'),
           icon('status', 'Night status', 'Status', () => nightStatus($)),
           hoverName('endNight', 'End night'),
@@ -104,9 +108,9 @@ export function buttonRow($: any, ui: any, view: View) {
         ]
   return (
     <Box key="buttons" flexDirection="row" justifyContent="space-between" gap={1}>
-      <Box flexDirection="row" gap={1}>{left}</Box>
-      <Box flexDirection="row" gap={1}>
-        {!phone && (menu.starting ? <Text dimColor>Dashboard starting…</Text> : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
+      <Box flexDirection="row" gap={gap}>{left}</Box>
+      <Box flexDirection="row" flexShrink={0} gap={gap}>
+        {!phone && (menu.starting ? <Text dimColor>{view.wide ? 'Dashboard starting…' : 'Dashboard…'}</Text> : chip('dashboard', 'Dashboard', () => startDashboard($, view.redraw)))}
         {chip('recap', 'Recap', () => recap($))}
         {wait === 'session' ? <Text dimColor>Ending…</Text> : chip('end', narrowTerminal ? 'End' : 'End session', () => question('session', view.redraw), { lit: open === 'session' })}
         {repo && (phone ? <Link href={`https://github.com/${repo}`} /> : chip('github', 'GitHub', () => openGithub($), { words: false }))}

@@ -207,6 +207,7 @@ Owner: recommended answers, unattended 23-12, values d5625a3e, main 6808d869d
 ## Status
 - 23-12: both critics' findings in; sheets confirmed at 264c20ad. Tests first: the branch's "Tests first" commits.
 - 23-12: parts A, B and C (C1 night, status, End session; C2 Recap, Ask why) built; the unit tests and `claude plugin test .` are green.
+- 23-12: the picture check of the built section (5 findings) fixed. Left as they are: no thin line under the button row, no tint behind a block, compact labels without icons.
 - Not tried live, app or terminal: every item of "First real run" (Test plan), the hover names, the button pictures, `$.command.run` for the recap,
   whether `prompt.edit`/`prompt.change` redraw after a changed box, and whether the app's Enter has `origin.kind` `composer`.
 - Not built: the fallbacks for a refused `consent` (waits for the first real run).

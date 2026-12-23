@@ -47,7 +47,7 @@ function build(entries, now, view) {
   // no reason of a failure is stored: the row asks Claude, with the role, the job and the story
   const whyButton = (r) => ({ key: `why:${r.id}`, text: "Ask why", button: true, end: true,
     press: { why: `Why did the ${r.role.name} fail? Job: "${cut(plain(r.title), 200)}"${r.story ? ` (story ${plain(r.story)})` : ""}. Answer briefly and change nothing.` } });
-  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, chips: !terminal, whyButton }), page: 0, pages: 1, alt };
+  if (view.compact) return { lines: compactLines(rows, tasks, titleOf, { open: view.open, wide, width: columns, chips: !terminal, whyButton }), page: 0, pages: 1, alt };
   // a place of maxRows also holds the frame, the button row, the last line and another plugin's line
   const places = Number.isFinite(view.maxRows) ? Math.max(1, Math.min(4, view.maxRows - (view.over || 0) - 4)) : 4;
   const page = pageOf(rows, { page: view.page, open: view.open, size: places });
@@ -57,14 +57,14 @@ function build(entries, now, view) {
   const failedText = (n) => `${terminal ? "✗ " : ""}${n} failed`;
   const icon = terminal ? 0 : 2;
   const col = {
-    state: Math.max(7, widest(page.items.map((i) => (i.group ? failedText(i.group.length) : stateText(i.row))))) + icon,
+    state: Math.max(terminal ? 13 : 11, widest(page.items.map((i) => (i.group ? failedText(i.group.length) : stateText(i.row))))) + icon,
     story: wide ? widest(singles.map((r) => r.story || "")) : 0,
     role: widest(singles.map((r) => r.role.name)) + icon,
-    time: widest(singles.map((r) => timeText(r, wide))),
+    time: widest(singles.filter((r) => r.state !== "failed").map((r) => timeText(r, wide))),
   };
   const inner = Math.max(20, columns - 4);
   // the title gives way: whatever sign, the other columns, the gaps and Dismiss leave, at least 8
-  const fixed = 1 + col.state + col.story + col.role + col.time + (singles.some((r) => r.state === "failed") ? 12 : 0) + (col.story ? 5 : 4);
+  const fixed = 1 + col.state + col.story + col.role + Math.max(col.time, ...singles.filter((r) => r.state === "failed").map((r) => size(timeText(r, wide)) + 12)) + (col.story ? 5 : 4);
   col.title = Math.min(widest(singles.map(titleOf)), Math.max(8, inner - fixed));
 
   const state = (text, mark, color) => ({ w: col.state, text, color, dim: !color, ...(terminal ? {} : { svg: stateSvg(mark, color), alt: mark }) });
@@ -80,7 +80,7 @@ function build(entries, now, view) {
       { w: col.title, key: `title:${r.id}`, text: cut(titleOf(r), col.title), bold: true, press: { open: r.id } },
       ...(col.story ? [{ w: col.story, text: r.story || "", dim: true }] : []),
       { w: col.role, text: r.role.name, color: rgb, ...(terminal ? {} : { svg: iconSvg(ROLE_ICONS[r.role.icon], r.role.tone, 20), alt: r.role.icon }) },
-      { w: col.time, text: timeText(r, wide), color: r.state === "long" ? "warning" : undefined, dim: r.state !== "long" },
+      { w: r.state === "failed" ? undefined : col.time, text: timeText(r, wide), color: r.state === "long" ? "warning" : undefined, dim: r.state !== "long" },
       ...button,
     ] };
   };
@@ -89,15 +89,29 @@ function build(entries, now, view) {
     if (words) return { key: "group", parts: [{ key: "title:group", text: `${group.length} failed: ${names}`, press: { open: "group" } }] };
     return { key: "group", parts: [sign("group", open), state(failedText(group.length), "x", "error"), { key: "title:group", text: cut(names, Math.max(8, inner - col.state - 3)), bold: true, press: { open: "group" } }] };
   };
-  const detail = (r) => {
+  const detail = (r, asked = 0) => {
     const failed = r.state === "failed";
     const rest = wide ? r.model && `Model: ${plain(r.model)}` : r.story && `Story ${plain(r.story)}`;
     // a failed row: "Reason not known." before and "Ask why" after; narrow has its time where the job stands
-    const taken = (rest ? size(rest) + 1 : 0) + (failed ? 31 : 0);
+    const taken = (rest ? size(rest) + 1 : 0) + (failed ? 31 : 0) + asked;
     const job = failed && !wide ? r.time && `Ran ${r.time}.` : cut(`Job: ${plain(r.title)}`, Math.max(12, inner - col.state - 3 - taken));
     const texts = [failed && "Reason not known.", job, rest].filter(Boolean);
     return [{ w: col.state + 2, text: "" }, ...texts.map((text) => ({ text, dim: true })), ...(failed ? [whyButton(r)] : [])];
   };
+
+  const buttons = [];
+  const button = (key, text, press) => buttons.push({ key, text, press, button: true, end: true });
+  const asked = () => buttons.reduce((n, b) => n + size(b.text) + 5, 0);
+  const waiting = !page.page && !page.expanded && tasks.length > 0;
+  if (page.back) button("back", terminal ? page.back : `‹ ${page.back}`, { page: page.page - 1 });
+  const failures = page.expanded && page.items.find((i) => i.group);
+  if (failures) button("dismiss-all", "Dismiss all", { dismiss: failures.group.map((r) => r.id) });
+  if (page.more) {
+    // the counts by state go where a row's detail or the background tasks need the line
+    const room = inner - asked() - (waiting || page.opened === page.items.length - 1 ? 36 : 0);
+    const more = size(page.more) + 5 > room ? page.more.split(":")[0] : page.more;
+    button("more", terminal ? more : `${more} ›`, { page: page.next });
+  }
 
   const lines = [];
   let below = null;
@@ -105,22 +119,15 @@ function build(entries, now, view) {
     const open = i === page.opened;
     lines.push(item.group ? groupLine(item.group, page.expanded) : rowLine(item.row, open));
     if (!open || !item.row) return;
-    if (i === page.items.length - 1) below = detail(item.row);
+    if (i === page.items.length - 1) below = detail(item.row, asked());
     else lines.push({ key: `detail:${item.row.id}`, parts: detail(item.row) });
   });
   for (let i = 0; i < page.blank; i++) lines.push({ key: `blank:${i}`, parts: [{ text: " " }] });
 
-  const buttons = [];
-  const button = (key, text, press) => buttons.push({ key, text, press, button: true, end: true });
-  if (page.back) button("back", terminal ? page.back : `‹ ${page.back}`, { page: page.page - 1 });
-  if (page.more) button("more", terminal ? page.more : `${page.more} ›`, { page: page.next });
-  const failures = page.expanded && page.items.find((i) => i.group);
-  if (failures) button("dismiss-all", "Dismiss all", { dismiss: failures.group.map((r) => r.id) });
-
   let left = below || [];
-  if (!below && !page.page && tasks.length) {
+  if (!below && waiting) {
     const count = `${tasks.length} background`;
-    const names = inner - size(count) - 6 - buttons.reduce((n, b) => n + size(b.text) + 5, 0);
+    const names = inner - size(count) - 6 - asked();
     left = [{ text: terminal ? `  » ${count}` : count, dim: true, ...(terminal ? {} : { svg: stateSvg("run"), alt: "background" }) }, { text: cut(tasks.map(titleOf).join(", "), Math.max(8, names)) }];
   }
   if (left.length || buttons.length) lines.push({ key: "last", parts: [...left, ...buttons] });

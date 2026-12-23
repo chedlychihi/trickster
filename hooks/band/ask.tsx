@@ -46,7 +46,9 @@ async function endSession($: any) {
   } catch { note('End session was not sent.', 'Try again, or type "end the session" in the message box.', true) }
 }
 
-const ended = (until?: string) => note('The night run has already ended.', until ? `It ran until ${until}. Nothing was sent.` : 'Nothing was sent.')
+// a narrow terminal has no room for the time in a sentence
+let narrow = false
+const ended = (until?: string) => note('The night run has already ended.', until && !narrow ? `It ran until ${until}. Nothing was sent.` : 'Nothing was sent.')
 
 async function yes($: any, mine: Open, redraw: Redraw) {
   if (asking.open !== mine) return // Yes works once
@@ -116,6 +118,7 @@ function sessionReason(agents: number, tasks: number) {
 
 /** The block of drawBlock, or null. `running`: the agents and background tasks at work now */
 export async function askBlock($: any, view: { terminal: boolean; wide: boolean; running: { agents: number; tasks: number }; redraw: Redraw }) {
+  narrow = view.terminal && !view.wide
   await checkBox($)
   if (asking.open?.q === 'stop' && !menu.state?.night) ended(asking.open.until)
   const open = asking.open
@@ -128,12 +131,11 @@ export async function askBlock($: any, view: { terminal: boolean; wide: boolean;
     const again = { key: 'again', label: 'Try again', primary: true, run: async () => { asking.open = null; await redraw(); await endSession($); await redraw() } }
     return { title: open.title, reason: open.reason, actions: open.again ? [again, ...close] : close }
   }
-  const answer = (long: string) => [{ key: 'yes', label: !terminal && !wide && long !== 'Yes, start' ? 'Yes, end' : long, primary: true, run: () => yes($, open, redraw) }, shut('No', 'no')]
+  const answer = (long: string) => [{ key: 'yes', label: !wide && long !== 'Yes, start' ? 'Yes, end' : long, primary: true, run: () => yes($, open, redraw) }, shut('No', 'no')]
   const mark = terminal ? '?' : undefined
-  if (open.q === 'session') return { mark, title: 'End this session?', reason: sessionReason(view.running.agents, view.running.tasks), actions: answer('Yes, end session') }
+  if (open.q === 'session') return { mark, title: wide ? 'End this session?' : 'End session?', reason: sessionReason(view.running.agents, view.running.tasks), actions: answer('Yes, end session') }
   if (open.q === 'stop') {
-    const reason = `${terminal && !wide ? `It runs until ${open.until}. ` : ''}Claude asks again before risky merges.`
-    return { mark, title: 'End the night run now?', reason, actions: answer('Yes, end night') }
+    return { mark, title: 'End the night run now?', reason: 'Claude asks again before risky merges.', actions: answer('Yes, end night') }
   }
   const risk = menu.state?.autoMerge === false ? 'Merges still need your yes.' : terminal && !wide ? 'Merges risky work unasked.' : 'Claude may merge risky changes without asking.'
   return { mark, title: wide ? `Start a night run until ${UNTIL}?` : `Night to ${UNTIL}?`, reason: risk, actions: answer('Yes, start') }
