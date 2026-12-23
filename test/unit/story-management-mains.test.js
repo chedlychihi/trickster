@@ -10,41 +10,6 @@ const { ROOT } = require("../helpers/project");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
 
 const refused = (done, pattern) => { assert.equal(done.status, 1, `expected a refusal, got exit ${done.status}: ${done.stdout}`); if (pattern) assert.match(done.stderr, pattern); };
-const kinds = (p) => p.facts().map((fact) => fact.kind);
-
-test("main stories: add, rename, merge and retire (a retired one needs its open stories moved first), each with its fact", (t) => {
-  const p = storyProject(t);
-  p.ok("main", "add", "Core");
-  p.ok("main", "add", "Docs");
-  const [core, docs] = [p.id("Core"), p.id("Docs")];
-  p.ok("add", "Login", "--parent", String(core));
-  const login = p.id("Login");
-  p.ok("main", "rename", String(core), "Platform");
-  assert.equal(p.item(core).title, "Platform");
-  p.ok("main", "merge", String(core), String(docs));
-  assert.equal(p.item(login).parent, docs, "its stories move to the other main story");
-  const gone = p.item(core);
-  assert.ok(!gone || gone.resolution || gone.stage === "done", "the merged main story is no longer active");
-  refused(p.run("main", "retire", String(docs)), new RegExp(`#${login}`));
-  p.ok("set", String(login), "--parent", "none");
-  p.ok("main", "retire", String(docs));
-  assert.deepEqual(["main-added", "main-renamed", "main-merged", "main-retired"].filter((kind) => !kinds(p).includes(kind)), []);
-  refused(p.run("main", "rename", "999", "Nope"), /999/);
-  refused(p.run("main", "add", ""), undefined);
-  refused(p.run("main", "retire", String(login)), /main/i); // a story is not a main story
-});
-
-test("caps: the main-story cap is gone; planned stories are uncapped and wait in To do, never the Inbox (story-pipeline R1)", (t) => {
-  const p = storyProject(t);
-  for (let at = 1; at <= 8; at += 1) p.ok("main", "add", `Theme ${at}`);
-  const one = String(p.id("Theme 1"));
-  for (const title of ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"]) p.ok("add", title, "--parent", one);
-  assert.deepEqual(["First", "Sixth"].map((title) => p.byTitle(title).stage), ["todo", "todo"], "a sixth planned story is not queued in the Inbox");
-  p.ok("add", "Elsewhere");
-  p.ok("set", String(p.id("Elsewhere")), "--parent", one); // a typed move into a main with six planned stories is not refused
-  assert.equal(p.byTitle("Elsewhere").parent, Number(one));
-  p.ok("main", "merge", one, String(p.id("Theme 2"))); // seven open stories join another main without a refusal
-});
 
 test("steps are to-dos: the text stored whole (#345); task, tick and untick are aliases; the log keeps decisions", (t) => {
   const p = storyProject(t);
@@ -95,24 +60,35 @@ test("the stale clock: touchedAt moves with a step, a log entry, a fact or a set
   assert.equal(p.item(1).touchedAt, seen, "reading changes nothing");
 });
 
-test("restore: resolved, triaged and main-story facts rebuild the Inbox, the resolutions and the main stories", (t) => {
+test("restore: the facts of an old list (main-added and the rest, triaged) still rebuild it", (t) => {
   const p = storyProject(t);
   const prs = path.join(p.dir, "prs.json");
   fs.writeFileSync(prs, "[]");
   const env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: prs };
   p.ok("clone", "a");
-  p.ok("main", "add", "Core");
+  p.ok("add", "Core");
+  p.ok("add", "Docs");
   p.ok("add", "Keep me");
   p.ok("idea", "An idea", "--why", "Why and what");
   p.ok("idea", "A declined idea", "--why", "Why and what");
-  p.ok("triage", String(p.id("A declined idea")), "decline", "--reason", "no fit");
   p.ok("add", "Park me");
   p.ok("hold", String(p.id("Park me")), "later", "--until", "2099-12-31");
+  // the facts an older version wrote for its main stories and its triage
+  const store = require("../../scripts/story/store").openStore(p.wt);
+  const { event } = require("../../scripts/story/management");
+  const old = [["Core", "main-added", { title: "Core" }], ["Core", "main-renamed", { title: "Platform" }], ["Docs", "main-added", { title: "Docs" }],
+    ["Docs", "main-retired", {}], ["A declined idea", "triaged", { exit: "decline", reason: "no fit" }]];
+  for (const [title, kind, data] of old) {
+    const id = p.id(title);
+    const done = store.change((list) => event(list, list.items.find((one) => one.id === id), kind, data, { by: "you", now: store.now() }));
+    assert.ok(!done.error, done.error);
+  }
   fs.rmSync(path.join(p.state, "stories.json"));
   const restored = spawnSync(process.execPath, [CLI, "doctor", "--restore"], { cwd: p.wt, encoding: "utf8", windowsHide: true, env });
   assert.equal(restored.status, 0, restored.stderr);
-  assert.equal(p.byTitle("Core").level, "main", "a main story is still one");
-  assert.equal(p.byTitle("An idea").stage, "inbox", "an idea is still in the Inbox");
+  assert.equal(p.byTitle("Platform").level, "story", "an old main story comes back under its last name, converted");
+  assert.equal(p.byTitle("Docs").resolution?.kind, "wont-do", "a retired one stays ended");
+  assert.equal(p.byTitle("An idea").stage, "inbox", "an idea is still an idea");
   assert.equal(p.byTitle("Keep me").stage, "todo");
   const declined = p.byTitle("A declined idea");
   assert.deepEqual([declined.stage, declined.resolution?.kind, declined.resolution?.reason], ["done", "wont-do", "no fit"]);

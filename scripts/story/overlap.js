@@ -87,8 +87,8 @@ function decide(store, id, files, mine, hits, planner) {
   if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`], warn: [] };
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
-  if (planner.overlap === "warn") return { refuse: [], warn: lines.map((line) => `Warning: ${line}`) };
   const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story put ${id} into ${other}`) : [];
+  if (planner.overlap === "warn") return { refuse: [], warn: [...lines.map((line) => `Warning: ${line}`), ...folded] };
   return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
 }
 

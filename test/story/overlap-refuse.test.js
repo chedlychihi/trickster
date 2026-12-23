@@ -16,7 +16,7 @@ function pair(t, extra, ...files) {
   p.story();
   return p;
 }
-const REFUSED = (file) => new RegExp(`refused: [^\\n]*\\(#1\\) declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; put [^\\n]*\\(#2\\) on its branch: trickster story set 2 --parent 1`);
+const REFUSED = (file) => new RegExp(`refused: [^\\n]*\\(#1\\) declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\nor fold [^\\n]*\\(#2\\) into [^\\n]*\\(#1\\): trickster story put 2 into 1`);
 
 test("row 1: card save of a story whose file another story declares is refused (exit 1) naming story, file and --parent", { timeout: 120000 }, (t) => {
   const p = pair(t, {}, "src/shared-é.js", "src/own.js");
@@ -45,7 +45,7 @@ test("row 2: planner.overlap=warn prints the same pair as a warning line and exi
   const p = pair(t, { planner: { overlap: "warn" } }, "src/a.js");
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stderr, /[^\n]*\(#1\) declares src\/a\.js; put [^\n]*\(#2\) on its branch: trickster story set 2 --parent 1/);
+  assert.match(run.stderr, /[^\n]*\(#1\) declares src\/a\.js[\s\S]*fold [^\n]*\(#2\) into [^\n]*\(#1\): trickster story put 2 into 1/);
   assert.doesNotMatch(run.stderr, /^refused:/m);
 });
 
