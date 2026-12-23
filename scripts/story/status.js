@@ -9,7 +9,7 @@ const { stateOf, IN_FLIGHT_IDS, DONE_IDS } = require("./status-state");
 const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
 const { nextLine } = require("./workflow-lines");
-const { computedSteps } = require("./plan-computed");
+const { computedSteps, panelSteps } = require("./plan-computed");
 const { aboveLine, countOf } = require("./one-list");
 const { freeLines } = require("./waits");
 
@@ -101,8 +101,9 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const unverified = [view?.unreadable ? "PR and branch states unreadable" : "", old ? `PR and branch states are ${old} min old` : "", checks ? "" : "check files not read",
     specs?.note && unread ? `spec presence not read for ${unread} stories` : "", plan.unreadable ? "plan.json unreadable" : "", ...skipped].filter(Boolean);
 
-  // the dashboard alone: how many of a step's parts are through
-  const partsOf = () => Object.fromEntries(steps.flatMap((step) => { const parts = byId.has(step.story) && rowOf(byId.get(step.story)).parts; return parts ? [[step.story, parts]] : []; }));
+  // the dashboard alone: its own steps under a line, and how many of a step's parts are through
+  const panel = withStates && list.line ? panelSteps({ list, facts, blockers: built.blockers, states, nameOf, clean: oneLine }) : null;
+  const partsOf = () => Object.fromEntries((panel || steps).flatMap((step) => { const parts = byId.has(step.story) && rowOf(byId.get(step.story)).parts; return parts ? [[step.story, parts]] : []; }));
 
   return {
     version: 1, at: new Date(now).toISOString(), since: since === null ? null : new Date(since).toISOString(),
@@ -114,7 +115,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...lows, ...red, ...notes],
     unverified, file: null,
     next: Object.fromEntries(open.filter((item) => IN_FLIGHT_IDS.includes(states.get(item.id).id)).map((item) => [item.id, nextLine({ state: states.get(item.id), route: item.route?.path })]).filter(([, line]) => line)), // #874: the map's line a story in flight gets
-    ...(withStates ? { states: Object.fromEntries([...states].map(([id, one]) => [id, { id: one.id, text: one.text }])), parts: partsOf() } : {}),
+    ...(withStates ? { states: Object.fromEntries([...states].map(([id, one]) => [id, { id: one.id, text: one.text }])), parts: partsOf(), ...(panel ? { panel } : {}) } : {}),
   };
 }
 

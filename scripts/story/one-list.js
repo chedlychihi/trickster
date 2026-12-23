@@ -24,16 +24,20 @@ function tracksOf(list) {
   return (list.tracks || []).map((track) => ({ ...track, stories: track.retiredAt ? [] : stories.filter((item) => item.track === track.id).map((item) => item.id) }));
 }
 
-/** { done, all } of the current stretch (value 3); null without a line. Each story counts once */
-function countOf(list, facts = list.facts || []) {
-  if (!list.line) return null;
+/** The current stretch's stories in list order, each { item, done }: what the count and the dashboard's steps share; a line is set */
+function stretchOf(list, facts = list.facts || []) {
   const merged = new Map(facts.filter(require("./facts").isWork).map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
   const since = Date.parse(list.line.at);
   const stateOf = (item) => (item.stage !== "done" && !item.resolution ? "open"
     : ["done", "answered"].includes(item.resolution?.kind ?? "done") && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);
-  const states = aboveLine(list).map(stateOf).filter(Boolean);
-  const done = states.filter((state) => state === "done").length;
-  return { done, all: done + states.filter((state) => state === "open").length };
+  return aboveLine(list).flatMap((item) => (stateOf(item) ? [{ item, done: stateOf(item) === "done" }] : []));
+}
+
+/** { done, all } of the current stretch (value 3); null without a line. Each story counts once */
+function countOf(list, facts = list.facts || []) {
+  if (!list.line) return null;
+  const stories = stretchOf(list, facts);
+  return { done: stories.filter((one) => one.done).length, all: stories.length };
 }
 
 /** plan.json of a list of format 3; { unreadable } when it does not parse. A committed placement wins while plan.json is as before it */
@@ -209,4 +213,4 @@ function heldBy(list, item, config, root) {
   return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;
 }
 
-module.exports = { inFlight, storyCap, heldBy, VERSION, placed, blocker, sorted, aboveLine, isAbove, tracksOf, countOf, oldPlan, convert, settle, move, sided, setLine };
+module.exports = { inFlight, storyCap, heldBy, VERSION, placed, blocker, sorted, aboveLine, isAbove, tracksOf, countOf, stretchOf, oldPlan, convert, settle, move, sided, setLine };

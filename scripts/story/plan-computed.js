@@ -2,7 +2,7 @@
 // (#1191); a story once. Nothing computed is stored.
 // Tests: test/story/plan-computed.test.js.
 const { DONE_IDS } = require("./status-state");
-const { aboveLine, blocker } = require("./one-list");
+const { aboveLine, blocker, stretchOf } = require("./one-list");
 
 const SKIPPED = ["inbox", "hold"];
 const waitsOf = (item, specs) => [...new Set([...(item.after || []).map((entry) => entry.id).filter((id) => id !== undefined), ...(specs?.get(item.id)?.depends || [])])];
@@ -60,4 +60,22 @@ function followOf(list, item, idOf) {
   return { hold, lead: undefined, open: [], stage: hold ? "hold" : ownStage(item, idOf(item.id)) };
 }
 
-module.exports = { OF_STATE, WORK, followOf, computedSteps };
+/**
+ * The dashboard's steps under a line (#1096 value 4): open ship-blockers, then every story the count counts, done and held ones too, in list
+ * order; each once. A held one says what it waits for. The terminal keeps computedSteps' short list.
+ */
+function panelSteps({ list, facts, blockers, states, nameOf, clean }) {
+  const { waitsFor } = require("./links");
+  const byId = new Map(list.items.map((item) => [item.id, item]));
+  const first = new Set(blockers.map((row) => row.story));
+  const stretch = stretchOf(list, facts).filter(({ item }) => !first.has(item.id))
+    .map(({ item, done }) => ({ n: null, text: nameOf(item), state: states.get(item.id), done, story: item.id, pr: null }));
+  return [...blockers, ...stretch].map((row) => {
+    const item = byId.get(row.story);
+    if (row.done || !held(item)) return row;
+    const waits = waitsFor(list, item);
+    return { ...row, hold: true, waits: clean(waits.length ? `Waits for ${waits.join(", ")}` : item.hold?.reason || "on hold", 120) };
+  });
+}
+
+module.exports = { OF_STATE, WORK, followOf, computedSteps, panelSteps };

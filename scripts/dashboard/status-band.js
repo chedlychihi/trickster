@@ -54,7 +54,8 @@ function planData(state, { full = false } = {}) {
   return kept.body;
 }
 
-const stepsOf = (model) => model.goal.steps;
+/** Under a line the panel has its own list, so it agrees with the header's count; goal.steps is the terminal's */
+const stepsOf = (model) => model.panel || model.goal.steps;
 
 function planOf(state) {
   const dir = state.store.dir, sig = require("./state-cache").filesSignature(dir), old = planKept.get(dir);
