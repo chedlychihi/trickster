@@ -10,7 +10,6 @@ Reuse: `check-github.js`, `worker.js`, `tree-kill.js`, `heavy-slot.js`, `testLan
 Not included, and what the user loses until then:
 - Workers and slots by free memory: a big run is ended, not made smaller; beside a big game the user lowers `maxMemory`.
 - Vitest, Jest, pytest in `tests run`: only their lanes have the limit. macOS: only the time limit.
-- One test by its name in `tests run`: the agent runs the whole file.
 - `npm test -- <file>`, a name the shell fills in, a script, `tests why`, a whole run without GitHub checks: no limit, as today.
 
 **23-12, 21:38**: two agents' plain `node --test <file>` grew to 10.4 and 10.6 GB of 31.8. The cause (`test/helpers/fake-dom.js` printed a whole page on a failed assert) is fixed in e6333dd1 and reaches main with the board; this is for the next one. And `end-check.js` ignores "check on GitHub" for `builderCheck: new`, the default.
@@ -20,7 +19,7 @@ Not included, and what the user loses until then:
 - Wants to see where the check runs, and why → Spec value 2
 - Works on while the tests of several agents grow, or runs a big check → Spec value 3
 - Needs a failing test, not a stopped one → Spec value 4
-- Lets an agent run its one test file, also a new one → Spec value 5
+- Lets an agent run its one test file, also a new one, or debug from one failing test → Spec value 5
 - Has an agent that types the plain form → Spec value 6
 
 ## User journeys
@@ -50,12 +49,13 @@ Leaving and off:
 4. **A stopped run is not green and not a failing test.** Reason `memory` or `timeout`; never saved, never replayed. One line:
    - alone: `stopped: test/a.test.js grew to 12.8 GB (limit 12.7 GB for all test runs); not a failing test: fix the endless test`; by time: `… did not end within 15 min; …`
    - beside other runs: `stopped: this PC was short: 2 test runs used 13.1 GB (limit 12.7 GB), test/a.test.js the most; not a failing test: run it again`
-5. **`trickster tests run <test file>…`**, 1 to 20 files, runs them through an approved `node --test --test-timeout=N` lane, with its time limit.
+5. **`trickster tests run <test file>… [--name "<words>"]`**, 1 to 20 files, runs them through an approved `node --test --test-timeout=N` lane, with its time limit.
    - No heavy slot and no lane lock: it only counts in the total.
-   - Never a flag or command: `trickster *` may stand on the user's allow list. A file is `test/**/*.test.js`, no link in its path; only here it need not be in git yet (a test-writer's).
-   - Exit 0 green, 1 tests failed, 2 nothing started (it says why), 4 stopped. `test-writer.md`: a stopped run never counts as failing.
-   - It leaves a row with files, commit and system. The end check on GitHub prints it and blocks nothing: `green on this PC (Windows): test/a.test.js at 1a2b3c4d5; not run here: test/b.test.js`.
-6. **The plain form is refused**, to agents and the main conversation, when `tests run` takes every file named: `Blocked: a test run without a memory limit on this PC. Run: trickster tests run test/a.test.js`.
+   - `--name`: only the tests whose name holds these words, as typed. Plain words, no regular expression: every special character is escaped, and they go as one `--test-name-pattern` value, never through a shell. No test matches: red, `no test has these words: "<words>"`, never green.
+   - No other flag and no command: `trickster *` may stand on the user's allow list. A file is `test/**/*.test.js`, no link in its path; only here it need not be in git yet (a test-writer's).
+   - Exit 0 green, 1 tests failed, 2 no test ran (it says why; also when no name matches), 4 stopped. `test-writer.md`: only exit 1 counts as failing.
+   - It leaves a row with files, name, commit and system. The end check on GitHub prints the runs of whole files and blocks nothing: `green on this PC (Windows): test/a.test.js at 1a2b3c4d5; not run here: test/b.test.js`.
+6. **The plain form is refused**, to agents and the main conversation, when `tests run` takes every file named: `Blocked: a test run without a memory limit on this PC. Run: trickster tests run test/a.test.js (one test: --name "<words>")`.
    - Refused: `node --test <file>…` with any flags; `node <file>.test.js`, which runs the tests too; both also behind `cd … &&`, `env`, `rtk`, `bash -c`, `cmd /c`.
    - Passes: no approved lane, a file outside `test/`, `wideRun: allow`, another repository, an unreadable config.
    - Whole runs stay #1208's; its text names `trickster tests run <test file>`.
@@ -73,7 +73,7 @@ Leaving and off:
 |---|---|---|
 | A | The end check's place: one function and its readers; `new` and `check --all` | 2 |
 | B | The limit: read and end a tree (Windows, Linux); the shared total, the user's runs | 2 |
-| C | `tests run` with exit codes and its row; the refusal and the texts | 2 |
+| C | `tests run` with `--name`, exit codes and its row; the refusal and the texts | 2 |
 
 ## Alternatives and non-goals
 
@@ -98,7 +98,7 @@ Changeability: The limit is a setting; the next test tool goes into `testLane`.
 - Real run on Windows before the merge: a test that grows on purpose, two at once, one end check on GitHub.
 
 ## Contract
-- New: `tests run`, `maxMemory`, the lines `end check:` and `stopped:`, the reason `memory`, a `tests` row in `trickster runs`.
+- New: `tests run` with `--name`, `maxMemory`, the lines `end check:` and `stopped:`, the reason `memory`, a `tests` row in `trickster runs`.
 - Changed: `builderCheckOn` counts for `new`; not set, it follows `prGate.ci`.
 - Unchanged: the proof of "built", every merge gate and review.
 
@@ -115,6 +115,7 @@ Journey tests-run (`test/install/tests-run.test.js`):
   1. Both plain forms → refused; the line named runs the file, also one not in git.
   2. Green 0, failing 1, stopped 4. A flag, a link, a folder, 21 files, no approved lane → 2, nothing starts.
   3. No approved lane, `wideRun: allow`, another repository → the plain form passes.
+  4. `--name "adds (a+b)"` → only that test runs, read as text. No match in any file → 2 and the line. A value that starts with `-` → 2, nothing starts. A named run is not in the end check's "green on this PC".
 Rules (`test/unit/run-limits-rules.test.js`): the place for each setting; which run ends; a reused id is never ended.
 Test files: `test/merge/end-check-place.test.js`, `test/lib/run-limits.test.js`, `test/install/tests-run.test.js`, `test/unit/run-limits-rules.test.js`
 

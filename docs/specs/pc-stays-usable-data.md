@@ -13,6 +13,10 @@ How a run is measured (value 3), rules for the builder:
 - Reading all rows and choosing the run to end happens under one lock, and that run's row says so, so two runs never end for one overshoot.
 - Agent or user is decided once by the process that starts the worker, and handed to it: `scrubEnvironment` drops `CLAUDECODE`.
 
+`tests run --name` (value 5), rules for the builder:
+- The approval is asked for the lane's command and the files; the name is one more entry of the argument array, before the files.
+- "No match" comes from the number of tests that ran, never from the exit code: `node --test` can end with 0 when no name matches.
+
 ## Old tests
 Read from the code on 23-12, with #1208's branch at fa7b4647.
 
