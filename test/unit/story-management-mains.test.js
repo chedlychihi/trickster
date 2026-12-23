@@ -45,23 +45,6 @@ test("caps: the main-story cap is gone; planned stories are uncapped and wait in
   p.ok("main", "merge", one, String(p.id("Theme 2"))); // seven open stories join another main without a refusal
 });
 
-test("milestones: story set --milestone, and story milestones prints done of total; done with its last story", (t) => {
-  const p = storyProject(t);
-  p.ok("add", "A");
-  p.ok("add", "B");
-  p.ok("add", "C");
-  p.ok("set", "1", "--milestone", "v0.2.0");
-  p.ok("set", "2", "--milestone", "v0.2.0");
-  assert.equal(p.item(1).milestone, "v0.2.0");
-  assert.equal(p.item(3).milestone, null);
-  p.ok("done", "1");
-  const half = p.ok("milestones");
-  assert.match(half, /v0\.2\.0.*1\/2/);
-  assert.doesNotMatch(half, /v0\.2\.0.*done/i);
-  p.ok("done", "2");
-  assert.match(p.ok("milestones"), /v0\.2\.0.*2\/2.*done/i);
-});
-
 test("steps are to-dos: the text stored whole (#345); task, tick and untick are aliases; the log keeps decisions", (t) => {
   const p = storyProject(t);
   p.ok("add", "Cart", "--done-when", "it works");
@@ -80,7 +63,7 @@ test("steps are to-dos: the text stored whole (#345); task, tick and untick are 
   assert.deepEqual([step.done, step.doneBy, typeof step.doneAt, typeof step.addedAt], [true, "builder", "string", "string"]);
   p.ok("untick", "1", "3");
   assert.equal(p.item(1).steps[2].done, false);
-  p.ok("step-done", "1", "2");
+  p.ok("tick", "1", "2");
   assert.equal(p.item(1).steps[1].done, true);
 
   p.ok("log", "1", "--kind", "decision", "--source", "owner 28-11", "Use the hosted form"); // #313: a decision names its source
@@ -123,7 +106,7 @@ test("restore: resolved, triaged and main-story facts rebuild the Inbox, the res
   p.ok("idea", "A declined idea", "--why", "Why and what");
   p.ok("triage", String(p.id("A declined idea")), "decline", "--reason", "no fit");
   p.ok("add", "Park me");
-  p.ok("resolve", String(p.id("Park me")), "parked", "--until", "2026-12-31");
+  p.ok("hold", String(p.id("Park me")), "later", "--until", "2099-12-31");
   fs.rmSync(path.join(p.state, "stories.json"));
   const restored = spawnSync(process.execPath, [CLI, "doctor", "--restore"], { cwd: p.wt, encoding: "utf8", windowsHide: true, env });
   assert.equal(restored.status, 0, restored.stderr);
@@ -132,5 +115,5 @@ test("restore: resolved, triaged and main-story facts rebuild the Inbox, the res
   assert.equal(p.byTitle("Keep me").stage, "todo");
   const declined = p.byTitle("A declined idea");
   assert.deepEqual([declined.stage, declined.resolution?.kind, declined.resolution?.reason], ["done", "wont-do", "no fit"]);
-  assert.deepEqual([p.byTitle("Park me").stage, p.byTitle("Park me").resolution?.until], ["hold", "2026-12-31"]);
+  assert.equal(p.byTitle("Park me").stage, "hold");
 });

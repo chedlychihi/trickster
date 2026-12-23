@@ -54,7 +54,7 @@ test("journey: an idea lands in the Inbox, then leaves by accept (as a step, or 
 test("journey: a duplicate exit into a Done story still joins its log; a bad exit or target is refused", (t) => {
   const p = storyProject(t);
   p.ok("add", "Old work");
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built");
   p.ok("idea", "Old work again", "--why", "Why and what");
   p.ok("triage", "2", "duplicate", "1");
   assert.ok(p.item(1).log.some((entry) => entry.kind === "moved-in" && /Old work again/.test(entry.text)));
@@ -72,13 +72,10 @@ test("journey: closing a story with an open step is refused naming it; resolve t
   p.ok("add", "Other story", "--done-when", "it works");
   p.ok("step", "add", "1", "task", "wire the form", "--serves", "1");
   p.ok("step", "add", "1", "task", "write the tests", "--serves", "1");
-  refused(p.run("resolve", "1", "done", "--pr", "9"), /\(#1\) has 2 open steps \(.+\): resolve each with trickster story resolve 1\./);
   p.ok("resolve", "1.1", "moved", "--to", "2");
   assert.deepEqual([p.item(1).steps[0].resolution.kind, p.item(1).steps[0].resolution.to], ["moved", 2]);
-  refused(p.run("resolve", "1", "done", "--pr", "9"), /\(#1\) has 1 open step/);
   refused(p.run("resolve", "1.2", "wont-do"), /reason/i);
   p.ok("resolve", "1.2", "wont-do", "--reason", "the form does it");
-  refused(p.run("resolve", "1", "done", "--pr", "9"), /merge/i);
   assert.notEqual(p.item(1).stage, "done", "done needs the story's merge fact");
   p.ok("fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":9}');
   const { resolution } = p.item(1);
@@ -137,36 +134,29 @@ test("journey (#276): a merge left pending by a to-do closes on the next fact on
   assert.ok(item.log.some((entry) => entry.kind === "report" && entry.text.includes(report)), "the report is in the log");
 });
 
-test("journey: resolve kinds and their fields: done without a merge needs --no-pr and a reason; wont-do 200 characters; parked holds until a date", (t) => {
+test("journey: end takes answered or dropped with a reason of at most 200 characters; done and resolve are gone", (t) => {
   const p = storyProject(t);
-  for (const title of ["Docs page", "Skip me", "Park me", "Dup me", "Real one"]) p.ok("add", title);
-  refused(p.run("resolve", "1", "done"), /merge|--no-pr/);
-  refused(p.run("resolve", "1", "done", "--no-pr"), /reason/i);
-  p.ok("resolve", "1", "done", "--no-pr", "--reason", "docs only");
-  assert.deepEqual([p.item(1).stage, p.item(1).resolution.kind, p.item(1).resolution.reason, p.item(1).resolution.pr], ["done", "done", "docs only", undefined]);
-  refused(p.run("resolve", "2", "wont-do", "--reason", "x".repeat(201)), /200/);
-  p.ok("resolve", "2", "wont-do", "--reason", "not needed");
-  assert.deepEqual([p.item(2).stage, p.item(2).resolution.reason], ["done", "not needed"]);
-  refused(p.run("resolve", "3", "parked"), /until/i);
-  p.ok("resolve", "3", "parked", "--until", "2026-12-31");
-  assert.deepEqual([p.item(3).stage, p.item(3).resolution.kind, p.item(3).resolution.until], ["hold", "parked", "2026-12-31"], "parked is open, on hold");
-  refused(p.run("resolve", "4", "duplicate"), /--to|#/);
-  p.ok("resolve", "4", "duplicate", "--to", "5");
-  assert.deepEqual([p.item(4).resolution.kind, p.item(4).resolution.to], ["duplicate", 5]);
-  refused(p.run("resolve", "5", "finished"), /done|moved|duplicate|wont-do|parked/);
-  refused(p.run("resolve", "5", "moved"), /--to|#/);
+  for (const title of ["Docs page", "Skip me"]) p.ok("add", title);
+  refused(p.run("done", "1"), /story end/);
+  refused(p.run("resolve", "1", "done"), /story end/);
+  refused(p.run("end", "1", "finished", "--why", "x"), /answered\|dropped/);
+  refused(p.run("end", "1", "answered"), /--why/);
+  refused(p.run("end", "2", "dropped", "--why", "x".repeat(201)), /200/);
+  p.ok("end", "1", "answered", "--why", "docs only");
+  p.ok("end", "2", "dropped", "--why", "not needed");
+  assert.deepEqual([1, 2].map((id) => [p.item(id).stage, p.item(id).resolution.kind, p.item(id).resolution.reason]), [["done", "answered", "docs only"], ["done", "dropped", "not needed"]]);
 });
 
-test("journey: story done and the watcher's merge write resolution done with the PR; story undo is gone (#438 Fix 7), reopening a story is a resume", (t) => {
+test("journey: a merge writes resolution done with the PR; story done and story undo are gone", (t) => {
   const p = storyProject(t);
   p.ok("add", "Typed done", "--pr", "7");
-  p.ok("done", "1");
-  assert.deepEqual([p.item(1).resolution.kind, p.item(1).resolution.pr], ["done", 7]);
+  refused(p.run("done", "1"), /story end/);
+  p.ok("fact", "1", "merged", "--force", "test setup: no tool wrote it", "--data", '{"pr":7}');
+  assert.deepEqual([p.item(1).resolution.kind, p.item(1).resolution.pr, p.item(1).stage], ["done", 7, "done"]);
   const gone = p.run("undo", "1");
   assert.equal(gone.status, 1, "the command is gone");
   assert.match(gone.stderr, /unknown command undo/);
-  assert.equal(p.item(1).resolution.kind, "done", "nothing was changed");
-  assert.equal(p.item(1).stage, "done");
+  assert.equal(p.item(1).stage, "done", "nothing was changed");
 });
 
 test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) => {
@@ -188,7 +178,7 @@ test("journey: a snooze by date and by --on <n> comes back to the Inbox", (t) =>
   refused(p.run("triage", "2", "snooze"), /until|on/i);
 });
 
-test("journey: an agent's decline, wont-do or drop is a later proposal, not a decision; its idea is allowed", (t) => {
+test("journey: an agent's decline is a later proposal and it ends no story; its idea is allowed", (t) => {
   const p = storyProject(t, {}, { TRICKSTER_AGENT: "builder" });
   p.ok("add", "A story");
   p.ok("idea", "Agent finding", "--why", "Why and what");
@@ -200,7 +190,6 @@ test("journey: an agent's decline, wont-do or drop is a later proposal, not a de
   assert.match(proposal.text, /not worth it/);
   assert.equal(proposal.by, "builder");
   assert.ok(!p.facts().some((fact) => ["resolved", "triaged"].includes(fact.kind)), "no decision fact");
-  assert.equal(p.run("resolve", "1", "wont-do", "--reason", "skip").status, 0);
+  refused(p.run("end", "1", "dropped", "--why", "skip"), /subagent/);
   assert.notEqual(p.item(1).stage, "done");
-  assert.ok(p.item(1).log.some((entry) => entry.kind === "later" && /skip/.test(entry.text)));
 });

@@ -73,4 +73,4 @@ function resolve(list, ref, kind, fields = {}, { by = "you", now, agent = false,
   return M.event(list, item, "resolved", data, { by, now });
 }
 
-module.exports = { KINDS, resolve };
+module.exports = { KINDS, resolve, emptyRootCause };

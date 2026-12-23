@@ -33,6 +33,7 @@ function endIt(list, item, kind, why, options) {
   if (!why || why.startsWith("--") || why.length > 200) return refused(400, `${USAGE.end} (the reason: at most 200 characters)`);
   if (ended(item)) return refused(409, `#${item.id} has ended already`);
   const held = wishes(item);
+  if (kind === "answered" && require("./resolve").emptyRootCause(item.details)) return refused(409, "Root cause is empty: write why it happened before closing (rule story-writing)");
   return held ? refused(409, held) : M.event(list, item, "resolved", { kind, reason: why }, options);
 }
 
