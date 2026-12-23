@@ -42,7 +42,7 @@ async function staticGreen(ctx, opts) {
     if (found.note) console.log(found.note);
     problems.push(...found.refusals, ...(found.hint ? ["a part's check: add --part <letter>"] : []));
     if (!problems.length) { // #1260: on GitHub, and with none, no test runs on this PC
-      if (require("../lib/workflow-mode").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all }).value === "pc") problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
+      if (require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all }).value === "pc") problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
       else if (found.rows.length) console.log(`old tests with a row, not run here: ${found.rows.join(" ")}`);
     }
   }
@@ -65,12 +65,12 @@ const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.sto
 /** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
 async function githubCheck(ctx, opts, inSlot) {
   if (!isEndCheck(opts)) return null;
-  const place = require("../lib/workflow-mode").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all });
+  const place = require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all });
   console.log(place.line);
   const { check, where } = place;
   if (check.note) console.log(check.note);
   if (where.note) console.log(where.note);
-  if (place.value === "github") return require("./check-github").run(ctx, opts, { staticGreen });
+  if (place.value === "github") return require("./check-github").run(ctx, opts, { staticGreen, testsHere });
   let value = check.value;
   if (value === "new" && !opts.all) {
     const why = require("./test-files").unrunnable(ctx.root, require("./plan").allLanes(ctx.config), changedFiles(ctx.root, opts.base || ctx.config.branches.base));
@@ -144,4 +144,4 @@ async function audited(ctx, opts) {
   return 1;
 }
 
-module.exports = { isEndCheck, staticGreen, leaveOut, rowOf, audited, githubCheck, testsHere };
+module.exports = { isEndCheck, staticGreen, leaveOut, rowOf, audited, githubCheck };
