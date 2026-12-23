@@ -135,7 +135,7 @@ No format change, no migration. Someone stuck now is freed by the next update.
 
 ## Test plan
 Journey no-lanes (`test/merge/no-lanes.test.js`), a real `trickster` run, fake `gh`:
-  1. `check`, `--light`, `--all`, `--no-post`, `--plan`, `ship` without lanes → exit not 0, no status posted, nothing pushed, the lane in the line; a docs-only change too
+  1. `check`, `--light`, `--all`, `--no-post`, `--plan`, `ship` without lanes → exit not 0, no status posted, the lane in the line; a docs-only change too
   2. Refused: `merge` with an old green status → not merged, the line; the train the same
   3. A PR adds the first lane and an `env.pass` name: not approved → refused, "this PR's checkout"; approved with that name → the lane ran and it merged; the lane red → refused
   4. Only an own `prGate.localCheck`: the gate runs it → merged; not approved or red → refused; a PR adding a lane then → the base's local check runs
@@ -151,7 +151,7 @@ Journey update-finishes (`test/install/update-finishes.test.js`), fake `claude` 
   8. The two commands are printed before `remove`; install fails once → second try, exit 0; twice → exit 1
   9. After a merge and at session start: the line names the version that landed
 Journey config-base-fallback (`test/unit/config-base-fallback.test.js`):
-  1. origin/HEAD is live without a config, base has one → `switch autoMerge on`, `profile quick`, `check --plan` work
+  1. origin/HEAD is live without a config, base has one → `switch autoMerge on`, `profile standard`, `check --plan` work
   2. A broken config on origin/HEAD → error, no fallback
 Rules (unit tests, same files): the example for documents is red on a conflict marker and green without
 Can still fail: the real `claude` may treat its records differently than the fake. One real update in a throwaway project before the release, on the user's yes. Setup's question is text: read, not tested.
@@ -180,6 +180,6 @@ Decided unattended (each the recommended answer):
 Not reproduced, left out: 531 "every merge is refused" (only until a full `check` ran); 486, the record lost on the normal path; 537, leftovers of `trickster update` itself (it restores its backup).
 Tests left out, they pass today: an extension lane alone; the base's lane against a PR's changed one; both refs with a config; no ref with one.
 
-Tried on a throwaway version, before the critic: values 1 to 3 at the gate, 6 and 9. Not tried: value 8, `doctor --setup`, the train, the tag read.
 Open: if the measured check passes a ceiling of `.trickster-baselines/budgets.json`, raising it needs the user's yes.
+Tests first: the commit after 89948ccc, red on today's code and green on a throwaway build of all values. Not tested: `skip` for a `remove` whose scope never declared the marketplace (the real `claude`'s words are not known here), setup's question.
 Next: agreement, the build.
