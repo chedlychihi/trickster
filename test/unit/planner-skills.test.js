@@ -15,10 +15,10 @@ test("orchestrate SKILL.md names plan.md (the numbered steps went in #438 Fix 8)
 });
 
 // board-sweep.md (#283), "Retired": the plan's own OK / change question is the sweep round's Path question
-test("plan.md: the four parts and the postponed line, asked in the sweep's round, what OK writes", T, () => {
+test("plan.md: the four parts, asked in the sweep's round, what OK writes", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
-  for (const part of [/Goal/, /Path/, /Parallel now/, /Parked/]) assert.match(text, part);
-  assert.match(text, /postponed N times/i);
+  for (const part of [/Goal/, /Path/, /Parallel now/, /Waiting/]) assert.match(text, part);
+  assert.doesNotMatch(text, /postponed|--stage done|Merged,\s+not\s+moved|^- Parked/im, "nothing the commands no longer print");
   assert.doesNotMatch(text, /OK \/ change/, "no question of its own");
   assert.match(text, /\bsweep\b/i, "its Path is the sweep's Path question");
   assert.match(text, /story line\b/);
@@ -36,10 +36,10 @@ test("notice.md: a blocker replans, a merge does not", T, () => {
 });
 
 // docs/specs/spec-aware-planner.md, "Rule changes" (story #326)
-test("plan.md names Depends on, Merged, not moved and Clashes; the Path question settles each clash", T, () => {
+test("plan.md names Depends on and the printed waits; two stories that share a file are settled out loud", T, () => {
   const text = read("skills", "orchestrate", "plan.md");
-  for (const word of [/Depends on/, /Merged, not moved/, /Clashes/]) assert.match(text, word);
-  assert.match(text, /Clashes[^\n]*(story set <id> --after|rebase)|(story set <id> --after|rebase)[^\n]*Clashes/s);
+  for (const word of [/Depends on/, /waits for #n/, /shares <file> with #n/]) assert.match(text, word);
+  assert.match(text, /share a file are settled out loud:[^\n]*story hold <id> "<why>" --after <other>[^\n]*rebases/);
 });
 
 // story #324 (owner 29-11): merge related stories by context; a grown story is built in ordered parts

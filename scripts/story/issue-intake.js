@@ -1,7 +1,7 @@
-// Session-start issue intake, shared by orchestrate and doctor. The check only reads; the skills do the triage.
+// Session-start issue intake, shared by orchestrate and doctor. The check only reads; the skills file them.
 const { ghJson } = require("../lib/gh");
 
-const INTAKE_FIX = 'triage it into a step on an existing story, or at most one new sub-story under the right main story, then gh issue comment <n> --body "Tracked as story #<id> (<title>)"';
+const INTAKE_FIX = 'make it a step of the story it belongs to, else an idea (trickster story idea), then gh issue comment <n> --body "Tracked as story #<id> (<title>)"';
 const GH_UNREADABLE = "gh couldn't be read: merged PRs, missing PRs and unlinked issues are unknown, not fine.";
 const titleLine = (title) => String(title ?? "").replace(/\s+/g, " ").trim().slice(0, 80).trim();
 

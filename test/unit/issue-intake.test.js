@@ -32,7 +32,7 @@ test("orchestrate: an open issue no story links is listed with its fix line; lin
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /#71\b.*Search is slow/);
   assert.match(out.stdout, /gh issue comment <n> --body "Tracked as story #<id> \(<title>\)"/);
-  assert.match(out.stdout, /sub-story/);
+  assert.match(out.stdout, /trickster story idea/);
   for (const n of [72, 73, 74]) assert.doesNotMatch(out.stdout, new RegExp(`#${n}\\b.*(Linked|Closed)`), `#${n} is not listed`);
   assert.doesNotMatch(out.stdout, /Nothing left out/);
 });

@@ -56,7 +56,7 @@ A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `
 much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
-`prepareMinutes` (#855; 0 to 1440, default 180) is how much of the path's work counts as prepared before a run; `planOrder` is still accepted and does nothing (#1191). `triage` is still accepted and does nothing (#1192).
+`prepareMinutes`, `planOrder` and `triage` are still accepted and do nothing (#1191, #1192).
 
 Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
