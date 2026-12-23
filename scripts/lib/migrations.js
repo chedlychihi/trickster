@@ -84,7 +84,7 @@ const MIGRATIONS = [{
 }, {
   // Test health (#704): tests.* and lanes[].junit are optional, so the step writes no key
   to: 12,
-  notice: (raw) => (raw.tests ? null : 'check now files slow and flaky test files on the story "Punch list: tests": set tests.onFinding to "report" or "off" to change that'),
+  notice: (raw) => (raw.tests ? null : 'check now files each slow and flaky test file as an idea: set tests.onFinding to "report" or "off" to change that'),
   config: (raw) => raw,
 }, {
   // Lanes side by side (#706): runtime.parallelLanes and lanes[].alone are optional, so the step writes no key
