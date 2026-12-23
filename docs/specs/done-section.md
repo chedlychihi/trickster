@@ -114,7 +114,7 @@ One builder after the other, one branch, one pull request. After part A the new 
 | E, docs | `docs/rules/dashboard-look.md`, `docs/rules/taste.md`, new `docs/changes/1194-done-section.md`; a line each: `docs/specs/keep-light.md` (value 3), `docs/specs/new-dashboard.md` (value 5), `docs/specs/board-look.md` ("Order"), `docs/specs/board-lists.md` ("merged, but not done") |
 | each, built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 
-No file outside the dashboard, its tests and `docs/` changes.
+No file outside the dashboard, its tests and its docs changes.
 - A section imports no other section (`section-folders`): `Board.jsx` hands Done the report window and Quick look.
 - `server.js` has 259 lines and gains none: `github-runs.js` keeps its last answer, `done.js` reads it there.
 
