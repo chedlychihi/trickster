@@ -141,12 +141,12 @@ Read at main `09ea1d06`, #965's spec at `88b7ec35`, #1194's at `c3323fcb`; again
 
 | Part | Files |
 |---|---|
-| A | in `dashboard-src/story/`: `Story.jsx`, `Now.jsx`, `Stage.jsx`, `Actions.jsx`, `story.css`; `dashboard-src/shared/pipeline.js`, `dashboard-src/shared/Pipeline.jsx` (go once unread); `scripts/dashboard/story-data.js`, `scripts/dashboard/story-view.js` (of #965: `check.run`) |
-| B | new `dashboard-src/shared/Markdown.jsx`, `dashboard-src/shared/markdown.js`; `dashboard-src/shared/parts.css`; in `dashboard-src/story/`: `Contents.jsx`, `Pictures.jsx`, `Codex.jsx`; `scripts/dashboard/story-data.js` |
+| A | `dashboard-src/story/Story.jsx`, `dashboard-src/story/Now.jsx`, `dashboard-src/story/Stage.jsx`, `dashboard-src/story/Actions.jsx`, `dashboard-src/story/story.css`; `dashboard-src/shared/pipeline.js`, `dashboard-src/shared/Pipeline.jsx` (go once unread); `scripts/dashboard/story-data.js`, `scripts/dashboard/story-view.js` (of #965: `check.run`) |
+| B | new `dashboard-src/shared/Markdown.jsx`, `dashboard-src/shared/markdown.js`; `dashboard-src/shared/parts.css`; `dashboard-src/story/Contents.jsx`, `dashboard-src/story/Pictures.jsx`, `dashboard-src/story/Codex.jsx`; `scripts/dashboard/story-data.js` |
 | C | `dashboard-src/story/Contents.jsx`, `dashboard-src/story/Runs.jsx` (goes), `scripts/dashboard/story-data.js`, `scripts/lib/agent-runs.js`, `scripts/story/print.js` |
 | D | `dashboard-src/story/Docs.jsx`, new `dashboard-src/shared/Reader.jsx`, `dashboard-src/board/plan/Docs.jsx` (`DocWindow` goes), `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `scripts/dashboard/server.js`, `scripts/dashboard/markdown.js` (goes) |
-| E | in `scripts/dashboard/`: new `check-days.js`; `numbers.js`, `rows.js`, `routes.js`, `server.js`; `dashboard-src/checks/` (not Log.jsx, use-log.js), `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
-| F | in `scripts/dashboard/`: `github-runs.js` (extends #1194's), `prs.js`, `done.js`, `check-days.js`, `story-view.js`; `dashboard-src/checks/` |
+| E | new `scripts/dashboard/check-days.js`; `scripts/dashboard/numbers.js`, `scripts/dashboard/rows.js`, `scripts/dashboard/routes.js`, `scripts/dashboard/server.js`; `dashboard-src/checks/` (not Log.jsx, use-log.js), `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
+| F | `scripts/dashboard/github-runs.js` (extends #1194's), `scripts/dashboard/prs.js`, `scripts/dashboard/done.js`, `scripts/dashboard/check-days.js`, `scripts/dashboard/story-view.js`; `dashboard-src/checks/` |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css`; `dashboard-src/shared/controls.json` for a new control; `docs/rules/dashboard-look.md`; new `docs/changes/1186-story-window-checks.md` |
 
 **Outside the dashboard**, two files:
