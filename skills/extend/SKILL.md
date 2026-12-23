@@ -21,7 +21,7 @@ The user says in their own words what the project needs ("I need something that 
    whether its "no" stops the merge. Unsure: it only reports.
 3. Write the file in the story's branch, so an update never touches it:
    - Agent `.claude/agents/<name>.md`: head `name` (as the file), `description` starting "Use when", `tools` (listed, never
-     `*` or `Agent`, no `Edit` when its "no" stops the merge), `model`, `effort` (`low` or `medium`); body: read rule
+     `*` or `Agent`; when its "no" stops the merge: `Bash` or `PowerShell`, and no `Edit`), `model`, `effort` (`low` or `medium`); body: read rule
      `agent-traps`, then `## Input`, `## Steps`, `## Limits`, `## Report` (rule `agent-reports`).
    - Skill `.claude/skills/<name>/SKILL.md`: head `name`, `description` starting "Use when"; numbered steps and how it ends.
    - At most 6 KB.

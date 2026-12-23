@@ -74,6 +74,24 @@ test("`place --result stop` refuses an agent that may change files", T, (t) => {
   assert.equal(config(p.wt), before);
 });
 
+test("`place --result stop` refuses an agent with no shell to record its verdict with", T, (t) => {
+  const p = made(t, { agent: agentFile({ tools: "Read, Grep, Glob" }) });
+  const before = config(p.wt);
+  refused(p.place(), /Bash or PowerShell/);
+  assert.equal(config(p.wt), before);
+});
+
+test("`extend check` sees a refused key in quotes and a tool with a rule in brackets", T, (t) => {
+  const p = made(t, { agent: agentFile({ '"permissionMode"': "bypassPermissions", "'hooks'": "{}", tools: "Read, Bash, Agent(x)" }) });
+  const run = cli(p.wt, "extend", "check", NAME);
+  for (const fault of [/permissionMode/, /hooks/, /Agent is refused/]) refused(run, fault);
+});
+
+test("`place --result stop` refuses Edit with a rule in brackets", T, (t) => {
+  const p = made(t, { agent: agentFile({ tools: "Read, Bash, Edit(src/**)" }) });
+  refused(p.place(), /Edit/);
+});
+
 test("halfway (file written, no entry): after a refused `place`, `place` again finishes", T, (t) => {
   const p = made(t, { tried: null });
   refused(p.place(), /tried|hand-?off|try/i);

@@ -222,7 +222,7 @@ function main(raw) {
   if (!input || typeof input !== "object") return 0;
   // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
   // another plugin's agent of the same name is listed, never counted or held (#1101)
-  const other = /^(?!trickster:)[\w.-]+:/.test(input.agent_type || input.tool_input?.subagent_type || "");
+  const from = /^([\w.-]+):/.exec(input.agent_type || input.tool_input?.subagent_type || "")?.[1]; // #1198: the mark of who it is, on its entry
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
   if (input.tool_input?.subagent_type) input.tool_input.subagent_type = roleOf(input.tool_input.subagent_type);
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
@@ -240,7 +240,7 @@ function main(raw) {
   try {
     if (!loadConfig(root)) return 0; // not a trickster project
     const store = openStore(root);
-    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: { ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(other ? { other: true } : {}) },
+    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: { ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(from ? { from, ...(from === "trickster" ? {} : { other: true }) } : {}) },
       asking: input.hook_event_name === "PreToolUse" && input.tool_name === "Agent" }; // a new start, not a resume or recovery
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   ctx.mark = recover().stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });

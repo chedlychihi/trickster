@@ -36,8 +36,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const agent = logged ? logged.agent : given.as ? null : env.TRICKSTER_AGENT; // a call-log line naming the caller wins: the env only grants when no line matches (a forged env never lifts an agent's own role), never past --as
   if (!agent) return fail(`the call log holds no line of a running reviewer agent for \`trickster verdict ${value} --as ${given.as || "<role>"} --sha ${given.sha}\` (only a reviewer agent records a verdict; the main conversation and a terminal never do): a reviewer runs exactly that \`trickster verdict\` command from its own Bash tool, and its call-log line is written when it does`);
   const gates = require("../hooks/agent-gates");
-  const role = String(agent).replace(/^[\w.-]+:/, "");
-  const Own = require("../lib/own-gates"), spoof = Own.spoofRefusal(store.root, store.config, String(agent)); // #1198
+  const role = String(agent).replace(/^[\w.-]+:/, ""), from = logged ? logged.from : /^([\w.-]+):/.exec(agent)?.[1];
+  const Own = require("../lib/own-gates"), spoof = Own.spoofRefusal(store.root, store.config, role, from); // #1198
   if (spoof) return fail(spoof);
   const listed = gates.reviewersOf(Own.configFor(store.root, store.config, role));
   // #1092: an isolation-reviewer still at work over the update keeps its CHANGES (record only: openChanges blocks on it)

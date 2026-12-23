@@ -75,10 +75,10 @@ Tried on 23-12 in a throwaway project with the real hooks; "read": only read in 
    |---|---|---|
    | Head | `name` (as the file), `description` from "Use when", `tools`, `model`, `effort` | `name`, `description` from "Use when" |
    | Body | reads rule `agent-traps`; Input, Steps, Limits, Report (rule `agent-reports`) | numbered steps, how it ends |
-   | Limits | effort `low` or `medium`; `tools` listed, no `*`, never `Agent`; `Edit` only when its job is to change files, never with result `stop` | no wider permission (`allowed-tools`) |
+   | Limits | effort `low` or `medium`; `tools` listed, no `*`, never `Agent`; `Edit` only when its job is to change files, never with result `stop`, which needs `Bash` or `PowerShell` | no wider permission (`allowed-tools`) |
    | Refused keys | `permissionMode`, `hooks`, `mcpServers` | `hooks` |
    | Size | 6 KB | 6 KB |
-   | Name | not a core agent, skill, rule or gate | same |
+   | Name | not a core agent, skill, rule, gate or role (`codex`, `general-purpose`) | same |
 3. **Tried once before it is placed.** The skill gives the agent one sample job; for result `stop` the sample holds one planted fault that it must find.
    - A fresh agent gets the file as its brief: a session may not see a new file in another worktree.
    - Proof: its hand-off file, newer than the agent file, first line a status word (`CHANGES` for the planted fault). A failed try: improve and try again, at most twice, then ask the user.
@@ -105,8 +105,8 @@ Tried on 23-12 in a throwaway project with the real hooks; "read": only read in 
 7. **One source, no dead end.** Verdict, start, `next`, `approved` and merge all read the entries of the fetched base, never of the branch. So a PR cannot let itself off.
    - File gone on the base: `PR #7: #12 needs command-tester, but its file is gone: take its entry out in a PR of its own`. A PR that changes only `trickster.config.json` and `.claude/**` asks for no own agent.
    - An open CHANGES of an agent counts only while the base has its entry.
-   - An unread diff asks for every `stop` agent. A PR without a story that needs one: refused, with the `story add` command that the security review names today.
-   - A verdict under a core name counts only from trickster's own agent or its override. Another plugin's agent, or an own file whose head says that `name:` (the file name does not matter), is refused.
+   - An unread diff asks for every `stop` agent; with the base unread no approval is written while this checkout has a `stop` entry. A PR without a story that needs one: refused, with the `story add` command that the security review names today.
+   - A verdict under a core name counts only from trickster's own agent or an override on the base. Who an agent is: the plugin of its type, marked at its start. Another plugin's agent, or a core name with no mark, is refused.
    - A start is refused when the file of a placed agent has effort above medium.
 8. **`trickster doctor` keeps one line** for an entry that can never work, and never a new exit code:
    - `note: agent command-tester: its file .claude/agents/command-tester.md is missing`

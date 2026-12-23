@@ -11,8 +11,12 @@ const SCHEMA = { type: "object", required: ["name"], keys: {
   files: { type: "array", items: { type: "string" } },
   result: { type: "enum", values: ["report", "stop"] },
 } };
-/** trickster's own agents: no entry takes such a name, and reading the base for one is never needed */
-const coreAgents = () => fs.readdirSync(path.join(__dirname, "..", "..", "agents")).map((file) => file.replace(/\.md$/, ""));
+/** The names no entry takes: trickster's agents and the roles with no file there. Read when asked: a copy may lack the folder */
+function takenNames() {
+  const folder = path.join(__dirname, "..", "..", "agents");
+  const shipped = fs.existsSync(folder) ? fs.readdirSync(folder).map((file) => file.replace(/\.md$/, "")) : [];
+  return [...new Set([...shipped, ...REVIEWERS, "codex", "general-purpose"])];
+}
 const fileOf = (name) => `.claude/agents/${name}.md`;
 const entriesOf = (config) => (config?.extensions || []).filter((one) => one.kind === "agent")
   .map((one) => ({ name: one.name, file: fileOf(one.name), files: one.files?.length ? one.files : null, result: one.result || "report" }));
@@ -21,10 +25,10 @@ const stopNames = (config) => entriesOf(config).filter((one) => one.result === "
 /** The head of an agent or skill file as { key: value }; {} without one */
 function headOf(text) {
   const found = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(String(text ?? ""));
-  const pairs = (found?.[1] || "").split(/\r?\n/).map((line) => /^([A-Za-z_-]+):\s*(.*?)\s*$/.exec(line)).filter(Boolean);
-  return Object.fromEntries(pairs.map(([, key, value]) => [key, value.replace(/^(["'])(.*)\1$/, "$2")]));
+  const pairs = (found?.[1] || "").split(/\r?\n/).map((line) => /^(["']?)([A-Za-z_-]+)\1\s*:\s*(.*?)\s*$/.exec(line)).filter(Boolean);
+  return Object.fromEntries(pairs.map(([, , key, value]) => [key, value.replace(/^(["'])(.*)\1$/, "$2")]));
 }
 
 const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer"];
 
-module.exports = { REVIEWERS, SCHEMA, coreAgents, fileOf, entriesOf, stopNames, headOf };
+module.exports = { REVIEWERS, SCHEMA, takenNames, fileOf, entriesOf, stopNames, headOf };

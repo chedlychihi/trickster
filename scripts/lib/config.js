@@ -154,7 +154,7 @@ function validateConfig(raw) {
   if (raw.devEnv?.worktreeRoot !== undefined && `${folder(raw.devEnv.worktreeRoot)}/`.startsWith(`${stateFolder}/`)) errors.push(`devEnv.worktreeRoot: ${raw.devEnv.worktreeRoot} is inside the state folder ${raw.state?.dir ?? DEFAULTS.state.dir}: choose a folder outside it`);
   // A kind, fact or agent extension: never a core one, never twice; a kind's like a core kind or a branch prefix; a stage
   // ends with a core fact kind or a fact extension
-  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS], agent: Own.coreAgents() };
+  const core = { kind: STORY_KINDS, fact: [...FACT_KINDS, ...STORYLESS], get agent() { return Own.takenNames(); } };
   const named = { kind: new Set(), fact: new Set(), agent: new Set() };
   const likes = [...STORY_KINDS, ...(raw.branches?.prefixes || DEFAULTS.branches.prefixes)];
   (raw.extensions || []).forEach((item, index) => {

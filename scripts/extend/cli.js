@@ -13,7 +13,7 @@ const SIZE = 6 * 1024;
 const skillFile = (name) => `.claude/skills/${name}/SKILL.md`;
 
 /** trickster's agents, skills, rules and gates: no own part takes their name */
-const coreNames = () => new Set([...Own.coreAgents(), ...fs.readdirSync(path.join(PACKAGE, "skills")),
+const coreNames = () => new Set([...Own.takenNames(), ...fs.readdirSync(path.join(PACKAGE, "skills")),
   ...fs.readdirSync(path.join(PACKAGE, "rules")).map((file) => file.replace(/\.md$/, "")), ...GATES]);
 
 /** Every fault of one file, as lines */
@@ -25,7 +25,7 @@ function faults(kind, name, text) {
   need(Buffer.byteLength(text) <= SIZE, `size: ${Buffer.byteLength(text)} bytes, over 6 KB`);
   need(!coreNames().has(name), `name: ${name} is taken by a core agent, skill, rule or gate`);
   const refused = kind === "agent" ? ["permissionMode", "hooks", "mcpServers"] : ["allowed-tools", "hooks"];
-  for (const key of refused) need(!new RegExp(`^${key}[ \\t]*:`, "m").test(text.split(/\r?\n---/)[0]), `head: ${key} is refused`);
+  for (const key of refused) need(!Object.hasOwn(head, key), `head: ${key} is refused`);
   if (kind === "skill") {
     need(/^\d+\.[ \t]+\S/m.test(text), "body: numbered steps are missing");
     need(/\bends?\b/i.test(text), "body: how it ends is missing");
@@ -34,14 +34,14 @@ function faults(kind, name, text) {
   for (const key of ["tools", "model", "effort"]) need(head[key], `head: ${key} is missing`);
   const tools = toolsOf(head);
   need(!tools.some((tool) => tool.includes("*")), 'tools: "*" is refused, list each tool');
-  need(!tools.some((tool) => /^(Agent|Task)\b/.test(tool)), "tools: Agent is refused");
+  need(!tools.some((tool) => ["Agent", "Task"].includes(tool)), "tools: Agent is refused");
   need(!head.effort || ["low", "medium"].includes(head.effort.toLowerCase()), `head: effort ${head.effort} is refused, low or medium`);
   need(text.includes("agent-traps"), "body: it must read rule agent-traps");
   for (const part of ["Input", "Steps", "Limits", "Report"]) need(new RegExp(`^#{1,3} ${part}\\b`, "m").test(text), `body: the part "## ${part}" is missing`);
   need(text.includes("agent-reports"), "body: the Report part must name rule agent-reports");
   return out;
 }
-const toolsOf = (head) => String(head.tools || "").replace(/^\[|\]$/g, "").split(",").map((one) => one.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+const toolsOf = (head) => String(head.tools || "").replace(/^\[|\]$/g, "").split(",").map((one) => one.trim().replace(/^["']|["']$/g, "").split("(")[0].trim()).filter(Boolean); // a rule in brackets is the same tool
 const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch (error) { if (error.code === "ENOENT") return null; throw error; } };
 
 /** The own agent and skill of `name` in the checkout, checked → { agent (its text), found, faults } */
@@ -68,7 +68,9 @@ function place(root, cwd, name, flags) {
   const found = check(root, name);
   if (found.agent === null) return [`no agent file ${Own.fileOf(name)} (a skill needs no entry: Claude Code calls it by its description)`];
   if (found.faults.length) return found.faults;
-  if (result === "stop" && toolsOf(Own.headOf(found.agent)).includes("Edit")) return ["tools: Edit is refused for an agent that stops the merge (it judges, it changes no file)"];
+  const tools = toolsOf(Own.headOf(found.agent));
+  if (result === "stop" && tools.includes("Edit")) return ["tools: Edit is refused for an agent that stops the merge (it judges, it changes no file)"];
+  if (result === "stop" && !tools.some((tool) => ["Bash", "PowerShell"].includes(tool))) return ["tools: an agent that stops the merge needs Bash or PowerShell, to record its verdict"];
   const tried = tryProblem(flags.tried && path.resolve(cwd, flags.tried), path.join(root, Own.fileOf(name)), result);
   if (tried) return [tried];
   const file = path.join(root, CONFIG_FILE), text = read(file);

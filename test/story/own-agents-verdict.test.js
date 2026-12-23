@@ -3,7 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
+const { put } = require("../helpers/ship");
 const { ROOT } = require("../helpers/project");
 const { command } = require("../helpers/verdict-command");
 const { world, agentFile, NAME, FILE, ENTRY } = require("../helpers/own-agents");
@@ -117,6 +118,60 @@ test("an own file whose head says a core name cannot speak as that reviewer", T,
   p.place([], { ".claude/agents/my-check.md": agentFile({ name: "card-reviewer" }) });
   p.change("A/input.txt", { roles: [] });
   refused(p, "card-reviewer");
+});
+
+/** the verdict command of a call that carries an id and no type (a resumed agent) → its run */
+function resumedSays(p, id, sha) {
+  const args = ["APPROVED", "--sha", sha];
+  const logged = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
+    env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, input: JSON.stringify({ cwd: p.main, hook_event_name: "PreToolUse", tool_name: "Bash", agent_id: id, tool_input: { command: `trickster verdict ${args.join(" ")}` } }) });
+  assert.equal(logged.status, 0, logged.stderr);
+  return p.run("verdict", args, { cwd: p.main });
+}
+
+test("a resumed agent of another plugin with no type on its call cannot speak as the card-reviewer", T, (t) => {
+  const p = world(t);
+  const sha = p.change("A/input.txt", { roles: [] });
+  p.startOwn("other-1", "otherplug:card-reviewer");
+  const done = resumedSays(p, "other-1", sha);
+  assert.notEqual(done.status, 0, p.say(done));
+  assert.equal(p.factsOf("verdict").length, 0);
+});
+
+test("trickster's card-reviewer, resumed with no type on its call, records its verdict", T, (t) => {
+  const p = world(t);
+  const sha = p.change("A/input.txt", { roles: [] });
+  p.startOwn("card-9", "trickster:card-reviewer");
+  const done = resumedSays(p, "card-9", sha);
+  assert.equal(done.status, 0, p.say(done));
+});
+
+test("a core name without trickster's mark records nothing, with no file of that name in the project", T, (t) => {
+  const p = world(t);
+  p.change("A/input.txt", { roles: [] });
+  refused(p, "card-reviewer");
+});
+
+test("with the base unread a card-reviewer's APPROVED writes no approval", T, (t) => {
+  const p = ready(t);
+  p.git("update-ref", "-d", "refs/remotes/origin/main");
+  command(p, "card-reviewer", cardStarted(p), ["APPROVED", "--sha", p.sha]);
+  assert.equal(p.verdictRun.status, 0, p.say(p.verdictRun));
+  assert.equal(p.approved().length, 0);
+});
+
+test("unattended, the orchestrator cannot accept over an own agent's CHANGES", T, (t) => {
+  const p = ready(t);
+  for (let round = 1; round <= 3; round += 1) {
+    if (round > 1) p.change("A/input.txt", { roles: [] });
+    p.ownSays("CHANGES");
+  }
+  const item = JSON.parse(require("node:fs").readFileSync(path.join(p.state, "stories.json"), "utf8")).items[0];
+  const step = item.steps.find((one) => one.type === "question" && !one.done);
+  put(p.trust, "switches.json", JSON.stringify({ nightRun: { value: new Date(Date.now() + 3600000).toTimeString().slice(0, 5), at: new Date(Date.now() - 3600000).toISOString(), by: "owner" } }));
+  const answered = p.run("story", ["answer", `1.${step.id}`, "accept", "--unattended"], { cwd: p.main });
+  assert.notEqual(answered.status, 0, p.say(answered));
+  assert.match(p.say(answered), /command-tester's CHANGES is open/);
 });
 
 test("the override of a core reviewer records its verdict as today", T, (t) => {

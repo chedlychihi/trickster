@@ -37,6 +37,13 @@ test("documents only: `next` names the agent before any build and the merge asks
   p.refusedFor(p.merge(), sha);
 });
 
+test("`next` gives the verdict command under the agent's own name", T, (t) => {
+  const p = world(t);
+  p.place();
+  p.change("A/input.txt");
+  assert.match(p.next(), new RegExp(`trickster verdict <APPROVED\\|CHANGES> --as ${NAME} --sha`));
+});
+
 test("`next` drops the line once the agent answered", T, (t) => {
   const p = world(t);
   p.place();

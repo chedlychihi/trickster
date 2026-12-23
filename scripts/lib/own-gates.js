@@ -3,7 +3,7 @@
 // test/story/own-agents-verdict.test.js, test/merge/own-agents-merge.test.js, test/story/extend-place.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { REVIEWERS, coreAgents, entriesOf, headOf } = require("./own-agents");
+const { REVIEWERS, takenNames, entriesOf, stopNames, headOf } = require("./own-agents");
 
 /** A file's text, null when it cannot be read */
 const textOf = (file) => { try { return fs.readFileSync(file, "utf8"); } catch { return null; } };
@@ -21,25 +21,23 @@ let shipped;
  * so the base is not read for one
  */
 function configFor(root, config, role) {
-  shipped ??= new Set([...coreAgents(), "codex", "isolation-reviewer", "general-purpose"]);
+  shipped ??= new Set(takenNames());
   if (role && shipped.has(role)) return config;
   const theirs = (baseConfig(root, config)?.extensions || []).filter((one) => one.kind === "agent");
   return { ...config, extensions: [...(config.extensions || []).filter((one) => one.kind !== "agent"), ...theirs] };
 }
 
-/** Why `agent` (with its plugin prefix) may not speak under its name, else null */
-function spoofRefusal(root, config, agent) {
-  const at = agent.lastIndexOf(":"), prefix = at < 0 ? null : agent.slice(0, at), role = agent.slice(at + 1);
-  if (prefix === "trickster") return null;
-  if (prefix) return `${agent} is another plugin's agent: only trickster's own ${role}, its override or a placed agent of this project records a verdict`;
+/**
+ * Why the agent `role` of plugin `from` (the start's mark; none: no plugin) may not speak under its name, else null. A
+ * core reviewer's name takes trickster's own agent, or an override on the base
+ */
+function spoofRefusal(root, config, role, from) {
+  if (from === "trickster") return null;
+  if (from) return `${from}:${role} is another plugin's agent: only trickster's own ${role}, its override or a placed agent of this project records a verdict`;
   if (!REVIEWERS.includes(role)) return null;
-  const override = require("./overrides").loadOverrides(root, config).active.some((one) => one.kind === "agent" && one.name === role);
-  if (override) return null;
-  const folder = path.join(root, ".claude", "agents");
-  let files = [];
-  if (fs.existsSync(folder)) files = fs.readdirSync(folder, { recursive: true }).filter((file) => String(file).endsWith(".md"));
-  const own = files.find((file) => headOf(textOf(path.join(folder, String(file)))).name === role);
-  return own ? `.claude/agents/${String(own).replace(/\\/g, "/")} says \`name: ${role}\`: a core name records a verdict only from trickster's own agent or its override` : null;
+  const base = baseConfig(root, config);
+  const override = base && require("./overrides").loadOverrides(root, base).active.some((one) => one.kind === "agent" && one.name === role);
+  return override ? null : `this ${role} is not trickster's own agent (trickster:${role}): a core name records a verdict only from that one or an override on the base`;
 }
 
 /** A file of the fetched base, or null */
@@ -137,7 +135,7 @@ function nextLines(store, item) {
     ? standing(store.root, base, list, refs, entry, head) || list.some((one) => one.kind === "verdict" && one.data?.role === entry.name && lower(one.data.sha) === head)
     : ran(list, entry));
   const brief = require("../story/cards").brief({ id: item.id, branch });
-  return need.filter((entry) => !answered(entry)).map((entry) => `also start ${entry.name}${stops(entry) ? " (stops the merge)" : ""} with: ${brief}${stops(entry) ? `. Record its result with: trickster verdict <APPROVED|CHANGES> --sha ${head}` : ""}`);
+  return need.filter((entry) => !answered(entry)).map((entry) => `also start ${entry.name}${stops(entry) ? " (stops the merge)" : ""} with: ${brief}${stops(entry) ? `. Record its result with: trickster verdict <APPROVED|CHANGES> --as ${entry.name} --sha ${head}` : ""}`);
 }
 
 /** doctor's one line for an entry that can never work (value 8): notes, never an exit code */
@@ -151,4 +149,4 @@ function doctorNotes(root, config) {
   });
 }
 
-module.exports = { doctorNotes, asked, standing, refusals, nextLines, stops, baseConfig, configFor, spoofRefusal, effortRefusal };
+module.exports = { stopNames, doctorNotes, asked, standing, refusals, nextLines, stops, baseConfig, configFor, spoofRefusal, effortRefusal };
