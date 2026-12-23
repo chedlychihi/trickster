@@ -41,23 +41,22 @@ const uniqueOrders = (p) => {
   assert.equal(new Set(orders).size, orders.length, `no number twice: ${orders}`);
 };
 
-test("journey one-list: `move <id> first` puts a story, a main story with its parts, at the head of the next start and of story list", T, (t) => {
+test("journey one-list: `move <id> first` puts a story at the head of the next start and of story list", T, (t) => {
   const p = world(t, 4);
-  p.ok("set", "4", "--parent", "3", "--why", "a part é");
   p.ok("move", "2", "first");
   assert.equal(p.ordered()[0], 2);
   assert.equal(p.listed()[0], 2);
   p.ok("move", "3", "first");
-  assert.deepEqual(p.ordered().slice(0, 3), [3, 4, 2]);
-  assert.deepEqual(p.listed().slice(0, 3), [3, 4, 2]);
-  p.ok("move", "1", "--before", "4");
-  assert.deepEqual(p.ordered().slice(0, 3), [3, 1, 4], "--before puts it right before the named one");
+  assert.deepEqual(p.ordered().slice(0, 3), [3, 2, 1]);
+  assert.deepEqual(p.listed().slice(0, 3), [3, 2, 1]);
+  p.ok("move", "1", "--before", "2");
+  assert.deepEqual(p.ordered().slice(0, 3), [3, 1, 2], "--before puts it right before the named one");
   uniqueOrders(p);
 });
 
 test("journey one-list: the count follows merges and drops, the line does not move by itself, and only a new stretch restarts the count", T, (t) => {
   const p = world(t, 5);
-  p.ok("done", "1"); // finished before the stretch: counts nowhere
+  p.ok("end", "1", "answered", "--why", "built é"); // finished before the stretch: counts nowhere
   p.ok("line", "after", "4", "--goal", "Safe agents", "--until", "Thursday 12:00");
   const { line } = p.list();
   assert.equal(line.goal, "Safe agents");
@@ -68,7 +67,7 @@ test("journey one-list: the count follows merges and drops, the line does not mo
   p.merge(2);
   p.counted(1, 3);
   assert.equal(p.list().line.order, line.order, "a merge does not move the line");
-  p.ok("drop", "3", "--reason", "not needed é");
+  p.ok("end", "3", "dropped", "--why", "not needed é");
   p.counted(1, 2);
   p.ok("line", "after", "5");
   p.counted(1, 3);
@@ -78,29 +77,28 @@ test("journey one-list: the count follows merges and drops, the line does not mo
   assert.ok(Date.parse(p.list().line.at) > Date.parse(line.at), "--new begins a stretch");
 });
 
-test("journey one-list: a main story counts once, its parts not; a goal over 120 characters is refused", T, (t) => {
+test("journey one-list: a story with several lines counts once; a goal over 120 characters is refused", T, (t) => {
   const p = world(t, 4);
-  p.ok("set", "2", "--parent", "1", "--why", "a part é");
-  p.ok("set", "3", "--parent", "1", "--why", "a part é");
+  p.ok("set", "1", "--done-when", "it works é");
+  p.ok("step", "add", "1", "task", "a first line é", "--serves", "1");
+  p.ok("step", "add", "1", "task", "a second line é", "--serves", "1");
   p.ok("line", "after", "4");
-  p.counted(0, 2);
+  p.counted(0, 4);
   p.merge(2);
-  p.counted(0, 2);
+  p.counted(1, 4);
   p.refused(["line", "after", "4", "--goal", "x".repeat(121)], /120/);
 });
 
-test("journey one-list: a new story goes after its track, without a track last, a part after its main story; only the part pulled above the line is a detour", T, (t) => {
+test("journey one-list: a new story goes after its track, without a track last; only a story pulled above the line is a detour", T, (t) => {
   const p = world(t);
   p.ok("track", "add", "Shop", "--direction", "go é");
   p.ok("track", "add", "Docs", "--direction", "write é");
   const add = (title, ...more) => p.ok("add", title, "--kind", "docs", ...more);
-  add("Main é", "--track", "shop"); // #1
+  add("Grid é", "--track", "shop"); // #1
   add("Pages é", "--track", "docs"); // #2
   add("Cart é", "--track", "shop"); // #3
   add("Loose é"); // #4
-  add("Part one é", "--parent", "1"); // #5
-  add("Part two é", "--parent", "1"); // #6
-  assert.deepEqual(p.ordered(), [1, 5, 6, 3, 2, 4]);
+  assert.deepEqual(p.ordered(), [1, 3, 2, 4]);
   assert.equal(p.stored(3).track, "shop");
   assert.equal(p.stored(4).track ?? null, null);
   p.ok("set", "4", "--track", "shop");
@@ -110,21 +108,21 @@ test("journey one-list: a new story goes after its track, without a track last, 
 
   p.ok("line", "after", "3");
   assert.ok(p.list().items.every((item) => !item.joined), "stories above the line because the line was set are no detours");
-  p.ok("set", "4", "--parent", "1", "--why", "found on the way é");
-  assert.ok(p.stored(4).order < p.list().line.order, "a part of a story above the line comes above it");
-  assert.deepEqual(p.ordered().slice(0, 4), [1, 5, 6, 4], "right after its main story's last part");
+  p.ok("move", "4", "above", "--why", "found on the way é");
+  assert.ok(p.stored(4).order < p.list().line.order);
+  assert.deepEqual(p.ordered(), [1, 3, 4, 2], "the last place above the line");
   assert.equal(p.stored(4).joined?.why, "found on the way é");
   assert.ok(Date.parse(p.stored(4).joined.at));
   p.ok("move", "2", "above", "--why", "asked for é");
   assert.ok(p.stored(2).order < p.list().line.order);
-  assert.equal(p.ordered().indexOf(2), 5, "the last place above the line: after #1 #5 #6 #4 #3");
+  assert.equal(p.ordered().indexOf(2), 3, "the last place above the line: after #1 #3 #4");
   assert.equal(p.stored(2).joined?.why, "asked for é");
   p.ok("line", "after", "2");
   assert.equal(p.stored(3).joined ?? null, null);
   uniqueOrders(p);
 });
 
-test("journey one-list: a subagent never moves a story, the line or a track, nor adds a part above the line; with a line `story add` is refused", T, (t) => {
+test("journey one-list: a subagent never moves a story, the line or a track, and with a line `story add` is refused", T, (t) => {
   const p = world(t, 3);
   p.ok("track", "add", "Shop", "--direction", "go é");
   p.ok("line", "after", "1");
@@ -135,7 +133,6 @@ test("journey one-list: a subagent never moves a story, the line or a track, nor
   p.refused(["line", "after", "2"], only, agent);
   p.refused(["line", "none"], only, agent);
   p.refused(["set", "2", "--track", "shop"], only, agent);
-  p.refused(["set", "2", "--parent", "1", "--why", "mine é"], only, agent);
   p.refused(["add", "Late é", "--kind", "docs"], /new work goes through story idea/i);
 });
 
@@ -166,35 +163,22 @@ test("journey one-list: `line none` removes the line; each old command names the
     ["next-list"], ["plan", "--path"], ["plan", "30"]]) p.refused(args, named);
 });
 
-test("journey one-list: `line after` a main story keeps its parts above the line; a done story does not move", T, (t) => {
-  const p = world(t, 4);
-  p.ok("set", "3", "--parent", "2", "--why", "a part é");
-  p.ok("line", "after", "2");
-  assert.ok(p.stored(3).order < p.list().line.order, "the part is above the line with its main story");
-  assert.ok(p.stored(4).order > p.list().line.order);
-  p.ok("done", "1");
-  p.refused(["move", "1", "above", "--why", "again é"], /done/);
-});
-
-test("journey one-list: a main story whose only part was dropped is worked itself: its merge ends it", T, (t) => {
-  const p = world(t, 2);
-  p.ok("set", "2", "--parent", "1", "--why", "a part é");
-  p.ok("drop", "2", "--reason", "not needed é");
-  p.merge(1);
-  assert.equal(openStore(p.main).read().items.find((one) => one.id === 1).stage, "done");
-});
-
-test("journey one-list: a subagent never merges a planned part away", T, (t) => {
+test("journey one-list: a subagent never puts a planned story away", T, (t) => {
   const p = world(t, 3);
-  p.ok("set", "2", "--parent", "1", "--why", "a part é");
   p.ok("line", "after", "3");
-  p.refused(["merge", "2", "3"], /main conversation/, { TRICKSTER_AGENT: "builder" });
+  p.refused(["put", "2", "into", "3"], /main conversation/, { TRICKSTER_AGENT: "builder" });
+});
+
+test("journey one-list: a done story does not move", T, (t) => {
+  const p = world(t, 2);
+  p.ok("end", "1", "answered", "--why", "built é");
+  p.refused(["move", "1", "above", "--why", "again é"], /done/);
 });
 
 test("journey one-list: story list keeps the one order when a story's wait has ended", T, (t) => {
   const p = world(t, 4);
   p.ok("set", "4", "--after", "1");
-  p.ok("done", "1");
+  p.ok("end", "1", "answered", "--why", "built é");
   assert.deepEqual(p.listed(), [2, 3, 4]);
 });
 

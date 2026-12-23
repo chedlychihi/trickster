@@ -56,7 +56,7 @@ test("a story the owner returns to the Inbox after the repair stays through late
   assert.equal(p.item(2).inbox, true);
 });
 
-test("the repair counts only this clone's facts, bare or lettered, and leaves decided and held stories", T, (t) => {
+test("the repair counts only this clone's facts, bare or lettered, leaves decided stories and closes a merged held one", T, (t) => {
   const declined = idea(4, { inbox: undefined, expiresAt: undefined, doneAt: WORKED, resolution: { kind: "wont-do", reason: "no", by: "you", at: WORKED } });
   const foreign = [{ ref: "b-1", title: "Theirs é", pr: 40, branch: null, mergedAt: MERGED }];
   const p = inbox(t, [idea(1), idea(2), idea(3), declined, idea(5, { hold: { reason: "waiting" } })], {
@@ -67,8 +67,7 @@ test("the repair counts only this clone's facts, bare or lettered, and leaves de
   p.store().reconcile();
   assert.deepEqual([p.item(1).inbox, p.item(2).inbox, p.item(3).inbox], [true, undefined, undefined]);
   assert.deepEqual(p.item(4), filled(before));
-  assert.equal(p.item(5).hold.reason, "waiting");
-  assert.equal(p.item(5).resolution, undefined);
+  assert.deepEqual([p.item(5).hold, p.item(5).resolution?.pr], [undefined, 42]);
   assert.deepEqual(p.saved().foreign, foreign);
 });
 

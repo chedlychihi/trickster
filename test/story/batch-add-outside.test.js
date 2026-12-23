@@ -1,5 +1,5 @@
 // docs/specs/story-list-line.md value 6 (#1191; before it plan-upkeep.md part B, #1006): a builder, test-writer or codex start
-// for a story below the line is refused with `story move <id> above --why`; a ship-blocker, the hotfix kind and a fix round of a
+// for a story below the line is refused with `story move <id> above --why`; the hotfix kind and a fix round of a
 // story whose PR is open start anyway; no line: the check is off; only the main conversation moves a story or the line.
 // Every start goes through the real agents-status hook in a throwaway project (spaces and non-ASCII letters in its path).
 const test = require("node:test");
@@ -91,14 +91,6 @@ test("an agent cannot move a story above the line or move the line: refused for 
   }
   assert.deepEqual(planned(p), [1]);
   refuses(p, "builder", 2);
-});
-
-test("never holds a ship-blocker story below the line", { timeout: 180000 }, (t) => {
-  const p = world(t);
-  refuses(p, "builder", 2);
-  p.ok("set", "2", "--tag", "ship-blocker");
-  for (const role of STARTS) passes(p, role, 2, "ship-blocker");
-  refuses(p, "builder", 3);
 });
 
 test("never holds a story of the hotfix kind below the line", { timeout: 180000 }, (t) => {

@@ -46,10 +46,10 @@ test("the skill's proposal is one table with at most 7 parts and one question; n
   assert.match(text, /renamed, never copied|never copied/i);
 });
 
-test("after the yes the order is: main story and parts, the owner's words, open steps, the old stories closed, a last look; a story in progress is never closed", { timeout: 120000 }, () => {
+test("after the yes the order is: the stories, the owner's words, open steps, the old stories closed, a last look; a story in progress is never closed", { timeout: 120000 }, () => {
   const text = read(...SKILL);
   let at = 0;
-  for (const marker of ["story add", "accept", "--main", "decision", "moved --to", "dropped", "last look"]) {
+  for (const marker of ["story add", "accept", "decision", "step move", "dropped", "last look"]) {
     const found = text.indexOf(marker, at);
     assert.ok(found >= 0, `${marker} comes in the order`);
     at = found + marker.length;

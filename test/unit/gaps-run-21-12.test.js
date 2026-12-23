@@ -1,12 +1,11 @@
 // #1142 (docs/specs/workflow-gaps-run-21-12-hook-caller-iden.md) rule tests: the verb tier of `callerAgent` (Part A, Spec value 2), the
-// exported `words` and the new finder file (Part E, value 11), the gate-file hash rule of the approval carry (Part C, values 5 and 6).
+// exported `words` (Part E, value 11; its finder file went with #1192), the gate-file hash rule of the approval carry (Part C, values 5 and 6).
 // Journeys: test/*/gaps-run-21-12*.test.js. GUARD marks a test that passes today; the others are red today.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { ROOT } = require("../helpers/project");
 const { repo } = require("../helpers/carry-repo");
 const { logCall, callerAgent, storyText } = require("../../scripts/story/call-log");
 
@@ -47,12 +46,6 @@ test("words is exported by learn-apply: the lower-case tokens of 4 letters or mo
   assert.deepEqual([...words("The Hook-caller, an id é")].sort(), ["caller", "hook"]);
 });
 
-test("the related-stories finder is one new file, scripts/story/related.js, that exports a function", { timeout: 60000 }, () => {
-  const file = path.join(ROOT, "scripts", "story", "related.js");
-  assert.ok(fs.existsSync(file), "scripts/story/related.js is missing");
-  assert.ok(Object.values(require(file)).some((one) => typeof one === "function"));
-});
-
 test("carry: a gate PR whose clean merge-in changes a gate file it leaves alone (merge-gate.js) is not carried", { timeout: 120000 }, (t) => {
   const gate = repo(t);
   gate.put("scripts/ship/approval-carry.js", "// the PR's edit of the gate\n");
@@ -84,22 +77,6 @@ test("carry: a gate PR whose gate files are equal at both heads carries over a c
   assert.equal(got.carried, true, JSON.stringify(got));
 });
 
-test("related: an unattended run closes a duplicate (same words, no step done) with a note naming the main, and leaves a non-duplicate for the report", { timeout: 120000 }, (t) => {
-  const { inbox, story } = require("../helpers/inbox-work");
-  const Related = require("../../scripts/story/related");
-  const p = inbox(t, [story(1, { kind: "feature", level: "main", title: "Hook caller identity gaps dashboard colours é" }), story(2, { kind: "feature", title: "Hook caller identity refusals é" }),
-    story(3, { kind: "feature", title: "Dashboard colours hook caller identity é, again" }), story(4, { kind: "feature", title: "Hook caller identity dashboard colours", steps: [{ id: 1, text: "x", type: "task", done: true }] })]);
-  const store = p.store(), main = store.read().items.find((one) => one.id === 1), lines = [];
-  const rows = Related.relatedOf(store, main);
-  assert.deepEqual(rows.map((row) => [row.id, row.duplicate]).sort((a, b) => a[0] - b[0]), [[2, false], [3, true], [4, false]]);
-  Related.applyDuplicates(store, main, rows, (line) => lines.push(line));
-  const after = store.read().items;
-  assert.equal(after.find((one) => one.id === 3).resolution?.kind, "duplicate", lines.join("\n"));
-  assert.ok(after.find((one) => one.id === 3).log.some((one) => /duplicate of #1/.test(one.text)));
-  assert.equal(after.find((one) => one.id === 2).resolution, undefined);
-  assert.equal(after.find((one) => one.id === 4).resolution, undefined);
-});
-
 test("verb tier: a hook-blind agent call cannot borrow a main line: its own ';' or --force never opens the tier (the hook's cut mark is the only reason)", { timeout: 60000 }, (t) => {
   const dir = logDir(t);
   const was = process.env.CLAUDECODE; process.env.CLAUDECODE = "1"; t.after(() => { if (was === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = was; }); // inside Claude Code an unmatched owner verb falls to the window rule
@@ -126,15 +103,4 @@ test("the hook marks a text it cut at CMD_MAX", { timeout: 60000 }, () => {
   assert.equal(mark.cut, true);
   const none = {}; storyText("trickster story batch add 5 --why plain", () => true, none);
   assert.equal(none.cut, undefined);
-});
-
-test("related: a subset-title part story, a short title, a story with a PR, a hold or a running agent is never proposed as a duplicate", { timeout: 120000 }, (t) => {
-  const { inbox, story } = require("../helpers/inbox-work");
-  const Related = require("../../scripts/story/related");
-  const same = "Dashboard colours filters pagination export é";
-  const p = inbox(t, [story(1, { kind: "feature", level: "main", title: "Dashboard colours filters pagination export é" }), story(2, { kind: "feature", title: "Dashboard filters colours" }),
-    story(3, { kind: "feature", title: same, link: { branch: "feature/3-x", pr: 9 } }), story(4, { kind: "feature", title: same, hold: { at: "2026-01-01T00:00:00.000Z", why: "wait" } }),
-    story(5, { kind: "feature", title: same }), story(6, { kind: "feature", title: same })], { facts: [{ ts: "2026-10-01T09:00:00.000Z", story: "a-5", kind: "agent-started", by: "hook", data: { role: "builder" } }] });
-  const store = p.store(), rows = Related.relatedOf(store, store.read().items.find((one) => one.id === 1));
-  assert.deepEqual(rows.filter((row) => row.duplicate).map((row) => row.id), [6], JSON.stringify(rows.map((row) => [row.id, row.duplicate])));
 });

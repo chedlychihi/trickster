@@ -1,6 +1,6 @@
 ---
 name: prompt-reader
-description: Use at session end and at Batch done to label the windows of a `trickster story learn` pack, given inline in the prompt.
+description: Use at session end and at Line reached to label the windows of a `trickster story learn` pack, given inline in the prompt.
 tools: Read
 model: haiku
 effort: low

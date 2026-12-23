@@ -15,10 +15,10 @@ const stamp = (msAgo) => new Date(Date.now() - msAgo).toISOString();
 const HOSTILE = '"><script>alert(1)</script>';
 
 /**
- * The project. Main stories: #1 Checkout (open 4 of cap 4), #2 Search, #3 Legacy (only closed stories). Ids:
+ * The project. #1 Checkout, #2 Search, #3 Legacy are plain To do stories. Ids:
  * 4 Cart total (Next, v1) · 5 Pay form (Spec, steps 1/2, v1) · 6 Search box (Build, agent builder, PR 31) · 7 Filters
- * (Checks, PR 12) · 8 Admin review (Your look) · 9 Release notes (Merge, PR 40) · 10 part of #6 · 11 Tax question
- * (needs you) · 12 Codex work (Build, no main story) · 13 Loose idea (added by you, Next, main #1) · 14 Stalled (Build,
+ * (Checks, PR 12) · 8 Admin review (Your look) · 9 Release notes (Merge, PR 40) · 10 Search ranking · 11 Tax question
+ * (needs you) · 12 Codex work (Build) · 13 Loose idea (added by you, Next) · 14 Stalled (Build,
  * 30 h untouched) · 15 Parked (On hold) · 16-19 Done: done / moved / duplicate / wont-do · 20 Done, no resolution ·
  * 21 Done 10 days ago · 22-26 Inbox (22 stale 40 d, 23 snoozed, 24-26 fresh)
  */
@@ -27,32 +27,29 @@ function apiSample(t, { config = {}, withRuns = true } = {}) {
     dashboard: { wip: { building: 1, checks: 1 } }, ...config }) });
   const { openStore } = lib("story", "store.js");
   const { addStory, setStory } = lib("story", "stories.js");
-  const { mainStory } = lib("story", "mains.js");
   const store = openStore(where.main);
   const cfg = store.config;
   const NOPLACE = { placement: { agent: false } }; // no tracks yet: filings stay unplaced, as these screens expect
   const ok = (result) => { if (!result || result.error) throw new Error(`fixture: ${result?.error}`); return result; };
-  const main = (title) => ok(store.change((list) => mainStory(list, "add", [title], { config: cfg, by: "you" }), NOPLACE)).item.id;
   const add = (fields, by = "claude") => ok(store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by, config: cfg }), NOPLACE)).item.id;
   const move = (id, stage, fields = {}) => legacyMove(store, id, stage, fields); // the old stage moves, as the derived-stage model records them
   const patch = (id, fields) => ok(store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) })));
-  main("Checkout"); main("Search"); main("Legacy");
-  add({ title: "Cart total", kind: "feature", parent: 1, milestone: "v1", tag: "ui" });
-  add({ title: "Pay form", kind: "feature", parent: 1, milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "tests"); // the Spec column holds the stories whose tests are being written
-  add({ title: "Search box", kind: "feature", parent: 2, milestone: "v1" }); move(6, "spec"); move(6, "building", { agent: "builder", branch: "feature/a-6-search", pr: 31 });
-  add({ title: "Filters", kind: "fix", parent: 2 }); move(7, "spec"); move(7, "building", { branch: "fix/a-7-filters" }); move(7, "checks", { pr: 12 });
+  for (const title of ["Checkout", "Search", "Legacy"]) add({ title });
+  add({ title: "Cart total", kind: "feature", milestone: "v1", tag: "ui" });
+  add({ title: "Pay form", kind: "feature", milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "tests"); // the Spec column holds the stories whose tests are being written
+  add({ title: "Search box", kind: "feature", milestone: "v1" }); move(6, "spec"); move(6, "building", { agent: "builder", branch: "feature/a-6-search", pr: 31 });
+  add({ title: "Filters", kind: "fix" }); move(7, "spec"); move(7, "building", { branch: "fix/a-7-filters" }); move(7, "checks", { pr: 12 });
   add({ title: "Admin review", kind: "feature" }); move(8, "spec"); move(8, "building", { branch: "feature/a-8-admin" }); move(8, "look");
   add({ title: "Release notes", kind: "docs" }); move(9, "merge", { pr: 40, branch: "docs/a-9-notes" });
-  add({ title: "Search ranking", kind: "feature" }); patch(10, { parent: 6 }); // raw: the CLI refuses two levels, a list a part came from may hold one
-  add({ title: "Tax rule", kind: "feature", parent: 1, needs: "Which tax rule applies?" });
+  add({ title: "Search ranking", kind: "feature" });
+  add({ title: "Tax rule", kind: "feature", needs: "Which tax rule applies?" });
   add({ title: "Codex work", kind: "chore" }); move(12, "spec"); move(12, "building", { agent: "codex", branch: "chore/a-12-codex" });
-  add({ title: "Loose idea", kind: "feature", parent: 1 }, "you");
+  add({ title: "Loose idea", kind: "feature" }, "you");
   add({ title: "Stalled work", kind: "fix" }); move(14, "spec"); move(14, "building", { branch: "fix/a-14-stalled" });
   add({ title: "Parked story", kind: "feature" }); move(15, "hold");
-  for (const [id, title, parent] of [[16, "Shipped one", 1], [17, "Moved one", 1], [18, "Duplicate one", 1], [19, "Declined one", 1], [20, "Older story", 3], [21, "Old done", 3]]) { add({ title, kind: "feature" }); }
+  for (const title of ["Shipped one", "Moved one", "Duplicate one", "Declined one", "Older story", "Old done"]) add({ title, kind: "feature" });
   for (const id of [16, 17, 18, 19, 20, 21]) { move(id, "spec"); move(id, "building", { branch: `feature/a-${id}-x` }); }
   move(16, "done", { pr: 33 });
-  [[16, 1], [17, 1], [18, 1], [19, 1], [20, 3], [21, 3]].forEach(([id, parent]) => patch(id, { parent })); // after Done: the open cap counts open stories only
   for (const id of [17, 18, 19, 20, 21]) move(id, "done");
   const at = (id, ms) => ({ doneAt: stamp(ms), updatedAt: stamp(ms) });
   const res = (kind, fields, ms) => ({ resolution: { kind, ...fields, by: "you", at: stamp(ms) } });
@@ -86,7 +83,7 @@ function apiSample(t, { config = {}, withRuns = true } = {}) {
       lanes: [{ name: "unit", status: "green", startedAt: stamp(5 * 60000), seconds: 105 }, { name: "docs", status: "running", startedAt: stamp(3 * 60000) }, { name: "e2e", status: "waiting" }] });
     record("1500-older", { at: stamp(2 * 60000), lanes: [{ name: "unit", status: "running" }] });
   }
-  return { ...where, store, dir: store.dir, ids: { checkout: 1, search: 2, legacy: 3 }, patch, move, add, record, records: () => path.join(store.dir, "checks") };
+  return { ...where, store, dir: store.dir, patch, move, add, record, records: () => path.join(store.dir, "checks") };
 }
 
 /** A node child that lives until stopped (the Stop route cases' fake check); killed after the test in every case */

@@ -60,7 +60,7 @@ function mergedStories(dir) {
   const { parseRef } = require("../story/clone");
   for (const fact of require("../story/facts").readFacts(path.join(dir, "facts.jsonl")).facts) {
     const ref = parseRef(fact.story);
-    if (fact.kind === "merged" && ref && (!ref.clone || ref.clone === clone)) merged.add(ref.id);
+    if (require("../story/facts").isWork(fact) && ref && (!ref.clone || ref.clone === clone)) merged.add(ref.id);
   }
   return merged;
 }

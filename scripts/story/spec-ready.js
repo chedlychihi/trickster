@@ -19,18 +19,15 @@ const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const runGit = (root, args) => spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd: fs.realpathSync.native(root), encoding: "utf8", windowsHide: true, timeout: 10000 });
 
-/** The story, its parents, the specs found for them (the Design probe's finder): { chain, found, specs: Map(file → source) } */
+/** The story and the specs found for it (the Design probe's finder): { chain, found, specs: Map(file → source) } */
 function findSpecs(store, item, git) {
   const all = store.read().items;
-  const chain = [];
-  for (let one = item; one && !chain.includes(one); one = all.find((other) => other.id === one.parent)) chain.push(one);
+  const chain = [item];
   const ids = chain.map((one) => one.id);
   const found = specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, ...(git ? { git } : {}) });
   const specs = new Map(); // the same file read on two branches is checked once
   for (const one of chain) for (const source of found.get(one.id)?.sources || []) if (!source.key.startsWith("card:") && ids.includes(source.ids[0]) && !specs.has(source.key)) specs.set(source.key, source);
-  // R2 (#1121): the story's own specs first; the parent's agreed spec only when the story has none of its own
-  const own = [...specs].filter(([, source]) => source.ids[0] === item.id);
-  return { chain, found, specs: own.length ? new Map(own) : specs };
+  return { chain, found, specs };
 }
 
 /** The body of the `## <name>` section (up to the next `## `), or null */

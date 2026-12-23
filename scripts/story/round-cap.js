@@ -182,14 +182,14 @@ function closable(store, id, env) {
   } catch (error) { return { skipped: `no PR closed: gh could not show PR #${named.data.pr}: ${error.message}` }; }
 }
 
-/** After a drop's answer: the story's own open PR closed through gh (an argument array, the reason one argument), then the story resolved wont-do; the branch is kept → the store change, with `note` when no PR was closed */
+/** After a drop's answer: the story's own open PR closed through gh (an argument array, the reason one argument), then the story ended as dropped; the branch is kept → the store change, with `note` when no PR was closed */
 function finish(store, id, drop, { now, env = process.env } = {}) {
-  const resolve = (list) => require("./resolve").resolve(list, String(id), "wont-do", { reason: drop.reason }, { by: "you", now });
+  const resolve = (list) => require("./resolve").resolve(list, String(id), "dropped", { reason: drop.reason }, { by: "you", now });
   const dry = resolve(store.read());
   if (dry.error) return dry;
   const found = closable(store, id, env);
   if (found.pr) {
-    try { require("../lib/gh").gh(["pr", "close", String(found.pr), `--comment=${drop.reason}`], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${found.pr}: ${error.message}; close it, then trickster story resolve ${id} wont-do --reason "<reason>"`); }
+    try { require("../lib/gh").gh(["pr", "close", String(found.pr), `--comment=${drop.reason}`], { cwd: store.root, env }); } catch (error) { return refused(502, `The question is answered, but gh did not close PR #${found.pr}: ${error.message}; close it, then trickster story end ${id} dropped --why "<reason>"`); }
   }
   const done = store.change((list) => resolve(list));
   return found.skipped ? { ...done, note: found.skipped } : done;

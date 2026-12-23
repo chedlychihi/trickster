@@ -36,6 +36,9 @@ function awaySince(store) {
   return Number.isFinite(at) ? at : null;
 }
 
+/** #1192 value 6: the number of ideas, beside the line */
+const ideasOf = (list) => { const n = list.items.filter((item) => item.inbox && !item.resolution).length; return `${n} ${n === 1 ? "idea" : "ideas"}`; };
+
 /** { model, text }: the view every reader prints. A read not started by `deadline` is skipped and named in Not verified */
 function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = Infinity, max = Infinity, modelOnly = false, snapshot = {} } = {}) {
   const skipped = [];
@@ -56,7 +59,7 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone() });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/story/status.test.js)
-  const text = [statusText(model, { max }), ...(model.count ? [`Line: ${model.count.done} of ${model.count.all} done`, ...require("./next-start").lines(list, store)] : []), timed("triage", () => require("./triage-pass").statusLine(store, list, plan), ""), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
+  const text = [statusText(model, { max }), ...(model.count ? [`Line: ${model.count.done} of ${model.count.all} done · ${ideasOf(list)}`, ...require("./next-start").lines(list, store)] : []), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
   return { model, text };
 }
 
@@ -113,7 +116,7 @@ function run(command, args, context) {
     if (plan.unreadable) return require("./state-refusal").reportStateError(plan.stateError,
       { root: store.root, command: `story track ${args[0]}`, err, message: `trickster story track ${args[0]}: plan.json does not parse: fix or delete it` });
     const { tracks } = build(store, { since }).model;
-    out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : trackLines(tracks).join("\n"));
+    out(args.includes("--json") ? JSON.stringify(tracks, null, 2) : [...require("./track-todo").lines(plan, store.read()), ...trackLines(tracks)].join("\n"));
     return 0;
   }
   const built = build(store, { since });

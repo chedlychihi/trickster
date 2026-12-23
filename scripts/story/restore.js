@@ -18,6 +18,12 @@ const OneList = require("./one-list");
 const { tick, closedPrs } = require("./watcher");
 const { iso } = require("./text");
 
+/** A copy older than the three things is converted as the update does it (#1192) */
+function converted(store, list) {
+  const Three = require("./three-things-migration");
+  return list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
+}
+
 /** A done story with a line in the archive is marked archived again; what the replay rebuilt beyond it stays on the row */
 function markArchived(store) {
   const held = Archive.lines(store.dir);
@@ -73,7 +79,7 @@ function addBack(list, facts, { letter, gone, now }) {
     const ref = parseRef(fact.story);
     if (!ownRef(ref, letter) || gone.has(ref.id) || list.items.some((item) => item.id === ref.id)) continue;
     const at = fact.ts || iso(now);
-    const fields = Object.fromEntries(["level", "milestone", "doneWhen", "parent", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
+    const fields = Object.fromEntries(["milestone", "doneWhen", "ext"].filter((key) => fact.data[key] !== undefined).map((key) => [key, fact.data[key]]));
     list.items.push({ id: ref.id, title: fact.data.title, details: fact.data.details || "", kind: fact.data.kind, ...fields, ...flagsOf(fact.data.stage, { at, by: fact.by }), by: fact.by, addedAt: at, updatedAt: at, touchedAt: at, steps: [] });
   }
 }
@@ -83,7 +89,7 @@ function restoreDamaged(store, copy) {
   return replaceDamaged(store, () => {
     const { facts } = Facts.readFacts(store.factsFile);
     const letter = store.clone(), gone = goneIds(facts, letter);
-    const list = normalize(copy, { kinds: store.kinds });
+    const list = converted(store, normalize(copy, { kinds: store.kinds }));
     list.items = list.items.filter((item) => !gone.has(item.id));
     const added = { ...list, items: [...list.items] };
     addBack(added, facts, { letter, gone, now: store.now() });
@@ -129,6 +135,9 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   });
   if (result.error) return result;
   store.reconcile();
+  // #1192: the replay of old facts gives stories, never main stories
+  const flat = store.change((list) => ({ status: 200, list: { ...list, items: list.items.map(({ parent, level, ...item }) => ({ ...item, level: "story" })) }, restoring: true }));
+  if (flat.error) return flat;
   const watched = tick(store, { env, cwd: root });
   if (watched.error) return watched;
   const marked = markArchived(store);
@@ -138,4 +147,4 @@ function restore(root, { clone, env = process.env, now = Date.now } = {}) {
   return { status: 200, stories: list.items.length, merged, foreign: list.foreign.length };
 }
 
-module.exports = { restore, damaged, restoreDamaged };
+module.exports = { restore, damaged, restoreDamaged, converted };

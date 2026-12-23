@@ -133,7 +133,7 @@ test("pictures have one viewer with arrows and thumbnails; a completed story has
   assert.match(words(await shown(done, '[data-what-changed]')), /What changed/);
 });
 
-test("Edit includes the drawing's supported fields and saves them through Edit", { timeout: 120000 }, async (t) => {
+test("Edit includes the drawing's supported fields and saves them through Edit; Bigger story is not saved (#1192)", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await H.windowOf(t, dashboard, 1);
   await click(page, '[data-control="edit"]');
@@ -147,7 +147,7 @@ test("Edit includes the drawing's supported fields and saves them through Edit",
   await H.sent(page, "/api/stories/1/edit");
   assert.deepEqual(story(where, 1).doneWhen, ["First line", "Second line"]);
   assert.equal(story(where, 1).kind, "fix");
-  assert.equal(story(where, 1).milestone, "Dashboard");
+  assert.equal(story(where, 1).milestone ?? null, null);
 });
 
 test("a linked PR alone is no evidence that a closed story merged", { timeout: 120000 }, async (t) => {

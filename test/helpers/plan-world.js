@@ -1,15 +1,14 @@
-// The plan-features world (test/story/plan-features.test.js): a story project with main stories, parts and a loose story, and readers of the shown plan.
+// The plan-features world (test/story/plan-features.test.js): a story project with eight stories, and readers of the shown plan.
 const assert = require("node:assert/strict");
 const { intake } = require("./retro-intake");
 const { openStore } = require("../../scripts/story/store");
 
-/** main stories #1-#4; #1 has the parts #5 #6 #7; #8 stands alone */
+/** the docs stories #1-#8 */
 function world(t, config = {}) {
   const p = intake(t, { story: false, config });
   for (let at = 1; at <= 4; at += 1) p.ok("add", `Feature ${at} é`, "--kind", "docs");
-  for (let at = 5; at <= 7; at += 1) p.ok("add", `Part ${at} ü`, "--kind", "docs", "--parent", "1");
+  for (let at = 5; at <= 7; at += 1) p.ok("add", `Story ${at} ü`, "--kind", "docs");
   p.ok("add", "Loose é", "--kind", "docs");
-  assert.equal(openStore(p.main).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id <= 4 ? { ...one, level: "main" } : one)) } })).status, 200);
   p.ordered = () => openStore(p.main).read().items.filter((one) => !one.inbox).sort((a, b) => a.order - b.order).map((one) => one.id);
   p.item = (id) => openStore(p.main).read().items.find((one) => one.id === id);
   p.refused = (args, pattern) => {
