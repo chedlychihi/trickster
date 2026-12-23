@@ -60,8 +60,9 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
    - The story comes, in this order, from: "story #n" in the start text; a branch name `<type>/<letter>-<n>-…`; "PR n", "PR #n" or a `/pull/n` link, when exactly one story has it; a bare "#n" in the description or the start text's first line, not after "PR".
    - A number counts only when it is a story of this project (a key of `titles`), looked up when the row is drawn. No match: the job's words, no number.
 2. **Progress.**
-   - Working, usual time known: "2 of about 8 min" with a bar filled to that share. Unknown: only "2 min", on the same left edge.
-   - **Taking long**: more than twice the usual time and longer than each remembered run, from three remembered runs on: amber clock, "25 min, usually 10", full amber bar. The bar alone needs one run.
+   - Working, usual time known: "2 of about 8 min" with a bar filled to that share. Unknown, or under 1 min: only "2 min", on the same left edge.
+   - Over the usual time, not yet taking long: "15 min, usually 10" in the normal grey, bar full and grey. The usual time is always in minutes: "50 of about 70 min", "1 h 05, usually 45". When it does not fit, "about" goes first.
+   - **Taking long**: more than twice the usual time and longer than each remembered run, from three remembered runs on: "25 min, usually 10" in amber with a full amber bar, no clock. Where "usually" is left out (520 px, its chips, 80 columns) the amber clock stands in the bar's place. The bar alone needs one run.
    - Failed: red error icon, "Failed 02:14", no bar. Standing by, stopped and done keep their icon and word with the time.
    - **Usual time** = the median of the last five runs that count, kept across sessions in `$.store` under `usual`: agents by role, commands by a short hash of project folder and description. At most 60 names, the longest unused goes first.
    - A run counts only when this session saw it start and saw its report `completed`. Not counted: failed, stopped, killed, first seen ended, gone from the list without a report, the later part of a resumed agent, a command without a description. Time spent standing by is part of the run.
@@ -80,7 +81,7 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
    - A closed failure is stored with the dismissed ids, an agent's story by its id, both under the session's key: a reload brings neither back wrong.
    - Nobody repeats a failed agent: its row stays until Dismiss, so the user is the one who notices. The command's text stays in memory, never in the store.
 4. **Opened row** (press on the row's title): one quiet line from the title's edge: "Ran 12 min, opus 5.5", then for a failure Ask why and Dismiss as quiet chips.
-   - A shared failure row opens to one line per failure, each with its Dismiss, as far as five lines allow; then "Dismiss all".
+   - A shared failure row opens to one line per failure, each with Ask why and Dismiss, as far as five lines allow; then "Dismiss all". Failures that do not fit are counted in the paging button and come first on its next page; the button then says how many it takes ("Dismiss all 5").
    - With one or two rows the opened line adds one line. From three rows on the height stays: working rows go behind the paging button first, a failure last. Compact gets one line more, as today.
 5. **Buttons**, right side, in pairs with a wider gap between: Questions, Recap · Dashboard, GitHub · End session, fold.
    - Questions runs `$.command.run({ command: "trickster:questions" })` at once, as Recap.
@@ -89,10 +90,11 @@ Leaving and off: none, `agentsBand: false` keeps its meaning and the status line
 6. **Night rectangle.** Moon, "Night to 12:00", X and status icon in one violet block, as high as a button, its left edge on the rows' edge. X and status stay two buttons with their names, presses and questions. "Night starting…" and "Night ending…" stand in the same block. Night off: "Start night".
    - Built as three `Svg` pieces without a gap: moon and text (round left corners), X, status (round right corners); X and status are `plain` buttons. A `Box` has no round corners without a border.
 7. **Compact and narrow.**
-   - A chip reads role, title, number, progress; its own ground fills from the left in a stronger tone up to the progress (late: full, amber words). Failed: quiet ground, error icon, "failed", first in its kind; no outline.
+   - A chip reads role, title, number, progress; its own ground fills from the left in a stronger tone up to the progress (late: full, amber words "25 min, usually 10"). The words keep a contrast of 4.5 on the stronger tone in every role colour. Failed: quiet ground, error icon, "failed", first in its kind; no outline.
    - 520 px: moon and "12:00"; Questions, Recap, Dashboard and End are words without icons; GitHub and fold are icons. The time is short: "2 of 8 min", in a chip "2 min". Titles are cut before the number; "usually 10" goes to the opened line.
    - No time, count or state is ever cut.
 8. **Terminal.** The same rows and order; a rule under the buttons; a bar of six block characters beside the time, four at 80 columns; the night on a violet ground.
+   - No blank line between agents and commands. The role column holds the longest name of the role table and one space; the title gives way. A role name of trickster is never cut, another plugin's longer one is.
    - Status line (section off): running agents only, as role name, title with number, time; five rows, then "+N more". Title: the job's words of `agents-active.json`, without a read of the story list.
    - It has no commands, no bar and no failures (the sheet shows them, not built): `background.json` has no end of a command, the list drops failed agents, and `agents-status.js` stays as it is.
 9. **Height.** App: 137 px calm, 185 px at most in the drawing, so about 197 px with the app's frame (the 191 of `menu-section.md` goes). Terminal 9 lines at most (8 before). A question stands under the buttons in place of the two calmest rows, so it changes no height; the opened row as in value 4.
@@ -169,14 +171,16 @@ Journey section-repeat (`hooks/band/section-repeat.test.tsx`):
 2. another command starts → the failed row stays; the user's message 10 s later → gone, 5 s later → stays; a notification → stays
 3. an agent fails → stays over a message; same role and story starts 5 s after the notice, then the 15 s look → one row, running; another story → stays
    - two builders of one story, one fails, a third starts → the failure stays; two failures, one start → one stays; a reload → a closed failure stays away
-4. several failures opened → one Dismiss each, then Dismiss all; dismissed ones stay away after a reload
-- Rules: `test/unit/section-rows-rules.test.js`: story from each kind of start text, "PR #634" is never story 634, a number that is no story here shows none, a pull request of two stories gives none; median, five runs, 60 names, unreadable store; order; no text cut in the progress column at 760 and 520 px; no raw command outside the opened line
+4. several failures opened → Ask why and Dismiss each, then Dismiss all; five failures → the hidden ones are counted; dismissed ones stay away after a reload
+- Rules: `test/unit/section-rows-rules.test.js`: story from each kind of start text, "PR #634" is never story 634, a number that is no story here shows none, a pull request of two stories gives none; median, five runs, 60 names, unreadable store; order; no text cut in the progress column at 760 and 520 px (15 min of 10, 65 of 45, 50 of 70), "Security reviewer" whole at 520 px and 80 columns, contrast 4.5 on each chip tone; no raw command outside the opened line
 - Rules: `test/unit/menu-section.test.js`: `questions` (notes yes, `low` and `red` no, `merge` only with auto merge off), `prs`, null on an unreadable list; `test/unit/status-line.test.js`: title, five rows, "+N more", control signs removed
 - First real run: the owner's app after the update: heights, the bar, whether pressing a row is found.
 - Test files: `hooks/band/section-progress.test.tsx`, `hooks/band/section-repeat.test.tsx`, `test/unit/section-rows-rules.test.js`, `test/unit/menu-section.test.js`, `test/unit/status-line.test.js`
 
 ## Critique
-The first draft was read by a second ux-reviewer on 23-12 (5 large, 6 small findings; improved once), before the owner's corrections; that version was not committed.
+Draft read: ux-reviewer 23-12 at 7ae121ad2f18f6e96905362c8c84bed9017b4b2e
+- 5 findings, all taken as words, no new drawing: over the usual time, the clock, the shared failure row, long role names, no blank line in a terminal: values 2, 4, 7, 8
+- The first draft was read by a second ux-reviewer on 23-12 (5 large, 6 small findings; improved once), before the owner's corrections; that version was not committed.
 Critic: spec-reviewer 23-12 at 803b47ce, 8 findings, all taken
 - 1: `background.json` has no end: agents only in the status line, value 8
 - 2: 29 % false alarms, wrong runs: value 2
