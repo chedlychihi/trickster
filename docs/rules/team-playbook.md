@@ -8,7 +8,7 @@ Rules every session of trickster's development follows, for every person, clone 
 - Every document (spec, card, hand-off, report, note) is structured: the answer first, a table for two or more attributes, else bullets or numbered steps, no paragraph over two sentences, each fact once (owner 21-12).
 - A status line starts with a bold state and names the story; no commit shas or agent ids.
 - The dashboard is desktop only: no narrow or mobile drafts, shots, CSS or tests.
-- Screen work: measure against the target pictures side by side, settle each difference in one Q&A round, then build once.
+- Screen work: measure against the section sheets and the layout note side by side (a whole-page target: against it), settle each difference in one Q&A round, then build once.
 - A visual-only fix (CSS, layout, colour) is checked by its screenshot against the target, not CSS unit tests; one agent builds, one review.
 
 ## Specs and features
@@ -24,17 +24,19 @@ Rules every session of trickster's development follows, for every person, clone 
 
 ## Stories
 
-- Workflow problems from projects arrive as issues labeled `feedback`: triage them at session start.
+- Workflow problems from projects arrive as issues labeled `feedback`: file them as ideas at session start.
 - A missing feature of the owner's first named project is looked up in `docs/parity.md` (status and owning story told back); not there: a new row and a story, same turn.
-- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; lows, also ones the change introduced, go to the track's one punch-list story, never a GitHub issue.
-- A workflow gap met while working is filed the same turn in the run's one gaps story (`triage <id> accept --main <story>`); each low goes on its punch list the same turn. A report line alone is never enough (owner, 21-12).
+- Blocking findings (rule `review-buckets`) are fixed tests-first before merging; every low is answered before the merge (`trickster story low <id>.<n>`: idea or drop), never a GitHub issue.
+- A workflow gap met while working is filed the same turn as an idea with `--gap` (or a line of the run's one gaps story, `story put <id> into <story>`); each low is answered the same turn (`trickster story low`). A report line alone is never enough (owner, 21-12).
+- Flow (day and night; specs, builds, shipping): after started stories, **enabler first** (what speeds up the next ones), then **shortest job first** (ready and small). A big story never holds up finished work. Checked by the orchestrator at each merge, unasked (owner 23-12).
 - Finish the current plan before building the next, which meanwhile gets only spec, critique and Q&A; a story with commits or an open PR is finished first. Stories that share a core workflow file (`modes.md`, `notice.md`, card code, hooks, config format) build one at a time, each merged first (owner 21-12).
 - A workflow problem, bug or redundant step that holds work up states its root cause first, then today's fix (rule `playbook-loop`, owner 11-12).
 - A problem's cause is found by reading the change and its code (the dirty file's diff, the check that fired), never guessed; the root-cause line cites what was read (owner 21-12).
 - A bug found while building is fixed in that story; another open story when it owns the files; its own fix story only when none does.
-- Spec `## Parts` rows after A are `Part <letter>:` steps of the same story, one branch, one PR; `--split` (with `--agreed`) makes part stories only when the owner picks it (#1164). Done story gets parts: `story reopen <id> "<why>"`.
+- Spec `## Parts` rows after A are `Part <letter>:` steps of the same story, one branch, one PR. A done story gets new parts: `story reopen <id> "<why>"`.
+- Local optimum: an improvement (workflow, code, screen, cost) starts from the goal, not from today's step, and compares three angles before one is picked: tune the step, reach the goal another way, drop the step. The pick says why the others lost, also when the obvious one wins. No angle drops or weakens a safety gate, review or hook without the owner's yes (owner 23-12).
 - A change to how the workflow runs (who does a step, a harness format, a rule's wording) gets a Q&A with the owner first: options and a recommendation, never decided alone (owner 21-12).
-- Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and offers `story set <id> --parent <other>`; related small stories go on one PR in ordered parts, one in flight, the owner's first.
+- Stories sharing files, area or spec: the start check refuses the second (`planner.overlap`) and names the other story; related small stories go on one PR (`story put <x> into <y>`) in ordered parts, one in flight, the owner's first.
 - With `merge.syncScope: "none"` and `merge.behindOk: "clean"` (#866) a behind PR merges when its merge with main is clean and shares no file (`trickster switch behindOk off`, owner, turns it off). Otherwise after each merge: `trickster story catch-up --merged <sha>`, re-ship, delta review (the base merge's diff only); 2+ ready PRs use the train, most-clashing first.
 - While a local merge or check gate runs, no builder or test-writer runs tests.
 - Decide a change's home (story, branch, worktree) before the first write; a blocked tool means re-plan, never a workaround.

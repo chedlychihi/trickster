@@ -12,9 +12,10 @@ const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice
 /** The agents' list changed under its lock; change(entries) → the new list, or null to leave it; entries over 12 h dropped */
 function edit(ctx, change) {
   return withLock(ctx.agentsFile, () => {
-    const read = readJson(ctx.agentsFile, [], { warn: () => {} });
+    let broken = false;
+    const read = readJson(ctx.agentsFile, [], { warn: () => { broken = true; } });
     const entries = Array.isArray(read) ? read : [];
-    const next = change(entries);
+    const next = change(entries, broken || !Array.isArray(read));
     if (next) writeJson(ctx.agentsFile, next.filter((entry) => ctx.now - Date.parse(entry.since || 0) < STALE_MS));
     return entries;
   });

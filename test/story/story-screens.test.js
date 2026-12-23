@@ -29,7 +29,7 @@ function screened(t, { work, base, ui = { files: ["**/*.html"] } } = {}) {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
   const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  fs.writeFileSync(file, JSON.stringify({ ...config, ui, ...(work ? { work: { default: work, profiles: { light: { builderCheck: "related" } } } } : {}), ...(base ? { branches: { ...config.branches, base } } : {}) }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...config, ui, ...(work ? { work: { default: work, profiles: { light: { builderCheck: "related", builders: 1 } } } } : {}), ...(base ? { branches: { ...config.branches, base } } : {}) }, null, 2));
   p.png = (name = "shot é.png") => { const one = path.join(p.dir, name); fs.writeFileSync(one, PNG); return one; };
   p.pic = (label) => { const run = p.story(["picture", "1", p.png(), "--label", label]); assert.equal(run.status, 0, run.stderr); };
   p.pictures = () => JSON.parse(fs.readFileSync(path.join(p.state, "stories.json"), "utf8")).items.find((one) => one.id === 1).pictures || [];
@@ -111,10 +111,11 @@ test("two agreed drawings need two After pictures: one is refused naming the oth
   accepted(p);
 });
 
-test("an After picture older than the story's tests is not enough", { timeout: 120000 }, (t) => {
+test("an After picture older than the branch's last screen commit is not enough", { timeout: 120000 }, (t) => {
   const p = screened(t);
   p.pic(`${BOARD}: final`); p.pic(`After: ${BOARD}`);
-  built(p, { testsAt: Date.now() + MINUTE }); // the tests-written fact is newer than both pictures
+  process.env.GIT_COMMITTER_DATE = new Date(Date.now() + MINUTE).toISOString(); // #1086 value 3: the screen commit is newer than both pictures
+  try { built(p); } finally { delete process.env.GIT_COMMITTER_DATE; }
   refused(p, [BOARD]);
 });
 

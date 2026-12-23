@@ -32,7 +32,7 @@ test("orchestrate: an open issue no story links is listed with its fix line; lin
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /#71\b.*Search is slow/);
   assert.match(out.stdout, /gh issue comment <n> --body "Tracked as story #<id> \(<title>\)"/);
-  assert.match(out.stdout, /sub-story/);
+  assert.match(out.stdout, /trickster story idea/);
   for (const n of [72, 73, 74]) assert.doesNotMatch(out.stdout, new RegExp(`#${n}\\b.*(Linked|Closed)`), `#${n} is not listed`);
   assert.doesNotMatch(out.stdout, /Nothing left out/);
 });
@@ -59,11 +59,11 @@ test("doctor: notes each open issue without a story and still exits 0", (t) => {
   assert.doesNotMatch(out.stdout, /note: .*#7[234]\b/);
 });
 
-test("skills triage and orchestrate: the intake at session start, and how to comment", () => {
-  // since #438 the intake is no longer in Session start: batch.md (Batch done) holds it in skill orchestrate; skill triage names it
+test("skill orchestrate: the intake at session start, and how to comment", () => {
+  // since #438 the intake is no longer in Session start: batch.md (Batch done) holds it in skill orchestrate
   const orchestrate = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "SKILL.md"), "utf8");
   assert.doesNotMatch(orchestrate, /gh issue comment/, "the session start no longer carries the issue intake");
-  for (const [name, file] of [["triage", "SKILL.md"], ["orchestrate", "batch.md"]]) {
+  for (const [name, file] of [["orchestrate", "batch.md"]]) {
     const text = fs.readFileSync(path.join(ROOT, "skills", name, file), "utf8");
     assert.match(text, /open (GitHub )?issues?/i, `${name} names the issue intake`);
     assert.match(text, /gh issue comment <n> --body "Tracked as story #<id> \(<title>\)"/, `${name} says how to comment`);

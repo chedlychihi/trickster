@@ -93,9 +93,8 @@ Declared files are the spec's `Touches` plus the card's `Files`, plain paths and
   `<store.dir>/story-start`, as `story-branch.js` locks `story-branch-<id>`; the second waits, then sees the first.
 - In flight: from the branch open until the PR is merged or closed (an open PR keeps blocking). A group whose part 1
   merged leaves part 1 out; the later parts stay in flight.
-- Old cards without Touches: every run of `story plan --path` (no marker; the line vanishes when none is left) prints
-  one line "N open stories declare no Touches: #a, #b", read from `specSources`, which already knows each story's
-  files. The count today: not counted by hand.
+- Old cards without Touches: `story plan --path` and its line "N open stories declare no Touches" are gone (#1191);
+  the start of such a story still names the missing Touches (`planner.requireTouches`).
 
 Known limit: a card path containing a space is split by `Cards.pathsIn` into words, so such a story reads as "declares no
 Touches" (or a clash on the first word only); name such files by their folder.
@@ -174,8 +173,7 @@ closed PR states); the catch-up wait uses an injected clock (`test/helpers/ci-cl
     `syncScope=all` syncs it.
 12. Ship after catch-up: `syncBase` reports `behind: 0` (one merge, not two).
 13. `planner.groupSmall=false`: the refusal omits the `--parent` offer.
-14. Plan line: `plan --path` prints "N open stories declare no Touches" on every run while one lacks it, and not when
-    none does.
+14. Gone with `story plan --path` (#1191).
 15. Part story: catch-up reads its PR base from the fake gh `pr list` (`baseRefName`, state open and closed) and
     fetches and polls that base.
 16. Ship stop: an undeclared changed file another story declares exits 2 with the Contract line; under

@@ -3,6 +3,16 @@
 Build history moved out of README.md (story #424). Paragraphs are grouped by the version they name; a paragraph that names no
 version sits under the newest group its story numbers fit, or under Earlier. Text is unchanged.
 
+## 0.2.0
+The first release for friends.
+- Work is a list of stories. An idea is talked through, a feature gets a short spec, a fix a failing test.
+- Agents build, others review. Light builds one story at a time, Normal two side by side.
+- Nothing merges untested: tests run on this PC or on GitHub. Main is protected; secrets are caught before a commit.
+- The dashboard shows each story, its stage and what waits for you.
+- Leaving? A night run or Away works until a time you set, and stops at a share of your weekly Claude limit.
+- Setup works on an empty folder too. An update keeps your stories and can go back.
+Known: GitHub only. Setup finds test commands for JavaScript and Python; else you name one. The dashboard has no stop command.
+
 ## 0.1.4 (dev line)
 
 Heavy-job sharing (#1107): Codex runs and their nested checks take no heavy slot; one Codex run per project runs at

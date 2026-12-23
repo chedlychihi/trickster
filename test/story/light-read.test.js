@@ -56,11 +56,12 @@ test("a story window whose archived line is gone says so", { timeout: 120000 }, 
   assert.equal((await (await served(t, p))("/api/state/story/1")).textMissing, "archived text not found");
 });
 
-test("a spec agreed again on a reopened story does not make its archived done part twice", { timeout: 120000 }, (t) => {
+test("a spec agreed again on a reopened story does not make its archived done line twice", { timeout: 120000 }, (t) => {
   const key = "docs/specs/x.md";
-  const p = fixture(t, [story(1, { level: "main", doneWhen: ["x"] }), story(2, { parent: 1, details: `Part: ${key} B\nPart B of ${key}: the second half.` })]);
+  const p = fixture(t, [story(1, { doneWhen: ["x"], steps: [{ id: 1, type: "task", text: "Part A: first", done: true, serves: 1 }] })]);
   p.ok("story", "reopen", "1", "one more thing");
   const store = p.store();
-  const made = lib("story", "spec-parts.js").create(store, store.read().items.find((one) => one.id === 1), { key, text: "# Spec (#1)\n\n## Parts\n\n| Part | One concern | Build items |\n|---|---|---|\n| A | first | 1 |\n| B | the second half | 1 |\n" });
-  assert.deepEqual([made.error, made.created], [undefined, []]);
+  const made = lib("story", "spec-parts.js").steps(store, store.read().items.find((one) => one.id === 1), { text: "# Spec (#1)\n\n## Parts\n\n| Part | One concern | Build items |\n|---|---|---|\n| A | first | 1 |\n| B | the second half | 1 |\n" });
+  assert.deepEqual([made.error, made.created], [undefined, ["B"]]);
+  assert.deepEqual(store.read().items.find((one) => one.id === 1).steps.map((step) => [step.text, step.done]), [["Part A: first", true], ["Part B: the second half", false]]);
 });

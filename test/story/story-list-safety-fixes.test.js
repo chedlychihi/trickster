@@ -78,7 +78,7 @@ test("restore: a story added after the copy stays listed and is named; one remov
   p.ok("set", "1", "--title", "Cart page");
   const [copy] = fs.readdirSync(listDir(p)).filter((name) => name.endsWith(".json")).sort().slice(-1);
   p.ok("add", "Later");
-  p.ok("delete", "2");
+  require("../../scripts/story/store").openStore(p.main).change((list) => require("../../scripts/story/stories").removeStory(list, "2"));
   const restored = p.run("restore", copy);
   assert.equal(restored.status, 0, restored.stderr);
   assert.equal(p.item(1).title, "Cart", "the copy's list is back");
@@ -114,7 +114,7 @@ test("rules: an open refused move on #1 does not block story resolve 2", LIMIT, 
   fact(store, 1, "hold", {});
   store.record({ story: "1", kind: "unhold", by: "hook", data: { stage: "done" } });
   assert.notEqual(p.item(1).stage, "done", "the automatic Done is refused");
-  const resolved = p.run("resolve", "2", "wont-do", "--reason", "not needed");
+  const resolved = p.run("end", "2", "dropped", "--why", "not needed");
   assert.equal(resolved.status, 0, resolved.stderr);
   assert.equal(p.item(2).stage, "done");
   assert.notEqual(p.item(1).stage, "done", "#1's refused move stays refused");

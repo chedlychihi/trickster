@@ -96,12 +96,12 @@ test("race: two --replace runs of one label at once leave exactly one picture wi
   assert.equal(storeFiles(p).length, 1, storeFiles(p).join(", "));
 });
 
-test("story merge keeps the labels of the merged story's pictures", (t) => {
+test("story put leaves the pictures and their labels on the story that was put", (t) => {
   const p = labelled(t);
   assert.equal(p.story("add", "Second").status, 0);
   assert.equal(p.story("picture", "2", p.png(), "--label", "Rail 1440: final").status, 0);
-  assert.equal(p.story("merge", "2", "1").status, 0);
-  assert.deepEqual(p.pictures().map((one) => one.label), ["Rail 1440: final"]);
+  assert.equal(p.story("put", "2", "into", "1").status, 0);
+  assert.deepEqual(p.pictures(1).map((one) => one.label), ["Rail 1440: final"]);
 });
 
 test("T10/G3 a label with a control, line, bidi or quote character, empty or over 120 characters is refused; 120 is stored", (t) => {

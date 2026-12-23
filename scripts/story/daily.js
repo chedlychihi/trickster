@@ -1,6 +1,6 @@
 // The daily upkeep (docs/specs/keep-light.md, value 8): once a day by the watcher, also at Batch done and in
 // `trickster cleanup`. The archive step moves old texts (archive.js); update backups that lost their backup.json, saved
-// versions and expired runs and logs go (cleanup-kinds.js), never before the clone's first cleanup nor with `cleanup` off.
+// versions and expired runs and logs go (cleanup-kinds.js), and finished stories' working pictures (pictures.js), never before the clone's first cleanup nor with `cleanup` off.
 // The archive step and each removal run under the update's lock, so no update is making what goes.
 // Tests: test/story/light-upkeep.test.js.
 const fs = require("node:fs");
@@ -63,7 +63,12 @@ function daily(root, { now = Date.now() } = {}) {
       underUpdateLock(ctx, () => kinds.versions(ctx, require("./worktree-rule").listTrees(ctx.root), { dry: false }).removed + kinds.runs(ctx, { dry: false }).removed)];
     const total = removed.reduce((sum, one) => sum + (one || 0), 0);
     if (total) out.push(`Upkeep: ${total} old backups, versions, runs and logs removed`);
+    const pictures = underUpdateLock(ctx, () => require("./pictures").endWorking(openStore(ctx.root, { config: ctx.config }), { now }));
+    if (pictures) out.push(`Upkeep: ${pictures} working pictures of finished stories removed`);
   }
+  // slow tests' causes never fail the daily run: a failure is said, not thrown
+  const unmeasured = (error) => process.stderr.write(`trickster: slow tests' causes not measured: ${error.message}\n`);
+  try { Promise.resolve(require("../lanes/why").startBatch(ctx.root)).catch(unmeasured); } catch (error) { unmeasured(error); }
   writeJson(marker, { day: localDay(now) });
   return out;
 }

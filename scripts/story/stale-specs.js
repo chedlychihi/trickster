@@ -1,5 +1,4 @@
 // #894: compare the agreed spec's portable pin with first-parent merges on the base. Git failures never close a door.
-const { theme } = require("./mains");
 const path = require("node:path");
 const { runGit, filesIn } = require("./specs");
 const { covers } = require("./cards");
@@ -126,7 +125,7 @@ function changes(store, item, spec, result) {
 /** Agreed open stories without tests. Recomputed on each plan, including after merges of an unattended run. */
 function pending(store, items) {
   if (!store) return [];
-  return items.filter((one) => !theme(one) && !["done", "inbox", "hold"].includes(one.stage)).flatMap((item) => {
+  return items.filter((one) => !["done", "inbox", "hold"].includes(one.stage)).flatMap((item) => {
     try { const done = require("./spec-ready").assess(store, item); return done.stale || done.valuesChanged ? [{ item, line: done.line }] : []; } catch { return []; }
   });
 }
@@ -135,7 +134,7 @@ function pending(store, items) {
 function rechecked(store, sha) {
   const { refOf } = require("./clone"), facts = require("./facts").readFacts(store.factsFile).facts;
   const begun = (item) => facts.some((one) => ["tests-written", "built"].includes(one.kind) && [String(item.id), refOf(item.id, store.clone())].includes(String(one.story)));
-  return store.read().items.filter((one) => !theme(one) && !["done", "inbox"].includes(one.stage) && !begun(one)).flatMap((item) => {
+  return store.read().items.filter((one) => !["done", "inbox"].includes(one.stage) && !begun(one)).flatMap((item) => {
     try {
       const { spec } = require("./spec-ready").assess(store, item, { stale: false, sheet: false });
       const files = spec && scan(store, item, spec).merges.find((merge) => merge.sha === sha)?.files;

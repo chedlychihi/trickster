@@ -113,17 +113,6 @@ test("rules: findings are counted by lines and `->` is read as the arrow; the un
   assert.match(said(p), /"## Spec values" changed since the owner agreed/, "the unattended line carries the hash too");
 });
 
-test("rules: a sub-story passes on its parent's spec and on the critic's fact of a sibling", { timeout: 300000 }, (t) => {
-  const p = withStory(t, "feature");
-  p.ok("add", "Part A", "--kind", "fix", "--parent", "1");
-  p.ok("add", "Part B", "--kind", "fix", "--parent", "1");
-  const draft = readySpec(p, 1, { critique: false });
-  assert.match(said(p, 3), /not ready: no critique/, "no critic yet");
-  assert.equal(critic(p, draft, { id: 2 }).status, 0);
-  readySpec(p, 1, { at: draft.sha.slice(0, 9) });
-  for (const id of [2, 3]) assert.doesNotMatch(said(p, id), /not ready/, `#${id}`);
-});
-
 test("rules: a normal story whose critic ran and no test-writer keeps the normal route (card save and brief name no spec-reviewer)", { timeout: 300000 }, (t) => {
   const p = withStory(t);
   const draft = readySpec(p, 1, { critique: false });

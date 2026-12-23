@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { CARD, world, agentOf, running, contextOf } = require("../helpers/facts-kept");
 const { testsLine } = require("../helpers/tests-first-line");
+const { twoAtOnce } = require("../helpers/project");
 
 const T = { timeout: 120000 };
 const SHIPPED = "DONE: shipped é\nProcesses left: none";
@@ -79,6 +80,7 @@ test("value 21 (guard): a message brings a finished agent back on its story", T,
 
 /** Two agents of one role, started on stories 1 and 2 in that order; neither brief on disk yet */
 function pair(p) {
+  twoAtOnce([p.main, p.wt], "pr-shipper");
   ok(p.start("pr-shipper", CARD(1)));
   ok(p.start("pr-shipper", CARD(2)));
   return { one: agentOf(p, "pr-shipper", "ship-1"), two: agentOf(p, "pr-shipper", "ship-2") };

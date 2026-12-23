@@ -1,6 +1,5 @@
-// Tracks and Needs-you notes (part 1b, values 13-17): <state>/plan.json holds only what cannot
-// be derived. A write is one `store.change` call: the checks against the list, plan.json first, then the list (only for a story's
-// log note). A file that does not parse or that a newer trickster wrote is never written. Tests: test/story/status-tracks.test.js.
+// Tracks and Needs-you notes (part 1b, values 13-17), kept on the story list (#1191): `list.tracks`, `story.track`, `list.needs`.
+// `readPlan` answers them in the old plan shape. A write is one `store.change` call. Tests: test/story/status-tracks.test.js.
 const path = require("node:path");
 const S = require("./stories");
 const { logEntry } = require("./management");
@@ -10,29 +9,42 @@ const { parseRef } = require("./clone");
 const { slug } = require("./stages");
 const { stateOf } = require("./status-state");
 const { oneLine, iso, refused } = require("./text");
-const { writeJson } = require("../lib/artifacts");
 const { readState, UnreadableStateError } = require("../lib/state-read");
+const OneList = require("./one-list");
 
-const MAX = { tracks: 9, id: 30, name: 60, direction: 120, stories: 60, retired: 20, needs: 12, text: 160 };
-const fileOf = (dir) => path.join(dir, "plan.json");
-const emptyPlan = () => ({ version: 1, tracks: [], needs: [] });
+const MAX = { tracks: 9, id: 30, name: 60, direction: 120, stories: 60, retired: 20, needs: 12, text: 160, todo: 30, line: 2000 };
 const activeOf = (plan) => (plan.tracks || []).filter((track) => !track.retiredAt);
 
-/** The plan; a missing file is an empty one, any other trouble { unreadable: true } (never moved aside) */
-function readPlan(dir, { plan: supplied } = {}) {
+/** { version, tracks: [{ id, name, stories, retiredAt }], needs }, worked out from the list (a list of format 3: from it and
+ * plan.json); a file that does not parse or that a newer trickster wrote is { unreadable: true } */
+function readPlan(dir) {
+  const file = path.join(dir, "stories.json");
   try {
-    const raw = { ...emptyPlan(), ...(supplied || readState(fileOf(dir), {})) };
-    const receipt = readState(path.join(dir, "stories.json"), null)?.trackPlacement;
-    const plan = receipt ? require("./placement").recover(raw, receipt) : raw;
-    const sound = Array.isArray(plan.tracks) && plan.tracks.every((one) => typeof one?.id === "string" && Array.isArray(one.stories))
-      && Array.isArray(plan.needs) && plan.needs.every((one) => one && typeof one === "object")
-      && (plan.declined === undefined || (Array.isArray(plan.declined) && plan.declined.every((one) => typeof one?.name === "string" && typeof one.at === "string")))
-      && (plan.goal === undefined || (Array.isArray(plan.goal?.steps) && plan.goal.steps.every((one) => one && typeof one === "object")));
-    if (!sound) throw new Error("invalid plan structure");
-    return plan;
+    let list = readState(file, null) || require("./stories").emptyList();
+    if (!Array.isArray(list.items)) throw new Error("invalid list structure");
+    if (list.version < OneList.VERSION) {
+      const old = OneList.oldPlan(dir, list);
+      if (old.unreadable) throw old.error;
+      list = OneList.convert(list, old);
+    }
+    return planOf(list);
   } catch (error) {
-    return { unreadable: true, stateError: error instanceof UnreadableStateError ? error : new UnreadableStateError(fileOf(dir), error) };
+    return { unreadable: true, stateError: error instanceof UnreadableStateError ? error : new UnreadableStateError(file, error) };
   }
+}
+const planOf = (list) => ({ version: 1, tracks: OneList.tracksOf(list), needs: list.needs || [], ...(list.declined ? { declined: list.declined } : {}) });
+
+/** A changed plan put back onto the list: the tracks' names, each story's track, the notes */
+function fold(list, plan) {
+  const home = new Map();
+  for (const track of activeOf(plan)) for (const id of track.stories) home.set(id, track.id);
+  const listed = new Set(activeOf(planOf(list)).flatMap((track) => track.stories));
+  const items = list.items.map((item) => {
+    if (home.has(item.id)) return { ...item, track: home.get(item.id) };
+    const { track, ...rest } = item;
+    return listed.has(item.id) || !activeOf(plan).some((one) => one.id === track) ? rest : item;
+  });
+  return { ...list, items, tracks: plan.tracks.map(({ stories, ...track }) => track), needs: plan.needs, ...(plan.declined ? { declined: plan.declined } : {}) };
 }
 
 /** The facts with their story as this clone's number (a string); another clone's are left out */
@@ -59,22 +71,20 @@ function cleanTracks(tracks, list, facts) {
 
 /** One write under the list's lock: apply(plan, list) → { plan, said, noted?: [[id, text]] } or a refusal */
 function write(store, apply) {
-  const done = store.change((list) => {
-    const file = fileOf(store.dir);
-    const plan = readPlan(store.dir);
-    if (plan.unreadable) return { ...refused(409, `plan.json does not parse: fix or delete ${file}`), stateError: plan.stateError };
-    if (plan.version > 1) return refused(409, "plan.json was written by a newer trickster");
+  return store.change((list) => {
+    const plan = planOf(list);
     const retired = plan.tracks.filter((track) => track.retiredAt);
     const result = apply({ ...plan, tracks: [...cleanTracks(activeOf(plan), list, localFacts(store)), ...retired] }, list);
     if (result.error) return result;
-    writeJson(file, result.plan);
-    let next = null;
+    let next = fold(list, result.plan);
     // Placement is metadata: on a punch list it must never become one of the numbered findings.
-    for (const [id, text] of result.noted || []) next = S.withItem(next?.list || list, id, (item) => require("./list-notes").isPunch(item) ? { item } : logEntry(item, "note", text, { now: store.now() }), { now: store.now() });
-    if (next?.error) return next;
-    return { status: 200, said: result.said, ...(next ? { list: next.list } : {}) };
+    for (const [id, text] of result.noted || []) {
+      const noted = S.withItem(next, id, (item) => require("./list-notes").isPunch(item) ? { item } : logEntry(item, "note", text, { now: store.now() }), { now: store.now() });
+      if (noted.error) return noted;
+      next = noted.list;
+    }
+    return { status: 200, said: result.said, list: next };
   });
-  return done.status === 423 ? refused(423, `plan.json not written: ${done.error}`) : done;
 }
 
 const length = (text) => [...text].length;
@@ -93,26 +103,6 @@ const unknown = (ref) => refused(404, `No active track "${ref ?? ""}": trickster
 const said = (active, track, what) => `Track ${active.indexOf(track) + 1} (${oneLine(track.name, MAX.name)}): ${what}`;
 const count = (n) => `${n} ${n === 1 ? "story" : "stories"}`;
 
-const mergedCount = (track, list) => track.stories.filter((id) => {
-  const item = list.items.find((one) => one.id === id);
-  return item?.stage === "done" && stateOf(item, {}).id === "merged";
-}).length;
-
-/** Batch done's single list: accepted open stories without an active track, then declined suggestions. */
-function looseText(plan, list, facts = []) {
-  const taken = new Set(cleanTracks(activeOf(plan), list, facts).flatMap((one) => one.stories));
-  const loose = list.items.filter((item) => item.level !== "main" && !["done", "inbox"].includes(item.stage) && !taken.has(item.id));
-  return ["Loose stories", ...loose.map((item) => `#${item.id} ${String(item.title).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ").slice(0, 120)} · ${item.aim || "no aim given"} · ${item.gain || "no gain given"} · ${item.size || "M"}`),
-    ...(!loose.length ? ["  none"] : []), "Declined tracks", ...(plan.declined || []).map((one) => `  ${oneLine(one.name, MAX.name)} (${one.at})`)].join("\n");
-}
-
-function doneLines(plan, list, facts = []) {
-  return cleanTracks(activeOf(plan), list, facts).flatMap((track) => {
-    const n = mergedCount(track, list);
-    return n && n === track.stories.length && n > (track.keptAt || 0) ? [`Track ${oneLine(track.name, MAX.name)}: all ${n} stories merged: close it?`] : [];
-  });
-}
-
 /** The accept is already saved. Track failure is reported without undoing that write. */
 function fillAccepted(store, id, ref) {
   try {
@@ -128,33 +118,17 @@ function fillAccepted(store, id, ref) {
 
 /** The refusal for stories placed into `target` (active: the tracks as they would be), or null */
 function placeProblem(list, active, target, ids) {
-  const trackOf = (id) => active.find((track) => track.stories.includes(id));
   if (target.stories.length > MAX.stories) return `A track holds ${MAX.stories} stories: remove one first`;
   for (const id of ids) {
     const item = list.items.find((one) => one.id === id);
     if (!item) return `No story #${id}`;
     if (item.stage === "done") return `#${id} is closed: a track takes open stories`;
-    const home = item.parent && trackOf(item.parent);
-    if (home && home !== target) return `#${id} is a part of #${item.parent}, which is in track ${home.id}: trickster story track move ${id} ${home.id}`;
-    const away = list.items.find((one) => one.parent === id && trackOf(one.id) && trackOf(one.id) !== target);
-    if (away) return `#${id} has part #${away.id} in track ${trackOf(away.id).id}: trickster story track remove ${away.id} first`;
   }
   return null;
 }
 
-/** The verbs of `story track`: (plan, list) → a write's result. input: { words, name, direction, tracks, first, before, now } */
+/** The verbs of `story track`: (plan, list) → a write's result. input: { words, name, direction, first, before, now } */
 const VERBS = {
-  decline({ words: [name = ""], now }, plan) {
-    const bad = lineProblem("track name", name.trim(), MAX.name);
-    if (bad) return refused(400, bad);
-    const declined = [...(plan.declined || []).filter((one) => slug(one.name) !== slug(name)), { name: name.trim(), at: iso(now) }].slice(-20);
-    return { plan: { ...plan, declined }, said: `Track ${oneLine(name, MAX.name)}: declined` };
-  },
-  keep({ words: [ref] }, plan, list) {
-    const active = activeOf(plan), track = pick(active, ref);
-    if (!track) return unknown(ref);
-    return { plan: { ...plan, tracks: plan.tracks.map((one) => one === track ? { ...one, keptAt: mergedCount(track, list) } : one) }, said: said(active, track, "kept open") };
-  },
   add({ words: [name = "", ...ids], direction = "" }, plan, list) {
     const active = activeOf(plan);
     if (active.length >= MAX.tracks) return refused(409, `${MAX.tracks} tracks are active: retire one first`);
@@ -162,7 +136,7 @@ const VERBS = {
     if (bad) return refused(400, bad);
     const stories = [...new Set(ids.map(Number))];
     const held = stories.map((id) => [id, active.find((track) => track.stories.includes(id))]).find(([, track]) => track);
-    if (held) return refused(409, `#${held[0]} is in track ${held[1].id}: trickster story track move ${held[0]} ${slug(name)} (after adding the track without it)`);
+    if (held) return refused(409, `#${held[0]} is in track ${held[1].id}: trickster story set ${held[0]} --track ${slug(name)} (after adding the track without it)`);
     const track = { id: slug(name.trim()), name: name.trim(), direction: direction.trim(), stories, retiredAt: null };
     const problem = placeProblem(list, [...active, track], track, stories);
     if (problem) return refused(409, problem);
@@ -178,19 +152,17 @@ const VERBS = {
     const next = { ...track, ...(name === undefined ? {} : { name: name.trim() }), ...(direction === undefined ? {} : { direction: direction.trim() }) };
     return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? next : one)) }, said: said(active.map((one) => (one === track ? next : one)), next, "updated") };
   },
-  order({ words, tracks }, plan) {
+  /** #1192 value 5: a line of the track's "still to do"; only open lines count toward the 30 */
+  todo({ words: [ref, value = ""] }, plan, list) {
     const active = activeOf(plan);
-    if (tracks) {
-      const ordered = words.map((ref) => pick(active, ref));
-      if (ordered.length !== active.length || new Set(ordered).size !== active.length || ordered.includes(undefined)) return refused(400, `Name every active track once: ${active.map((one) => one.id).join(" ")}`);
-      return { plan: { ...plan, tracks: [...ordered, ...plan.tracks.filter((one) => one.retiredAt)] }, said: `Tracks: ${ordered.map((one) => one.id).join(", ")}` };
-    }
-    const [ref, ...ids] = words;
     const track = pick(active, ref);
     if (!track) return unknown(ref);
-    const stories = ids.map(Number);
-    if (stories.length !== track.stories.length || new Set(stories).size !== stories.length || !stories.every((id) => track.stories.includes(id))) return refused(400, `Name each story of the track once: ${track.stories.join(" ")}`);
-    return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? { ...one, stories } : one)) }, said: said(active, track, `reordered, ${count(stories.length)}`) };
+    const text = value.trim(), bad = lineProblem("still-to-do line", text, MAX.line);
+    if (bad) return refused(400, bad);
+    const lines = track.todo || [];
+    if (lines.filter((line) => !require("./track-todo").taken(line, list).done).length >= MAX.todo) return refused(409, `A track holds ${MAX.todo} open still-to-do lines: make one a story first (trickster story add --from-track ${track.id}.<n>)`);
+    const next = { ...track, todo: [...lines, { n: Math.max(0, ...lines.map((line) => line.n)) + 1, text }] };
+    return { plan: { ...plan, tracks: plan.tracks.map((one) => (one === track ? next : one)) }, said: said(active.map((one) => (one === track ? next : one)), next, `still to do ${next.todo.at(-1).n} added`) };
   },
   move({ words: [ref, to], first, before }, plan, list) {
     const id = Number(ref);
@@ -222,7 +194,7 @@ const VERBS = {
     while (plan.tracks.some((one) => one.id === `${track.id}-r${n}`)) n += 1;
     const gone = { ...track, id: `${track.id}-r${n}`, stories: [], retiredAt: iso(now) };
     const retired = [...plan.tracks.filter((one) => one.retiredAt), gone].sort((a, b) => String(a.retiredAt).localeCompare(String(b.retiredAt))).slice(-MAX.retired);
-    return { plan: { ...plan, tracks: [...active.filter((one) => one !== track), ...retired] }, said: said(active, track, "retired") };
+    return { plan: { ...plan, tracks: [...active.filter((one) => one !== track), ...retired] }, said: said(active, track, `retired${(track.todo || []).filter((line) => !line.story).map((line) => `\n  still to do, not a story: ${line.text}`).join("")}`) };
   },
 };
 
@@ -243,4 +215,4 @@ const NEEDS = {
   },
 };
 
-module.exports = { MAX, readPlan, localFacts, activeOf, cleanTracks, looseText, doneLines, fillAccepted, write, lineProblem, VERBS, NEEDS };
+module.exports = { pick, fold, planOf, MAX, readPlan, localFacts, activeOf, cleanTracks, fillAccepted, write, lineProblem, VERBS, NEEDS };

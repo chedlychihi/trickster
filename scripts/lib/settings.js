@@ -24,7 +24,9 @@ function parseValue(text) {
 function resolve(key, { profile = "normal" } = {}) {
   const full = /^work\.(?!profiles\.)/.test(key) ? `work.profiles.${profile}.${key.slice(5)}` : key;
   if (schemaOf(full)) return { key: full };
-  const reason = /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
+  const kind = /^work\.profiles\.[a-z]+\.agents\.([^.]+)/.exec(full)?.[1];
+  const reason = kind && !Object.hasOwn(Work.SHIPPED, kind) ? `unknown agent kind; the kinds are ${Object.keys(Work.SHIPPED).join(", ")}`
+    : /^(version|trickster|minVersion|pin|channel)(\.|$)/.test(key) ? "format key"
     : /^(branches|runtime|state|env)(\.|$)/.test(key) ? "safety key"
       : /^(prGate|lanes|fallbackLane|releaseRunsAll|work\.(default|awayMerge))(\.|$)/.test(key) ? "gate reads it" : "unknown key";
   return { refusal: `${key}: not tunable: ${reason}` };
@@ -114,7 +116,9 @@ function valueOf(config, key) {
 function details(root) {
   const state = Store.readState(root), { good, bad } = inspect(state.entries), team = teamOf(root);
   const effective = apply(team.config, good);
-  const rows = keys().map((key) => {
+  // #1101: of the agent keys only a set value is a row (each kind has three)
+  const shown = (key) => !/\.agents(\.|$)/.test(key) || (/\.agents\.[^.]+\.[^.]+$/.test(key) && valueOf(effective, key) !== null);
+  const rows = keys().filter(shown).map((key) => {
     // An object setting also supplies its descendants.
     const parent = Object.keys(good).filter((own) => key === own || key.startsWith(`${own}.`) && get(good[own].value, key.slice(own.length + 1)) !== undefined)
       .sort((a, b) => b.length - a.length)[0];

@@ -50,7 +50,7 @@ async function sample(t) {
     { role: "test-writer", job: `#${id.todoRun} Agent in To do`, since: ago(5.5 * MIN) },
   ]));
   // newest change first within each group of the order
-  const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.spec, id.tests, id.checks, part.busy, id.drift];
+  const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.mainBusy, id.spec, id.tests, id.checks, part.busy, id.drift];
   age.forEach((one, at) => patch(where, one, { updatedAt: ago((at + 1) * 60 * MIN + 30000) }));
   return { where, id, part, since, rows: [...age] };
 }
@@ -79,7 +79,7 @@ test("the Now section lists each story in flight once, running first, then waiti
   const { dashboard, page } = await opened(t, s.where);
   const { status } = await stateOf(dashboard);
   assert.ok(status.needsList.some((one) => one.kind === "drift" && one.id === s.id.drift), "sample: the drift story has a drift row");
-  assert.deepEqual(rowsIn(page), s.rows, "no row for a held story, a part to do, a finished part or a main story with a part in flight");
+  assert.deepEqual(rowsIn(page), s.rows, "no row for a held story, a part to do, or a finished part; a former main story is a story like any other (#1192)");
   const head = words(page.$("[data-now] [data-head]"));
   assert.match(head, /Now/);
   assert.match(head, new RegExp(`${s.rows.length} in flight`));

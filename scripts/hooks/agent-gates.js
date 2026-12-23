@@ -16,6 +16,7 @@ const { withItem } = require("../story/stories");
 const { logEntry } = require("../story/management");
 const { findingsOf, classesOf } = require("../story/fact-lines");
 const { refOf } = require("../story/clone");
+const Own = require("../lib/own-agents"), OwnGates = require("../lib/own-gates");
 
 /** One spelling of a folder (8.3 short names, case, links): the root and git's state dir may differ (#452) */
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
@@ -25,8 +26,8 @@ const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** The listed reviewer roles: the core four and the project's own (`review.reviewers`) */
-const reviewersOf = (config) => [...CORE, ...(Array.isArray(config.review?.reviewers) ? config.review.reviewers.filter((one) => typeof one === "string") : [])];
+/** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
+const reviewersOf = (config) => [...CORE, ...Own.stopNames(config)];
 /** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
 const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
@@ -37,15 +38,13 @@ function idsIn(text) {
   return cards.length ? cards : distinct(text.matchAll(/#(\d+)(?!\d)/g));
 }
 
-/** { story } the open leaf story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why } or { main } (#707); never a guess among several ids */
+/** { story } the open story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why }; never a guess among several ids */
 function storyIn(prompt, items, { done = false } = {}) {
   const ids = idsIn(String(prompt || ""));
   if (!ids.length) return { why: "names no story" };
   if (ids.length > 1) return { why: `names ${ids.length} stories (${ids.slice(0, 5).map((id) => `#${id}`).join(", ")}${ids.length > 5 ? ", …" : ""})` };
   const story = items.find((item) => item.id === ids[0]);
   if (!story) return { why: `names #${ids[0]}, which is not on the story list` };
-  const main = require("../story/cards").mainStoryRefusal(items, story);
-  if (main) return { main };
   return story.stage === "done" && !done ? { why: `names #${ids[0]}, which is Done` } : { story };
 }
 
@@ -159,7 +158,7 @@ function findingsFor(item, bad, now) {
  * question; then the approved fact when the report allows it. io: { fact, note, failed } of the hook.
  */
 function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, command = false, fixed = false, findings: supplied = [], codex = null }) {
-  const reviewer = reviewersOf(ctx.store.config).includes(role);
+  const reviewer = reviewersOf(OwnGates.configFor(ctx.root, ctx.store.config, role)).includes(role);
   // the whole report is read from where its verdict was parsed: the hand-back (kept on the entry), else the last message (#755)
   const handed = Boolean(mine?.handed || mine?.lines?.length); // #884: a hand-back keeps its findings even with no trailing fact lines
   let findings = command ? supplied : handed ? mine.findings : findingsOf(input.last_assistant_message);
@@ -193,6 +192,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       if (Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && one.by === "codex" && refs.includes(String(one.story)) && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
       result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, mine, parsed, bad, findings, fixed, agentId, codex });
       if (!result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY };
+      codex.lows();
       added = { story: String(id), kind: "verdict", by: "codex", via: "tool", ts: at, data: result.data };
     }
     const changed = withItem(list, String(id), (current) => {
@@ -209,7 +209,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
       } else if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;
-        next = e.item;
+        next = RC.closeByVerdict(e.item, { role, verdict: result.data.verdict, sha: result.data.sha, now: ctx.now });
         if (codex) for (const text of findings) { const finding = logEntry(next, "finding", clip(text, 200), { by: "codex", now: ctx.now, fields: { sha: result.data.sha } }); if (!finding.error) next = finding.item; }
       } else if (report) {
         const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now });

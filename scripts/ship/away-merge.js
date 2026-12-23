@@ -1,11 +1,12 @@
 // Merging while away (#813 values 8-10). `work.awayMerge` (any, train, none; read from the base's
 // config only, an unknown value counts as none) says what may merge while away. A merge also needs the autoMerge switch
 // (set by the owner, #978), the main conversation, an approved fact at the PR head (merge and train ask `ready` for it) and a
-// PR that changes neither trickster.config.json nor .github/** and fixes no ship-blocker or hotfix story (#1095). After away's time ran out every merge waits for the owner.
+// PR that changes none of trickster.config.json, .github/**, .claude/settings*.json and fixes no ship-blocker or hotfix story (#1095). After away's time ran out every merge waits for the owner.
 // Tests: test/merge/away-merge.test.js.
 const WM = require("../lib/workflow-mode");
 
-const FORBIDDEN = (file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file);
+// the settings files at any depth hold the permission rules (#851)
+const FORBIDDEN = (file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file) || /(^|\/)\.claude\/settings(\.local)?\.json$/i.test(file);
 const away = (ctx) => WM.currentMode(ctx.root, ctx.config) === "Away";
 
 /** The agent that runs this merge (its name), or null for the main conversation. `words` is the call as typed; merge and train read
@@ -32,7 +33,7 @@ function screen(ctx, gate, pr) {
   let files;
   try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so away leaves it for the owner (${String(error.message).split("\n")[0]})`); }
   const bad = files.filter(FORBIDDEN);
-  if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: while away only the owner merges a config or workflow change`);
+  if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: while away only the owner merges a config or workflow change: once back, trickster merge ${pr.number}`);
   const story = blockerFix(ctx, pr);
   if (story) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${story}): while away its merge waits for the owner`);
 }
@@ -41,7 +42,7 @@ function screen(ctx, gate, pr) {
 function blockerFix(ctx, pr) {
   const { store, story } = require("./story").linkedStory(ctx.root, ctx.config, { number: pr.number, branch: pr.headRefName, title: pr.title });
   const main = story?.parent && store.read().items.find((one) => one.id === story.parent);
-  return story && [story, main].some((one) => one && require("../story/batch").blocker(one)) ? story.id : null;
+  return story && [story, main].some((one) => one && require("../story/one-list").blocker(one)) ? story.id : null;
 }
 
 /** First thing of a merge: away's time ran out unseen holds, before any repository work (away on is judged later, with the base's config) */

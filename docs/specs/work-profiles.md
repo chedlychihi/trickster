@@ -19,7 +19,7 @@ Who: the owner, at session start, before gaming, before sleeping.
 
    | Profile | builders | heavy        | priority | stories | builderCheck |
    |---------|----------|--------------|----------|---------|--------------|
-   | light   | 1        | 1            | low      | 2       | new          |
+   | light   | 0        | 1            | low      | 2       | new          |
    | normal  | 2        | `heavySlots` | normal   | 6       | new          |
    | turbo   | 3        | `heavySlots` | normal   | 8       | new          |
    | night   | 2        | `heavySlots` | normal   | 8       | related      |
@@ -27,8 +27,8 @@ Who: the owner, at session start, before gaming, before sleeping.
    `builderCheck` (#863, #973 A, `docs/specs/builder-check-profile.md`; `new` | `none` | `related` | `touched` | `all`) is the builder's own check before DONE. `new` runs branch-added or changed tests; `none` needs only the head commit. Both act as `touched` unless the base's `prGate.ci` is `github`.
    `builderCheckOn` (#956) chooses its place: `pc` by default, or `github` when the base uses `prGate.ci: "github"`.
    `trickster work --checks github|pc|default` overrides it for this clone and prints its source; affected tests run on the PC first.
-   `specReady` (#857, `docs/specs/spec-ready.md`; `block` | `warn`; light `warn`, the others `block`) decides whether a spec without a critic's round and the owner's yes stops a job card or an agent start, and `refinement` (`always` | `ask` | `never`; `ask`, night `never`) whether the second readers of a spec are offered.
-   `staleSpecs` (#894, `docs/specs/stale-specs.md`; `block` | `warn`; light `warn`, the others `block`) holds a story whose agreed spec fell behind main in its area until it is compared.
+   `specReady` (#857, `docs/specs/spec-ready.md`; `block` | `warn`; light `warn`, the others `block`) decides whether a spec without a critic's round and the owner's yes stops a job card or an agent start, and `refinement` (`always` | `ask` | `never`; `ask`, night `never`) whether the second readers of a spec are offered (the builder's read holds a big or risky start; `never` warns, #1189).
+   `staleSpecs` (#894, `docs/specs/stale-specs.md`; `block` | `warn`; every profile `block`, light too since #1189) holds a story whose agreed spec fell behind main in its area until it is compared.
    `uxFindings` (#892, #1181, `docs/specs/design-polish.md`) is `{ proposals, rounds }`: `proposals` 1 to 10 is the most better forms one screen is offered, `rounds` 0 to 3 the rounds after the build (3 and 1 in all four profiles; `rounds` 0 turns off the round, the reviewers' hold and the merge gate). A key left out takes its default. Format 21 rewrites the old `{ big, small }`.
    `codexNever` and `codexPromptPaths` (#889, `docs/specs/codex-job-kinds.md`) are optional per profile: the job kinds Codex never takes and the prompt paths.
    `lessonMin` (#891, `docs/specs/gate-lessons.md`) is optional per profile: 0 (off) or 2 to 20 (default 2), the repeats `story lessons` shows.
@@ -36,7 +36,7 @@ Who: the owner, at session start, before gaming, before sleeping.
    Agent job cards and the Board's Status reports use it. Existing ancestors resolve by real path; a path leading
    outside the repository is a config error naming `work.profiles.<name>.handoffDir`. Changing it moves no files.
 
-   `light` here builds with one builder (today's Light builds in the main conversation). `low` lowers agents' own work
+   `light` starts no builder agent: the main conversation builds, one Codex job beside it (#1101). `low` lowers agents' own work
    only, never a check, ship or merge lane.
 3. Choosing `night` turns away on until `modes.morning`. Another profile never ends away; "back" ends away and, from
    `night`, returns to `work.default`.

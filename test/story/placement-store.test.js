@@ -1,4 +1,4 @@
-// #1005: the shared store covers script filings, crash recovery, fresh plans and concurrent writers.
+// #1005, #1191: the shared store covers script filings, a failed write and concurrent writers; a story's track is on the list.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -16,62 +16,40 @@ function fixture(t) {
   p.planFile = path.join(p.state, "plan.json");
   p.plan = () => JSON.parse(fs.readFileSync(p.planFile, "utf8"));
   p.writePlan = (tracks) => fs.writeFileSync(p.planFile, JSON.stringify({ version: 1, tracks, needs: [] }));
-  p.writePlan([track("alpha"), track("beta")]);
+  /** the list of format 4 with its two tracks */
+  p.listTracks = () => { const list = p.list(); p.seed(list.items, { version: 4, tracks: ["alpha", "beta"].map((id) => ({ id, name: id, direction: id, retiredAt: null })) }); };
   p.store = openStore(p.main);
   p.home = (id) => Tracks.readPlan(p.state).tracks.find((one) => !one.retiredAt && one.stories.includes(id))?.id;
   p.add = (title) => p.store.change((list) => S.addStory(list, { title }));
   return p;
 }
 
-test("script-created stories use the shared map and unmatched findings use General", { timeout: 120000 }, (t) => {
+test("script-created stories use the shared map and an unmatched one stands in no track", { timeout: 120000 }, (t) => {
   const p = fixture(t);
+  p.listTracks();
   const mapped = p.add("A hook finding");
   assert.equal(p.home(mapped.item.id), "alpha");
   const other = p.add("An unrelated finding");
-  assert.equal(p.home(other.item.id), "general");
+  assert.equal(p.home(other.item.id), undefined);
+  assert.equal(p.list().tracks.length, 2, "no track General is made");
 });
 
-test("a failed story commit leaves the plan and list unchanged", { timeout: 120000 }, (t) => {
-  const p = fixture(t), beforePlan = fs.readFileSync(p.planFile, "utf8"), beforeList = fs.readFileSync(p.listFile, "utf8");
+test("a failed story commit leaves the list unchanged", { timeout: 120000 }, (t) => {
+  const p = fixture(t);
+  p.listTracks();
+  const beforeList = fs.readFileSync(p.listFile, "utf8");
   const rename = fs.renameSync;
   fs.renameSync = (from, to) => {
     if (to === p.listFile) throw Object.assign(new Error("injected story write failure"), { code: "EIO" });
     return rename(from, to);
   };
   try { assert.throws(() => p.add("A hook crash"), /injected/); } finally { fs.renameSync = rename; }
-  assert.equal(fs.readFileSync(p.planFile, "utf8"), beforePlan);
   assert.equal(fs.readFileSync(p.listFile, "utf8"), beforeList);
 });
 
-test("a crash before the plan projection leaves the story durably placed and the next filing recovers it", { timeout: 120000 }, (t) => {
-  const p = fixture(t), rename = fs.renameSync;
-  fs.renameSync = (from, to) => {
-    if (to === p.planFile) throw Object.assign(new Error("injected projection failure"), { code: "EIO" });
-    return rename(from, to);
-  };
-  let filed;
-  try { filed = p.add("A hook recovery"); } finally { fs.renameSync = rename; }
-  assert.ok(p.list().items.some((one) => one.id === filed.item.id));
-  assert.equal(p.home(filed.item.id), "alpha", "the committed story includes its placement");
-  const second = p.add("A screen recovery");
-  assert.equal(p.home(second.item.id), "beta");
-  assert.ok(p.plan().tracks.find((one) => one.id === "alpha").stories.includes(filed.item.id));
-});
-
-test("placement re-reads the plan after the filing callback and respects a later manual removal", { timeout: 120000 }, (t) => {
+test("two simultaneous CLI filings preserve both stories and their tracks", { timeout: 120000 }, async (t) => {
   const p = fixture(t);
-  const done = p.store.change((list) => {
-    const result = S.addStory(list, { title: "A hook screen tie" });
-    p.writePlan([track("beta"), track("alpha")]);
-    return result;
-  });
-  assert.equal(p.home(done.item.id), "beta");
-  p.writePlan([track("alpha")]);
-  assert.equal(p.home(done.item.id), undefined, "a committed placement never resurrects a removed track");
-});
-
-test("two simultaneous CLI filings preserve both stories and placements", { timeout: 120000 }, async (t) => {
-  const p = fixture(t);
+  p.listTracks();
   const children = [];
   t.after(() => { for (const child of children) if (child.exitCode === null) child.kill(); });
   const run = (title) => new Promise((resolve, reject) => {

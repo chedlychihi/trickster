@@ -100,7 +100,7 @@ async function ship(ctx, opts) {
       const { readFacts } = require("../story/facts");
       const merged = linked.story.resolution?.pr || readFacts(linked.store.factsFile).facts.some((fact) => fact.kind === "merged" && require("../story/sync").localIdOf(fact, linked.store.clone()) === linked.story.id && fact.data?.pr === linked.story.link.pr)
         || require("../story/view").readView(linked.store.dir).prs?.[linked.story.link.pr]?.state === "MERGED";
-      if (merged) return stop(2, require("../story/links").samePr(linked.story, 0));
+      if (merged && linked.story.specsPr !== linked.story.link.pr) return stop(2, require("../story/links").samePr(linked.story, 0));
     }
     const base = opts.base || ctx.config.branches.base;
     const early = unapproved(base);
@@ -144,6 +144,13 @@ async function ship(ctx, opts) {
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
     const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973
     if (words) return stop(4, words);
+    if (story && gate.config.ui) { // #1086 value 3: before any lane or push
+      const ask = require("../lib/after-picture").shipAsk(ctx.root, store, { id: story.id, base, head: sha, config: gate.config, bodyFile });
+      if (ask) return stop(4, ask);
+      body = fs.readFileSync(bodyFile, "utf8");
+      const written = healed(template(ctx.root, ctx.config));
+      if (!written.ok) return stop(2, written.errors.join("\n"));
+    }
     let checked;
     try {
       if (github) {
@@ -212,8 +219,6 @@ async function ship(ctx, opts) {
       }
     }
     step("PR", "green");
-    const parts = story?.level === "main" && require("../story/spec-parts").shipLine(store.read().items, story.id); // #993: part A of a parent with open children
-    if (parts) console.log(parts);
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";

@@ -17,8 +17,9 @@ const same = (a, b) => { const real = (file) => { try { return fs.realpathSync.n
 function setupChecks(root, { env = process.env } = {}) {
   const checks = [];
   const add = (level, text) => checks.push({ level, text });
-  const major = Number(process.versions.node.split(".")[0]);
-  add(major >= 22 ? "ok" : "fail", major >= 22 ? `node ${process.versions.node}` : `node ${process.versions.node} is too old: install Node 22 or later`);
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  const recent = major > 22 || (major === 22 && minor >= 5); // path.matchesGlob (story filing)
+  add(recent ? "ok" : "fail", recent ? `node ${process.versions.node}` : `node ${process.versions.node} is too old: install Node 22.5 or later`);
   add(onPath("gh", env) ? "ok" : "warn", onPath("gh", env) ? "gh found (GitHub statuses and the watcher use its login)" : "gh not found: GitHub statuses and the watcher need it. Fix: install the GitHub CLI, then gh auth login");
   const repo = repoState(root, { env });
   add(repo.status === "has-base" ? "ok" : "warn", repoLine(repo)); // #697: the same check setup reads
@@ -26,6 +27,8 @@ function setupChecks(root, { env = process.env } = {}) {
   if (state.skip) { add("fail", `not set up: ${state.skip}. Fix: type /trickster:setup in Claude Code`); return checks; }
   let config;
   try { config = loadConfig(state.top); add("ok", "trickster.config.json valid"); } catch (error) { add("fail", `${error.message}`); return checks; }
+  const lanes = require("../lanes/no-lanes");
+  if (lanes.noLanes(config)) add("warn", lanes.noLaneLine(state.top)); // #1193
   add(state.problem ? "fail" : "ok", state.problem ? `pinned copy: ${state.problem}. ${fixLine(state.pin)}` : `pinned copy v${state.pin} verified`);
   // the desktop app loads a worktree session's plugins from the main checkout (--project-config-root)
   let enabled = false;

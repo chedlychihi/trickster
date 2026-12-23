@@ -50,7 +50,7 @@ test("import shape: documented story fields survive but extra snapshot keys do n
   ok(p.import());
   const story = read(path.join(p.state, "stories.json")).items[0];
   assert.equal(story.details, "Keep details");
-  assert.equal(story.parent, 42);
+  assert.equal(story.parent, undefined, "an import gives stories, never a bigger story (#1192)");
   assert.equal("parts" in story, false);
   assert.equal(Object.hasOwn(story, "tasks"), false, "tasks joined the steps (story management PR 2)");
   assert.equal(story.needs, null);

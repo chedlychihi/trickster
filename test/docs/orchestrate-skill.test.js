@@ -16,7 +16,7 @@ const flat = (text) => text.replace(/\s+/g, " ");
 test("Session start names the saved hand-off, the 12-line print, the one question with its 3 options, and goes on the answer", () => {
   assert.match(flat(START), /hand-off|checkpoint/);
   assert.match(flat(START), /at most 12 lines/);
-  assert.match(flat(START), /Continue the batch, start a new batch, or look at the Inbox\?/);
+  assert.match(flat(START), /Continue the plan, move the line, or look at the Inbox\?/);
   assert.match(flat(START), /at most 3 options|3 options/);
   assert.match(flat(START), /go(?:es)? on the answer|goes on the answer|then go\b/i);
 });
@@ -32,8 +32,8 @@ test("doctor, sync and the dashboard start stay silent steps", () => {
   assert.match(flat(START), /silent/i);
 });
 
-test("Batch done holds the issue intake", () => {
+test("Line reached holds the issue intake", () => {
   const batch = flat(read("skills", "orchestrate", "batch.md"));
-  assert.match(batch, /Batch done.{0,1500}gh issue list|gh issue list.{0,1500}Batch done/);
-  assert.match(batch, /story batch done/);
+  assert.match(batch, /Line reached.{0,1500}gh issue list|gh issue list.{0,1500}Line reached/);
+  assert.match(batch, /story line after/);
 });

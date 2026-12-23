@@ -1,5 +1,5 @@
 // Punch lists that empty themselves, part 2 of the triage pass (docs/specs/triage-pass.md values 9 and 10, story #917;
-// Test plan: journey list-notes). The batch-done half (value 11) is test/story/list-notes-batch.test.js, the rules
+// Test plan: journey list-notes). The batch-done half (value 11) is gone (no note is packed any more, #1151), the rules
 // test/unit/list-notes-rules.test.js. The triage pass of part 1 (pack, answer, check, apply, undo) is reused as it is:
 // test/helpers/triage-pass.js; this part adds only the helpers of test/helpers/list-notes.js (the shapes of a note).
 //
@@ -7,8 +7,7 @@
 //   story show <punch list>      `<n> open notes, oldest <d> days`, then each file as a heading line (`src/cart.js`, a note without
 //                                one under `(no file)`), under it `  <number>. <text after "<file>: "> (from #<story>)`; no card,
 //                                no "Done when"; closed notes are neither counted nor listed
-//   story log <list> --kind note --from <story> "<file>: <what is wrong>"
-//                                one line; stores `files: [<file>]` on the note; a text with a line break is refused
+//   story log <list> --kind note  refused for everyone: old lists take no new find (docs/specs/board-keeps-itself.md value 7, #1151)
 //   story notes --for <id>       the open notes whose files are in that story's spec `## Touches` (read from git as the planner does),
 //                                at most 5, oldest first, lines `<k>. #<list> note <n>: <text>`; a proposed file does not count
 //   story notes --for <id> --take <list>.<n>[,<list>.<n>]
@@ -44,23 +43,22 @@ test("show: a punch list prints its open notes, the oldest, and the notes groupe
   assert.doesNotMatch(shown.stdout, /old leftover|Done when/i);
 });
 
-test("filing: a new note is one line `<file>: <what is wrong>` that stores its file; a line break is refused", { timeout: 120000 }, (t) => {
+test("filing: an old punch list takes no new note, from an agent or the main conversation, and keeps the ones it has", { timeout: 120000 }, (t) => {
   const p = notesProject(t, [punch(50, [note("src/cart.js: first", { from: 21 })]), open(21)]);
-  const done = p.cli(["log", "50", "--kind", "note", "--from", "21", "src/badge.js: wrong colour"]);
-  assert.equal(done.status, 0, done.stdout + done.stderr);
-  assert.deepEqual(notesOf(p, 50).at(-1).files, ["src/badge.js"]);
-  assert.equal(notesOf(p, 50).at(-1).from, 21);
   const before = p.raw();
-  const bad = p.cli(["log", "50", "--kind", "note", "--from", "21", "src/badge.js: two\nlines"]);
-  assert.notEqual(bad.status, 0);
+  for (const env of [{}, { TRICKSTER_AGENT: "card-reviewer" }]) {
+    const refused = p.cli(["log", "50", "--kind", "note", "src/badge.js: wrong colour"], env);
+    assert.notEqual(refused.status, 0, refused.stdout);
+    assert.match(refused.stderr, /story idea/, "it says where a find goes");
+  }
   assert.equal(p.raw(), before);
+  assert.equal(p.cli(["log", "21", "--kind", "note", "an ordinary note"]).status, 0, "an ordinary story's note is as it was");
 });
 
-test("a punch list is in no plan and no quick win, and its story is not a card", { timeout: 120000 }, (t) => {
-  const p = notesProject(t, [list50(), fresh(1, { size: "S" })]);
+test("a punch list is in no plan, and its story is not a card", { timeout: 120000 }, (t) => {
+  const p = notesProject(t, [list50(), fresh(1)]);
   assert.match(p.cli(["show", "50"]).stdout, /4 open notes/, "the punch-list view, so the checks below look at a punch list");
   assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Punch list/);
-  assert.ok(!JSON.parse(p.cli(["sweep", "--json"]).stdout).quickWins.some((win) => win.id === 50));
   assert.notEqual(p.cli(["card", "brief", "50"]).status, 0, "a punch list has no card");
 });
 
@@ -148,4 +146,15 @@ test("two clones: a note taken in one clone leaves the other clone's list as it 
   assert.equal(notesOf(a, 50)[0].closed, "taken by #20");
   assert.equal(notesOf(b, 50)[0].closed, undefined);
   assert.deepEqual(offered(b.cli(["notes", "--for", "20"]).stdout).map((one) => one.n), [1], "clone b still offers it");
+});
+
+test("the session hand-off counts each file's open notes when printed and stores none of them", { timeout: 120000 }, (t) => {
+  const p = notesProject(t, [punch(50, [note("src/cart.js: rounds wrong"), note("src/cart.js: second"), note("src/badge.js: old", { closed: "outdated" })]), open(20)]);
+  for (const args of [["handoff", "session", "Next: the cart"], ["handoff", "session"]]) {
+    const shown = p.cli(args);
+    assert.equal(shown.status, 0, shown.stderr);
+    assert.match(shown.stdout, /Open punch-list notes: 2\s+src\/cart\.js: 2/);
+    assert.doesNotMatch(shown.stdout, /badge|rounds wrong/);
+  }
+  assert.doesNotMatch(JSON.stringify(require("../../scripts/story/handoffs").readSession(p.state)), /cart\.js/);
 });

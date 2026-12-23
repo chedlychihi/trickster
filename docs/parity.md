@@ -347,7 +347,7 @@ done, 29 partial, 43 missing (13 of them project-only, 1 dropped).
 | Doc templates | docs/rules/doc-templates.md:1-29 | done rules/doc-templates.md:1-24; audit/doc-templates.js:7-11 | n/a | Module note and staff guide templates stay the project's. |
 | No shortcuts | docs/rules/no-shortcuts.md:1-32 | done rules/no-shortcuts.md:1-34 | n/a | |
 | Owner and team playbooks | docs/rules/owner-playbook.md:1-61; team-playbook.md:1-75 | done rules/owner-playbook.md:1-17, team-playbook.md:1-18 | n/a | The project's own lines go in its overrides (lib/overrides.js:1-77). |
-| Onboarding | docs/dev/onboarding.md:1-50 | done docs/onboarding.md:1-112 | n/a | |
+| Onboarding | docs/dev/onboarding.md:1-50 | done docs/onboarding.md:1-30 | n/a | |
 | Taste (the owner's design picks, read before a spec question) | docs/rules/taste.md:1-56 | done rules/taste.md (template), docs/rules/taste.md (this repo's lines) | #24 | The store imports it as decisions (scripts/qa/story-store.js:50). |
 | UX references per screen kind | docs/rules/ux-references.md:1-74 | done rules/ux-references.md, skills/references/SKILL.md:1-49 | #24 | |
 | Web design (pages, screenshots) | docs/rules/web-design.md:1-141 | done rules/web-design.md | #24 | For UI projects. |
