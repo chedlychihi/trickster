@@ -64,7 +64,7 @@ Leaving and off:
 6. In planning: `story plan --path` prints `Stale: #a (<title>), …` for the open stories with an agreed spec and no tests yet. Before a batch and before a night they are compared in one go, the next to be built first; what
    needs the owner comes in one round. Unattended, the same comparison runs, also after a merge of the run itself: an unaffected story goes on, an affected one is skipped and named in the return report with its reason.
    Since #1172: `story catch-up --merged <sha>` also prints one line per waiting spec (agreed, no tests or build, on hold too) that this merge counts for, whatever `merge.syncScope` says.
-7. `work.profiles.<name>.staleSpecs`: `block` | `warn`; default `warn` for light, `block` for normal, turbo and night. `warn` prints the line and goes on.
+7. `work.profiles.<name>.staleSpecs`: `block` | `warn`; default `block` in every profile (light was `warn` until #1189). `warn` prints the line and goes on.
 8. A story with a `tests-written` fact is not asked: its branch takes main in and its tests tell.
 9. Cost: git commands only until a merge counts; then one read of a diff in the main conversation. No agent for an unaffected spec.
 

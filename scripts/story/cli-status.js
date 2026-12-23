@@ -87,12 +87,13 @@ function inputOf(args) {
   return input;
 }
 
-/** `story track <verb>` and `story status need|step <verb>`: one write, one printed line */
+/** `story track <verb>` (including `first <track>`) and `story status need|step <verb>`: one write, one printed line */
 function change(label, verbs, [verb, ...rest], { store, out, err, local }) {
   const fail = (error) => { err(`trickster story ${label}: ${error}`); return 1; };
   if (!Object.hasOwn(verbs, verb || "")) return fail(`one of ${Object.keys(verbs).join(", ")}`);
   const input = inputOf(rest);
   if (input.error) return fail(input.error);
+  if (verbs === T.VERBS && verb === "first" && input.words.length !== 1) return fail("Usage: trickster story track first <track>");
   const bad = [];
   const number = (ref) => { const found = local(ref); if (found.error) bad.push(found.error); return found.id; };
   if (verbs === T.VERBS) input.words = input.words.map((word, at) => (STORY_WORDS[verb]?.(at, input) ? number(word) : word));

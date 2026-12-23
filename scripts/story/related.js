@@ -78,7 +78,7 @@ function print(store, ref, out) {
 function applyDuplicates(store, main, rows, out) {
   const facts = require("./facts").readFacts(store.factsFile).facts, S = require("./stories"), M = require("./management");
   for (const row of rows.filter((one) => one.duplicate)) {
-    const done = store.change((list) => require("./resolve").resolve(list, String(row.id), "duplicate", { to: main.id }, { by: "claude", now: store.now(), facts, clone: store.clone() }));
+    const done = store.change((list) => require("./resolve").resolve(list, String(row.id), "duplicate", { to: main.id, wordsDuplicate: true }, { by: "claude", now: store.now(), facts, clone: store.clone() }));
     if (done.error) { out(`not closed: #${row.id} is a duplicate of #${main.id}: ${done.error}`); continue; }
     store.change((list) => S.withItem(list, row.id, (item) => M.logEntry(item, "note", `closed as a duplicate of #${main.id} by the unattended spec run`, { now: store.now() }), { now: store.now() }));
     out(`closed #${row.id} as a duplicate of #${main.id}`);

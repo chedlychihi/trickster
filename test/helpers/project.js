@@ -30,6 +30,16 @@ const gitIn = (cwd, ...args) => execFileSync("git", ["-c", "core.autocrlf=false"
 /** git in a folder, never throws: { status, stdout, stderr } */
 const tryGit = (cwd, ...args) => spawnSync("git", ["-c", "core.autocrlf=false", ...args], { cwd, encoding: "utf8", windowsHide: true });
 
+/** #1101: a kind of agent runs once at a time; a test that needs two of a kind raises its `most` */
+function twoAtOnce(dirs, ...kinds) {
+  for (const dir of dirs) {
+    const file = path.join(dir, "trickster.config.json");
+    const config = JSON.parse(fs.readFileSync(file, "utf8"));
+    const agents = Object.fromEntries(kinds.map((kind) => [kind, { most: 2 }]));
+    fs.writeFileSync(file, JSON.stringify({ ...config, work: { ...config.work, profiles: { normal: { agents } } } }, null, 2));
+  }
+}
+
 function project(t, { config = minimalConfig() } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
   // never throws: a throwing cleanup skips the later ones (a child left alive hangs npm test); Windows may still hold
@@ -189,4 +199,4 @@ function killIfOurs(pids, root) {
 /** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
 const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
 
-module.exports = { ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
+module.exports = { twoAtOnce, ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
