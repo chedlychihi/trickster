@@ -60,3 +60,8 @@ test("the setup skill asks from --ready --json, writes with set --ready and name
   assert.match(description, /or how it works/);
   assert.ok(description.length <= 182, `${description.length} characters: it was 182`);
 });
+
+test("the README keeps both ways to install, the release and the newest development version, each with --sparse", () => {
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  for (const version of ["stable", "main"]) assert.match(readme, new RegExp(`plugin marketplace add chedlychihi/trickster#${version} [^\\n]*--sparse \\.claude-plugin agents bin hooks rules scripts skills$`, "m"));
+});

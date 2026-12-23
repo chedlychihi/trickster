@@ -244,4 +244,10 @@ function looser(root) {
   return notes;
 }
 
-module.exports = { run, json, readBack, looser };
+/** `works as: …`: the profile in use and how many own values apply to it */
+function worksAs(root, profile) {
+  const count = Object.keys(ownEntries(root)).filter((key) => key.startsWith(`work.profiles.${profile}.`) || key === "modes.usageCap" || key === "heavySlots").length;
+  return `works as: ${profile}${count ? `, ${count} value${count === 1 ? "" : "s"} of your own` : ""} (change it: /trickster:setup how)`;
+}
+
+module.exports = { run, json, readBack, looser, worksAs };

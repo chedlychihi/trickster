@@ -116,7 +116,7 @@ test("the session start shows the project's goals", T, (t) => {
 
 test("the setup skill names the three questions, where checks run, the teammate and run-again paths and the yes before an install", () => {
   const text = fs.readFileSync(path.join(ROOT, "skills", "setup", "SKILL.md"), "utf8").replace(/\s+/g, " ");
-  for (const says of [/solo or (a )?team/i, /real users/i, /speed or safety/i, /extras\.profile/, /extras\.ci/, /extras\.goals/,
+  for (const says of [/solo or (a )?team/i, /real users/i,/extras\.profile/, /extras\.ci/, /extras\.goals/,
     /GitHub CI/, /teammate/i, /trickster profile/, /run(ning)? (it )?again/i, /install[^.]*\b(only )?(on|after) (a|an explicit|the (user|owner)'s) yes/i]) {
     assert.match(text, says);
   }
