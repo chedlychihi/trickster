@@ -15,7 +15,7 @@ const stamp = (msAgo) => new Date(Date.now() - msAgo).toISOString();
 const HOSTILE = '"><script>alert(1)</script>';
 
 /**
- * The project. No story has id 1-3. Ids:
+ * The project. #1 Checkout, #2 Search, #3 Legacy are plain To do stories. Ids:
  * 4 Cart total (Next, v1) · 5 Pay form (Spec, steps 1/2, v1) · 6 Search box (Build, agent builder, PR 31) · 7 Filters
  * (Checks, PR 12) · 8 Admin review (Your look) · 9 Release notes (Merge, PR 40) · 10 Search ranking · 11 Tax question
  * (needs you) · 12 Codex work (Build) · 13 Loose idea (added by you, Next) · 14 Stalled (Build,
@@ -34,7 +34,7 @@ function apiSample(t, { config = {}, withRuns = true } = {}) {
   const add = (fields, by = "claude") => ok(store.change((list) => addStory(list, { doneWhen: ["x"], ...fields }, { by, config: cfg }), NOPLACE)).item.id;
   const move = (id, stage, fields = {}) => legacyMove(store, id, stage, fields); // the old stage moves, as the derived-stage model records them
   const patch = (id, fields) => ok(store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, ...fields } : one)) }, item: list.items.find((one) => one.id === id) })));
-  ok(store.change((list) => ({ status: 200, list: { ...list, next: 4 } }))); // the stories keep the ids the tests name
+  for (const title of ["Checkout", "Search", "Legacy"]) add({ title });
   add({ title: "Cart total", kind: "feature", milestone: "v1", tag: "ui" });
   add({ title: "Pay form", kind: "feature", milestone: "v1", steps: ["Card field", "Totals"] }); move(5, "tests"); // the Spec column holds the stories whose tests are being written
   add({ title: "Search box", kind: "feature", milestone: "v1" }); move(6, "spec"); move(6, "building", { agent: "builder", branch: "feature/a-6-search", pr: 31 });

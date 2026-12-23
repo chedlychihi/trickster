@@ -16,16 +16,11 @@ const HOUR = 3600000;
 const EVIL = "<img src=x onerror=alert(1)>";
 // ---------- The digest (pure)
 const ITEMS = [
-  { id: 1, level: "main", title: "Checkout", stage: "todo" },
-  { id: 2, level: "main", title: "Search", stage: "todo" },
-  { id: 3, level: "story", kind: "feature", title: "Cart shows the total", parent: 1, stage: "done" },
-  { id: 4, level: "story", kind: "feature", title: "Search suggests as you type", parent: 2, stage: "done" },
-  { id: 5, level: "story", kind: "fix", title: "Cart rounding off by one cent", parent: 1, stage: "done" },
-  { id: 6, level: "story", kind: "chore", title: "Cart tests faster", parent: 1, stage: "done" },
-  { id: 7, level: "story", kind: "fix", title: "Cart button overlaps the price", parent: 1, stage: "done", pictures: ["/state/pictures/after.png"] },
-  { id: 8, level: "story", kind: "feature", title: "Coupon field", parent: 9, stage: "done" }, // under a sub-story of main 1
-  { id: 9, level: "story", kind: "feature", title: "Coupons", parent: 1, stage: "building" },
-  { id: 10, level: "story", kind: "fix", title: "Typo in the footer", stage: "done" }, // no main story
+  { id: 3, kind: "feature", title: "Cart shows the total", stage: "done" },
+  { id: 4, kind: "feature", title: "Search suggests as you type", stage: "done" },
+  { id: 5, kind: "fix", title: "Cart rounding off by one cent", stage: "done" },
+  { id: 6, kind: "chore", title: "Cart tests faster", stage: "done" },
+  { id: 7, kind: "fix", title: "Cart button overlaps the price", stage: "done", pictures: ["/state/pictures/after.png"] },
 ];
 const merged = (story, pr, ts) => ({ ts, story, kind: "merged", by: "watcher", data: { pr, base: "main" } });
 const FACTS = [
@@ -34,33 +29,27 @@ const FACTS = [
   merged("a-5", 44, "2026-11-21T09:00:00.000Z"),
   merged("a-6", 45, "2026-11-21T10:00:00.000Z"),
   merged("a-7", 46, "2026-11-21T11:00:00.000Z"),
-  merged("a-8", 47, "2026-11-21T12:00:00.000Z"),
-  merged("a-10", 48, "2026-11-22T12:00:00.000Z"),
 ];
 const SINCE = "2026-11-10T00:00:00.000Z";
-const groupOf = (groups, main) => groups.find((group) => (group.main?.id ?? null) === main);
 const lineWith = (group, pr) => group.lines.find((line) => line.prs.includes(pr));
-test("digest: one group per main story; each feature is its own line with its story title, PR and story", { timeout: 240000 }, () => {
+test("digest: one group; each feature is its own line with its story title, PR and story", { timeout: 240000 }, () => {
   const { whatChanged } = lib("story", "changes.js");
   const groups = whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" });
-  assert.deepEqual(groups.map((group) => group.main?.id ?? null).sort(), [1, 2, null].sort());
-  assert.equal(groupOf(groups, 1).main.title, "Checkout");
-  const cart = lineWith(groupOf(groups, 1), 41);
+  assert.deepEqual(groups.map((group) => group.main), [null]);
+  const cart = lineWith(groups[0], 41);
   assert.deepEqual([cart.text, cart.prs, cart.stories], ["Cart shows the total", [41], [3]]);
-  assert.deepEqual(lineWith(groupOf(groups, 2), 42).stories, [4]);
-  assert.deepEqual(lineWith(groupOf(groups, 1), 47).stories, [8], "a sub-story's story is grouped under its main story");
-  assert.deepEqual(lineWith(groupOf(groups, null), 48).stories, [10], "no main story: its own group");
+  assert.deepEqual(lineWith(groups[0], 42).stories, [4]);
 });
-test("digest: fixes and chores with no picture fold into one line per main story with every PR and story; one with a picture keeps its own line", { timeout: 240000 }, () => {
+test("digest: fixes and chores with no picture fold into one line with every PR and story; one with a picture keeps its own line", { timeout: 240000 }, () => {
   const { whatChanged } = lib("story", "changes.js");
-  const checkout = groupOf(whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" }), 1);
-  const folded = lineWith(checkout, 44);
+  const [group] = whatChanged({ items: ITEMS, facts: FACTS, since: SINCE, clone: "a" });
+  const folded = lineWith(group, 44);
   assert.ok(folded, "the fix is listed");
   assert.deepEqual([[...folded.prs].sort(), [...folded.stories].sort()], [[44, 45], [5, 6]]);
-  assert.equal(checkout.lines.filter((line) => line.prs.includes(44) || line.prs.includes(45)).length, 1, "one folded line");
-  const onScreen = lineWith(checkout, 46);
+  assert.equal(group.lines.filter((line) => line.prs.includes(44) || line.prs.includes(45)).length, 1, "one folded line");
+  const onScreen = lineWith(group, 46);
   assert.deepEqual([onScreen.text, onScreen.prs], ["Cart button overlaps the price", [46]]);
-  assert.equal(checkout.lines.length, 4, "the total, the coupon field, the on-screen fix, the folded line");
+  assert.equal(group.lines.length, 4, "the total, the suggestions, the on-screen fix, the folded line");
 });
 test("digest: only merges since the point, of this clone; a story merged in two PRs is one line with both", { timeout: 240000 }, () => {
   const { whatChanged } = lib("story", "changes.js");
@@ -72,20 +61,18 @@ test("digest: only merges since the point, of this clone; a story merged in two 
   const groups = whatChanged({ items: ITEMS, facts, since: SINCE, clone: "a" });
   const all = groups.flatMap((group) => group.lines.flatMap((line) => line.prs));
   for (const pr of [39, 90, 91]) assert.ok(!all.includes(pr), `PR #${pr} is not listed`);
-  assert.deepEqual([...lineWith(groupOf(groups, 1), 41).prs].sort(), [40, 41]);
+  assert.deepEqual([...lineWith(groups[0], 41).prs].sort(), [40, 41]);
   assert.deepEqual(whatChanged({ items: ITEMS, facts: FACTS, since: "2026-11-23T00:00:00.000Z", clone: "a" }), []);
 });
-// ---------- The project fixture: two main stories, a feature, two folded fixes, merges an hour ago and long ago
+// ---------- The project fixture: a feature, two folded fixes, merges an hour ago and long ago
 /** Stories through the CLI, merged facts written at chosen times → { p, ids, letter } */
 function merges(t, config = {}) {
   const p = storyProject(t, config);
-  p.ok("main", "add", "Checkout");
-  const main = p.id("Checkout");
-  p.ok("add", "Cart shows the total", "--kind", "feature", "--parent", String(main));
-  p.ok("add", `${EVIL} rounding`, "--kind", "fix", "--parent", String(main));
-  p.ok("add", "Cart tests faster", "--kind", "chore", "--parent", String(main));
-  p.ok("add", "Old export", "--kind", "feature", "--parent", String(main));
-  const ids = { main, cart: p.id("Cart shows the total"), fix: p.id(`${EVIL} rounding`), chore: p.id("Cart tests faster"), old: p.id("Old export") };
+  p.ok("add", "Cart shows the total", "--kind", "feature");
+  p.ok("add", `${EVIL} rounding`, "--kind", "fix");
+  p.ok("add", "Cart tests faster", "--kind", "chore");
+  p.ok("add", "Old export", "--kind", "feature");
+  const ids = { cart: p.id("Cart shows the total"), fix: p.id(`${EVIL} rounding`), chore: p.id("Cart tests faster"), old: p.id("Old export") };
   const letter = String(p.facts().find((fact) => fact.kind === "added").story).split("-")[0];
   const { appendFact } = lib("story", "facts.js");
   const file = path.join(p.state, "facts.jsonl");
@@ -101,11 +88,10 @@ function merges(t, config = {}) {
 const trickster = (p, args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_RELOAD: undefined, ...env } });
 const lineOf = (text, pattern) => text.split(/\r?\n/).find((line) => pattern.test(line));
 
-test("trickster changes --since: the merges after that date by main story; the folded fixes on one line; older ones left out", { timeout: 240000 }, (t) => {
+test("trickster changes --since: the merges after that date; the folded fixes on one line; older ones left out", { timeout: 240000 }, (t) => {
   const { p, ids } = merges(t);
   const done = trickster(p, ["changes", "--since", "2026-11-10"]);
   assert.equal(done.status, 0, done.stderr);
-  assert.match(done.stdout, /Checkout/);
   assert.match(lineOf(done.stdout, /PR #41\b/) || "", new RegExp(`Cart shows the total.*#${ids.cart}\\b|#${ids.cart}\\b.*Cart shows the total`));
   const folded = lineOf(done.stdout, /PR #44\b/) || "";
   assert.match(folded, /PR #45\b/, "both fixes on one line");
@@ -130,13 +116,12 @@ const ghEnv = (p) => {
   return { TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: file };
 };
 
-test("session start: orchestrate prints what changed since the last session hand-off, by main story", { timeout: 240000 }, (t) => {
+test("session start: orchestrate prints what changed since the last session hand-off,", { timeout: 240000 }, (t) => {
   const { p, ids } = merges(t);
   lib("story", "handoffs.js").saveSession(p.state, "Resume the cart", { now: Date.now() - 2 * HOUR });
   const done = trickster(p, ["story", "orchestrate"], ghEnv(p));
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /What changed/i);
-  assert.match(done.stdout, /Checkout/);
   assert.match(lineOf(done.stdout, /PR #41\b/) || "", new RegExp(`#${ids.cart}\\b`));
   assert.match(lineOf(done.stdout, /PR #44\b/) || "", /PR #45\b/);
   assert.doesNotMatch(done.stdout, /PR #30\b/, "merged before the last session");

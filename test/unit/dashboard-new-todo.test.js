@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { statusProject } = require("../helpers/status-band");
 const { serve, stateOf, add, legacyMove, lib } = require("../helpers/new-board-sample");
 
-/** The fixture project with a track "Late" holding eight new To do stories; the loose To do stories of the fixture stay without a track */
+/** The fixture project with a track "Late" holding eight new To do stories; the four loose To do stories of the fixture stay without a track */
 function project(t) {
   const where = statusProject(t);
   const tracks = lib("story", "tracks.js");
@@ -33,7 +33,7 @@ test("plan.todo: the planner's six next stories first, then each track in the tr
   assert.equal(todo.filter((one) => one.group === "next").length, 6, "Next in the plan is the first six of orderOf");
   assert.deepEqual(todo.filter((one) => one.group === "next").map((one) => one.id), [10, ...late.slice(0, 5)], "the list's first six: story 10, moved on top, then the track's stories");
   assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(5), "the rest of the track, in order");
-  assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [4, 11, 13], "the stories without a track stand last, under Other, in the list's order");
+  assert.deepEqual(todo.filter((one) => one.group === "other").map((one) => one.id), [1, 2, 3, 4, 11, 13], "the stories without a track stand last, under Other, in the list's order");
   assert.ok(state.plan.tracks.some((track) => track.id === "late"), "the group's id is a track of the plan, so the page can name it");
 });
 
@@ -41,10 +41,10 @@ test("plan.todo: a story that leaves To do leaves the list; the stories behind i
   const { where, late } = project(t);
   lead(where, [10, ...late]);
   const dashboard = await serve(t, where.main);
-  assert.equal((await stateOf(dashboard)).plan.todo.length, 12);
+  assert.equal((await stateOf(dashboard)).plan.todo.length, 15);
   legacyMove(where.store, late[0], "done");
   const todo = (await stateOf(dashboard)).plan.todo;
-  assert.equal(todo.length, 11);
+  assert.equal(todo.length, 14);
   assert.ok(!todo.some((one) => one.id === late[0]), "the finished story is not in the list");
   assert.equal(todo.filter((one) => one.group === "next").length, 6, "the next stories are six again: one from the track moved up");
   assert.deepEqual(todo.filter((one) => one.group === "late").map((one) => one.id), late.slice(6));
