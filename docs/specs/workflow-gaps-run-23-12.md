@@ -6,7 +6,7 @@ Goal: the user can trust that what counts as done is built, and that a big story
 Who: every user of trickster and the agents that run it. Notifications: value 7. Settings: value 8.
 Screens: none.
 
-**Build items:** 1 folded wishes stay visible · 2 state folder stays small · 3 a track goes first · 4 text that names a command · 5 ready by script · 6 one current spec · 7 a queued merge reports · 8 what a fix costs · 9 every place of a hole · 10 one home for corrections · 11 finished sub-stories do not count · 12 a damaged list is restored · 13 the config follows its format · 14 the shipper reads the end · 15 the start text counts the same twice
+**Build items:** 1 folded wishes stay visible · 2 state folder stays small · 3 a track goes first · 4 text that names a command · 5 ready by script · 6 one current spec · 7 a queued merge reports · 8 what a fix costs · 9 every place of a hole · 10 one home for corrections · 11 a reopened story takes its own work · 12 a damaged list is restored · 13 the config follows its format · 14 the shipper reads the end · 15 the start text counts the same twice
 
 ## Problem
 | Gap | Seen |
@@ -21,7 +21,7 @@ Screens: none.
 | A finding does not say what its fix costs | #1026, the user 18-12 and 22-12 |
 | A security hole is closed where it was found, its twin costs a second round | #973, round 2 |
 | Corrections go to retro entries nobody reads | #1128, the user 21-12 |
-| A story whose only sub-story is finished takes no agent | 23-12: #965, three refusals |
+| A reopened story takes no agent, its old merged PR counts | 23-12: #965, three refusals |
 | After a crash the story list was all zeros; both restore commands read it first and refuse | 22-12 |
 | The pull request that raises the config format cannot also raise this repository's config | #1181 |
 | A red run on GitHub was reported as "still running", nobody read its end | PR 610 |
@@ -38,7 +38,7 @@ Screens: none.
 - Sees whether a review round is worth it → Spec value 8
 - Gets a hole closed everywhere at once → Spec value 9
 - Finds every correction in one file → Spec value 10
-- Gives work to a story whose sub-stories are finished → Spec value 11
+- Gives work to a story that was reopened → Spec value 11
 - Gets the list back after a crash → Spec value 12
 - Updates trickster in its own repository → Spec value 13
 - Learns that a pull request is red → Spec value 14
@@ -70,14 +70,17 @@ Leaving and off:
    - A stale spec is refused in Light too: `staleSpecs` is `block` there, other Light knobs stay.
 6. **Every spec of a story must pass**, except one with a line `Belongs to <spec>` or `Replaced by <spec>`. The refusal names the first that does not. Only such specs: not ready.
 7. **A queued merge reports**: the queue entry keeps the session that asked (`CLAUDE_CODE_SESSION_ID`). Refused or failed, the run adds one line to that session's queue, shown after its next tool call: `PR <n> is not merged: <first line of the reason>`. No session id: printed as today.
-8. **What a fix costs** (cost-benefit): in `rules/review-buckets.md`, each finding of a hand-off ends with `Cost: <size>, <what it adds>`. Blocking is now, low is the list. One that changes an answer of the user is a question, never a fix.
+8. **What a fix costs** (cost-benefit): in `rules/review-buckets.md`, each finding of a hand-off ends with `Cost: <size>, <what it adds>`. One that changes an answer of the user is a question, never a fix.
 9. **Every place of a hole** (root cause): in `agents/builder.md`, before a security fix the builder lists every place that asks the same question, then closes them through one function.
 10. **One home for corrections**: the correction hint, `skills/orchestrate/SKILL.md` and `skills/session-end/SKILL.md` ask for the playbook line and its note `Playbook: <file> now says …`, no longer for a retro entry. The command and its `understanding` hint stay.
-11. **Finished sub-stories do not count**: a story is refused as a main story only for its open sub-stories. With none open and an agreed spec of its own it takes a card and an agent.
-12. **A damaged list is restored** (crash safety): `story restore` and `doctor --restore` start without reading the current list when it is no valid JSON. They move it aside as `stories.damaged-<time>.json` and put back the named copy, else the newest one that reads. The message about a damaged list names that command. A list is flushed to disk before its rename. A damaged list of running agents or view file counts as absent, with one line.
-13. **The config follows its format one step later**: in this repository only, the config may be one format behind the package, as the test allows since #1181. The next pull request brings it up; this one brings it to 21. No gate changes. The project's own `CLAUDE.md`, "Releases", says so.
-14. **The shipper reads the end**: `agents/pr-shipper.md` reports only after the required run ended, with its result. A run over 30 minutes: it says which run and that nobody has read its end.
-15. **The start text counts the same twice**: `test/unit/budgets.test.js` prepares the same state for both runs. No limit changes. The leftover list writer in `scripts/audit/budget-counter.js` goes.
+11. **A reopened story takes its own work**: `ownCard` accepts a merged PR that equals the story's `reopenedPr`, as `stages.js` does. The refusal of a main story counts and names only sub-stories that are neither done nor in the Inbox. A parent that builds its own part A while parts are open stays allowed.
+12. **A damaged list is restored** (crash safety). `story restore <copy>` starts when the list is no valid JSON. Under the list's lock: read again, stop if it is good now; check the copy; COPY the damaged bytes to `stories.damaged-<time>.json`; rename the restored list over it. There is never a moment without a list.
+   - Stories the facts log knows as added after the copy come back, by the loop `restore.js` has. The answer says that the last change of steps or order may be missing.
+   - Bare `story restore` lists the copies as today, also with a damaged list. `doctor --restore` rebuilds from facts and GitHub only when no copy reads. A subagent is refused in every form that writes.
+   - The message about a damaged list names the command with the newest copy that reads. Only the story list is flushed to disk before its rename.
+13. **The config follows its format one step later**, in this repository only: it may be one format behind the package, as the tests allow since #1181; the next pull request brings it up, after `/trickster:update` ran. This one brings it to 21 (the user's yes, 23-12). No gate changes. `CLAUDE.md`, "Releases", says so.
+14. **The shipper reads the end**: one line in `agents/pr-shipper.md`: report after the required run ended, with its result.
+15. **The start text counts the same twice**: `budget-runs.js` sets `TRICKSTER_LOAD_FACTOR` to 3 for the session-start run, so its time limit does not drop a text. No size limit changes. The leftover list writer in `scripts/audit/budget-counter.js` goes.
 
 ## Reuse
 `resolve.js` and `reopen.js`; `pruneCauses`; `VERBS` of `tracks.js`; `assess` of `spec-ready.js`; `merge-queue.js`, which already knows which agent asked; `queueOf`, which already shows a line to one session; `Playbook:` lines, which retro already reads.
@@ -126,7 +129,7 @@ Changeability: a new readiness point is one row and one function.
 | C | `scripts/story/spec-ready.js`, `scripts/story/specs.js`, `scripts/lib/config-work.js`, `scripts/story/fact-lines.js`, `agents/spec-reviewer.md`, `skills/feature-build/SKILL.md` |
 | D | `scripts/ship/merge-queue.js`, `scripts/ship/merge.js` |
 | E | `rules/review-buckets.md`, `agents/builder.md`, `scripts/hooks/guided-collab.js`, `skills/orchestrate/SKILL.md`, `skills/session-end/SKILL.md` |
-| F | `scripts/story/cards.js`, `scripts/story/cli-moves.js`, `scripts/story/store.js`, the files of `doctor --restore`, `trickster.config.json`, `CLAUDE.md`, `agents/pr-shipper.md`, `scripts/audit/budget-counter.js`, `test/unit/budgets.test.js` |
+| F | `scripts/story/cards.js`, `scripts/story/spec-parts.js`, `scripts/story/cli-moves.js`, `scripts/story/restore.js`, `scripts/story/store.js`, the file of `doctor --restore`, `budget-runs.js`, `trickster.config.json`, `CLAUDE.md`, `agents/pr-shipper.md`, `scripts/audit/budget-counter.js`, `test/unit/budgets.test.js` |
 | Docs and old tests | `docs/specs/work-profiles.md`, `test/unit/stale-specs.test.js`, `test/unit/work-profiles.test.js` (Light refuses a stale spec), `test/unit/retro-intake-hooks.test.js` (the hint's text) |
 - No config step: only the shipped value of `staleSpecs` for Light changes.
 
@@ -148,7 +151,7 @@ Journey gaps-23-12-ready (`test/story/gaps-23-12-ready.test.js`):
 Journey gaps-23-12-queue (`test/merge/gaps-23-12-queue.test.js`):
 - a refused queued merge gives one line, once, to the session that asked, not to another
 Journey gaps-23-12-restore (`test/story/gaps-23-12-restore.test.js`):
-- a list of zeros: both commands put the newest good copy back and keep the damaged file; a good list is restored as today; an open sub-story still refuses its main story, a finished one does not
+- a list of zeros: the copy comes back with stories added after it, the damaged bytes are kept; two processes at once leave one good list; a subagent is refused; a reopened story with an old merged PR takes its card, a plain main story does not
 Unit (`test/unit/gaps-23-12.test.js`):
 - causes at their limit, the newest kept
 Texts (`test/docs/gaps-23-12-texts.test.js`):
@@ -167,6 +170,13 @@ Critic: spec-reviewer at 4f836915, 10 findings
 - 9 taken → values 8 and 9 are one line each.
 - 10 taken → Touches, old tests.
 Owner: recommended answers, unattended 22-12, values 2454c2cd, main 9177b0f1a
+
+Critic: spec-reviewer at a6ee69604a5d8bc2423076d57e095a6b7375c49a, 5 findings
+- 1 taken: the old merged PR was the cause → value 11.
+- 2 taken: copy, never move, under the lock → value 12.
+- 3 taken: added stories come back, the commands stay apart → value 12.
+- 4 taken: the agent and view files already cope → left out.
+- 5 taken: a time limit drops the text → value 15.
 
 ## Status
 - 22-12: drafted after the user's yes to the night plan. Next: a critic, then the tests of A, B and D.
