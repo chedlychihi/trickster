@@ -158,13 +158,15 @@ Can still fail:
 Test files: `test/merge/settings-wait.test.js`, `test/lib/dead-lock.test.js`, `test/unit/chat-sender.test.js`
 
 ## Critique
-Critic: security-reviewer 23-12 at aebf1000, 6 findings, 1 to 5 end value 6, 6 taken
-- 1: a heredoc written to a script, Makefile or git hook and then run would pass: taken (value 6 out).
-- 2: a subagent's setup line in a script it then runs would pass: taken (value 6 out).
-- 3: a misread heredoc end hides a command that runs: taken (value 6 out).
-- 4: PowerShell curly or inner quotes let the rest of a value run: taken (value 6 out).
-- 5: `-t` and `-b` exempt for every `gh` command, `gh codespace ssh` too: taken (value 6 out).
-- 6: "no `source`" means the key is absent: taken (value 5; chat-sender).
+Critic: spec-reviewer 23-12 at a48781c3, 7 findings, all taken
+- 1: Must, lock replaced during the slow lookup: taken (value 3 "Read again", "Own lock only"; dead-lock 4, 7).
+- 2: The second waiter fails after the takeover: taken (value 3 "One new wait"; dead-lock 5).
+- 3: Lookup on short waits: taken (value 3 "Long waits only" and the 15 s line; dead-lock 6).
+- 4: Update and cleanup refusals: taken (value 4; Touches; In flight; dead-lock 8).
+- 5: Risky list, settings at any depth: taken (values 1 and 2; settings-wait 4, 5).
+- 6: Texts: taken (Touches).
+- 7: Wording: taken ("Can still fail"; punch list note 15 open).
+Security read 23-12 at aebf1000, 6 findings: 1 to 5 end value 6 (five commands refused today would pass: a script, Makefile or hook written and then run; a subagent's setup line; a misread heredoc end; PowerShell quotes; `gh codespace ssh`); 6 taken (value 5, "no `source`" means the key is absent; chat-sender).
 Owner: recommended answers, unattended 23-12, values 56955c43, main ef23761e0
 
 ## Status
