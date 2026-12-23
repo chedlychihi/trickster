@@ -27,7 +27,7 @@ Every section below, up to the Test plan.
 | Red #eb5757 | `--red` | Failed |
 | Yellow #f2c94c | `--amber` | Agent is quiet: edge, fill, time and the running step |
 | Orange #f2994a | `--you` | Waits for the user |
-| Violet #a78bfa | `--violet` | Reviewer's tile. Builder blue, Codex green |
+| Violet #a78bfa | `--violet` | Tile of a role whose name ends in `reviewer`, a project's own too. Builder blue, Codex green, every other role grey with its own name |
 | Accent #7b8cff | `--accent` | Focus, the Next chip (22 % fill, text #c3caff) |
 | Grey | `--b-support` #a9aeb8, `--b-todo` | Second lines; titles that wait |
 
@@ -49,7 +49,7 @@ A round sign is a stage, on hold or done, never a step. Card fills: blue 9 %, re
 
 **Opens on:** the last stage that moves stands whole at the right. A story that waits for its merge counts as moving. Nothing moves: at the left. Measure the room without the page's scrollbar (6 px), else Merge is cut at 1440.
 
-**Groups in To do:** Next in the plan, Not in a track, Later, Punch lists, On hold.
+**Groups in To do:** Next in the plan, Not in a track, Later, On hold.
 
 ## Card, from top to bottom
 
@@ -57,30 +57,28 @@ A round sign is a stage, on hold or done, never a step. Card fills: blue 9 %, re
 
 | Part | Size | Type | Reads |
 | --- | --- | --- | --- |
-| Title, at most 2 lines | 18 a line; 22 free at the right when it needs you | 13/18 600; on hold 450 | `short`, else `title`; a part drops its story's name |
+| Title, at most 2 lines | 18 a line; 22 free at the right when it needs you | 13/18 600; on hold 450 | `short`, else `title` |
 | Needs you | 14, corner, 11 from the top | | `status.needsList`; words on pointing |
 | Number line | 20 high, 8 between | 12.5 450 | `id` |
-| Track | Flag 13, 6 to the name; "No track" with a dashed flag | 12.5 | `track` of the record. Under its story only when it differs |
+| Track | Flag 13, 6 to the name; "No track" with a dashed flag | 12.5 | `track` of the record |
 | Place in the plan | Chip 18 high, 7 inside, radius 5, right end | 11.5 500; Next 600 | `place` of the record. Not on a moving card, on hold, an idea |
 | Steps on hold | Same place, "4 steps" | 12 | `steps.all` of the record |
-| Part of … | Line of 20, underlined | 12.5 | `parent`; the number on pointing. Not when it hangs under the story |
 | Facts | Line of 20, only with a fact | 12.5 | `link.pr` on a moving card; the risk word when `route.path` is `risky`; "Spec not agreed yet": `stage` and `agreed`; "Tests written 15 min ago": `testsAt` of the record |
 | Picture | 124 high, full width inside, radius 6; name line 24 | 12/24 | `pictures`: newest, label, count |
 | Agent | Row of 20, tile 20 (sign 12), 8 to the name | 13 600, time 12.5 | `agents`: `role`, `since`, `usual` |
 | Check | Shield 16, bar 5, words under it | 12.5 | `check` and `merging` of the record |
-| Reason on hold | Pause sign 16, at most 2 lines | 12.5/18 | `hold.reason`, or "Waits for #n" from `after` |
+| Reason on hold | Pause sign 16, at most 2 lines | 12.5/18 | `hold.reason`, or "Waits for #n" from `after`; the day from `hold.until`, `hold.ask` |
 | Steps | List sign 16; bar 5, at most 10 pieces, 3 between; count at the right; name under it | count 12, name 12.5/18 | `steps` of the record: `done`, `all`, `next` |
-| Parts | Row of 20 over a hairline; signs 13 | 12 | `parts` of the record; signs: records of the open rows with this `parent` |
-| Part, open | Row of 26: stage sign 14, title, agent's tile, place | 12.5, place 12 | `stage`, `place`, `hold` of the part's record |
+| Parts | Row of 20 over a hairline; chevron, count | 12 | `parts` of the record |
+| Part, opened | Row of 26: box 14 as in Quick look, name | 12.5 | `parts[].text`, `.done` |
 
 | Rule | |
 | --- | --- |
 | Order under the line | Agents, check, reason, steps, parts |
-| Waits for the merge | No steps row, and none in the Plan's Now. Quick look has them: "0 of 2 done, both close with the merge" |
+| Waits for your merge | No steps row, and none in the Plan's Now: all are ticked. Some open: the row stays, `board-cards.md`, "States" |
 | All steps done | Bar and count, no name |
 | On hold | No steps row until an agent works on it |
-| Parts line | Only while a part is open. Up to three stages with their number, the furthest first; more: two and "+4" |
-| Parts of a story in the same group | Hang under it: 14 in, 6 between, line 1.5. Opened, the story lists only the others and says "3 below" |
+| Parts line | Only while a part is open. Every step is a part: no steps row until all are done, and this one has its bar and name |
 | Card edge and fill | Red over blue; all agents quiet: yellow; on hold: no fill |
 | Pointer, focus | `--card-h`; outline 2 `--accent`. "Space" shows then in the number line |
 
@@ -112,11 +110,11 @@ Reads `addedAt`. A "[Word] " before the title is not shown.
 | --- | --- |
 | Head | "34 of 43 stories done" (was: steps) |
 | Now | Stage sign of the column, 18. "Checks, stage 4 of 6". Beside the number: list sign 13, bar 72 wide, "2 of 2 steps" |
-| Next (was: Steps) | "6 stories", same order as To do. Next chip on the first. "part of #n", "after #n" only while #n is open |
+| Next (was: Steps) | "6 stories", same order as To do. Next chip on the first. "after #n" only while #n is open |
 | Tracks, opened | Stage sign of the column before each story |
 | Needs you | Longest wait first, as in the closed row |
 
-All else in the sections: `board-look.md`.
+All else in the sections, and what the pictures show that is left out: `board-look.md`.
 
 Data the product lacks: `board-cards.md`, "Data".
 
@@ -136,4 +134,5 @@ Sizes, colours and places are not tested by code: pictures of the built board be
 
 ## Status
 
+- 23-12, later: what each value reads, on today's story model; no size or colour changed.
 - 23-12: written from the accepted target; agreement and state: `board-sections.md`.

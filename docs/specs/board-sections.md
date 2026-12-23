@@ -1,16 +1,18 @@
 <!-- template: spec v4 -->
-# Board: sections with set heights, and the kanban as the main view of the work (#965)
+# New board: the new sections, showing the true state (#965)
 
 Feature: each section of the board has its own set height and scrolls inside, every story line opens its story, and the stage columns show at a glance what moves.
 Targets: docs/specs/pictures/board-cards-1.png@cbeea95, docs/specs/pictures/board-cards-2.png@fe7a18c, docs/specs/pictures/board-cards-3.png@9823c44, docs/specs/pictures/board-cards-4.png@d43f1db, docs/specs/pictures/board-cards-5.png@9e9269c, docs/specs/pictures/board-sections-1.png@7f2aa88, docs/specs/pictures/board-sections-2.png@5a3e1c0, docs/specs/pictures/board-sections-3.png@8af7619, docs/specs/pictures/board-sections-narrow.png@d54204f (owner confirmed); board-cards 23-12 "ok for screens", board-sections 22-12 "yes, build it"; where they differ, board-cards wins
 States: full docs/specs/pictures/board-cards-1.png; empty none: empty stages and lists stand in the full pictures, one sentence each; narrow docs/specs/pictures/board-sections-narrow.png
 Components: card, column, idea, Quick look docs/specs/pictures/board-cards-parts.png@5ed5e4e; header docs/specs/pictures/board-sections-part-header.png@c88597c; check docs/specs/pictures/board-sections-part-check.png@24c200f; agent docs/specs/pictures/board-sections-part-agent.png@804087a; plan docs/specs/pictures/board-sections-part-plan.png@df5cef8; resize docs/specs/pictures/board-sections-part-resize.png@ae8f445
+**Only these pictures are targets**: `board-cards-1` to `-5` win, `board-sections-*` count where those say nothing. Older specs and pictures (`board-redesign*.md`, `board-scroll-plan.md`, `board-sweep.md`, `dashboard-*.md`) only explain today's board; nothing of the old look is kept for its own sake.
+
 One spec in several files; a value named here is written out there:
 
 | File | Holds |
 |---|---|
 | `board-look.md` | the sections and the Plan: order, contents, sizes |
-| `board-lists.md` | how lists, lines, reports, detours, resizing behave; rule lines |
+| `board-lists.md` | how lists, lines, reports, detours, resizing behave; what opens and closes each thing; rule lines |
 | `board-agents-checks.md` | the Agents and Checks sections |
 | `board-stages-rest.md` | the stage line and the columns |
 | `board-cards.md` | the card, Quick look, the one record a story |
@@ -22,7 +24,7 @@ Not included: Done's own redo, the story window's names (#1186), phones, very lo
 
 **Build items:** 1 set heights · 2 one story line · 3 reports without specs · 4 agents · 5 checks · 6 detours · 7 stage columns, stage line · 8 quiet head and small notes · 9 resizable panels · 10 font · 11 one record a story · 12 the card · 13 Quick look
 
-Owner answers: 22-12 (sections) `board-lists.md`, 22 and 23-12 (kanban, Needs you) `board-cards.md`, both "What the owner said". One branch, one PR. Grouped in: #989, #1016, #1019, #1045; the story window and the Checks page come next (#1186).
+Owner answers: 22-12 (sections) `board-lists.md`, 22 and 23-12 (kanban, Needs you) `board-cards.md`, both "What the owner said". One branch, one PR. Grouped in: #989, #1016, #1019, #1045. Next: the story window and the Checks page (#1186), Done (#1194).
 
 ## Problem
 | Today | Effect |
@@ -39,7 +41,7 @@ Owner answers: 22-12 (sections) `board-lists.md`, 22 and 23-12 (kanban, Needs yo
 - Finds the last hand-off or night report at once → Spec value 3
 - Sees who works on what, and who is stuck → Spec value 4
 - Sees what is being checked and what is red, on GitHub or this PC → Spec value 5
-- Sees only unplanned work as a detour → Spec value 6
+- Sees which stories came into the plan on the way → Spec value 6
 - Makes a section higher or a part wider, and finds it so again → Spec value 11
 - Sees at a glance which stories move, in which stage, and what is red or quiet → Spec value 7
 - Reads on a card who works, check, steps, parts, track, place, and why it is on hold → Spec value 14
@@ -58,12 +60,13 @@ Failure and recovery:
 - 1. The plan cannot be read 2. it says so; the rest shows. → test: board-sections
 - 1. GitHub cannot be read 2. Checks says so; no card says "passed". → test: board-checks-line
 - 1. An agent goes silent 2. line and card turn amber. → test: board-agents-line
+- 1. A pull request passed, steps are still open 2. card, Now and Needs you agree: the merge waits for the steps, not for the owner. → test: board-one-record
 - 1. A picture or the story cannot be read 2. Quick look says so, the rest stands. → test: board-quick-look
 Another person or machine:
 - 1. A project without GitHub, plan or pictures 2. cards show title, number, "No track"; no empty frames. → test: board-cards
 - 1. A project with its own stage and a limit 2. it has its column and "3 of 5". → test: board-columns
 Leaving and off:
-- 1. No batch 2. Detours and Done are left out. → test: board-sections
+- 1. No line is set 2. Next shows all of To do; Detours and Done are left out. → test: board-sections
 - 1. Put a story on hold 2. it stays in its stage with its reason and leaves the plan's places. → test: board-one-record
 - 1. Keyboard only 2. Tab, Enter and Space reach card, parts and Quick look. → test: board-cards
 
@@ -73,67 +76,80 @@ Leaving and off:
 3. **Reports: hand-offs, reviews and night reports only**, new ones marked. `board-lists.md`, "Reports".
 4. **Agents at work: rich cards, two across**, with role, time, story, last commits, quiet after `quietMinutes`. `board-agents-checks.md`.
 5. **Checks: running and red only**, of this PC and GitHub, red first, opening on their parts and failing lines. `board-agents-checks.md`.
-6. **Detours: unplanned work only**; a planned join is marked with `--planned`. `board-lists.md`, "Detours".
+6. **Detours: what came above the line one by one**; moving the line itself is the planned way. `board-lists.md`, "Detours".
 7. **The stage columns**, a stage line above them, ideas before To do, 20 cards and more on scroll. A story on hold stays in its stage. `board-stages-rest.md`.
 8. **Quiet head and small notes.**
    - Nothing needs the owner: no "Needs you" block; the head says "Nothing needs you" in plain quiet text (#1016).
    - Every work in progress shows (#1045): agents, Codex jobs, checks, stories in Now. No further list.
-   - Punch list Dashboard, notes about these files: 14, 22, 23, 25 to 31.
+   - Small faults these files still have (closed list #1079): a white square where two scroll bars meet; a "Copied" line that stays and breaks whole rows; "Replace the <…> words first" cut off; no whole title on Done and Detours rows.
 9. Every text is a JSX text node; no project's own words; each file under 260 lines.
 10. **One look for all parts**: headers, groups, rows, tiles, colours, type: `board-look.md`. Orange words only in Needs you, the page head and Quick look's Now.
 11. **Resizable panels** (splitters with **container queries**), kept per browser. `board-lists.md`, "Resizing".
 12. **The font ships with the dashboard**: Inter (48 KB, SIL Open Font License, its text beside it), served as bytes (`font/woff2`) by the dashboard itself, no outside address. Not loaded: Segoe UI, nothing jumps.
-13. **One record a story** (coordinated views): one function on the server gives stage, track, place, steps, parts and check; Plan and kanban read it. `board-cards.md`.
+13. **One record a story** (coordinated views): one function on the server gives stage, track, place, steps, parts and check from today's story model (one list with a line, one checklist); Plan and kanban read it. `board-cards.md`.
 14. **The card**: what moves leads, by colour; needs-you is a small sign. `board-cards.md`.
 15. **Quick look** (Space): only extra, read only. `board-cards.md`.
 
 ## Reuse
-`StoryRow.jsx` (its two lines become `StoryLine`), `Glyph`, `Dot`, `Copy`, `useDocs`, `createPrs`, `quiet` of `scripts/story/agents-cli.js`. For the record and Quick look: `board-cards.md`.
+`StoryRow.jsx` (its two lines become `StoryLine`), `Glyph`, `Dot`, `Copy`, `useDocs`, `createPrs`; `quietFor`, `waitsOn`, `callsOf` of `scripts/story/agent-pulse.js`; `trustDir` of `scripts/lib/main-checkout.js`; `countOf`, `isAbove` of `scripts/story/one-list.js`. For the record and Quick look: `board-cards.md`.
 
 ## Parts
-One builder after the other; each builds `app.js` and `app.css` (the only shared files) and takes the tests of its area.
+The sections come first; data is read right before the section that shows it. After every part the page works and shows only data that exists; what is not built yet stays as it is today.
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | One record a story, on the server | 1 |
-| 2 | Plan and report data, planned joins | 3 |
-| 3 | Agent and check data | 2 |
-| 4 | Frame: font, tokens, shared parts, resizing | 3 |
-| 5 | Plan, Needs you, Reports | 3 |
-| 6 | Agents, Checks | 2 |
+| 1 | The five sections on the page: font, frame, headers, story line, resizing | 3 |
+| 2 | Needs you and Reports, with their data | 2 |
+| 3 | Checks, with GitHub's | 3 |
+| 4 | Agents, with quiet, model and commits | 3 |
+| 5 | One record a story; the Plan's Now reads it | 3 |
+| 6 | The rest of the Plan | 3 |
 | 7 | Stage line and columns | 2 |
 | 8 | Card, Quick look, docs | 3 |
 
-Part 1 only adds `views`; part 7 switches the page to it and removes `placed` and `plan.todo`. Part 3 fills `check` in part 1's file; parts 5 and 7 both change `Board.jsx` and `data.js`.
+- **Order**: 1, then 2, 3 and 4, then 5 to 8 one after the other. One branch, one PR.
+- **Side by side**: 3 and 4 (or any two of 2, 3, 4) share no source file: part 1 hands each section all of `meta` and `rows`, so none of them opens `Board.jsx` or `data.js`. `app.js` and `app.css` are built once after both.
+- Part 1 draws the five headers from today's data and leaves out what today cannot fill; the open bodies are today's until their part.
+- Part 5 adds `views`; part 7 switches the columns to it and removes `placed` and `plan.todo`. After part 7 the new columns hold today's cards.
 
 ## Touches
-Folders: `dashboard-src/board/` and `dashboard-src/shared/`, `scripts/dashboard/`.
+Folders: `dashboard-src/board/`, `dashboard-src/shared/`, `scripts/dashboard/`. Everything outside the dashboard:
+
+| File | Part | Change | Why not inside |
+|---|---|---|---|
+| `scripts/lib/gh.js` | 3 | one line: `ghAsync` takes `maxBuffer` | a failed log is over its 1 MB; all GitHub reads start there |
+| `scripts/hooks/agent-slots.js` | 4 | one line in `take`: the entry keeps `model` | only the start knows it; unknown: the card leaves it out |
+| `scripts/codex/jobs.js` | 4 | one or two lines where `changed` is saved: also `files` | the dashboard would clone the job again (#1175) |
+| `scripts/story/history.js` | 5 | one line in `displayOf`: stop at the last work merge | a reopened story shows its old stage to every reader |
 
 | Part | Files |
 |---|---|
-| 1, record | new `scripts/dashboard/story-view.js`, `scripts/dashboard/spec-worker.js`; `scripts/dashboard/new/state.js`, `scripts/dashboard/rows.js`, `scripts/dashboard/state-cache.js`, `scripts/dashboard/server.js` (starts the worker), `scripts/story/store.js` (one stage function), `scripts/ship/merge-queue.js` |
-| 2, plan data | `scripts/dashboard/status-band.js`, `scripts/dashboard/needs.js`, `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `scripts/story/batch.js`, `skills/orchestrate/plan.md` |
-| 3, agent and check data | `scripts/dashboard/running.js`, `scripts/dashboard/prs.js`, `scripts/dashboard/numbers.js`, `scripts/lib/gh.js`, `scripts/codex/jobs.js`, `scripts/hooks/agents-status.js` |
-| 4, font, tokens | `scripts/dashboard/server.js` (full: its asset table moves), new `scripts/dashboard/assets.js`, `scripts/dashboard/new/page.js` (list, shield, flag and pause signs), `scripts/dashboard/tokens.js`, `scripts/dashboard/assets/inter-latin-wght-normal.woff2`, `scripts/dashboard/assets/inter-OFL.txt` |
-| 4, shared | new `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/Lines.jsx`; `dashboard-src/shared/parts.css`, `dashboard-src/shared/base.css`, `dashboard-src/shared/Copy.jsx`, `dashboard-src/shared/words.js`; `dashboard-src/shared/Strip.jsx` goes |
-| 4, board | new `dashboard-src/board/Section.jsx`, `dashboard-src/board/Group.jsx`, `dashboard-src/board/ListFoot.jsx`, `dashboard-src/board/Splitter.jsx`, `dashboard-src/board/sizes.js`; `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/board/board.css`, `dashboard-src/main.jsx` |
-| 5, Plan, Needs you | `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/plan/plan.css`, `dashboard-src/board/plan/plan.js`, `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/PlanSteps.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/StoryRow.jsx` (`StoryRow.jsx` goes, `PlanSteps.jsx` becomes `PlanNext.jsx`), `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, `dashboard-src/board/needs/Needs.jsx` |
-| 6, Agents, Checks | `dashboard-src/board/agents/agents.css`, `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/checks/checks-strip.css`, `dashboard-src/board/checks/ChecksStrip.jsx` |
-| 7, columns | `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/groups.js`, `dashboard-src/board/columns/columns.css`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/story/Story.jsx` (reads the record), `scripts/dashboard/new/state.js`, `scripts/dashboard/placement.js`; new `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/Ideas.jsx` |
-| 8, card | `dashboard-src/board/columns/Card.jsx`; new `dashboard-src/board/columns/card.css`, `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css` |
+| 1, font, tokens | `scripts/dashboard/server.js` (full: its asset table moves), new `scripts/dashboard/assets.js`, `scripts/dashboard/new/page.js` (list, shield, flag and pause signs), `scripts/dashboard/tokens.js`, `scripts/dashboard/assets/inter-latin-wght-normal.woff2`, `scripts/dashboard/assets/inter-OFL.txt` |
+| 1, shared | new `dashboard-src/shared/StoryLine.jsx`; `dashboard-src/shared/parts.css`, `dashboard-src/shared/base.css`, `dashboard-src/shared/Copy.jsx`, `dashboard-src/shared/words.js`; `dashboard-src/shared/Strip.jsx` goes |
+| 1, board | new `dashboard-src/board/Section.jsx`, `dashboard-src/board/Group.jsx`, `dashboard-src/board/ListFoot.jsx`, `dashboard-src/board/Splitter.jsx`, `dashboard-src/board/sizes.js`, `dashboard-src/board/reports.css`; `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/board/board.css`, `dashboard-src/main.jsx` |
+| 1, headers only | `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/agents/Strips.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/Docs.jsx` (out of the Plan) |
+| 2 | `scripts/dashboard/needs.js`, `scripts/dashboard/documents.js`, `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`, `dashboard-src/board/needs/Needs.jsx`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/reports.css` |
+| 3 | `scripts/dashboard/prs.js`, new `scripts/dashboard/board-checks.js`, `scripts/dashboard/new/state.js`, `scripts/lib/gh.js`; new `dashboard-src/shared/Lines.jsx`; `dashboard-src/board/checks/checks-strip.css`, `dashboard-src/board/checks/ChecksStrip.jsx` |
+| 4 | `scripts/dashboard/running.js`, `scripts/dashboard/rows.js` (the agents' fields), `scripts/dashboard/numbers.js`, new `scripts/dashboard/branch-heads.js`, `scripts/dashboard/state-cache.js`, `scripts/hooks/agent-slots.js`, `scripts/codex/jobs.js`; `dashboard-src/board/agents/agents.css`, `dashboard-src/board/agents/Strips.jsx` |
+| 5 | new `scripts/dashboard/story-view.js`; `scripts/dashboard/new/state.js`, `scripts/dashboard/state-cache.js`, `scripts/dashboard/needs.js` (its merge row), `scripts/story/history.js`; `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/plan.js` |
+| 6 | `scripts/dashboard/status-band.js`; `dashboard-src/board/plan/plan.css`, `dashboard-src/board/plan/plan.js`, `dashboard-src/board/plan/PlanSteps.jsx` (becomes `PlanNext.jsx`), `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/StoryRow.jsx` (goes); `dashboard-src/shared/Triage.jsx` (goes), `dashboard-src/shared/pipeline.js`, `dashboard-src/board/needs/NeedRow.jsx` (no `homeless` row) |
+| 7 | `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/groups.js` (goes), `dashboard-src/board/columns/columns.css`, `dashboard-src/board/tools/Tools.jsx`, `dashboard-src/board/tools/tools.css`, `dashboard-src/board/route.js` (no `g`), `dashboard-src/board/Board.jsx`, `dashboard-src/board/data.js`, `dashboard-src/story/Story.jsx` (reads the record), `scripts/dashboard/new/state.js`, `scripts/dashboard/placement.js`; new `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/Ideas.jsx` |
+| 8 | `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/Board.jsx`, `dashboard-src/main.jsx`, `dashboard-src/story/Actions.jsx` (`board-stages-rest.md`, "Old controls"); new `dashboard-src/board/columns/card.css`, `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css` |
+| 8, now wrong elsewhere | `docs/rules/dashboard-look.md`, `docs/rules/taste.md` (with its number in `.trickster-baselines/doc-sizes.json`), `docs/specs/tracks-tidy.md`, `docs/specs/board-scroll-plan.md`, `docs/specs/plan-panel.md`, `docs/specs/new-dashboard.md`, `docs/specs/dashboard-complete.md`; new `docs/changes/965-board-sections.md` |
 | every part, built | `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
-| 8, now wrong elsewhere | `docs/rules/dashboard-look.md`, `docs/rules/taste.md`, `docs/specs/tracks-tidy.md`, `docs/specs/board-scroll-plan.md`, `docs/specs/plan-panel.md`, `docs/specs/new-dashboard.md`, `docs/specs/dashboard-complete.md`; new `docs/changes/965-board-sections.md` |
-| each part, old tests | `test/dashboard/`: board-scroll-plan, board-todo-orderof, new-board-view, new-step-rules, new-titles, no-inbox-page, light-board, plan-open-only, plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-docs, new-story-window; part 7: `test/unit/dashboard-new-todo.test.js`, `test/dashboard/light-weight.test.js`; `test/unit/dashboard-new-board.test.js`, `test/helpers/new-board-sample.js` |
+| each part, old tests | `test/dashboard/`: board-scroll-plan, board-todo-orderof, new-base, new-board-answers, new-board-view, new-step-rules, new-titles, no-inbox-page, light-board, light-weight, one-list-dashboard, plan-open-only, plan-panel-columns, plan-panel-tiles, plan-panel-now, new-plan-full, new-plan-lazy, new-plan-docs, new-story-window; `test/unit/dashboard-new-todo.test.js`, `test/unit/dashboard-new-board.test.js`; `test/helpers/`: new-board-sample, new-plan-sample, plan-panel-sample, plan-tiles-sample |
+
+In flight elsewhere: #689 (also `scripts/codex/jobs.js`), #1208 (also `scripts/hooks/agent-slots.js`) and #1199 (a waiting agent) go before the part that shares their file; #1186 and #1194 build on this one.
 
 ## Alternatives and non-goals
 | Rejected | Why |
 |---|---|
 | Free tiles, moved anywhere | owner: drag the edges only |
 | For the columns and the card | `board-cards.md`, "Rejected" |
-- Out: #1018, #968, #1186.
+- Out: #1186, #1194.
 
 ## Threat model
-Titles, reasons, check names, log lines and picture labels are text, never markup. GitHub's: `board-agents-checks.md`. No new write, no new address but the font's.
+Titles, reasons, check names, log lines and picture labels are text, never markup. GitHub's: `board-agents-checks.md`. No new write from the page, no new address but the font's.
 
 ## Design probe
 Uncovered: a very low window; twelve or more stages in the stage line → Not included
@@ -143,19 +159,29 @@ Cost: long lists are read through a window; about 100 bytes a story more in `/ap
 Changeability: a new fact about a story is one field of the record; rows and cards drawn are constants; sizes and colours are variables.
 
 ## Rollout
-- After #973 and #1181. No setting, no migration. After the update the orchestrator marks the planned stories of the open batch with `--planned`.
+- No setting, no migration. #973 and #1181, which it waited for, are merged.
 - A page left open over the update keeps its old code until it is reloaded; until then it places cards by the row's own stage.
 
 ## Contract
 | New or changed | Shape |
 |---|---|
-| `views` in `/api/state` (part 1) | the record of `board-cards.md` |
+| `views` in `/api/state` (part 5) | the record of `board-cards.md` |
 | `placed`, `plan.todo` (part 7) | go; `columns` starts with `inbox` |
-| the Plan, reports, batch | `board-lists.md`, "Contract" |
+| the Plan, needs, reports | `board-lists.md`, "Contract" |
 | agents, checks | `board-agents-checks.md`, "Contract" |
 
 ## Test plan
 The cases of each journey stand in its part's file.
+
+| Journey | Green after part |
+|---|---|
+| board-resize | 1 (the line between two halves: 6) |
+| board-checks-line, board-agents-line | 3, 4 |
+| board-one-record | 5; the drawn Plan and card: 8 |
+| board-sections, board-story-line | 6 |
+| board-columns | 7 |
+| board-cards, board-quick-look | 8 |
+
 Journey board-one-record (`test/dashboard/board-one-record.test.js`)
 Journey board-cards (`test/dashboard/board-cards.test.js`)
 Journey board-columns (`test/dashboard/board-columns.test.js`)
@@ -165,7 +191,6 @@ Journey board-resize (`test/dashboard/board-resize.test.js`)
 Journey board-story-line (`test/dashboard/board-story-line.test.js`)
 Journey board-agents-line (`test/dashboard/board-agents-line.test.js`)
 Journey board-checks-line (`test/dashboard/board-checks-line.test.js`)
-Rule batch-planned (`test/story/batch-planned.test.js`): `--planned` is a step and no detour, also for a story already inside and for sub-stories; without it a detour
 
 Not tested by code: sizes, colours, the head's quiet words. Pictures of the built board beside the targets show them.
 
@@ -184,6 +209,7 @@ Critic: spec-reviewer at dc4da51de4eae204e195dabe78e22dcc54ad7c88, 8 findings
 Owner: recommended answers, unattended 23-12, values aeef349b, main 0f8016d51
 
 ## Status
+- 23-12, later: brought to today's story model (main 09ea1d06: one list with a line, one checklist, no bigger stories; #1191, #1192, #1198) and cut again so that the sections come first. The look is unchanged; what today's data cannot fill: `board-look.md`, "Where picture and text differ". Next: a new yes (values changed), then the tests.
 - 23-12: the columns, card and Quick look accepted ("ok for screens"); text brought in line and cut by concern; pictures `board-columns-1` to `-4` replaced. Critic taken; one PR; Needs you stays with the Plan open. Next: the owner's yes, tests.
 - 22-12: critic (two passes) and draft read taken, the Board leftovers grouped in.
 - 22-12, evening: the whole board drawn again with the owner in twelve drawings, read by two fresh critics (12 and 8 findings, all taken), accepted: "yes, build it". Resizable panels and the font are new. Next: a fresh critic on this text, the tests. Build after #973 and #1181.

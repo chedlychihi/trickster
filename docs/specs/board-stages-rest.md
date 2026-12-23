@@ -4,7 +4,7 @@
 Part of `board-sections.md`, which holds the agreement, the parts and the files. The cards in the columns: `board-cards.md`.
 Pictures and pages: `docs/specs/pictures/board-cards-1` to `-5`, `board-cards-parts` (.png, .html). Sizes and colours: `board-cards-values.md`, "The row and its columns".
 
-Replaces the text of 21-12. Kept from it: fixed widths, sideways scroll, 20 cards and then more on scroll, live updates never move what is read, slim empty stages, a project's own columns and limits. Overtaken: 300 px columns, ideas under To do, one heading a track, the "Show more" button, the hold list below the columns, the stop at 800 cards.
+The pictures are the target; this file only says in words what they show and what a still picture cannot.
 
 ## Spec values
 
@@ -16,7 +16,7 @@ Sections, stage line with View at its right, columns, Done as today.
 
 | Column | Holds |
 |---|---|
-| Idea | every idea that is not asleep, big ones too |
+| Idea | every idea |
 | To do | accepted, no spec yet |
 | Spec | being specced, or agreed |
 | Tests, Building, Checks, Look, Merge | by the record's stage |
@@ -47,7 +47,6 @@ One line with all stages in equal widths; it stays under the page's head while t
 | Line under the head | one piece a moving card, over ten cards shares; a hairline while nothing moves |
 | Empty | a slim column with sign and name at its place, each for itself. While an answer of the owner is on its way a column stays, with "Nothing here now" (as today) |
 | Order | To do: the groups below. Others: red, quiet, at work, still, on hold; within each the plan's order |
-| Parts | directly under their story when both stand in the same column and group |
 
 Second line of the head:
 
@@ -56,7 +55,7 @@ Second line of the head:
 | Idea | "4 new, 26 over a week old" |
 | To do | "6 next in the plan, 6 on hold" |
 | Spec | "4 agreed, all on hold"; with work: as below |
-| Others | "1 red, 1 quiet, 1 at work"; "Waits for you", all with a queued merge: "Merge is queued"; "Nobody on it"; "All on hold" |
+| Others | "1 red, 1 quiet, 1 at work"; "Waits for you" (in Merge only without open steps), all with a queued merge: "Merge is queued"; "Nobody on it"; "All on hold" |
 
 ## Groups in To do
 
@@ -64,13 +63,12 @@ One line with name and count; the group's name stays under the head while its ca
 
 | Group | `group` | Holds |
 |---|---|---|
-| Next in the plan; without a plan "Next" | `next` | places 1 to 6 |
+| Next in the plan; without a line "Next" | `next` | places 1 to 6 |
 | Not in a track | `loose` | in no active track, without a place |
-| Later | `later` | everything else; places from 7 first, then track by track |
-| Punch lists | `punch` | `isPunch` of `scripts/story/list-notes.js` |
+| Later | `later` | everything else in the list's order: places from 7, then what stands below the line |
 | On hold | `hold` | on hold, whatever else is true |
 
-First match in the order `hold`, `next`, `punch`, `loose`, `later`. This replaces the track headings of `tracks-tidy.md`: the track stands on every card.
+First match in the order `hold`, `next`, `loose`, `later`; within a group the list's order. This replaces the track headings of `tracks-tidy.md`: the track stands on every card.
 
 ## Idea column
 
@@ -86,7 +84,7 @@ Newest first (`addedAt`). A "[Word] " at the front is not shown. Click opens the
 
 | Rule | Text |
 |---|---|
-| First draw | 20 cards, a part under its story counts as one; group lines do not count; ideas 20 lines |
+| First draw | 20 cards; group lines do not count; ideas 20 lines |
 | More | near the list's end the next 20, from data the page has: no request, no loading line |
 | Footer | the board's one footer (`ListFoot`): "29 more" is what lies below the view; a click scrolls on by one view and draws; at the end "Back to top" |
 | Kept over a live update | the scroll place of row and column, how many are drawn, opened parts. A shorter list draws what is left |
@@ -94,7 +92,16 @@ Newest first (`addedAt`). A "[Word] " at the front is not shown. Click opens the
 
 ## View menu
 
-Filter and "Group by: Bigger story" work as today; the chips of an active choice stand left of View. Grouped by bigger story every column has the group lines above, a group folds, and all its cards are drawn. The legend of edge colours goes: a card says its state in words. With a filter the counts and the stage line follow the filter; the empty answer stays ("No story matches …", "Show every story").
+"Show only" works as today; the chip of an active filter stands left of View. "Group by: Bigger story" goes: there are none (#1192). The legend of edge colours goes: a card says its state in words. With a filter the counts and the stage line follow the filter; the empty answer stays ("No story matches …", "Show every story").
+
+## Old controls
+
+Lines #1192 left for this board (`story-three-things-data.md`, "The page"), all in `dashboard-src/story/Actions.jsx`:
+
+| Control | Now |
+|---|---|
+| Edit form, "Bigger story" | goes: what is typed there is not saved |
+| "Not doing" with open steps | the button stays off, as today; the red line names today's command with Copy: `trickster story end <id> dropped --why "<text>"` (it ends the open steps too) instead of the gone `story resolve` |
 
 ## Limits
 
@@ -108,8 +115,9 @@ Filter and "Group by: Bigger story" work as today; the chips of an active choice
 
 | Journey | Cases |
 |---|---|
-| board-columns | 45 cards: 20, 40, 45 on scroll, no request; a shrink and a filter; the opening place with and without movement; the groups of To do, a punch list on hold; no plan: places over all of To do; idea groups by day; a project's own stage with a limit; no order change under the pointer |
+| board-columns | 45 cards: 20, 40, 45 on scroll, no request; a shrink and a filter; the opening place with and without movement; the groups of To do, below the line: Later; no line: places over all of To do; idea groups by day; a project's own stage with a limit; no order change under the pointer |
 
 ## Status
 
+- 23-12, later: checked against `board-cards-1` to `-5`; the text of 21-12, hanging parts, punch lists and grouping by bigger story are out.
 - 23-12: written from the accepted target; agreement and state: `board-sections.md`.

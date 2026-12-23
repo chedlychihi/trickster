@@ -20,13 +20,15 @@ Every section below, up to the Test plan.
 
 Page: Needs you, Checks, Agents, Plan, Reports, then the stage line and the columns. Needs you stays while the Plan is open (owner, 23-12); nothing waits: no section.
 
+**The plan** is the list down to its line (`trickster story line`): the stories below the line are not started. No line: the whole list is the plan.
+
 Inside the Plan (owner, 22-12: running work first, then what comes next):
 
 | Place | Left | Right |
 |---|---|---|
 | 1 | Needs you | Drift |
 | 2 | Now, full width | |
-| 3 | Done this batch | Detours |
+| 3 | Done in this plan | Detours |
 | 4 | Next | Tracks |
 
 ## What each list holds
@@ -37,34 +39,36 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | List | Holds | Order | Beside its name | Rows |
 |---|---|---|---|---|
 | Needs you | what waits for the owner, one button each | longest wait first | number | up to 5 |
-| Drift | merged, but the story is not done | as today | "14 merged, not done", and the button with the command | one less than Needs you, at least 2 |
+| Drift | what the list gets wrong (`scripts/story/drift.js`): merged but not done; worked on below the line; no description | in that order | the kinds with their number: "2 merged, not done, 3 below the line" | one less than Needs you, at least 2 |
 | Now | every story somebody works on or whose stage is past To do, in the plan or not; not on hold unless an agent is on it | waiting for the owner, quiet, at work, nobody on it | number | all, up to 8 |
-| Done this batch | finished stories without the detours; the plan's done steps are here too | newest first | "76 stories" | one less than Detours shows, at least 3 |
-| Detours | finished stories that joined the plan on the way | newest first | number | up to 4 |
-| Next | every story with a place (`board-cards.md`, "Place"): the plan's in To do, each with its open parts right after it; without a plan all of To do | places in the plan, as To do's first group | "6 stories" | up to 8 |
-| Tracks | all tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Next, 4 to 8 |
+| Done in this plan | stories done since the line was set, without the detours | newest first | "76 stories" | one less than Detours shows, at least 3 |
+| Detours | finished stories that came above the line one by one after it was set | newest first | number | up to 4 |
+| Next | every story with a place (`board-cards.md`, "Place"): the plan's in To do; without a line all of To do | places in the plan, as To do's first group | "6 stories" | up to 8 |
+| Tracks | the active tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Next, 4 to 8 |
 
 | Question | Answer |
 |---|---|
 | A detour not finished | at work or past To do: in Now. Else in Next, at its place in the plan |
 | A story in To do that waits for the owner | in Needs you and in Next: nobody works on it, so it is not in Now |
-| A plan story on hold | in its column with its reason; the Plan counts it as not started |
+| A plan story on hold | in its column with its reason; the Plan's bar counts it as not started |
 | "Show 32 done" under the next stories | gone: Done opens to all of them |
-| Two done counts | each says what it counts: "34 of 43 stories done" is the plan (header), "76 stories" is everything finished in this batch (Done) |
-| The Plan's bar | four shares of the plan's stories: done green, waits for you orange, at work blue, not started grey. A part counts in its story only |
+| Two done counts | each says what it counts: "34 of 43 stories done" is the plan (header, `countOf`, as `trickster story line` says), "76 stories" is everything done since the line was set, planned or not (Done) |
+| No line set | header "35 stories to do, no line set", no bar, no Done and Detours |
+| The Plan's bar | four shares of the plan's stories: done green, waits for you orange, at work blue, not started grey |
 | Closed Plan, lead story | the first row of Next, "next in the plan" |
 | A pair ends on one line | the footer takes the height of the last row beside it (36 to 51 px). Where Tracks has as many rows as Next, only its footer hangs below |
 | Few stories left | Tracks keeps at least 4 rows; the left half ends earlier |
-| Nothing left to start (only when To do has no story but held ones) | "Next  All started" on one line, Tracks takes the full width in two columns |
+| Nothing left to start: no story with a place | "Next  All started" on one line, with a line and stories under it "All started, 2 below the line"; Tracks takes the full width in two columns |
 | Open track | opens by a click only, the state is kept. The list grows by its stories, no track leaves the view; at 408 px it scrolls. board-3 and sheet-6 show one |
 
 ## Rows of the Plan
 
 | Row | Left | Right |
 |---|---|---|
-| Now | the column's stage sign (waits for you: still the stage sign, the holder says it); title; `#id`, list sign, step bar, "2 of 2 steps". Waits for its merge: no steps | the stages Spec to Merge as bar pieces, "Checks, stage 4 of 6"; who: "Ux-reviewer, 1 min", "Waits for you, to merge", "Merge is queued", "Nobody on it, for 15 min" |
-| Next | the To do sign; title; `#id`, step bar, "28 of 34 steps · 31 of 33 parts"; a part: "part of #64"; "after #n" only while #n is open | the Next chip on the first |
+| Now | the column's stage sign (waits for you: still the stage sign, the holder says it); title; `#id`, list sign, step bar, "2 of 2 steps". Waits for your merge: no steps | the stages Spec to Merge as bar pieces, "Checks, stage 4 of 6"; who: "Ux-reviewer, 1 min", "Waits for you, to merge", "Merge is queued", "Nobody on it, for 15 min" |
+| Next | the To do sign; title; `#id`, step bar, "3 of 12 steps · 2 of 8 parts", only parts: "2 of 8 parts"; "after #n" only while #n is open | the Next chip on the first |
 | Needs you | "!" tile, title, what is asked | one button. Longest wait first, also in the closed section |
+| Drift | the PR number, else a plain sign; title; `#id` and what is wrong | the row's own copy button, where the head has none |
 | Track, open | the column's stage sign, title | `#965 · Checks` |
 
 - Stage names are the columns' own; a project's own stages count in "stage n of m". Idea and To do are no stages of the bar.
@@ -76,7 +80,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 |---|---|
 | Line | 48 px: 24 air, 24 text. Name, count, rule, at most one small button |
 | Nothing in it | one sentence on the line, no count, no row: "Nothing waits", "None", "Nothing is running", "All started" |
-| Drift's button | copy icon and "Copy fix command" at every width; the whole command in `title`. It copies, it never runs |
+| Drift's button | copy icon and "Copy fix command" at every width, only when one command fixes every row (all are "merged, not done"); else each row copies its own. The whole command in `title`. It copies, it never runs |
 | Place | the name stands over the icons, in both halves |
 
 ## Lines and sizes
@@ -191,6 +195,14 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Agent card | commits only, times at the right edge; no running step |
 | "n more in <track>" | chevron down |
 | Agents with nobody at work | "next in the plan", as in the Plan |
+| "Done this batch" | "Done in this plan": there is no batch any more (#1191) |
+| Drift only "merged, not done" | the three kinds of today |
+| **Left out, no such data (#1192)** | |
+| Parts that are stories: cards hanging under a story, "3 below", "part of #64", "Part of <story>", "31 of 33 parts" | gone. A part is a line of the story's checklist ("Part 2: …"); the Parts row counts and opens those lines |
+| Stage signs on the Parts row; stage, place and agent of an opened part | gone: a line is open or ticked, no more |
+| "7 stories without a track", Triage | gone: no track is no gap |
+| The group "Punch lists" | gone: no new ones are made, an old one is a story like any other |
+| Merge with open steps: "both close with the merge", no steps row | the merge waits for them: "0 of 2 steps" stays and the check line says so |
 
 ## Narrower (the part's own width, not the window's)
 
@@ -210,11 +222,11 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 |---|---|
 | Failed lines of a GitHub part | open check |
 | Time per check part, usual time of a run | parts, "3 of ~18 min" |
-| Waiting since, per item | "1 day" |
+| Waiting since, per item | "1 day"; where it comes from: `board-lists.md`, "Contract" |
 | Quiet since, model, last commits, usual time per role | Agents, Now |
 | Codex job files | Codex card |
 | Stories ready, checks passed today | quiet headers |
-| Steps without questions, one part count, one stage, a check a story | `board-cards.md`, "Data" |
+| Steps without questions, parts, one stage, a check a story | `board-cards.md`, "Data" |
 | Which documents are new to the reader | "3 new": the opened ones are kept in the browser |
 | Finished detours apart from Done | the two lists and their counts |
 
@@ -235,4 +247,5 @@ Sizes, colours and places are not tested by code: pictures of the built board be
 
 ## Status
 
+- 23-12, later: lists and words on today's story model; what the pictures show and today's data cannot fill is listed.
 - 23-12: written from the accepted target; agreement and state: `board-sections.md`.
