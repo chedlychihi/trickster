@@ -3,6 +3,13 @@
 How a change is checked from a branch to a release. The lanes are the project's own commands (`lanes` in
 `trickster.config.json`); `prGate.ci` chooses the developer's machine (`local`, the default) or GitHub (`github`).
 
+## A project without a lane
+
+With no lane (extension lanes included) and no own `prGate.localCheck`, nothing tests the project: every `check`, `ship`,
+`merge` and the train are red with one line that names the lane to add, and `doctor` warns. The PR that adds the first lane
+is proven by its own lanes and `env.pass`, approved from that PR's checkout. With only an own `prGate.localCheck`, the merge
+gate runs it as the lane `local-check`. Spec: `docs/specs/never-stuck.md`.
+
 ## Choosing a check profile
 
 `trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with

@@ -2,12 +2,9 @@
 // out, and the PR that adds the first lane is proven by it. Tests: test/merge/no-lanes.test.js.
 const os = require("node:os");
 const { allLanes } = require("./plan");
-const { DEFAULT_CHECK } = require("./unapproved");
+const { noLanes, DEFAULT_CHECK } = require("./unapproved");
 
 const DOCS = "git -c core.whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab diff --check 4b825dc642cb6eb9a060e54bf8d69288fbee4904 HEAD";
-
-/** No lane at all (extension lanes included) and no own prGate.localCheck: nothing tests this project */
-const noLanes = (config) => !allLanes(config).length && DEFAULT_CHECK.test(config.prGate.localCheck);
 
 /** The one line; it names the project's own test command when setup would find one */
 function noLaneLine(root) {

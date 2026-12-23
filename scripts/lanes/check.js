@@ -1,7 +1,7 @@
 // `trickster check`: plans the lanes of a change, runs them, records and prints the result.
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve, testParts } = require("./approval");
-const { DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screenshotCommand } = require("./unapproved");
+const { noLanes, DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screenshotCommand } = require("./unapproved");
 const { allLanes, changedFiles, checkPlan, reachLines } = require("./plan");
 const { cacheFor, runCachedLane, subset } = require("./cache");
 const { runLane } = require("./runner");
@@ -20,7 +20,6 @@ const { isEndCheck, staticGreen, leaveOut, rowOf, audited } = require("./end-che
 const { cpuCap, capWarning, capReason } = require("../lib/cpu");
 const { sourceVersion, holdSource } = require("../lib/source");
 const { options } = require("./check-options");
-const { noLanes, noLaneLine } = require("./no-lanes");
 
 async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map(), remember, handlers = {}, noPost = false, all = false, only = {}, health, base, now } = {}) {
   const { root, config, trust } = ctx;
@@ -85,7 +84,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   const health = opts.all || opts.noPost ? null : require("./history").health(ctx); // #704: --all and --no-post write none
   let names = [], code = 1, certified = false, stopped = false, reason, results = [], left = [];
   try {
-    if (noLanes(ctx.config)) { console.error(noLaneLine(ctx.root)); reason = "no lane"; return { code, sha: before.sha, lanes: names }; } // #1193
+    if (noLanes(ctx.config)) { console.error(require("./no-lanes").noLaneLine(ctx.root)); reason = "no lane"; return { code, sha: before.sha, lanes: names }; } // #1193
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
     const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
