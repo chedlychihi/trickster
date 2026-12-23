@@ -26,7 +26,7 @@ Tried: `sweep` on the story model's branch: 22 files, all 22 changed. A plain wh
 | `test/install/hook-timeouts.test.js` | update | one more shell gate | E |
 | `test/docs/faster-stories-rules.test.js` | update | a moved branch: new read | F |
 | `test/story/fact-refusals.test.js` | update | reports carry "Not run" | G |
-| `test/unit/design-probe-lint.test.js` | update | the optional label after the five | B |
+| `test/unit/design-probe-lint.test.js` | update | the optional label | B |
 | `test/helpers/probe-spec.js` | update | the sample gets the loop row | B |
 | `test/story/story-agent-guard.test.js` | keep | the old verb stays, and the guard still refuses it | A |
 | `test/story/story-pipeline.test.js` | keep | the old verb still answers with the new one | A |

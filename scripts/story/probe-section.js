@@ -5,7 +5,7 @@
 // Tests: test/unit/design-probe-lint.test.js, test/unit/spec-use-cases.test.js.
 const PROBE_LABELS = ["Uncovered", "General form", "Wins", "Cost", "Changeability"];
 const HEADING = "## Design probe";
-// #1208: `Loop:` may follow the five; the ready check asks a new spec for it, the doc lint does not (older specs stay valid)
+// #1208: `Loop:` may stand anywhere among the five; the ready check asks a new spec for it, the doc lint does not (older specs stay valid)
 const PROBE = { heading: HEADING, labels: PROBE_LABELS, optional: ["Loop"], maxLines: 12, maxAnswer: 240 };
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 
@@ -46,8 +46,6 @@ function readSection(text, { heading, labels, optional = [], maxLines, maxAnswer
   }
   for (const label of optional) if (found.filter((one) => one.label === label).length > 1) problems.push(`${where}: label "${label}:" appears twice`);
   const order = found.map((one) => one.label).filter((one) => labels.includes(one));
-  const late = found.findIndex((one) => optional.includes(one.label));
-  if (late >= 0 && found.slice(late).some((one) => labels.includes(one.label))) problems.push(`${where}: "${found[late].label}:" comes after ${labels.join(" · ")}`);
   if (order.length === labels.length && new Set(order).size === order.length && order.join() !== labels.join()) problems.push(`${where}: labels out of order (${labels.join(" · ")})`);
   for (const { label, parts } of found) {
     const answer = parts.filter(Boolean).join(" ");
