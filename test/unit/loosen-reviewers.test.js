@@ -23,11 +23,13 @@ test("review-buckets: blocking is CHANGES and stays in the PR, for the seven kin
   assert.match(rule, /the diff adds.{0,80}normal use or a sloppy agent hits.{0,40}security hole.{0,40}false claim.{0,60}test that proves nothing.{0,60}`test-quality` \(high\).{0,60}unmet card bullet.{0,60}screen target.{0,60}`route up`.{0,20}## Low/);
 });
 
-test("review-buckets: everything else is a low, decided before the merge and never CHANGES", { timeout: 10000 }, () => {
+test("review-buckets: a small find is a risk or met in natural use; the story's own files, another file, or not reported", { timeout: 10000 }, () => {
   const text = doc("rules", "review-buckets.md");
-  assert.match(text, /## Low Everything else is a low.{0,80}medium.{0,80}`Later:`.{0,200}never makes the verdict CHANGES/);
+  assert.match(text, /Neither a risk nor met in natural use \| not reported, not filed/);
+  assert.match(text, /in files this story changes \| fixed in this story, before the approval/);
+  assert.match(text, /in other files \| one line under Ideas/);
   assert.match(text, /story low/);
-  assert.doesNotMatch(text, /punch list/i);
+  assert.doesNotMatch(text, /punch list|Everything else is a low/i);
 });
 
 test("card-reviewer: passes each low and marks a risk, and names no punch list", { timeout: 10000 }, () => {

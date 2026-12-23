@@ -87,18 +87,18 @@ test("no role runs the route's roles sequentially; retries skip recorded roles a
 
 test("a Codex answer's risks are recorded as lows with risk set", { timeout: 120000 }, (t) => {
   const p = fixture(t);
-  p.fake(answer("APPROVED", { risks: ["src/value.js: the answer file can be lost"] }));
+  p.fake(answer("APPROVED", { risks: ["src/other.js: the answer file can be lost"] }));
   const done = p.run("--role", "card");
   assert.equal(done.status, 0, say(done));
-  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/value.js", true]]);
+  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/other.js", true]]);
 });
 
 test("CHANGES findings, classes, lows and repeat-class design fixes use the shared judge and round cap", { timeout: 120000 }, (t) => {
-  const p = fixture(t), finding = "src/value.js:1 stale state", low = "src/value.js: simplify naming";
+  const p = fixture(t), finding = "src/value.js:1 stale state", low = "src/other.js: stale total";
   p.fake(answer("CHANGES", { findings: [finding], lows: [low], classes: ["stale state"] }));
   assert.equal(p.run("--role", "card").status, 0);
   assert.deepEqual(p.facts()[0].data.classes, ["stale state"]);
-  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/value.js", false]]);
+  assert.deepEqual(p.facts("low").map(x => [x.data.file, Boolean(x.data.risk)]), [["src/other.js", false]]);
   gitIn(p.wt, "commit", "--allow-empty", "-qm", "fix");
   assert.notEqual(p.run("--role", "card").status, 0); assert.equal(p.facts().length, 1);
   p.fake(answer("CHANGES", { findings: [finding], classes: ["stale state"], "design-fix": "src/value.js" }));

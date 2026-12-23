@@ -1,4 +1,4 @@
-// #1151 value 12 (before it #1008): the flag's own rules for a reviewer's low. Each low is a `low` fact now, never a
+// #1151 value 5 (before it #1008): the flag's own rules for a reviewer's low. Each low is a `low` fact now, never a
 // punch-list note; the numbering and the answers are test/story/lows.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");

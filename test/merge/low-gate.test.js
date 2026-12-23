@@ -1,5 +1,5 @@
-// #1151 value 15 (docs/specs/board-keeps-itself.md, journey low-gate): a merge waits while a low has no answer, at night
-// too, and reads them once more right before it merges. The low facts carry what value 12 names: file, text, sha, risk.
+// #1151 value 6 (docs/specs/board-keeps-itself.md, journey low-gate): a merge waits while a low has no answer, at night
+// too, and reads them once more right before it merges. The low facts carry what value 5 names: file, text, sha, risk.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { train, say } = require("../helpers/merge-train");
@@ -28,9 +28,9 @@ test("an undecided low stops merge, auto merge at night and the train, each nami
   holds(p.run("merge", ["1", "--auto"]));
   holds(p.train());
   const answered = p.run("story", ["low", "1.1", "drop not worth it"], { env: own });
-  // a risk is never dropped (value 13): it is filed as a story
+  // a risk is never dropped (value 5): it becomes an idea
   assert.notEqual(answered.status, 0, say(answered));
-  const filed = p.run("story", ["low", "1.1", "story"], { env: own });
+  const filed = p.run("story", ["low", "1.1", "idea"], { env: own });
   assert.equal(filed.status, 0, say(filed));
   const done = p.run("merge", ["1"]);
   assert.equal(done.status, 0, say(done));

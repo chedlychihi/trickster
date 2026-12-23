@@ -1,4 +1,4 @@
-// Shared by the #1151 part C tests (test/story/lows.test.js, verdict-lows.test.js): story 1 in a gating project with a
+// Shared by the #1151 part B tests (test/story/lows.test.js, verdict-lows.test.js): story 1 in a gating project with a
 // started card-reviewer. p.say(lows, risks) records an APPROVED; p.low(id, answer) answers one low.
 const assert = require("node:assert/strict");
 const { gating } = require("./review-gate");

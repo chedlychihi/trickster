@@ -1,5 +1,5 @@
 // What makes a story a punch list (one place, read by `story show` and the pile alike): an old list stays readable and is
-// no story of the pile; its notes are counted and packed no more (#1151 value 16).
+// no story of the pile; its notes are counted and packed no more (#1151 value 7).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { fresh, note, punch, notesProject } = require("../helpers/list-notes");
