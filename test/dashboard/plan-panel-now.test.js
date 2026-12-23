@@ -45,7 +45,7 @@ async function sample(t) {
   job(where, id.codex, process.pid, since);
   job(where, id.dead, await deadPid(t), ago(MIN));
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([
-    { role: "builder", job: `#${id.building} Search page`, since: ago(10.5 * MIN) },
+    { role: "builder", job: `#${id.building} Search page`, since: ago(10.5 * MIN), doingAt: ago(0) }, // at work, not quiet (#965)
     { role: "test-writer", job: `#${id.todoRun} Agent in To do`, since: ago(5.5 * MIN) },
   ]));
   // newest change first within each group of the order
