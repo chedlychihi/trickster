@@ -172,6 +172,7 @@ Earlier critics, 22-12 (5a05c5d5, 8 findings on the bigger spec; 305929f1, 5 fin
 - A knob too many → none
 - A low can arrive while the merge waits → Spec value 6
 - Lists still grow → Spec value 7
+Owner: recommended answers, unattended 23-12, values 7c00919b, main fdd08889a
 
 ## Status
 - 23-12: cut by the user to hook questions and small finds; values, parts and tests changed, so the yes of 22-12 no longer covers it. Next: a new yes, then the build after #1189 and #1101.
