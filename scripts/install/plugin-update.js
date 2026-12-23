@@ -17,6 +17,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { isDeepStrictEqual } = require("node:util");
+const { trustDir } = require("../lib/main-checkout");
 const { gitPaths, ownVersion, OWNER } = require("../../hooks/pinned");
 const { readJson } = require("../lib/artifacts");
 const { prepareSettings, SETTINGS } = require("./plugin-settings");
@@ -42,7 +44,22 @@ const UNTOUCHED = "The plugin was not touched";
 const newMajor = (version) => `trickster ${version} is out and is a new major: the plugin would move to it. On your yes: /trickster:update --from-chat ${version}`;
 const newer = (found, than) => { try { return compareVersions(found, than) > 0; } catch { return false; } };
 const bytesOf = (file) => (fs.existsSync(file) ? fs.readFileSync(file) : null);
-const putBack = (file, bytes) => { if (bytes && !bytesOf(file)?.equals(bytes)) fs.writeFileSync(file, bytes); };
+const permissionsOf = (bytes) => { try { return JSON.parse(String(bytes).trimStart()).permissions ?? null; } catch { return String(bytes); } };
+
+/** The bytes `file` had go back. The claude calls' own writes cannot be told from an edit the user saved meanwhile, so
+ * other permissions are saved with the update's backups first and named (never printed); a failed save overwrites nothing */
+function putBack(main, file, bytes, out) {
+  const now = bytesOf(file);
+  if (!bytes || now?.equals(bytes)) return;
+  if (now && !isDeepStrictEqual(permissionsOf(now), permissionsOf(bytes))) {
+    const dir = path.join(trustDir(main), "update-reset");
+    fs.mkdirSync(dir, { recursive: true });
+    const saved = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.hrtime.bigint()}.json`);
+    fs.writeFileSync(saved, now, { flag: "wx" });
+    out(`The permissions in ${file} changed during the update and were put back; the changed file is saved in ${saved}: copy what you want to keep.`);
+  }
+  fs.writeFileSync(file, bytes);
+}
 
 /** #1193 value 5: why the update must not start, asked before the first write or claude call; null to go on */
 function stopReason({ main, config, channel, version, tags }) {
@@ -86,7 +103,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     for (const record of readRecords().filter((one) => mine.has(real(String(one.projectPath))))) {
       const theirs = path.join(String(record.projectPath), SETTINGS), before = bytesOf(theirs);
       cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope], record.projectPath);
-      putBack(theirs, before); // the uninstall leaves the tracked settings changed
+      putBack(main, theirs, before, out); // the uninstall leaves the tracked settings changed
     }
     // a failed update line is not the end: the version check below decides whether the re-register fallback runs
     if (cli(["plugin", "marketplace", "update", "trickster"]).ok) cli(["plugin", "update", PLUGIN]);
@@ -113,7 +130,7 @@ function updateFromChat(cwd, { version, claude = defaultClaude(), home = os.home
     if (onTarget()) for (const record of mainRecords().filter((one) => one.version !== version)) cli(["plugin", "uninstall", PLUGIN, "--scope", record.scope]);
     return true;
   };
-  try { if (!move()) return 1; } finally { putBack(settings, kept); }
+  try { if (!move()) return 1; } finally { putBack(main, settings, kept, out); }
   const left = mainRecords(), off = left.filter((one) => one.version !== version);
   for (const one of off) out(`FAIL install record ${one.scope} is on ${one.version}, not ${version}`);
   if (!off.length && !onTarget()) out(`FAIL no install record is on ${version}`);
@@ -142,7 +159,7 @@ function register(main, { cli, dev, scope, out }) {
     return added && cli(install).ok;
   };
   if (attempt() || attempt()) return true;
-  for (const [file, text] of before) fs.writeFileSync(file, text);
+  for (const [file, text] of before) putBack(main, file, text, out);
   out("trickster update: the plugin is not installed now: run the two commands above");
   return false;
 }

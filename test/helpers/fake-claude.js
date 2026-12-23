@@ -12,7 +12,8 @@
 // FAKE_CLAUDE_FAIL=sparse: a `marketplace add` with --sparse exits 1 (an older claude); =add: every add exits 1, and `marketplace
 // remove` takes the declarations out of the cwd's settings (the real one does); =install: every install exits 1, the same removal;
 // =install-once: only the first install does. FAKE_CLAUDE_DROPS (#1193): `marketplace remove` deletes trickster's install records (the
-// real one uninstalls the plugin), and `plugin install` then writes one for the cwd.
+// real one uninstalls the plugin), and `plugin install` then writes one for the cwd. FAKE_CLAUDE_EDIT={at,patch}: the call starting
+// with `at` lays `patch` over the cwd's .claude/settings.json (the user saving an edit while the update runs).
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -25,6 +26,12 @@ const hold = process.env.FAKE_CLAUDE_WAIT;
 if (hold) {
   const until = Date.now() + 60000;
   while (!fs.existsSync(hold) && Date.now() < until) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+}
+
+const saved = JSON.parse(process.env.FAKE_CLAUDE_EDIT || "null");
+if (saved && args.join(" ").startsWith(saved.at)) {
+  const file = path.join(process.cwd(), ".claude", "settings.json");
+  fs.writeFileSync(file, JSON.stringify({ ...read(file), ...saved.patch }));
 }
 
 const stateFile = process.env.FAKE_CLAUDE_STATE;

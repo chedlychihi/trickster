@@ -93,6 +93,18 @@ test("the user's own settings line survives the update, on another branch and in
   for (const dir of [p.main, p.wt]) assert.ok(read(path.join(dir, SETTINGS)).permissions?.allow.includes(MINE), dir);
 });
 
+const BOTH = ["Bash(npm test)", "Bash(git commit *)"];
+test("allow rules another clone removed stay removed by the pull; the one only this checkout had is written again", slow, (t) => {
+  const p = real(t);
+  fs.writeFileSync(p.settings, text({ permissions: { allow: ["Read", ...BOTH] } }));
+  p.git("commit", "-qam", "allow"); p.git("push", "-q", "origin", "main");
+  fs.writeFileSync(p.settings, text({ permissions: { allow: ["Read", ...BOTH, "Bash(git add *)"], ask: ASK, deny: DENY } }));
+  pushedElsewhere(p, { [SETTINGS]: text({ permissions: { allow: ["Read"] } }) });
+  const ran = p.update(["--from-chat", PIN]);
+  assert.equal(ran.status, 0, ran.text);
+  assert.deepEqual(read(p.settings).permissions.allow, ["Read", "Bash(git add *)"]);
+});
+
 // ---------- value 7: a newer version
 
 for (const [when, moves] of [["at the update", true], ["at the new install", false]]) {
@@ -215,6 +227,17 @@ test("the update after a merge does not put back an allow rule of trickster's th
   assert.match(p.say(merged), /\.claude\/settings\.json/, "named");
   assert.doesNotMatch(merged.stdout, /^Updated this clone to /m);
   assert.equal(fs.readFileSync(file, "utf8"), allow([]));
+});
+
+test("allow rules the merged PR removed are not written back after the merge's pull", slow, (t) => {
+  const settings = (allow, ask) => text({ ...committed(true), permissions: { allow, ask, deny: DENY } });
+  const p = devMerge(t, { to: "0.1.3-dev.1" }, { base: { ".claude/settings.json": settings(BOTH, ASK.slice(1)) } });
+  pushedElsewhere(p, { [SETTINGS]: settings([], ASK.slice(1)) }); // the base moved under the open PR
+  fs.writeFileSync(path.join(p.main, SETTINGS), settings(BOTH, ASK)); // only trickster's own ask rule differs
+  const merged = p.merge();
+  assert.equal(merged.status, 0, p.say(merged));
+  assert.match(merged.stdout, /^Updated this clone to 0\.1\.3-dev\.1: /m);
+  assert.deepEqual(read(path.join(p.main, SETTINGS)).permissions.allow, []);
 });
 
 test("the update after a merge is not skipped for the sparsePaths an earlier update wrote", slow, (t) => {

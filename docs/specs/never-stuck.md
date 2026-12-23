@@ -69,8 +69,9 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
    - Also for `--latest` and after a merge. Tags not readable: `trickster's repository cannot be read (<reason>). The plugin was not touched`, exit 1; `--latest` keeps its skip line.
 6. **`.claude/settings.json`: trickster's lines never block, the user's never go.**
    - A changed file is trickster's own when HEAD's text and the file's text become equal once trickster's marketplace, plugin entry and allow, ask and deny rules are put into both (lists compared without order). Leftovers of older versions count too. Any other difference is the user's, a removed allow rule of trickster's too: named.
-   - Before the pull such a file is saved with the existing `reset()` (diff backup) and put back to HEAD; after it the update writes the rules again, with `--auto` too when they were there. So settings another clone pushed never stop the pull.
+   - Before the pull such a file is saved with the existing `reset()` (diff backup) and put back to HEAD; after it the update writes the rules again, with `--auto` too when they were there. So pushed settings never stop the pull.
    - After the `claude` calls the file gets back the bytes it had before them, instead of `git checkout`; the same for a worktree's file.
+   - An edit saved meanwhile looks like theirs: other `permissions` are saved with the update backups first, named.
 7. **A newer version is taken; a new major never without its own yes.** The plugin follows a branch. A version counts as landed by its number, channel and direction.
    - Stable: only a release is newer; a dev version registers the marketplace again (value 8).
    - A version older than the clone's: refused before any `claude` call, naming `trickster update --rollback`.
@@ -115,9 +116,8 @@ Leaving and off: none: no new state, setting or switch; a project with lanes see
 | A Markdown linter as the example for documents | its default rules turn most documents red |
 
 Not included:
-- a new test command offered to a project that has lanes (531); the session-start newer-tag line (486)
-- refusing unsaved work on a non-base branch
-- keeping a settings edit saved while the `claude` calls run: the old bytes overwrite it
+- a new test command for a project that has lanes (531); the session-start newer-tag line (486)
+- refusing unsaved work off the base branch
 
 ## Design probe
 Uncovered: a project that wants no tests → Spec value 1 (a build or lint command is a lane).
@@ -179,7 +179,7 @@ Decided unattended (each the recommended answer):
 3. origin/HEAD stays first; a ref without a config is passed over.
 4. The overwritten settings line of the user (found while reproducing, in no report) is fixed here: same lines of code.
 5. While a new major is out, versions of today's major wait too: the plugin follows a branch and would land on the major.
-6. A dev project takes a release of the same major, and asks before a higher one.
+6. A dev project takes a same-major release, and asks before a higher one.
 
 Not reproduced, left out: 531 "every merge is refused" (only until a full `check` ran); 486, the record lost on the normal path; 537, leftovers of `trickster update` itself (it restores its backup).
 Can still fail: the real `claude` may treat its records differently than the fake. One real update in a throwaway project before the release, on the user's yes. Setup's question is text: read, not tested.

@@ -75,11 +75,13 @@ function reset(main, names, everything, out) {
 }
 
 /** #1193 value 6: the settings file holding only trickster's lines goes back to HEAD before a pull (in reset's backup);
- * the returned call writes the rules again into what was pulled, the allow rules that were there included */
+ * the returned call writes the rules again into what was pulled, and the allow rules this checkout had beyond the old HEAD:
+ * one HEAD had is the pulled text's to keep or remove */
 function rulesAgain(main) {
   if (!trickstersSettings(main)) return null;
-  const had = readJson(path.join(main, SETTINGS), {})?.permissions?.allow ?? [];
-  return () => { prepareSettings(main, undefined, readJson(path.join(main, CONFIG_FILE), {})?.channel, ALLOW.filter((rule) => had.includes(rule)))(); };
+  const allows = (text) => JSON.parse(text.trimStart()).permissions?.allow ?? [];
+  const had = allows(fs.readFileSync(path.join(main, SETTINGS), "utf8")), old = allows(checked(main, "show", `HEAD:${SETTINGS}`).toString("utf8"));
+  return () => { prepareSettings(main, undefined, readJson(path.join(main, CONFIG_FILE), {})?.channel, ALLOW.filter((rule) => had.includes(rule) && !old.includes(rule)))(); };
 }
 
 /** #1126, before afterMerge's pull: the update's own writes equal to origin/<base>'s version go back to HEAD (diff backup
