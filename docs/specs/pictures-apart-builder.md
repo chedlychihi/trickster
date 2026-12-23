@@ -63,3 +63,12 @@ Belongs to `pictures-apart.md`. "Tried" = run in a scratch repository.
 - The audit then reports `docs/rules/dashboard-look.md` (lines 6, 30) and `docs/features/story-window-look-notes.md:4`. A path with `@sha7` passes: `dash-35.png@d8058d7`, `dash-35.html@852e0c3`.
 - New tests need real first bytes; old ones use plain text and stay valid while the file is in the folder.
 - README: `git fetch origin 'refs/trickster/drawings/*:refs/trickster/drawings/*'`, no plus sign: with one it overwrites unsent shelves (without: refused, tried).
+
+## Spec values
+In `pictures-apart.md`.
+
+## Test plan
+In `pictures-apart.md`.
+
+## Status
+Built with `pictures-apart.md`.
