@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # Story window and Checks page: problems, sheets and layout
 
-Part of `story-window-checks.md`, which holds the agreement, the values and the build. Moved here unchanged on 23-12, so the spec stays short.
+Part of `story-window-checks.md` (agreement, values, build).
 
 ## Spec values
 
@@ -11,36 +11,34 @@ None here: `story-window-checks.md`.
 
 ### Problems: story window
 
-| # | Problem | Proof (dashboard, 23-12) | Answered by |
+| # | Problem | Proof (dashboard, 23-12) | Part: piece |
 |---|---|---|---|
-| W1 | It contradicts itself about what you must do | #1101: "Nothing to do, it merges by itself" above "trickster merge 612"; #64: a "Needs you 1" card that is empty | Part 1, 3 to 6 |
-| W2 | On hold gives no reason | #965 has a stored reason; the window shows none | Part 1, on hold |
-| W3 | Details show raw signs | #1123: a table as pipes in a box of eight lines; 11 of 92 stories hold other stories' text as one wall | Part 2 |
-| W4 | The way of the story is drawn twice | Now bars and "Life of the story"; on #64 out of order | Part 1, 3 |
-| W5 | History hides your decisions | 202 equal entries on #965; "Put on hold" four times in one hour | Part 3, 18 to 22 |
-| W6 | The spec cannot be read | raw text; on a branch only: "Not in this checkout yet" | Part 4 |
-| W7 | The top is heavy | title cut by four chips; the top takes 290 to 470 of 1000 px; Edit and Move look usable where you can only look | Part 1, 1, 2, 7 |
+| W1 | It contradicts itself about what you must do | #1101: "Nothing to do, it merges by itself" above "trickster merge 612"; #64: an empty "Needs you 1" card | 1: 3-6 |
+| W2 | On hold gives no reason | #965 has a reason, not shown | 1: on hold |
+| W3 | Details show raw signs | #1123: a table as pipes in eight lines; 11 of 92 stories hold other stories' text as a wall | 2 |
+| W4 | The way of the story is drawn twice | Now bars and "Life of the story" | 1: 3 |
+| W5 | History hides your decisions | 202 equal entries on #965 | 3: 18-22 |
+| W6 | The spec cannot be read | raw text; on a branch only: "Not in this checkout yet" | 4 |
+| W7 | The top is heavy | title cut by four chips; 290 to 470 of 1000 px; Edit and Move look usable where you can only look | 1: 1, 2, 7 |
 
 ### Problems: Checks page
 
-| # | Problem | Proof | Answered by |
+| # | Problem | Proof | Part: piece |
 |---|---|---|---|
-| C1 | It misses nearly every check | this PC only. 22-12: GitHub ran 101 checks, the page has 2; main was red, the page says nothing | Part 5, 32 to 37 |
-| C2 | Red hides behind "Stopped" | #1181 and #1135: grey rows with failed parts | Part 5, result rule |
-| C3 | "What failed" lists tests that passed | #1135: four ticked lines under each failed part | Part 5, 40 |
-| C4 | 652 equal rows | 274 story-days, up to 17 tries of one story on a day | Part 5, 34 to 37 |
-| C5 | Reasons are codes | "unapproved" on 63 red parts, "timeout" on 23, none on 36 | Part 5, one part |
-| C6 | "Parts that fail often" misleads | a part with 1 of 1 stands above `merge gate` with 36 of 100 | Part 5, 35 |
-| C7 | One fact three times | row, tile and "What failed" | Part 5, 39 |
+| C1 | It misses nearly every check | 22-12: GitHub ran 101, the page has 2; main was red, the page says nothing | 5: 32-37 |
+| C2 | Red hides behind "Stopped" | #1181, #1135: grey rows with failed parts | value 13 |
+| C3 | "What failed" lists tests that passed | #1135: four ticked lines under each failed part | 5: 40 |
+| C4 | 652 equal rows | up to 17 tries of one story on a day | 5: 34-37 |
+| C5 | Reasons are codes | "unapproved" on 63 red parts, "timeout" on 23, none on 36 | value 15 |
+| C6 | "Parts that fail often" misleads | 1 of 1 stands above `merge gate` with 36 of 100 | 5: 35 |
+| C7 | One fact three times | row, tile and "What failed" | 5: 39 |
 
 ### Keeps
 
-- Window: its own address, opens over the page, Esc closes; answers in place with Undo; commands to copy; pictures; the Codex change with its diffs; adding notes, lines, pictures; typed text survives a live update; 720 px and resizing.
-- Checks: story opened from a check, full log with find and next failure, Stop with a question, rerun command, search, All or Failed, live lines, the `?run=` address.
+- Window: its own address, over the page, Esc closes; answers in place with Undo; commands to copy; adding notes, lines, pictures; typed text survives a live update; 720 px and resizing.
+- Checks: story opened from a check, full log with find and next failure, rerun command; and value 16.
 
 ## Layout note for the builder
-
-The builder joins the sections from the real shared parts; the built screen is checked against the sheets.
 
 | Page | Sections, top to bottom | Scrolls | Space |
 |---|---|---|---|
@@ -67,17 +65,17 @@ Public pages, opened without a login on 23-12.
 
 ## Components
 
-Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`; numbers run on over all six. Dark only, as the product and the accepted board. "Waits for your merge" is white: the board allows orange words in three places only.
+Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. "Waits for your merge" is white: the board allows orange words in three places only.
 
 ### 1. Top of the window (`top`)
 
 | | |
 |---|---|
 | Pieces | 1 stage sign and whole title, up to two lines · 2 number, track, pull request, one word of risk · 3 six stages with their names, the current one stronger · 4 who works on it (one or more), only while someone does · 5 what waits, in words · 6 the action itself: command, answer field or button · 7 three tabs with counts · 44 start text with Copy, until the story starts |
-| From | Board: Quick look head (1, 2), Plan's Now row (4; 3 is its bar with names under it), Needs you row and command line (5, 6). Tabs from today's window |
+| From | Board: Quick look head (1, 2), Plan's Now row (4; 3 is its bar with names under it), Needs you row and command line (5, 6). |
 | Given up | "Life of the story" (dates are in History); You / Next / Waits lines (5); the stage word in the number line (3); kind chip; agent chip (4); Edit in the head (bottom bar) |
 | Size and place | pinned; about 255 px while it waits, 105 to 180 px otherwise |
-| Behaviour | Copy says "Copied"; an answer can be undone; Close or Esc returns to the same spot; pointing at a stage shows its date |
+| Behaviour | Copy says "Copied"; Close or Esc returns to the same spot; pointing at a stage shows its date |
 | Any data | nothing waits: block 5 is gone · done: when and by which pull request, or why it closed without one; no bar · idea: no bar · on hold: stage sign stays, bar grey, pause sign once beside reason, end and since when · look only: one sentence instead of buttons · also drawn: copied, sent, loading, not read, connection lost |
 
 ### 2. Formatted text (`text`): Details, documents, reports, long history texts
@@ -85,10 +83,10 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`; numbers run
 | | |
 |---|---|
 | Pieces | 8 board group line · 9 text and code chips · 10 table with header band, its code without a chip · 11 "Show all" · 12 stories put into this one, each a row that opens |
-| From | GitHub pull request; the formatted night report the user sent; the board's group line and footer; `scripts/dashboard/markdown.js` reads this subset today |
+| From | GitHub pull request; the board's group line and footer; `scripts/dashboard/markdown.js` reads this subset today |
 | Given up | the scroll box of eight lines; `Part:` line that repeats the first sentence; "Merged from" walls |
 | Behaviour | Show all opens in place; a wide table scrolls sideways alone; links open in a new tab |
-| Any data | none: section left out · one sentence: no footer · HTML stays text |
+| Any data | none: section left out · one sentence: no footer |
 
 ### 3. Checklist and History (`lists`): tabs Story and History
 
@@ -108,7 +106,7 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`; numbers run
 | Pieces | 23 kind as title, state under it, when · 24 branch and pull request · 26 back, title, whose, Copy text · 28 formatted text · 30 report: made when, from what; story names, answers and red parts are links |
 | From | the board's Reports rows; part 2; GitHub pull request |
 | Given up | paths as titles; the job card command (it is for agents; `trickster story card brief`); raw spec text |
-| Behaviour | the arrow returns to the list where it was; a report opened from Reports is the same window without a story, and its arrow closes it; Esc closes the window |
+| Behaviour | the arrow returns to the list where it was; a report opened from Reports is the same window without a story, and its arrow closes it |
 | Any data | none: one sentence · branch only: Open on GitHub until the branch can be read · not read: Try again |
 
 ### 5. Checks page (`checks`)
@@ -118,17 +116,11 @@ Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`; numbers run
 | Pieces | 32 Now with its answer · 33 what is red or runs, once · 34 Earlier: how many stories passed in the end, of both sources · 35 last line: the part that fails most, its arrow opens the list · 36 night or day with its sum · 37 one row a story: how it ended, its tries as small squares · 39 try switch, opens on the last try, failed parts first, the rest in one line · 40 the failing test's own lines |
 | From | the board's Checks section and group line; GitLab, Buildkite and GitHub as above |
 | Given up | list beside detail (the row opens in place); tiles; "Stopped" when a part is red; "Not enough runs" |
-| Size and place | rows 51 px, up to 5 a group, then "n more"; red first, then newest |
-| Behaviour | one row open at a time; its address stays; the story number opens the story |
+| Size and place | rows 51 px; order and number: value 13 |
+| Behaviour | the open row's address stays; the story number opens the story |
 | Any data | all green: one line, nothing to open · none yet · one part: no list, reason and command take the width · also drawn: no reason kept, search without result, Failed chosen, GitHub not read, running with Stop |
 
-How a row counts, so a passed story is never red and a night is not cut:
-
-- Groups: "Night to <day>" from 18:00 to 08:00, "<day>" from 08:00 to 18:00. A story stands once, in the group of its newest try; tries less than 8 hours apart stay together.
-- Result: the newest try of GitHub and this PC together. A part that is red wins over "stopped".
-- The group line counts its rows: stories, then branches without a story. What is red now stands in Now only, and the group line says so. Main is no row of a night; its line says since when it is red.
-
-Plain reasons: `unapproved` becomes "waits for your yes" with `trickster approve <part>`; `timeout` becomes "Ran out of time after 20 min"; `reused green of <sha>` becomes "This code passed before".
+How a row counts: "Data rules". Reasons in words: value 15.
 
 ### 6. What hangs on a story (`story`): tab Story
 
@@ -142,12 +134,11 @@ Plain reasons: `unapproved` becomes "waits for your yes" with `trickster approve
 
 Not drawn, stay as today on the board's parts: the forms behind Add, Edit and Move to…, "Save or cancel your changes", the full log window.
 
-Used from the board as they are: Checks section, open check, lines view, section head, group line, list footer, rows, Quick look head and picture part, Needs you row, command line, marks, tiles, font.
-
+From the board as they are: Checks section, open check, lines view, section head, group line, list footer, rows, Quick look head and picture part, Needs you row, command line, marks, tiles, font.
 
 ## Screen brief
 
-No whole page is drawn: the builder joins the accepted sheets from the shared parts ("Layout note").
+No whole page is drawn ("Layout note").
 
 | Question | Answer |
 |---|---|
@@ -156,24 +147,49 @@ No whole page is drawn: the builder joins the accepted sheets from the shared pa
 | When does it let you down? | when it says "nothing to do" and waits for you; when red is grey |
 | What may go? | second pipeline, Runs tab, kind chip, ten tiles, repeated "not run" |
 
-Offers, all three in the accepted sheets: tries of one story in one row; open on what failed; read documents in the window.
+Offers, all in the sheets: a story's tries in one row; open on what failed; documents in the window.
 
 ## Content
 
-Read on 23-12: 92 stories, 652 checks of this PC, 500 runs on GitHub.
+23-12: 92 stories, 652 checks of this PC, 500 runs on GitHub.
 
 | Data | Usual / most | Empty |
 |---|---|---|
 | Title | 101 / 120 characters | never |
 | Details, markdown | 269 / 2539 characters; 3 with tables, 11 with folded-in stories | seldom |
-| Checklist lines (today Steps and Done when) | 0 / 34 | half |
+| Checklist lines | 0 / 34 | half |
 | History | 3 / 202 entries; text 142 / 2000 characters | never |
 | Checks | 90 to 101 a day; a night up to 18 stories | new project |
 | Parts of a check | 3 / 10 here, 18 to 36 on GitHub | not started |
 | Failure lines | 93 / 194 characters a line | 36 red parts |
 
-Sample values on the sheets, not data: the stage of #965 with its question, agents' times, the checklist's commits, the split "66 of 202", the Codex states, every case marked "example" or "sample", the proposal text of #64.
+Samples on the sheets, not data: the stage of #965 with its question, agents' times, the checklist's commits, "66 of 202", the Codex states, every case marked "example" or "sample", the proposal text of #64.
 
+## Data rules
+
+A run of GitHub (value 10):
+
+- The newest 500 runs are kept, none older than `state.retentionDays` (30). A broken file or another repository: started again empty.
+- The file holds the repository, `readAt`, and per run: id, attempt, branch, commit, workflow, result, times, address, parts (name, system, result, seconds); per red part the first failing test with its lines, at most 20 lines of 200 characters.
+- Skipped jobs, `plan` and the closing `check (…)` job are no parts when the run has lane jobs; otherwise each job is a part.
+- A run whose jobs could not be read is not kept and is tried again next round. A run older than the last 100 at the first read is not fetched.
+
+A part (value 13):
+
+- `lane <name> (<system>)` on GitHub is part `<name>`; the system is kept. Windows does not clear a red Ubuntu part.
+- A green run on this PC clears a red GitHub part of the same name on Ubuntu.
+- A run on a Windows PC counts as this PC, not as the GitHub Windows run: a red GitHub Windows part stays red until GitHub runs it on Windows again.
+
+A row (values 12, 13):
+
+- The group line counts its rows: stories, then branches without a story. Main is no row of a night; its line in Now says since when it is red.
+- Red now extends `redChecks` (`scripts/dashboard/needs.js`: main, or the branch of an open story) with open pull requests; an agent at work does not hide it here.
+
+## Limits
+
+- Checklist: up to 6 open lines, then "n more open"; up to 3 done lines stay, more fold into "n done"; a line just ticked stays until the window closes.
+- History: 8 entries a day, then "n more on this day".
+- Codex change: 5 files, then "n more files".
 
 ## Build items
 
@@ -182,6 +198,26 @@ Sample values on the sheets, not data: the stage of #965 with its question, agen
 - C (6, 7): checklist; days and switch; agent runs in History, where the Runs tab goes.
 - D (8, 9): documents list; reader and reports; spec from the branch. Uses the text of B.
 - E (10-16): kept runs; Now and Earlier; open row and reasons; Failed, search, fails most, address.
+
+## Draft read 1
+
+23-12, at `f5c8f212`, by an agent that did not draw.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | a passed story red, midnight cut the night | nights and days, newest try of both sources, tries as squares |
+| 2 | unclear counts, a read limit as a sum | stories are counted; the rows add up to their line |
+| 3 | features without a place | part 6, pieces 44 and 17; the rest "Given up" |
+| 4 | pause sign and "On hold" twice | once; stage sign stays, bar grey |
+| 5 | stage three times, five unnamed | six names under the bar, not in the number line |
+| 6 | one part: empty half | no list; reason and command take the width |
+| 7 | many, order, page head not drawn | red first, newest, 5 rows, "n more"; Failed drawn |
+| 8 | "fails most" looked like the header | last line of Earlier, with an arrow |
+| 9 | a check opened on an older try | on the last try; an arrow without a target is dimmed |
+| 10 | the blue line touched one edge | same distance on both sides |
+| 11 | History switch belonged to one day | one line above all days, with the count |
+| 12 | report names led nowhere | links; its window is described |
+| a-f | flag, builder's colour, double line, centring, wording, one count | the board's flag, blue, one line, centred, "red since 00:17", 3 and 3 |
 
 ## Test plan
 
