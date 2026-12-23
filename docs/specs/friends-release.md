@@ -232,7 +232,7 @@ Rules:
 Test files: those above.
 
 ## Critique
-Critic: spec-reviewer 23-12 at 5005c6b5, 10 findings, all taken
+Critic: spec-reviewer 23-12 at 5005c6b5, 8 findings, all taken
 - 1: Trial tags and `origin/stable` are still in the clone; protect before the push → taken: step 2, push by id, rules at step 5; deleting waits for question 2. Also: the local `origin/stable` is stale, so the old `stable` id is read from the remote
 - 2: A second release is refused → taken: release commit with both parents; a release PR declined (Alternatives). `docs/checks.md` in Touches; `CLAUDE.md` text under value 8
 - 3: `update --rollback` does not help a first install and does not last → taken: two rows in the way back; tried in step 0
@@ -241,8 +241,6 @@ Critic: spec-reviewer 23-12 at 5005c6b5, 10 findings, all taken
 - 6: Order of Remove → taken; names checked in `shim.js`, `rtk.js`, `statusline.js`, `git-hooks.js`. Not tried: step 0
 - 7: Red tests on `main` → taken: #1189 has them; only the two update tests stay
 - 8: Cut what adds little → taken: no `front-door.test.js`, no second update run at 0.2.0, no story walk on the day. Kept: issue form, short notes, Windows run before the tag
-- 9: `path.matchesGlob` is missing before Node 22.5.0 (Node docs) → taken: value 9. `CLAUDE.md` still says Node >= 22
-- 10: An `ssh://` password is printed; a password with `@` is cut wrongly → taken: value 9. An `ssh://git:secret@github.com` origin then counts as GitHub; git keeps the real address
 
 ## Status
 23-12: drafted, critic taken in. Next: questions, then step 0 and build A to D.
