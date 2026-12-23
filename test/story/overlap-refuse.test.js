@@ -1,6 +1,6 @@
 // Story #742 (docs/specs/parallel-builds.md, Test plan rows 1, 2, 3, 13): the start check of `story card save` and
 // `story card brief` refuses a file another in-flight story declares (planner.overlap default "refuse"), names the
-// `--parent` offer, and follows planner.overlapGranularity, planner.overlap=warn and planner.groupSmall. Each row fails
+// `story put` offer, and follows planner.overlapGranularity, planner.overlap=warn and planner.groupSmall. Each row fails
 // today because the check only warns (exit 0) and the planner.* keys are unknown to the config schema.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -16,9 +16,9 @@ function pair(t, extra, ...files) {
   p.story();
   return p;
 }
-const REFUSED = (file) => new RegExp(`refused: [^\\n]*\\(#1\\) declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; put [^\\n]*\\(#2\\) on its branch: trickster story set 2 --parent 1`);
+const REFUSED = (file) => new RegExp(`refused: [^\\n]*\\(#1\\) declares ${file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\nor fold [^\\n]*\\(#2\\) into [^\\n]*\\(#1\\): trickster story put 2 into 1`);
 
-test("row 1: card save of a story whose file another story declares is refused (exit 1) naming story, file and --parent", { timeout: 120000 }, (t) => {
+test("row 1: card save of a story whose file another story declares is refused (exit 1) naming story and file", { timeout: 120000 }, (t) => {
   const p = pair(t, {}, "src/shared-é.js", "src/own.js");
   const run = p.save(2, "src/shared-é.js");
   assert.equal(run.status, 1, p.say(run));
@@ -45,7 +45,7 @@ test("row 2: planner.overlap=warn prints the same pair as a warning line and exi
   const p = pair(t, { planner: { overlap: "warn" } }, "src/a.js");
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stderr, /[^\n]*\(#1\) declares src\/a\.js; put [^\n]*\(#2\) on its branch: trickster story set 2 --parent 1/);
+  assert.match(run.stderr, /[^\n]*\(#1\) declares src\/a\.js[\s\S]*fold [^\n]*\(#2\) into [^\n]*\(#1\): trickster story put 2 into 1/);
   assert.doesNotMatch(run.stderr, /^refused:/m);
 });
 
@@ -72,12 +72,12 @@ test("row 3: under folder a root file clashes only with itself (key unknown toda
   assert.match(same.stderr, /refused: [^\n]*\(#1\) declares notes\.txt/);
 });
 
-test("row 13: planner.groupSmall=false refuses without the --parent offer (key unknown today)", { timeout: 120000 }, (t) => {
+test("row 13: planner.groupSmall=false refuses without the put offer (key unknown today)", { timeout: 120000 }, (t) => {
   const p = pair(t, { planner: { groupSmall: false } }, "src/a.js");
   const run = p.save(2, "src/a.js");
   assert.equal(run.status, 1, p.say(run));
   assert.match(run.stderr, /refused: [^\n]*\(#1\) declares src\/a\.js/);
-  assert.doesNotMatch(run.stderr, /--parent/);
+  assert.doesNotMatch(run.stderr, /story put/);
 });
 
 test("guard (passes today): another story with only a saved card, no branch, is not in flight and does not refuse", { timeout: 120000 }, (t) => {

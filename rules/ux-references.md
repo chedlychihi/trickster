@@ -42,5 +42,5 @@ A line that opens with `offer:` is a feature to propose before a screen is drawn
 - a job graph with each step's time; a queued run says it waits for a runner · GitHub Actions · https://docs.github.com/en/actions · 2026-11-17 · a running check
 - quick create: title + details, property chips, Ctrl Enter, Create more, pasted images inline · Linear · https://linear.app/docs/creating-issues · 2026-11-17 · the idea box
 - results grouped (Stories, Pages, Actions) with key hints and recents before typing · Linear · https://linear.app/docs/command-menu · 2026-11-17 · the palette
-- a parent's card shows a progress ring and "2/5"; sub-issues list in the panel with status icons; the board can show or hide sub-issues · Linear · https://linear.app/docs/parent-and-sub-issues · 2026-11-18 · board: main story and sub-stories
+- a parent's card shows a progress ring and "2/5"; sub-issues list in the panel with status icons; the board can show or hide sub-issues · Linear · https://linear.app/docs/parent-and-sub-issues · 2026-11-18 · board: a big result and its stories
 - a PR chip on the card with the state in its dot (draft grey, open amber, checks green or red, merged violet) · Linear / GitHub Projects · https://linear.app/docs/github-integration · 2026-11-18 · a card's PR chip

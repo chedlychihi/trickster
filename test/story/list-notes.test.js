@@ -55,11 +55,10 @@ test("filing: an old punch list takes no new note, from an agent or the main con
   assert.equal(p.cli(["log", "21", "--kind", "note", "an ordinary note"]).status, 0, "an ordinary story's note is as it was");
 });
 
-test("a punch list is in no plan and no quick win, and its story is not a card", { timeout: 120000 }, (t) => {
-  const p = notesProject(t, [list50(), fresh(1, { size: "S" })]);
+test("a punch list is in no plan, and its story is not a card", { timeout: 120000 }, (t) => {
+  const p = notesProject(t, [list50(), fresh(1)]);
   assert.match(p.cli(["show", "50"]).stdout, /4 open notes/, "the punch-list view, so the checks below look at a punch list");
   assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Punch list/);
-  assert.ok(!JSON.parse(p.cli(["sweep", "--json"]).stdout).quickWins.some((win) => win.id === 50));
   assert.notEqual(p.cli(["card", "brief", "50"]).status, 0, "a punch list has no card");
 });
 

@@ -15,7 +15,7 @@ const { cloneIdOf, setCloneId, refOf, parseRef } = require("./clone");
 const Facts = require("./facts");
 const Waits = require("./waits");
 const Archive = () => require("./archive"); // loaded only for an archived story: the bash hook's load has a ceiling
-const { applyFacts, repairInbox, localIdOf, isWork } = require("./sync");
+const { applyFacts, repairInbox, localIdOf, startsWork } = require("./sync");
 const { ruleFor } = require("./rules");
 const { displayOf, historyOf, agentAtOf, readyAtOf } = require("./history");
 const OneList = () => require("./one-list"); // loaded only to write or to read an old list: `check` has a ceiling on modules
@@ -29,24 +29,20 @@ function asRead(dir, list, seen, now) {
     const id = localIdOf(fact, seen.letter);
     if (id !== null) mine.set(id, [...(mine.get(id) || []), fact]);
   }
-  const { part } = require("./mains");
-  const parents = new Set(list.items.filter(part).map((item) => item.parent));
-  const emptied = new Set(list.items.filter((item) => !item.inbox && !part(item)).map((item) => item.parent)); // parts it had and dropped
-  const own = list.items.map(({ leaf: _, ...item }) => {
-    const leaf = item.level === "main" && emptied.has(item.id) && !parents.has(item.id);
+  const own = list.items.map((item) => {
     const facts = mine.get(item.id) || [];
-    const stage = displayOf(stageOf(item, view, { merged: (item.level !== "main" || leaf) && facts.some((fact) => fact.kind === "merged" && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
+    const marks = Facts.marksOf(item, facts, view);
+    const stage = displayOf(stageOf({ ...item, ...marks }, view, { merged: facts.some((fact) => Facts.isWork(fact) && !require("./links").staleMerge(item, fact.data?.pr)) }), facts);
     const closed = item.resolution ? { closedBy: item.resolution.merged ? { by: "merge", pr: item.resolution.pr } : { by: item.resolution.by, ...(item.resolution.pr ? { pr: item.resolution.pr } : {}) } } : {};
-    const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(isWork); // value 18: agreed until work begins
+    const agreed = !item.resolution && !item.link?.pr && facts.some((fact) => fact.kind === "spec-agreed") && !facts.some(startsWork); // value 18: agreed until work begins
     // A draft is only an observation. Do not expose an empty shipped-PR field for it.
     const { pr: emptyPr, ...branchLink } = item.link || {};
     const draftLink = !emptyPr && require("./draft-prs").forStory(item, view) ? { link: branchLink } : {};
     const specOwn = facts.some((fact) => fact.kind === "spec-agreed");
-    return { ...item, ...(leaf ? { leaf } : {}), ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
+    return { ...item, ...marks, ...(specOwn ? { specOwn } : {}), ...draftLink, stage, ...(agreed ? { agreed: true } : {}), ...closed, history: historyOf(item, facts), agentAt: agentAtOf(item, facts), readyAt: readyAtOf(item) };
   });
   if (list.items.some((item) => item.archived)) Archive().bind(list, dir);
-  const items = own.map((item) => (item.level === "main" && !item.leaf ? { ...item, stage: require("./spec-parts").stageWithParts(item, own) } : item)); // a parent with parts (#993)
-  return Object.defineProperties({ ...list, items }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
+  return Object.defineProperties({ ...list, items: own }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
 }
 
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
@@ -73,7 +69,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
   const observed = (list, seen = look()) => asRead(dir, list, seen, now);
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, ...item }) => item) });
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, specsPr, back, ...item }) => item) });
   // a damaged list names the command that gets it back (#1189)
   const raw = () => {
     try { return readState(file, null); } catch (error) {
@@ -84,8 +80,15 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       throw error;
     }
   };
-  // a list of format 3 is read in the new form, worked out from it and plan.json (#1191)
-  const current = (stored) => { const list = normalize(stored, { kinds }); return list.version < FORMAT ? OneList().convert(list, OneList().oldPlan(dir, list)) : list; };
+  // a clone not updated yet: only the update converts its list, a format 4 one is refused (#1192); a format 3 one is still worked out on read (#1191)
+  const notUpdated = () => readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT;
+  const older = () => `${file} is in an older format: run /trickster:update`;
+  const current = (stored) => {
+    const list = normalize(stored, { kinds });
+    if (list.version >= FORMAT) return list;
+    if (list.version >= OneList().VERSION && stored && notUpdated()) throw new Error(older()); // a list of format 4
+    return list.version < OneList().VERSION ? OneList().convert(list, OneList().oldPlan(dir, list)) : list;
+  };
   const read = () => { const seen = look(); return observed(floored(current(raw()), seen), seen); };
 
   /** apply(list) → { list, … } or a refusal, run and saved under the lock; the result comes back (a lock timeout: a refusal) */
@@ -95,7 +98,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const stored = raw();
         if (stored?.version > FORMAT) return { status: 409, error: `${file} was written by a newer trickster (format ${stored.version}): update trickster first` };
         const old = stored ? stored.version < FORMAT : fs.existsSync(path.join(dir, "plan.json"));
-        if (old && readState(path.join(dir, "format.json"), null)?.format < require("../lib/config").FORMAT) return { status: 409, error: `${file} is in an older format: run /trickster:update` };
+        if (old && notUpdated()) return { status: 409, error: older() };
         if (old && OneList().oldPlan(dir, stored).unreadable) return { status: 409, error: "plan.json does not parse: fix or delete it" };
         const seen = look();
         const loaded = floored(current(stored), seen);
@@ -103,12 +106,11 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
         let result = apply(before);
         if (!result?.list) return result;
-        if (!result.restoring) result = require("./upkeep").promoteParents(before, result, { now: now() });
         const known = new Set(before.items.map((item) => item.id));
         const kept = new Set(result.list.items.map((item) => item.id));
         const created = result.restoring ? [] : result.list.items.filter((one) => !known.has(one.id));
         const added = created.map((item) => Facts.stamp({ story: refOf(item.id, clone()), kind: "added", by: item.by, ts: item.addedAt,
-          data: Object.fromEntries(["title", "details", "kind", "stage", "level", "milestone", "doneWhen", "parent"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
+          data: Object.fromEntries(["title", "details", "kind", "stage", "milestone", "doneWhen"].filter((key) => item[key] !== undefined).map((key) => [key, item[key]])) }));
         const events = (result.facts || []).map((fact) => Facts.stamp({ ...fact, story: refOf(Number(fact.story), clone()), ts: fact.ts || new Date(now()).toISOString() }));
         for (const fact of events) {
           const problem = Facts.problemOf(fact, factKinds);
@@ -218,15 +220,21 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       // the check and the append under the list's lock, on the list as the facts already written leave it (a start another process appended and has not reconciled yet counts)
       const done = change((list) => {
         const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone() }).list;
-        held = require("./mains").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
+        held = require("./one-list").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
         const line = held ? { story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } } : { ...fact, story };
         Facts.appendFact(factsFile, Facts.stamp(line), now());
         return { status: 200, list };
       });
       if (done.error) return { status: done.status, error: done.error };
-    } else Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
+    } else {
+      if (fact.kind === "merged") {
+        const item = read().items.find((one) => refOf(one.id, clone()) === story);
+        fact = Facts.withFiles(root, fact, { kind: item?.kind, own: Facts.readFacts(factsFile).facts.filter((one) => one.story === story) });
+      }
+      Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
+    }
     // a merge whose card or spec asks for a real run waits for its first use (owner 29-11)
-    if (fact.kind === "merged" && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
+    if (Facts.isWork(fact) && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     // a typed --force is a problem for the retro (#395); story undo's forced fact is not
     if (fact.via === "forced" && fact.data?.why !== "undo") require("./retro-log").forced(api, fact);
     if (!then) return { status: 200 };

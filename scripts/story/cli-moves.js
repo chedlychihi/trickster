@@ -19,7 +19,8 @@ function restoreCopy(store, copy) {
     const gone = new Set(Facts.readFacts(store.factsFile).facts.filter((one) => ["removed", "merged-into"].includes(one.kind)).map((one) => localIdOf(one, store.clone())));
     const read = S.normalize(copy, { kinds: store.kinds });
     // a copy of format 3 in a converted clone (no plan.json) is converted here, with the tracks and notes of today (#1191)
-    const restored = read.version < OneList.VERSION && !fs.existsSync(path.join(store.dir, "plan.json")) ? OneList.convert(read, { tracks: OneList.tracksOf(list), needs: list.needs || [] }) : read;
+    const lined = read.version < OneList.VERSION && !fs.existsSync(path.join(store.dir, "plan.json")) ? OneList.convert(read, { tracks: OneList.tracksOf(list), needs: list.needs || [] }) : read;
+    const restored = require("./restore").converted(store, lined);
     const inCopy = new Set(restored.items.map((item) => item.id));
     const kept = list.items.filter((item) => !inCopy.has(item.id) && !gone.has(item.id));
     const stay = { ...restored, items: restored.items.filter((item) => !gone.has(item.id)) };

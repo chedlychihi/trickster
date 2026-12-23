@@ -60,7 +60,7 @@ function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = fa
   mark("card gate");
   if (refusal) return { why: refusal };
   // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight
-  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
+  const held = ["builder", "test-writer"].includes(role) ? require("../story/one-list").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
   mark("in-flight caps");
   if (held) return { held: true, why: `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise ${held.knob || `stories.caps.${held.cap}`} in trickster.config.json` };
   // #715: a reviewer starts on a built story at once, beside the check (review-gate.js reads no check state); only its brief's branch is refused
@@ -124,7 +124,6 @@ function resume(input, ctx) {
   }
   const items = ctx.store.read().items;
   story ||= items.find((one) => one.id === id) || { id, title: "" };
-  if (require("../story/cards").mainStoryRefusal(items, story)) return;
   const reviewer = require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
   const known = reviewer ? lensOf(input, ctx, id) : null;
   const lens = known?.lens || data.lens;

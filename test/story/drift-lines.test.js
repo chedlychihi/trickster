@@ -46,13 +46,10 @@ function gaps(t) {
 
 test("drift: one line per gap, each naming its own story and its fix command; the clean story has none", { timeout: 180000 }, (t) => {
   const lines = driftOf(gaps(t).text());
-  assert.equal(lines.length, 4, `one line per gap:\n${lines.join("\n")}`);
-  const [none, general, outside, merged] = [1, 2, 3, 5].map((id) => lineOf(lines, id));
-  for (const found of [none, general, outside, merged]) assert.equal(found.length, 1, "one line each");
-  assert.match(none[0], KINDS["no track"]);
-  assert.match(none[0], /trickster story set 1 --track/, "no track: the track command");
-  assert.match(general[0], KINDS["in General"]);
-  assert.match(general[0], /triage/, "in General: re-home it in triage");
+  assert.equal(lines.length, 2, `one line per gap:\n${lines.join("\n")}`);
+  const [outside, merged] = [3, 5].map((id) => lineOf(lines, id));
+  for (const found of [outside, merged]) assert.equal(found.length, 1, "one line each");
+  assert.equal(lineOf(lines, 1).length + lineOf(lines, 2).length, 0, "no track and General are no gap (#1192)");
   assert.match(outside[0], KINDS["below the line"]);
   assert.match(outside[0], /trickster story move 3 above --why/, "below the line: the move command");
   assert.match(merged[0], KINDS["merged, not done"]);
@@ -72,10 +69,10 @@ test("drift: with no line the whole list is the plan: work anywhere has no below
   assert.deepEqual(driftOf(p.text()), []);
 });
 
-test("drift: the dashboard's Needs-you strip and the status text read one source: the same ids and the same fix commands", { timeout: 180000 }, (t) => {
+test("drift: the dashboard's Needs-you strip and the status text read one source: the same ids and the same fix commands; no track is no gap on the dashboard (#1192)", { timeout: 180000 }, (t) => {
   const p = gaps(t), lines = driftOf(p.text());
   const rows = needsList(readState(p.main)).filter((row) => row.kind === "drift");
-  assert.deepEqual(rows.map((row) => row.id).sort(), [1, 2, 3, 5], "an id in one and not the other is a drift; the foreign story is on neither");
+  assert.deepEqual(rows.map((row) => row.id).sort(), [3, 5], "no track and General are no gap there; the foreign story is on neither");
   assert.equal(needsList(readState(p.main)).filter((row) => row.id === 5).length, 1, "merged, not done is listed once: the drift row replaces needs.js's merge row");
   for (const row of rows) {
     const found = lineOf(lines, row.id);
@@ -126,7 +123,8 @@ test("drift: orchestrate prints the merged gap once, replacing merged-not-moved,
 });
 
 test("drift: session start shows each gap once and the night report saves the same lines", { timeout: 120000 }, (t) => {
-  const p = world(t, [item(1, "Loose story")]);
+  const items = [item(1, "Built outside", { stage: "building" }), item(2, "Planned")];
+  const p = world(t, items, { above: [2] });
   const { saveCopy, dashboardStartOff } = require("../helpers/project");
   saveCopy(p.main);
   dashboardStartOff(p.main);
@@ -141,11 +139,11 @@ test("drift: session start shows each gap once and the night report saves the sa
   assert.equal(lineOf(driftOf(context), 1).length, 1, "the orchestrate probe and status view share the gap");
   assert.equal(p.run("status").status, 0);
   const stored = fs.readFileSync(path.join(p.state, "status.md"), "utf8"); // stored by number, printed title first
-  assert.deepEqual(driftOf(require("../../scripts/story/short").renamed(stored, [item(1, "Loose story")])), driftOf(p.text()));
+  assert.deepEqual(driftOf(require("../../scripts/story/short").renamed(stored, items)), driftOf(p.text()));
 });
 
 test("drift: a story with a gap and another Needs-you row shows both rows", { timeout: 120000 }, (t) => {
-  const p = world(t, [item(1, "Loose and asking", { needs: "Which colour?" })]);
+  const p = world(t, [item(1, "Wordless and asking", { needs: "Which colour?", details: "" })]);
   const rows = needsList(readState(p.main)).filter((row) => row.id === 1).map((row) => row.kind).sort();
   assert.deepEqual(rows, ["drift", "question"]);
 });

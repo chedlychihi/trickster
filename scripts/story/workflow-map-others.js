@@ -12,7 +12,7 @@ module.exports = { OTHERS: [
   skill("pr-format", "a helper: the shape of a PR text"),
   skill("project-cleanup", "tidies temp files, old runs and merged branches on request"),
   skill("references", "keeps the picked comparable products"),
-  skill("regroup", "moves overlapping open stories into one main story on the owner's yes"),
+  skill("regroup", "moves overlapping open stories into one story on the owner's yes"),
   skill("retro","the weekly look back, no step of one story"),
   skill("reuse-first", "a helper the agents read before the first test or line"),
   skill("session-end", "wraps up a session; no step of one story"),

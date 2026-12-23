@@ -88,47 +88,6 @@ test("a plan.json of an older list that does not parse is said, and the status s
   assert.match(p.text(), /## Needs you/);
 });
 
-// an agent still cannot take a part off its main story
-const { world } = require("../helpers/plan-world");
-
-test("an agent cannot move a part out from under a story above the line", { timeout: 180000 }, (t) => {
-  const p = world(t);
-  p.ok("line", "after", "7");
-  const done = require("node:child_process").spawnSync(process.execPath, [require("../helpers/story-mgmt").CLI, "story", "set", "5", "--parent", "none", "--why", "sneak"],
-    { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "builder" } });
-  assert.equal(done.status, 1, done.stdout + done.stderr);
-  assert.match(done.stderr, /main conversation/);
-  assert.equal(p.item(5).parent, 1);
-});
-
-// finds and dropped stories under a feature are not its parts (docs/specs/plan-panel.md, value 4, #1096)
-const { followOf } = require("../../scripts/story/plan-computed");
-const sub = (id, o) => ({ id, parent: 1, title: `Part ${id}`, stage: "todo", ...o });
-const find = (id) => sub(id, { inbox: true, stage: "inbox" });
-const follow = (...subs) => {
-  const feature = { id: 1, level: "main", title: "Feature", stage: "building" };
-  return followOf({ items: [feature, ...subs] }, feature, () => undefined);
-};
-
-test("a building feature with an Inbox find under it reads Building", () => {
-  assert.equal(follow(find(2)).stage, "building");
-});
-
-test("a feature with every part held stays on hold with an Inbox find under it", () => {
-  assert.equal(follow(sub(2, { stage: "hold", hold: { reason: "later" } }), find(3)).hold, true);
-});
-
-test("a feature with a merged part and an idea follows its open real part", () => {
-  assert.equal(follow(sub(2, { stage: "done" }), find(3), sub(4, { stage: "tests" })).stage, "tests");
-});
-
-test("parts n/m merged counts no Inbox find and no dropped story", () => {
-  const items = [{ id: 1, level: "main", title: "Feature", stage: "building" }, find(2), sub(3, { stage: "done", resolution: { kind: "wont-do" } }),
-    sub(4, { stage: "done", closedBy: { by: "merge", pr: 4 } }), sub(5, { stage: "tests" })];
-  const model = require("../../scripts/story/status").statusModel({ list: { items, next: 9 }, plan: { tracks: [{ id: "a", name: "a", direction: "", stories: [1], retiredAt: null }] }, withStates: true });
-  assert.equal(model.parts[1], "parts 1/2 merged");
-});
-
 test("a story above the line without a track is a step too; one below the line is not", { timeout: 180000 }, (t) => {
   const p = project(t, [story(1), story(2), story(3)], [track("alpha", [1])]);
   p.ok("line", "after", "2", "--goal", "Ship it");

@@ -1,11 +1,10 @@
-// #1184 (docs/specs/guard-fixes-an-agent-cannot-delete-or-re.md, values 3, 4, 9, 10, 11, 13): the pure rules of the guard fixes.
+// #1184 (docs/specs/guard-fixes-an-agent-cannot-delete-or-re.md, values 3, 4, 9, 10, 11): the pure rules of the guard fixes.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { project } = require("../helpers/project");
-const { inbox, line, story } = require("../helpers/inbox-work");
 const { refusal } = require("../../scripts/hooks/fact-guard");
 const ownWrites = require("../../scripts/install/own-writes");
 const callLog = require("../../scripts/story/call-log");
@@ -54,17 +53,6 @@ test("a path of a card matches without upper and lower case on Windows only", T,
   for (const [pattern, file] of [["Scripts/Hooks/A.js", "scripts/hooks/a.js"], ["a.js", "scripts/A.js"], ["Scripts/", "scripts/hooks/a.js"], ["scripts/*.JS", "scripts/a.js"]]) {
     assert.equal(covers(pattern, file), windows, `${pattern} ${file}`);
   }
-});
-
-test("a story with a branch, a tests-written or a built fact is in work and never a duplicate", T, (t) => {
-  const title = "Hook caller identity gaps é";
-  const items = [story(1, { kind: "feature", level: "main", title }), story(2, { kind: "feature", title, link: { branch: "feature/two" } }),
-    story(3, { kind: "feature", title }), story(4, { kind: "feature", title }), story(5, { kind: "feature", title })];
-  const p = inbox(t, items, { facts: [line(3, "tests-written", { branch: "feature/three", commit: "0".repeat(40), failing: 1 }),
-    line(4, "built", { branch: "feature/four", commit: "0".repeat(40) })] });
-  const store = p.store();
-  const rows = require("../../scripts/story/related").relatedOf(store, store.read().items.find((one) => one.id === 1));
-  assert.deepEqual(Object.fromEntries(rows.map((row) => [row.id, row.duplicate])), { 2: false, 3: false, 4: false, 5: true });
 });
 
 const put = (p, name, text) => fs.writeFileSync(path.join(p.main, name), text);

@@ -72,31 +72,30 @@ test("away, any (the default): merge <pr> needs trickster.autoMerge, an approval
   merges(p, 1);
 });
 
-test("away, any: a config or workflow PR and a ship-blocker's fix (under Needs you) wait for the owner; another PR merges; back, they merge", T, (t) => {
+test("away, any: a config or workflow PR and a hotfix's PR (under Needs you) wait for the owner; the other PRs merge; back, they merge", T, (t) => {
   const p = train(t, [{ files: { ".github/workflows/own.yml": "name: own\n" } }, {}, {}, {}, {}]);
   const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"));
   addTo(p, 2, "trickster.config.json", `${JSON.stringify(config, null, 4)}\n`);
   secure(p, 1);
   secure(p, 2);
-  assert.equal(p.run("story", ["set", "3", "--tag", "ship-blocker"]).status, 0);
+  const list = read(path.join(p.state, "stories.json")); // the hotfix skill's own kind: a config extension, written straight
+  const setKind = (kind) => { const now = read(path.join(p.state, "stories.json")); now.items.find((one) => one.id === 3).kind = kind; put(p.state, "stories.json", JSON.stringify(now)); };
+  const { kind } = list.items.find((one) => one.id === 3);
+  setKind("hotfix");
   assert.equal(p.run("story", ["set", "3", "--pr", "3"]).status, 0); // as ship links it
   put(p.state, "view.json", JSON.stringify({ at: new Date().toISOString(), prs: { 3: { state: "OPEN", branch: "feature/pr3" } }, branches: {} }));
-  assert.equal(p.run("story", ["add", "Red main é", "--kind", "chore"]).status, 0); // #6: PR 4's story is its part
-  assert.equal(p.run("story", ["set", "6", "--tag", "ship-blocker"]).status, 0);
-  assert.equal(p.run("story", ["set", "4", "--parent", "6"]).status, 0);
   goAway(p);
   autoMerge(p);
   held(p, 1, "a workflow change");
   held(p, 2, "a config change");
-  assert.match(held(p, 3, "a ship-blocker's fix"), /blocker/i);
-  assert.match(held(p, 4, "a part under a blocker story"), /blocker/i);
+  assert.match(held(p, 3, "a hotfix story's PR"), /blocker/i);
   const run = p.train();
-  assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN", 3: "OPEN", 4: "OPEN", 5: "MERGED" }, say(run));
+  assert.deepEqual(p.states(), { 1: "OPEN", 2: "OPEN", 3: "OPEN", 4: "MERGED", 5: "MERGED" }, say(run));
   const needs = p.run("story", ["status", "--no-file"]).stdout.split("## Needs you")[1] || "";
   assert.match(needs, /\(#3\): merge /); // title first: "merge <title> (PR 3)"
   comeBack(p);
+  setKind(kind); // without the extension a hotfix asks for the tests-first fact
   merges(p, 3);
-  merges(p, 4);
   merges(p, 1);
   merges(p, 2);
 });

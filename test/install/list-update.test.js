@@ -12,7 +12,7 @@ const { at, story, track, batch, writeOld } = require("../helpers/old-list");
 
 const T = { timeout: 300000 };
 const { FORMAT } = require("../../scripts/lib/config");
-const OLD = FORMAT - 1, OLD_VERSION = "0.1.3"; // a format before the newest; the list in it is the old form
+const OLD = 21, OLD_VERSION = "0.1.3"; // the format before one list (#1191); the update also runs 23 (#1192)
 const raw = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null), read = (file) => JSON.parse(raw(file));
 const items = () => [
   story(1, "Cart page", { level: "main", feature: true, done: 4 }),
@@ -72,8 +72,8 @@ test("journey list-update: the old batch, tracks, parts, notes and typed steps b
   const list = p.list();
   const item = p.item;
 
-  assert.equal(list.version, 4, "list format 4");
-  assert.equal(read(p.config).version, OLD + 1, "the config's format rose by one");
+  assert.equal(list.version, 5, "list format 5");
+  assert.equal(read(p.config).version, FORMAT, "the config's format rose");
   assert.equal(fs.existsSync(p.file("plan.json")), false, "plan.json is gone");
   for (const gone of ["batch", "lastBatch", "trackPlacement"]) assert.equal(Object.hasOwn(list, gone), false, gone);
 
@@ -108,7 +108,7 @@ test("journey list-update: the old batch, tracks, parts, notes and typed steps b
   const line = /Story list: (\d+) entries before and after; (\d+) stories and (\d+) ideas open\. The line: (\d+) open above it, same order; (\d+) of (\d+) done\. Older copy: (.+)/.exec(done.stdout);
   assert.ok(line, `the counts are printed:\n${done.stdout}`);
   assert.equal(line[5], "3", "done since the batch began: #1, #4 (no doneAt) and #17 (merged, no resolution); a part counts nowhere");
-  assert.match(run(ROOT, p, ["story", "line"]).stdout, new RegExp(`${line[5]} of ${line[6]} done`), "the command counts the same");
+  assert.match(run(ROOT, p, ["story", "line"]).stdout, /5 of 10 done/, "after step 23 a part stands alone and #2, done by its merged part, counts (#1192)");
   assert.ok(fs.existsSync(line[7].trim()), `the older copy it names: ${line[7]}`);
 });
 
@@ -145,14 +145,14 @@ test("journey list-update: a count that differs puts the old state back and name
   assert.equal(died.status, 9, died.stdout + died.stderr);
   assert.deepEqual(p.saved(), before, "nothing saved before the process ended");
   updated(p, src);
-  assert.equal(p.list().version, 4, "the next update recovers and converts");
+  assert.equal(p.list().version, 5, "the next update recovers and converts");
 });
 
 test("journey list-update: no batch gives no line, no plan.json no tracks; an unreadable plan.json refuses the update by name", T, (t) => {
   const src = sourceRepo(t);
   const noBatch = oldProject(t, { batch: null });
   updated(noBatch, src);
-  assert.equal(noBatch.list().version, 4);
+  assert.equal(noBatch.list().version, 5);
   assert.equal(noBatch.list().line ?? null, null, "no open batch: no line");
 
   const noPlan = oldProject(t, { plan: null });
@@ -192,7 +192,7 @@ test("journey list-update: after a new story and two more updates the older vers
   const config = fs.readFileSync(p.config, "utf8");
 
   updated(p, src);
-  assert.equal(p.list().version, 4);
+  assert.equal(p.list().version, 5);
   const filed = run(ROOT, p, ["story", "idea", "Filed after the update", "--why", "It came later.", "--track", "shop"]);
   assert.equal(filed.status, 0, filed.stderr);
   updated(p, src);
@@ -208,7 +208,7 @@ test("journey list-update: after a new story and two more updates the older vers
   assert.ok((back.stdout + back.stderr).includes(kept), `the output names it (${kept}):\n${back.stdout}`);
 
   updated(p, src);
-  assert.equal(p.list().version, 4);
+  assert.equal(p.list().version, 5);
   assert.equal(p.list().line?.goal, "Safe carts");
 });
 
@@ -244,7 +244,7 @@ test("story restore: a copy of format 3 and, on a damaged list, a copy of format
   };
 
   story("restore", old);
-  assert.equal(p.list().version, 4, "converted as it is restored");
+  assert.equal(p.list().version, 5, "converted as it is restored");
   assert.equal(p.item(10).track, "shop", "the tracks of today stay");
   assert.equal(p.list().line?.goal, "Safe carts");
   numbered();
@@ -252,7 +252,6 @@ test("story restore: a copy of format 3 and, on a damaged list, a copy of format
 
   const now = copyNow();
   story("idea", "Filed after the copy", "--why", "It came later.", "--track", "shop");
-  story("triage", "19", "accept", "--main", "9", "--why", "Wanted."); // a story with a place, not in the copy
   fs.writeFileSync(p.file("stories.json"), "{ torn");
   story("restore", now);
   assert.equal(p.item(19)?.title, "Filed after the copy");

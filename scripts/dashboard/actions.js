@@ -1,8 +1,8 @@
 // Answer and Stop routes. Every write acts as the owner and validates the expected version.
 const fs = require("node:fs");
 const path = require("node:path");
-const { addStory } = require("../story/stories");
-const { findMain } = require("../story/mains");
+const { setStory } = require("../story/stories");
+const waits = require("../story/waits");
 const { RUN_ID } = require("./data");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { ownerAlive, writtenAt, pendingLane } = require("../lib/check-runs");
@@ -50,13 +50,14 @@ function stop(store, id, now) {
   }
   return { status: 202 };
 }
-/** A sub-story added under an active main story, through `story add`'s own rules (planned stories are uncapped) */
-function addSub(store, id, body, now) {
+/** "On hold" on the page is `story hold --ask` (#1192 value 4), as the owner */
+function askHold(store, id, expect, now) {
   return store.change((list) => {
-    const found = findMain(list, id);
-    if (found.error) return found;
-    const result = addStory(list, { title: typeof body.title === "string" ? body.title : "", parent: found.item.id }, { by: "you", config: store.config, now });
-    return result.error ? result : { ...result, id: result.item.id, stage: result.item.stage };
+    const checked = waits.check(list, id, { why: "on hold", ask: true }, { now, waitDays: waits.waitDaysOf(store) });
+    const result = setStory(list, id, { stage: "hold" }, { by: "you", now, expect, why: "on hold", kinds: store.kinds, config: store.config });
+    if (!result.item) return result;
+    const item = { ...result.item, hold: checked.hold };
+    return { ...result, item, list: { ...result.list, items: result.list.items.map((one) => (one.id === item.id ? item : one)) }, facts: [{ story: String(item.id), kind: "hold", by: "you", data: { ...checked.hold, after: [] } }] };
   });
 }
 /** Look OK (the look-ok fact by you, the merge gate's) or Needs changes (a note in the story's log), from the peek of a Your look card */
@@ -79,12 +80,11 @@ function action(store, parts, body, now, opts = {}) {
   let result;
   if (kind === "checks" && verb === "stop") result = stop(store, rawId, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "answer") result = answer(store, Number(rawId), body, now, opts);
-  else if (/^[1-9]\d*$/.test(rawId) && kind === "stories" && verb === "subs") result = addSub(store, rawId, body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "look") result = look(store, Number(rawId), body, now);
   else if (/^[1-9]\d*$/.test(rawId) && kind === "story" && verb === "first-use") result = store.record({ story: rawId, kind: "first-use", by: "you", data: { value: "done" } }); // Mark used
   else return null;
   if (result.error) return { status: result.status, body: { error: result.error, ...(result.code ? { code: result.code } : {}) } };
-  const keys = verb === "subs" ? ["status", "id", "stage", "warning"] : kind === "stories" ? ["status", "id", "updatedAt"] : ["status", "gone"];
+  const keys = kind === "stories" ? ["status", "id", "updatedAt"] : ["status", "gone"];
   return { status: result.status, body: Object.fromEntries(keys.filter((key) => result[key] !== undefined).map((key) => [key, result[key]])) };
 }
-module.exports = { action, answer, stop, look };
+module.exports = { action, answer, stop, look, askHold };

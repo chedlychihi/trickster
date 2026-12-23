@@ -5,10 +5,9 @@
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 
-/** The owner's switch wins; otherwise size and the card's Files use the screen comparison's matcher. */
+/** The owner's switch wins; otherwise the card's Files use the screen comparison's matcher. */
 function storyBranchOf(story, cardTexts = [], config = {}) {
   if (["on", "off"].includes(story.storyBranch)) return { on: story.storyBranch === "on", why: "owner" };
-  if (story.kind === "feature" && story.size === "L") return { on: true, why: "size L" };
   const { filesOf } = require("./cards");
   const files = cardTexts.flatMap(filesOf);
   return require("../lib/ui-targets").isScreenChange(files, config) ? { on: true, why: "screen files" } : { on: false, why: null };
