@@ -119,3 +119,35 @@ test("a time budget that runs out while the words are read refuses", { timeout: 
   t.after(() => Object.defineProperty(clock, "budget", kept));
   assert.match(commandRefusal("git status", { root: p.main, tool: "Bash" }), TOO_COMPLEX);
 });
+
+/** n lines that change folder and back, as an honest build script does */
+const moves = (n, line) => Array.from({ length: n }, (_, i) => line(i)).join("\n");
+const testRun = (i) => `cd pkg${i}; npm test > /dev/null 2>&1; cd ..`;
+
+test("many cd lines: a removal behind them is refused and an honest end passes", { timeout: 120000 }, async (t) => {
+  const p = project(t);
+  const parent = path.basename(p.main);
+  const rows = [
+    [`${moves(20, testRun)}\ngit clean -fdx`, /trickster's own folders/],
+    [`${moves(20, testRun)}\nrm -rf "../${parent}"`, /trickster's own folders/],
+    [`${moves(20, testRun)}\ngit status`, null],
+    [`${moves(100, testRun)}\ngit status`, null],
+    [`${moves(100, (i) => `cd pkg${i} && rm -f out.log; cd ..`)}\ngit status`, null],
+  ];
+  const wrong = [];
+  for (const [command, message] of rows) {
+    const done = await hook(p, command, "Bash");
+    if (message ? done.status !== 2 || !message.test(done.stderr) : done.status !== 0) wrong.push(`${command.slice(-60)}: ${done.status} ${done.stderr.trim()}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("a time budget that runs out inside the folder check refuses", { timeout: 60000 }, (t) => {
+  const p = project(t);
+  const { clock } = require(path.join(ROOT, "scripts", "hooks", "git-flags-parse.js"));
+  const { commandRefusal } = require(path.join(ROOT, "scripts", "hooks", "agent-verbs.js"));
+  const kept = Object.getOwnPropertyDescriptor(clock, "budget");
+  Object.defineProperty(clock, "budget", { configurable: true, get: () => (new Error().stack.includes("commandHit") ? -1 : 1e9) });
+  t.after(() => Object.defineProperty(clock, "budget", kept));
+  assert.match(commandRefusal("git clean -fdx", { root: p.main, tool: "Bash" }), TOO_COMPLEX);
+});
