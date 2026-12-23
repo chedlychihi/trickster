@@ -25,4 +25,54 @@ function headOf(text) {
   return Object.fromEntries(pairs.map(([, key, value]) => [key, value.replace(/^(["'])(.*)\1$/, "$2")]));
 }
 
-module.exports = { SCHEMA, coreAgents, fileOf, entriesOf, stopNames, headOf };
+/** The fetched base's config (no fetch here); null when it cannot be read */
+function baseConfig(root, config, opts) {
+  try { return require("../ship/context").baseGate(root, config.branches.base, { fetch: false, ...opts }).config; } catch { return null; }
+}
+
+const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolation-reviewer"];
+let shipped;
+/**
+ * `config` with its agent entries replaced by the base's, for `role` (none: always). A core role needs no own entry,
+ * so the base is not read for one
+ */
+function configFor(root, config, role) {
+  shipped ??= new Set([...coreAgents(), "codex", "isolation-reviewer", "general-purpose"]);
+  if (role && shipped.has(role)) return config;
+  const theirs = (baseConfig(root, config)?.extensions || []).filter((one) => one.kind === "agent");
+  return { ...config, extensions: [...(config.extensions || []).filter((one) => one.kind !== "agent"), ...theirs] };
+}
+
+/** Why `agent` (with its plugin prefix) may not speak under its name, else null */
+function spoofRefusal(root, config, agent) {
+  const at = agent.lastIndexOf(":"), prefix = at < 0 ? null : agent.slice(0, at), role = agent.slice(at + 1);
+  if (prefix === "trickster") return null;
+  if (prefix) return `${agent} is another plugin's agent: only trickster's own ${role}, its override or a placed agent of this project records a verdict`;
+  if (!REVIEWERS.includes(role)) return null;
+  const override = require("./overrides").loadOverrides(root, config).active.some((one) => one.kind === "agent" && one.name === role);
+  if (override) return null;
+  const folder = path.join(root, ".claude", "agents");
+  let files = [];
+  try { files = fs.readdirSync(folder, { recursive: true }).filter((file) => String(file).endsWith(".md")); } catch { /* no own agents */ }
+  const own = files.find((file) => { try { return headOf(fs.readFileSync(path.join(folder, String(file)), "utf8")).name === role; } catch { return false; } });
+  return own ? `.claude/agents/${String(own).replace(/\\/g, "/")} says \`name: ${role}\`: a core name records a verdict only from trickster's own agent or its override` : null;
+}
+
+/** A file of the fetched base, or null */
+function onBase(root, base, file) {
+  const { git } = require("../ship/context");
+  try { return git(root, "show", `${require("./branches").remoteBase(base)}:${file}`); } catch { return null; }
+}
+
+/** Why a placed agent is not started: its file, here or on the base, says an effort above medium */
+function effortRefusal(root, config, role) {
+  if (configFor(root, config, role) === config) return null;
+  const base = baseConfig(root, config), entry = entriesOf(base).find((one) => one.name === role);
+  if (!entry) return null;
+  let here = null;
+  try { here = fs.readFileSync(path.join(root, entry.file), "utf8"); } catch { /* the base's file decides */ }
+  const high = [here, onBase(root, base.branches.base, entry.file)].map((text) => headOf(text).effort).find((effort) => effort && !["low", "medium"].includes(effort.toLowerCase()));
+  return high ? `Effort ${high} in ${entry.file} is above medium: a placed agent runs on low or medium.` : null;
+}
+
+module.exports = { SCHEMA, coreAgents, fileOf, entriesOf, stopNames, headOf, baseConfig, configFor, spoofRefusal, onBase, effortRefusal };

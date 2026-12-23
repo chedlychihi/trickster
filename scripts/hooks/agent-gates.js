@@ -16,6 +16,7 @@ const { withItem } = require("../story/stories");
 const { logEntry } = require("../story/management");
 const { findingsOf, classesOf } = require("../story/fact-lines");
 const { refOf } = require("../story/clone");
+const Own = require("../lib/own-agents");
 
 /** One spelling of a folder (8.3 short names, case, links): the root and git's state dir may differ (#452) */
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
@@ -25,8 +26,8 @@ const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
-/** The listed reviewer roles: the core four and the project's own (`review.reviewers`) */
-const reviewersOf = (config) => [...CORE, ...(Array.isArray(config.review?.reviewers) ? config.review.reviewers.filter((one) => typeof one === "string") : [])];
+/** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
+const reviewersOf = (config) => [...CORE, ...Own.stopNames(config)];
 /** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
 const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
@@ -157,7 +158,7 @@ function findingsFor(item, bad, now) {
  * question; then the approved fact when the report allows it. io: { fact, note, failed } of the hook.
  */
 function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, command = false, fixed = false, findings: supplied = [], codex = null }) {
-  const reviewer = reviewersOf(ctx.store.config).includes(role);
+  const reviewer = reviewersOf(Own.configFor(ctx.root, ctx.store.config, role)).includes(role);
   // the whole report is read from where its verdict was parsed: the hand-back (kept on the entry), else the last message (#755)
   const handed = Boolean(mine?.handed || mine?.lines?.length); // #884: a hand-back keeps its findings even with no trailing fact lines
   let findings = command ? supplied : handed ? mine.findings : findingsOf(input.last_assistant_message);

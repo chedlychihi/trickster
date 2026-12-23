@@ -45,7 +45,8 @@ function start(input, ctx) {
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const gates = require("./agent-gates");
-  const gated = gates.gatedRoles(ctx.store.config).includes(role);
+  const config = require("../lib/own-agents").configFor(ctx.root, ctx.store.config, role); // #1198: the base's own reviewers
+  const gated = gates.gatedRoles(config).includes(role);
   const notes = [];
   const say = () => { if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: notes.join("\n") } })); return 0; };
   // #1101: the profile's model, effort and number; the entry is added with the count, under one lock
@@ -64,7 +65,7 @@ function start(input, ctx) {
   ctx.mark("away mode");
   let list;
   try { list = ctx.store.read(); } catch (error) { if (!gated && !require("./agent-slots").tooHigh(input.tool_input?.effort)) throw error; failed(ctx, error); return unread(clip(error.message, 120)); }
-  const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(ctx.store.config).includes(role) }) : {};
+  const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(config).includes(role) }) : {};
   const story = found.story || null;
   ctx.mark("story list");
   const refuse = (why, text = why) => { process.stderr.write(`Blocked: ${text}\n`); lib.problem(ctx, null, "brief-refused", role, why); refusalCause(ctx, why); return 2; };
@@ -90,7 +91,7 @@ function start(input, ctx) {
   if (place(entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) }), story.id)) return 2;
   fact(ctx, story.id, "agent-started", { role, ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
   ctx.mark("start recorded");
-  const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
+  const seen = gates.reviewersOf(config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
   if (seen.length) notes.push(`Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.`);
   return say();
 }
@@ -182,7 +183,7 @@ function stopped(input, ctx) {
   const agentId = input.agent_id || mine?.agentId || null;
   // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
   const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
-  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
+  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-agents").configFor(ctx.root, ctx.store.config, role)).includes(role);
   fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
