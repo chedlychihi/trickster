@@ -180,6 +180,7 @@ test("a failed profile write is said, and a second run completes it", { timeout:
   const first = ready(p, ["fast", "lines=12"]);
   assert.notEqual(first.status, 0);
   assert.match(out(first), /settings written, work profile not: run it again/);
+  assert.doesNotMatch(out(first), /in effect/);
   assert.equal(p.saved()[key("turbo", "messageLines")].value, 12);
   assert.equal(p.own("work"), "");
   fs.rmSync(lock);

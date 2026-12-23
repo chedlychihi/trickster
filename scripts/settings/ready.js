@@ -122,7 +122,8 @@ function profiles(context, { set, answers }) {
   const now = WM.profileName(context.root, effective(context, Store.readState(context.root).entries));
   if (set) return { now, view: SETS[set].profile || context.team.work.default };
   if (answers.pace && (now === "light" || now === "night")) throw new Error("Light and Night have their own number: choose a set, or trickster work normal first");
-  return { now, view: now === "night" ? context.team.work.default : now };
+  const view = now === "night" ? context.team.work.default : now; // night is left alone and nothing switches
+  return { now: view, view };
 }
 
 function shown(question, values) {
@@ -191,7 +192,7 @@ function run(root, args, { write, out }) {
   out(list.head);
   for (const row of list.rows) {
     if (row.question && bad[row.question.id]) continue;
-    out(failed && (!row.question || row.question.id === "pace") ? row.text : `${row.text}: ${row.question?.follow ? "saved; Claude follows it" : "in effect"}`);
+    out(failed ? row.text : `${row.text}: ${row.question?.follow ? "saved; Claude follows it" : "in effect"}`);
   }
   for (const line of Object.values(bad)) out(line);
   out(list.tail);
