@@ -1,7 +1,7 @@
 <!-- template: spec v4 -->
 # The first release, for friends (#451)
 
-Goal: on 24-12 a friend installs from the README and merges a first story; we can fix a bad release.
+Goal: a friend installs from the README and merges a first story; we can fix a bad release.
 Who: a few friends of the owner, systems unknown. Public repository only for free checks: no license, no public wording.
 Screens, notifications, settings: none.
 Reuse: the release form of `docs/specs/simple-install.md`, the `feedback` label. New: an issue template.
@@ -136,9 +136,10 @@ Known: GitHub only. Setup finds test commands for JavaScript and Python; else yo
 | Workflow gaps run of 23-12 (#1189, PR 613: approved, merging) | takes find 3 |
 | A new project is never stuck (#1193) | a project without tests is stuck |
 | Hook and settings PRs cannot merge unreviewed (#851) | a safety gap a friend would get |
+| Smaller story model, both halves (#1191, #1192), tried on a copy of the real list | the user, 23-12: the release waits for it |
 | Parts A, B and C | finds 2, 5 to 11, value 9 |
 
-The smaller story model (#1191, #1192) and the cost story (#1190) go in only if both story model parts are merged and tried by then, never one without the other; else the next version.
+The day is the first one with all rows merged; 24-12 moves if needed. The cost story (#1190) goes in only if merged by then.
 
 Later: every other open story, and: `doctor --setup` names no unapproved lane, says `gh found` without sign-in; no dashboard stop command; a self-made "[Retro]" story; 36 allow rules on one update line.
 
@@ -250,8 +251,7 @@ Release steps tried 23-12 in a throwaway repository with a bare origin: two rele
 Tests at 0.2.0: two red, both in `test/install/update.test.js`. A second run over 99 more files was stopped unfinished: 853 passed, none red.
 Not tried: setup, lane approval and merge as a friend; Remove; the pushes through this repository's own git hooks; GitHub's rules on `stable` and `v*`; macOS and Linux; the ten minutes.
 
-Questions:
-1. Should the release wait for the smaller story model? **No: release 24-12 with what is merged (Recommended).** Example: only #1191 is merged on 24-12, so neither part ships. Or move the day until both are tried.
+Questions (1 is answered 23-12: the release waits for both halves of the story model):
 2. May the trial's local tags and `origin/stable` be deleted? **Yes, before the day (Recommended).** Example: `git tag -d v0.2.0 v0.2.1`, `git update-ref -d refs/remotes/origin/stable`; else step 2 stops on them.
 3. Should `CLAUDE.md` take this release line? **Yes (Recommended).** Example: today it says `check --all`; the new line says the GitHub run on both systems.
    > Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on both systems on it; `stable` and tag `v<version>` pushed by commit id in one `git push --atomic`, never `--tags`; then one merge on `main` (`docs/specs/friends-release.md`).
