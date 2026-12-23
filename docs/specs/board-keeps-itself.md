@@ -19,6 +19,8 @@ Not included: the check of old stories against main (cut by the user 23-12: the 
 - A verdict arrives after the hook asked for it → Spec value 1
 - A story merges with a hook question still open → Spec value 2
 - A merge overtakes a round cap with open findings → Spec value 3
+- A second review sees one more small fault → Spec value 4
+- A find arrives while a train runs → Spec value 6
 - A review sees a small fault in the story's own files → Spec value 4
 - A review sees one in another file → Spec value 5
 - A small find is a risk → Spec value 5
@@ -50,7 +52,7 @@ Hook questions that close themselves
    - A merge outside the gate closes them too; for "No verdict" the note adds `no verdict was recorded`.
    - A part's PR closes only that part's questions, not the main story's. A question or task by a person or agent stays, as today.
    - `trickster story orchestrate --fix` does the same for stories merged before this.
-3. When a merge closes a round-cap question, each of its open findings becomes one idea ("from #<id>: <finding>") in the same list change. So none is lost and a second run makes nothing twice.
+3. The findings of a round-cap question stay readable in the closed question. Neither a merge nor `--fix` makes an idea of them: most were fixed before the merge.
 
 Small finds
 4. The same table as in the story model's rules ("A small find"), in rule `review-buckets`:
@@ -62,14 +64,17 @@ Small finds
    | The same, in other files | one line under Ideas, with the file; a risk is also told to the user |
 
    - Reviewers report once, all together. The finds in the same files are one last batch: fixed, checked, then approved.
-   - So a find in the story's own files is a finding of a CHANGES verdict. `--low` or `--risk` naming a file the branch changed is refused with either verdict and nothing is recorded: "A/input.txt is changed by this story: name it as a finding with CHANGES". Codex's answer goes through the same check.
-   - Git cannot list the changed files: the low is recorded, so nothing is lost.
+   - There is one such batch at most. After it only a risk, or a fault the fix itself made, asks for changes again; any other find in the story's own files is written down and answered (idea or drop) before the merge.
+   - The script's part: `--low` naming a file the story changed is refused, nothing recorded, while no reviewer's CHANGES stands at an earlier commit: "A/input.txt is changed by this story: name it as a finding with CHANGES". `--risk` for such a file is always refused. A CHANGES at the same commit is the batch still open.
+   - Only the reviewer can tell a fault of the fix; it names it as a finding.
+   - Codex reads the rule in its prompt. A low or risk of its answer in the story's own files is recorded, the review is never refused.
+   - "Changed" is the diff from the base to the verdict's `--sha`. Git failed is not "no changes": the low is recorded with "changed files not read: own files not checked".
 5. `trickster verdict` writes each low as its own `low` fact (story, file, text, sha, risk), also when the verdict itself is a duplicate, and prints how to answer it. Its id is its order among the story's lows; the same file and text again is not new. Codex answers with `risks` beside `lows`.
-   The main conversation answers once, a subagent is refused:
+   The main conversation answers once; a subagent is refused by the command and by the guard hook, as for `notes --take`:
    - `trickster story low <id>.<n> idea`: one idea "from #<id>: <file>: <text>". A risk's idea starts with "Risk:" and the command says to tell the user.
    - `trickster story low <id>.<n> "drop <reason>"`: refused for a risk.
    - Never a story, and no `fixed`: what is fixed in the story is a finding, and its answer is the approval.
-6. A merge (single, train, auto) waits while a low has no answer and names each with its command, at night too. `mergePr` reads them once more, for single and train alike. After a merge outside the gate `story status` names them.
+6. A merge (single, train, auto) waits while a low has no answer and names each with its command, at night too. They are read once more right before the merge: in `mergePr` for a single one, in `stillMay` for a train, where that one PR leaves and the others go on. After a merge outside the gate `story status` names them.
 7. Old punch lists are closed to new finds: `fileLows` goes, and `story log <list> --kind note` is refused for everyone with "a find is one line under Ideas: trickster story idea …". Their content stays until the clean start: they show as today, `story notes --for` still offers and takes them, the triage pass packs and counts none.
 8. Slow and flaky tests stay as they are: the runs and what was reported live in the test history file. Its script still copies them to "Punch list: tests"; that copy goes with the lists (#1191, second story).
 
@@ -79,14 +84,14 @@ Small finds
 | A | Hook questions close themselves | 2 |
 | B | Small finds are answered before the merge | 4 |
 
-- A1 the verdict closes it (1) · A2 the merge and `--fix` close it, findings to ideas (2, 3)
-- B1 lows recorded, own files refused, `--risk`, Codex `risks` (4, 5) · B2 `story low` (5) · B3 the merge waits, status (6) · B4 old lists closed, texts, change note (4, 7)
+- A1 the verdict closes it (1) · A2 the merge and `--fix` close it (2, 3)
+- B1 lows recorded, own files refused, `--risk`, Codex `risks` (4, 5) · B2 `story low`, its guard (5) · B3 the merge waits, status (6) · B4 old lists closed, texts, change note (4, 7)
 - One branch, one PR. A and B share no file and can be built side by side; B1 to B4 one after the other.
 
 ## Touches
 **Files and callers**:
-- A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js` (inside `judge`'s list change), `scripts/story/sync.js` (`applyFact` before `mergeEntries`; `applyFacts` adds the ideas), `scripts/story/orchestrate.js`
-- B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lows.js`, `scripts/story/overlap.js` (exports `changedOn`), `scripts/story/facts.js` (kinds `low`, `low-answer`), `scripts/codex/review.js`, `scripts/story/cli-more.js`, `scripts/story/cli-inbox.js`, `scripts/story/list-notes.js` (`dueNotes` gives none), `scripts/hooks/agent-verbs.js`, `scripts/story/status.js`, `scripts/ship/review-refusal.js`, `scripts/ship/merge.js`
+- A: `scripts/story/round-cap.js`, `scripts/hooks/agent-gates.js` (inside `judge`'s list change), `scripts/story/sync.js` (`applyFact` before `mergeEntries`), `scripts/story/orchestrate.js`
+- B: `scripts/story/verdict.js`, `scripts/story/verdict-record.js`, `scripts/story/verdict-lows.js`, `scripts/story/overlap.js` (exports `changedOn`; null when git failed, its two callers read that as none), `scripts/story/facts.js` (kinds `low`, `low-answer`), `scripts/codex/review.js`, `scripts/story/cli-more.js`, `scripts/story/cli-inbox.js`, `scripts/story/list-notes.js` (`dueNotes` gives none), `scripts/hooks/fact-guard.js`, `scripts/story/status.js`, `scripts/ship/review-refusal.js`, `scripts/ship/merge.js`, `scripts/ship/train.js` (`stillMay`, also read by `train-github.js`)
 - Texts: `rules/review-buckets.md`, `rules/agent-reports.md`, `agents/card-reviewer.md`, `agents/security-reviewer.md`, `skills/orchestrate/notice.md`, `skills/codex/SKILL.md`, `docs/rules/team-playbook.md`; new `docs/changes/1151-board-keeps-itself.md`
 
 **Old tests**: changed: `test/codex/codex-reviews.test.js`, `test/story/verdict-lows.test.js`, `test/story/list-notes.test.js`, `test/story/list-notes-guards.test.js`, `test/unit/list-notes-rules.test.js`, `test/unit/loosen-reviewers.test.js`; deleted: `test/story/list-notes-batch.test.js` (packing of notes)
@@ -108,7 +113,7 @@ Small finds
 Uncovered: a find in a file another open story changes: an idea, that story's spec is shown it by #1191.
 General form: a question is closed by the event that settles it; a find has one answer.
 Wins: leftovers stop at the source.
-Cost: one command per find in another file; a review with a small fault in its own files takes the fix round.
+Cost: one command per find in another file; a review with a small fault in its own files takes the fix round, once.
 Changeability: a new answer is one word in `verdict-lows.js`.
 
 ## After the smaller story model
@@ -131,30 +136,42 @@ Changeability: a new answer is one word in `verdict-lows.js`.
 ## Test plan
 Journey hook-questions (`test/story/hook-questions.test.js`):
   1. A reviewer stops twice, then records a verdict → its question and needs-you line are gone; another role's stays
-  2. The PR merges with both open → one idea per finding, both closed with the note, not in "Step home", no approval recorded
+  2. The PR merges with both open → both closed with the note, the findings readable in it, no idea, not in "Step home", no approval recorded
   3. A merge outside the gate → closed, the note says so
   4. A part's PR merges → the main story's question stays, as do a reopened story's, a later one, a person's step
-  5. A story merged before this version; `orchestrate --fix` twice → closed, one idea per finding
+  5. A story merged before this version; `orchestrate --fix` twice → closed, no idea
 Journey lows (`test/story/lows.test.js`):
   1. APPROVED with ten long lows and a risk → each whole and numbered; run again → only a missing one is added
   2. A low or risk in a file the branch changed, with either verdict → refused, nothing recorded
-  3. Idea and drop; a second answer, `drop` of a risk or without a reason, another word, a subagent → refused; an answered low is not asked again
+  3. After a CHANGES at an earlier commit → an own-file low is recorded, an own-file risk refused; beside a CHANGES at the same commit → refused
+  4. The changed files at the verdict's sha: read, none, git failed → three different answers
+  5. A subagent's real call of `story low` → the guard hook refuses, the main conversation's passes
+  6. Idea and drop; a second answer, `drop` of a risk or without a reason, another word, a subagent → refused; an answered low is not asked again
 Journey low-gate (`test/merge/low-gate.test.js`):
   1. Unanswered → merge, auto merge and train refuse and name it, at night too; answered → merges; a low that arrives during the wait → refused
-  2. Merged on GitHub → status names it until answered
+  2. One arrives while the train runs → that PR leaves, the others merge
+  3. Merged on GitHub → status names it until answered
 Journey list-notes (`test/story/list-notes.test.js`):
   1. A note by the main conversation or an agent → refused, the list unchanged; show, `--for` and `--take` as before
-Rules: `test/story/verdict-lows.test.js` (form of a low), `test/codex/codex-reviews.test.js` (`risks`), `test/unit/list-notes-rules.test.js` (no note packed), `test/unit/loosen-reviewers.test.js` (texts)
+Rules: `test/story/verdict-lows.test.js` (form of a low), `test/codex/codex-reviews.test.js` (`risks`; the rule in the prompt, a stray own-file low recorded), `test/unit/list-notes-rules.test.js` (no note packed), `test/unit/loosen-reviewers.test.js` (texts)
 Test files: `test/story/hook-questions.test.js`, `test/story/lows.test.js`, `test/merge/low-gate.test.js`, `test/story/list-notes.test.js`, `test/story/list-notes-guards.test.js`, `test/story/verdict-lows.test.js`, `test/codex/codex-reviews.test.js`, `test/unit/list-notes-rules.test.js`, `test/unit/loosen-reviewers.test.js`
 
 ## Critique
-Critic: spec-reviewer 22-12 at 5a05c5d5, 8 findings (of the earlier, bigger spec), and at 305929f1, 5 findings on small finds. What still applies:
-- The merge closes too much, loses findings → Spec values 2, 3
+Critic: spec-reviewer at 1497954cd5dc213a999e444caacd0cd6b003f70b, 6 findings
+- 1 taken: each small fault in the story's own files could ask for another round → Spec value 4, one batch at most
+- 2 taken: ideas made of findings that were already fixed → Spec value 3
+- 3 taken: a stray low would have thrown away a Codex review → Spec value 4
+- 4 taken: `story low` was refused only by the command → Spec value 5
+- 5 taken: a late low would have stopped the whole train → Spec value 6
+- 6 taken: which commit "changed" means, and a failed git → Spec value 4
+
+Earlier critics, 22-12 (5a05c5d5, 8 findings on the bigger spec; 305929f1, 5 findings on small finds). What still applies:
+- The merge closes too much → Spec value 2
 - Lows inside the verdict fact are clipped, lost on a duplicate → Spec value 5
 - "Done when a later commit" proves nothing → no `fixed` answer any more
 - A knob too many → none
 - A low can arrive while the merge waits → Spec value 6
-- Lists still grow → Spec values 3, 7
+- Lists still grow → Spec value 7
 
 ## Status
 - 23-12: cut by the user to hook questions and small finds; values, parts and tests changed, so the yes of 22-12 no longer covers it. Next: a new yes, then the build after #1189 and #1101.
