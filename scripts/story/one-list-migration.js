@@ -39,6 +39,20 @@ function counts(list, plan, made) {
   ];
 }
 
+/** { done, all } by this format's rule: what is above the line stands for its main story, each once; its parts not.
+ * A copy: countOf counts every story since format 23 (#1192) */
+function countOf(list) {
+  if (!list.line) return null;
+  const byId = new Map(list.items.map((item) => [item.id, item]));
+  const merged = new Map((list.facts || []).filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story).replace(/^[a-z]-/, ""), fact.ts]));
+  const since = Date.parse(list.line.at);
+  const stateOf = (item) => (item.stage !== "done" && !item.resolution ? "open"
+    : (item.resolution?.kind ?? "done") === "done" && Date.parse(item.doneAt || merged.get(String(item.id))) > since ? "done" : null);
+  const states = [...new Set(OneList.aboveLine(list).filter(stateOf).map((item) => (byId.has(item.parent) && OneList.placed(byId.get(item.parent)) ? byId.get(item.parent) : item)))].map(stateOf);
+  const done = states.filter((state) => state === "done").length;
+  return { done, all: done + states.filter((state) => state === "open").length };
+}
+
 /** → the lines the update prints, or null (no list, or converted already) */
 function migrate(dir, backup) {
   const file = path.join(dir, "stories.json"), planFile = path.join(dir, "plan.json");
@@ -60,7 +74,7 @@ function migrate(dir, backup) {
     // the rules of this format, kept in the next step's file: a main story is done with its parts
     const { stageWithParts } = require("./three-things-migration");
     const seen = Object.defineProperties({ ...read, items: read.items.map((item) => ({ ...item, stage: stageWithParts(item, read.items) })) }, { facts: { value: read.facts } });
-    const count = OneList.countOf(seen);
+    const count = countOf(seen);
     const openIn = (items, idea = false) => items.filter((item) => Boolean(item.inbox) === idea && open(item) && item.stage !== "done").length;
     const texts = made.items.length - list.items.length;
     const gone = [...new Set(plan.tracks.filter((one) => !one.retiredAt).flatMap((one) => one.stories))].filter((id) => !made.items.some((item) => item.id === id));
