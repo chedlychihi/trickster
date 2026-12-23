@@ -1,7 +1,7 @@
 <!-- template: spec -->
 # Take over a project: the tables
 
-Belongs to `take-over.md`; each value there names its table.
+Belongs to `take-over.md`; each value there names its table. Rules for the builder: `take-over-builder.md`.
 
 ## Table 1: what the script reads, without a model
 
