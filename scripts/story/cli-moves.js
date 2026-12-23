@@ -13,12 +13,6 @@ const { localIdOf } = require("./sync");
 
 const COMMANDS = ["restore"];
 
-/** A copy older than the three things is converted as the update does it (#1192) */
-function converted(store, list) {
-  const Three = require("./three-things-migration");
-  return list.version < Three.VERSION ? Three.convert(list, Three.contextOf(store.dir, list, store.root)) : list;
-}
-
 /** A checked copy put back: the stories it lacks kept, unless a removed or merged-into fact names them (ids never reused) */
 function restoreCopy(store, copy) {
   return store.change((list) => {
@@ -26,7 +20,7 @@ function restoreCopy(store, copy) {
     const read = S.normalize(copy, { kinds: store.kinds });
     // a copy of format 3 in a converted clone (no plan.json) is converted here, with the tracks and notes of today (#1191)
     const lined = read.version < OneList.VERSION && !fs.existsSync(path.join(store.dir, "plan.json")) ? OneList.convert(read, { tracks: OneList.tracksOf(list), needs: list.needs || [] }) : read;
-    const restored = converted(store, lined);
+    const restored = require("./restore").converted(store, lined);
     const inCopy = new Set(restored.items.map((item) => item.id));
     const kept = list.items.filter((item) => !inCopy.has(item.id) && !gone.has(item.id));
     const stay = { ...restored, items: restored.items.filter((item) => !gone.has(item.id)) };
@@ -69,4 +63,4 @@ function run(command, rest, { store, env, out, err, local, caller }) {
   return 0;
 }
 
-module.exports = { COMMANDS, run, converted };
+module.exports = { COMMANDS, run };

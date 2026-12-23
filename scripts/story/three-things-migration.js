@@ -125,6 +125,8 @@ function convert(list, context = {}) {
   const items = list.items.map((item) => ({ ...item, steps: [...(item.steps || [])], log: [...(item.log || [])] }));
   const byId = new Map(items.map((item) => [item.id, item]));
   items.forEach((item) => moveReports(item, at));
+  // a story that another names as its parent is a main story, also where no earlier step promoted it (#217)
+  items.filter((item) => byId.has(item.parent) && !item.inbox).forEach((item) => { byId.get(item.parent).level = "main"; });
   const depth = (item, seen = new Set()) => (!byId.has(item.parent) || seen.has(item.id) ? 0 : 1 + depth(byId.get(item.parent), seen.add(item.id)));
   items.filter((item) => item.level === "main" && !item.inbox).sort((a, b) => depth(b) - depth(a) || a.id - b.id).forEach((main) => decide(main, items, ctx, at));
   for (const item of items) {
@@ -159,7 +161,6 @@ function convert(list, context = {}) {
   return { ...list, version: VERSION, items, tracks };
 }
 
-// ---------- the counts
 const KINDS = ["done", "answered", "put into", "dropped"];
 
 /** → { rows: [name, before, after] that must be equal, lines: what the update prints } */
@@ -169,7 +170,8 @@ function counts(list, made, ctx) {
   const openStory = (item) => Boolean(item) && !item.inbox && !isDone(item, ctx);
   const ids = (items) => items.map((item) => item.id).sort((a, b) => a - b).join();
   const folded = old.filter((item) => !item.resolution && now.get(item.id)?.resolution?.kind === "put into");
-  const ended = old.filter((item) => item.level === "main" && openStory(item) && now.get(item.id) && !openStory(now.get(item.id)));
+  const parents = new Set(old.map((item) => item.parent));
+  const ended = old.filter((item) => (item.level === "main" || parents.has(item.id)) && !folded.includes(item) && openStory(item) && now.get(item.id) && !openStory(now.get(item.id)));
   const lines = (items) => items.reduce((sum, item) => sum + item.steps.filter(isLine).length, 0);
   const dropped = made.items.reduce((sum, item) => sum + item.steps.filter((step) => step.resolution?.reason === BEFORE && step.doneBy === BY).length, 0);
   const kindOf = (item) => RENAMED[item.resolution?.kind] || item.resolution?.kind;
@@ -218,8 +220,8 @@ function contextOf(dir, list, root = path.dirname(dir)) {
     if (read !== fact && read.data.files === "specs") specs.add(JSON.stringify(fact));
     merged.set(item.id, [...(merged.get(item.id) || []), read]);
   }
-  let waitDays = 7;
-  try { waitDays = Waits.waitDaysOf({ root, config: require("../lib/config").loadConfig(root) || require("../lib/config").withDefaults({}) }); } catch { /* a config that does not load: the default */ }
+  const Config = require("../lib/config");
+  const waitDays = Waits.waitDaysOf({ root, config: Config.loadConfig(root) || Config.withDefaults({}) });
   return { merged, agreed, specs, waitDays, view: require("./view").readView(dir), now: Waits.clock()() };
 }
 

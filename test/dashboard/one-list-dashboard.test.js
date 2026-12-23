@@ -57,7 +57,7 @@ function updateState(dir) {
   const { MIGRATIONS } = lib("lib", "migrations.js");
   const { FORMAT } = lib("lib", "config.js");
   const from = JSON.parse(fs.readFileSync(path.join(dir, "format.json"), "utf8")).format;
-  for (const step of MIGRATIONS.filter((one) => one.to > from && one.state)) step.state(dir);
+  for (const step of MIGRATIONS.filter((one) => one.to > from && one.to <= 22 && one.state)) step.state(dir); // step 23 (#1192) lets parts stand alone: not what this guards
   fs.writeFileSync(path.join(dir, "format.json"), JSON.stringify({ format: FORMAT, version: PIN }));
 }
 
