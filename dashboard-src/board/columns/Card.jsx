@@ -50,7 +50,7 @@ function CardView({ card }) {
           {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} title="Place in the plan">{card.place.word}</b>}
           {card.held && <span class="kn pl">{card.held}</span>}
         </span>
-        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact, at) => <span key={fact.text} title={fact.tip || undefined}>{at > 0 && "· "}{fact.text}</span>)}</span>}
+        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact, at) => <span key={fact.text} title={fact.tip || undefined}>{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}
       </div>
       {picture && <Picture picture={picture} />}
       {below ? <div class={workers.length || check ? "kf" : "kf plain"}>

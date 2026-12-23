@@ -1,72 +1,119 @@
-// The Board's columns (docs/specs/new-dashboard.md, values 5 and 10; dash-1, dash-8, dash-3): one column per stage, a project's after-merge
-// columns too with "n of limit" when it set one; empty stages next to each other are one slim rail at their place. A column shows its
-// first cards and "Show more n"; the cards under it are drawn only when near the view (content-visibility in the sheet), so 300 cards
-// scroll smoothly. A column that held cards while an answer waits stays a column, empty ("Nothing here now"), until the page settles.
-import { useState } from "preact/hooks";
-import { Fold } from "../../shared/Fold.jsx";
+// The stage columns under their stage line (docs/specs/board-stages-rest.md, #965): one column a stage, ideas first, a slim one for an
+// empty stage. A column draws 20 and 20 more near its end, and keeps its order while the pointer is in it. Which story stands where is
+// data.js, from the server's record. A column that held cards while an answer waits stays one ("Nothing here now").
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph } from "../../shared/Icon.jsx";
+import { GROUPS } from "../data.js";
+import { Foot } from "../ListFoot.jsx";
 import { Card } from "./Card.jsx";
-import { edgeOf } from "../data.js";
-import { bigGroups } from "./groups.js";
-import { stageWord, titleOf } from "../../shared/words.js";
+import { ideaItems, ideaLine } from "./Ideas.jsx";
+import { movesOf, SAID, StageLine, wordOf } from "./StageLine.jsx";
 
-const FIRST = 5, FIRST_IDEAS = 3, STEP = 20;
-const filled = (column) => column.rows.length + (column.ideas?.length || 0);
+const STEP = 20;
 
-function Column({ column, facts, now, held, group, allRows }) {
-  const [shown, setShown] = useState(FIRST), [shownIdeas, setShownIdeas] = useState(FIRST_IDEAS), [folded, setFolded] = useState(() => new Set());
-  const fold = (key) => setFolded((was) => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; });
-  const { rows, limit, ideas = [] } = column, id = column.id;
-  const draw = (row) => <Card key={row.id} row={row} facts={facts} column={id} edge={edgeOf(row, facts, id)} now={now} place={column.places?.get(row.id) || 0} />;
-  const cards = group === "big" ? bigGroups(rows, allRows).flatMap((one) => [
-    <h4 key={`big:${one.id}`} class="gh gh-big"><button type="button" class="gt" data-group-toggle={one.id} aria-expanded={!folded.has(one.id)} aria-label={`${folded.has(one.id) ? "Open" : "Fold"} ${one.title}`} onClick={() => fold(one.id)}>{folded.has(one.id) ? "▸" : "▾"}</button><span class="gn" data-big-group={one.id} title={one.fullTitle}>{one.title}</span><span class="n" data-group-count={one.id}>{one.cards.length} {one.cards.length === 1 ? "story" : "stories"}</span></h4>, ...(folded.has(one.id) ? [] : one.cards.map(draw)),
-  ]) : rows.slice(0, shown).flatMap((row, at, part) => {
-    const name = column.groups?.get(row.id), head = name && name !== column.groups.get(part[at - 1]?.id);
-    return [head ? <h4 key={`g${name}`} class={name === "next" ? "gh n" : "gh"} data-group={name} data-label={column.labels?.get(name)}><b>{name === "next" ? "Next in the plan" : name === "other" ? "Other" : column.names.get(name) || name}</b></h4> : null, draw(row)];
+/** The head's second line */
+function lineOf(column, now) {
+  const { id, rows } = column, held = rows.filter((row) => row.stage === "hold").length;
+  if (!rows.length) return "";
+  if (id === "inbox") return ideaLine(rows, now);
+  if (id === "todo") {
+    const next = rows.filter((row) => column.groups.get(row.id) === "next").length;
+    return [next && `${next} next in the plan`, held && `${held} on hold`].filter(Boolean).join(", ");
+  }
+  const moves = movesOf(column);
+  if (moves.length) return moves.map(([tone, n]) => `${n} ${SAID[tone]}`).join(", ");
+  if (id === "spec" && column.agreed) return `${column.agreed} agreed${held === rows.length ? ", all on hold" : ""}`;
+  if (column.queued) return "Merge is queued";
+  if (column.asks) return "Waits for you";
+  return held === rows.length ? "All on hold" : "Nobody on it";
+}
+
+const NAMES = { next: "Next in the plan", loose: "Not in a track", later: "Later", hold: "On hold" };
+
+/** The first `drawn` cards, with a group's line before its first; `line`: a plan line is set */
+function cardItems(rows, column, groupOf, drawn, draw, line) {
+  const size = (group) => rows.filter((row) => groupOf(row) === group).length;
+  const several = column.id === "todo" && GROUPS.filter(size).length > 1;
+  return rows.slice(0, drawn).flatMap((row, at, part) => {
+    const group = groupOf(row), head = several && group !== (at ? groupOf(part[at - 1]) : null);
+    return [head ? <h4 key={`g${group}${at}`} class="gl" data-group={group}><b>{group === "next" && !line ? "Next" : NAMES[group]}</b><em>{size(group)}</em><i /></h4> : null, draw(row)];
   });
+}
+
+function Column({ column, now, held, line }) {
+  const { rows, id, limit } = column;
+  const list = useRef(null), before = useRef(new Map()), hover = useRef(false);
+  const [drawn, setDrawn] = useState(STEP), [seen, setSeen] = useState(""), [, turn] = useState(0);
+  const at = (row) => before.current.get(row.id)?.[0] ?? Infinity;
+  const still = hover.current || Boolean(list.current?.contains(document.activeElement)); // the pointer or the focus is in it
+  const ordered = still ? [...rows].sort((a, b) => at(a) - at(b)) : rows; // nothing jumps under the pointer or the focus
+  const groupOf = (row) => (still && before.current.get(row.id)?.[1]) || column.groups.get(row.id);
+  if (!still) before.current = new Map(rows.map((row, place) => [row.id, [place, column.groups.get(row.id)]]));
+  const total = rows.length, shown = Math.min(drawn, total);
+  const items = () => [...(list.current?.querySelectorAll("[data-card], [data-idea]") || [])];
+  // what lies above the view's lower edge; a page without a layout counts what is drawn
+  const measure = () => {
+    const el = list.current;
+    if (!el) return;
+    const bottom = (el.scrollTop || 0) + el.clientHeight;
+    const count = el.clientHeight ? items().filter((one) => one.offsetTop < bottom - 8).length : items().length;
+    setSeen(`${count}:${el.scrollTop > 0 ? 1 : 0}`);
+  };
+  useLayoutEffect(measure);
+  useLayoutEffect(() => {
+    const last = items().at(-1);
+    if (total <= shown || !last || typeof IntersectionObserver === "undefined") return undefined;
+    const near = new IntersectionObserver((entries) => { if (entries.some((one) => one.isIntersecting)) queueMicrotask(() => setDrawn(shown + STEP)); }, { root: list.current, rootMargin: "200px" });
+    near.observe(last);
+    return () => near.disconnect();
+  }, [shown, total]);
+  const [count, scrolled] = seen.split(":").map(Number);
+  const below = total - (seen ? Math.min(count, shown) : shown);
+  const on = () => {
+    const el = list.current;
+    if (below > 0) { setDrawn(shown + STEP); el.scrollTop = (el.scrollTop || 0) + el.clientHeight; } else el.scrollTop = 0;
+    measure();
+  };
+  const draw = (row) => <Card key={row.id} row={row} column={id} tone={column.tones.get(row.id)} now={now} />;
+  const head = <><Glyph stage={id} /><b>{wordOf(column)}</b></>;
+  if (!total && !held) return <section class="kr" data-column={id}><header data-column-head>{head}</header></section>;
+  const moving = movesOf(column).flatMap(([tone, n]) => Array(n).fill(tone));
   return (
-    <section class="col" data-column={id}>
-      <header class="ch" data-column-head><Glyph stage={id} /><b>{stageWord(column)}</b><span>{filled(column)}{limit ? ` of ${limit}` : null}</span></header>
-      <div class="list" data-card-list>
-        {filled(column) === 0 && held && <div class="nothing">Nothing here now.</div>}
-        {cards}
-        {group !== "big" && rows.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP)}>Show more {rows.length - shown}</button>}
-        {ideas.length > 0 && <h4 class="gh" data-group="ideas">New ideas</h4>}
-        {ideas.slice(0, shownIdeas).map((row) => <Card key={row.id} row={row} facts={facts} column={id} edge="none" now={now} place={0} />)}
-        {ideas.length > shownIdeas && <button type="button" class="more" onClick={() => setShownIdeas(shownIdeas + STEP)}>Show more {ideas.length - shownIdeas}</button>}
+    <section class={id === "inbox" ? "kc idea" : "kc"} data-column={id} onpointerenter={() => { hover.current = true; }} onpointerleave={() => { hover.current = false; turn((n) => n + 1); }}>
+      <header class="kh" data-column-head>{head}<em>{limit ? `${total} of ${limit}` : total}</em><span>{lineOf(column, now)}</span></header>
+      <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}</div>
+      <div class="kl" data-card-list ref={list} onScroll={measure}>
+        {!total && <div class="nothing">Nothing here now.</div>}
+        {id === "inbox" ? ideaItems(ordered, shown, now) : cardItems(ordered, column, groupOf, shown, draw, line)}
       </div>
+      {(below > 0 || scrolled > 0) && <Foot below={below} onClick={on} />}
     </section>
   );
 }
 
-/** Columns and rails in order: a run of empty stages becomes one rail */
-function layout(columns, frozen) {
-  const out = [];
-  for (const column of columns) {
-    if (filled(column) || frozen?.has(column.id)) out.push({ column });
-    else if (out.at(-1)?.rail) out.at(-1).rail.push(column);
-    else out.push({ rail: [column] });
-  }
-  return out;
-}
-
-export function Columns({ columns, rows, group, facts, now, frozen, filter, onClear }) {
-  const all = columns.reduce((sum, column) => sum + filled(column), 0);
-  if (!all && filter) return <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filter}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>;
+export function Columns({ columns, now, frozen, line, filter, filterName, onClear, tools }) {
+  const row = useRef(null), opened = useRef(false);
+  const all = columns.reduce((sum, column) => sum + column.rows.length, 0);
+  /** The row moves until the column stands whole; the page stays where it is */
+  const show = (id, inline = "nearest") => {
+    const el = row.current?.querySelector(`[data-column="${id}"]`), page = row.current?.closest(".main");
+    if (!el) return;
+    const top = page?.scrollTop;
+    el.scrollIntoView({ block: "nearest", inline });
+    if (page) page.scrollTop = top;
+  };
+  useLayoutEffect(() => { // once, when the page opens: the last stage that moves stands at the right edge
+    if (opened.current) return;
+    opened.current = true;
+    const last = columns.findLast((column) => movesOf(column).length || (column.id === "merge" && column.rows.some((one) => one.stage !== "hold")));
+    if (last) show(last.id, "end");
+  }, []);
   return (
-    <div class="cols" data-columns>
-      {layout(columns, frozen).map((one) => (one.column
-        ? <Column key={one.column.id} column={one.column} facts={facts} now={now} held={frozen?.has(one.column.id)} group={group} allRows={rows} />
-        : <div key={one.rail[0].id} class="rail" data-rail data-stages={one.rail.map((column) => column.id).join(" ")} role="group" aria-label={`No stories in ${one.rail.map(stageWord).join(", ")}`}>
-          {one.rail.map((column) => <span key={column.id}><Glyph stage={column.id} />{stageWord(column)}</span>)}
-        </div>))}
+    <div class="kboard">
+      <StageLine columns={columns} row={row} onPick={show} tools={tools} />
+      {!all && filter
+        ? <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filterName}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>
+        : <div class="krow" data-columns ref={row}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}
     </div>
   );
 }
-
-/** The stories on hold, folded under the columns */
-export const Hold = ({ rows }) => rows.length > 0 && (
-  <Fold name="hold" summary={<>On hold<span class="n">{rows.length}</span></>}>
-    <div class="hold-list">{rows.map((row) => <a key={row.id} href={`/story/${row.id}`}><span class="n">#{row.id}</span><span title={row.title}>{titleOf(row)}</span></a>)}</div>
-  </Fold>
-);

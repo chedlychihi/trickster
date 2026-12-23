@@ -26,8 +26,7 @@
 .k:is(:hover,:focus-within) .ql{display:inline-flex}
 .k:is(:hover,:focus-within) .pl{display:none}
 kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 4px;box-sizing:border-box;border:1px solid var(--line2);border-radius:4px;background:var(--bg);font:500 11px/12px Inter,"Segoe UI",system-ui,sans-serif;color:var(--b-support)}
-.ku3{display:flex;align-items:center;gap:4px;height:20px;margin-top:3px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support);white-space:nowrap;overflow:hidden}
-.ku3>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ku3{display:block;height:20px;text-overflow:ellipsis;margin-top:3px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support);white-space:nowrap;overflow:hidden}
 .ku3>span[title]{position:relative;z-index:1}
 /* picture: the screen's top, its name under it */
 .kp{display:block;margin:0 var(--k-card-in) 10px calc(var(--k-card-in) - 2px);border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--bg)}
