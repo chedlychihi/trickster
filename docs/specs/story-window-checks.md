@@ -98,7 +98,7 @@ Words, layout: the sheets; (n) is a piece.
     - How it is read, what is kept, which jobs are parts: data file, "A run of GitHub".
 11. **GitHub cannot be read** (no `gh`, not signed in, offline): kept rows stay, "GitHub not read", "last read <time>", also while a read hangs; "All green" is not said. A hole in the kept runs: "GitHub not read from <time> to <time>". No github.com origin: this PC only, no note.
 12. **Now** (32, 33): what runs or is red now, this PC and GitHub, main first ("red since <time>"), only here; the group line in Earlier says so. Nothing: one line, "All green".
-    - Red now: main, the branch of a story that is not done, or a branch with an open pull request. Any other red row stays in Earlier.
+    - Red now: main, the branch of a story that is not done, or a branch with an open pull request. A red of this PC only while its commit is the branch's head. Any other red row stays in Earlier.
     - A red Windows part makes main red too: its system is named, with "not required for a merge" where the config says so. Main not read yet: never "All green".
 13. **Earlier** (34-37):
     - Groups "Night to <day>" (18:00-08:00) and "<day>" (08:00-18:00), this PC's clock. A story, else a branch, is one row per group; tries less than 8 hours apart stay in one row, in the group of the newest.
@@ -229,4 +229,5 @@ Owner: recommended answers, unattended 23-12, values 76dc2103, main fdd08889a
 - 23-12, the user: only these six sheets and the board's are targets; the parts in the order of what reaches the screen.
 - 23-12: brought to main `09ea1d06`: one list and one record a story, the kinds of an ending, a queued merge; rules and data in `story-window-checks-data.md`. The sheets are unchanged. The spec values changed, so the yes above no longer covers them: `trickster story spec-ready 1186` records a new one.
 - 23-12: the critic's eight findings at `38b38724` are in; read against the board's spec at `88b7ec35` and Done's at `c3323fcb`.
+- 23-12: a red of this PC leaves Now with the next commit, as on the board (value 12); test checks-days 4b.
 - Next: the yes, then tests, after #965 and #1194 have merged.

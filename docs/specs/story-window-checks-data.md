@@ -59,15 +59,14 @@ Left out, never guessed.
 | Question, look, blocker, round cap | an agent or a tool | your answer | Needs you on the board, in the same words |
 | Proposal | an agent's log entry | an answer in the chat (`answer <n>`) | Needs you; "waits n days" here |
 | Merge waits for you | an open pull request in Merge: its check is not red, no line is open | `trickster merge`, a red check, a line open again | Needs you |
-| Lines open at the merge | the pull request opens before they are done | each line ticked, moved or dropped | the card and the window say "n lines still open"; the merge refuses and names them |
+| Checklist line | the spec or "Add" | a commit, your tick, moved, dropped | at the merge the card and the window say "n lines still open"; the merge refuses and names them |
 | Merge queued | the queue or lock file | the merge, or the lock's program is gone | the record: a dead lock does not count |
-| Checklist line | the spec or "Add" | a commit, your tick, moved, dropped | the merge refuses |
 | Hold | `trickster story hold` | `after`, `until`, or your yes | with `ask` the workflow asks again; without an end the block says so |
 | Red check | a red part | a newer try of the same part, from the same place and system | Now, until then |
+| Red of this PC in Now | a red run at the branch's head | that newer try, or a newer commit: it moves to Earlier, marked "older commit", never as passed | Now, until then |
 | GitHub not read | a failed read | the next good read, tried each 60 s | the note with its time, on Checks |
 | Hole in the kept runs | more than 500 runs since the last read | it gets older than the kept runs | the note "from <time> to <time>" |
 | Running try | the start of a check | its end; after 12 hours "lost" (this PC); GitHub's own state | a lost one shows as no result |
-| Opened reader, row, "n more" | a click | arrow, Esc, second click | nothing is stored |
 
 ## Contract
 
@@ -80,7 +79,6 @@ Left out, never guessed.
 | `check` of the board's record | gains `run`, the id `/checks?run=` takes |
 | `/checks?run=` | takes a PC check id or `gh-<run id>`; opens the row that holds it, reading older groups when needed |
 | agent row of `<state>/runs.jsonl` | gains `line` |
-| addresses `/runs/<id>`, `/story/<id>` | kept |
 
 ## Rules of the Checks page
 
@@ -88,16 +86,16 @@ A run of GitHub (value 10):
 
 - A round is two lists: the newest 50 of main, as #1194 reads them, and the newest 100 of all branches (of 100 only 20 were main's). Running ones are shown, not kept. For a finished run whose id and attempt are not held, one read of its jobs, at most 20 runs a round, newest first.
 - When the oldest run read of all branches is newer than the newest kept one, 500 are read once. Still none in common: the time between is a hole, kept and said until it is older than the kept runs.
-- Failing lines: one log read a red job, at most 5 a round, kept by job id and shared with `prChecks` (#965): a job is never read twice. Until then the part's name and "Open on GitHub".
+- Failing lines: one log read a red job, at most 5 a round, kept by job id and shared with `prChecks` (#965): a job is never read twice. Until then: "Open on GitHub".
 - "GitHub not read": the last read failed, or no good one in the last 2 minutes. A read stops after 10 seconds.
-- Kept are the newest 500 runs and always the newest 50 of main, none older than `state.retentionDays` (30). A broken file or another repository: started again empty.
+- Kept are the newest 500 runs and always the newest 50 of main, none older than `state.retentionDays` (30). A broken file or another repository: starts empty.
 - The file holds the repository, `readAt`, and per run: id, attempt, event, branch, pull request, commit, workflow, result, times, address, parts (name, system, result, seconds); per red part the first failing test with its lines, at most 20 lines of 200 characters.
 - Result: success is passed; failure, timed out and startup failure are red; anything else is stopped. Red wins over stopped.
 - No run and no part is left out. A part that `kindOf` (`scripts/lib/config-ci.js`) calls non-required is shown and counts, with "not required for a merge".
 - Skipped jobs are no parts. `plan` and the closing `check (…)` job are none when lane jobs really ran; otherwise each job is a part.
 - A red run is never green: when no part is red, its red job is shown as the red part.
-- A run whose jobs cannot be read is not kept; the next round tries again. The first read of all fetches no older ones: no hole.
-- A read that changes only `readAt` does not build the state again: the file is in no signature of `state-cache.js`; `/api/checks` reads the time itself.
+- A run whose jobs cannot be read is not kept; the next round tries again. The first read makes no hole.
+- A new `readAt` alone does not build the state again: the file is in no signature of `state-cache.js`.
 
 A part (value 13):
 
@@ -110,10 +108,11 @@ A part (value 13):
 
 A row (values 12, 13):
 
-- The header, "n of m passed since <day>", sums all groups read, and grows with "Older days".
+- The header, "n of m passed since <day>", sums all groups read.
 - The group line counts its rows: stories, then branches without a story. Main is no row of a night; its line in Now says since when it is red.
 - Main is `branches.base` in a run that is no pull request run. A pull request's run is listed under its pull request, found by commit, then by branch: a fork's branch may be called main too.
-- Red now takes only the choice of branches from `redChecks` (`scripts/dashboard/needs.js`: main, or the branch of an open story) and adds branches with an open pull request. Not its rule for "fixed", where any newer run clears a red one, and an agent at work hides nothing here.
+- Red now takes only the choice of branches from `redChecks` (`scripts/dashboard/needs.js`: main, or the branch of an open story) and adds branches with an open pull request. Not its rule for "fixed"; an agent at work hides nothing here.
+- A red run of this PC stands in Now only while its commit is the branch's head (`branch-heads.js`, as "Check a story" in `board-cards.md`); for main: main's head. Head not known: it stays in Now.
 - Until part F, main's GitHub state is `main` of #1194's reader; "All green" needs its answer. No github.com origin: this PC alone decides.
 - Now and Failed look only at the story's newest row.
 
@@ -168,6 +167,7 @@ checks-days:
 2. Main red, a story red on one of a commit's two workflows → both in Now, not in Earlier; the failing test's lines, no passed line
 3. `unapproved`, `timeout`, an unknown reason → the words and commands of value 15
 4. A story red on GitHub, then every part green on this PC → still red, and it says on GitHub; then green on GitHub → passed
+   - 4b (part E). A story and main red on this PC at their heads → both in Now; a new commit on each → both in Earlier, "older commit", still red, not counted as passed; a head that cannot be read → stays in Now
 5. A red branch without story or open pull request → in Earlier, not in Now
 6. 7 stories in a night → 5 rows and "2 more"; tries 7 and 9 hours apart across 18:00 → one group, two groups; a part with 9 runs → never "fails most"
 7. `?run=` of a PC check, with part F of a GitHub run → that row open; Failed leaves out a story that passed in the end; Stop only on this PC, after one question
