@@ -1,20 +1,14 @@
 <!-- template: spec v4 -->
 # Planned work starts at the first try (#1273)
 
-Feature: a refusal says everything at once; allowed work starts without tricks; an answered question is closed and heard.
+Feature: refusals say everything at once; allowed work starts; an answered question is closed and heard.
 Targets: none (no screen change; the needs row gets one question's text).
 Goal: planned work starts at the first try.
 Who: the main conversation. Notifications, settings: none new.
-Source: feedback issue 648, points 8 to 10, 12 to 16; ideas #1263, #1267; "Late refusals" of #1268; two stuck questions; a part blocked by later ones.
+Source: feedback issue 648, points 8 to 10, 12 to 16; ideas #1263, #1267; "Late refusals" of #1268; two stuck questions.
 Reuse: `listText`, `gateReasons`, `startGates`, `entryState`, `answerStep`, `noTick`, `pick`, `closeHook`, the hooks' line queue. New: one function "which stories own a spec"; none exists.
 Not included:
-- The other points of issue 648; the rest of #1268 (ship and merge refusals, the night count, the route at spec time).
-
-**Root causes**:
-- Several readers for one question (8, 13, 14).
-- A check stops at its first reason or runs too late (9, 16), or misses a case (10, 12, 16).
-- An answer clears a text, not its step, and tells nobody (13).
-- A command drops unknown words (15).
+- The other points of issue 648; the rest of #1268 (ship and merge refusals, night count, route at spec time).
 
 ## Use cases
 - Starts three stories of one spec → Spec value 1
@@ -29,7 +23,7 @@ Not included:
 - Mistypes a command → Spec value 10
 - Answers on the dashboard → Spec value 11
 - Waits for an answer in a session → Spec value 12
-- Starts a part while a later part's file is held → Spec value 13
+- Starts a part of a spec → Spec value 13
 
 ## User journeys
 First and daily:
@@ -39,9 +33,9 @@ First and daily:
 - 1. An answer on the dashboard 2. the step closes 3. the session goes on. → test: answer-heard
 Failure and recovery:
 - 1. A review of an unpushed fix 2. "push first" 3. pushed, it starts. → test: push-first
-- 1. `story end` names the open step's command 2. it works 3. the story ends. → test: one-open-step
+- 1. `story end` names the step's command 2. it works 3. the story ends. → test: one-open-step
 Another person or machine:
-- 1. Two starts on one file 2. one is saved, one is told the clash. → test: card-list
+- 1. Two starts on one file 2. one is saved, one clashes. → test: card-list
 Leaving and off:
 - 1. The session is closed at the answer 2. the next session start shows it. → test: answer-heard
 
@@ -60,9 +54,10 @@ Leaving and off:
 3. **`card save <id> <card.md> --check`** prints that list and writes nothing. Exit 1 with reasons, 0 with `the card can be saved`.
 4. **A story on top of another may start; its ship waits.** Both must be true:
    - the mark `trickster story set 13 --after 12`, and git's proof: the branches share a commit the base does not have.
-   - Then these two never clash. The clash refusal names this way out.
-   - The start saves that shared commit with the mark. Every ship then waits for the recorded merge of #12, nothing else: `#13 waits for #12: it is built on it`.
-   - Waiting is no failure: no red ship row, no counted start. After the merge the automatic ship comes.
+   - Then these two never clash; the clash refusal names this way out.
+   - The start saves that shared commit with the mark. Every ship then waits: `#13 waits for #12: it is built on it`.
+   - The wait ends when #12 is Done and has a recorded merge of its work after the mark. A merge of specs only, of one part, or from before the mark does not count.
+   - Waiting is no failure: no red ship row, no counted start.
    - `--after none` is refused while the branch holds that commit and #12 is not merged, also when #12 was dropped.
    - **Still stops**: mark or commit alone; any third story; `planner.overlap: warn` does not lift the wait.
 5. **A listed story ships its own part**: `--part <letter>` also takes a letter of the shared spec's `## Parts` table.
@@ -72,7 +67,7 @@ Leaving and off:
    - **Still stops**: two stories in the first line, two different card lines, a number after `PR`, `pull request` or `issue` (it never names the story), no story, Done, a branch that is not the built one.
 7. **"Push first" is said at the start**, also when only docs changed and the pull request is open.
    - `trickster verdict` there: `push first: <sha> is not on PR #5 yet`; nothing recorded.
-   - **Still stops**: everything of today; a verdict counts only on the pushed head.
+   - **Still stops**: a verdict counts only on the pushed head.
 8. **One meaning of "open step"**: not ticked and not ended (moved, dropped, parked, duplicate). `story end`, the limit of 10 and `step drop` ask one function.
    - `step drop` and `step move` take every open step but a question, of any type.
    - `story end` names each open step's own command.
@@ -94,16 +89,18 @@ Leaving and off:
     - **"No verdict" is no question any more**: a note in the story's log and one line to the main conversation. Open ones close once, at the next session start.
     - **Still stops**: the merge wants the review; every other question closes only as today.
 12. **An answer is heard once**: `You answered #12 step 6 on the dashboard: "yes"`.
-    - The question saves the session that asked; without one, the session of the story's last agent. The session that answers is not told.
-    - Working: after its next tool call. Idle: its `trickster agents --watch` ends with the line; an open question is worth a watch.
+    - The question saves the session that asked: `CLAUDE_CODE_SESSION_ID` at the command, the hook's own session for a hook's question; else the session of the story's last agent. The one that answers is not told.
+    - Working: after its next tool call. Idle: its `trickster agents --watch`, kept while a question is open, ends with the line.
     - Another session takes it at its start only when no watch and no agent of that session runs. The taker prints the whole queue file.
     - The line can't be written: the step still closes, the dashboard's log says why.
 13. **A part starts on its own files.** With a `## Parts` table the start check compares only the card's files.
-    - **Still stops**: at ship, a changed file outside the card that another story declares, also one of a later part.
+    - The files of every card saved on the story count at ship: a new save keeps the earlier cards' file list. With no card, or a card without files, the whole spec counts as today.
+    - **Still stops**: at ship and at the builder's end check, a changed file outside the saved cards that another story declares. For a spec with Parts the refusal says: add it to the card and save it again.
+    - For a file that the story's own spec lists, another story's real change counts too (also undeclared), and a clean trial merge does not turn it into a warning. `planner.overlap: warn` warns as today.
 
 ## Touches
 **Files and callers**:
-- D: `scripts/story/overlap.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/server.js`, `scripts/dashboard/data.js`, `scripts/story/steps.js`, `scripts/story/round-cap.js`, `scripts/story/watch-results.js`, `scripts/story/agents-cli.js`, `scripts/hooks/agents-status.js`, `scripts/hooks/watch-ask.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/welcome.js`
+- D: `scripts/story/overlap.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/data.js`, `scripts/story/steps.js`, `scripts/story/round-cap.js`, `scripts/story/watch-results.js`, `scripts/story/agents-cli.js`, `scripts/hooks/agents-status.js`, `scripts/hooks/watch-ask.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/welcome.js`; shared, so without marks: scripts/story/cards.js, scripts/story/cli.js, scripts/hooks/agent-gates.js
 - A: scripts/story/ (specs.js, spec-ready.js, steps-plan.js, shared-branch.js, spec-agree.js, design-probe.js, cli-cards.js, overlap.js), scripts/hooks/start-list.js
 - B: scripts/story/ (overlap.js, waits.js, links.js), scripts/ship/ (ship.js with one call, auto-ship.js), scripts/checks/ (old-parts.js, old-tests.js)
 - C: scripts/hooks/ (start-list.js, agent-gates.js, review-gate.js), scripts/story/ (steps.js, management.js, checklist.js, tracks.js, filing.js, cli.js, cli-inbox.js)
@@ -124,10 +121,10 @@ Leaving and off:
 
 **Lanes**: story, unit, ship, hooks, dashboard, docs. **Build items**: 15. **Route**: risky (hooks and ship).
 **In flight**:
-- Pictures apart (#1252), being built: cli-cards.js, cli.js, spec-ready.js, ship.js. It merges before A and B.
+- Pictures apart (#1252), being built: cards.js, cli-cards.js, cli.js, spec-ready.js, ship.js. It merges before A and B.
 - Risk follows the change (#1265), being built: agent-gates.js, review-gate.js. It merges before C.
-- Done section (#1194), in review: server.js. It merges before D.
-- A moving project (#1274), spec: cli-cards.js. The second one merges main first.
+- D starts first and merges main before its end check; its card names the shared files.
+- A moving project (#1274): cli-cards.js; the second merges main.
 - After this one: #689, #1190.
 
 ## Parts
@@ -140,10 +137,11 @@ Order: D, A, B, C, on one branch with one pull request.
 | C | Starts and commands say what is true (values 6 to 10) | 4 |
 | D | An answer is heard, a part starts on its own files (values 11 to 13) | 4 |
 
-- **A**: a card check opens it, the saved card closes it; if not, the next steps say so.
-- **B**: the mark opens it, the lower merge closes it; if not, the list says "waits for".
-- **C**: a command opens it, its result closes it; if not, a refusal says so.
-- **D**: a question opens it, the told answer closes it; if not, the next session start shows it.
+Opened by; closed by; noticed by:
+- **A**: a card check; the saved card; the next steps.
+- **B**: the mark; the lower merge; "waits for" in the list.
+- **C**: a command; its result; the refusal.
+- **D**: a question; the told answer; the next session start.
 
 ## Alternatives and non-goals
 
@@ -151,30 +149,25 @@ Order: D, A, B, C, on one branch with one pull request.
 |---|---|---|---|---|
 | Owner (8) | any number: starts on another's yes | all in one story: not when they ship apart | no gate | side by side |
 | One at a time (9) | join two or three | a longer guide: forgotten | fewer checks: less safe | one list, early |
-| On top (10) | git alone: which is below? | `story put`: stays the first offer | lost edits | mark and proof at the start |
-| Unpushed (12) | judge the local commit: nobody sees it | push by itself: nobody asked | a lost review | say it at the start |
-| Words, brief (14 to 16) | one refusal per case | a flag table: large | lost notes | save or refuse; first line |
+| On top (10) | git alone: which is below? | `story put`: still offered | lost edits | mark and proof |
+| Unpushed (12) | judge the local commit: unseen | push by itself: unasked | a lost review | say it at the start |
 | Steps, questions (13) | `end` drops all: lost lines | an inbox of answers: a second list | nobody hears it | one function, the hooks' queue |
 
 ## Design probe
 Relies on it: Yes: every card, start and ship.
-Uncovered: Ship and merge still name some reasons late → Not included, they stay in #1268.
-General form: One reader a question, one list a moment, one step an answer; a new gate adds a row.
-Wins: Six refusals become one. An answer given at night is used at night.
-Cost: No new agent; an open question keeps one background watch on local files.
-Changeability: Owner, list order and "open" each stand in one place.
-Loop: The four lines under Parts name what opens, closes and notices.
+Uncovered: Ship and merge name some reasons late → Not included (#1268).
+General form: One reader a question, one list a moment; a new gate adds a row.
+Wins: Six refusals become one. A night answer is used at night.
+Cost: An open question keeps one background watch on local files.
+Changeability: Owner, list order and "open" stand in one place each.
+Loop: The four lines under Parts name it.
 
 ## Rollout
-- No new setting. Two optional fields (a question's session, a mark's commit); old data works without them.
-- A question answered on the dashboard before this: `story answer` closes it once.
+- No new setting. Three optional fields (a question's session, a mark's commit, the earlier cards' files); old data works without them.
 
 ## Contract
-| Changed | Shape |
-|---|---|
-| `trickster story card save <id> <card.md> --check` | new; exit 0 or 1; writes nothing |
-| `trickster story can-start <id> --as <role>` | every role that needs a story |
-| `POST /api/stories/<id>/answer` | same call, also closes the step; 403 outside the page |
+- New flag `--check` (value 3); `can-start --as` takes more roles (value 6).
+- `POST /api/stories/<id>/answer`: same call; 403 outside the page.
 
 ## Test plan
 Journey shared-spec (new `test/story/shared-spec.test.js`):
@@ -185,18 +178,19 @@ Journey card-list (new `test/story/card-list.test.js`):
 4. Race: two saves on one file → one saved, one clash; a check that throws → a reason
 Journey on-top (new `test/ship/on-top.test.js`):
 5. mark and commit → both start, a third story clashes; Refused: only one of them
-6. Refused: ship by hand and automatic, three asks → waits, no push, no red row; #1 merged or squashed → ships; #1 dropped, `--after none` → refused
+6. Refused: ship by hand and automatic, three asks → waits, no push, no red row; #1 merged or squashed → ships; only its spec merged → waits; #1 dropped, `--after none` → refused
 7. `--part B` → only B's old calls count; `--part Z` refused
 Journey push-first (new `test/story/push-first.test.js`):
 8. docs branch, pull request, local commit → start and verdict refused; pushed → starts
 Journey one-open-step (new `test/story/one-open-step.test.js`):
-9. a parked step does not stop the end; an old type is dropped; each open step gets its command
+9. a parked step does not stop the end; an old type is dropped; each step's command
 Journey answer-heard (new `test/dashboard/answer-heard.test.js`):
 10. two questions, one answer → the shown step closed, then the second; twice → one 409; Refused: a call without the page's proof → 403
 11. told once: after a tool call, by the watch, at another session's start; its watch or agent runs → not taken; two lines → both
-12. two silent stops → a note and a line; an old question → closed
+12. two silent stops → a note, a line; an old question → closed
 Journey part-files (new `test/story/part-files.test.js`):
-13. another story holds part B's file → card A is saved; Refused: card B, and a ship of A that changed that file
+13. another story holds part B's file → card A is saved; Refused: card B, and a ship or end check of A that changed that file; also when it is only changed there, or a trial merge is clean
+14. card A, then card B → a ship with A's files passes; no card → the whole spec counts
 Commands (new `test/story/first-try-commands.test.js`): the rows of value 10; a track three ways; a brief's first line, with "PR 5" in it; `can-start` per role.
 Rules (`test/unit/specs.test.js`): the heading reader.
 
@@ -212,5 +206,11 @@ Critic: spec-reviewer 24-12 at 7365106b, 8 findings
 - 8 taken: an answer had a weaker proof than Look OK → Spec value 11.
 - Cuts taken: `--check` without a file, `step drop` for "No verdict", git's proof at ship.
 
+Last read: builder pass 24-12 at f2db3462, 4 points
+- 1 taken: later parts' files were guarded less than today → Spec value 13, real changes count, no warning instead of a stop.
+- 2 taken: only the last card is kept → Spec value 13, every saved card's files count.
+- 3 taken: a merge of the spec alone would end the wait → Spec value 4.
+- 4 taken: missing callers → Touches; the session's source → Spec value 12; no `server.js`, no wait for #1194.
+
 ## Status
-- 24-12: drafted at main 4e910a96. The critic's 8 findings are in. Next: a last read of the changed values, then the user's yes.
+- 24-12: drafted at main 4e910a96. The critic's 8 findings and the last read's 4 points are in. Next: the user's yes.
