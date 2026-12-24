@@ -5,12 +5,12 @@ Feature: in a new look or a redesign trickster looks for proven palettes, checks
 Targets: none (no screen of trickster changes).
 Goal: a project gets colours that belong together and can be read, without knowing anything about colour.
 Who: any user whose project has screens, at a redesign or when colours are the problem. Notifications: none. Settings: none new.
-Reuse: the design way (`skills/orchestrate/ux-draw.md`), `trickster shot`, `trickster:researcher`, the project's own file of rule `screen-look`.
+Reuse: the design way (`skills/orchestrate/ux-draw.md`), `trickster shot`, the project's own file of rule `screen-look`.
 Not included:
 - Trickster's own dashboard: it keeps its colours.
 - Charts with many series: they need their own scales.
 - Fonts, spacing, corners: rule `web-design` as today.
-- Palettes made up by the agent.
+- Colours made up by the agent or by a formula.
 
 **The user, 24-12**: "trickster should search for reliable color palettes that fits together when this helps the redesign or ux improvement"; to the play-back: "yes exactly".
 **Concept**: colour system (a few colours, each with one job, checked as pairs).
@@ -18,6 +18,7 @@ Not included:
 ## Use cases
 - Has a new project without colours → Spec value 1
 - Asks for a redesign and is tired of the old colours → Spec value 1
+- Has a screen nobody can read well and does not know why → Spec value 1
 - Asks for a small fix, wants nothing else touched → Spec value 1
 - Wants to know where the colours come from → Spec value 2
 - Has a brand colour that must stay → Spec value 4
@@ -27,19 +28,19 @@ Not included:
 
 ## User journeys
 First and daily:
-- 1. The user asks for a redesign and picks a look 2. they see its main section in three palettes 3. they say "the second" 4. the build and every later page use it. → test: palette-check
-- 1. The user has one brand blue and nothing else 2. the missing colours are made to fit 3. the blue is untouched. → test: palette-fit
+- 1. The user asks for a redesign and picks a look 2. they see its main section in three palettes 3. they say "the second" 4. the build and every later page use it. → test: palette-texts
+- 1. The user has one brand blue 2. a proven system's greys and signal colours join it 3. the blue is untouched. → test: palette-check
 Failure and recovery:
-- 1. A palette has grey text nobody can read 2. the check names the pair and the number 3. it is fixed or left out before the user sees it. → test: palette-check
-- 1. The sources cannot be reached 2. the message says so, today's colours stay or the brand colour is filled up. → test: palette-texts
+- 1. A palette has grey text nobody can read 2. the check names the pair 3. a darker step of the same scale takes its place before the user sees it. → test: palette-check
+- 1. The sources cannot be reached 2. the message says so, today's colours stay. → test: palette-texts
 Another person or machine: none: the pick stands in the project's own file, a teammate gets it with git
 Leaving and off:
 - 1. The user says "keep my colours" 2. no palette is shown, the answer stands on the story. → test: palette-texts
 
 ## Spec values
-**Part A: the check and the fit**
+**Part A: the check**
 
-3. **A palette is one table, a role a row.** `| Role | Light | Dark |`; only the columns the project has. A cell is a hex value or a name from the project's style file (`--accent`).
+3. **A palette is one table, a role a row.** `| Role | Light | Dark |`; only the columns the project has. A cell is a colour or a name from the project's style file (`--accent`), and may end with `kept` (the user's own colour).
 
    | Job | Roles |
    |---|---|
@@ -49,113 +50,136 @@ Leaving and off:
    | Accent | `accent`, `accent hover` |
    | Meaning | `good`, `warning`, `bad` |
 
-   - A project may leave a role out; a pair with a missing role is not checked and is named.
-5. **`trickster palette check <file.md> [--css <file>]`** reads the first such table in the file. Exit 0 without a break, 1 with one, 2 when it cannot read the file, a name or a colour.
+   - A role may be missing: its pairs are named, not checked.
+4. **A brand colour stays.** It goes into the table first, marked `kept`. The empty roles come from one proven system: the greys, greens, ambers and reds that go with it, and its light or dark text on the accent, whichever can be read.
+   - A break caused by the `kept` colour is a note: `kept: accent #ffd400 on page is 1.4: use it for areas, not for words or thin lines`. It stops nothing.
+5. **`trickster palette check <file.md> [--css <file>]`** reads the first such table in the file and writes nothing. Exit 0 without a break, 1 with one, 2 when the file, the table or a name cannot be read.
 
    | Pair | At least | Else |
    |---|---|---|
    | `text`, `muted text` on each ground | 4.5 : 1 | break |
    | `good`, `warning`, `bad` on `page` and `surface` | 4.5 : 1 | break |
    | `text on accent` on `accent` and `accent hover` | 4.5 : 1 | break |
-   | `accent`, `control line`, `focus` on `page` and `surface` | 3 : 1 | break |
-   | `good`, `warning`, `bad` against each other, as seen by everybody and with each of three kinds of colour blindness | a set distance | note |
+   | `focus` on `page` and `surface` | 3 : 1 | break |
+   | `accent`, `control line` on `page` and `surface` | 3 : 1 | note: `needs a word or an icon in it` |
+   | `good`, `warning`, `bad` against each other | 0.03 apart | note |
 
-   - The numbers are WCAG 2.2 AA (1.4.3 and 1.4.11), its formula, no rounding up: 4.49 is a break.
-   - The distance has no official number: it is measured on known good and bad pairs, stands in one place and is only a note. Colour never stands alone anyway (rule `web-design`).
-   - A line says it in words: `break: light: muted text on surface is 3.1, needs 4.5`. The last line: `breaks: 1, notes 0`.
-   - `--css` finds a name's value in that file: the light one outside a rule whose selector or `@media` has `dark`, the dark one inside. Forms: `#rgb`, `#rrggbb`, `var(--other)`. Any other form is named with exit 2, never guessed.
-4. **`trickster palette fit <file.md>`** prints the table with its empty cells filled; a filled cell never changes. It writes no file.
-   - At least `accent` and `page` must be there, else exit 2 with that sentence.
-   - Greys take the accent's hue with very little of it; `good`, `warning` and `bad` take green, amber and red, moved as light or dark as their pairs of value 5 need.
-   - The result passes `palette check`; a cell for which no value passes stays empty and is named.
-   - A brand colour too pale for a button on its ground stays as it is; the line says it: `accent #ffd400 on page is 1.4, needs 3: use it for areas, not for words or buttons`.
+   - The ratios are WCAG 2.2 AA (1.4.3, 1.4.11) with its formula, not rounded up: 4.49 is a break.
+   - The last pair is measured for normal sight, red-blind, green-blind and blue-blind (full strength, the matrices of Machado 2009 in linear RGB) as the distance in OKLab. **0.03 is our own number, no standard**, measured 24-12:
+
+     | Pair | Smallest distance | |
+     |---|---|---|
+     | `#b5493a` and `#6f7a1f` (a red and a green of one lightness) | 0.015 | note |
+     | `#9a6700` and `#d1242f` (GitHub's amber and red) | 0.017 | note |
+     | `#1a7f37` and `#9a6700` (GitHub's green and amber) | 0.038 | clean |
+     | `#d55e00` and `#009e73` (Okabe and Ito, made for colour-blind readers) | 0.110 | clean |
+
+   - It stays a note: even good systems have such pairs, so colour never stands alone (rule `web-design`).
+   - Lines: `break: light: muted text on surface is 3.1, needs 4.5`; the last one: `breaks: 1, notes 0, not measured 0`.
+   - `--css` finds a name's value. One column: outside any theme rule. Two columns: a rule whose selector or `@media` has `dark` or `light` gives that column, a plain rule the other. Forms: hex, `rgb()`, `hsl()`, `oklch()`, `var()`. A partly transparent colour or another form: the pair is `not measured`, the rest is checked.
 
 **Part B: when, from where, and what the user sees**
 
-1. **The palette step runs only when it helps.** After the pick of a look, before the sections:
+1. **The step runs only when it helps.** The ux-reviewer opens it: in its run `Problems:` of an existing screen it writes today's colours from the style file as such a table (hand-off folder) and runs the check; each break is a problem with its number.
 
    | Case | Palettes |
    |---|---|
-   | A new project without a colour file | yes |
-   | "Redesign it" | yes, today's colours are one of the choices |
+   | A new project without colours, or "redesign it" | yes |
    | The user names the colours as a problem | yes, also without a redesign |
-   | The colours fail `palette check`, or the draft read or picture check finds them to be the fault | offered in one line with the number: "Your grey text is hard to read (3.1, needs 4.5). New colours, or only repair that one?" |
+   | Today's colours have a break, or a read finds them to be the fault | one question: "Your small grey text is hard to read, for example *Updated 3 min ago*. Repair only that grey (Recommended) / show me new colours / leave it." |
    | "Make it better", a new part, a fix | no; the project's colours |
-   | "Keep my colours" | no, and it is not offered again for that screen |
+   | "Keep my colours" | no, and not offered again for that screen |
 
-   - When it does not run, `## Screen brief` has one line: `Colours: kept, <why>`.
-2. **Only from proven systems.** The new rule `colour-system` holds the list, one line each with link, licence, date and what it is good at: Radix Colors, GitHub Primer, IBM Carbon, USWDS. Then products like the user's.
-   - `trickster:researcher` reads the real values from the source; each palette names system, link and licence. A colour that no source has is made by `palette fit` and marked `made to fit`.
-   - A list older than `referenceMaxAgeDays` is read again first.
-   - Not reached: said in the message, never replaced from memory.
+   - Place: with looks, after the pick of one. Without looks, after `Problems:`, on a picture of today's main section.
+   - Not run: one line in `## Screen brief`, `Colours: kept, <why>`.
+2. **Only from proven systems.** The new rule `colour-system` lists them, a line each: link, the raw file address of its values, licence, date, what it is good at. Radix Colors, GitHub Primer, IBM Carbon, USWDS.
+   - Who: a new run `Palettes:` of the ux-reviewer. It fetches the raw file with its shell, takes the values by script, never from a summary or from memory, runs the check and draws. The user is never asked to pick a system.
+   - A colour of a source that breaks a pair is replaced by the next step of the same scale, and the table says so: `green: step 12 instead of 11, to be readable`. No step passes: that palette is left out.
+   - A line older than `referenceMaxAgeDays` is read again first. Not reached: the message says so and today's colours stay.
 6. **The user sees two or three palettes on the same real section**, side by side in one picture, with their own words and data, light and dark if the project has both.
-   - Every one passed `palette check` first. They differ clearly (calm, strong, warm), the recommended one is first, today's colours stand beside them.
-   - Under each: its name, one plain sentence on how it feels and where it fits, its source. Hex values only on request.
-   - The answer: a number, a mix ("the second, with the green of the first"; checked again), or "keep mine".
-7. **The pick has one home.** The table goes into the project's own `screen-look` file under Look, with the names of the style file, and into that file with the first build. No other place has a colour value.
-   - The picture check runs `trickster palette check <screen-look file> --css <style file>` whenever the change touches the style file; a break is a `fix`.
-   - At night: the palettes are drawn, the pick waits in the report, nothing changes colour.
+   - Every new palette passed the check. They differ clearly (calm, strong, warm). Today's colours stand beside them as they are, with one line on what is hard to read.
+   - Under each: `1 Calm (Recommended): quiet, for a tool you open every morning. Colours from GitHub's own design system.` The reason comes from the user's answers. No ratio, role name or hex value in the message; they stand in the spec.
+   - The answer: a number, a mix ("the second, with the green of the first", checked again), or "keep mine".
+7. **The pick has one home.** Until the build it waits as a table under `## Colours` in the story's spec.
+   - The builder writes the values into the style file and the table with their names into the project's own `screen-look` file, in one commit; no such file yet: this build makes it.
+   - The picture check runs `trickster palette check <screen-look file> --css <style file>` when the change touches the style file, and always after a pick. A break or exit 2 is a `fix`.
+   - At night: a story with looks draws no palettes, its look is picked first. One without looks draws them, and the pick waits in the report.
 
 ## Touches
 **Files and callers**:
-- A: new `scripts/lib/palette.js` (read, pairs, fit), new `scripts/lib/palette-cli.js`; one line in `bin/trickster.js` and in `scripts/lib/usage.js`
-- B: new `rules/colour-system.md`; `skills/orchestrate/ux-draw.md` (the table's row 5), `skills/orchestrate/ux-looks.md`, `skills/orchestrate/ux-built.md`, `rules/screen-look.md`, `rules/web-design.md`, `agents/ux-reviewer.md`, `agents/researcher.md`
+- A: new `scripts/lib/palette.js`, new `scripts/lib/palette-css.js`; one line in `bin/trickster.js` and in `scripts/lib/usage.js`
+- B: new `rules/colour-system.md`; `rules/screen-look.md`, `rules/web-design.md`, skills/orchestrate/ux-draw.md, skills/orchestrate/ux-looks.md, skills/orchestrate/ux-round.md (the table of runs), `skills/orchestrate/ux-built.md`, agents/ux-reviewer.md
+- Names without code marks: held by "Pictures apart" (#1252) now
 
-**Texts**: `README.md` only if a command list there needs it; new `docs/changes/1278-colour-system.md`.
+**Texts**: new `docs/changes/1278-colour-system.md`.
 **Gone or changed**: none: no command, flag or text goes away
-**Old tests**: none: no test covers colour rules today
-**Lanes**: unit, docs. **Build items**: 4. **Route**: normal (reads files and prints; no hook, no process start).
-**In flight**: "Pictures apart" (#1252) changes `ux-draw.md`, `ux-looks.md` and `ux-reviewer.md`: this one starts part B after its merge.
+**Old tests**:
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/docs/ui-rules.test.js` | update | the new concept in the design way | B |
+| `test/docs/draft-way-texts.test.js` | update | the new run and its place | B |
+
+**Lanes**: unit, docs. **Build items**: 3. **Route**: normal (reads files and prints; no hook, no process start).
+**In flight**: part B starts after "Pictures apart" (#1252) is merged; part A shares only `scripts/lib/usage.js` with "A moving project" (#1274): the second merges main.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Colours are measured and fitted (values 3, 4, 5) | 2 |
+| A | Colours are measured (values 3, 4, 5) | 1 |
 | B | The design way uses it (values 1, 2, 6, 7) | 2 |
 
 Opened by; closed by; noticed by:
 - **A**: a palette table; `breaks: 0`; the exit code.
-- **B**: a new look or a colour fault; the user's pick in the project's file; the picture check, which measures the built file again.
+- **B**: today's colours at `Problems:`, a new look or the user's words; the names in the project's file; the picture check, which measures the built file.
 
 ## Alternatives and non-goals
 
 | Question | Tune | Another way | Drop it | Taken |
 |---|---|---|---|---|
-| Colours that fit | the fixed rules of today, stricter | make them up from one hue by a formula | leave it to the user | proven systems, the formula only fills gaps |
-| Readable | the reviewer's eye | a package for colour | trust the source | a small check of our own: no source promises every pair |
-| Choosing | colour squares | a tool to turn knobs | one palette, no choice | the same real section two or three times |
+| Colours that fit | today's fixed rules, stricter | a formula from one hue: nobody has tried the result | leave it to the user | proven systems |
+| Readable | the reviewer's eye | a package for colour | trust the source: not every one promises it in WCAG numbers | a small check of our own |
+| Choosing | colour squares | a tool with knobs | one palette, no choice | the same real section two or three times |
 
-- A copy of the systems' values inside trickster: rejected, it grows old and needs their licence texts.
+- A copy of the systems' values inside trickster: it grows old and needs their licence texts.
+- A command that fills empty roles by formula: dropped after the critic, it made colours up.
 
 ## Design probe
 Relies on it: No: only screen stories that need colours.
 Uncovered: A photo behind text cannot be checked by pairs → Not included.
 General form: A look value (colour today, type or space later) has a proven source, a measured check and one home.
 Wins: No unreadable grey reaches the user; later pages need no colour question.
-Cost: One research run and one picture for a redesign; nothing for other stories.
+Cost: One agent run and one picture for a redesign; one short check for other screen stories.
 Changeability: Pairs, numbers and roles stand in one table in `scripts/lib/palette.js`.
 Loop: The two lines under Parts name it.
 
 ## Rollout
-- No setting, no migration: without a table nothing is checked, `palette check` says `no palette table in <file>` with exit 2.
+- No setting, no migration. A project without a table: the command says `no palette table in <file>`; only after a pick is that a fault.
 
 ## Contract
-- New commands `trickster palette check` and `trickster palette fit`; both only read.
+- New command `trickster palette check`; it only reads.
 
 ## Test plan
 Journey palette-check (new `test/unit/palette-check.test.js`):
-1. a good table → `breaks: 0`, exit 0; 4.49 and 4.5 → a break and none; a missing role → its pairs named, not checked
-2. names with `--css`, light and dark, one through `var()` → the right values; `rgb(…)`, an unknown name, a ring of `var()` → exit 2 with the name
-3. red and green of the same lightness → a note for colour-blind users, no break
-4. every published palette in the test (one a system, a few steps written in by hand with its link) → the result known from its own documents
-Journey palette-fit (new `test/unit/palette-fit.test.js`):
-5. only accent and page, light and dark → all roles filled, the two bytes the same, `palette check` clean
-6. a pale yellow accent → stays, the sentence is printed; no `page` → exit 2; nothing is written
+1. a good table → `breaks: 0`, exit 0; a missing role → its pairs named; no table, an unknown name, a ring of `var()` → exit 2
+2. published values: `#ffffff` on `#0090ff` 3.26, `#218358` on `#f9f9fb` 4.49, `#ab6400` on `#f9f9fb` 4.38 → breaks; `#d1d9e0` as control line on white 1.43 → a note
+3. a `kept` accent `#ffd400` on white → the sentence, exit 0
+4. the four pairs of value 5 → two notes, two clean
+5. `--css`: dark only in plain `:root`; dark by default with `.light`; one value as `oklch()`, one through `var()`; a partly transparent one → `not measured 1`, the rest checked
 Journey palette-texts (new `test/docs/colour-system.test.js`):
-7. the texts name the step, its cases, the commands as they are called, and every source has link, licence and date
-8. a rule text cannot be tried by a test: the first redesign after the merge is the real run
+6. the run `Palettes:` stands in the table of runs, both example messages stand in the texts, every source line has link, raw address, licence and date
+7. a rule text cannot be tried by a test: the first redesign after the merge is the real run
 
 ## Critique
+Critic: spec-reviewer 24-12 at 17a69381, 8 findings, all taken
+- 1: the check refused the first sources themselves → accent and control line are notes, a breaking step gives way to the next of its scale (values 2, 5)
+- 2: a command that makes colours up → dropped; a brand colour is `kept` (value 4)
+- 3: nothing opened it for an existing screen, the pick had no place until the build → values 1 and 7
+- 4: no agent had the tools → the ux-reviewer's run `Palettes:`; Touches and old tests completed
+- 5: place at night and without looks → values 1, 6, 7
+- 6: dark-only projects and other colour forms → value 5
+- 7: no method for colour blindness → named and measured, value 5
+- 8: words a user does not know → values 1 and 6
 
 ## Status
-Drafted 24-12, critic next.
+Critic's findings in, 24-12; next: the yes by the play-back, then tests.
