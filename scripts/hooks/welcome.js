@@ -129,6 +129,7 @@ async function main(raw) {
   const probes = Promise.all([run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root),
     run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate", "--no-status"], root, orchestrateTimeout()), setup]);
   // shortcut: built while the children run; a view slower than a probe's 4 s timeout loses that probe's answer
+  try { require("../story/round-cap").closeNoVerdicts(require("../story/store").openStore(root, { config })); } catch (error) { process.stderr.write(`trickster: old No verdict questions not closed: ${error.message}\n`); }
   const view = statusLines(root, config);
   const steps = stepLines(root, config, String(input.session_id || ""));
   const [user, login, orchestrate, checked] = await probes;

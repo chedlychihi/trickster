@@ -89,4 +89,20 @@ const isTiny = (ctx, id) => ctx.store.read().items.find((one) => one.id === id)?
 /** The fact lines waiting for a session's main conversation (agents-status-recover.js writes and hands them out) */
 const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
 
-module.exports = { queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };
+/** A line queued for a session's main conversation, under the queue's lock */
+function push(dir, session, text) {
+  const file = queueOf(dir, session);
+  withLock(file, () => fs.appendFileSync(file, `${JSON.stringify(text)}\n`));
+}
+
+/** The whole queue file, taken: under the same lock, so two sessions never tell a line twice */
+function take(file) {
+  if (!fs.existsSync(file)) return [];
+  return withLock(file, () => {
+    let text;
+    try { text = fs.readFileSync(file, "utf8"); fs.rmSync(file, { force: true }); } catch { return []; }
+    return [...new Set(text.split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } }))];
+  });
+}
+
+module.exports = { push, take, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };

@@ -52,6 +52,20 @@ function answerStep(item, steps, at, value, { now, by }) {
   return { item: { ...item, steps, needs } };
 }
 
+/** #1273 value 11: the one question the dashboard shows, the round cap else the oldest; null: none has a needs-you line */
+function shownQuestion(item) {
+  const lines = String(item.needs || "").split("\n");
+  const open = (item.steps || []).filter((step) => step.type === "question" && !step.done && !noTick(step) && lines.some((line) => line.startsWith(askLine(step.id))));
+  return open.find(isRoundCap) || open.sort((a, b) => a.id - b.id)[0] || null;
+}
+
+/** The item as the dashboard shows it: the other questions' needs-you lines left out */
+function shownNeeds(item) {
+  const step = shownQuestion(item);
+  if (!step) return item;
+  return { ...item, needs: item.needs.split("\n").filter((line) => !/^Answer step \d+:/.test(line) || line.startsWith(askLine(step.id))).join("\n") };
+}
+
 /** change: { add, done, question } adds a step; { step, done } ticks or unticks it; { step, answer } answers a question */
 function changeStep(item, change, { now, by = "claude", agent = false, lines = item.doneWhen || [] } = {}) {
   const steps = [...(item.steps || [])];
@@ -71,7 +85,8 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
     if (!isFolded(change) && type === "task" && (!Number.isInteger(serves) || serves < 1 || serves > lines.length)) {
       return refused(400, `A task serves a Done-when line: --serves <1-n> (#${item.id} has: ${lines.map((line, at) => `${at + 1}. ${line}`).join("; ") || "no lines"})`);
     }
-    const step = { ...makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" && Number.isInteger(serves) ? { serves } : {}) }), ...(isFolded(change) ? { from: change.from } : {}) };
+    const session = type === "question" ? process.env.CLAUDE_CODE_SESSION_ID : null; // #1273 value 12: who hears the answer
+    const step = { ...makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" && Number.isInteger(serves) ? { serves } : {}) }), ...(isFolded(change) ? { from: change.from } : {}), ...(session ? { session } : {}) };
     steps.push(step);
     if (type === "question") needs = [needs, `${askLine(step.id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   } else {
@@ -94,4 +109,4 @@ const isLine = (step) => (step?.type ?? "task") === "task" && !step.done && !ste
 /** The lines a merge waits for: the open tasks that are no agent's report */
 const openLines = (item) => (item?.steps || []).filter((step) => isLine(step) && !require("./migrate-steps").AGENT_REPORT.test(String(step.text).trim()));
 
-module.exports = { openLines, isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
+module.exports = { shownQuestion, shownNeeds, openLines, isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };

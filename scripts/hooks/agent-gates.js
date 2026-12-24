@@ -2,7 +2,7 @@
 // the verdict is valid only on the branch's full head sha and with the lens its brief named; `trickster verdict` (scripts/story/verdict.js)
 // calls `judge` with `command: true` and a refused verdict writes nothing; the agent-stop hook calls it for a stop, which records no
 // verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876) is no report: no fact, no round,
-// a "no verdict yet" note, a "No verdict" question at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
+// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/story/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
@@ -205,7 +205,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const e = logEntry(next, "note", clip(`no verdict yet: ${role} stopped without a verdict line${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, kind: "report" });
         if (!e.error) next = e.item;
         // #1181: a ux-reviewer that only drew owes no verdict; asked about only when the story holds a screen change
-        if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.askNoVerdict(next, { role, now: ctx.now });
+        if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.noteNoVerdict(next, { role, now: ctx.now, dir: ctx.store.dir, session: ctx.session?.session_id });
       } else if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;
@@ -222,7 +222,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
+          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
         }
       }
       return { item: next };
