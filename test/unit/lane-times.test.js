@@ -63,7 +63,9 @@ test("of the systems a run uses, the slowest counts", slow, (t) => {
 test("a slowest part over 5 minutes is a yellow notice on a pull request only", slow, (t) => {
   const p = grouped(t, { T: 7 });
   const runs = [run({ linux: { T: 400 } })];
-  assert.match(planned(p, runs, { event: "pull_request" }).err, OVER(5));
+  const err = planned(p, runs, { event: "pull_request" }).err;
+  assert.match(err, OVER(5));
+  assert.match(err, /over 5 minutes \(1 job\)/, "the jobs the time was measured with, not the 3 planned now");
   assert.doesNotMatch(planned(p, runs).err, /::warning/);
 });
 
@@ -78,4 +80,9 @@ test("with partMinutes 0 there is no notice", slow, (t) => {
   const plan = planned(p, [run({ linux: { T: 4000 } })], { event: "pull_request" });
   assert.deepEqual(plan.names, ["T"]);
   assert.doesNotMatch(plan.err, /::warning/);
+});
+
+test("refuses a plan in which one job name means two lanes", slow, (t) => {
+  const p = grouped(t, { T: 21, "T.1of4": 2 });
+  assert.throws(() => planned(p, []), /job name T\.1of4: lane T\.1of4 and part 1 of 4 of lane T/);
 });

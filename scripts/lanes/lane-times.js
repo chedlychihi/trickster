@@ -27,7 +27,7 @@ function reader(root) {
   };
 }
 
-/** One run's jobs as Map("<group> <system>" → { seconds: the parts added up, slowest, green }) */
+/** One run's jobs as Map("<group> <system>" → { seconds: the parts added up, slowest, parts, green }) */
 function runTimes(jobs, groups) {
   const found = new Map();
   for (const job of jobs) {
@@ -36,14 +36,14 @@ function runTimes(jobs, groups) {
     if (!groups.has(group)) continue;
     const step = job.steps?.find((one) => one.name === STEP);
     const seconds = (Date.parse(step?.completedAt) - Date.parse(step?.startedAt)) / 1000;
-    const key = `${group} ${SYSTEM[os]}`, one = found.get(key) || { seconds: 0, slowest: 0, green: true };
-    found.set(key, { seconds: one.seconds + seconds, slowest: Math.max(one.slowest, seconds),
+    const key = `${group} ${SYSTEM[os]}`, one = found.get(key) || { seconds: 0, slowest: 0, parts: 0, green: true };
+    found.set(key, { seconds: one.seconds + seconds, slowest: Math.max(one.slowest, seconds), parts: one.parts + 1,
       green: one.green && job.conclusion === "success" && step?.conclusion === "success" && seconds >= 0 });
   }
   return found;
 }
 
-/** { times: Map(group → { seconds, slowest, run }), why }: `why` says why GitHub was not read to the end */
+/** { times: Map(group → { seconds, slowest, parts, run }), why }: `why` says why GitHub was not read to the end */
 function readTimes(root, groups, systems, base) {
   const repo = process.env.GITHUB_REPOSITORY;
   const samples = new Map([...groups].flatMap((group) => systems.map((system) => [`${group} ${system}`, []])));
@@ -111,9 +111,18 @@ function jobNames(root, lanes, { systems, base, partMinutes = PART_MINUTES, pr }
   for (const { name, jobs, time } of groups) {
     if (!time) continue;
     if (jobs > 1) console.error(`${name}: ${jobs} jobs, ${Math.round(time.seconds)} s, slowest part ${Math.round(time.slowest)} s (run ${time.run})`);
-    if (pr && time.slowest > limit * 60) console.error(`::warning::${name}: its slowest part took over ${limit} minutes (${jobs} jobs)`);
+    if (pr && time.slowest > limit * 60) console.error(`::warning::${name}: its slowest part took over ${limit} minutes (${time.parts} ${time.parts === 1 ? "job" : "jobs"})`); // the jobs it was measured with
   }
-  return groups.flatMap((one) => partNames(one.name, one.jobs, one.files));
+  // a job name means exactly one job: a lane named like a part would run in that part's place
+  const owners = new Map();
+  for (const { name, jobs, files } of groups) {
+    partNames(name, jobs, files).forEach((job, at) => {
+      const owner = job === name ? `lane ${name}` : `part ${at + 1} of ${jobs} of lane ${name}`;
+      if (owners.has(job)) throw new Error(`job name ${job}: ${owner} and ${owners.get(job)}; rename the lane ${job}`);
+      owners.set(job, owner);
+    });
+  }
+  return [...owners.keys()];
 }
 
 module.exports = { jobNames };
