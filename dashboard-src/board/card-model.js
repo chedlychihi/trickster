@@ -96,7 +96,7 @@ export function cardOf({ meta, rows, askOf }, row, column, tone, clock) {
     place: place && !moving && !held && column !== "inbox" ? { n: place, word: place === 1 ? "Next" : ordinal(place) } : null,
     held: held && !moving && steps ? plural(steps.all, "step") : "",
     facts,
-    picture: pictures.length ? { ...pictures[0], count: `1 of ${pictures.length}` } : null,
+    pictures,
     workers,
     check: checkOf(record, column, busy),
     reason: held ? reasonOf(row, rows) : null,

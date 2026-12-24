@@ -36,11 +36,9 @@ kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 
 .ku3 .fs svg{width:13px;height:13px}.ku3 .fs.spec svg{color:var(--stage-spec)}.ku3 .fs.tests svg{color:var(--green)}
 /* picture: the screen's top, its name under it */
 .kp{display:block;margin:0 var(--k-card-in) 10px calc(var(--k-card-in) - 2px);border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--bg)}
-.kp .frame-img,.kp .no{display:block;height:124px;overflow:hidden}
-.kp .frame-img{background:var(--card-h)}
-.kp img{display:block;width:100%;height:124px;object-fit:cover;object-position:top}
-.kp img.wide{width:200%;height:auto;min-height:124px;object-position:top left}
-.kp .no{display:grid;place-items:center;font-size:var(--b-fs-support);color:var(--b-support)}
+.kp>.ps{position:relative;z-index:1;height:124px;background:var(--card-h)}
+.kp .ps-slide img{height:124px;object-fit:cover;object-position:top}
+.kp .ps-slide img.wide{width:200%;max-width:none;height:auto;min-height:124px;object-position:top left}
 .kpn{display:flex;gap:8px;height:24px;padding:0 8px;border-top:1px solid var(--line);font-size:12px;line-height:24px;font-weight:450;color:var(--b-support);background:var(--panel)}
 .kpn>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* below the line: every row has its sign in the same 20 px */

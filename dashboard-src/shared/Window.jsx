@@ -12,7 +12,7 @@ const focusable = (box) => [...box.querySelectorAll(FOCUSABLE)].filter((el) => {
   return !el.getClientRects || el.getClientRects().length > 0;
 });
 
-export function Window({ label, onClose, children, story = false, idea = false, log = false, doc = false }) {
+export function Window({ label, onClose, children, story = false, idea = false, log = false, doc = false, picture = false }) {
   const box = useRef(null);
   useLayoutEffect(() => {
     const before = document.activeElement;
@@ -36,8 +36,8 @@ export function Window({ label, onClose, children, story = false, idea = false, 
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
   return (
-    <div class={story ? "scrim story-scrim" : "scrim"} onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <div class={story ? "window story-window" : log ? "window checks-log-window" : doc ? "window doc-window" : "window"} data-dialog data-log-window={log ? "" : undefined} data-idea-window={idea ? "" : undefined} role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
+    <div class={story ? "scrim story-scrim" : picture ? "scrim picture-scrim" : "scrim"} onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <div class={story ? "window story-window" : log ? "window checks-log-window" : doc ? "window doc-window" : picture ? "window picture-window" : "window"} data-picture-window={picture ? "" : undefined} data-dialog data-log-window={log ? "" : undefined} data-idea-window={idea ? "" : undefined} role="dialog" aria-modal="true" aria-label={label} tabindex="-1" ref={box} onKeyDown={keys}>{children}</div>
     </div>
   );
 }

@@ -27,15 +27,9 @@ export function StoryRow({ row, now, onLook, brief }) {
   const recap = brief ? undefined : row.recap, { pictures } = row, own = row.recap?.what || row.short || row.title;
   const [pr, when] = factsOf(row, now);
   const look = () => onLook({ id: row.id, picture: 0, row: { id: row.id, title: row.title, short: row.short, stage: "done", finished: true, link: { pr: row.pr } } });
-  // Space on the focused row; an open Quick look keeps its own Space
-  const space = (event) => {
-    if (!pictures || event.key !== " " || event.target.closest?.("button") || document.querySelector("[data-look]")) return;
-    event.preventDefault();
-    look();
-  };
   const word = pictures > 0 && <button type="button" class="done-pics" data-done-pictures onClick={look}>{plural(pictures, "picture")}</button>;
   return (
-    <div class={recap ? "done-r done-row" : "done-r done-one"} data-done-card={row.id} onKeyDown={space}>
+    <div class={recap ? "done-r done-row" : "done-r done-one"} data-done-card={row.id}>
       <StoryLine id={row.id} title={recap ? recap.what : own} full={recap ? recap.what : row.recap?.what || row.title} lead={<Tick id={row.id} at={row.at} />}
         facts={[<span>{pr}</span>, brief && row.at ? timeWords(Date.parse(row.at), Date.parse(row.at)).slice(-5) : when && <span>{when}</span>, word]} end={recap && <span class="done-gives" title={recap.gives}>{recap.gives}</span>} />
     </div>
