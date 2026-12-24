@@ -4,6 +4,7 @@
 // "slow" (answers only after 40 s). Every call is one line of <FAKE_TIMES>.calls.
 const fs = require("node:fs");
 
+const LATE = 40000; // past the 30 seconds the plan reads
 const file = process.env.FAKE_TIMES, args = process.argv.slice(2);
 const { mode, runs } = JSON.parse(fs.readFileSync(file, "utf8"));
 const calls = `${file}.calls`;
@@ -54,5 +55,5 @@ function reply() {
 if (!process.env.GH_TOKEN && !process.env.GITHUB_TOKEN) fail("set the GH_TOKEN environment variable");
 else if (mode === "down" || (mode === "once" && first)) fail("HTTP 502");
 else if (mode === "broken") process.stdout.write("<html>oh no");
-else if (mode === "slow") setTimeout(reply, 40000);
+else if (mode === "slow") setTimeout(reply, LATE);
 else reply();
