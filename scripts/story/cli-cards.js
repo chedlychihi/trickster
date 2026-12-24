@@ -54,7 +54,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (!Cards.FORS.includes(who)) return fail(`--for is one of ${Cards.FORS.join(", ")}`);
       const checked = CardList.collect(store, found.item, text, { who, flag, env, err, readOnly: rest.includes("--check") });
       const save = () => {
-        const reasons = [...checked.reasons, ...CardList.clashes(store, id, text, { env, err })];
+        const unchecked = require("./points").pointsRefusal(store, found.item); // #689
+        const reasons = [...checked.reasons, ...CardList.clashes(store, id, text, { env, err }), ...(unchecked ? [`Blocked: ${unchecked}`] : [])];
         if (reasons.length) return fail(CardList.listText("job card", id, reasons));
         if (rest.includes("--check")) { out("the card can be saved"); return 0; }
         const { route, who: forWho } = checked;

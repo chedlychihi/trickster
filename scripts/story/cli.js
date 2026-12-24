@@ -10,6 +10,7 @@
 //   can-start <id> --as builder|test-writer [--model <m>] [--effort <e>] [--stronger]   every reason a start is refused; writes nothing
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
 //   tick <id>.<n> <commit> | untick <id> <n> | step move <id>.<n> --to <story>|track | step drop <id>.<n> --why "…" (checklist.js) | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
+//   points [<id>] [--json] the open points due a check; points <id> --apply <file> [--yes <n,…>] | --apply --unread (points.js, #689)
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]]
 //   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
@@ -108,6 +109,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "drawings") return require("./drawings").run(rest, { cwd, out, err, built: (spec) => require("./drawings-current").built(cwd, store, spec) }); // #1252
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
+  if (command === "points") return require(rest.includes("--apply") ? "./points-apply" : "./points").run(rest, { store, out, err, local, caller }); // #689
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "line" || command === "move") return Line.run(command, rest, { store, out, err, local, caller });
@@ -191,6 +193,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if (hand && force === undefined) return fail(`trickster story fact: ${hand}`);
       if (hand && caller()) return fail(`trickster story fact: a subagent's --force is refused: ${hand}; ask the main conversation to run it (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       if (hand && !String(force).trim()) return fail('trickster story fact: --force needs its reason: --force "<reason>"');
+      if (rest[1] === "approved" && data?.sha !== undefined) { // #1307: stored in full, as a merged-in base leaves nothing to tell a short name by
+        const named = /^[0-9a-f]{4,40}$/i.test(data.sha) ? require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", `${data.sha}^{commit}`], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim() : "";
+        if (!named) return fail(`trickster story fact: ${data.sha} names no commit here, or more than one: give the full sha (git rev-parse HEAD)`);
+        data.sha = named;
+      }
       const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", ...(hand ? { via: "forced", agent: caller() || null, data: { ...data, reason: force } } : { data }) });
       if (done.error) return fail(done.error);
       out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}${done.capped ? `; held by ${done.capped.cap} (${done.capped.reason}): it stays in To do` : ""}`);

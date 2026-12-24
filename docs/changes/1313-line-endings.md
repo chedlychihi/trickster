@@ -1,0 +1,1 @@
+- On Windows a merge no longer runs lanes again that were just green: a file git wrote with CRLF counts as the same content as its committed LF. A difference git would commit still runs the lane.

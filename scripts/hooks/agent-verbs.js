@@ -58,6 +58,7 @@ function endsStory([verb, sub, id, choice, ...more]) {
   if (verb !== "story") return false;
   if (["done", "drop", "delete", "merge", "release-import", "put", "end", "accept"].includes(sub)) return true;
   if (sub === "step") return id === "move" || id === "drop";
+  if (sub === "points") return [id, choice, ...more].includes("--apply"); // an answer ticks or drops a line (#689)
   if (sub === "resolve") return Boolean(id) && !/^#?(?:[a-z]+-)?\d+\.\d+$/i.test(id); // a step passes
   if (sub === "main") return id === "merge" || id === "retire";
   if (sub === "sweep") return id === "apply";

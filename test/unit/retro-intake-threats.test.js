@@ -64,7 +64,7 @@ test("hook(): a hook writing more than 1 MiB keeps its exit code 2 and all its o
 test("story retro close under TRICKSTER_AGENT is refused and closes nothing; the main conversation's close works", (t) => {
   const p = intake(t);
   p.problem(1, "correction", "rule:x");
-  const report = p.report();
+  const report = p.report(undefined, ["1.r1"]);
   const refused = asAgent(p, "retro", "close", "--report", report);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /agent|main conversation/i);

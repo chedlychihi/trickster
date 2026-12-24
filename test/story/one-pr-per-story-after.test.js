@@ -68,7 +68,7 @@ function night(t) {
   for (const title of ["Chore one", "Chore two"]) assert.equal(p.cli("story", "add", title, "--kind", "chore").status, 0);
   const file = path.join(p.main, ".trickster", "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
-  Object.assign(list.items.find((one) => one.id === 1), { doneWhen: ["it works"], steps: PARTS, nextStep: 4 });
+  Object.assign(list.items.find((one) => one.id === 1), { doneWhen: ["it works"], steps: PARTS.map((one) => ({ ...one, addedAt: new Date().toISOString() })), nextStep: 4 }); // today: older points refuse card save (#689)
   fs.writeFileSync(file, JSON.stringify(list, null, 2));
   p.save = (items) => {
     const card = path.join(p.dir, `card-${items}.md`);
@@ -91,6 +91,6 @@ test("one-pr-per-story: the texts name one PR for a story with parts and no remo
   assert.doesNotMatch(read("skills", "orchestrate", "plan.md"), /one branch and PR per part/);
   const [spec, skill] = [read("rules", "feature-spec.md"), read("skills", "feature-build", "SKILL.md")];
   for (const text of [spec, skill, read("skills", "orchestrate", "plan.md")]) assert.doesNotMatch(text, /--split/);
-  assert.ok(Buffer.byteLength(spec) <= 15757 + 400 && Buffer.byteLength(skill) <= 7067 + 400, "net-zero size: at most 400 bytes more (doc-growth)");
+  assert.ok(Buffer.byteLength(spec) <= 15757 + 400 && Buffer.byteLength(skill) <= 7067 + 400, `net-zero size: at most 400 bytes more (doc-growth): spec ${Buffer.byteLength(spec)}, skill ${Buffer.byteLength(skill)}`);
   assert.ok(fs.existsSync(path.join(ROOT, "docs", "changes", "1164-one-pr-per-story.md")), "the changes note");
 });

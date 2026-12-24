@@ -16,7 +16,7 @@ const TYPES = {
   "moved-in": { needs: ["from"], cli: "is written by the duplicate exit and by put: trickster story put <x> into <y>" },
   finding: { oneOf: ["pr", "sha"] },
   note: { also: ["from", "files", "closed", "plain"] },
-  retro: { needs: ["signal", "subject", "evidence"], also: ["count", "lastAt", "closed"], cli: 'is written by tools and hooks: trickster story retro log [<id>] --signal <signal> --subject <what> --cause "<text>" --evidence "<text>"' },
+  retro: { needs: ["signal", "subject", "evidence"], also: ["count", "lastAt", "closed", "n"], cli: 'is written by tools and hooks: trickster story retro log [<id>] --signal <signal> --subject <what> --cause "<text>" --evidence "<text>"' },
   imported: { also: ["kind"], cli: "is written by the migration only" },
 };
 const OPTIONS = ["source", "verdict", "role", "sha", "pr", "exit", "from", "idea"]; // `story log --<name> <value>`

@@ -113,12 +113,13 @@ export function Checks({ state, store }) {
   const mainRed = now.find((row) => row.main && row.since);
   const ended = (rows, result) => rows.filter((row) => row.result === result).length;
   // what did not pass, by name: the day's failed and stopped, then what stands in Now
-  const notPassed = (failed, stopped, inNow, redNow) => [failed ? `${failed} failed` : "", stopped ? `${stopped} stopped` : "",
-    redNow ? `${redNow} ${redNow === 1 ? "is" : "are"} red now, above in Now` : "", inNow - redNow ? `${inNow - redNow} in Now, above` : ""];
-  const listed = groups.flatMap((group) => group.rows), redNow = groups.reduce((sum, group) => sum + group.redNow, 0);
-  const summed = notPassed(ended(listed, "failed"), ended(listed, "stopped"), inNow, redNow).filter(Boolean).join(", ");
+  const notPassed = (failed, stopped, inNow, redNow, runningNow) => [failed ? `${failed} failed` : "", stopped ? `${stopped} stopped` : "",
+    ...(redNow && runningNow ? [`${redNow} red and ${runningNow} running, above in Now`] // the two counts of the Now head; a row can be both
+      : [redNow ? `${redNow} ${redNow === 1 ? "is" : "are"} red now, above in Now` : "", inNow - redNow ? `${inNow - redNow} in Now, above` : ""])];
+  const listed = groups.flatMap((group) => group.rows), redNow = groups.reduce((sum, group) => sum + group.redNow, 0), runningNow = groups.reduce((sum, group) => sum + group.runningNow, 0);
+  const summed = notPassed(ended(listed, "failed"), ended(listed, "stopped"), inNow, redNow, runningNow).filter(Boolean).join(", ");
   const sumOf = (group, at) => [`${[group.stories ? plural(group.stories, "story", "stories") : "", group.total - group.stories ? plural(group.total - group.stories, "branch", "branches") : ""].filter(Boolean).join(" and ")}: ${group.passed} passed`,
-    ...notPassed(ended(group.rows, "failed"), ended(group.rows, "stopped"), group.inNow, group.redNow)].filter(Boolean).join(", ") + (at === 0 && mainRed ? `. Main is red since ${hhmm(mainRed.since)}` : "");
+    ...notPassed(ended(group.rows, "failed"), ended(group.rows, "stopped"), group.inNow, group.redNow, group.runningNow)].filter(Boolean).join(", ") + (at === 0 && mainRed ? `. Main is red since ${hhmm(mainRed.since)}` : "");
 
   const tools = <label class="head-search"><span class="vh">Search checks</span><input data-search placeholder="Search checks" value={query} onInput={(event) => setQuery(event.currentTarget.value)} /><kbd>/</kbd></label>;
   const sub = <><div class="checks-tabs">{["all", "failed"].map((name) => <button type="button" data-checks-tab={name} aria-pressed={tab === name} key={name} onClick={() => { setTab(name); keep("tab", name === "failed" ? name : null); }}>{name === "all" ? "All" : "Failed"}</button>)}</div>

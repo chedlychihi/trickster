@@ -214,7 +214,7 @@ function checksData(state, params) {
       const rows = [...group.rows.values()];
       const listed = rows.filter((row) => !row.inNow);
       return { night: group.night, day: group.day, total: rows.length, passed: listed.filter((row) => row.result === "passed").length,
-        inNow: rows.length - listed.length, redNow: rows.filter((row) => row.inNow && row.result === "failed").length, stories: rows.filter((row) => row.story).length,
+        inNow: rows.length - listed.length, redNow: rows.filter((row) => row.inNow && row.result === "failed").length, runningNow: rows.filter((row) => row.inNow && row.running).length, stories: rows.filter((row) => row.story).length,
         rows: listed.sort((a, b) => (b.result === "failed") - (a.result === "failed") || atOf(b.at) - atOf(a.at)) };
     }),
     older: ordered.length > upto,

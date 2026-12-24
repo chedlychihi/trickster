@@ -226,11 +226,11 @@ async function ship(ctx, opts) {
     }
     step("PR", "green");
     require("./drawings").shipDrawings(ctx.root, base); // #1252: last, as a slow hook of the project may take minutes; never stops the ship
-    console.log(pr.url); if (pr.isDraft && opensGreen) console.log("draft until its check is green"); code = 0; return code;
+    console.log(pr.url); require("../story/retro-log").shipLines(story, changedFiles(ctx.root, base), ctx.config).forEach((line) => console.log(line)); if (pr.isDraft && opensGreen) console.log("draft until its check is green"); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
     ctx.recordWrite?.(); if (!held) appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, extra: opensGreen && shippedPr ? { pr: shippedPr, draft } : {}, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
-      if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
+      if (code === 0 && opts.story) askMerge(ctx.root, opts.story); if (code === 0) require("./review-refusal").sayOwed(ctx, opts.story, sha); }
 }
 /** #1256 value 7: on the local route the approval ships and the merge follows the ship */
 function askMerge(root, story) {

@@ -24,7 +24,7 @@ const SKILL_STARTS = {
   "ci-failure": some("agents/ci-fixer.md"), codex: some("skills/orchestrate/job-card.md"), references: some("skills/feature-build/SKILL.md"),
   regroup: some("skills/orchestrate/list.md"), "ux-research": some("skills/feature-build/SKILL.md"),
   retro: due, "docs-check": due,
-  assess: request, checkup: request, where: request, extend: request, "project-cleanup": request,
+  assess: request, "test-audit": request, checkup: request, where: request, extend: request, "project-cleanup": request,
 };
 
 module.exports = { STARTS, SKILL_STARTS, OTHERS: [
@@ -45,6 +45,7 @@ module.exports = { STARTS, SKILL_STARTS, OTHERS: [
   skill("setup", "installs trickster in a project"),
   skill("settings", "the settings profile: the user changes how trickster works"),
   skill("sync", "a session-start helper: this clone on the latest base"),
+  skill("test-audit", "says which tests to keep, merge, trim or drop, on request"),
   skill("update", "moves the pinned version"),
   skill("ux-research", "fills the reference rule for a screen kind"),
   skill("where", "answers where things live"),

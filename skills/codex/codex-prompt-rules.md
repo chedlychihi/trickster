@@ -6,6 +6,7 @@ Work only in this full clone and on its existing branch.
 Do not create a linked worktree. The runner selected workspace-write, no network and approval_policy="never".
 Do not commit, push, open a PR or invoke taskkill: the sandbox cannot write .git or kill a process tree on Windows.
 Run the failing tests before implementation, then the affected tests after the change. Stop processes you started.
+Comments say only why, a limit or a trap, in one or two short lines; correct those your change makes wrong, in the same change. Doc comments and file headers stay.
 No secrets in the card, report or patches. No new dependencies unless the card requires them.
 
 Leave uncommitted work, or leave both `.trickster/tests-first.patch` (tests only) and

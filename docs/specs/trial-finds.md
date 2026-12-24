@@ -74,9 +74,9 @@ Leaving and off: 1. profile `review: none` 2. merges as today → test: review
 Review before merge:
 
 1. With `review` `one` or `risky`, a PR merges only with a reviewer's approval of its newest commit, or carried to it as today (clean base merge, version commit, changelog), from the first time on. Card, spec or story kind make no difference. `risky` keeps the security review on top. `none` stays as today.
-2. A PR without a story, where `review` is not `none`, from this repository on a `branches.prefixes` branch, is refused. Any other without a story (fork, contributor, bot) merges by your plain `merge`, never `--auto`, and prints "nobody reviewed this".
+2. A PR without a story, where `review` is not `none`, from this repository on a `branches.prefixes` branch, is refused. Any other without a story (fork, contributor, automation) merges by your plain `merge`, never `--auto`, and prints "nobody reviewed this".
 3. A PR of only documents or specs needs it too. In Light mode the main conversation built, so an agent reviews.
-4. Stories already open need one reviewer run; `trickster next <id>` names it. Your own accept stays a way through for one commit: `trickster story fact <id> approved --data '{"sha":"<commit>"}' --force "<why>"`. Nothing gets looser.
+4. Stories already open need one reviewer run; `trickster next <id>` names it. Your own accept stays a way through for one commit: `trickster story fact <id> approved --data '{"sha":"<commit>"}' --force "<why>"`. The short sha a refusal prints names the commit too; the full one is stored. Nothing gets looser.
 
 Commit rule:
 
@@ -154,7 +154,7 @@ Loop: a refused merge opens it, the verdict closes it, `trickster next` shows it
 Journey review (`test/merge/first-review.test.js`):
   1. Review `one`, no card, no spec, no verdict → refused, naming `next`; `next` and ship name the card-reviewer.
   2. An approval at the head merges; an older one with a code change after it is refused; with only a base merge after it, it passes.
-  3. Without a story: a prefix branch of this repository is refused; a fork, contributor or bot merges with the line, and `--auto` refuses it. A long documents-only PR without a verdict is refused.
+  3. Without a story: a prefix branch of this repository is refused; a fork, contributor or automation merges with the line, and `--auto` refuses it. A long documents-only PR without a verdict is refused.
   4. `none` merges with no verdict; the owner's accept at the head merges, an older or commitless one does not; a train and `--auto` refuse as merge does.
   5. Normal route, a risky file → both roles in the refusal, `next` and ship.
 
@@ -184,7 +184,7 @@ Test files: `test/merge/first-review.test.js`, `test/story/commit-rule.test.js`,
 
 ## Open questions
 
-1. A story-less PR of a fork, contributor or bot: merged with a line, or refused? Recommended: merged (value 2).
+1. A story-less PR of a fork, contributor or automation: merged with a line, or refused? Recommended: merged (value 2).
 2. A PR of only documents or specs: one review too, or free? Recommended: one review (value 3).
 
 ## Critique
@@ -200,12 +200,12 @@ Test files: `test/merge/first-review.test.js`, `test/story/commit-rule.test.js`,
 
 Critic: spec-reviewer 24-12 at 470b723e, 5 findings
 
-- Every PR without a story was refused, forks and bots too → taken, value 2, test review 3.
+- Every PR without a story was refused, forks and automation accounts too → taken, value 2, test review 3.
 - An owner's accept counted at any later commit → taken, value 4, build item 4.
 - "Exactly the newest commit" dropped today's carried approvals → taken, value 1, test review 2.
 - The shared line could name other reviewers than the gate → taken, build item 3, test review 5.
 - The old tests to change were not named → taken, `trial-finds-data.md`.
-Owner: agreed 24-12, values 7298963f, main 701763fe2
+Owner: recommended answers, unattended 24-12, values 686929b6, main 43ca01da5
 
 Critic: spec-reviewer 24-12 at 189a55cb, 6 findings
 

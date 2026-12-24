@@ -10,6 +10,8 @@ Run the `story …` commands below with `trickster`.
 - Write notes by the writing rule: rule `doc-templates`, `## Writing`.
 - Start a step with a verb: it is a to-do that fits the story's "Done when".
 - New ideas, review follow-ups and findings start in the Inbox (`story idea "<text>"`), never as steps.
+- Before a problem or lesson is filed, compare it with what is built: not there, a new point; there but it failed, a
+  new point with the case that shows it, never "already built".
 - A story or note for a problem that holds work up starts with `Root cause:` (why it happened), then `Improve:` (the
   rule, gate, prompt or code to change), then `Fix:` (today's case); unknown cause: `Root cause: unknown, find it`.
 - Scope, order, lesson home and the Q&A round before the test-writer: rule `playbook-loop`.

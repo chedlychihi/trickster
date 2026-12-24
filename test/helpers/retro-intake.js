@@ -27,9 +27,9 @@ function intake(t, { config = {}, story = true } = {}) {
   p.sessionAt = () => JSON.parse(fs.readFileSync(path.join(p.state, "handoffs", "session.json"), "utf8")).at;
   p.gathered = () => JSON.parse(fs.readFileSync(path.join(p.state, "retros", "gathered.json"), "utf8"));
   /** the retro's gather, then its report of 5 findings (dated `date`); the report's path */
-  p.report = (date = "2026-12-01") => {
+  p.report = (date = "2026-12-01", cites = []) => {
     p.ok("retro", "gather");
-    const finding = (n) => ({ id: `f${n}`, title: `Finding ${n}`, evidence: ["a number"], proposal: `Do thing ${n}`, metric: "problems" });
+    const finding = (n) => ({ id: `f${n}`, title: `Finding ${n}`, evidence: ["a number", ...cites],proposal: `Do thing ${n}`, metric: "problems" });
     const sections = Object.fromEntries(["lifecycle", "parallelism", "kept", "missing", "inconsistencies"].map((name) => [name, [{ line: "none found" }]]));
     const findings = path.join(p.dir, `findings-${date}.json`);
     fs.writeFileSync(findings, JSON.stringify({ findings: [1, 2, 3, 4, 5].map(finding), sections, numbers: {} }));
