@@ -94,7 +94,7 @@ Leaving and off: none: the board has no switch for this
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 
 **Texts**: `docs/rules/dashboard-look.md`, new `docs/changes/1271-board-follow-ups.md`.
-**Gone or changed**: none (no command, setting or address changes)
+**Gone or changed**: gone `Space` for the quick look (C)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
