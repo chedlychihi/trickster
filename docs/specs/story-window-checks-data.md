@@ -133,3 +133,10 @@ In `story-window-checks.md`.
 ## Reasons
 
 A part's reason in words (value 15): `unapproved` "waits for your yes" with `trickster approve <part>`; `timeout` "Ran out of time after n min" with the rerun command and Full log; `reused green of <sha>` "This code passed before"; none "failed and kept no reason"; any other as it is written.
+
+## Outside the dashboard
+
+| File | Change | Why there |
+|---|---|---|
+| `scripts/lib/agent-runs.js` | `appendAgentRun` also saves `line`; its caller hands the text over already | the report's words are gone when the page asks |
+| `scripts/story/print.js` | the line that reads a job card's parts is exported | one rule for "who works on this line" |

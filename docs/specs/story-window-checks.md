@@ -2,6 +2,7 @@
 # Story window and Checks page (#1186)
 
 Feature: the story window says once what it waits for, in formatted text; the Checks page shows this PC and GitHub, red first.
+Goal: you open a story and know at once what it is, where it stands and what it needs from you; Checks shows at a glance what failed.
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@e1f3613, docs/specs/pictures/story-window-checks-part-documents.png@93d91d3, docs/specs/pictures/story-window-checks-part-checks.png@b456922, docs/specs/pictures/story-window-checks-part-story.png@779aab4 (owner confirmed)
 Way: long
 Shared look: `board-cards-1` to `-5` and `board-sections-*` of #965; where they differ, board-cards. No other picture is a target.
@@ -74,10 +75,10 @@ Words, layout: the sheets; (n) is a piece.
 
    - Look only: the bottom bar has one sentence with `trickster dashboard --link`, no buttons.
    - The bottom bar's forms take the board's parts; the field "Bigger story" goes, and "Not doing" names no old command: with open lines it names `trickster story end <id> dropped --why "<text>"`.
-3. **Tabs** (7): Story, Documents, History, with counts. A number or a word stands in no grey box, here and in every other dashboard window: a box is a button.
+3. **Tabs** (7): Story, Documents, History, with counts. A count or a plain word has no box behind it, in no dashboard window; coloured states, command boxes and fields keep theirs (part A).
 4. **Formatted text** (8-11): headings, lists, tables, bold, code, `https:` links, for details, documents, long history texts. Page nodes, never an HTML string: HTML stays text; template comments are left out.
 5. **Story tab**, in this order:
-   - Details, then Pictures (41): one large, always fitted into the window; back and on, swipe, arrow keys. A click opens the picture window of #1271.
+   - Details, then Pictures (41): one large, always fitted into the window; back and on, swipe, arrow keys. A click opens #1271's picture window; Esc closes only that.
    - From other stories (12): the stories put into this one; each opens its text in place.
    - Checklist, then Last check (45): one row, opens it on Checks.
    - Codex change (42): while it waits its files with counts, a file opens its lines, then the collect command with its warning. Then Note (43): the latest from "Add note".
@@ -152,12 +153,7 @@ Read at main `09ea1d06`; again once #1194 and #1271 are merged.
 | G | words file |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css`; `dashboard-src/shared/controls.json` for a new control; `docs/rules/dashboard-look.md`; new `docs/changes/1186-story-window-checks.md` |
 
-**Outside the dashboard**, two files:
-
-| File | Change | Why there |
-|---|---|---|
-| `scripts/lib/agent-runs.js` | `appendAgentRun` also saves `line`; its caller hands the text over already | the report's words are gone when the page asks |
-| `scripts/story/print.js` | the line that reads a job card's parts is exported | one rule for "who works on this line" |
+**Outside the dashboard**: `scripts/lib/agent-runs.js`, `scripts/story/print.js` (part C; why: data file) and part G's.
 
 - **Old tests**: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 20.
 - **In flight**: #1194 (its report link opens the reader), #1271.
@@ -220,6 +216,13 @@ Critic: spec-reviewer 2026-12-23 at 38b38724, 8 findings, all taken
 - 8: each test step shows something only its part gives; window-waits 2, checks-history 1, 2, 5
 
 Draft read: ux-reviewer 23-12 at 1a6979ad, no findings (the read before, at e91ffb74: 4, all taken)
+Critic: spec-reviewer 24-12 at e2d5769f (values 3, 5, 15, 17), 8 findings, all taken
+
+- 1, 2, 3: decisions, "with a remark", pauses, one line an event (words file, rules 2 and 3)
+- 4, 5, 6: what counts as a plain Feature or Goal, where the text is kept, the title and "Why:" go (rule 6)
+- 7: the hand-back keeps the line, the files and old tests of part G (rule 1, "Build items")
+- 8: Esc closes only the picture; which boxes go, in part A (values 3 and 5)
+
 Owner: agreed 23-12, values 258d52dc, main 2a57f4e5c
 
 ## Status
