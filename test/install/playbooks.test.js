@@ -174,12 +174,13 @@ test("REPAIRS: a refused playbook path is dropped for the default, noticed once;
 });
 
 for (const skill of ["setup", "update"]) {
-  test(`the ${skill} skill moves CLAUDE.md working rules to the playbooks only through a table and the owner's yes`, () => {
+  test(`the ${skill} skill sorts CLAUDE.md working rules by rule playbook-homes, only on the owner's yes, with no table of its own`, () => {
     const text = read(ROOT, `skills/${skill}/SKILL.md`);
-    for (const said of [/CLAUDE\.md/, /table/i, /\bstays\b/i, /team playbook/i, /owner playbook/i, /\byes\b/i]) assert.match(text, said);
+    for (const said of [/CLAUDE\.md/, /playbook-homes/, /\byes\b/i]) assert.match(text, said);
+    assert.doesNotMatch(text, /^\|\s*(stays|team|owner)\s*\|/m);
   });
 }
 
-test("rule playbook-loop names what stays in CLAUDE.md", () => {
-  assert.match(read(ROOT, "rules/playbook-loop.md").replace(/\s+/g, " "), /CLAUDE\.md.{0,80}project facts and hard rules/i);
+test("rule playbook-loop opens by pointing at rule playbook-homes", () => {
+  assert.match(read(ROOT, "rules/playbook-loop.md").split("## The loop")[0], /playbook-homes/);
 });
