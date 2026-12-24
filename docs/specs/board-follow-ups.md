@@ -46,8 +46,8 @@ Leaving and off: none: the board has no switch for this
    - One column, first in the row, in the width of a card column. Its name: "To do and ideas"; the count is both together; second line: "n next, n on hold, n new today", only what there is; each part jumps to its section.
    - Sections in this order: Next in the plan, Not in a track, Later, On hold, New today, This week, Older. A section without a story has no line. To do's stories stay cards, 5 a section, then "n more"; ideas stay lines.
    - Every To do section has its line, also when it is the only one.
-   - The stage line shows one stage for the column. A project's limit for To do stands at the right end of the first section line ("35 of 40").
-   - The stages themselves do not change: `todo` and `inbox` stay two stages in the data, in the story window and in every command. It is joined only where it is drawn; its id on the page is `todo`. In the stage line and as an empty column's narrow rail it says "To do".
+   - The stage line shows one stage for the column. A project's limit for To do stands at the right end of the first section line ("35 of 40 to do").
+   - `todo` and `inbox` stay two stages in the data, the story window and every command; the column is joined only where it is drawn, its id on the page is `todo`. In the stage line and as an empty column's narrow rail it says "To do".
    - The quick look's up and down keys go through cards and ideas of the column.
 4. **Titles are bright**, everywhere on the board: ideas of any age, stories on hold, in columns, Plan and quick look, in the text colour. A story on hold is known by its pause sign, "Waits for …" and its thinner title. Numbers, times, tracks and steps stay in the support colour.
 5. **Quick look by right click** on a card, an idea's line, a line of the Plan (Now, Next, Tracks, Done, Detours, Needs you, Drift) and a row of the Done section.
@@ -70,8 +70,9 @@ Leaving and off: none: the board has no switch for this
    | the critic's | "Spec review" | "8 points", "No points" | amber, green |
    | another agent's | "Tests written", "Built", "Shipped", "Check fixed" | "Hand-off", with its part | blue |
    | an unknown role's | the file's words without the number | "Hand-off" | blue |
-   | a night's or a user's own | its heading | "Night report", "Report" | violet, grey |
-   - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey.
+   | a night's | "Night report" | its heading without these words | violet |
+   | a user's own | its heading | "Report" | grey |
+   - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey. Amber lasts until the story's next step, then grey; the result's words have the sign's colour.
    - The story's title is in the text colour; number, day and time stay as they are. The colour never stands alone.
    - "Night report" is only `night-report-*.md`, the worktrees' too, which are missing today.
 8. **Tracks move as one piece.** Measured on 24-12: a track jumps open, the list keeps 408 px and pushes two tracks out of view without a word, an open track is an empty box until the plan is read (6 s).
@@ -130,7 +131,6 @@ Leaving and off: none: the board has no switch for this
 | Point | Way | Verdict |
 |---|---|---|
 | "n more" | the list grows to 12 rows, then scrolls | **taken**: both of the user's wishes |
-| | the list grows without an end | no: 40 rows push the board away |
 | Checks | the first row opens with the section | **taken** |
 | | all rows open | no: five open logs hide which check is red |
 | To do | joined where it is drawn | **taken**: no command or data changes |
@@ -140,12 +140,12 @@ Leaving and off: none: the board has no switch for this
 
 ## Design probe
 Relies on it: Yes: everyone who opens the board.
-Uncovered: a browser or touch screen that sends no menu event: the card's link still opens the story.
+Uncovered: a touch screen without a menu event: the link still opens the story.
 General form: a place opens what it shows: a row its content, a picture itself, a title its story.
 Wins: One click less for each red check; no wrong page after a click.
 Loop: none: a click opens and closes what it shows
 Cost: The right click's own menu needs Shift on these lines.
-Changeability: The numbers 5 and 12 stand at the top of `PlanTiles.jsx`; the names of reports are one table.
+Changeability: 5 and 12 stand at the top of `PlanTiles.jsx`; the report names are one table.
 
 ## Rollout
 - No migration: what this browser kept is read as before.
@@ -179,6 +179,7 @@ Critic: spec-reviewer 24-12 at 1d5378b6, 8 findings, all taken
 - 5: the missing old tests (Touches)
 - 6: "n more" grows in all short Plan lists (value 1)
 - 7: the board draws the picture window, it closes alone (value 6)
+- Design reader 24-12, 6 findings, all taken: a Motion switch, Work dropped, amber ends, the night's name, the limit's words, the page to try
 - 8: reload, a check that leaves, the column's id and short name, Shift+F10 (values 2, 3, 5)
 
 ## Status
