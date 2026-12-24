@@ -3,7 +3,7 @@
 
 Feature: a deleted test needs a reason, no offered permission prints a `.env`, a long check says what it does.
 Targets: none (no screen change).
-Goal: a project moves over without losing a test, showing a key or waiting hours for nothing.
+Goal: a project moves over without losing a test, showing a key or waiting for nothing.
 Who: any project at its move (issue 648), then at every check. Notifications: none new. Settings: none new in `trickster.config.json`.
 Reuse: `scan` (`import-map.js`), `rowsOf` (`old-tests.js`), `isTestSource`, `isEnvFile`, `scrub`, `parse` and `commandOf` (`trust-guard.js`), `REPAIRS`, the tail in `check-record.js`.
 Not included:
@@ -63,7 +63,7 @@ Leaving and off:
 
    - A reason is a line in a commit message of the branch, `Test dropped: <file>: <reason>`, or a `drop` or `merge` row in the spec's Old tests table. It has at least 4 words; a `merge` row names a test that exists instead.
    - A folder with `/**` may stand for unclear files only.
-   - Without one the check is red, names every file at once and prints: `fix: bring it back, or git commit --allow-empty -m "Test dropped: …"`.
+   - Without one the check is red, names every file and prints: `fix: bring it back, or git commit --allow-empty -m "Test dropped: …"`.
 2. **The reviewer judges the reason.** `trickster story card review` prints each such file, what is still there and the reason, then: `Judge each reason against the code; one that is not true is blocking.`
 3. **A last read of the old docs** closes a take over (`takeover.md`, after the rows, before `--check`). `trickster:explore-cheap` reads each kept rule file, skill and command beside trickster's rules:
 
@@ -88,11 +88,11 @@ Leaving and off:
 6. **Ship and merge are their own question**, at setup and in `/trickster:settings`: "May trickster open and merge pull requests without asking you each time?"
    - Yes: as today. No: `trickster setup --ship ask` writes ask rules for `trickster ship` and `trickster merge` in both shells; `--ship free` takes exactly these out.
    - The question says: "No" stops a night run at its first pull request, and not what auto merge starts by itself.
-   - Existing installs keep their yes.
+   - Existing installs keep theirs.
 
 **Part C: less waiting, one note**
 7. **`files: []` means only in the full run, also on a config edit.** No new setting. The check, the plan job and the merge gate leave such a group out and print: `left out: release (files: [], only with --all). Try it: trickster check --lane release`.
-   - Not left out: a group with `testGlob`, the `fallbackLane`, a group that had files at the merge base (nobody empties `files` to escape a check), and every group when the base's config is unreadable.
+   - Not left out: a group with `testGlob`, the `fallbackLane`, a group that had files at the merge base, and every group when the base's config is unreadable.
    - "Nothing selected, so everything runs" leaves them out too, unless there is no other group.
 8. **A sign of life.** After 2 minutes, then every 5: `release: 12 min (usually 110), last: "seed 41 of 200"`.
    - Usually: the middle of this clone's last 5 green full runs; none: left out.
