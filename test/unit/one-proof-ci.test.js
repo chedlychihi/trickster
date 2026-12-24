@@ -10,6 +10,7 @@ const approval = require("../../scripts/lanes/approval");
 const { testLane } = require("../../scripts/lanes/test-files");
 const { gitIn } = require("../helpers/project");
 const { put } = require("../helpers/lanes");
+const flows = require("../helpers/ci-flow");
 
 test("result passes skipped lanes only when a successful plan proved the version parent", () => {
   assert.equal(verdict(["--plan", "success", "--lanes", "skipped", "--proof", "version-parent"]), 0);
@@ -39,6 +40,25 @@ test("generated and checked-in workflows skip lane jobs on proof and pass it to 
     assert.match(jobs[`result-${system}`], /--proof "\$\{\{ needs\.plan\.outputs\.proof \}\}"/);
   }
   assert.doesNotMatch(flow, /checks:/);
+});
+
+test("both plan steps have the token, and the text of before stays accepted", () => {
+  const flow = generate();
+  const steps = flow.split(/^      - name: /m).filter((step) => /check --plan/.test(step));
+  assert.equal(steps.length, 2);
+  for (const step of steps) assert.match(step, /\n          GH_TOKEN: \$\{\{ github\.token \}\}\n/, step.split("\n")[0]);
+  assert.ok(historical(limitsOf()).includes(flows.beforeTimes(flow)));
+});
+
+test("update --workflow rewrites the text of before with the token", { timeout: 240000 }, (t) => {
+  const p = flows.configured(t);
+  const made = flows.setup(p);
+  assert.equal(made.status, 0, made.text);
+  const fresh = fs.readFileSync(p.flow, "utf8");
+  fs.writeFileSync(p.flow, flows.beforeTimes(fresh));
+  const done = flows.cli(p.main, ["update", "--workflow"]);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(fs.readFileSync(p.flow, "utf8"), fresh);
 });
 
 test("the workflow text of #957 stays accepted after this one replaced it", () => {
