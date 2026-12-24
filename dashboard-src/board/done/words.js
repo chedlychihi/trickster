@@ -25,3 +25,12 @@ export function timeWords(at, now) {
   if (gone <= 0) return `today, ${time}`;
   return gone === 1 ? `yesterday ${time}` : `${DAYS[date.getDay()]} ${dateOf(date)}`;
 }
+
+/** "1 more new, 13 better, 12 closed": what lies below the left half; a count of 0 is left out */
+export const countWords = (parts) => parts.filter(([n]) => n > 0).map(([n, word], at) => `${n}${at ? "" : " more"} ${word}`.trim()).join(", ");
+const days = (n) => (n === 1 ? "day" : "days");
+/** The right half's footer: the open day's rest, then the days after it; else the days alone */
+export function daysWords(open, weekday, after) {
+  if (open > 0) return `${open} more ${weekday}${after > 0 ? `, then ${after} ${days(after)}` : ""}`;
+  return after > 0 ? `${after} more ${days(after)}` : "";
+}

@@ -72,11 +72,17 @@ function daysOf(state, since) {
   }
   return days;
 }
-/** A day's row: its counts and up to three "what" lines, New, Better, Fixed, newest first inside */
-function dayRow([day, entries]) {
-  const merged = entries.filter((entry) => entry.merged);
-  const what = ["new", "better", "fixed"].flatMap((kind) => merged.filter((entry) => kindOf(entry) === kind)).slice(0, 3).map(({ item }) => ({ id: item.id, text: item.recap.what }));
-  return { day, merged: merged.length, closed: entries.length - merged.length, what };
+/** Day rows: the counts, how many of the day are new (`left`: they stand at the left) and up to three names, New, Better, Fixed, then
+ *  undescribed, newest first inside */
+function dayRows(state, since, days) {
+  const left = {};
+  for (const entry of listsOf(state, since).merged) left[dayOf(entry.at)] = (left[dayOf(entry.at)] || 0) + 1;
+  return days.map(([day, entries]) => {
+    const merged = entries.filter((entry) => entry.merged);
+    const what = ["new", "better", "fixed", "none"].flatMap((kind) => merged.filter((entry) => kindOf(entry) === kind)).slice(0, 3)
+      .map(({ item }) => ({ id: item.id, text: cut(item.recap?.what || item.short || item.title) }));
+    return { day, merged: merged.length, closed: entries.length - merged.length, left: left[day] || 0, what };
+  });
 }
 
 /** What "how it went" says besides the unfinished: the night report written since, and main */
@@ -110,7 +116,7 @@ function done(state, params) {
     } else if (day === null && ["results", "fixed", "merged", "closed"].includes(list)) all = lists[list];
     const from = all.findIndex((entry) => (isDays ? entry[0] : String(entry.item.id)) === params.get("after")) + 1;
     const page = all.slice(from, from + PAGE);
-    return { rows: isDays ? page.map(dayRow) : rows(list, page), total: all.length };
+    return { rows: isDays ? dayRows(state, since, page) : rows(list, page), total: all.length };
   }
   const days = [...daysOf(state, since)];
   return {
@@ -118,7 +124,7 @@ function done(state, params) {
     kinds: Object.fromEntries(["new", "better", "fixed", "none"].map((kind) => [kind, lists.of(kind).length])),
     fixed: lists.fixed.slice(0, 2).map((entry) => entry.item.recap.what),
     rows: rows("results", lists.results.slice(0, PAGE)),
-    days: days.slice(0, PAGE).map(dayRow), dayTotal: days.length,
+    days: dayRows(state, since, days.slice(0, PAGE)), dayTotal: days.length,
     ...wentOf(state, since),
     open: unfinished(state, since, require("./needs").needsList(state)),
   };
