@@ -19,7 +19,7 @@ export function Copy({ text, prompt = false, hint, plain, line }) {
     try { await navigator.clipboard.writeText(text); setResult("Copied"); }
     catch { setResult("The browser did not allow copying. Click the text, then press Ctrl C."); }
   };
-  if (line) return <div class="story-copy" data-line>
+  if (line) return <div class="story-copy" data-narrow>
     <div ref={box}><pre data-command tabindex="0">{text}</pre><Button control="copy-command" label="Copy command" onClick={copy}><Icon name={result === "Copied" ? "done" : "copy"} size={13} /></Button></div>
     {result !== "" && <span class={result === "Copied" ? "vh" : "hint"} role="status">{result}</span>}
   </div>;
@@ -27,4 +27,15 @@ export function Copy({ text, prompt = false, hint, plain, line }) {
     <pre data-prompt-text={prompt ? "" : undefined} data-command={prompt ? undefined : ""} tabindex="0">{text}</pre>
     <div><Button small kind={plain ? undefined : "primary"} control={prompt ? "copy-prompt" : "copy-command"} onClick={copy}>{result === "Copied" ? result : prompt ? "Copy prompt" : "Copy command"}</Button><span class="hint" role="status">{result === "Copied" ? hint : result || hint}</span></div>
   </div>;
+}
+
+/** A story line's small button: copies `#<id>`, shown on pointing at the line or on keyboard focus (parts.css) */
+export function CopyNumber({ id }) {
+  const [said, set] = useState("");
+  const label = said || `Copy story number #${id}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`#${id}`); set(`Copied #${id}`); }
+    catch { set("The browser did not allow copying"); }
+  };
+  return <button type="button" class="copy-n" title={label} aria-label={label} onClick={copy} onBlur={() => set("")}><Icon name={said.startsWith("Copied") ? "done" : "copy"} size={13} /></button>;
 }

@@ -50,7 +50,7 @@ function driftSample(t, { twice = false } = {}) {
 
 const NAME = (word, n) => `${word} ${String(n).padStart(2, "0")}`;
 const at = (minutes) => ago(minutes * 60000);
-/** 13 stories that joined and are still in (one of them twice), one that left again; 13 finished since the start (12 with a PR),
+/** 13 finished stories that joined (one of them twice), one that left again; 13 finished since the start (12 with a PR),
  *  one finished before it, one dropped and one moved */
 function batchSample(t) {
   const where = bare(t);
@@ -72,17 +72,18 @@ function batchSample(t) {
     finish(where, make(where, title, { short: title }), { ...how, at: when });
   }
   openStretch(where, [first, ...joined], { joined: changes });
+  for (const id of joined) finish(where, id, { at: at(30) }); // only a finished one is a detour (#965)
   return { where };
 }
 
-const tile = (page, name) => page.$(`[data-tile="${name}"]`);
+const tile = (page, name) => page.$(`[data-list="${name}"]`);
 /** The open Plan with its Needs you tile */
 async function panel(t, where, options) {
   const dashboard = await serve(t, where.main);
   const page = options ? await openPage(t, dashboard, "/new", { storage: keyed(), ...options }) : await board(t, dashboard);
   await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "a Plan row that opens");
   openPlan(page);
-  await page.until(() => tile(page, "needs"), 6000, 'the tile [data-tile="needs"] in the open Plan');
+  await page.until(() => tile(page, "needs"), 6000, 'the list [data-list="needs"] in the open Plan');
   return { dashboard, page };
 }
 module.exports = { intoTrack, waitingSample, driftSample, batchSample, panel, LONG_ASK, NAME };
