@@ -129,7 +129,34 @@ function press(page, el, key) {
   return event;
 }
 const point = (page, el) => { for (const type of ["pointerover", "pointerenter", "mouseenter"]) el.dispatchEvent(new page.doc.defaultView.Event(type, { bubbles: type === "pointerover" })); };
+/** A right click on `el` (`shiftKey`); `defaultPrevented` says that the browser's own menu stayed shut */
+function rightClick(page, el, more = {}) {
+  const event = Object.assign(new page.doc.defaultView.Event("contextmenu", { bubbles: true, cancelable: true }), { button: 2, shiftKey: false, ...more });
+  el.dispatchEvent(event);
+  return event;
+}
+/** The menu key or Shift+F10 on the focused `el`: the key, then, unless the page took it, the menu event a browser makes of it */
+function menuKey(page, el, key, shiftKey = false) {
+  const event = Object.assign(new page.doc.defaultView.Event("keydown", { bubbles: true, cancelable: true }), { key, code: key, shiftKey });
+  el.dispatchEvent(event);
+  if (!event.defaultPrevented) rightClick(page, el, { button: 0, shiftKey });
+}
+/** What is there for a person: not the inert copy that plays a way out */
+const live = (page, sel) => page.$$(sel).find((el) => !el.closest("[inert]")) || null;
+/** Story "pictured" with three pictures, "c drawing" the newest → its id */
+function pictured(w) {
+  const id = w.add("pictured");
+  w.patch(id, { pictures: [["a", 60], ["b", 30], ["c", 5]].map(([name, age]) => ({ path: `${name}.png`, label: `${name} drawing`, at: ago(age) })) });
+  for (const name of ["a", "b", "c"]) w.write(`pictures/${name}.png`, "x");
+  return id;
+}
+/** The strip of card `id`: its element, a click on its arrow ("Previous" or "Next"), and a wait for picture `n` of 3 */
+function stripOf(page, id) {
+  const strip = () => need(page, `[data-card="${id}"] [data-card-picture]`);
+  return { strip, at: (n) => page.until(() => words(strip()).includes(`${n} of 3`), 6000, `picture ${n}`),
+    arrow: (way) => { const button = strip().querySelector(`[aria-label="${way} picture"]`); assert.ok(button, `${way} arrow`); button.click(); } };
+}
 const lines = (page, list) => page.$$(`[data-list="${list}"] [data-line]`).map((el) => Number(el.getAttribute("data-line")));
 const cards = (page, column) => page.$$(`[data-column="${column}"] [data-card]`).map((el) => Number(el.getAttribute("data-card")));
 
-module.exports = { world, github, pr, poll, ago, words, stateOf, planOf, views, open, need, section, press, point, lines, cards, lib, ask, json, EVIL };
+module.exports = { world, github, pr, poll, ago, words, stateOf, planOf, views, open, need, section, press, point, rightClick, menuKey, live, pictured, stripOf, lines, cards, lib, ask, json, EVIL };

@@ -84,18 +84,19 @@ export function cardOf({ meta, rows, askOf }, row, column, tone, clock) {
   const facts = [
     row.link?.pr && (moving || ["checks", "look", "merge"].includes(column)) && { text: `PR ${row.link.pr}` },
     row.route?.path === "risky" && { text: "security", tip: [].concat(row.route.why || []).join(", ") },
-    column === "spec" && !row.agreed && { text: "Spec not agreed yet" },
-    record.testsAt && column === "tests" && { text: `Tests written ${ago(record.testsAt, clock)}` },
+    column === "spec" && !row.agreed && { text: "Spec not agreed yet", sign: "spec" },
+    record.testsAt && column === "tests" && { text: `Tests written ${ago(record.testsAt, clock)}`, sign: "tests" },
   ].filter(Boolean);
   const pictures = picturesOf(row), place = record.place;
   return {
+    edge: column !== "todo" ? column : record.place ? "plan" : undefined, // the left edge's colour while nobody is on it (card.css)
     id: row.id, title: row.short || row.title, full: row.title, /* the style cuts it at two lines */ tone, hold: held && !moving,
     need: asked ? `${asked.title}: ${asked.text}` : "",
     track: record.track?.name || "",
     place: place && !moving && !held && column !== "inbox" ? { n: place, word: place === 1 ? "Next" : ordinal(place) } : null,
     held: held && !moving && steps ? plural(steps.all, "step") : "",
     facts,
-    picture: pictures.length ? { ...pictures[0], count: `1 of ${pictures.length}` } : null,
+    pictures,
     workers,
     check: checkOf(record, column, busy),
     reason: held ? reasonOf(row, rows) : null,

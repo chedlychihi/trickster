@@ -13,7 +13,7 @@
 .frame{margin:8px 8px 8px 0;background:var(--main);border:1px solid var(--line);border-radius:var(--r-frame);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .head{height:var(--head-h);display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);flex:none}
 .head h1{font-size:var(--fs-12);font-weight:650;margin:0}
-.main{flex:1;min-height:0;overflow:auto;padding:20px 24px 24px;display:flex;flex-direction:column;gap:20px}
+.main{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;padding:20px 18px 24px 24px;display:flex;flex-direction:column;gap:20px}
 .main>*{flex:none}
 .head-tools{margin-left:auto;display:flex;align-items:center;gap:8px}
 .head .sub{color:var(--muted)}
@@ -32,5 +32,5 @@ kbd{font:var(--fs-6) var(--mono);border:1px solid var(--line2);border-radius:var
 .lost .why:not(.note){flex:none}
 
 /* A page that fills the frame (Checks). */
-.flush-frame>.main{padding:0;gap:0;overflow:hidden}
+.flush-frame>.main{padding:0;gap:0;overflow:hidden;scrollbar-gutter:auto}
 .head .btn{white-space:nowrap}
