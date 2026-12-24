@@ -14,9 +14,9 @@ Family: the accepted board (#965), its parts unchanged. Built after it and after
 | File | Holds |
 |---|---|
 | `story-window-checks-parts.md` | problems, layout, references, sheets piece by piece (1-45), build items, old tests |
-| `story-window-checks-data.md` | "data file": sources, what no data gives, what opens and closes, contract, rules, limits, test steps |
+| `story-window-checks-data.md` | "data file": sources, what no data gives, what opens and closes, contract, rules, limits |
+| `story-window-checks-tests.md` | "tests file": test steps, reuse, what a part stands on, a finished story's spec |
 
-Reuse: the sources in the data file; `ghAsync`, `readChecks`, `logPiece`, `readReport`, `detailOf`, `rerun`, `writeJson`; of #965 `prChecks` with its failing-lines read, `Section`, `Group`, `ListFoot`, `Lines`.
 Not included: a light look; making the report (#844); the recap line in the window (Done shows it, #1194); any new write from the page.
 
 ## Screen brief
@@ -130,10 +130,7 @@ Words, layout: the sheets; (n) is a piece.
 
 Split: suggested, one PR a part
 
-Items: parts file. Order: A, E, B, C, D, F, one by one: what puts a new section on the screen first, data work last.
-
-- E stands on data that is there: this PC's checks, `prChecks` of #965, main's state from #1194. Until F, Earlier holds only this PC's checks, and a red GitHub check in the window opens its address on GitHub.
-- C and D use the text of B.
+Items: parts file. Reuse, and what a part stands on: tests file. Order: A, E, B, C, D, F, one by one: what puts a new section on the screen first, data work last.
 
 ## Touches
 
@@ -156,18 +153,14 @@ Read at main `09ea1d06`, #965's spec at `88b7ec35`, #1194's at `c3323fcb`; again
 | `scripts/lib/agent-runs.js` | `appendAgentRun` also saves `line`; its caller hands the text over already | the report's words are gone when the page asks |
 | `scripts/story/print.js` | the line that reads the parts from a job card's title becomes an exported function | one rule for "who works on this line"; no output changes |
 
-- `server.js` has 259 lines; #965 moves its asset table out. New reads still go elsewhere, one line each here.
 - **Old tests**: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 17.
 - **In flight**: #965 (same page, `prs.js`, `Story.jsx`), then #1194 (its report link opens the reader).
 
 ## Alternatives and non-goals
 
-Rejected:
+Rejected (three more in the tests file):
 
 - Read GitHub when the page opens: it waits, and shows nothing offline.
-- GitHub runs in the story store: a cache is no story data.
-- HTML strings from the server markdown: the pages take none.
-- The recap line under an ended story's title: not on the accepted sheet, and Done says it.
 
 ## Design probe
 Uncovered: other forges; CI history before the first read → Not included
@@ -178,7 +171,6 @@ Changeability: a new check source writes the same try; a new case is one row of 
 
 ## Rollout
 - No config or migration; older versions ignore the runs file and `line`. Undo: revert, the file can stay.
-- First start: GitHub's last 100 runs are read in up to five rounds.
 
 ## Contract
 
@@ -186,7 +178,7 @@ New: `/api/checks`, more fields of `/api/state/story/<id>`, `story=` for a spec'
 
 ## Test plan
 
-`gh` is faked in node. The steps of each journey: data file, "Test plan".
+`gh` is faked in node. The steps of each journey: `story-window-checks-tests.md`.
 
 Journey window-waits (`test/dashboard/window-waits.test.js`, part A): each case of value 2, one block, the board says the same
 Journey window-read (`test/dashboard/window-read.test.js`, parts B and D): formatted text, folded stories, documents, reader
