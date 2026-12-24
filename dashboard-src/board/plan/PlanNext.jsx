@@ -19,7 +19,7 @@ function Progress({ steps, parts }) {
 
 export const PlanNext = ({ rows, size, empty }) => <Group name="Next" list="next" count={rows.length && `${rows.length} ${rows.length === 1 ? "story" : "stories"}`} empty={empty}>
   <CutList count={rows.length} rows={size}>{rows.map(({ row, record, after }, at) => <div class="prow next-row" key={row.id}>
-    <StoryLine id={row.id} title={titleOf(row)} full={row.title} lead={<span class="p-sign"><Glyph stage="todo" /></span>}
+    <StoryLine copy id={row.id} title={titleOf(row)} full={row.title} lead={<span class="p-sign"><Glyph stage="todo" /></span>}
       facts={[<span class="now-facts">#{row.id}<Progress steps={record.steps} parts={record.parts} /></span>, ...after.map((id) => `after #${id}`)]}
       end={at === 0 && <span class="next-chip">Next</span>} />
   </div>)}</CutList>

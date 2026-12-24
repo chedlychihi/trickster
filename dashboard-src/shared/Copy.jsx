@@ -28,3 +28,14 @@ export function Copy({ text, prompt = false, hint, plain, line }) {
     <div><Button small kind={plain ? undefined : "primary"} control={prompt ? "copy-prompt" : "copy-command"} onClick={copy}>{result === "Copied" ? result : prompt ? "Copy prompt" : "Copy command"}</Button><span class="hint" role="status">{result === "Copied" ? hint : result || hint}</span></div>
   </div>;
 }
+
+/** A story line's small button: copies `#<id>`, shown on pointing at the line or on keyboard focus (parts.css) */
+export function CopyNumber({ id }) {
+  const [said, set] = useState("");
+  const label = said || `Copy story number #${id}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`#${id}`); set(`Copied #${id}`); }
+    catch { set("The browser did not allow copying"); }
+  };
+  return <button type="button" class="copy-n" title={label} aria-label={label} onClick={copy} onBlur={() => set("")}><Icon name={said.startsWith("Copied") ? "done" : "copy"} size={13} /></button>;
+}

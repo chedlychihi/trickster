@@ -13,7 +13,7 @@
 //   done       [data-done] > [data-done-range="since|7d|all"] (aria-pressed), [data-day] groups of [data-done-item="<id>"] with [data-done-title],
 //              [data-done-sum] the line of numbers; the browser keeps when the owner last looked (per project) for "since you left"
 //   dialog     [data-dialog] with [data-confirm] and [data-cancel] (a question before a stop)
-//   loading    [data-skeleton] > [data-skeleton-strip] (its name), [data-skeleton-column], [data-skeleton-rail]
+//   loading    [data-skeleton] > [data-skeleton-strip] (its name), [data-skeleton-column]
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");

@@ -75,6 +75,7 @@
 /* a read that failed, in its place: the Plan's documents, Done, the search */
 .doc-failed{display:flex;align-items:center;gap:8px;color:var(--muted);margin:8px 0}
 .doc-failed svg{color:var(--you)}
+.lf .doc-failed{margin:0}
 .doc-failed .lk{color:var(--muted);text-decoration:none;font-weight:600}
 
 /* a story line and the two lines every block shares (board-cards.css); the title's link covers the whole line */
@@ -88,6 +89,9 @@
 .sline:has(.sl-a:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .sl-a:focus-visible{outline:0}
 .sline button{position:relative;z-index:1}
+.copy-n{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;color:var(--muted);opacity:0}
+.copy-n:hover{background:var(--line2);color:var(--text)}
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .copy-n{opacity:1}
 .h-kind{display:grid;place-items:center;flex:none;width:20px;height:20px;color:var(--muted)}
 .x-m{display:grid;place-items:center;flex:none;box-sizing:border-box;width:16px;height:16px;margin:0 2px;border-radius:50%;font-size:10px;font-weight:700;color:var(--bg)}
 .x-m.ok{background:var(--green)}

@@ -1,5 +1,5 @@
 // The Reports section (#965) and one document read-only (#980). Every text is drawn as a string, never as markup.
-import { useLayoutEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Window } from "../../shared/Window.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { planDate } from "./plan.js";
@@ -12,20 +12,30 @@ import { plural } from "../../shared/words.js";
 const NAMED = { handoff: "hand-off", night: "night report", review: "review" };
 const KINDS = { handoff: "Hand-off", night: "Night report", review: "Review" };
 
-/** One read per url (null: none); `retry` asks again, `more` appends the next page */
+/** One read per url (null: none); `retry` asks again, `more` appends the next page, one read at a time; `again` after it failed */
 function useDocs(url) {
   const [state, set] = useState({}), [turn, setTurn] = useState(0);
+  const asked = useRef(""); // the page on its way, or failed: a scroll does not ask for it again
   useLayoutEffect(() => {
     let stale = false;
+    asked.current = "";
     set((old) => (old.url === url || !old.url ? old : {})); // the same list read again stays drawn; an empty state is not cleared again (it would run this twice)
     if (url) fetch(url).then((answer) => { if (!answer.ok) throw new Error("Read failed"); return answer.json(); })
       .then((data) => { if (!stale) set({ url, data }); }, () => { if (!stale) set({ url, failed: true }); });
     return () => { stale = true; };
   }, [url, turn]);
-  const more = () => fetch(`${url}${url.includes("?") ? "&" : "?"}from=${state.data.rows.length}`)
-    .then((answer) => { if (!answer.ok) throw new Error("Read failed"); return answer.json(); })
-    .then((next) => set((old) => old.url === url ? { url, data: { ...next, rows: [...old.data.rows, ...next.rows] } } : old), () => set((old) => ({ ...old, moreFailed: true })));
-  return { ...(state.url === url ? state : {}), loading: Boolean(url) && state.url !== url, retry: () => setTurn(turn + 1), more };
+  const more = () => {
+    const from = state.data.rows.length, page = `${url} ${from}`;
+    if (asked.current === page) return;
+    asked.current = page;
+    fetch(`${url}${url.includes("?") ? "&" : "?"}from=${from}`)
+      .then((answer) => { if (!answer.ok) throw new Error("Read failed"); return answer.json(); })
+      // a list read again meanwhile is shorter: these rows do not follow it
+      .then((next) => set((old) => old.url === url && old.data.rows.length === from ? { url, data: { ...next, rows: [...old.data.rows, ...next.rows] } } : old),
+        () => set((old) => (old.url === url ? { ...old, moreFailed: true } : old)));
+  };
+  const again = () => { asked.current = ""; set(({ moreFailed, ...old }) => old); more(); };
+  return { ...(state.url === url ? state : {}), loading: Boolean(url) && state.url !== url, retry: () => setTurn(turn + 1), more, again };
 }
 
 const Chip = ({ kind }) => <span class="doc-chip" data-kind={kind}>{KINDS[kind]}</span>;
@@ -36,6 +46,7 @@ function waiting(docs, bars = 3) {
   if (docs.failed) return <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load the documents · <button type="button" class="lk" data-retry onClick={docs.retry}>Try again</button></p>;
   return null;
 }
+const MoreFailed = ({ again }) => <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load more documents · <button type="button" class="lk" data-retry onClick={again}>Try again</button></p>;
 const Empty = ({ children }) => <div class="doc-empty"><b>No reports yet</b><p>{children}</p></div>;
 
 const clock = (at) => { const date = new Date(at); return Number.isFinite(date.getTime()) ? `${two(date.getDate())}-${two(date.getMonth() + 1)}, ${two(date.getHours())}:${two(date.getMinutes())}` : ""; };
@@ -56,7 +67,7 @@ function ReportRow({ doc, open, isNew }) {
 function AllReports({ docs, open, size, news }) {
   const rows = docs.data?.rows || [];
   return <div data-docs="all">
-    {waiting(docs, 5) || (rows.length ? <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={size.value}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>
+    {waiting(docs, 5) || (rows.length ? <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={size.value} failed={docs.moreFailed && <MoreFailed again={docs.again} />}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>
       : <Empty>The first hand-off or night report an agent writes shows here.</Empty>)}
   </div>;
 }

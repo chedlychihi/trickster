@@ -37,7 +37,7 @@ function Row({ item, stages, owner, clock }) {
   const [kind, tile, word, more] = whoOf(item, owner, clock);
   const steps = !(asks === "merge" && record.check?.state === "passed") && record.steps;
   return <div class="now-row" data-line={row.id}>
-    <StoryLine line={false} id={row.id} title={titleOf(row)} full={row.title}
+    <StoryLine copy line={false} id={row.id} title={titleOf(row)} full={row.title}
       lead={<span class="now-sign">{quiet != null && !asks ? <span class="x-m quiet" role="img" aria-label="Quiet" /> : <Glyph stage={stage} />}</span>}
       facts={[<span class="now-facts">#{row.id}{steps && <span class="now-steps"><Icon name="steps" size={14} />
         <Bar segments={segmentsOf(steps.done, steps.all, false, Math.min(steps.all, 10))} label={`${steps.done} of ${steps.all} steps`} />{steps.done} of {steps.all} steps</span>}</span>]} />

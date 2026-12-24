@@ -21,8 +21,14 @@ function viewOf(row) {
 }
 
 export function StageLine({ columns, row, onPick, tools }) {
-  const [view, setView] = useState(""), drag = useRef(null);
+  const [view, setView] = useState(""), drag = useRef(null), way = useRef(null);
   const look = () => {
+    // a name that would be cut drops the number beside its sign first; measured with the number there
+    for (const button of way.current.querySelectorAll("button")) {
+      button.removeAttribute("data-tight");
+      const name = button.querySelector("b");
+      if (name.scrollWidth > name.clientWidth) button.setAttribute("data-tight", "");
+    }
     const next = viewOf(row.current), [, , left, right] = next.split(":");
     for (const [name, on] of [["l", left === "1"], ["r", right === "1"]]) if (row.current && row.current.classList.contains(name) !== on) row.current.classList.toggle(name, on); // an unchanged row is left alone
     setView(next);
@@ -46,7 +52,7 @@ export function StageLine({ columns, row, onPick, tools }) {
   };
   return (
     <div class="wayrow">
-      <nav class="way" aria-label="Stages" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
+      <nav class="way" ref={way} aria-label="Stages" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
         onpointerdown={(event) => { drag.current = frame ? { x: event.clientX, left: row.current.scrollLeft } : null; }} onpointermove={move}>
         {columns.map((column) => {
           const moves = movesOf(column), [tone, n] = moves[0] || [], name = wordOf(column), count = column.rows.length;
@@ -55,7 +61,7 @@ export function StageLine({ columns, row, onPick, tools }) {
             <button key={column.id} type="button" class={count ? (moves.length ? "live" : "") : "none"} aria-label={`${name}, ${plural(count, "story", "stories")}${n ? `, ${n} ${SAID[tone]}` : ""}`}
               onClick={() => { if (!drag.current?.moved) onPick(column.id); drag.current = null; }}>
               <Glyph stage={column.id} /><b>{name}</b>{count > 0 && <em>{count}</em>}
-              {n > 0 && <span class="ksg" data-t={tone}>{tone === "red" ? <span class="x-m bad">✕</span> : <Icon name={SIGN[tone]} size={13} />}<em>{n}</em></span>}
+              {n > 0 && <span class="ksg" data-t={tone} title={`${n} ${SAID[tone]}`}>{tone === "red" ? <span class="x-m bad">✕</span> : <Icon name={SIGN[tone]} size={13} />}<em>{n}</em></span>}
               <span class="kpc">{pieces.map((one, at) => <i key={at} data-t={one} />)}</span>
             </button>
           );

@@ -17,6 +17,7 @@
 .way .ksg[data-t=red]{color:var(--red)}
 .way .ksg[data-t=quiet]{color:var(--amber)}
 .way .ksg em{color:var(--text)}
+.way>button[data-tight] .ksg em{display:none}
 .way .ksg .x-m{width:13px;height:13px;margin:0;font-size:8px}
 .way .kpc{position:absolute;left:34px;right:10px;bottom:4px;display:flex;gap:3px}
 .way .kpc i{flex:0 1 16px;height:3px;border-radius:2px;background:var(--blue)}
