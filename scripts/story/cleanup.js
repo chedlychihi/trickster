@@ -76,9 +76,15 @@ function loose(ctx, tree, all, out, { dry }) {
     const verdict = judgeTree(ctx, tree, all[0].path, { story: {}, facts: [], wait: true, trees: all });
     if (!verdict.go) { out.kept.push([name, verdict.why]); return; }
     if (local(tree.path, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1")) { out.kept.push([name, "it holds a commit no branch has"]); return; }
-    if (!dry) removeFolder(ctx.root, tree.path);
+    if (!dry) {
+      const { dropFolder, went } = require("./worktrees"), gone = dropFolder(ctx, all[0].path, tree.path);
+      if (gone.moved.length || gone.ignored) (out.notes ||= []).push(`removed ${name}${went(gone.ignored)}${gone.moved.map((line) => `; ${line}`).join("")}`);
+    }
     out.removed += 1;
-  } catch (error) { out.kept.push([name, `not removed: ${first(error)}`]); }
+  } catch (error) {
+    out.kept.push([name, `not removed: ${first(error)}`]);
+    if (error.moved?.length) (out.notes ||= []).push(`kept ${name}; ${error.moved.join("; ")}`);
+  }
 }
 
 /** The lines of a report: a line per kind, at most 5 kept ones (the routine reasons last), the rest counted */
@@ -88,6 +94,7 @@ function lines(report) {
   const kept = kinds.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
   out.push(...kept.slice(0, 5).map(({ one }) => `  kept ${one[0]}: ${one[1]}`));
   if (kept.length > 5) out.push(`  +${kept.length - 5} more`);
+  out.push(...kinds.flatMap((kind) => report[kind].notes || []).map((note) => `  ${note}`));
   return out;
 }
 

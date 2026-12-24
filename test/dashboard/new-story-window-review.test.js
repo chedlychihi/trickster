@@ -53,7 +53,7 @@ test("open steps block Not doing before any held write; resolving remains guarde
   const page = await H.windowOf(t, dashboard, 1);
   await click(page, '[data-control="move"]');
   await click(page, '[data-control="not-doing"]');
-  assert.match(words(await shown(page, '[data-confirm-dialog]')), /open step.*resolve/i);
+  assert.match(words(await shown(page, '[data-confirm-dialog]')), /open step.*story end 1 dropped --why/i);
   assert.ok(part(page, '[data-confirm]').hasAttribute("disabled"));
   part(page, '[data-confirm]').click();
   await page.advance(12000);
@@ -133,21 +133,21 @@ test("pictures have one viewer with arrows and thumbnails; a completed story has
   assert.match(words(await shown(done, '[data-what-changed]')), /What changed/);
 });
 
-test("Edit includes the drawing's supported fields and saves them through Edit; Bigger story is not saved (#1192)", { timeout: 120000 }, async (t) => {
+test("Edit includes the drawing's supported fields and saves them through Edit; no Bigger story field (#965)", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const page = await H.windowOf(t, dashboard, 1);
   await click(page, '[data-control="edit"]');
   const form = await shown(page, '[data-form="edit"]');
-  assert.match(words(form), /Title.*Details.*Done when.*Kind.*Bigger story/);
+  assert.match(words(form), /Title.*Details.*Done when.*Kind/);
+  assert.doesNotMatch(words(form), /Bigger story/);
   assert.equal(form.querySelector('[data-field="details"]').getAttribute("maxLength"), "60000"); // the long description, not the 80 character card line
   type(page, form.querySelector('[data-field="doneWhen"]'), "First line\nSecond line");
   type(page, form.querySelector('[data-field="kind"]'), "fix");
-  type(page, form.querySelector('[data-field="milestone"]'), "Dashboard");
   form.querySelector('[data-submit]').click();
   await H.sent(page, "/api/stories/1/edit");
   assert.deepEqual(story(where, 1).doneWhen, ["First line", "Second line"]);
   assert.equal(story(where, 1).kind, "fix");
-  assert.equal(story(where, 1).milestone ?? null, null);
+  assert.ok(!form.querySelector('[data-field="milestone"]'));
 });
 
 test("a linked PR alone is no evidence that a closed story merged", { timeout: 120000 }, async (t) => {

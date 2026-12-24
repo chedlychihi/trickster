@@ -1,5 +1,7 @@
 // One title rule for every dashboard screen, matching scripts/story/short.js (Part A of #965).
 const MAX = 60;
+/** An idea's "[Word] " in front is not shown */
+export const bare = (text) => String(text || "").replace(/^\[[^\]]*\]\s*/, "");
 export function cutTitle(title) {
   const text = String(title ?? "");
   if (text.length <= MAX) return text;

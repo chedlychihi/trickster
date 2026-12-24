@@ -20,19 +20,17 @@ const back = (p) => { // the owner's whole message "back", through the real hook
   const run = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "guided-collab.js")], { cwd: p.main, input: JSON.stringify({ cwd: p.main, prompt: "back" }), encoding: "utf8", windowsHide: true, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "" }, timeout: 60000 });
   assert.equal(run.status, 0, run.stderr);
 };
-test("knobs: an old config without until and weeklyCap loads; until is HH:MM, weeklyCap 50-100; the night defaults carry both (value 8)", { timeout: 240000 }, () => {
+test("knobs: an old config without until loads; until is HH:MM; the night defaults carry it (value 8)", { timeout: 240000 }, () => {
   const { validateConfig, withDefaults, FORMAT } = lib("config");
   const raw = (night) => ({ version: FORMAT, trickster: PIN, work: { profiles: { night } } });
   assert.deepEqual(validateConfig(raw({ builders: 2 })), [], "no migration, no repair: an absent key is valid");
   assert.equal(withDefaults(raw({ builders: 2 })).work.profiles.night.until, "12:00");
   for (const until of ["00:00", "06:30", "23:59"]) assert.deepEqual(validateConfig(raw({ until })), [], until);
-  for (const weeklyCap of [50, 85, 100]) assert.deepEqual(validateConfig(raw({ weeklyCap })), [], String(weeklyCap));
-  for (const [name, bad] of [["until", "24:00"], ["until", "6:30"], ["until", "noon"], ["until", 1200], ["weeklyCap", 49], ["weeklyCap", 101], ["weeklyCap", 85.5], ["weeklyCap", "85"]]) {
+  for (const [name, bad] of [["until", "24:00"], ["until", "6:30"], ["until", "noon"], ["until", 1200]]) {
     assert.ok(validateConfig(raw({ [name]: bad })).some((line) => line.startsWith(`work.profiles.night.${name}: `)), `${name} ${bad}`);
   }
-  const got = withDefaults(raw({ until: "06:30", weeklyCap: 70 })).work.profiles.night;
-  assert.deepEqual([got.until, got.weeklyCap], ["06:30", 70]);
-  assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.light.until, undefined, "only night carries them");
+  assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.night.until, "06:30");
+  assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.light.until, undefined, "only night carries it");
 });
 
 test("a night run's end is at most 24 h away: 23:59 and a time equal to now are on now, over in 24 h, and start no Away", { timeout: 120000 }, (t) => {

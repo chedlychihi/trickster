@@ -129,12 +129,14 @@ test('a stopped or dismissed agent that works again is one row, not two and not 
   const kept: Record<string, unknown> = {}
   reports(on, () => live, () => 720000)
   on('session.id', () => ({ value: 's1' }) as never)
-  on('store.get', (_$: any, e: any) => ({ value: kept[e.key] }) as never)
-  on('store.set', (_$: any, e: any) => { kept[e.key] = e.value; return { value: undefined } as never })
+  on('store.get', (_$: any, e: any) => ({ value: kept[e.key], ...(e.isVersioned ? { version: e.key in kept ? 1 : 0 } : {}) }) as never)
+  on('store.set', (_$: any, e: any) => { kept[e.key] = e.value; return { value: e.ifVersion === undefined ? undefined : { isSet: true, version: 1 } } as never })
   on('store.keys', () => ({ value: Object.keys(kept) }) as never)
   on('prompt.submit', (_$: any, e: any) => ({ text: e.text }) as never)
   await start($)
   const ui = await place($, 12)
+  // #1258: Dismiss stands in the opened line, not in the row
+  await ui.press({ key: 'title:f' } as never)
   await ui.press({ key: 'dismiss:f' } as never)
   await $.prompt.submit({ text: 'go on', origin: { kind: 'composer' }, wait: false } as never)
   await ui.redraw()

@@ -2,6 +2,11 @@
 // draws every string as text.
 const MINUTE = 60000, HOUR = 3600000, DAY = 86400000;
 export const STAGE_WORDS = { inbox: "Inbox", todo: "To do", spec: "Spec", tests: "Tests", building: "Building", checks: "Checks", look: "Look", merge: "Merge", hold: "On hold", done: "Done" };
+/** Whole minutes an agent has been silent, from `limit` on (the config's quietMinutes; 0 = never); else null */
+export function quietFor(doingAt, limit, now) {
+  const silent = now - Date.parse(doingAt);
+  return limit > 0 && silent >= limit * 60000 ? Math.floor(silent / 60000) : null;
+}
 export const stageWord = (column) => STAGE_WORDS[column.id] || column.label || column.id;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -34,6 +39,7 @@ export function ago(iso, now) {
 export function span(ms) {
   if (ms < MINUTE) return `${Math.max(0, Math.round(ms / 1000))} s`;
   const minutes = Math.floor(ms / MINUTE);
+  if (minutes >= 1440) return plural(Math.floor(minutes / 1440), "day");
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 

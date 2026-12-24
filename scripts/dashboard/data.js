@@ -13,12 +13,16 @@ const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/che
 
 /** No main stories (#1192): `parent` and `level` are never sent, so the page reads "no bigger story" */
 const flat = ({ parent, level, ...item }) => item;
+const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
+
 /** The state the sent rows are drawn from */
 const unparented = (state) => ({ ...state, list: { ...state.list, items: state.list.items.map(flat) } });
 
 /** The state a page draws from: { store, config, list, facts, kinds, agents, checks, session, now } */
 function readState(root, { now = Date.now() } = {}) {
   const store = openStore(root);
+  // taken before the reads: a write during them shows as a change at the next read (story-view.js keeps by these)
+  const stamps = ["stories.json", "facts.jsonl", "view.json"].map((name) => stamp(path.join(store.dir, name))).join("|");
   const list = store.read();
   const plan = require("../story/tracks").readPlan(store.dir);
   const drift = require("../story/drift").storyDrift({ list, plan });
@@ -49,7 +53,7 @@ function readState(root, { now = Date.now() } = {}) {
   // a finished story that a project's stage after Merge still draws stays on the board (#1175)
   const stages = stagesOf(store.config?.extensions || []).stages, extra = extensionKinds(store.config);
   const waits = (item) => item.stage === "done" && columnOf(item, stages, kinds, null, extra) !== "done";
-  return { waits, root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
+  return { stamps, waits, root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, readChecks, flat, unparented, RUN_ID };

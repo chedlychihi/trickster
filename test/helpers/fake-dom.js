@@ -3,6 +3,8 @@
 // elements, text, comments, fragments, <template> with an innerHTML parser, events that bubble), the two default actions a person's
 // click has (a summary opens its <details>, a disabled control does nothing) and a log of every change, so a test can say "this
 // part was not touched". Not a browser: a built file that needs more says so in its own failure, and the missing call is added here.
+const { inspect } = require("node:util");
+
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
@@ -15,8 +17,16 @@ class FakeEvent {
   composedPath() { const out = []; for (let n = this.target; n; n = n.parentNode) out.push(n); return out; }
 }
 
+// A failed `assert.equal(element, null)` prints the element as its diff, to any depth and past any custom print form: a node's parent and
+// child links made that walk the whole page, many times over (gigabytes). So a node's own fields are not enumerable, neither are the ones
+// Preact hangs on it, and all a print finds is its short name.
+const tuck = (node) => { for (const key of Object.keys(node)) Object.defineProperty(node, key, { enumerable: false }); };
+const PREACT = ["__k", "__e", "__a", "__x", "__c", "__l", "__u", "l"];
+
 class Node {
-  constructor(doc, nodeType, nodeName) { Object.assign(this, { ownerDocument: doc, nodeType, nodeName, parentNode: null, kids: [], listeners: {} }); }
+  constructor(doc, nodeType, nodeName) { Object.assign(this, { ownerDocument: doc, nodeType, nodeName, parentNode: null, kids: [], listeners: {} }); tuck(this); }
+  [inspect.custom]() { return this.short; }
+  get short() { return this.nodeName; }
   get childNodes() { return this.kids; }
   get firstChild() { return this.kids[0] ?? null; }
   get lastChild() { return this.kids.at(-1) ?? null; }
@@ -92,7 +102,7 @@ class Node {
 }
 
 class Text extends Node {
-  constructor(doc, data, type = 3) { super(doc, type, type === 3 ? "#text" : "#comment"); this._data = String(data); }
+  constructor(doc, data, type = 3) { super(doc, type, type === 3 ? "#text" : "#comment"); this._data = String(data); tuck(this); }
   get data() { return this._data; }
   set data(v) { this._data = String(v); this.touched(); }
   get length() { return this._data.length; }
@@ -147,6 +157,14 @@ class Element extends Node {
       toggle: (c, force) => { const on = force ?? !self.classList.contains(c); self.classList[on ? "add" : "remove"](c); return on; },
     };
     if (this.localName === "template") this.content = new DocumentFragment(doc);
+    tuck(this);
+    Object.defineProperty(this, "is", { enumerable: true, get: () => this.short });
+  }
+  /** `<div.card#965>`: the tag, its classes, the story or id it stands for */
+  get short() {
+    const classes = (this.getAttribute("class") || "").split(/\s+/).filter(Boolean).map((one) => `.${one}`).join("");
+    const id = this.getAttribute("data-card") ?? this.getAttribute("data-line") ?? this.getAttribute("id");
+    return `<${this.localName}${classes}${id ? `#${id}` : ""}>`;
   }
   get open() { return this.hasAttribute("open"); }
   set open(v) { this.toggleAttribute("open", Boolean(v)); }
@@ -219,6 +237,7 @@ class Document extends Node {
     this.appendChild(this.documentElement);
     this.log.length = 0;
     Object.assign(this, { readyState: "complete", activeElement: this.body });
+    tuck(this);
   }
   createElement(tag) { return new Element(this, tag); }
   createElementNS(ns, tag) { return new Element(this, tag, ns === "http://www.w3.org/1999/xhtml" ? null : ns); }
@@ -231,5 +250,8 @@ class Document extends Node {
   querySelectorAll(sel) { return this.documentElement.querySelectorAll(sel); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
 }
+
+for (const name of PREACT) Object.defineProperty(Node.prototype, name, { configurable: true, get: () => undefined,
+  set(value) { Object.defineProperty(this, name, { value, writable: true, configurable: true, enumerable: false }); } });
 
 module.exports = { Document, Node, Element, Text, Comment, DocumentFragment, FakeEvent };

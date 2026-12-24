@@ -38,7 +38,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   owner's screen: never start a browser yourself; use `trickster shot <url> <out.png> [--width N] [--height N]`
   (headless, full page unless --height, temp profile removed, stopped by pid). No Chrome or Edge: report "screens not checked".
 - `shared machine` (timeouts): a full `npm test` while other agents test gives spawn timeouts that pass alone: run only
-  the files you changed; the full suite runs once, in the ship check. Name a load-only failure as such; never edit
+  the files you changed; the full suite runs once, in the ship check (where GitHub checks, a hook refuses a whole run here). Name a load-only failure as such; never edit
   the test or re-run it to green.
 - `new test file` (missing lane): a new test file goes into its area lane's `files` and `command` in the same commit,
   or no split lane runs it and the merge gate's audit stops it.

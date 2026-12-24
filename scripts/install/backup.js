@@ -1,11 +1,13 @@
 // The update's backup (spec Flow 7): <state>/backups/<time>-v<from>/ holds the state folder (all but the saved copies
-// and the backups) and the config, so a failed migration restores both and a reverted pin finds the state it left.
+// and the backups), the config and this computer's own settings (#1255), so a failed migration restores them and a reverted
+// pin finds the state it left. This computer's settings go back only in the run that failed: later the user may have changed them.
 // Backups older than the newest go after the next successful update, but the newest one of an older format stays (the way
 // back, #1191), and so does the copy made before going back (`keep`). Tests: test/install/update.test.js, list-update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { copyTree, readJson, writeJson } = require("../lib/artifacts");
 const { SETTINGS } = require("./plugin-settings");
+const { cloneSettings } = require("../lib/main-checkout");
 
 const KEEP = ["pkg", "backups"]; // never backed up, never removed by a restore
 const RUNNING = "update-in-progress.json"; // names the backup of an update that has not finished
@@ -20,14 +22,16 @@ function backUp(state, configFile, { from, to, keep, now = new Date() }) {
   fs.copyFileSync(configFile, path.join(dir, "trickster.config.json"));
   const settings = path.join(path.dirname(configFile), SETTINGS);
   if (fs.existsSync(settings)) fs.copyFileSync(settings, path.join(dir, "claude-settings.json"));
+  const own = cloneSettings.fileOf(path.dirname(configFile)), owned = !!own && !!fs.lstatSync(own, { throwIfNoEntry: false });
+  if (owned) copyTree(own, path.join(dir, "clone-settings.json")); // refuses a link
   // Marker distinguishes a new backup with absent settings from an older backup that did not cover them.
-  writeJson(path.join(dir, "plugin-settings.json"), { existed: fs.existsSync(settings) });
+  writeJson(path.join(dir, "plugin-settings.json"), { existed: fs.existsSync(settings), clone: owned });
   writeJson(path.join(dir, "backup.json"), { from, to, at: now.toISOString(), ...(keep ? { keep } : {}) });
   return { dir, from, to };
 }
 
-/** The state folder put back as the backup holds it; with `configFile`, the config too */
-function restore(state, backup, configFile) {
+/** The state folder put back as the backup holds it; with `configFile`, the config too; `ownSettings`: this computer's settings too */
+function restore(state, backup, configFile, { ownSettings = false } = {}) {
   const settings = configFile && path.join(path.dirname(configFile), SETTINGS);
   let marker;
   try {
@@ -43,9 +47,17 @@ function restore(state, backup, configFile) {
         fs.mkdirSync(path.dirname(settings), { recursive: true });
         fs.copyFileSync(path.join(backup.dir, "claude-settings.json"), settings);
       } else if (marker) fs.rmSync(settings, { force: true });
+      const own = cloneSettings.fileOf(path.dirname(configFile));
+      if (ownSettings && own && typeof marker?.clone === "boolean") { // an older backup did not cover it
+        if (marker.clone) {
+          fs.mkdirSync(path.dirname(own), { recursive: true });
+          fs.copyFileSync(path.join(backup.dir, "clone-settings.json"), own);
+        } else fs.rmSync(own, { force: true });
+        cloneSettings.forget(path.dirname(configFile));
+      }
     }
   } catch (error) {
-    const settingsHint = marker?.existed ? `, its claude-settings.json over ${settings}` : "";
+    const settingsHint = (marker?.existed ? `, its claude-settings.json over ${settings}` : "") + (ownSettings && marker?.clone ? `, its clone-settings.json over ${cloneSettings.fileOf(path.dirname(configFile))}` : "");
     throw new Error(`restoring the backup failed (${error.message}): restore by hand from ${backup.dir} (its state/ folder into ${state}${configFile ? `, its trickster.config.json over ${configFile}` : ""}${settingsHint})`);
   }
 }

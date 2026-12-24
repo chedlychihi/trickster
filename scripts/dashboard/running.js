@@ -6,7 +6,7 @@ const storyOf = (job) => { const id = /^#(\d+)(?!\d)/.exec(String(job ?? ""))?.[
 function agentsOf(entries, { now = Date.now() } = {}) {
   return (Array.isArray(entries) ? entries : [])
     .filter((entry) => entry && typeof entry === "object" && typeof entry.role === "string" && now - (Date.parse(entry.since) || 0) < STALE_MS)
-    .map((entry) => ({ role: entry.role, story: storyOf(entry.job), job: String(entry.job ?? ""), doing: entry.doing ? String(entry.doing) : null, since: entry.since || null, cloud: entry.cloud === true, ...(entry.agentId ? { agentId: String(entry.agentId) } : {}), ...(entry.session_id ? { session_id: String(entry.session_id) } : {}) }));
+    .map((entry) => ({ role: entry.role, story: storyOf(entry.job), job: String(entry.job ?? ""), doing: entry.doing ? String(entry.doing) : null, since: entry.since || null, cloud: entry.cloud === true, doingAt: entry.doingAt || null, ...(entry.model ? { model: String(entry.model) } : {}), ...(entry.agentId ? { agentId: String(entry.agentId) } : {}), ...(entry.session_id ? { session_id: String(entry.session_id) } : {}) }));
 }
 
 module.exports = { agentsOf };

@@ -121,14 +121,45 @@ function referenceNotes(root, config) {
 /** Test files no lane's command names (docs/specs/merge-train.md, "Lanes and ship"), once a lane names test files at all */
 function laneNotes(root, config) {
   const lanes = require("../lanes/no-lanes");
-  if (lanes.noLanes(config)) return [`warning: ${lanes.noLaneLine(root)}`]; // #1193
-  // shortcut: JS/TS test names only (*.test.js, *.spec.ts, …); add other languages' patterns when a project needs them
+  if (lanes.noLanes(config)) return [`warning: ${lanes.noLaneLine(root)}`, ...asideNotes(root, config).note]; // #1193
   const files = require("../ship/context").git(root, "ls-files", "-z").split("\0")
-    .filter((file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file) && !/(^|\/)fixtures\//.test(file));
+    .filter(require("../takeover/survey").isTestFile);
   const commands = require("../lanes/plan").allLanes(config).map((lane) => lane.testGlob ? require("../lanes/globs").expandLane(root, lane).command : lane.command).join("\n");
-  if (!files.some((file) => commands.includes(file))) return []; // lanes like `npm test` name no file: nothing to keep split
-  const unnamed = files.filter((file) => !commands.includes(file));
-  return unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [];
+  const { paths, note } = asideNotes(root, config);
+  if (!files.some((file) => commands.includes(file))) return note; // lanes like `npm test` name no file: nothing to keep split
+  const unnamed = files.filter((file) => !commands.includes(file) && !require("../takeover/survey").isAside([...paths].map((one) => ({ file: one })), file));
+  return [...note, ...(unnamed.length ? [`note: test files no lane names (they run in no split lane): ${unnamed.join(", ")}`] : [])];
+}
+
+/** { paths (the set-aside test files), note (doctor's lines about them) } (#1212), with or without a lane */
+function asideNotes(root, config) {
+  const aside = setAside(root); // #1212: files a take over left out of a lane, with their stories
+  const paths = new Set(aside.map((one) => one.file));
+  const oldest = aside.map((one) => String(one.since)).sort()[0];
+  // another clone's story numbers mean nothing here: its files are named, and no Done check runs
+  const state = aside.length && require("../lib/main-checkout").stateDir(root, { config });
+  const letter = state && require("../story/clone").cloneIdOf(state);
+  const foreign = (one) => Boolean(letter) && !one.story.startsWith(`${letter}-`);
+  const note = aside.length ? [`note: ${aside.length} test files set aside since ${oldest.slice(5).split("-").reverse().join("-")} (${aside.map((one) => (foreign(one) ? one.file : `#${one.story}`)).join(", ")}): no lane runs them`] : [];
+  if (aside.length) {
+    let items = [];
+    try { items = require("../story/store").openStore(root, { config }).read().items; } catch (error) { note.push(`note: set-aside stories not read: ${String(error.message).split("\n")[0]}`); }
+    for (const one of aside.filter((entry) => !foreign(entry))) {
+      const story = items.find((item) => String(item.id) === one.story.replace(/^[a-z]-/, ""));
+      if (story?.stage === "done") note.push(`note: story #${one.story} is Done, but ${one.file} is still set aside`);
+    }
+  }
+  return { paths, note };
+}
+
+/** The take over's set-aside test files that still exist (.trickster-baselines/takeover.json), as printable values */
+function setAside(root) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { clean, parse, read, PLAN_FILE } = require("../takeover/survey");
+  const broken = parse(read(root, PLAN_FILE) ?? "{}").broken;
+  return (Array.isArray(broken) ? broken : []).filter((one) => one?.file && fs.existsSync(path.join(root, one.file)))
+    .map((one) => ({ file: one.file, since: clean(one.since), story: clean(one.story).replace(/^#/, "") }));
 }
 
 /** Advisory only: tags matching the base's short names can shadow branch lookups. */

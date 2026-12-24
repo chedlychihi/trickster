@@ -53,7 +53,8 @@ function start(input, ctx) {
   const place = (entry, id = null) => {
     const taken = require("./agent-slots").take(ctx, input.tool_input || {}, entry);
     if (!taken.why) { notes.push(...taken.notes.map((note) => `trickster: ${note}`)); return false; }
-    process.stderr.write(`Blocked: ${taken.why}\n`); refusalCause(ctx, taken.why, id);
+    const why = id ? require("./start-list").listText(role, id, taken.reasons) : taken.why; // #1208
+    process.stderr.write(`Blocked: ${why}\n`); refusalCause(ctx, why, id);
     return true;
   };
   const byDescription = () => ({ role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session });
@@ -81,14 +82,16 @@ function start(input, ctx) {
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
   if (!story) return place(byDescription()) ? 2 : say();
   const gate = recover().startGates(ctx, role, story, prompt, ctx.mark);
-  if (gate.why) {
-    if (gate.held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
-    process.stderr.write(`Blocked: ${gate.why}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.why); refusalCause(ctx, gate.why, story.id);
-    return 2;
-  }
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
   const { branch, lens } = recover().briefFields(prompt, story.id);
-  if (place(entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) }), story.id)) return 2;
+  const entry = entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) });
+  if (gate.why) {
+    const { why, held } = require("./start-list").refused(ctx, role, story, input.tool_input || {}, entry, gate); // #1208: all at once
+    if (held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
+    process.stderr.write(`Blocked: ${why}\n`); lib.problem(ctx, story.id, "brief-refused", role, why); refusalCause(ctx, why, story.id);
+    return 2;
+  }
+  if (place(entry, story.id)) return 2;
   fact(ctx, story.id, "agent-started", { role, ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
   ctx.mark("start recorded");
   const seen = gates.reviewersOf(config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];

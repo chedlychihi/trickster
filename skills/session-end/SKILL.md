@@ -1,6 +1,6 @@
 ---
 name: session-end
-description: "Use when the user says /session-end, \"wrap up\", \"finish the session\" or \"end the session\", or before a planned /clear, so the next session picks up through orchestrate."
+description: "Use when the user says /session-end, \"wrap up\", \"finish the session\" or \"end the session\", or before a planned /clear."
 ---
 
 # Session end

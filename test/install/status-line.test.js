@@ -118,7 +118,7 @@ test("the written command, run with Claude Code's input, prints a listed agent",
   const ran = node([script, "statusline"], p.main, JSON.stringify({ session_id: "s1", cwd: p.main, workspace: { current_dir: p.main }, model: { display_name: "Opus 9" } }));
   assert.equal(ran.status, 0, ran.stderr);
   assert.match(ran.stdout, /Opus 9/);
-  assert.match(ran.stdout, /builder.*#785/);
+  assert.match(ran.stdout, /Builder.*Status line.*#785/);
 });
 
 test("the setup skill carries the status line step", T, () => {

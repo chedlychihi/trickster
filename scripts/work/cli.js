@@ -66,10 +66,12 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const checks = WM.checksOf(root, config);
     out(`checks: ${checks.set} (${checks.from === "profile" ? `profile ${name}` : checks.from})`);
     if (checks.note) out(checks.note);
+    out(require("../story/builder-check").placeOf(root, config).line);
     if (options.checks === "github" && previous.set !== "github") out("GitHub checks take 3 to 8 minutes; private repositories may pay for Actions minutes. The draft branch is public in a public repository.");
     const Switches = require("../lib/switches");
     if (Switches.nightOn(root)) out(Switches.switchLine(root, "nightRun"));
     out(`away: ${mode === "Away" ? `on${ends ? `, until ${when(ends)}` : ""}` : "off"}`);
+    if (options.profile) out(require("../settings/ready").worksAs(root, name)); // #1211
     return 0;
   } catch (error) { err(error.plain ? error.message : `trickster work: ${error.message}`); return 1; }
 }
