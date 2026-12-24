@@ -117,7 +117,7 @@ Leaving and off:
 | `test/merge/lane-reuse-guards.test.js` | keep | only such groups: all run | C |
 
 **Lanes**: story, install, unit, lib, merge, docs. **Build items**: 9. **Route**: risky (B: a hook and permissions; C: the merge gate's plan).
-**In flight**: 1252 changes cli-cards.js, ready-check.js and doctor.js: these three come last, after its merge, and carry no code marks until then. 1190 also changes `doctor.js`: the second merges main. 689 (on hold, tests but no code) will change `cli-cards.js`: it merges main. Nothing shared with 1265 and 1272.
+**In flight**: 1252 changes cli-cards.js, ready-check.js and doctor.js: these three come last, after its merge, and carry no code marks until then. 1190 also changes doctor.js: the second merges main. 689 (on hold, tests but no code) will change cli-cards.js: it merges main. Nothing shared with 1265 and 1272.
 
 ## Parts
 | Part | One concern | Build items |
