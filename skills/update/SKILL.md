@@ -58,9 +58,9 @@ and existing ones are left byte for byte. New corrections go to their home under
    - Include any newly created playbooks in the project's PR; the command names each one it creates.
    - Pass on the update's reload line only when printed (`type /reload-plugins (<area> changed)`), or its
      `no reload needed for this update` line. You cannot run slash commands for them.
-   - When the update prints `commit trickster.config.json and .claude/settings.json in a PR`, say what to commit:
-     those two files, in one PR. The other clones run /trickster:update after it merges. A dev-channel project prints
-     it once (the move to `"dev"`); later dev moves change only the clone's `current.json`.
+   - When the update prints `commit <files> in a PR`, say what to commit: exactly the files it names, in one PR. The
+     other clones run /trickster:update after it merges. No such line, nothing to commit: a new config format alone
+     writes nothing (`trickster.config.json` is written only when a setting in it is replaced).
    - When the update prints an `offer:` line, ask with the question tool (AskUserQuestion): "Allow trickster's own
      commands without a prompt?", listing every rule the line names. On yes, run the `trickster setup --allow` the
      line names (Claude Code asks the owner once more); on no, change nothing. The update itself never writes them.

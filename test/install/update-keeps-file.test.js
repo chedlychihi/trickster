@@ -71,7 +71,8 @@ test("a second update prints no Workflow transition line again", slow, (t) => {
 test("the version before still reads the file and its hooks run after the update", slow, (t) => {
   const p = scene(t);
   update(p, ROOT, sourceRepo(t).dir);
-  // the version before: this package reading format 23, saved in the clone and named by current.json, as an open chat runs it
+  // the version before in a clone that has not updated: this package reading format 23, named by current.json, the marker at 23
+  fs.writeFileSync(path.join(p.state, "format.json"), JSON.stringify({ format: 23, version: OLDER }));
   const older = packageAt(temp(t), OLDER);
   const saved = saveVersion(p.main, OLDER);
   for (const dir of [older, saved]) {

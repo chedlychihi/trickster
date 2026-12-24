@@ -79,7 +79,8 @@ function place(root, cwd, name, flags) {
   const files = String(flags.files || "").split(",").map((one) => one.trim()).filter(Boolean);
   const entry = { kind: "agent", name, ...(files.length ? { files } : {}), result };
   const others = (raw.extensions || []).filter((one) => !(one.kind === "agent" && one.name === name));
-  const next = `${JSON.stringify({ ...raw, extensions: [...others, entry] }, null, 2)}\n`;
+  const version = Math.max(raw.version ?? 1, 24); // the first format that knows an agent entry: an older version says "newer", not "unknown"
+  const next = `${JSON.stringify({ ...raw, version, extensions: [...others, entry] }, null, 2)}\n`;
   parseConfig(next); // a config the schema refuses is never written
   fs.writeFileSync(`${file}.new`, next); // whole or not at all
   fs.renameSync(`${file}.new`, file);

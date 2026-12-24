@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
 const { gitPaths, verifyCopy, namedVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, withDefaults, isInside } = require("../lib/config");
 const { compareVersions } = require("../lib/dev-version");
@@ -15,6 +16,10 @@ const CURRENT = "current.json"; // in <state>/pkg: the version this clone runs
 class UpdateError extends Error {}
 const shaOf = (file) => (fs.existsSync(file) ? crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex").slice(0, 12) : "none");
 const older = (a, b) => { try { return compareVersions(a, b) < 0; } catch { return false; } }; // a name that is no release or dev version is never older
+
+const unnumbered = ({ version, ...rest }) => rest;
+/** #1253: the config is written only when the new version replaces something in it, never for its number alone */
+const replaces = (next, raw) => !isDeepStrictEqual(unnumbered(next), unnumbered(raw));
 
 /** The git hooks run <state>/githooks/pinned.js with plugin.json beside it: both from the copy now pinned */
 function refreshGitHooks(state, copy) {
@@ -108,4 +113,4 @@ function trimVersions({ saved, current, previous, configs = {} }) {
   return { keep, remove: newest.filter((one) => !keep[one]) };
 }
 
-module.exports = { goBack, trimVersions, CURRENT, UpdateError, shaOf, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow };
+module.exports = { goBack, trimVersions, CURRENT, UpdateError, shaOf, older, refreshGitHooks, overrideWarnings, replaces, clearStaging, writeCurrent, rollbackNow };
