@@ -4,17 +4,18 @@
 Feature: the story window says once what it waits for, in formatted text; the Checks page shows this PC and GitHub, red first.
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@e1f3613, docs/specs/pictures/story-window-checks-part-documents.png@93d91d3, docs/specs/pictures/story-window-checks-part-checks.png@b456922, docs/specs/pictures/story-window-checks-part-story.png@779aab4 (owner confirmed)
 Way: long
-Shared look: `board-cards-1` to `-5` and `board-sections-*` of #965; where they differ, board-cards. No other dashboard spec or picture is a target, and nothing of the old look stays for its own sake.
+Shared look: `board-cards-1` to `-5` and `board-sections-*` of #965; where they differ, board-cards. No other picture is a target.
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
 Components: variant top docs/specs/pictures/story-window-checks-part-top.png@d93a14c (the Now card, says once what the story waits for); new text docs/specs/pictures/story-window-checks-part-text.png@17a3c85 (nearest the reader of a document: a whole window, not a part of the Story tab); variant lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613 (checklist and history of today's window, open lines first, days as heads); variant documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3 (today's documents and reader, one list with where the work is); variant checks docs/specs/pictures/story-window-checks-part-checks.png@b456922 (the board's check row and lines view, with days and GitHub's runs); variant story docs/specs/pictures/story-window-checks-part-story.png@779aab4 (today's groups of the Story tab: pictures, last check, Codex change, note)
 Threat model: a sloppy agent, never a hostile one: data file.
 Who: the user, many times a day. Settings, notifications: none.
-Family: the accepted board (#965), its parts unchanged. Built after it and after the Done section (#1194).
+Built after the Done section (#1194) and the board follow-ups (#1271: picture window, strip).
 
 | File | Holds |
 |---|---|
 | `story-window-checks-parts.md` | problems, layout, references, sheets piece by piece (1-45), build items, old tests |
 | `story-window-checks-data.md` | "data file": sources, what no data gives, what opens and closes, contract, rules, limits |
+| `story-window-checks-words.md` | value 17: what gets written for the user |
 | `story-window-checks-tests.md` | "tests file": test steps, reuse, what a part stands on, a finished story's spec |
 
 Not included: a light look; making the report (#844); the recap line in the window (Done shows it, #1194); any new write from the page.
@@ -73,10 +74,10 @@ Words, layout: the sheets; (n) is a piece.
 
    - Look only: the bottom bar has one sentence with `trickster dashboard --link`, no buttons.
    - The bottom bar's forms take the board's parts; the field "Bigger story" goes, and "Not doing" names no old command: with open lines it names `trickster story end <id> dropped --why "<text>"`.
-3. **Tabs** (7): Story, Documents, History, with counts.
+3. **Tabs** (7): Story, Documents, History, with counts. A number or a word stands in no grey box, here and in every other dashboard window: a box is a button.
 4. **Formatted text** (8-11): headings, lists, tables, bold, code, `https:` links, for details, documents, long history texts. Page nodes, never an HTML string: HTML stays text; template comments are left out.
 5. **Story tab**, in this order:
-   - Details, then Pictures (41): one large, back and on, Full size.
+   - Details, then Pictures (41): one large, always fitted into the window; back and on, swipe, arrow keys. A click opens the picture window of #1271.
    - From other stories (12): the stories put into this one; each opens its text in place.
    - Checklist, then Last check (45): one row, opens it on Checks.
    - Codex change (42): while it waits its files with counts, a file opens its lines, then the collect command with its warning. Then Note (43): the latest from "Add note".
@@ -110,12 +111,15 @@ Words, layout: the sheets; (n) is a piece.
     - Last line (35): the part that fails most on this PC, among parts with 10 runs or more, over their last 100, opens the list.
 14. **Open row** (39, 40): one at a time, on the last try, failed parts first, "n passed" in one line.
     - The failing test's own lines, with Copy and Full log; a GitHub row has "Open on GitHub" instead. Stop asks once, this PC only.
-15. **Reasons in words**: `unapproved` "waits for your yes" with `trickster approve <part>`; `timeout` "Ran out of time after n min" with the rerun command and Full log; `reused green of <sha>` "This code passed before"; none "failed and kept no reason"; any other as it is written.
+15. **Reasons in words**: data file, "Reasons".
 16. **Kept**: All or Failed (stories red in the end), search, `?run=`, live lines.
+
+17. **Plain words** for the user in History and Details: words file.
 
 ## Compare list
 
 - proposal buttons: target Take it, Leave it → none, text only (owner 23-12)
+- "Full size": target button → a click on the picture (owner 24-12)
 
 ## Parts
 
@@ -127,14 +131,15 @@ Words, layout: the sheets; (n) is a piece.
 | D | Documents and reader | 3 |
 | E | Checks page: Now, Earlier, open row | 3 |
 | F | GitHub's finished runs kept and shown | 2 |
+| G | Plain words in History and Details | 3 |
 
 Split: suggested, one PR a part
 
-Items: parts file. Reuse, and what a part stands on: tests file. Order: A, E, B, C, D, F, one by one: what puts a new section on the screen first, data work last.
+Items: parts file. Reuse, and what a part stands on: tests file. Order: A, E, B, C, G, D, F, one by one.
 
 ## Touches
 
-Read at main `09ea1d06`, #965's spec at `88b7ec35`, #1194's at `c3323fcb`; again once #965 and #1194 are merged.
+Read at main `09ea1d06`; again once #1194 and #1271 are merged.
 
 | Part | Files |
 |---|---|
@@ -144,6 +149,7 @@ Read at main `09ea1d06`, #965's spec at `88b7ec35`, #1194's at `c3323fcb`; again
 | D | `dashboard-src/story/Docs.jsx`, new `dashboard-src/shared/Reader.jsx`, `dashboard-src/board/plan/Docs.jsx` (`DocWindow` goes), `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `scripts/dashboard/server.js`, `scripts/dashboard/markdown.js` (goes) |
 | E | new `scripts/dashboard/check-days.js`; `scripts/dashboard/numbers.js`, `scripts/dashboard/rows.js`, `scripts/dashboard/routes.js`, `scripts/dashboard/server.js`; `dashboard-src/checks/` (not Log.jsx, use-log.js), `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
 | F | `scripts/dashboard/github-runs.js` (extends #1194's), `scripts/dashboard/prs.js`, `scripts/dashboard/done.js`, `scripts/dashboard/check-days.js`, `scripts/dashboard/story-view.js`; `dashboard-src/checks/` |
+| G | words file |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css`; `dashboard-src/shared/controls.json` for a new control; `docs/rules/dashboard-look.md`; new `docs/changes/1186-story-window-checks.md` |
 
 **Outside the dashboard**, two files:
@@ -151,16 +157,14 @@ Read at main `09ea1d06`, #965's spec at `88b7ec35`, #1194's at `c3323fcb`; again
 | File | Change | Why there |
 |---|---|---|
 | `scripts/lib/agent-runs.js` | `appendAgentRun` also saves `line`; its caller hands the text over already | the report's words are gone when the page asks |
-| `scripts/story/print.js` | the line that reads the parts from a job card's title becomes an exported function | one rule for "who works on this line"; no output changes |
+| `scripts/story/print.js` | the line that reads a job card's parts is exported | one rule for "who works on this line" |
 
-- **Old tests**: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 17.
-- **In flight**: #965 (same page, `prs.js`, `Story.jsx`), then #1194 (its report link opens the reader).
+- **Old tests**: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 20.
+- **In flight**: #1194 (its report link opens the reader), #1271.
 
 ## Alternatives and non-goals
 
-Rejected (three more in the tests file):
-
-- Read GitHub when the page opens: it waits, and shows nothing offline.
+Rejected: tests file; also reading GitHub when the page opens (it waits, and shows nothing offline).
 
 ## Design probe
 Uncovered: other forges; CI history before the first read → Not included
@@ -184,6 +188,7 @@ Journey window-waits (`test/dashboard/window-waits.test.js`, part A): each case 
 Journey window-read (`test/dashboard/window-read.test.js`, parts B and D): formatted text, folded stories, documents, reader
 Journey window-lists (`test/dashboard/window-lists.test.js`, part C): checklist, History, agent runs
 Journey checks-days (`test/dashboard/checks-days.test.js`, part E; its GitHub steps 2, 4, 8, 9, 11 with F): Now, Earlier, open row, reasons
+Journey window-words (part G): words file
 Journey checks-history (`test/dashboard/checks-history.test.js`, part F): GitHub's runs kept, not read, read again
 Test files: the five above, `test/lib/switch-part-d-log.test.js` (`line`)
 Screens: against the six sheets (rule `feature-spec`), also at 440 and 720 px.
@@ -227,3 +232,4 @@ Owner: agreed 23-12, values 258d52dc, main 2a57f4e5c
 - 23-12: a red of this PC leaves Now with the next commit, as on the board (value 12); test checks-days 4b.
 - Next: the yes, then tests, after #965 and #1194 have merged.
 - 24-12: tests first: 7c3ea9b8 (failing); build not started.
+- 24-12, the user: swipe and a picture window, no grey boxes, plain words in History and Details (value 17, part G, "Yes, plain lines"). Next: the critic on these changes, then the yes again.

@@ -129,3 +129,7 @@ A row (values 12, 13):
 ## Status
 
 In `story-window-checks.md`.
+
+## Reasons
+
+A part's reason in words (value 15): `unapproved` "waits for your yes" with `trickster approve <part>`; `timeout` "Ran out of time after n min" with the rerun command and Full log; `reused green of <sha>` "This code passed before"; none "failed and kept no reason"; any other as it is written.
