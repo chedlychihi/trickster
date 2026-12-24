@@ -105,6 +105,12 @@ test("the owner's accept counts at its own commit", T, (t) => {
   merges(p);
 });
 
+test("the owner's accept naming the short sha a refusal prints counts at that commit", T, (t) => {
+  const p = pr(t);
+  accept(p, { sha: p.sha.slice(0, 7) });
+  merges(p);
+});
+
 test("the owner's accept counts with only the base merged in since", T, (t) => {
   const p = pr(t);
   accept(p, { sha: p.sha });

@@ -22,7 +22,9 @@ function reviewersFor(store, item, story, facts, head) {
   const results = screen ? Gate.results(root, config, facts, base, head, 10000) : [];
   const ux = screen && results.at(-1)?.data.verdict !== "APPROVED";
   const security = (risky || lookCalled(facts, refsOf(facts), root)) && !stands(store, item, facts, head); // #1265 values 2, 6
-  const needed = ["card-reviewer", ...(security ? ["security-reviewer"] : []), ...(ux ? ["ux-reviewer"] : [])];
+  // #1307: the merge's own reader names whoever else this head's diff owes (a risky file, a steering text)
+  const owes = head ? require("../ship/review-refusal").owed(root, store, item, head)?.roles || [] : [];
+  const needed = [...new Set(["card-reviewer", ...(security || owes.includes("security-reviewer") ? ["security-reviewer"] : []), ...(ux ? ["ux-reviewer"] : [])])];
   const lenses = risky ? ["card-reviewer/windows-process", "card-reviewer/performance"] : [];
   return { needed, called: ux && !results.length ? ["ux-reviewer"] : [...needed, ...lenses] };
 }
