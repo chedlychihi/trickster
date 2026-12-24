@@ -166,7 +166,13 @@ function localGitHooks(top, files) {
   return parts;
 }
 
-/** { parts, secrets, stopped, notes }: secrets are `file:line: rule` of every tracked file, never their text */
+/** Docs no secret scan read (#1298): a tracked link, or a file `read` gives no text for (too big, binary as UTF-16 is) */
+function unscanned(top, files) {
+  const links = new Set(git(top, ["ls-files", "-s", "-z"]).stdout.split("\0").filter((row) => row.startsWith("120000 ")).map((row) => row.slice(row.indexOf("\t") + 1)));
+  return files.filter((file) => /(\.mdc?|(^|\/)\.cursorrules)$/i.test(file) && (links.has(file) || read(top, file) === null)).map(clean);
+}
+
+/** { parts, secrets, stopped, notes, unscanned }: secrets are `file:line: rule` of every tracked file, never their text */
 function survey(top) {
   const files = tracked(top);
   const secrets = [], stopped = [];
@@ -178,7 +184,7 @@ function survey(top) {
   const parts = [...fileParts(top, files), ...localGitHooks(top, files), ...configParts(top, at)];
   const notes = hooksOf(at(".claude/settings.local.json") ?? "{}").filter((hook) => hook.script)
     .map((hook) => `note: .claude/settings.local.json (private) has a hook that calls ${hook.name}: keep that script`);
-  return { parts, secrets: secrets.map((hit) => ({ file: clean(hit.file), where: clean(hitLine(hit)) })), stopped: stopped.map(hitLine), notes };
+  return { parts, secrets: secrets.map((hit) => ({ file: clean(hit.file), where: clean(hitLine(hit)) })), stopped: stopped.map(hitLine), notes, unscanned: unscanned(top, files) };
 }
 
 module.exports = { survey, bare, isAside, isTestFile, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };

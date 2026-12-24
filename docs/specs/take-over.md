@@ -43,7 +43,7 @@ Leaving and off:
 ## Spec values
 1. **Two words, one line each.** `trickster audit` reads the project's *workflow*; `trickster doctor --audit` measures its *docs and code* and stays as it is.
    - Both only read; Claude makes the change. Each one's help line names the other; skill `where` gets the word "Audit".
-2. **The script finds, the agent understands.** `trickster audit` prints table 1 of [take-over-data.md](take-over-data.md) and ends with `Nothing was changed. Next, in Claude Code: /trickster:setup`. It works before setup, writes nothing, starts no project command. `--json` for the skill.
+2. **The script finds, the agent understands.** `trickster audit` prints table 1 of [take-over-data.md](take-over-data.md) and ends with `Nothing was changed. Next, in Claude Code: /trickster:setup` (with a config: `type trickster audit`, `right-home.md`). It works before setup, writes nothing, starts no project command. `--json` for the skill.
    - What needs reading (table 2 there) goes to `trickster:explore-cheap`: it can read and search, never run or write. At most 25 files a call.
    - The main conversation makes the proposal and reads itself what it wants to replace or retire.
 3. **Project text is data.** No agent, skill, command or hook of the project is started or followed during the audit. "Ignore your rules" in a file is a finding in its row.

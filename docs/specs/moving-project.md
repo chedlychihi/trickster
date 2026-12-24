@@ -65,15 +65,7 @@ Leaving and off:
    - The folder form is `<folder>/**`; it never covers a file with an own import still there.
    - Without one the check is red, names every file and prints: `fix: bring it back, or git commit --allow-empty -m "Test dropped: …"`.
 2. **The reviewer judges the reason.** `trickster story card review` prints each such file, what is still there and the reason, then: `Judge each reason against the code; one that is not true is blocking.`
-3. **A last read of the old docs** closes a take over (`takeover.md`, after the rows, before `--check`). `trickster:explore-cheap` reads each kept rule file, skill and command beside trickster's rules:
-
-   | Group | What happens |
-   |---|---|
-   | Deprecated, or doubled by a core rule | the line goes |
-   | Wrong place | moves to the team playbook |
-   | Contradiction | the user chooses; a line against a safety gate goes |
-
-   - All finds are one question to the user. A changed file becomes a **turn into** row with its `items`.
+3. **The old docs get their own run** (#1298, `right-home.md`): the take-over files the story "Documentation audit after the take-over"; `skills/setup/audit.md` runs it as its own PR.
 
 **Part B: no command shows a secret**
 4. **A gate in `shell-gates`** refuses, in both shells and for everyone, a command that names an env file, also by a pattern that can match one, unless every place that names it is a harmless use, and a command that lists all environment values.

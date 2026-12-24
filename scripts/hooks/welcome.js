@@ -8,7 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
-const { playbookStatus, missingLine } = require("../lib/playbooks");
+const { playbookStatus, fullPlaybooks, missingLine } = require("../lib/playbooks");
 
 const LINES = [
   "Welcome. How we work here: tell me the idea in your own words (no brief needed).",
@@ -21,7 +21,7 @@ const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of 
 const lower = (name) => String(name).trim().toLowerCase();
 
 /** { additionalContext, markSeen }: the lines for this session; markSeen: the name to record as seen (first session) */
-function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, missing = [], overrides = { active: [], refused: [] }, source = "", goals = "" }) {
+function sessionContext({ names = [], owner = "", seen = [], workflow = "", orchestrate = "", playbook = {}, missing = [], full = [], overrides = { active: [], refused: [] }, source = "", goals = "" }) {
   const lines = [workflow, orchestrate].filter(Boolean);
   if (goals) lines.push(`The project's goals: ${goals}`);
   let markSeen = null;
@@ -34,6 +34,7 @@ function sessionContext({ names = [], owner = "", seen = [], workflow = "", orch
   if (playbook.team) lines.push(`Read the team playbook before the first job: ${playbook.team} (this project's own rules and corrections).`);
   if (isOwner && playbook.owner) lines.push(`On this clone (the owner's) also read ${playbook.owner}.`);
   for (const { kind, file, refused } of missing) if (kind === "team" || isOwner) lines.push(refused || missingLine(file));
+  for (const { kind, text } of full) if (kind === "team" || isOwner) lines.push(text);
   for (const one of overrides.active) lines.push(`Override: ${one.kind} ${one.name}: use ${one.relative || one.file}, not trickster's.`);
   for (const one of overrides.refused) lines.push(`Override ${one.replaces} refused: ${one.why}.`);
   return { additionalContext: lines.length ? lines.join("\n") : null, markSeen };
@@ -124,7 +125,8 @@ async function main(raw) {
     pruneCauses(causeTrust(root), { retentionDays: config.state.retentionDays });
   } catch { process.stderr.write("cause: could not prune cause records\n"); }
   const dir = require("../lib/main-checkout").stateDir(root, { config });
-  const setup = require("./setup-check").startSetupCheck({ root, state: dir, mode: require("../lib/workflow-mode").currentMode(root, config), budgetMs: SETUP_BUDGET_MS }).catch(() => ({}));
+  const mode = require("../lib/workflow-mode").currentMode(root, config);
+  const setup = require("./setup-check").startSetupCheck({ root, state: dir, mode, budgetMs: SETUP_BUDGET_MS }).catch(() => ({}));
   // the probes and the setup check run side by side: the worst case is the slowest one, not their sum
   const probes = Promise.all([run("git", ["config", "user.name"], root), run("gh", ["api", "user", "-q", ".login"], root),
     run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate", "--no-status"], root, orchestrateTimeout()), setup]);
@@ -145,9 +147,11 @@ async function main(raw) {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8").replace(/\r\n/g, "\n"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
+  // #1298: no clean-up offer after a compact or when nobody is there to say yes
+  const full = input.source === "compact" || mode === "Away" || require("../lib/switches").nightOn(root) ? [] : fullPlaybooks(root, config);
   let answers = ""; // #1273 value 12: lines no running session will print; taken last, so a hook killed while it waited loses none
   try { answers = require("../story/watch-results").unheard(dir, String(input.session_id || ""), Date.now()).join("\n"); } catch (error) { process.stderr.write(`trickster: queued lines not read: ${error.message}\n`); }
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [answers, probe, view, steps, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [answers, probe, view, steps, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, full, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

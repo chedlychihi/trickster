@@ -80,7 +80,7 @@ test("each correction word or phrase adds the Owner correction reminder, whole w
   const p = intake(t);
   const prompts = ["no, use the other file", "Nope, that file", "wrong file again", "stop that", "that's wrong", "That is wrong, redo it", "this is NOT WHAT I ASKED",
     "I said only your files", "I told you twice", "you should have run the tests", "why did you delete it", "don't do that again", "you forgot the tests", "that's not right"];
-  for (const prompt of prompts) assert.match(reminder(p, prompt), /Owner correction\? .*Playbook: <file> now says/, prompt);
+  for (const prompt of prompts) assert.match(reminder(p, prompt), /Owner correction\? .*home \(rule playbook-homes\).*Playbook: <file> now says/, prompt);
 });
 
 test("a question, a plain request and the words now or know add no reminder", (t) => {
