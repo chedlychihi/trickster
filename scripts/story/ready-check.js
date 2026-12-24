@@ -62,7 +62,7 @@ function designStops(config, text) {
 }
 
 /** → { stops, warns } as lines without the story; `text` is the spec on `branch` */
-function check(store, { text, parts, touches, branch }) {
+function check(store, { text, parts, touches, branch, ref, file, fetch = false }) {
   const { config } = store;
   const limit = limitOf(store);
   const stops = [], warns = [];
@@ -74,10 +74,15 @@ function check(store, { text, parts, touches, branch }) {
   const files = Cards.pathsIn(touches);
   const { isScreenChange, readTargets } = require("../lib/ui-targets");
   if (isScreenChange(files, config)) {
-    const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root); // the pictures are on the story's branch
+    const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root, { spec: file, fetch }); // the pictures are on the story's branch
     if (reason) stops.push(`a screen change needs an owner-confirmed "Targets:" line: ${reason}`);
   }
+  const probe = require("./probe-section").bodyOf(text, require("./probe-section").HEADING);
+  if (probe.starts && !probe.body.some((line) => line.startsWith("Loop:"))) stops.push('the "## Design probe" section needs a "Loop: <what opens it, what closes it, who notices when it stays open>" row, or "Loop: none: <reason>"');
   stops.push(...designStops(config, text));
+  // #1208: the old tests the spec's "Gone or changed" entries hit, at the spec branch's commit
+  const items = (partsOf(parts) || []).reduce((sum, row) => sum + row.items, 0);
+  stops.push(...require("../checks/old-tests").specStops(store.root, { text, ref, file, items }));
   if (!files.length) return { stops, warns };
   const { refusal } = require("../lanes/approval");
   const trust = require("../lib/main-checkout").trustDir(store.root);

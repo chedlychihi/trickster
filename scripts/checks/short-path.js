@@ -123,6 +123,19 @@ function read(root, store, branch) {
   return answer("short", `text only, ${lines} of ${limit} lines`);
 }
 
+/** Is the branch's path short: the in-flight caps ask it for every story in flight, so a branch whose net diff already says no
+ * (a file that runs, or too many lines) costs no walk over its commits */
+function isShort(root, store, branch) {
+  try {
+    const { ref, config, limit } = baseOf(root, store);
+    const { VERSION_FILES } = require("../lib/source");
+    const rows = git(root, "diff", "--numstat", "--no-renames", "-z", `${ref}...${branch}`, "--").split("\0").filter(Boolean).map((row) => row.split("\t"))
+      .filter(([, , file]) => !VERSION_FILES.includes(file));
+    if (rows.some(([, , file]) => !isText(file, config)) || rows.reduce((sum, [added, removed]) => sum + (Number(added) || 0) + (Number(removed) || 0), 0) > limit) return false;
+  } catch { return false; } // unread: not short, as pathOf says
+  return pathOf(root, store, branch).path === "short";
+}
+
 /** → { path: "short"|"normal"|"risky", why, steering?, text? } of `branch` (a branch, ref or commit) */
 function pathOf(root, store, branch) {
   try { return read(root, store, branch); } catch (error) { return { path: "normal", why: `diff not read: ${String(error.message).split("\n")[0]}` }; }
@@ -149,4 +162,4 @@ function nextText(root, store, item) {
   return `${found.path}: ${found.why}; reader: ${readers.map((role) => `${role}-reviewer`).join(" and ")}`;
 }
 
-module.exports = { pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };
+module.exports = { isShort, pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };

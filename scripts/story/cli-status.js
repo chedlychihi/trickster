@@ -1,7 +1,7 @@
 // `trickster story status [--json] [--no-file] [--since <ISO>]` (part 1a): the plan as one view,
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
 // facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
-// `story status need …` (tracks.js). Tests:
+// `story status need …` (tracks.js). `--night` (#1270): night-status.js, never status.md. Tests:
 // test/story/status.test.js, test/story/status-tracks.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -30,9 +30,8 @@ function notesOf(dir, skipped) {
 }
 
 /** Away's start while the mode is on (value 23), else null */
-function awaySince(store) {
-  const mode = require("../lib/workflow-mode");
-  const at = mode.currentMode(store.root, store.config) === "Away" ? Date.parse(mode.gitConfig(store.root, "trickster.awayStarted")) : NaN;
+function awaySince(store, settings) {
+  const at = require("../lib/workflow-mode").currentMode(store.root, store.config, Date.now(), settings) === "Away" ? Date.parse(settings.read("trickster.awayStarted")) : NaN;
   return Number.isFinite(at) ? at : null;
 }
 
@@ -48,6 +47,8 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
     return empty;
   };
   const list = snapshot.list || store.read();
+  let read; // this clone's settings: one git call for both readers below, none when neither reads
+  const settings = () => (read ||= require("../lib/workflow-mode").settingsOf(store.root));
   const facts = timed("facts", () => T.localFacts(store), []);
   const plan = snapshot.plan || timed("plan.json", () => T.readPlan(store.dir), {});
   const view = snapshot.view || timed("PR and branch states", () => readView(store.dir), {});
@@ -56,7 +57,7 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())), memo: snapshot.memo }) : new Map();
   const notes = timed("session hand-off", () => notesOf(store.dir, skipped), "");
-  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone() });
+  const model = statusModel({ list, facts, view, plan, checks, specs, config: store.config, now: store.now(), since: since ?? awaySince(store, settings()), skipped, withStates: modelOnly, drift: snapshot.drift, clone: store.clone(), waitDays: modelOnly ? 0 : require("./waits").waitDaysOf(store, settings()) });
   if (modelOnly) return { model }; // the dashboard draws its own text: no print, no switch-line read
   // the switch lines and the Notes end the text, so the file and the print stay one text (test/story/status.test.js)
   const text = [statusText(model, { max }), ...(model.count ? [`Line: ${model.count.done} of ${model.count.all} done · ${ideasOf(list)}`, ...require("./next-start").lines(list, store)] : []), switchLine(store.root, "localGate"), lastChange(store.dir), notes].filter(Boolean).join("\n");
@@ -108,6 +109,7 @@ function run(command, args, context) {
   if (command === "track" && Object.hasOwn(T.VERBS, args[0] || "") && (context.env?.TRICKSTER_AGENT || context.caller?.())) { err("Agents propose a home: ask the main conversation to place it"); return 1; }
   if (command === "track" && args[0] && !args[0].startsWith("--") && args[0] !== "list") return change("track", T.VERBS, args, context);
   if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
+  if (command === "status" && args.includes("--night")) return require("./night-status").run(context, build); // passed in: no import cycle
   const at = args.indexOf("--since");
   const since = at < 0 ? null : Date.parse(args[at + 1]);
   if (at >= 0 && !Number.isFinite(since)) { err("trickster story status: --since needs an ISO time"); return 1; }

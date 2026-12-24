@@ -182,10 +182,10 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     const channelled = devChannel ? { ...current, channel: "dev" } : current;
     saveSettings = prepareSettings(top, VERSION, channelled.channel, answers?.extras?.allow === true ? ALLOW : []);
     const problems = shapeProblems(answers);
-    if (!problems.length) { config = configOf(answers, channelled); problems.push(...validateConfig(config)); }
+    if (!problems.length) { config = configOf(answers, Object.keys(current).length ? require("../lib/migrations").convert(channelled) : channelled); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
     // an unchanged config is not rewritten: the file's own line ends and key order stay
-    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual(withDefaults(config), withDefaults(current));
+    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual({ ...withDefaults(config), version: 0 }, { ...withDefaults(current), version: 0 }); // #1253: never for the number alone
     // Share update's clone lock on github only; re-read all inputs after acquiring it.
     if (config.prGate?.ci === "github" && !locked) return withLock(path.join(trustDir(top), "update"),
       () => apply(root, answers, { out, err, locked: true }), { timeoutMs: 0 });
@@ -215,7 +215,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   const title = `Skill: ${need}`;
   if (need && !require("../story/store").openStore(top, { config: withDefaults(config), importing: true }).read().items.some((item) => item.title === title)) {
     changed = true;
-    require("../story/cli").main(["add", title, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
+    require("../story/cli").main(["add", title, "--details", `Run skill extend (/extend) for: ${need} (named at setup)`], { cwd: top, out, err });
   }
   out(changed ? "Next: trickster update (saves the pinned copy), then trickster doctor --git-hooks, then trickster approve <lane> per lane." : "Unchanged: setup wrote nothing.");
   return 0;

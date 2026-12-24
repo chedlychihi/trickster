@@ -26,7 +26,7 @@ One table, then one question: "yes, or what should change". Columns:
 - the track and its stories: each has what the owner gets when it ships and the old stories it takes in (id and title);
 - below it, the stories already solved (with the proof), the ones to drop, the ones that go elsewhere.
 
-Rules: each story ships on its own and is complete when it ships; at most 7 parts; an existing story that fits a part is kept and renamed, never copied; a story in progress is never closed, it becomes the part it fits. Nothing is moved before the yes. Unattended, the table waits as a proposal in the return report.
+Rules: each story ships on its own and is complete when it ships; at most 7 stories; an existing story that fits is kept and renamed, never copied; a story in progress is never closed, it becomes the story it fits. Nothing is moved before the yes. Unattended, the table waits as a proposal in the return report.
 
 ## After the yes, in this order
 

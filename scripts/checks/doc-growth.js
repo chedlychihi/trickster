@@ -32,6 +32,14 @@ const kindOf = (file) => KINDS.find(([, pattern]) => pattern.test(file))[0];
 const kb = (bytes) => (bytes / KB).toFixed(1);
 const showOr = (root, ref, file) => { try { return git(root, "show", `${ref}:${file}`); } catch { return null; } };
 
+/** Why a doc is refused: over its kind's limit and longer than `before` (null: a new doc) by more than the room; else null */
+function sizeProblem(file, now, before, sizes, name) {
+  const kind = kindOf(file);
+  const limit = (kind === "claude" ? 8 : sizes[kind]) * KB, size = measured(now, kind);
+  const old = before === null ? 0 : measured(before, kind);
+  return size > limit && size - old > TOLERANCE ? `${file}: ${kb(size)} KB, limit ${limit / KB} KB, ${kb(size - old)} KB longer than on ${name}: ${HOW}` : null;
+}
+
 /** `[{ status, file, from }]` of the .md files the branch changed (git -z: names with spaces and accents stay whole) */
 function changedDocs(root, fork) {
   const parts = git(root, "diff", "--name-status", "-z", "-M", "--no-ext-diff", fork, "HEAD", "--").split("\0");
@@ -75,17 +83,15 @@ function docGrowth(root, { base } = {}) {
   const lines = [], docs = changedDocs(root, fork);
   const homes = docs.some((one) => one.status === "A") ? homesOf(root, fork, config) : null;
   for (const { status, file, from } of docs) {
-    const kind = kindOf(file), now = showOr(root, "HEAD", file);
+    const now = showOr(root, "HEAD", file);
     if (now === null) continue;
     if (status === "A" && homes && !/(^|\/)README\.md$/.test(file) && file.includes("/") && !homes.some((home) => file.startsWith(`${home}/`))) {
       lines.push(`${file}: new doc outside the known places (${homes.join(", ")}): move it to one of them`);
     }
-    const limit = (kind === "claude" ? 8 : sizes[kind]) * KB, size = measured(now, kind);
-    const before = status === "A" || status === "C" ? null : showOr(root, fork, from);
-    const old = before === null ? 0 : measured(before, kind);
-    if (size > limit && size - old > TOLERANCE) lines.push(`${file}: ${kb(size)} KB, limit ${limit / KB} KB, ${kb(size - old)} KB longer than on ${name}: ${HOW}`);
+    const problem = sizeProblem(file, now, status === "A" || status === "C" ? null : showOr(root, fork, from), sizes, name);
+    if (problem) lines.push(problem);
   }
   return { ok: growth === "warn" || !lines.length, lines };
 }
 
-module.exports = { docGrowth };
+module.exports = { docGrowth, sizeProblem, NOT_JUDGED };

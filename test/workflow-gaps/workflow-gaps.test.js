@@ -33,7 +33,7 @@ const say = (run) => `${run.stdout}\n${run.stderr}`;
 const GUARD = path.join(ROOT, "scripts", "hooks", "fact-guard.js");
 
 // ---------- R1: one reader decides where builders check ----------
-test("R1: after work --checks github the builder's card says GitHub; default says the PC; no agent text names the profile key", { timeout: 300000 }, (t) => {
+test("R1: after work --checks github the builder's card says GitHub; default says this PC; no agent text names the profile key", { timeout: 300000 }, (t) => {
   const p = parallel(t, { template: templates, prGate: { ci: "github", requiredChecks: NAMES }, work: { profiles: { normal: { builderCheck: "touched" } } } });
   const set = p.run("work", ["--checks", "github"]);
   assert.equal(set.status, 0, p.say(set));
@@ -42,7 +42,7 @@ test("R1: after work --checks github the builder's card says GitHub; default say
   assert.equal(card.status, 0, p.say(card));
   assert.match(card.stdout, /On GitHub through a draft PR/);
   assert.equal(p.run("work", ["--checks", "default"]).status, 0);
-  assert.match(p.run("story", ["card", "rules", "builder"]).stdout, /On the PC: the time depends/, "this clone's own value, read again");
+  assert.match(p.run("story", ["card", "rules", "builder"]).stdout, /On the PC:/, "nothing set is this PC (#1260)");
   for (const file of ["agents/builder.md", "skills/orchestrate/job-card.md", "rules/feature-spec.md", "skills/feature-build/SKILL.md"])
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), "utf8"), /builderCheckOn/, `${file} names a profile key: the card says where`);
 });
@@ -162,7 +162,7 @@ test("R4: a resumed reviewer's call (an agent id, no agent type) is logged under
 test("R4: a call-log line stays as long as its agent runs, past the old 30 second window", { timeout: 300000 }, (t) => {
   const p = gating(t);
   reviewer(p, "card-reviewer", "card-9");
-  log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
+  log(p, { at: new Date(Date.now() - 5 * 60000).toISOString(), agent: "card-reviewer", from: "trickster", agentId: "card-9", verdict: `trickster verdict APPROVED --sha ${p.head()}` });
   const done = p.run("verdict", ["APPROVED", "--sha", p.head()], { cwd: p.main });
   assert.equal(done.status, 0, say(done));
   assert.deepEqual(p.verdicts().map((one) => one.data.agentId), ["card-9"]);

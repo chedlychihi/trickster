@@ -70,6 +70,11 @@ test("a new profile's card prints the end check and says it runs only the added 
   assert.doesNotMatch(text, /every lane your changed files select/);
 });
 
+test("a new profile's card says where the end check runs: GitHub or this PC (#1260)", T, (t) => {
+  assert.match(card(t, "new", "github"), /end check: on GitHub/);
+  assert.match(card(t, "new", "pc"), /end check: on this PC/);
+});
+
 test("a none profile's card has no check command and says built needs only the commit (#973)", T, (t) => {
   const text = card(t, "none");
   assert.doesNotMatch(text, /trickster check --(no-post|all)/);

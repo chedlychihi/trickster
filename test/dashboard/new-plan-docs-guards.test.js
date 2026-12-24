@@ -17,11 +17,10 @@ test("only the fixed folders are listed, and no other file opens", { timeout: 12
   for (const rel of ["notes.md", "docs/other.md", "docs/specs/deep/inner.md", "session-reports/notes.txt", ".trickster/handoffs/session.json"]) put(s.where.main, rel, "# Secret\n", 1);
   const dashboard = await serve(t, s.where.main);
   const list = await listing(dashboard);
-  assert.equal(list.total, 7);
+  assert.equal(list.total, 6, "the spec is left out (#965)");
   assert.ok(!list.rows.some((row) => row.title === "Secret"));
-  const spec = list.rows.find((row) => row.kind === "spec");
   for (const name of ["..%2Fother.md", "..%5Cother.md", "deep%2Finner.md", encodeURIComponent(path.join(s.where.main, "notes.md"))])
-    assert.equal((await ask(dashboard, `/api/reports/${spec.dir}/${name}`)).status, 404, name);
+    assert.equal((await ask(dashboard, `/api/reports/spec/${name}`)).status, 404, name);
   assert.equal((await ask(dashboard, "/api/reports", { host: "evil.example:80" })).status, 403, "another host");
 });
 
@@ -49,7 +48,7 @@ test("a file swapped for a link or deleted after the list says not found, and th
   fs.rmSync(path.join(s.where.main, "session-reports", older.name));
   assert.equal((await open(dashboard, older)).status, 404, "deleted");
   const after = await listing(dashboard);
-  assert.equal(after.total, 5);
+  assert.equal(after.total, 4);
   assert.ok(!names(after).includes(older.name) && !names(after).includes(night.name));
 });
 

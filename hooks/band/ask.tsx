@@ -75,13 +75,18 @@ async function yes($: any, mine: Open, redraw: Redraw) {
 
 /** Night status: one press, sent at once; the message box is not touched */
 export async function nightStatus($: any) {
-  const { night, nightSince } = menu.state ?? {}
+  const { night, nightSince, nightTable } = menu.state ?? {}
   if (!night || asking.status) return
   asking.status = true
   try {
-    const text = `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
+    const text = nightTable ? 'Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.'
+      : `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
     await $.prompt.submit({ text, asUser: true, consent: 'Pressed "Night status"' })
   } catch { /* nothing was sent; the button stays */ } finally { asking.status = false }
+}
+
+export async function questions($: any) {
+  try { await $.command.run({ command: 'trickster:questions' }) } catch { /* nothing ran; the button stays */ }
 }
 
 export async function recap($: any) {
@@ -122,12 +127,12 @@ async function checkBox($: any) {
 const counted = (n: number, one: string) => (n ? `${n} ${one}${n > 1 ? 's' : ''}` : '')
 
 function sessionReason(agents: number, tasks: number) {
-  const running = [counted(agents, 'agent'), counted(tasks, 'background task')].filter(Boolean).join(' and ')
+  const running = [counted(agents, 'agent'), counted(tasks, 'command')].filter(Boolean).join(' and ')
   const stop = running ? `${running} ${agents + tasks === 1 ? 'finishes or is' : 'finish or are'} stopped.` : ''
   return [stop, menu.state?.night ? 'The night run ends too.' : ''].filter(Boolean).join(' ')
 }
 
-/** The same in one clause, for one narrow line: "3 agents, 2 tasks and the night run end." */
+/** The same in one clause, for one narrow line: "3 agents, 2 commands and the night run end." */
 function shortReason(agents: number, tasks: number, task: string) {
   const all = [counted(agents, 'agent'), counted(tasks, task), menu.state?.night ? 'the night run' : ''].filter(Boolean)
   if (!all.length) return ''
@@ -166,7 +171,7 @@ export async function askBlock($: any, view: View) {
   const say = (title: string, reason: string, label: string) => ({ mark, title, reason, actions: [{ key: 'yes', label, primary: true, run: () => yes($, open, redraw) }, shut('No', 'no')] })
   const yesEnd = (what: string) => (compact || (!terminal && !wide) ? 'Yes, end' : `Yes, end ${what}`)
   if (open.q === 'session') {
-    const short = say('End session?', shortReason(agents, tasks, terminal ? 'task' : 'background task'), 'Yes, end')
+    const short = say('End session?', shortReason(agents, tasks, 'command'), 'Yes, end')
     return fitting(say(compact && terminal ? 'End session?' : 'End this session?', sessionReason(agents, tasks), yesEnd('session')), short)
   }
   if (open.q === 'stop') {

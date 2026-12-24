@@ -53,10 +53,10 @@ The local route makes proof `local`, even with local `none`. Required generated 
 `ci`, with a printed mismatch. Forced strict raises proof only; parallel keeps the user's setting. Workflow edits force CI.
 
 A builder's own check follows the work profile: `builderCheck` (`new`, `none`, `related`, `touched`, `all`) says how
-much, `builderCheckOn` where (`pc` or `github`). The command is `trickster check --no-post --story <id>`; "built" needs it
+much, `builderCheckOn` where (`pc` or `github`; not set: `pc`, and where the base's `prGate.ci` is `github`, setup and `/trickster:settings` ask), for `new` too; `--here` runs it on this PC once, and `trickster settings` prints the place (#1260). With `prGate.ci: github` on the base, a whole test run on this PC (`npm test`, a bare or folder `node --test`, over 20 named files, two whole lanes, `check --all` on the PC) is refused to an agent and the main conversation; the user runs it in their own terminal, or sets `wideRun: allow` for the profile (#1208). The command is `trickster check --no-post --story <id>`; "built" needs it
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
-`prepareMinutes` (#855; 0 to 1440, default 180) is how much of the path's work counts as prepared before a run; `planOrder` is still accepted and does nothing (#1191). `triage` is still accepted and does nothing (#1192).
+`trickster tests run <file>…` runs named test files under `maxMemory`: [spec](specs/pc-stays-usable.md).
 
 Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.
@@ -140,13 +140,15 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
-- `lanes[].parts` (1 to 8, needs `testGlob`, #909): CI runs the lane as jobs `T.1of5` to `T.5of5`, part i every 5th file
-  from the i-th on. The lane's approval covers its parts; a part's green is never the lane's. No parts in a serial
-  profile or a local check; `check --lane T.2of5` runs one.
+- Parts (#909, #1269): CI runs a `testGlob` lane as jobs `T.1of3` to `T.3of3`, part i every 3rd file from the i-th on.
+  The plan takes the number from the job times on main, to keep a job under the base profile's `ci.partMinutes`
+  (3; 0 never splits); `lanes[].parts` (1 to 8) sets it exactly ([rules](specs/even-test-groups.md)). The lane's
+  approval covers its parts; a part's green is never the lane's. No parts in a serial profile or a local check.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
 - The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
   the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
+- A finished step's next start comes from here (#1256, `docs/specs/next-step-starts.md`): `scripts/story/watch-results.js` reads the GitHub run. Only the watch and `trickster doctor` read GitHub; they save the answer with its time. `trickster agents --watch --session <id>` ends when a ship or a run of this session's story has a result, and prints the next step.
 - A short text change (`work.profiles.<name>.shortLines`, `scripts/checks/short-path.js`) needs one reader and only warns on a shared file that merges cleanly; a `docs` or `chore` story with code is tested first. Spec: `docs/specs/short-route.md`.
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.

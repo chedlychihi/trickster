@@ -9,14 +9,14 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
 (`gh auth login`), both signed in; a project folder. GitHub only. No git or GitHub repository yet? Setup offers both.
 
 ### Install
-1. In a terminal, in your project's folder, one after the other:
+1. In a terminal, in your project's folder, one after the other (the newest version, from `main`):
 
    ```sh
-   claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+   claude plugin marketplace add chedlychihi/trickster#main --scope local --sparse .claude-plugin agents bin hooks rules scripts skills
    ```
 
    ```sh
-   claude plugin install trickster@trickster --scope project
+   claude plugin install trickster@trickster --scope local
    ```
 
 2. Start Claude Code there and type `/trickster:setup`. Answer its questions; nothing is written before your OK.
@@ -25,6 +25,18 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
    Until then commits on other branches are refused.
    A new repository has no pull request: Claude asks you to allow `trickster first-push` instead.
 4. Ask Claude to run `trickster doctor --setup`. No line may start with `fail`; each one names its fix.
+
+How trickster works for you (pace, checks, messages): type `/trickster:settings`, or say "make trickster faster".
+
+### The release, once it exists
+Releases will live on the branch `stable`. Once it exists, run these two in place of step 1, then go on with step 2.
+
+```sh
+claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills
+```
+```sh
+claude plugin install trickster@trickster --scope project
+```
 
 ### Your first story
 A story is one piece of work. Start small:
@@ -37,23 +49,22 @@ More than one: type `orchestrate`. Leaving the PC: say `going afk`.
 Type `/trickster:update`. Your stories stay.
 
 ### Stop or remove
-Stop: ask Claude to stop the dashboard, then close Claude Code.
-
-Remove, in this order:
+Stop: ask Claude to stop the dashboard, then close Claude Code. All screen drawings, without trickster: `git fetch origin 'refs/trickster/drawings/*:refs/trickster/drawings/*'`.
+To remove, in this order:
 1. While trickster still runs: ask Claude to stop the dashboard. Said yes to rtk or the PATH shim (they serve all your
    projects)? In your own terminal: `trickster setup --remove-rtk`, then `trickster setup --remove-shim`.
    No `trickster` command: `node .trickster/pkg/v<version>/bin/trickster.js setup --remove-rtk`.
 2. In every clone, in your own terminal: `git config core.hooksPath`. Only if it names `.trickster/githooks`, run
    `git config --unset core.hooksPath`. Had your own hooks folder? `.trickster/githooks/chain.json` names it: set
-   `core.hooksPath` back to it.
-3. In your main folder, one after the other:
+   `core.hooksPath` back to it. Then delete `.trickster/githooks/chain.json`.
+3. In your main folder, one after the other (installed from the release: `--scope project` in both):
 
    ```sh
-   claude plugin uninstall trickster@trickster --scope project
+   claude plugin uninstall trickster@trickster --scope local
    ```
 
    ```sh
-   claude plugin marketplace remove trickster --scope project
+   claude plugin marketplace remove trickster --scope local
    ```
 
 4. In every clone: delete `.trickster/` (your stories are in it), before the next step stops git from ignoring it.
@@ -80,6 +91,8 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
 
 - `setup`, `update`, `doctor` (`--setup`, `--audit`, `--secrets`, `--packages`, `--specs`, `--docs-impact`, `--git-hooks`,
   `--restore`): install, pin, migrate and check this clone.
+- `audit` (`--json`, `--plan <file>`, `--stories`, `--check`): how a project with its own workflow works today, then the proof of
+  the take over; `doctor --audit` measures docs and code instead.
 - `setup --statusline` (`--replace` over your own): Claude Code's status line shows the running agents in this clone.
 - `story` (list, add, set, show, card, plan, check, fact, watch, undo, …): the stories, their facts and job cards.
 - `check` (`--light`, `--all`, `--lane <name>`), `approve <lane>`: the local gates and lane approvals.
@@ -91,15 +104,13 @@ Your project keeps its `trickster.config.json`, what the setup pull request show
   picked references, agent traps, rules as agents read them, suggested tools, importing another workflow's stories.
 
 ### Config
-
 `trickster.config.json` is checked against its schema; `trickster doctor` names a bad key. The main keys:
 `branches` (base and protected branches), `lanes` (the check commands and the files that trigger them), `prGate`
 (PR template, status name, required checks, router), `channel`, `ui`, `codex`, `planner`, `stories`, `dashboard`,
-`tools`, `runtime.docsMap` and `extensions` (a project's own story and fact kinds). Details: the
+`tools`, `runtime.docsMap` and `extensions` (a project's own story and fact kinds, and its own agents: `/extend`). Details: the
 [spec](docs/specs/trickster.md) and the specs under `docs/specs/`.
 
 ### More
-
 - Checks (PR checks, the local gate, the release run): [docs/checks.md](docs/checks.md)
 - A teammate, a second clone, your own git hooks: [docs/onboarding.md](docs/onboarding.md)
 - Spec and phase plan: [docs/specs/trickster.md](docs/specs/trickster.md)

@@ -32,6 +32,7 @@ function historyOf(item, facts) {
 const WORD = { "tests-written": "tests", built: "checks", fixes: "building", approved: "checks", red: "checks", closed: "checks", "codex-started": "building", "codex-red": "checks" };
 
 function displayOf(stage, facts) {
+  facts = facts.slice(facts.findLastIndex((fact) => fact.kind === "merged" && require("./facts").isWork(fact)) + 1); // a reopened story starts anew (#965)
   if (stage === "merge") {
     const last = [...facts].reverse().find((fact) => ["look-asked", "look-ok"].includes(fact.kind));
     return last?.kind === "look-asked" ? "look" : "merge";

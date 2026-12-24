@@ -6,7 +6,8 @@
 //   set <id> [fields] [--force "<reason>"]                     [--why "<reason>"] --after <id|PR #n>…
 //                                                              --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | hold <id> "<why>" --after|--until|--ask | resume <id> | restore [<copy>] (cli-moves.js)
-//   list --all (old Done too)
+//   list --all (old Done too) | drawings save <spec> <file>… | get <spec | file@sha7> | built <spec> (drawings.js)
+//   can-start <id> --as builder|test-writer [--model <m>] [--effort <e>] [--stronger]   every reason a start is refused; writes nothing
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
 //   tick <id>.<n> <commit> | untick <id> <n> | step move <id>.<n> --to <story>|track | step drop <id>.<n> --why "…" (checklist.js) | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]]
@@ -73,6 +74,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const Line = require("./cli-line"), gone = Line.replaced(args);
   if (gone) { err(gone); return 1; }
   const before = command === "restore" ? null : store.raw(); // refuse before any write; this one takes a damaged list
+  if (command === "can-start") return require("../hooks/start-list").canStart(rest, { store, out, err }); // #1208: the hook's words, no added titles
   return require("./short").printed(({ out, err: print }) => {
   const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised: type it as one plain command"); } };
   const now = store.now;
@@ -103,6 +105,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (["tick", "untick"].includes(command) || (command === "step" && ["move", "drop"].includes(rest[0]))) return require("./checklist").run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "add" && rest.includes("--from-track")) return require("./track-todo").take(option("--from-track"), { store, out, err, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
+  if (command === "drawings") return require("./drawings").run(rest, { cwd, out, err, built: (spec) => require("./drawings-current").built(cwd, store, spec) }); // #1252
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");

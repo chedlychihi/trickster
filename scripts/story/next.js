@@ -21,6 +21,15 @@ function staleVerdicts(store, item, facts) {
     .map(([role, data]) => `${role} approved at ${String(data.sha).slice(0, 7)}, head ${head.slice(0, 7)}: re-review`);
 }
 
+/** #1256: the open calls of this session, then each agent that stopped without a report; never breaks `next` */
+function openLines(store) {
+  try {
+    const quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes;
+    const now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
+    return [...require("./steps-plan").callLines(store, process.env.CLAUDE_CODE_SESSION_ID || ""), ...require("./agent-pulse").goneLines(store.dir, now, quiet)];
+  } catch (error) { return [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
+}
+
 const USAGE = "trickster next [<story> | #<story> | <clone>-<story>] [--json]";
 
 function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
@@ -57,13 +66,17 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     lines.push(...stale);
+    lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
     const short = require("../checks/short-path").nextText(store.root, store, item); // #973
     if (short) lines.push(short);
     return { id: item.id, state: state.id, line: nextLine(story), lines, head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
-  else out(stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.");
+  else {
+    const calls = openLines(store), red = calls.filter((line) => line.startsWith("main is red") && !line.includes("holds nothing")); // value 8: before new work
+    out([...red, stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.", ...calls.filter((line) => !red.includes(line))].join("\n"));
+  }
   return 0;
 }
 

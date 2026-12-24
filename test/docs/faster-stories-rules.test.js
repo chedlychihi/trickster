@@ -54,11 +54,12 @@ test("rules/feature-spec.md and the builder file say the builder writes the fail
   assert.match(text("agents", "builder.md"), /Tests first:.{0,300}(?:normal|small) route|(?:normal|small) route.{0,300}Tests first:/is);
 });
 
-test("both reviewer files name the Head: line and stop BLOCKED when the branch head differs", () => {
+// #1208: a moved branch is read again in the reviewer's own copy; only one that keeps moving stops it
+test("both reviewer files name the Head: line, their own copy, and BLOCKED when the branch keeps moving", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const file = text("agents", `${name}.md`);
-    assert.match(file, /Head:/, name);
-    assert.match(file, /Head:.{0,250}BLOCKED|BLOCKED.{0,250}Head:/, `${name}: BLOCKED when the head differs`);
+    assert.match(file, /Head:.{0,250}--review <sha> --as/, name);
+    assert.match(file, /git diff <read>\.\.<head>.{0,300}BLOCKED: the branch keeps moving/, `${name}: a new read, then BLOCKED`);
   }
 });
 

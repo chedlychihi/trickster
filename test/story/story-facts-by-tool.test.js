@@ -180,7 +180,7 @@ test("a verdict whose sha is not the branch HEAD writes no approved and a findin
 test("a hand-back keeps at most 8 fact lines on the agent's entry", (t) => {
   const p = setup(t);
   startAgent(p, "test-writer");
-  const message = `DONE: x\n${Array.from({ length: 10 }, (_, at) => `fact: built branch=feature/x commit=abc123${at}`).join("\n")}`;
+  const message = `DONE: x\nNot run: none\n${Array.from({ length: 10 }, (_, at) => `fact: built branch=feature/x commit=abc123${at}`).join("\n")}`;
   const done = hook(p, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_id: "tw-1", agent_type: "trickster:test-writer", tool_input: { message } });
   assert.equal(done.status, 0, done.stderr);
   const entries = JSON.parse(fs.readFileSync(path.join(p.state, "agents-active.json"), "utf8"));

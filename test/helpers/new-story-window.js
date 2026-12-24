@@ -56,7 +56,7 @@ function codexJob(t, where, { id = 1, state = "done", change = true, extra = {} 
 /** The window's address form, learnt from a click on a card: at(id) is the address of that story */
 async function opened(t, dashboard, { id = 1, ...options } = {}) {
   const page = await S.board(t, dashboard, options);
-  page.$(`[data-card="${id}"]`).click();
+  page.$(`[data-card="${id}"] a`).click();
   await page.until(() => page.$(`[data-story-window="${id}"]`), 6000, "the story window after a click on the card (not built yet)");
   const url = page.url();
   return { page, url, at: (other) => url.replace(new RegExp(`${id}(?!.*${id})`), String(other)) };

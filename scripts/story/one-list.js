@@ -193,10 +193,10 @@ const inFlight = (list, except) => list.items.filter((item) => (IN_FLIGHT.includ
 
 /** The overall cap of stories in flight (#813 value 13): { cap, profile, knob } from, first that applies, (a) the active profile's `stories` set in
  * the config, (b) for normal only an explicit `stories.caps.inFlight`, (c) the profile's built-in value; read at every start, never cached */
-function storyCap(config, root) {
+function storyCap(config, root, named) {
   const WM = require("../lib/workflow-mode");
   const work = config?.work || require("../lib/config").withDefaults({}).work;
-  const name = root ? WM.profileName(root, { work }) : work.default;
+  const name = named ?? (root ? WM.profileName(root, { work }) : work.default);
   const legacy = config?.stories?.caps?.inFlight;
   if (name === "normal" && legacy !== undefined && !work.storiesSet?.includes("normal")) return { cap: legacy, profile: name, knob: "stories.caps.inFlight" };
   return { cap: work.profiles[name].stories, profile: name, knob: `work.profiles.${name}.stories` };
@@ -207,7 +207,7 @@ function heldBy(list, item, config, root) {
   if (!item || IN_FLIGHT.includes(item.stage)) return null;
   const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
   // #973: a story whose diff is short holds no start; git is asked only when a cap is full
-  const short = (one) => one.link?.branch && require("../checks/short-path").pathOf(root, { config }, one.link.branch).path === "short";
+  const short = (one) => one.link?.branch && require("../checks/short-path").isShort(root, { config }, one.link.branch);
   const counted = (stories, cap) => (!root || stories.length < cap ? stories : stories.filter((one) => !short(one)));
   const { cap, profile, knob } = storyCap(config, root), all = counted(inFlight(list, item.id), cap);
   return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;

@@ -49,6 +49,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       if (found.error) return fail(found.error);
       const id = found.item.id;
       if (env?.TRICKSTER_AGENT) return fail(`Card refused: #${id}: only the main conversation saves a card or picks its route (--route)`);
+      // #1252: the card's readers find the pictures of its specs on disk
+      require("./drawings").restoreStory(store, found.item, require("./ready-check").worktreeOf(store.root, found.item.link?.branch) || store.root, { err });
       if (rest.includes("--path") && option("--path") !== "light") return fail("--path is gone: --route tiny|normal|risky");
       if (rest.includes("--path")) err("note: --path light is read as --route tiny (the light path became the tiny route)");
       const flag = rest.includes("--path") ? "tiny" : option("--route");

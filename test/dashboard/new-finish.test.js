@@ -6,9 +6,6 @@
 // THE HOOKS the tests read (the builder gives the page these names):
 //   address  an old address answers 301/302/303/307/308 with Location, or 200 at once with the new page; the place it ends at is the one asked for
 //   Board    /?f=codex: [data-filter="codex"] (Codex finished, waits to be collected) shows only those cards, the filter stands in the address
-//            Group by (the filter menu's second part): [data-group-by="none|big"] (aria-pressed), the address gets g=big; with big every column
-//            holds [data-big-group="<main story id>"] heads (the main story's short title) and [data-big-group="none"] for the stories with no
-//            bigger story; a head is followed by its cards (siblings) up to the next head
 //   Checks   /checks: [data-checks]; the menu item [data-menu-item="checks"] leads to /checks (aria-current="page")
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -93,7 +90,7 @@ test("/sweep leads to the Board, which holds what waited long as an idea card", 
   assert.equal(end.at, "/");
   assert.equal(end.status, 200);
   const page = await board(t, dashboard, { address: end.at });
-  await page.until(() => page.$(`[data-card="${old}"]`), 6000, "the old idea's card");
+  await page.until(() => page.$(`[data-column="inbox"] [data-idea="${old}"]`), 6000, "the old idea's line");
 });
 
 test("/codex leads to the Board filtered on Codex, which shows only the stories whose job waits to be collected", { timeout: 120000 }, async (t) => {
@@ -133,38 +130,6 @@ test("/old is gone: no address, no page", { timeout: 120000 }, async (t) => {
 test("the old pages' code is deleted: each file only they imported", { timeout: 60000 }, () => {
   for (const file of ["scripts/dashboard/changes-page.js", "scripts/dashboard/lists.js", "scripts/dashboard/list-card.js"])
     assert.equal(fs.existsSync(path.join(ROOT, file)), false, `${file} is deleted with its page`);
-});
-
-test("Group by: Bigger story puts each column's cards under No bigger story (#1192), None puts them back, and the address keeps it", { timeout: 120000 }, async (t) => {
-  const { where } = sample(t);
-  const main = add(where, { title: "Dashboard", kind: "feature" }).id;
-  patch(where, main, { level: "main", mainState: "active" });
-  patch(where, 1, { parent: main });
-  patch(where, 2, { parent: main });
-  const dashboard = await serve(t, where.main);
-  const page = await board(t, dashboard, { address: "/" });
-  const column = '[data-column="todo"]';
-  const groupOf = (p, id) => {
-    let head = null;
-    for (const el of p.$(`${column} [data-card-list]`).children) {
-      const named = el.querySelector?.("[data-big-group]"); // the head holds it (#943: with its toggle and count)
-      if (named) head = named.getAttribute("data-big-group");
-      if (Number(el.getAttribute("data-card")) === id) return head;
-    }
-    return undefined;
-  };
-  assert.equal(page.$("[data-big-group]"), null, "no grouping unless asked");
-  page.$('[data-group-by="big"]').click();
-  assert.match(page.url(), /[?&]g=big\b/);
-  assert.equal(groupOf(page, 1), "none");
-  assert.equal(groupOf(page, 2), "none");
-  assert.equal(groupOf(page, 6), "none", "a story with no bigger story");
-  assert.equal(page.$(`[data-big-group="${main}"]`), null);
-  const again = await board(t, dashboard, { address: "/?g=big" });
-  assert.equal(groupOf(again, 1), "none", "an address with Group by opens with it");
-  page.$('[data-group-by="none"]').click();
-  assert.equal(page.$("[data-big-group]"), null);
-  assert.doesNotMatch(page.url(), /[?&]g=/);
 });
 
 test("rule: no file is deleted that a page, the server or a command still imports", { timeout: 60000 }, () => {

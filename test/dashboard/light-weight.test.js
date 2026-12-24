@@ -81,18 +81,19 @@ const work = (starts) => {
 };
 const codexRows = (data) => data.status.needsList.filter((one) => one.kind === "codex").map((one) => one.id).sort((a, b) => a - b);
 
-test("the first read starts 1 branch listing, 1 search per branch, 1 read per spec and clones only the job without a saved answer; after a change only the listing", { timeout: 120000 }, (t) => {
+test("the first read lists and reads no spec (the To do order is the list's, #965) and clones only the job without a saved answer; a change starts nothing", { timeout: 120000 }, (t) => {
   const where = weight(t, { done: 20, git: true, records: 0, facts: 200 });
   const at = Date.now();
   t.mock.method(Date, "now", () => at); // a loaded PC must not spend the planner's 2 s git budget: the counts are of work, never of time
   const first = counted(() => draw(where));
   assert.deepEqual(codexRows(first.value), [JOBS.changed, JOBS.unsaved], "Needs: the jobs with changes");
-  assert.deepEqual(work(first.starts), { listings: 1, searches: WITH_SPEC.length + 2, reads: WITH_SPEC.length, clones: 1 }, "five spec branches, the plain one and main");
+  assert.deepEqual(work(first.starts), { listings: 0, searches: 0, reads: 0, clones: 1 }, "the board reads no spec branch");
 
   rename(where.store, "Renamed");
   const second = counted(() => draw(where));
-  assert.deepEqual(work(second.starts), { listings: 1, searches: 0, reads: 0, clones: 0 }, "no new commit");
-  assert.deepEqual([second.value.plan.todo, codexRows(second.value)], [first.value.plan.todo, codexRows(first.value)], "To do order and Needs as before");
+  assert.deepEqual(work(second.starts), { listings: 0, searches: 0, reads: 0, clones: 0 }, "nothing new");
+  const todo = (data) => Object.entries(data.views).filter(([, one]) => one.stage === "todo").map(([id, one]) => [id, one.group, one.place]);
+  assert.deepEqual([todo(second.value), codexRows(second.value)], [todo(first.value), codexRows(first.value)], "To do order and Needs as before");
 
   where.git("switch", "-q", branchOf(1));
   put(path.join(where.main, "docs/specs/s1.md"), "# Feature spec: s (#1)\n\n## Touches\n\n- `scripts/other.js`\n");
@@ -100,7 +101,7 @@ test("the first read starts 1 branch listing, 1 search per branch, 1 read per sp
   where.git("switch", "-q", "main");
   rename(where.store, "Renamed again");
   const third = counted(() => draw(where));
-  assert.deepEqual(work(third.starts), { listings: 1, searches: 1, reads: 1, clones: 0 }, "only the new commit is read");
+  assert.deepEqual(work(third.starts), { listings: 0, searches: 0, reads: 0, clones: 0 }, "a commit to a spec is not the board's to read");
 });
 
 test("/api/state is at most 120 KB, and one /api/done answer at most 30 KB", { timeout: 120000 }, async (t) => {
@@ -109,9 +110,9 @@ test("/api/state is at most 120 KB, and one /api/done answer at most 30 KB", { t
   const state = await ask(dashboard, "/api/state");
   assert.equal(state.status, 200);
   assert.ok(Buffer.byteLength(state.body) <= 120 * 1024, `/api/state: ${Math.round(Buffer.byteLength(state.body) / 1024)} KB`);
-  const done = await ask(dashboard, "/api/done?since=0");
+  const done = await ask(dashboard, "/api/done?list=closed&since=0"); // the fixture's finished stories were closed without a merge (#1194)
   assert.equal(done.status, 200);
-  assert.equal(json(done).rows.length, 30);
+  assert.equal(json(done).rows.length, 20);
   assert.ok(Buffer.byteLength(done.body) <= 30 * 1024, `/api/done: ${Math.round(Buffer.byteLength(done.body) / 1024)} KB`);
 });
 
