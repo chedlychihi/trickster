@@ -69,7 +69,8 @@ From the builder's read of 23-12. They fill gaps of that file; where the two dif
 | `test/helpers/learn.js` | update | the pack is read from the printed path | E |
 | `test/story/watch-and-learn.test.js` | update | one path printed, no message text | E |
 | `test/story/short-messages-count.test.js` | update | reads the pack from its path | E |
-| `test/story/watch-and-learn-rules.test.js`, `test/lib/watch-and-learn-lib.test.js` | keep | only load the helper | E |
+| `test/story/watch-and-learn-rules.test.js` | keep | only loads the helper | E |
+| `test/lib/watch-and-learn-lib.test.js` | keep | only loads the helper | E |
 | `test/story/roles-due.test.js` | keep | written for this story | E |
 | `test/story/recap.test.js` | update | the `Gaps:` line stands only when a gap was found: the exact texts here stay | G |
 | `test/story/track-todo.test.js` | keep | the line about the place comes after today's | G |
