@@ -1,12 +1,8 @@
 /* The Checks section (docs/specs/pictures/board-cards.css, "rows", "open check" and "lines view"). Names are scoped to .k-checks: other
    sections keep theirs. */
-.k-checks .c-ck>summary{display:grid;grid-template-columns:minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;height:50px;box-sizing:content-box;padding:0 8px 0 24px;border-top:1px solid var(--line);list-style:none;cursor:pointer}
+.k-checks .c-ck>summary{display:grid;grid-template-columns:minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;height:50px;box-sizing:content-box;padding:0 8px 0 24px;list-style:none;cursor:pointer}
 .k-checks .c-ck>summary::-webkit-details-marker{display:none}
-.k-checks .c-ck:first-child>summary{border-top-color:transparent}
 .k-checks .c-ck:not([open])>summary:hover{background:var(--card-h)}
-/* the open row and its panel are one piece with one outline */
-.k-checks .c-ck[open]{margin:8px 0;border:1px solid var(--line2);border-radius:8px;background:var(--card)}
-.k-checks .c-ck[open]>summary{border-top:0;padding-left:23px;padding-right:7px}
 .k-checks .c-ck[open] .chev svg{transform:rotate(90deg)}
 .ck-tile{display:grid;place-items:center;flex:none;width:16px;height:28px;border-radius:9px}
 .ck-tile[data-state=red]{width:28px;margin:0 -6px;background:color-mix(in srgb,var(--red) 15%,transparent)}

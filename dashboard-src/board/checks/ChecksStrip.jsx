@@ -3,7 +3,7 @@
 // the left, the lines of the chosen part at the right. One row is open at a time and stays so over a reload; opening the section opens the first. A check's name and address come from GitHub: names are text, only a github.com address is a link.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { githubLink } from "../../shared/markdown.js";
-import { Section, Segments } from "../Section.jsx";
+import { HeadSign, Section, Segments } from "../Section.jsx";
 import { CutList } from "../ListFoot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
@@ -68,7 +68,7 @@ function Panel({ row, off, stop, reread, onHeight }) {
   const start = row.parts.find((part) => part.state === "red" && part.name === row.failed) || row.parts.find((part) => part.state === "red") || row.parts.find((part) => part.state === "running") || row.parts[0];
   const [chosen, setChosen] = useState(null), [copied, setCopied] = useState(""), box = useRef(null);
   const part = row.parts.find((one) => one.name === chosen) || start;
-  useLayoutEffect(() => { onHeight(box.current?.offsetHeight ? box.current.offsetHeight + 18 : 0); }); // 18: the open row's margins and outline
+  useLayoutEffect(() => { onHeight(box.current?.offsetHeight || 0); });
   if (!part) return <div class="pn" ref={box} />;
   const first = (one) => (one.state === "red" ? 0 : one.state === "running" ? 1 : 2);
   const shown = [...row.parts].sort((a, b) => first(a) - first(b)); // every one of them; the list scrolls
@@ -99,7 +99,7 @@ function Panel({ row, off, stop, reread, onHeight }) {
 function Row({ row, open, toggle, off, stop, reread, onHeight }) {
   const text = progressOf(row), seen = useRef(false);
   if (open) seen.current = true; // the panel stays for the way closed
-  return <details data-glide class="c-ck" data-check={row.key} open={open}>
+  return <details data-glide class="c-ck row-box" data-check={row.key} open={open}>
     <summary onClick={(event) => { if (event.target.closest?.("a")) return; event.preventDefault(); toggle(); }}>
       <StoryLine own id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={row.state}><Mark state={row.state} /></span>} facts={[row.story && `#${row.story}`]} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{row.parts.map((part, at) => <i key={at} data-tone={TONE[part.state]} />)}</span><span class={row.state === "red" ? "t-bad" : undefined}>{text}</span></span>
@@ -152,7 +152,7 @@ export function ChecksStrip({ meta, store, off }) {
     .map(([n, source]) => `${n} on ${source === "GitHub" ? source : "this PC"}`).join(", ");
   const caption = where || (passed.last ? `${passed.count} passed today` : undefined);
   const said = first && (first.state === "red" ? `red for ${span(since(first.endedAt || first.startedAt))}` : first.state === "green" ? `passed ${span(since(first.endedAt || first.startedAt))} ago` : `running ${span(since(first.startedAt))}`);
-  const lead = (first || last) && <StoryLine line={false} id={(first || last).story ?? null} title={nameOf(first || last)} full={fullOf(first || last)} lead={<Mark state={first ? first.state : "green"} />}
+  const lead = (first || last) && <StoryLine line={false} id={(first || last).story ?? null} title={nameOf(first || last)} full={fullOf(first || last)} lead={<HeadSign><Mark state={first ? first.state : "green"} /></HeadSign>}
     facts={[(first || last).story && `#${(first || last).story}`, first ? <span class={first.state === "red" ? "t-bad" : undefined}>{said}</span> : `passed ${span(since(last.at))} ago`]} />;
 
   return (

@@ -30,6 +30,7 @@
 :is(.h-segs,.h-share) i[data-tone=green]{background:var(--green)}
 .h-lead{grid-column:5;min-width:0;margin-left:40px}
 .h-lead .sline{gap:10px}
+.h-lead .h-sign>*{width:18px;height:18px;margin:0}
 .h-lead a{position:relative;z-index:1}
 .h-lead .sl-a::after{content:none}
 .s-body{border-top:1px solid var(--line)}

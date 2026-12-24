@@ -36,6 +36,7 @@ function CardView({ card }) {
   const [open, setOpen] = useState(false);
   const { id, tone, workers, check, reason, steps, partsBar, parts, pictures } = card;
   const below = workers.length || check || reason || steps || parts;
+  const sign = card.facts.find((fact) => fact.sign)?.sign; // it stands in the card's one sign column (#1316)
   const cls = ["k", tone === "red" ? "bad" : tone, card.hold && "hold", card.need && "asks"].filter(Boolean).join(" ");
   return (
     <article class={cls} data-card={id} data-s={card.edge} data-tone={tone || undefined}>
@@ -48,7 +49,7 @@ function CardView({ card }) {
           {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} data-card-place title="Place in the plan">{card.place.word}</b>}
           {card.held && <span class="kn pl">{card.held}</span>}
         </span>
-        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact) => <span key={fact.text} class={fact.sign && `fs ${fact.sign}`} title={fact.tip || undefined}>{fact.sign === "spec" && <Glyph stage="spec" />}{fact.sign === "tests" && <Icon name="done" size={13} />}{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}
+        {card.facts.length > 0 && <span class="ku3">{sign && <span class={`ksign ${sign}`}>{sign === "spec" ? <Glyph stage="spec" /> : <Icon name="done" size={13} />}</span>}<span class="ktx">{card.facts.map((fact) => <span key={fact.text} title={fact.tip || undefined}>{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span></span>}
       </div>
       {pictures.length > 0 && <Pictures pictures={pictures} />}
       {below ? <div class={workers.length || check ? "kf" : "kf plain"}>

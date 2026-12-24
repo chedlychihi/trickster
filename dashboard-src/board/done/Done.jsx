@@ -1,7 +1,7 @@
 // The Done section under the Plan (docs/specs/done-section.md with done-section-look.md, #1194): how much is new since you last looked,
 // and what each thing does for you. The head is drawn from `doneHead` of /api/state; the rows are read while it is open (use-done.js).
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Section, Segments } from "../Section.jsx";
+import { Section, Segments, HeadSign } from "../Section.jsx";
 import { Group } from "../Group.jsx";
 import { Foot } from "../ListFoot.jsx";
 import { useSize } from "../sizes.js";
@@ -27,7 +27,7 @@ function headOf(head, base, now) {
   const words = !open.all ? "all finished" : `${open.all} not finished${open.waits ? `, ${open.waits} ${open.waits === 1 ? "waits" : "wait"} for you` : ""}`;
   const [name, time] = newest ? factsOf(newest, now) : [];
   const story = newest && <StoryLine line={false} id={newest.id} title={newest.recap?.what || newest.short || newest.title} full={newest.recap?.what || newest.title}
-    lead={<Tick />} facts={[name, time && (merged ? time : `the last one, ${time}`)]} />;
+    lead={<HeadSign><Tick /></HeadSign>} facts={[name, time && (merged ? time : `the last one, ${time}`)]} />;
   return { answer, bar: bar ? <Segments tones={tones} /> : null, caption: bar ? words : undefined, lead: { closed: story } };
 }
 

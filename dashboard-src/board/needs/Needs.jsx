@@ -3,7 +3,7 @@
 // columns stay until the page has settled once. One line says why the answers are off (no key, or no connection).
 import { NeedRow } from "./NeedRow.jsx";
 import { plural, titleOf } from "../../shared/words.js";
-import { Section, Segments } from "../Section.jsx";
+import { Section, Segments, HeadSign } from "../Section.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { sayOf, waitsFor, withWait, VERBS } from "./say.js";
 import { CutList } from "../ListFoot.jsx";
@@ -20,7 +20,7 @@ export function Needs({ items, queue, off, why, open, windowId, clock }) {
   if (!items.length) return null; // nothing waits: no section, the head says so
   const first = items[0];
   const lead = first && <StoryLine line={false} id={first.need.id ?? null} title={first.row ? titleOf(first.row) : "A check is red"} full={first.row?.title}
-    lead={<span class="x-m you" role="img" aria-label="Waits for you">!</span>} facts={[first.need.id != null && `#${first.need.id}`, withWait(first.need.kind === "proposal" ? plural(first.need.count || 1, "proposal") : sayOf(first), waitsFor(first.need.since, clock))]} />;
+    lead={<HeadSign><span class="x-m you" role="img" aria-label="Waits for you">!</span></HeadSign>} facts={[first.need.id != null && `#${first.need.id}`, withWait(first.need.kind === "proposal" ? plural(first.need.count || 1, "proposal") : sayOf(first), waitsFor(first.need.since, clock))]} />;
   return (
     <Section name="needs" title="Needs you" data-needs
       answer={<span class="t-you"><span data-count="needs">{open}</span> waiting</span>}

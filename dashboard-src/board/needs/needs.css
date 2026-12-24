@@ -2,9 +2,6 @@
 .needs>.why{display:block;margin:6px 8px 6px 24px;color:var(--text)}
 .s4 .s-body.k-needs{padding:0 16px}
 .k-needs .need-in{padding:4px 14px 14px 54px}
-.k-needs .need{border-radius:0;border-top:1px solid var(--line)}
-.k-needs .need:first-child{border-top-color:transparent}
-.k-needs .need[open]{background:var(--card);border:1px solid var(--line2);border-radius:8px}
 .k-needs .need>summary{display:block;min-height:0;padding:0;border-radius:0}
 .k-needs .need>summary>.sline{display:grid;grid-template-columns:16px minmax(0,1fr) 380px 224px;column-gap:40px;height:50px;padding:0 8px 0 24px}
 .k-needs .sline>.tile{display:grid;place-items:center;width:28px;height:28px;margin:0 -6px;border-radius:9px;background:color-mix(in srgb,var(--you) 15%,transparent)}
@@ -13,8 +10,6 @@
 .need-act{justify-self:end}
 .need-act .btn{position:relative;z-index:1;justify-content:center;width:120px;height:32px;font-size:12.5px}
 @container (max-width:1000px){.k-needs .need>summary>.sline{grid-template-columns:16px minmax(0,1fr) 190px 120px;column-gap:20px}.k-needs .sline>.b:nth-child(2){margin-left:-6px}}
-.need{border-radius:var(--r-6)}
-.need[open]{background:var(--card);border-radius:var(--r-7)}
 .need>summary{display:grid;grid-template-columns:8px 1fr auto;column-gap:12px;align-items:center;min-height:55px;padding:8px 10px;border-radius:var(--r-6);cursor:pointer;list-style:none;transition:background var(--t-fast)}
 .need>summary::-webkit-details-marker{display:none}
 .need>summary:hover{background:var(--card-h)}

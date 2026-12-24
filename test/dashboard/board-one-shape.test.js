@@ -9,7 +9,7 @@ const path = require("node:path");
 const SRC = path.join(__dirname, "..", "..", "dashboard-src");
 const css = fs.readdirSync(SRC, { recursive: true }).filter((name) => name.endsWith(".css"))
   .map((name) => fs.readFileSync(path.join(SRC, name), "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
-const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(",").map((one) => one.trim()), body }));
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(/,(?![^()]*\))/).map((one) => one.trim()), body }));
 const declared = (selector) => rules.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body).join(";");
 
 test("no rule gives an open row, or its head line, its own margin, radius, padding or border width", { timeout: 120000 }, () => {
@@ -78,7 +78,7 @@ test("with nobody at work the Plan head names the next one, and with neither it 
 test("a card's facts line stands in the sign column", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const spec = w.add("Needs its spec");
-  w.move(spec, "spec");
+  w.fact(spec, "agent-started", { role: "spec-reviewer" });
   const page = await open(t, await w.server());
   await page.until(() => page.$(`[data-card="${spec}"] .ku3`), 6000, "the facts line");
   const facts = page.$(`[data-card="${spec}"] .ku3`);

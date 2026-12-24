@@ -14,6 +14,9 @@ const SIGNS = {
   reports: <path d="M1.8 4a1 1 0 0 1 1-1h3.4l1.5 1.7h5.5a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" />,
 };
 
+/** The sign at a head's right: one part, one size, one axis (#1316) */
+export const HeadSign = ({ children, ...attrs }) => <span class="h-kind h-sign" {...attrs}>{children}</span>;
+
 /** The header's bar: one segment an item up to 20, above that one bar by tone */
 export function Segments({ tones }) {
   if (tones.length <= 20) return <span class="h-segs">{tones.map((tone, at) => <i key={at} data-tone={tone} />)}</span>;

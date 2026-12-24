@@ -7,13 +7,13 @@ import { dayName } from "./words.js";
 
 function Day({ day, open, onDay, lists, shown, toggle, more, now, onLook }) {
   const name = dayName(day.day, now), count = day.merged ? `${day.merged} merged` : "none merged";
-  const two = !open && day.what.length > 0;
+  const two = day.what.length > 0; // open or not: the head line does not move (#1316)
   const merged = `merged&day=${day.day}`, closed = `closed&day=${day.day}`;
   const rest = day.day === "none" ? "with no date" : `on ${name.split(" ")[0]}`;
-  return <div class="done-day" data-day={day.day} data-open={open ? "" : undefined}>
+  return <div class="done-day row-box" data-day={day.day} data-open={open ? "" : undefined}>
     <div class="done-r done-day-head" data-two={two ? "" : undefined}>
       <Open open={open} onClick={onDay}><span class="done-day-name"><b>{name}</b> </span><span class="done-day-count">{count}</span></Open>
-      {two && <Names class="done-day-names" what={day.what} count={day.merged} />}
+      {two && !open && <Names class="done-day-names" what={day.what} count={day.merged} />}
     </div>
     {open && lists[merged]?.rows.map((row) => <StoryRow key={row.id} brief row={row} now={now} onLook={onLook} />)}
     {open && <Rest list={lists[merged]} more={() => more(merged)} word={rest} />}

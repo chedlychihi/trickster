@@ -3,7 +3,6 @@
 .s4 .s-body.k-done{padding:0 16px}
 .k-done .lf{padding-left:23px}
 .done-tick{margin:0}
-.h-lead .done-tick{width:20px;height:20px;font-size:12px}
 .done-r{box-sizing:border-box;position:relative;padding-left:23px;border-top:1px solid var(--line)}
 .gl+.done-r,.gl+[data-done-result]>.done-r,.done-scroll>[data-done-group]:first-child>.done-r:first-child,.done-none,.done-closed>.done-r:first-child{border-top-color:transparent}
 .done-r:has(.sline):hover{background:var(--card-h)}
@@ -79,13 +78,11 @@
 .done-day-names i{font-style:normal}
 .done-day-names a{color:inherit}
 .done-day-names a:hover{color:var(--text);text-decoration:underline}
-.done-day[data-open]{margin:4px 0;padding:0 8px 4px 0;outline:1px solid var(--line);outline-offset:-1px;border-radius:8px;background:var(--card-h)}
 .done-day[data-open]>.done-r{border-top-color:transparent}
 .done-day[data-open] .done-one .b>:first-child{font-weight:500}
 .gl+.done-day>.done-r{border-top-color:transparent}
-.done-day+.done-day>.done-r{border-top-color:var(--line)}
-/* the reason starts where the results' text does: a closed line is indented 30 px more, an open day's panel 8 px narrower */
-@container s4 (max-width:1100px){.done-row .sline>.b{flex-basis:40%}.done-shut .sline>.b{flex-basis:calc(40% + 12px)}:where(.done-day[data-open]) .done-shut .sline>.b{flex-basis:calc(40% + 15px)}}
+/* the reason starts where the results' text does: a closed line is indented 30 px more */
+@container s4 (max-width:1100px){.done-row .sline>.b{flex-basis:40%}.done-shut .sline>.b{flex-basis:calc(40% + 12px)}}
 /* a narrow section: results, and the two names of the small fixes, stand under each other */
 @container s4 (max-width:720px){.went-b{flex-basis:100%;border-left:0!important}.done-day-head,.done-fold{flex-wrap:wrap;row-gap:0}.done-day-names,.done-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names>:is(a,span),.done-names>span{display:block;margin-bottom:4px}.done-day-names i,.done-names i{display:none}}
 /* drawn: title, under it what it does; pull request over time at the right */

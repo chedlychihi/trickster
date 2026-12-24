@@ -5,7 +5,7 @@ import { Icon } from "../../shared/Icon.jsx";
 import { Button } from "../../shared/Button.jsx";
 import { WARNING } from "../../shared/Copy.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
-import { Section, Segments } from "../Section.jsx";
+import { Section, Segments, HeadSign } from "../Section.jsx";
 import { useSize } from "../sizes.js";
 import { titleOf, span, quietFor } from "../../shared/words.js";
 
@@ -78,9 +78,9 @@ export function AgentsStrip({ meta, rows }) {
   const row = first && rows[first.story];
   const lead = first
     ? <StoryLine line={false} id={first.story ?? null} title={row ? titleOf(row) : first.job || "No story"} full={row?.title}
-      lead={first.quiet !== null ? <span class="x-m quiet" /> : <span class="h-kind" data-role-tone={toneOf(first.role)}><Icon name="wrench" size={18} /></span>}
+      lead={first.quiet !== null ? <HeadSign><span class="x-m quiet" /></HeadSign> : <HeadSign data-role-tone={toneOf(first.role)}><Icon name="wrench" size={18} /></HeadSign>}
       facts={[first.story != null && `#${first.story}`, <span><span class="role-name">{first.role}</span>, {timeOf(first)}</span>]} />
-    : next && <StoryLine line={false} id={next.id ?? null} title={next.short} lead={<span class="x-m todo" />} facts={[next.id != null && `#${next.id}`, "next in the plan"]} />;
+    : next && <StoryLine line={false} id={next.id ?? null} title={next.short} lead={<HeadSign><span class="x-m todo" /></HeadSign>} facts={[next.id != null && `#${next.id}`, "next in the plan"]} />;
   const words = [quiet > 0 && <span class="t-quiet">{quiet} quiet</span>, work > 0 ? `${work} at work` : !quiet && "Nobody at work", collect > 0 && <span class="t-you">{collect} to collect</span>].filter(Boolean);
   const longest = ran.length > 0 && span(Math.max(...ran));
   return (
