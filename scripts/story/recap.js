@@ -46,7 +46,7 @@ function shortName(title) {
 
 /** A Markdown table cell: nothing breaks the row, words in backticks stay code */
 const cell = (value) => String(value).replace(/\s+/g, " ").split(/(`[^`]*`)/)
-  .map((part, at) => part.replace(at % 2 ? /\|/g : /[\\|<*]/g, "\\$&")).join("");
+  .map((part, at) => part.replace(at % 2 ? /\|/g : /[\\|<*[]/g, "\\$&")).join("");
 
 /** `value` in lines of at most `room` characters, cut at words; a longer word is cut */
 function wrap(value, room) {

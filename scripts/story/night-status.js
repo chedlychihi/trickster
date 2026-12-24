@@ -42,15 +42,13 @@ function nameOf(item) {
   return written && [...written].length <= NAME ? oneLine(written, NAME) : shortName(oneLine(item.title));
 }
 
-/** At most `most` cells then `more`, or "nothing" */
-const some = (entries, most, join, more = (n) => ` +${n}`) => (entries.length
-  ? `${entries.slice(0, most).map(cell).join(join)}${entries.length > most ? more(entries.length - most) : ""}` : "nothing");
-/** One entry a line inside its cell */
-const lines = (entries, most) => some(entries, most, "<br>", (n) => `<br>+${n} more`);
+/** A section's rows: at most `most` entries, then `+n more`; none: "nothing" */
+const some = (entries, most) => (entries.length ? [...entries.slice(0, most), ...(entries.length > most ? [`+${entries.length - most} more`] : [])] : ["nothing"]);
 
 function agentStories(store) {
   const active = readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  return new Set(require("../dashboard/running").agentsOf(active, { now: store.now() }).map((agent) => agent.story));
+  // a job without a story number is null: it works on no story, and a pull request without one is nobody's
+  return new Set(require("../dashboard/running").agentsOf(active, { now: store.now() }).map((agent) => agent.story).filter((story) => story !== null));
 }
 
 function inWork(store, list, agents, build) {
@@ -78,11 +76,13 @@ function redCheck(rollup, opts) {
   return found ? found.name || found.context || "check" : null;
 }
 
-/** [story id or null, line] for each open pull request with a red check, or null when GitHub does not answer */
+/** [story id or null, line] for each open pull request with a red check, or null when GitHub does not answer; a project
+ * whose checks don't run there, or without a GitHub remote, has none */
 function redNow(store, list) {
   try {
-    const repo = require("../dashboard/prs").githubRepo(store.root);
-    const prs = require("../lib/gh").ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "open", "--limit", "200", "--json", "number,headRefName,statusCheckRollup"], { cwd: store.root, timeout: GH_MS }) || [];
+    const repo = store.config.prGate?.ci === "github" && require("../dashboard/prs").githubRepo(store.root);
+    if (!repo) return [];
+    const prs = require("../lib/gh").ghJson(["pr", "list", "--repo", repo, "--state", "open", "--limit", "200", "--json", "number,headRefName,statusCheckRollup"], { cwd: store.root, timeout: GH_MS }) || [];
     return prs.flatMap((pr) => {
       const what = redCheck(pr.statusCheckRollup, { list: store.config.prGate?.requiredChecks, repo });
       if (!what) return [];
@@ -105,7 +105,7 @@ function failed(store, list, agents, since) {
     found.push([item.id, `${nameOf(item)}: ${row.role} ${PROBLEMS[row.outcome]}`]);
   }
   const texts = [...(red ? [] : ["GitHub not readable"]), ...found.map(([, text]) => text)];
-  return lines(texts, 3);
+  return some(texts, 3);
 }
 
 /** The needs lines and the plan's open notes; no merge while auto merge is on */
@@ -126,12 +126,14 @@ function run({ store, out }, build) {
   const agents = agentStories(store);
   const merged = mergedStories(store, new Date(since).toISOString()).map(({ item }) => nameOf(item));
   const rows = [
-    ["Merged", merged.length ? `${merged.length}: ${some(merged, 3, ", ")}` : "nothing"],
-    ["In work", lines(inWork(store, list, agents, build), 5)],
+    ["Merged", [merged.length ? `${merged.length}: ${merged.slice(0, 3).join(", ")}${merged.length > 3 ? ` +${merged.length - 3}` : ""}` : "nothing"]],
+    ["In work", some(inWork(store, list, agents, build), 5)],
     ["Failed", failed(store, list, agents, since)],
-    ["Waits for you", some(waiting(store, list), 3, " · ")],
+    ["Waits for you", some(waiting(store, list), 3)],
   ];
-  out([`**Night run until ${night.value}** (since ${clock(since)})`, "", "| | |", "|---|---|", ...rows.map(([name, value]) => `| **${name}** | ${value} |`)].join("\n"));
+  // several entries are several table rows, the name in the first only: a terminal shows `<br>` as text
+  const table = rows.flatMap(([name, values]) => values.map((value, at) => `| ${at ? "" : `**${name}**`}${at ? "" : " "}| ${cell(value)} |`));
+  out([`**Night run until ${night.value}** (since ${clock(since)})`, "", "| | |", "|---|---|", ...table].join("\n"));
   return 0;
 }
 

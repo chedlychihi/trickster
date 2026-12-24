@@ -47,7 +47,7 @@ Leaving and off:
    ```
    - Order, the limit of 12, the count of small fixes and the empty groups stay as they are. The last line names only what there is; `--all` has none.
    - A story without a line stands in a third table, "Not described yet", with its title and an empty cell.
-   - In a cell `|`, `<` and `*` are escaped, inside backticks only `|`, so a text cannot break the table and words in backticks stay code.
+   - In a cell `|`, `<`, `*` and `[` are escaped, inside backticks only `|`, so a text cannot break the table and words in backticks stay code.
    - The skill says: put the output into the answer as it is, never in a code block. `all` is `--all`, also with a period; the last line repeats the period it was asked for (`/recap 7d all`).
    - The Away return is always Markdown, with a blank line before and after the recap: a table ends only at a blank line.
 2. **Short lines, with a new meaning**: left the name, 1 to 5 words and no sentence, at most 40 characters; right one sentence that also says what is new, at most 90. The command refuses longer ones and says the limit. What else it refuses stays.
@@ -63,16 +63,18 @@ Leaving and off:
    | | |
    |---|---|
    | **Merged** | 14: Board, Settings list, Memory limit for tests +11 |
-   | **In work** | Automatic hand-offs: in review · Test groups: tests being written |
+   | **In work** | Automatic hand-offs: in review |
+   | | Test groups: tests written |
    | **Failed** | nothing |
    | **Waits for you** | nothing |
    ```
    - A story's name: its recap name when that is 40 characters or less, else the title's words before its first colon, comma or bracket when there are two or more, else its first five words; at most 40, never "…". The recap's rows without a written line take the same short name.
    - The night starts where it was switched on: moving the end of a night that is on does not restart it.
    - Merged: since the start, newest first; at most 3, then `+n`.
-   - In work: open stories with an agent in `agents-active.json` or a pull request that is open in `view.json`; one a line in the cell (`<br>`), at most 5, then `+n more`. The words: "tests written", "being built", "being fixed", "in review" (review, approved), "waits for the merge" (shipped, waiting-merge), "checks running", "check failed", else "in progress". No numbers, no "next:".
-   - Failed: what nobody works on, one a line, at most 3, then `+n more`: a red check of an open pull request's newest head (of each check only its newest run) without an agent on the story, named with the check; or a story whose last agent this night ended BLOCKED, NEEDS_CONTEXT or RED and no agent is on it. One `gh pr list` with a short time limit, judged by `ciOf`. GitHub does not answer: "GitHub not readable", never "nothing".
-   - Waits for you: the needs lines, without merges while auto merge is on; at most 3, then `+n`.
+   - In work, Failed and Waits for you: several entries are one table row each, the first cell empty after the first row.
+   - In work: open stories with an agent in `agents-active.json` or a pull request that is open in `view.json`; at most 5, then `+n more`. The words: "tests written", "being built", "being fixed", "in review" (review, approved), "waits for the merge" (shipped, waiting-merge), "checks running", "check failed", else "in progress". No numbers, no "next:".
+   - Failed: what nobody works on, at most 3, then `+n more`: a red check of an open pull request's newest head (of each check only its newest run) without an agent on the story, named with the check; or a story whose last agent this night ended BLOCKED, NEEDS_CONTEXT or RED and no agent is on it. One `gh pr list` with a short time limit, judged by `ciOf`. GitHub does not answer: "GitHub not readable", never "nothing". Checks that don't run on GitHub (`prGate.ci`) or no GitHub remote: GitHub is not asked and not named.
+   - Waits for you: the needs lines, without merges while auto merge is on; at most 3, then `+n more`.
    - The start comes from the `switch-set` facts of the `nightRun` switch. No night on: `No night run is on`, exit 0. `status.md` is never written.
    - The project's copy of trickster can be older than the button: `scripts/hooks/menu-section.js` answers `nightTable: true`, and without it the button sends today's message.
    - With it the button's message becomes `Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.` The press, its consent and the untouched message box stay.
