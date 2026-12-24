@@ -73,6 +73,19 @@ test("a copy with a changed file or a commit no branch has is not removed", { ti
   assert.ok(fs.existsSync(ahead));
 });
 
+test("a copy with a drawing never saved is not removed, and it is named", { timeout: 300000 }, (t) => {
+  const p = reviewing(t);
+  fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), "/docs/specs/pictures/\n");
+  const copy = p.copy("ux-reviewer");
+  const drawing = path.join(copy, "docs", "specs", "pictures", "never é.png");
+  fs.mkdirSync(path.dirname(drawing), { recursive: true });
+  fs.writeFileSync(drawing, "only copy é");
+  const kept = p.drop("ux-reviewer");
+  assert.notEqual(kept.status, 0, p.say(kept));
+  assert.match(p.say(kept), /never é\.png[^]*drawings save/);
+  assert.ok(fs.existsSync(drawing));
+});
+
 test("trickster cleanup takes a forgotten copy", { timeout: 300000 }, (t) => {
   const p = reviewing(t);
   const copy = p.copy("card-reviewer");

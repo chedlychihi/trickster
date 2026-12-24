@@ -49,7 +49,7 @@ More than one: type `orchestrate`. Leaving the PC: say `going afk`.
 Type `/trickster:update`. Your stories stay.
 
 ### Stop or remove
-Stop: ask Claude to stop the dashboard, then close Claude Code.
+Stop: ask Claude to stop the dashboard, then close Claude Code. All screen drawings, without trickster: `git fetch origin 'refs/trickster/drawings/*:refs/trickster/drawings/*'`.
 To remove, in this order:
 1. While trickster still runs: ask Claude to stop the dashboard. Said yes to rtk or the PATH shim (they serve all your
    projects)? In your own terminal: `trickster setup --remove-rtk`, then `trickster setup --remove-shim`.

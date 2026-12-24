@@ -46,7 +46,7 @@ colour or size is not measured unless a line under it names it).
 
 ## The sheet (named concepts)
 
-The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered. The numbers
+The picture: `docs/specs/pictures/<spec>-part-<name>.png`, the part in each of its data cases, numbered; saved with `trickster story drawings save <spec> <file>…`, never committed. The numbers
 run on over all sheets and stay with their piece from one section draft to the next; a new piece gets a new number. The words:
 one table a part.
 

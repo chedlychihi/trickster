@@ -2,7 +2,7 @@
 
 The project's file of rule `screen-look`. This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
 look new work follows. Colours, type, spacing, radius and motion come by name from `scripts/dashboard/tokens.js`, the
-one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12 (`docs/specs/pictures/dashboard-plan-mock.html`) is history: where it differs from this file, this file holds.
+one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12 (`docs/specs/pictures/dashboard-plan-mock.html@f583417`) is history: where it differs from this file, this file holds.
 
 ## Pages
 
@@ -25,7 +25,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 
 ## Panel style (owner 19-12)
 
-Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pictures/dash-35.png` and `dash-35.html`: section headers with icon, title, count chip and an action at the right; bordered cards, with a tinted icon tile and a big count where something waits; dense rows with status circles and chips; a story's progress is the Now row's segmented bar and "who has it" chip. A chip or badge shows only data that exists. What a screen shows today stays unless the owner says to drop it.
+Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pictures/dash-35.png@d8058d7` and `dash-35.html@852e0c3` (`trickster story drawings get <file@sha7>`, full path): section headers with icon, title, count chip and an action at the right; bordered cards, with a tinted icon tile and a big count where something waits; dense rows with status circles and chips; a story's progress is the Now row's segmented bar and "who has it" chip. A chip or badge shows only data that exists. What a screen shows today stays unless the owner says to drop it.
 
 ## Components and patterns (owner 19-12)
 
