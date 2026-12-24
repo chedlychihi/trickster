@@ -13,4 +13,4 @@ The subject is the PR's own diff since the approved head. First matching row win
 | anything else | runs again | stays, and the card-reviewer reads the new head |
 
 A security approval of specs, docs and tests alone, or of a branch with no risky file, is asked again for every file. A card-reviewer's
-`needs-security-look` ends it at any commit (`docs/specs/risk-follows-change.md`).
+`needs-security-look` ends it at any commit.
