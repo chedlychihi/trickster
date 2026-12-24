@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Story window: plain words (#1186, part G)
+# Story window: plain words, part G
 
 Value 17 of `story-window-checks.md`. Asked for by the user on 24-12 ("the data and what gets written matters") and agreed the same night ("Yes, plain lines").
 
