@@ -110,9 +110,9 @@ test("/api/state is at most 120 KB, and one /api/done answer at most 30 KB", { t
   const state = await ask(dashboard, "/api/state");
   assert.equal(state.status, 200);
   assert.ok(Buffer.byteLength(state.body) <= 120 * 1024, `/api/state: ${Math.round(Buffer.byteLength(state.body) / 1024)} KB`);
-  const done = await ask(dashboard, "/api/done?since=0");
+  const done = await ask(dashboard, "/api/done?list=closed&since=0"); // the fixture's finished stories were closed without a merge (#1194)
   assert.equal(done.status, 200);
-  assert.equal(json(done).rows.length, 30);
+  assert.equal(json(done).rows.length, 20);
   assert.ok(Buffer.byteLength(done.body) <= 30 * 1024, `/api/done: ${Math.round(Buffer.byteLength(done.body) / 1024)} KB`);
 });
 

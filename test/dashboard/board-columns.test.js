@@ -206,11 +206,11 @@ test("part 7: a stage whose name is cut drops the number beside its sign, which 
   await page.until(() => !stage().hasAttribute("data-tight"), 4000, "the number back");
 });
 
-test("before the first data the page has the Board's form: five closed section rows, the stage line, columns", { timeout: 120000 }, async (t) => {
+test("before the first data the page has the Board's form: six closed section rows, the stage line, columns", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const page = await openPage(t, await w.server(), "/new", { hold: { "/api/state": new Promise(() => {}) } });
   await page.until(() => page.$("[data-skeleton]"), 6000, "the grey page");
-  assert.deepEqual(page.$$("[data-skeleton] .sections > .s4").map(words), ["Needs you", "Checks", "Agents", "Plan", "Reports"]);
+  assert.deepEqual(page.$$("[data-skeleton] .sections > .s4").map(words), ["Needs you", "Checks", "Agents", "Plan", "Done", "Reports"]);
   assert.ok(page.$("[data-skeleton] .kboard .way"), "the stage line");
   assert.ok(page.$$("[data-skeleton] .krow > .kc").length > 0, "columns of the Board's own class");
 });
