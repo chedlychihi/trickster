@@ -12,7 +12,7 @@ Sort order: the first row that fits.
 | 2 | a mistake a script can catch | a test or lint in a lane; in trickster's own repository also `rules/agent-traps.md`. The line goes only once the check is merged | the check runs; no reader needed |
 | 3 | a project fact or hard limit | `CLAUDE.md` (under 8 KB) | every session and agent, but Explore, Plan and web-fetch; Codex by the job card |
 | 4 | the owner's own way of working, with `project.owner` set and the owner's yes (else it stays) | owner playbook | the main conversation on the owner's clone only; no agent |
-| 5 | how a screen looks | `docs/rules/taste.md` | builder and test-writer on a screen change, `ux-reviewer`, rule `screens` |
+| 5 | how a screen looks | `docs/rules/taste.md` | builder and test-writer on a screen change, `trickster:ux-reviewer`, rule `screens` |
 | 6 | for one job an own agent does | that agent's file, `.claude/agents/<name>.md` | that agent only |
 | 7 | matters only while changing one area's files (a line also needed to plan, draw or brief is row 8) | `.claude/rules/<area>.md` with `paths:` | Claude Code on a matching file; builder, test-writer, reviewer, fixer and Codex by their briefs |
 | 8 | a working rule needed by every session, or to plan, draw or brief | team playbook | the main conversation, builder, test-writer, Codex job; not reviewers |
