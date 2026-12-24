@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
-const { ROOT } = require("../helpers/project");
+const { ROOT, withoutPlatformNote } = require("../helpers/project");
 const { until } = require("../helpers/ship");
 const { apiSample, serve, ask, post, json } = require("../helpers/new-api-sample");
 
@@ -170,7 +170,7 @@ test("a question closed without an answer ends the watch with one line and exit 
   const watch = await watching(t, p);
   for (const id of p.ids) cli(p, ["story", "answer", `10.${id}`, "never mind"]);
   assert.equal(await watch.done, 0, watch.output());
-  assert.equal(watch.output().trim(), "The question is closed: nothing left to wait for.");
+  assert.equal(withoutPlatformNote(watch.output()).trim(), "The question is closed: nothing left to wait for.");
 });
 
 test("Stop asks the asking session for a watch while its question is open, once", T, async (t) => {
