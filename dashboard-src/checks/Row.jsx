@@ -47,7 +47,11 @@ function Said({ one, part, all, full, stop }) {
     {open}
     {running && pc && stop}
   </>;
-  return <Lines key={partLabel(part, all)} say={say} acts={acts} lines={lines || []} test={!running && part.got?.test} running={running} />;
+  const again = red && reasonOf({ ...part, reason: undefined }).command;
+  return <div>
+    <Lines key={partLabel(part, all)} say={say} acts={acts} lines={lines || []} test={!running && part.got?.test} running={running} />
+    {again && <Copy row text={again} />}
+  </div>;
 }
 
 function Panel({ row, state, store, chosenTry }) {
@@ -81,7 +85,7 @@ function Panel({ row, state, store, chosenTry }) {
     {part ? <div class="pn" data-alone={parts.length === 1 ? "" : undefined}>
       {parts.length > 1 && <ul>
         {shown.map(item)}
-        {rest.length > 0 && <li><button type="button" class="checks-rest" data-passed aria-expanded={passedOpen} onClick={() => setPassedOpen(!passedOpen)}><Icon name="right" size={12} /><span>{passed === rest.length ? `${passed} passed` : `${passed} passed, ${plural(rest.length - passed, "other")}`}</span></button></li>}
+        {rest.length > 0 && <li><button type="button" class="checks-rest" data-passed aria-expanded={passedOpen} onClick={() => setPassedOpen(!passedOpen)}><Icon name="right" size={12} /><span>{passed === rest.length ? `${passed} passed` : `${passed} passed, ${one.running ? `${rest.length - passed} to go` : plural(rest.length - passed, "other")}`}</span></button></li>}
         {(passedOpen || !shown.length) && rest.map(item)}
       </ul>}
       <div data-failed-part={parts.length === 1 && part.status === "red" ? part.name : undefined}><Said one={from} part={part} all={parts} full={(place) => setLog({ one: from, place })} stop={stop} /></div>

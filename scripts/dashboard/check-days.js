@@ -21,7 +21,7 @@ function partOf(lane, place, running) {
 /** One record of this PC as a try */
 function triesOfPc(state) {
   return state.checks.map((run) => {
-    const running = isRunning(run, state.now);
+    const running = isRunning(run, state.now) && state.now - atOf(run.at) < 12 * HOUR; // older: lost, no result
     return { id: run.id, ids: [run.id], source: "pc", at: run.at, seconds: run.seconds, story: run.story, branch: run.branch, sha: run.sha, pr: run.pr,
       kind: run.kind, running, parts: run.lanes.map((lane, place) => partOf(lane, place, running)) };
   });
@@ -94,7 +94,7 @@ function rowOf(key, tries, names) {
   const all = [...parts.values()], red = all.filter((part) => part.status === "red");
   const newest = tries.at(-1);
   return { key, ...names(key, newest), at: newest.at, running: tries.some((one) => one.running), result: red.length ? "failed" : all.length ? "passed" : "stopped",
-    since: red.length ? since : undefined, all: all.map(({ try: one, got, tail, ...part }) => part), tries };
+    since: red.length ? since : undefined, all: all.map(({ try: one, ...part }) => part), tries };
 }
 
 /** The clusters of one key's tries: tries less than 8 hours apart stay together */
