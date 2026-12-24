@@ -6,6 +6,7 @@ import { Button } from "../shared/Button.jsx";
 import { Icon } from "../shared/Icon.jsx";
 import { plural } from "../shared/words.js";
 import { Row } from "./Row.jsx";
+import { Segments } from "../board/Section.jsx";
 import { dayName, dayOf, fullOf, groupName, hhmm } from "./data.js";
 
 const EVERY = 5000, GROUPS = 4, ROWS = 5;
@@ -44,7 +45,7 @@ function useChecks(meta, count) {
 const Head = ({ title, answer, say, tones, sign }) => <summary>
   <span class="h-c"><Icon name="right" size={14} /></span><span class="h-i"><Icon name={sign} size={15} /></span>
   <span class="b h-id"><span>{title}</span><span>{answer}</span></span>
-  <span class="h-mid">{tones.length > 0 && <span class="h-share">{["red", "work", "green"].filter((tone) => tones.includes(tone)).map((tone) => <i key={tone} data-tone={tone === "work" ? undefined : tone} style={{ flex: tones.filter((one) => one === tone).length }} />)}</span>}{say && <span>{say}</span>}</span>
+  <span class="h-mid">{tones.length > 0 && <Segments tones={tones.map((tone) => (tone === "work" ? undefined : tone))} />}{say && <span>{say}</span>}</span>
 </summary>;
 
 /** GitHub's state of the read: nothing to say when the last one is good and whole */
@@ -123,14 +124,14 @@ export function Checks({ state, store }) {
     {!data ? <div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div> : <div class="checks k-checks" data-checks>
       {note(github)}
       <details class="s4" data-now open>
-        <Head title="Now" sign="activity" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !data.any ? [] : ["green"]} />
+        <Head title="Now" sign="shield" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !data.any ? [] : ["green"]} />
         {now.length > 0 && <div class="s-body">{now.map((row) => rowOf(row, null))}</div>}
       </details>
       {often ? <section class="s4 checks-often" data-often-list>
         <div class="checks-group-head"><h3>Fails most</h3><button type="button" class="btn" data-small data-often-back onClick={() => setOften(false)}>Back to the days</button></div>
         {data.often.map((part) => <div class="checks-often-row" key={part.name} data-often-part={part.name}><b>{part.name}</b><meter min="0" max={part.total} value={part.failed} aria-label={`${part.name} failures`} /><span>{part.failed} of {part.total} failed</span></div>)}
       </section> : <details class="s4" data-earlier open>
-        <Head title="Earlier" sign="done" answer={tab === "failed" ? `${failedRows} more ended red` : total ? `${passed} of ${total} passed since ${oldest}` : "Nothing yet"}
+        <Head title="Earlier" sign="clock" answer={tab === "failed" ? `${failedRows} more ended red` : total ? `${passed} of ${total} passed since ${oldest}` : "Nothing yet"}
           say={inNow ? `${inNow} in Now, above` : undefined} tones={groups.flatMap((group) => [...group.rows.map((row) => (row.result === "failed" ? "red" : "green"))])} />
         <div class="s-body">
           {shown.map((group, index) => {

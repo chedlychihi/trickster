@@ -42,7 +42,7 @@ function load(dir, repo) {
   try {
     const file = JSON.parse(fs.readFileSync(path.join(dir, FILE), "utf8"));
     if (file.repository === repo && Array.isArray(file.runs)) return { ...file, holes: file.holes || [], pending: file.pending || [] };
-  } catch { /* none yet, or broken: starts empty */ }
+  } catch { return { repository: repo, readAt: null, runs: [], holes: [], pending: [] }; } // none yet, or broken: starts empty
   return { repository: repo, readAt: null, runs: [], holes: [], pending: [] };
 }
 

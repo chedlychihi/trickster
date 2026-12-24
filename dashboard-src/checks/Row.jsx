@@ -41,7 +41,7 @@ function Said({ one, part, all, full, stop }) {
       <div>{open}</div>
     </div>;
   }
-  const say = running ? (pc ? `Running ${part.name}` : "GitHub gives the lines when the part ends.") : <span class="t-bad">Tests failed</span>;
+  const say = running ? (pc ? `Running ${part.name}` : "GitHub gives the lines when the part ends.") : <span class="t-bad">{part.got?.test ? "Tests failed" : "The last lines of the log"}</span>;
   const acts = <>
     {lines?.length > 0 && <Button small control="copy-log" onClick={copy}><Icon name="copy" size={12} /> <span role="status">{copied || "Copy"}</span></Button>}
     {open}
@@ -110,7 +110,7 @@ export function Row({ row, now, open, toggle, state, store, chosenRun }) {
     now && row.result === "failed" && row.since ? `red since ${hhmm(row.since)}` : undefined,
     row.pr ? `PR ${row.pr}` : undefined,
     row.older ? "older commit" : undefined,
-    triesWords(row.tries) && <>{triesWords(row.tries)} <span class="checks-marks" aria-hidden="true">{marks.map((each) => <i key={each.id} data-result={triedOf(each)}>{SIGN[triedOf(each)]}</i>)}</span></>,
+    !row.main && triesWords(row.tries) && <>{triesWords(row.tries)} <span class="checks-marks" aria-hidden="true">{marks.map((each) => <i key={each.id} data-result={triedOf(each)}>{SIGN[triedOf(each)]}</i>)}</span></>,
   ];
   const mark = { "data-story": row.story, "data-branch": row.story ? undefined : row.branch, "data-result": result, ...(now ? { "data-now-row": "" } : { "data-check-row": "" }) };
   const time = running ? `since ${hhmm(one.at)}` : [hhmm(one.at), now ? durationOf(one.seconds) : ""].filter(Boolean).join(" · ");

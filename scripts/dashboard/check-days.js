@@ -49,7 +49,7 @@ function triesOfGithub(state, got) {
     if (run.result === "green") one.flows.push(run.workflow);
     for (const part of run.parts) {
       const optional = part.system && kindOf({ name: part.jobName, workflow: run.workflow, link: part.url }, required, got.repo) === "non-required";
-      one.parts.push({ name: part.name, system: part.system, status: part.result, seconds: part.seconds, url: link(part.url) || one.url, flow: run.workflow,
+      one.parts.push({ name: part.name, system: part.system, status: part.result, seconds: part.seconds, ...(part.result === "red" ? { url: link(part.url) } : {}), flow: run.workflow,
         ...(part.lines?.length ? { got: { test: part.test, lines: part.lines } } : {}), ...(optional ? { optional: true } : {}) });
     }
   }

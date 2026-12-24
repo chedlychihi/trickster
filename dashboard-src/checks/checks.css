@@ -6,7 +6,7 @@
 .checks-tabs{display:flex;gap:4px}
 .checks-tabs button{height:26px;padding:0 10px;border-radius:var(--r-6);color:var(--muted)}
 .checks-tabs button[aria-pressed=true]{background:var(--card-h);color:var(--text)}
-.checks{container-type:inline-size;display:flex;flex-direction:column;gap:12px;padding:25px}
+.checks{container-type:inline-size;display:flex;flex-direction:column;gap:12px}
 .checks>.s4{flex:none}
 .checks-note{margin:0;color:var(--muted)}
 .checks .s4:not(:has(>.s-body))>summary{cursor:default}
@@ -41,7 +41,7 @@
 .checks-often meter::-webkit-meter-bar{background:var(--line2);border:0;height:4px}
 .checks-often meter::-webkit-meter-optimum-value{background:var(--red)}
 .checks-often meter::-moz-meter-bar{background:var(--red)}
-.checks-loading{display:flex;flex-direction:column;gap:12px;padding:25px}
+.checks-loading{display:flex;flex-direction:column;gap:12px}
 .checks-loading .sk{height:120px}
 .checks-log-window{width:920px;border-radius:var(--r-frame)}
 .checks-log-head{display:flex;gap:8px;align-items:center;margin-bottom:14px}
