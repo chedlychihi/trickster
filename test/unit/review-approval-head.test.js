@@ -9,7 +9,7 @@ const { gating } = require("../helpers/merge-gate");
 const { read } = require("../helpers/ship");
 const { say, said, withFacts, VERSIONS, commit, bump, COUNTS, STALE, refuses } = require("../helpers/approval-head");
 
-const forced = (p, story) => fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story, kind: "approved", by: "you", via: "forced", data: {} })}\n`);
+const forced = (p, story) => fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story, kind: "approved", by: "you", via: "forced", data: { sha: gitIn(p.wt, "rev-parse", "HEAD").trim() } })}\n`); // #1307: an accept names its commit
 
 /** story 1 on feature/x with the version files, published at `sha` */
 function versioned(t, { file = "A/input.txt", extra } = {}) {
