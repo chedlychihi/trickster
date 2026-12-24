@@ -1,0 +1,1 @@
+The dashboard has one small set of movements (`dashboard-src/shared/motion.js`, `motion.css`): windows and the story panel come in and leave, menus fade, a check mark grows when a part of a check passes. "Motion" in the board's View menu switches it, kept in the browser; until it is set, the system decides.
