@@ -90,6 +90,7 @@ function unconfirmed(dir, root) {
   return fs.readdirSync(dir).filter((name) => name.endsWith(".md")).flatMap((name) => {
     const text = fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n");
     if (!/^Pictures:/m.test(text) && !/docs\/specs\/pictures\/[\w.-]+\.png/.test(text)) return [];
+    if (/^Targets: none\b/m.test(text)) return []; // #1252: it says it has no screen; a picture path in it is an example
     const { reason } = readTargets(text, root);
     return reason ? [`${name}: ${reason}`] : [];
   });
