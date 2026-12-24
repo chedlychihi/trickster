@@ -46,6 +46,9 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
    the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
+   Form: that line stands as the subject. A project whose commit rule asks another form gets a subject in its form and a
+   body line "Tests first: <what>"; the gate counts the line anywhere in the message. Refused with the body line too:
+   report BLOCKED, never `--no-verify`.
    On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
    The hook records its last report line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
    In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.

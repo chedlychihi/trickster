@@ -120,4 +120,5 @@ Owner: recommended answers, unattended 24-12, values f9f7af40, main 511bb21ec
 
 ## Status
 
-24-12: tests written and failing (ce1f4395); not built.
+24-12: tests written and failing (ce1f4395).
+25-12: built, items 5 to 8; the real run (last trial) is open.
