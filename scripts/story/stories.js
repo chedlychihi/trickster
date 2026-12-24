@@ -110,7 +110,7 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
   if ("after" in fields) {
     const after = links.parseAfter(list, item.id, fields.after, item.after);
     if (after.error) return after;
-    item.after = after.after;
+    item.after = after.after.map((one) => (one.id === undefined || one.at ? one : { ...one, at: item.updatedAt })); // the mark's time (#1273)
   }
   return extras.applyBrief(item, fields);
 }

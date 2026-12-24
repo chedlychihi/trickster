@@ -36,7 +36,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 ## Workflow
 
 1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
-   template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word), `## Touches`, `## Alternatives and
+   template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word; a shared spec's first heading lists its stories as `(#12, #13)`), `## Touches`, `## Alternatives and
    non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
    others are for a feature. Specs marked `spec` (Spec values, Test plan, Status), `spec v2` or `spec v3` stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in

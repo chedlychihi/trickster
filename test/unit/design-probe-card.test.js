@@ -91,7 +91,7 @@ test("card save: a spec of another story whose heading says builds on #<id> does
   commitSpec(p, id, { file: "other.md", text: specText(other, { mark: "spec v3", section: sectionOf(), heading: `Other: a change (story #${other}, builds on #${id})` }) });
   const done = p.save(id);
   assert.equal(done.status, 1, done.stdout);
-  assert.match(done.stderr, new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found`));
+  assert.match(done.stderr, /docs\/specs\/other\.md only mentions [^\n]*: list it in the heading/); // #1273 value 1
 });
 
 test("card save: a spec of another story that builds on this one is not read when this story's own spec is valid", T, (t) => {

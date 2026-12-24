@@ -100,7 +100,7 @@ test("answering a question takes its row off the list once: the count goes down 
   const before = await state(dashboard);
   const row = rowsOf(before).find((one) => one.id === ids.blocker);
   const origin = `http://127.0.0.1:${dashboard.address().port}`;
-  const answered = await ask(dashboard, row.address, { method: "POST", origin, token: TOKEN, body: { text: "key is in the vault", expect: row.updatedAt } });
+  const answered = await ask(dashboard, row.address, { method: "POST", origin, token: TOKEN, headers: { "sec-fetch-site": "same-origin" }, body: { text: "key is in the vault", expect: row.updatedAt } });
   assert.equal(answered.status, 200, answered.body);
   const after = await state(dashboard);
   assert.equal(after.status.needsList.length, before.status.needsList.length - 1);

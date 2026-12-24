@@ -2,7 +2,7 @@
 // the verdict is valid only on the branch's full head sha and with the lens its brief named; `trickster verdict` (scripts/story/verdict.js)
 // calls `judge` with `command: true` and a refused verdict writes nothing; the agent-stop hook calls it for a stop, which records no
 // verdict from text: a `verdict:` line leaves a finding telling the agent to run the command; a stop with no verdict line at all (#876) is no report: no fact, no round,
-// a "no verdict yet" note, a "No verdict" question at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
+// a "no verdict yet" note, a "No verdict" note and line at a role's second one; the CHANGES rounds since the story's reset (scripts/story/route.js `rounds`) past `review.fixRounds` make the
 // round-cap question (scripts/story/round-cap.js), written in the same store change as the verdict fact, so two stops at
 // once make one question; an open question holds back every approval from the hook. Only the listed reviewer roles give
 // verdicts. Tests: test/story/guardrails-rounds.test.js, guardrails-counting.test.js, guardrails-threats.test.js.
@@ -22,20 +22,22 @@ const Own = require("../lib/own-agents"), OwnGates = require("../lib/own-gates")
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
 const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer"];
-const { reviewersOf } = require("../lib/own-agents");
+const { reviewersOf, gatedRoles } = require("../lib/own-agents");
 const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
-/** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
-const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
-/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else every distinct `#<id>` in it */
+/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else the one its first line names, else every
+ * distinct `#<id>` in it. A number after PR, pull request or issue never names a story (#1273 value 6) */
 function idsIn(text) {
   const distinct = (found) => [...new Set([...found].map((one) => Number(one[1])))];
-  const cards = distinct(text.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
-  return cards.length ? cards : distinct(text.matchAll(/#(\d+)(?!\d)/g));
+  const own = text.replace(/\b(?:PRs?|pull requests?|issues?)\s*#\d+/gi, "");
+  const cards = distinct(own.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
+  if (cards.length) return cards;
+  const first = distinct((own.trim().split("\n")[0] || "").matchAll(/#(\d+)(?!\d)/g));
+  return first.length === 1 ? first : distinct(own.matchAll(/#(\d+)(?!\d)/g));
 }
 
 /** { story } the open story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why }; never a guess among several ids */
@@ -129,7 +131,8 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
-  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}`
+  const late = said && head && !codex && head.head.toLowerCase() === said.sha.toLowerCase() && require("./review-gate").pushFirst(ctx, item, head.branch, head.head); // #1273 value 7
+  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}` : late ? late
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
         : (said.lens || null) !== (codex ? null : briefLens(ctx, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, mine) || "none"})` : null;
@@ -206,11 +209,11 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const e = logEntry(next, "note", clip(`no verdict yet: ${role} stopped without a verdict line${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, kind: "report" });
         if (!e.error) next = e.item;
         // #1181: a ux-reviewer that only drew owes no verdict; asked about only when the story holds a screen change
-        if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.askNoVerdict(next, { role, now: ctx.now });
+        if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.noteNoVerdict(next, { role, now: ctx.now, dir: ctx.store.dir, session: ctx.session?.session_id });
       } else if (result?.valid) {
         const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
         if (e.error) return e;
-        next = RC.closeByVerdict(e.item, { role, verdict: result.data.verdict, sha: result.data.sha, now: ctx.now });
+        next = e.item;
         if (codex) for (const text of findings) { const finding = logEntry(next, "finding", clip(text, 200), { by: "codex", now: ctx.now, fields: { sha: result.data.sha } }); if (!finding.error) next = finding.item; }
       } else if (report) {
         const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now });
@@ -223,7 +226,7 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         const sha = counted.rounds.findLast((one) => one.verdict === "CHANGES")?.sha;
         const counts = data.verdict === "CHANGES" || (data.verdict === "BLOCKED" && findings.length > 0);
         if (due(counted, fixRoundsOf(ctx.store.config)) && sha) {
-          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
+          next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now, session: ctx.session?.session_id });
         }
       }
       return { item: next };

@@ -9,10 +9,22 @@ const { ownerAlive, writtenAt, pendingLane } = require("../lib/check-runs");
 const refused = (status, error, code) => ({ status, error, ...(code ? { code } : {}) });
 const changed = (item, expect) => item.updatedAt !== expect ? refused(409, `#${item.id} changed since`, "changed") : null;
 const needExpect = (body) => typeof body.expect === "string" ? null : refused(400, "expect is required");
+/** #1273 value 12: the line for the session that asked, else the story's last agent's; a failed write is logged, the answer stands */
+function tell(store, { id, step, text }, log = () => {}) {
+  try {
+    const refs = [String(id), require("../story/clone").refOf(id, store.clone())];
+    const session = step.session || require("../story/facts").readFacts(store.factsFile).facts
+      .findLast((one) => one.kind === "agent-started" && one.data?.session && refs.includes(String(one.story)))?.data.session;
+    require("../hooks/agents-status-lib").push(store.dir, session, `You answered #${id} step ${step.id} on the dashboard: "${text}"`);
+  } catch (error) { log(`the answer to #${id} step ${step.id} was not queued for its session: ${error.message}`); }
+}
 function answer(store, id, body, now, opts = {}) {
+  if (opts.ownerBar === false) return refused(403, "An answer is the owner's: from the dashboard page only"); // #1273 value 11
   if (typeof body.text !== "string" || !body.text.trim() || body.text.trim().length > 2000) return refused(400, "An answer is 1 to 2000 characters");
   if (needExpect(body)) return needExpect(body);
-  const cap = require("../story/round-cap");
+  const cap = require("../story/round-cap"), S = require("../story/stories");
+  const text = require("../story/text").clean(body.text);
+  let said = null;
   const done = store.change((list) => {
     const item = list.items.find((one) => one.id === id);
     if (!item) return refused(404, `No story #${id}`);
@@ -21,13 +33,21 @@ function answer(store, id, body, now, opts = {}) {
     if (!item.needs) return refused(409, `#${id} has no question for you`);
     const at = new Date(Math.max(now, (Date.parse(item.updatedAt) || 0) + 1)).toISOString();
     // a round-cap question: the same ruling as `trickster story answer` (one of the four answers, its effects), as the owner at the page
-    const asked = cap.openOf(item);
-    if (asked && opts.ownerBar === false) return refused(403, "The round-cap ruling is the owner's: from the dashboard page only");
+    const { shownQuestion, isRoundCap } = require("../story/steps");
+    const step = shownQuestion(item), asked = step && isRoundCap(step) ? step : null; // the cap only when it is the question shown
+    if (step) said = { id, step, text };
     if (asked) return cap.answer(list, id, asked.id, body.text, { now: Date.parse(at), source: `owner (dashboard ${at})`, config: store.config, kinds: store.kinds });
-    const next = { ...item, needs: null, updatedAt: at, touchedAt: at,
-      log: [...(item.log || []), { at, by: "you", type: "decision", kind: "decision", source: `dashboard answer ${at}`, text: `${item.needs.slice(0, 200)} · You: ${body.text.trim()}` }] };
+    let closed = { ...item, needs: null }; // a text without a step is cleared
+    if (step) {
+      const done = S.stepStory(list, id, { step: step.id, answer: body.text }, { by: "you", now: Date.parse(at) }); // as `story answer` does
+      if (done.error) return done;
+      closed = done.item;
+    }
+    const next = { ...closed, updatedAt: at, touchedAt: at,
+      log: [...(closed.log || []), { at, by: "you", type: "decision", kind: "decision", source: `dashboard answer ${at}`, text: `${require("../story/steps").shownNeeds(item).needs.slice(0, 200)} · You: ${body.text.trim()}` }] };
     return { status: 200, id, updatedAt: at, item: next, list: { ...list, items: list.items.map((one) => one.id === id ? next : one) } };
   });
+  if (said && !done.error) tell(store, said, opts.log);
   if (done.drop && !done.error) { const closed = cap.finish(store, id, done.drop, { now }); if (closed.error) return closed; }
   return done;
 }

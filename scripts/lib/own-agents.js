@@ -34,4 +34,7 @@ const REVIEWERS = ["card-reviewer", "security-reviewer", "ux-reviewer", "isolati
 /** Whose verdicts decide: the shipped three and the project's own that stop */
 const reviewersOf = (config) => ["card-reviewer", "security-reviewer", "ux-reviewer", ...stopNames(config)];
 
-module.exports = { reviewersOf, REVIEWERS, SCHEMA, takenNames, fileOf, entriesOf, stopNames, headOf };
+/** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
+const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
+
+module.exports = { gatedRoles, reviewersOf, REVIEWERS, SCHEMA, takenNames, fileOf, entriesOf, stopNames, headOf };

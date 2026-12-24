@@ -56,9 +56,9 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     try {
       if (hold[u.pathname]) await hold[u.pathname];
       if (page.fail.has(u.pathname)) return { ok: false, status: 500, headers: { get: () => "application/json" }, json: async () => ({ error: "refused by the test" }), text: async () => "" };
-      // a browser sends its own origin with a change, and the page's header carries the key the page holds
+      // a browser sends its own origin and fetch site with a change, and the page's header carries the key the page holds
       const token = Object.entries(options.headers || {}).find(([key]) => /token/i.test(key))?.[1];
-      const answer = await ask({ address: () => ({ port }) }, u.pathname + u.search, { method, body, token, origin: method === "GET" ? undefined : own }).catch(() => { throw new TypeError("fetch failed"); });
+      const answer = await ask({ address: () => ({ port }) }, u.pathname + u.search, { method, body, token, origin: method === "GET" ? undefined : own, headers: { "sec-fetch-site": "same-origin" } }).catch(() => { throw new TypeError("fetch failed"); });
       return { ok: answer.status < 400, status: answer.status, headers: { get: (k) => (k.toLowerCase() === "content-type" ? answer.type : null) }, json: async () => JSON.parse(answer.body), text: async () => answer.body };
     } finally { pending -= 1; }
   };
