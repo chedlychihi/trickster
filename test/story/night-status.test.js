@@ -200,7 +200,7 @@ test("night status: a red pull request without a story stays listed while an age
   assert.equal(cell(p.table(), "Failed"), "feature/n7: check red");
 });
 
-for (const [name, options] of [["its checks do not run on GitHub", { ci: "local" }], ["its remote is not GitHub", { origin: "https://example.org/owner/name.git" }]]) {
+for (const [name, options] of [["its checks do not run on GitHub", { ci: "local" }], ["it has no origin", { origin: null }]]) {
   test(`night status: a project where ${name} leaves GitHub out without a word`, { timeout: 120000 }, (t) => {
     const p = night(t, [linked(1, "Red one")], options);
     p.open({ 1: "FAILURE" });
@@ -208,3 +208,11 @@ for (const [name, options] of [["its checks do not run on GitHub", { ci: "local"
     assert.equal(cell(p.table(), "Failed"), "nothing");
   });
 }
+
+test("night status: an origin behind an SSH alias is asked as shipping does, and a silent GitHub is named", { timeout: 120000 }, (t) => {
+  const p = night(t, [linked(1, "Red one")], { origin: "git@github-work:owner/name.git" });
+  p.open({ 1: "FAILURE" });
+  assert.equal(cell(p.table(), "Failed"), "Red one: check red");
+  p.env.FAKE_GH_DOWN = "1";
+  assert.equal(cell(p.table(), "Failed"), "GitHub not readable");
+});
