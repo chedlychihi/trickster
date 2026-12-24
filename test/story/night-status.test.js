@@ -22,6 +22,7 @@ function night(t, items, { autoMerge = false } = {}) {
   p.until = clock(Date.now() + 2 * H);
   const started = entry(p.until, 1);
   p.since = clock(started.at);
+  p.startedAt = Date.parse(started.at);
   seedState(trustDir(p.main), { nightRun: started, ...(autoMerge ? { autoMerge: entry("on") } : {}) });
   p.fact = (id, kind, data = {}, hours = 0) => assert.equal(openStore(p.main, { now: () => Date.now() - hours * H }).record({ story: String(id), kind, by: "ship", via: "tool", data }).status, 200);
   p.agents = (...ids) => fs.writeFileSync(path.join(p.state, "agents-active.json"), JSON.stringify(ids.map((id) => ({ role: "trickster:builder", job: `#${id} job`, since: new Date().toISOString() }))));
@@ -78,17 +79,18 @@ test("night status: in work names each story with an agent or an open pull reque
   p.open({ 3: "SUCCESS" });
   p.view({ prs: { 3: { state: "OPEN", branch: "feature/n3" }, 5: { state: "OPEN", branch: "feature/n5", draft: true } } });
   const work = cell(p.table(), "In work");
-  assert.deepEqual(work.split(" · ").sort(), ["Alpha: tests written", "Beta: in review", "Delta: being fixed", "Epsilon: being built", "Gamma: waits for the merge"]);
+  assert.deepEqual(work.split("<br>").sort(), ["Alpha: tests written", "Beta: in review", "Delta: being fixed", "Epsilon: being built", "Gamma: waits for the merge"]);
 });
 
-test("night status: more than five in work shows five then +n", { timeout: 120000 }, (t) => {
+test("night status: more than five in work shows five lines then +n more", { timeout: 120000 }, (t) => {
   const ids = [1, 2, 3, 4, 5, 6, 7];
   const p = night(t, ids.map((id) => titled(id, `Job ${"abcdefg"[id - 1]}`)));
   for (const id of ids) p.fact(id, "tests-written", written(id));
   p.agents(...ids);
   const work = cell(p.table(), "In work");
   assert.equal(work.match(/Job [a-g]: /g)?.length, 5, work);
-  assert.match(work, / \+2$/);
+  assert.match(work, /<br>\+2 more$/);
+  assert.equal(work.split("<br>").length, 6, work);
 });
 
 test("night status: failed names the pull requests whose checks are red now, not one green again, from one gh call", { timeout: 120000 }, (t) => {
@@ -132,4 +134,47 @@ test("night status: with no night on it is one line and exit 0", { timeout: 1200
   p.seed([linked(1, "Merged before")]);
   p.record(1, "merged", { pr: 1 });
   assert.equal(p.ok("status", "--night").replace(/\r/g, "").trimEnd(), "No night run is on");
+});
+
+/** a switch-set fact of the night run, as the switch writes it */
+const switched = (p, from, to, at) => require("../../scripts/story/facts").appendFact(path.join(p.state, "facts.jsonl"), { kind: "switch-set", story: null, by: "owner", data: { by: "owner", name: "nightRun", from, to } }, at);
+
+for (const [name, firstEnd, hoursAgo] of [["a moved end does not restart the night", 1, 8], ["a night that had ended does not count", -4, 1]]) {
+  test(`night status: since and merged start at the first switch-on of the unbroken night; ${name}`, { timeout: 120000 }, (t) => {
+    const p = night(t, [linked(1, "Early merge")]);
+    const now = Date.now();
+    const first = clock(now + firstEnd * H);
+    switched(p, "off", first, now - 8 * H);
+    switched(p, first, p.until, p.startedAt);
+    p.fact(1, "merged", { pr: 1 }, 5);
+    const out = p.table();
+    const since = clock(hoursAgo === 1 ? p.startedAt : now - 8 * H);
+    assert.ok(out.split("\n")[0].endsWith(`(since ${since})`), out);
+    assert.equal(cell(out, "Merged"), hoursAgo === 8 ? "1: Early merge" : "nothing");
+  });
+}
+
+test("night status: a name is the title before its first colon, comma or bracket, else five words, never cut with …", { timeout: 120000 }, (t) => {
+  const titles = ["Done section of the board: what is in it", "Risk follows the change, not the folder", "Groups split themselves (by time)", "Recap: is easy to read in the chat on a phone"];
+  const p = night(t, titles.map((title, at) => titled(at + 1, title)));
+  p.agents(1, 2, 3, 4);
+  assert.deepEqual(cell(p.table(), "In work").split("<br>").map((line) => line.replace(/: [^:]*$/, "")),
+    ["Done section of the board", "Risk follows the change", "Groups split themselves", "Recap: is easy to read"]);
+});
+
+test("night status: failed says which check failed, and leaves out a red replaced by a newer run or under an agent", { timeout: 120000 }, (t) => {
+  const p = night(t, [linked(1, "Left red"), linked(2, "Rerun now"), linked(3, "Being mended")]);
+  const run = (conclusion, hoursAgo, status = "COMPLETED") => ({ name: "unit (windows)", status, conclusion, startedAt: new Date(Date.now() - hoursAgo * H).toISOString() });
+  const rollups = [[run("FAILURE", 1)], [run("FAILURE", 2), run("", 1, "IN_PROGRESS")], [run("FAILURE", 1)]];
+  fs.writeFileSync(p.ghFile, JSON.stringify(rollups.map((statusCheckRollup, at) => ({ number: at + 1, state: "OPEN", headRefName: `feature/n${at + 1}`, baseRefName: "main", statusCheckRollup }))));
+  p.agents(3);
+  assert.equal(cell(p.table(), "Failed"), "Left red: unit (windows) red");
+});
+
+test("night status: failed names an agent that stopped with a problem, not one that finished", { timeout: 120000 }, (t) => {
+  const p = night(t, [titled(1, "Stuck one"), titled(2, "Finished one"), titled(3, "Picked up again")]);
+  const row = (story, outcome) => JSON.stringify({ kind: "agent", role: "builder", story, at: new Date().toISOString(), outcome });
+  fs.writeFileSync(path.join(p.state, "runs.jsonl"), `${[row(1, "BLOCKED"), row(2, "BLOCKED"), row(2, "DONE"), row(3, "BLOCKED")].join("\n")}\n`);
+  p.agents(3);
+  assert.equal(cell(p.table(), "Failed"), "Stuck one: builder blocked");
 });

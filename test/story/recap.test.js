@@ -72,6 +72,12 @@ test("recap: a merged story without a line stands under Not described yet with i
   assert.doesNotMatch(out, /Story 1 é/);
 });
 
+test("recap: a story without a line is named by the short form of its title", { timeout: 120000 }, (t) => {
+  const p = project(t, [done(1, { title: "Done section of the board: what is in it and why" })]);
+  p.merged(1, 1);
+  assert.match(p.recap(), /^\| \*\*Done section of the board\*\* \| *\|$/m);
+});
+
 test("recap: 24 hours without a period, whatever hand-off was saved; --since takes a longer one", { timeout: 120000 }, (t) => {
   const p = project(t, 3);
   p.merged(1, 72); p.merged(2, 5);
