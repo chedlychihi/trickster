@@ -179,11 +179,11 @@ test("recap: a line break, a number, a backslash, a file path or an unknown kind
   p.refuses(["recap", "1", "improved", "Good.", "Good."], /new.*better.*fixed/);
 });
 
-test("recap: a |, < or * is escaped so the row stays whole, inside backticks only the |", { timeout: 120000 }, (t) => {
+test("recap: a |, <, * or [ is escaped, so no broken row, link or picture; inside backticks only the |", { timeout: 120000 }, (t) => {
   const p = project(t, 1); p.merged(1, 2);
-  p.line(1, "new", "A | b < c *", "Run `x | <y> *z` now.");
+  p.line(1, "new", "A | b < c * ![d](u)", "Run `x | <y> *z[0]` now.");
   const found = p.recap().split("\n").find((line) => line.includes("Run `"));
-  assert.match(found || "", /^\| \*\*A \\\| b (\\<|&lt;) c \\\*\*\* \| Run `x \\\| <y> \*z` now\. \|$/);
+  assert.equal(found, String.raw`| **A \| b \< c \* !\[d](u)** | Run ` + "`x \\| <y> *z[0]` now. |");
 });
 
 test("recap --next: a New line over the limits is asked for again, and a request shows it as it is", { timeout: 120000 }, (t) => {

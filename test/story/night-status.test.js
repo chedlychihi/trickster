@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 const { simplify, story } = require("../helpers/simplify");
 const { seedState, entry } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
@@ -15,9 +16,10 @@ const clock = (at) => `${two(new Date(at).getHours())}:${two(new Date(at).getMin
 const titled = (id, title, fields = {}) => story(id, { title, ...fields });
 const linked = (id, title, fields = {}) => titled(id, title, { link: { pr: id, branch: `feature/n${id}` }, ...fields });
 
-/** A project with `items` and a night that started an hour ago and ends in two */
-function night(t, items, { autoMerge = false } = {}) {
-  const p = simplify(t);
+/** A project with `items` and a night that started an hour ago and ends in two; its checks run on GitHub unless told not */
+function night(t, items, { autoMerge = false, ci = "github", origin = "https://github.com/owner/name.git" } = {}) {
+  const p = simplify(t, { prGate: { ci, requiredChecks: ["check (ubuntu-latest)"] } });
+  if (origin) execFileSync("git", ["config", "remote.origin.url", origin], { cwd: p.main, windowsHide: true });
   p.seed(items);
   p.until = clock(Date.now() + 2 * H);
   const started = entry(p.until, 1);
@@ -43,6 +45,14 @@ function cell(out, name) {
   const found = out.split("\n").find((line) => line.startsWith(head));
   assert.ok(found, `no ${name} row:\n${out}`);
   return found.slice(head.length, -2);
+}
+
+/** the values of the section `name`: its row and the rows under it with an empty first cell */
+function section(out, name) {
+  const rows = out.split("\n");
+  const values = [cell(out, name)];
+  for (let at = rows.findIndex((line) => line.startsWith(`| **${name}** | `)) + 1; rows[at]?.startsWith("| | "); at++) values.push(rows[at].slice(4, -2));
+  return values;
 }
 
 test("night status: until when and since when, then four rows that say nothing when nothing happened", { timeout: 120000 }, (t) => {
@@ -78,19 +88,21 @@ test("night status: in work names each story with an agent or an open pull reque
   p.agents(1, 2, 4, 5);
   p.open({ 3: "SUCCESS" });
   p.view({ prs: { 3: { state: "OPEN", branch: "feature/n3" }, 5: { state: "OPEN", branch: "feature/n5", draft: true } } });
-  const work = cell(p.table(), "In work");
-  assert.deepEqual(work.split("<br>").sort(), ["Alpha: tests written", "Beta: in review", "Delta: being fixed", "Epsilon: being built", "Gamma: waits for the merge"]);
+  const work = section(p.table(), "In work");
+  assert.deepEqual(work.sort(), ["Alpha: tests written", "Beta: in review", "Delta: being fixed", "Epsilon: being built", "Gamma: waits for the merge"]);
 });
 
-test("night status: more than five in work shows five lines then +n more", { timeout: 120000 }, (t) => {
+test("night status: more than five in work shows five rows then +n more", { timeout: 120000 }, (t) => {
   const ids = [1, 2, 3, 4, 5, 6, 7];
   const p = night(t, ids.map((id) => titled(id, `Job ${"abcdefg"[id - 1]}`)));
   for (const id of ids) p.fact(id, "tests-written", written(id));
   p.agents(...ids);
-  const work = cell(p.table(), "In work");
-  assert.equal(work.match(/Job [a-g]: /g)?.length, 5, work);
-  assert.match(work, /<br>\+2 more$/);
-  assert.equal(work.split("<br>").length, 6, work);
+  const out = p.table();
+  const work = section(out, "In work");
+  assert.equal(work.filter((line) => /^Job [a-g]: /.test(line)).length, 5, out);
+  assert.equal(work.length, 6, out);
+  assert.equal(work.at(-1), "+2 more");
+  assert.doesNotMatch(out, /<br>/);
 });
 
 test("night status: failed names the pull requests whose checks are red now, not one green again, from one gh call", { timeout: 120000 }, (t) => {
@@ -116,9 +128,11 @@ test("night status: waits for you names three needs then +n, and no merge while 
   const p = night(t, [...needs, linked(5, "Ready to merge")], { autoMerge: true });
   p.fact(5, "shipped", { pr: 5 }); p.fact(5, "approved", { pr: 5, sha: "a".repeat(40) });
   p.open({ 5: "SUCCESS" });
-  const waits = cell(p.table(), "Waits for you");
+  const rows = section(p.table(), "Waits for you");
+  assert.equal(rows.length, 4, rows.join("\n"));
+  assert.equal(rows.at(-1), "+1 more");
+  const waits = rows.join("\n");
   assert.equal(waits.match(/Ask [a-d]\b/g)?.length, 3, waits);
-  assert.match(waits, / \+1$/);
   assert.doesNotMatch(waits, /Ready to merge|merge PR|#\d/);
 });
 
@@ -158,7 +172,7 @@ test("night status: a name is the title before its first colon, comma or bracket
   const titles = ["Done section of the board: what is in it", "Risk follows the change, not the folder", "Groups split themselves (by time)", "Recap: is easy to read in the chat on a phone"];
   const p = night(t, titles.map((title, at) => titled(at + 1, title)));
   p.agents(1, 2, 3, 4);
-  assert.deepEqual(cell(p.table(), "In work").split("<br>").map((line) => line.replace(/: [^:]*$/, "")),
+  assert.deepEqual(section(p.table(), "In work").map((line) => line.replace(/: [^:]*$/, "")),
     ["Done section of the board", "Risk follows the change", "Groups split themselves", "Recap: is easy to read"]);
 });
 
@@ -178,3 +192,19 @@ test("night status: failed names an agent that stopped with a problem, not one t
   p.agents(3);
   assert.equal(cell(p.table(), "Failed"), "Stuck one: builder blocked");
 });
+
+test("night status: a red pull request without a story stays listed while an agent without a story number runs", { timeout: 120000 }, (t) => {
+  const p = night(t, [titled(1, "Some story")]);
+  fs.writeFileSync(path.join(p.state, "agents-active.json"), JSON.stringify([{ role: "trickster:ci-fixer", job: "tidy the docs", since: new Date().toISOString() }]));
+  p.open({ 7: "FAILURE" });
+  assert.equal(cell(p.table(), "Failed"), "feature/n7: check red");
+});
+
+for (const [name, options] of [["its checks do not run on GitHub", { ci: "local" }], ["its remote is not GitHub", { origin: "https://example.org/owner/name.git" }]]) {
+  test(`night status: a project where ${name} leaves GitHub out without a word`, { timeout: 120000 }, (t) => {
+    const p = night(t, [linked(1, "Red one")], options);
+    p.open({ 1: "FAILURE" });
+    p.env.FAKE_GH_DOWN = "1";
+    assert.equal(cell(p.table(), "Failed"), "nothing");
+  });
+}
