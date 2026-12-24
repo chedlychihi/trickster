@@ -1,137 +1,125 @@
 <!-- template: spec v4 -->
 Feature: Allow questions a new user understands
 Goal: reading a setting never asks, and a question before a change says in plain words what changes, what stays and how to undo it.
-Who: every user, the first hour included; agents on every trickster command. Story #1317. Route: risky (the Allow tap is the owner's proof).
+Who: every user; agents on every trickster command. Story #1317. Route: risky (the Allow tap is the owner's proof).
 Who can do what: reading is free for everyone; a change needs the user's Allow tap, as today.
-Created / changed: `trickster show`; two allow rules in `.claude/settings.json`; one hook gate; no ask rule is removed or narrowed.
+Created / changed: `trickster show`; one hook gate that writes the question's sentence. No settings rule is added, removed or changed.
 Ends / cleanup: none.
 Settings: none.
 Notifications: none.
-Reuse: extends the print paths of `scripts/{switch,work,profile}/cli.js:main`, `scripts/hooks/shell-gates.js:GATES` (one more row), `scripts/hooks/shell-runs.js:scan` and `git-flags-nest.js` (what a line runs), `scripts/lib/switches.js:nightOn`, `scripts/lib/migrations.js:REPAIRS`, `scripts/install/plugin-settings.js:withTrickster`; new: `scripts/lib/asks.js`.
-Not included: rewording the app's own lines (its title and its "A rule in this folder's…" line); new ask rules; guarding a script or `node -e` that loads trickster's code (no rule matches it today); node-form false asks such as `node …/trickster.js story set` (developing trickster only).
-Open questions: does an update add the two read-only allow rules without a separate yes? (Recommended: yes; they only print, and the owner agreed reading never asks.)
+Reuse: the print paths of `scripts/{switch,work,profile}/cli.js:main`; `scripts/hooks/shell-gates.js:GATES` (one more row); `scripts/hooks/shell-runs.js:scan` and `behindWrapper`; `scripts/lib/switches.js:nightOn`; new: `scripts/lib/asks.js`.
+Not included: the app's own lines (its "A rule in this folder's…" line); new ask or allow rules.
+Gaps that exist today and stay: `$x switch`, and a script or `node -e` that loads trickster's code.
 
 ## Today (proof)
 
-Asking rules: `permissions.ask` of `.claude/settings.json`, written by `plugin-settings.js:ASK`, `switch-rules.js:SWITCH_ASK` and, on a yes, `ship-ask.js:RULES`. Each matches the verb, never the arguments.
+Asking rules: `permissions.ask` of `.claude/settings.json`, from `plugin-settings.js:ASK`, `switch-rules.js:SWITCH_ASK` and, on a yes, `ship-ask.js:RULES`. They match the verb, not the arguments, so these reads ask: `switch` and `switch <name>`, `profile` and `profile --story <id>`, bare `work`, `setup --detect`, any `--help` of those verbs, and `node …/trickster.js settings` (matches `node *trickster* set*`).
 
-| Verb | Only reads (still asks today) | Changes |
-|---|---|---|
-| `switch` | bare; `switch <name>` | `<name> <value>`, `--clear` |
-| `profile` | bare; `--story <id>` | a name, `--clear`, `--proof`, `--ci-parallel`, `--ci …` |
-| `work` | bare (it only settles an Away that ran out) | a name, `--away`, `--checks` |
-| `setup` | `--detect` (writes nothing) | every other flag |
-| `set`, `unset` | none (bare `set` is a usage error) | every accepted form |
-| `approve`, `first-push`, `audit --stories`, `ship`, `merge` | none | all |
-| `hook lane-ok…`, `hook switch-chat…` | none | refused to every shell call by `fact-guard.js` |
-
-Also asking: their `--help` forms, and `node …/trickster.js settings` (matches `node *trickster* set*`).
-
-## What the app can show (Claude Code docs, read 24-12)
-
-| Documented (code.claude.com/docs/en/permissions, /hooks) | Only a real run tells |
+| What the app does | Proof |
 |---|---|
-| A matching ask rule prompts even when a PreToolUse hook answers `allow` or `ask` | |
-| For a hook's `ask`, `permissionDecisionReason` "can be shown to the user in the permission prompt" | Whether it shows when an ask rule matches too |
-| A hook exiting 2 stops the call before rules are evaluated (no question appears) | |
-| A timed-out hook does not block; a rule matching any part of a compound command prompts | |
-| A rule matches command text; it "isn't a security boundary" around the program | |
-| | How the app shows `description` (seen once: the owner's screenshot) |
+| A hook answering `ask` with `updatedInput.description` puts that sentence in the question's heading, with a matching ask rule (the rule still asks) and without one | Real run 24-12, Claude Code 2.1.332, Bash, the stdio question the desktop app draws |
+| A hook exiting 2 stops the call, no question; a hook that times out does not block | code.claude.com/docs/en/hooks |
+| Which `updatedInput` wins with two rewriting hooks; PowerShell, auto mode, the desktop app itself | Not documented in the pages read, not tried |
 
 ## Behaviour
 
-1. `trickster show` prints the owner switches, the work profile and away, and the check profile. It never asks and changes no file, except ending an Away whose time ran out.
-2. The hook stops a read in an asking form before the app asks, and names the free form.
-3. A changing command runs only alone, with its sentence as the `description`. The hook refuses anything else and prints the exact command and sentence to use.
-4. Then the app's rule asks, as today, showing that description.
-5. In a night run or Away nobody answers: the hook refuses the change, so no question waits.
+1. `trickster show` prints the settings a user asks about, without a question.
+2. A change that runs alone is asked with trickster's own sentence; the agent's description is replaced.
+3. A glued change and an asking form of a read are stopped before any question, with the way on.
+4. When the hook fails or times out, today's question remains, with the agent's own text.
 
 ## The one table
 
-`<before>` is the current value, read by the hook. The description is the cell's first backticked text.
+The hook's `description` for each change. `<before>` is read by the hook; a clause that needs an earlier value is left out when there is none. A call with several options gets their sentences joined.
 
-| Call | Changes | Sentence and undo (the `description`) |
-|---|---|---|
-| `switch nightRun <HH:MM>` | night run on | `Turn on the night run until <HH:MM>? Trickster then merges finished work without asking; your work speed stays. Undo: type "night run off".` |
-| `switch nightRun off` or `--clear` | night run off | `Turn off the night run? Finished work is kept; the usual rules for adding it apply again. Undo: type "night run until HH:MM".` |
-| `switch autoMerge on\|off\|--clear` | adding by itself | `Set "add checked work to the main version without asking" to <value>? Checks still run. Undo: type "auto merge <before>".` |
-| `switch riskyMerge …` | risky work | `Set "also add risky work without asking" to <value>? Checks still run. Undo: type "switch riskyMerge <before>".` |
-| `switch` localGate, approvalCarry, behindOk, dashboardStart | one habit | `Set "<words>" to <value>? Your files stay. Undo: type "switch <name> <before>".` Words: "check risky changes on this PC first", "keep a review after a clean update", "add work that is slightly behind", "start the dashboard with a session". |
-| `work <name>` | speed | `Change the work speed to <name>? Your files and tasks stay. Undo: run "trickster work <before>".` |
-| `work --away <time\|open\|off>` | away | `Set away to <value>? While away, trickster works without asking questions; your files stay. Undo: type "back".` |
-| `work --checks <v>` | where tests run | `Run the checks on: <value>? Your code stays. Undo: run "trickster work --checks <before>".` |
-| `profile <name>\|--clear` (with `--story <id>` or not) | how strict | `Change how strictly work is checked to <value>? Your code stays. Undo: run "trickster profile <before>".` |
-| `profile --proof\|--ci-parallel\|--ci …` | test setup | `Change how tests prove a change (<words>)? Your code stays. Undo: run the same command with "<before>".` |
-| `set <key> <value>`, `unset`, `--unset` | one setting | `Change the setting <key> to <value> (or its usual value) on this PC only? The team's file stays. Undo: run "trickster set <key> <before>".` |
-| `set --ready <words>`, `set --reset` | many settings | `Change several settings on this PC (<words>)? The team's file stays. Undo: run "trickster set --reset".` |
-| `approve <lane>\|--all` | allowed test commands | `Allow trickster to run the test command "<lane>" on this PC? No file of the project changes. Undo: none; a changed command asks again.` |
-| `setup --answers <file>` | installs | `Set up trickster in this project? It writes its settings files; your code stays. Undo: discard those file changes.` |
-| `setup --allow` | fewer questions | `Let Claude run trickster, tests and everyday git steps here without asking? Other commands still ask. Undo: remove those lines from .claude/settings.json.` |
-| `setup --ship ask\|free` | questions before adding | `Set "ask before sending and adding work" to <value>? Your code stays. Undo: run "trickster setup --ship <other>".` |
-| `setup --shim\|--remove-shim\|--rtk\|--remove-rtk\|--statusline` | this PC | `Change this PC's trickster tools (<words>)? Your project stays. Undo: run "trickster setup" with the opposite flag.` |
-| `first-push` | first upload | `Upload the project's main version to GitHub for the first time? Your files stay. Undo: delete it on GitHub.` |
-| `audit --stories` | task list | `Add the proposed tasks to trickster's to-do list? Your code stays. Undo: close those tasks.` |
-| `ship …` (only with its ask rule) | upload | `Send this work to GitHub for review? The main version stays. Undo: close the pull request.` |
-| `merge <pr> …` (only with its ask rule) | main version | `Add pull request <pr> to the main version? Other work stays. Undo: ask for a revert.` |
-
-`--statusline` alone has no opposite flag: its sentence ends `Undo: remove the "statusLine" entry it added.`
+| Call | `description` |
+|---|---|
+| `switch nightRun <HH:MM>` | `Let trickster also add risky work to the main version without asking, until <HH:MM>? It only does this while auto merge is on (now <on\|off>). Checks still run. Undo: type "night run off".` |
+| `switch nightRun off\|--clear` | `Turn off the night run? Risky work waits for you again. Undo: type "night run until <before>".` |
+| `switch autoMerge on` | `Let trickster add checked and reviewed work to the main version without asking you? Risky work waits for you, unless you allowed that too. Undo: type "auto merge off".` |
+| `switch autoMerge off\|--clear` | `Stop trickster adding work to the main version without asking? Work already added stays. Undo: type "auto merge on".` |
+| `switch riskyMerge …` | `Set "add risky work without asking" to <value>? It only does this while auto merge is on. Checks still run. Undo: type "switch riskyMerge <before>".` |
+| other `switch <name> …` | `Set "<words>" to <value>? Your files stay. Undo: type "switch <name> <before>".` Words: localGate "check risky changes on this PC first", approvalCarry "keep a review after a clean update", behindOk "add work that is slightly behind", dashboardStart "start the dashboard with a session". |
+| `work <name>` | `Change how much trickster does at once from <before> to <name>? Your files, tasks and checks stay. Undo: tell Claude "work speed <before>".` |
+| `work --away <time\|open>` | `Set trickster to away until <time, or: you type back (24 hours at most)>? It works without asking you; some changes wait for you. Undo: type "back".` |
+| `work --away off` | `End away? Trickster asks you questions again. Undo: tell Claude "away until <before>".` |
+| `work --checks github` | `Run the checks on GitHub? Your branch is uploaded there (public in a public project) and it may cost GitHub minutes. Undo: tell Claude "run checks on this PC".` |
+| `work --checks pc\|default` | `Run the checks <on this PC\|where the project runs them>? Your code stays. Undo: tell Claude "run checks on <before>".` |
+| `profile <name>\|--clear [--story <id>]` | `Change how strictly work is checked, <on this PC\|for task id>, from <before> to <name>? Your code stays. Undo: tell Claude "check profile <before>".` |
+| `profile --proof\|--ci-parallel …` | `Change how tests prove a change on this PC (<words>)? Your code stays. Undo: tell Claude "set it back to <before>".` |
+| `profile --ci …` | `Change which systems GitHub tests on, for everyone in this project (<words>)? Code stays. Undo: tell Claude "profile --ci default".` |
+| `set <key> <value>`, `unset`, `set --unset` | `Change <label or key> from <before> to <value>, only in this copy of the project? The team's settings stay. Undo: tell Claude "set it back to <before>".` |
+| `set --ready …` | `Change these settings, only in this copy of the project: <label old to new, …>? The team's settings stay. Undo: tell Claude "set them back".` |
+| `set --reset` | `Remove every setting of this copy of the project (<key value, …>)? This has no undo.` |
+| `approve <lane>` | `Allow trickster to run this command on this PC whenever it tests: <the exact command>? No file changes now. If the command changes, it asks again.` Plus `It also gets <env.pass names>.` when set. |
+| `setup --answers <file>` | `Set up trickster in this project? It writes its settings files[, starts git here][, makes a first commit][, creates a <private\|public> project on GitHub]. Undo: tell Claude "undo the trickster setup".` The brackets follow the file's `repo` answers. |
+| `setup --allow` | `Let Claude run trickster, tests and everyday git steps without asking, for everyone who uses this project's settings? Undo: tell Claude "remove the allow rules".` |
+| `setup --ship ask\|free` | `Make trickster <ask before it sends or adds work\|send and add work without asking>, for everyone in the project? Code stays. Undo: tell Claude "setup --ship <other>".` |
+| `setup --statusline [--replace]` | `Show trickster's agents in the status line, only in this copy of the project?[ It replaces your own status line.] Undo: tell Claude "remove the status line".` |
+| `setup --rtk\|--remove-rtk` | `<Add\|Remove> the rtk helper for Claude on this PC, for all your projects? Your project files stay. Undo: tell Claude "<remove\|add> rtk".` |
+| `setup --shim\|--remove-shim` | `<Add\|Remove> the trickster command in your own terminal on this PC? Projects stay. Undo: tell Claude "<remove\|add> the terminal command".` |
+| `first-push` | `Upload this project's main version to GitHub for the first time? Your files stay. This has no undo here.` |
+| `audit --stories` | `Add the proposed tasks to trickster's to-do list? Your code stays. Undo: tell Claude "remove those tasks".` |
+| `ship …` | `Send this work to GitHub for review? The main version stays. Undo: tell Claude "close the pull request".` |
+| `merge <pr>\|--train …` | `Add <pull request pr\|every ready pull request> to the project's main version? Undo: tell Claude "revert it".` |
 
 ## Three ways
 
 | Way | Plain sentence | Can a change lose its question | Verdict |
 |---|---|---|---|
-| Narrower ask rules on arguments | No; `profile --story 5` looks like `profile strict` | Yes: quoted arguments slip past | Rejected |
-| Rules removed, a hook answers `ask` with its reason | Yes | Yes: a timed-out hook does not block, so `Bash(trickster *)` runs writes | Rejected |
-| A read form, rules kept, a hook that only refuses | Yes, as the description | No: a failed hook leaves today's question | **Chosen** |
-
-A hook reason beside a rule is undocumented, so not built; test step 7 records it for a follow-up.
+| Narrower ask rules | No | Yes: quoting slips past | Rejected |
+| Rules removed, only a hook asks | Yes | Yes: a timed-out hook does not block, so an allow rule runs writes | Rejected |
+| Rules kept, the hook asks too and writes the sentence, reads get their own form | Yes | No: a failed hook leaves today's question | **Chosen** |
 
 ## Use cases
 
-- A user sees a question and knows what a yes does and how to undo it → Spec value 3
+- A user knows what a yes does and how to undo it → Spec value 3
 - An agent looks up a setting and the user is not asked → Spec value 1
 - An agent glues a change to other commands → Spec value 2
 - A night run meets a command that needs a yes → Spec value 4
-- An existing project updates and gets the free read → Spec value 5
-- A developer adds an asking command and forgets its sentence → Spec value 6
+- A developer adds an asking command and forgets its sentence → Spec value 5
 
 ## User journeys
 
 First and daily:
-- 1. "what are my settings?" 2. the agent runs `trickster show`, no question 3. "night run until 12" through the agent gives one question with its sentence → test: ask
+- 1. "my settings?" 2. the agent runs `trickster show`, no question 3. "night run until 12" through the agent gives one question with trickster's sentence → test: ask
 Failure and recovery:
-- A glued or bare command is refused; the agent repeats it as told → test: ask
+- A glued change is refused; the agent runs it alone and the question appears → test: ask
 Another person or machine:
-- A colleague pulls the settings file and reads freely → test: update
+- A colleague on the new version gets the same sentences → test: ask
 Leaving and off:
-none: the rules leave with trickster's other settings lines
+none: the sentences leave with the plugin, no file to clean
 
 ## Parts
 
 | Part | One concern | Build items |
 |---|---|---|
-| Read form | `scripts/show/cli.js`, `bin/trickster.js`, `scripts/lib/usage.js`: values 1 | 1 |
-| Sentence table | `scripts/lib/asks.js`: values 3, 6 | 1 |
-| Gate | `scripts/hooks/ask-gate.js`, a row in `shell-gates.js`: values 2, 4 | 1 |
-| Rules and texts | `plugin-settings.js`, `migrations.js`, this repo's `.claude/settings.json`, `skills/{orchestrate,setup,where}`, `rules/agent-traps.md`: value 5 | 1 |
+| A | `scripts/show/cli.js`, `bin/trickster.js`, `scripts/lib/usage.js`: value 1 | 1 |
+| B | `scripts/lib/asks.js`, the sentence table: values 3, 5 | 1 |
+| C | `scripts/hooks/ask-gate.js`, `shell-gates.js:runGates` prints its answer: values 2, 3, 4 | 1 |
+| D | `skills/{orchestrate,setup,where}`, `rules/agent-traps.md`: agents read with `show` and run a change alone | 1 |
 
 ## Spec values
 
-1. Reading a setting never asks: `trickster show` (with `--story <id>` for one story, `--detect` for `setup --detect`), alone, has the allow rules `Bash(trickster show *)` and `PowerShell(trickster show *)`. `trickster settings` stays as it is. An unknown argument exits 1. No ask rule matches any of these forms.
-2. A command that asks runs alone. An asking call is a part of the line (split at `;`, `&&`, `||`, `|`, `&`, new lines, `$(…)` and the text given to `bash -c`, `sh -c`, `cmd /c`, `powershell -Command`, `eval`, `iex`) that runs `trickster`, `trickster.cmd`, `trickster.ps1` or `node …trickster.js` with a verb of the table, quotes and escapes dropped, any path or `rtk` before it. It passes only when the whole command is exactly `trickster`, `trickster.cmd` or `node <path>trickster.js`, single spaces, an unquoted verb, its arguments, and none of `; & | < > $ ( )`, a backtick or a new line. Quoted text that is only an argument (`git commit -m "trickster switch"`) is no call.
-3. A changing call passes only when `description` equals its table sentence. The refusal (exit 2) reads: `Run it alone: <command>` / `with this description: <sentence>`. A read form (table "Only reads") is refused with `Reading never asks: run trickster show`; a `--help` form with `run trickster --help`.
-4. In a night run (`nightOn`) or Away, every changing asking call is refused, whatever its description: `Nobody is here to say yes, so this was not run. Leave it; the user types it in chat or in their own terminal.`
-5. Update and setup add the two allow rules of value 1 once, to a settings file that holds trickster's ask rules, and change no ask or deny rule. A second update writes nothing.
-6. Every verb of `ASK`, `SWITCH_ASK` and `ship-ask.js:RULES` has a table row, as does every name of `SWITCHES`, the work profiles, the check profiles and each `setup` flag. A call with no sentence is refused: `No plain question exists for this command yet; the user runs it in their own terminal.`
+1. `trickster show` prints the lines of `switch`, `work` and `profile`, in that order, each under its name; `--story <id>` passes to `profile`, `--detect` prints what `setup --detect` prints. It changes no file, except ending an Away whose time ran out. An unknown argument exits 1. No ask rule matches it. It runs unasked where the user accepted trickster's own commands (setup's question, or update's `offer:` line); elsewhere the app asks as for any command. `trickster settings` is not extended: it prints the long key list, and its `node` form matches an ask rule.
+2. A change runs alone. The hook reads the line with `scan` and `behindWrapper`; heredoc text is data unless a shell reads it; the program name (`trickster`, `.cmd`, `.ps1`, or `node` and one path to `trickster.js`, quoted or not, brackets allowed) is matched without case. A change beside another command, in a substitution, redirected or inside a shell's string is refused: `Run it alone: <command>`; after a `cd` it reads `Go to <folder> first, as its own command. Then run alone: <command>`. A quoted argument (`git commit -m "trickster switch"`) is no call. An asking read is refused: `Reading never asks: run trickster show` (`--detect` for setup); a `--help` form: `run trickster --help`.
+3. For a lone change the hook answers `permissionDecision: "ask"` with `updatedInput` = the tool input, only `description` replaced by the table sentence. It never answers `allow`, never changes `command`. A call with no sentence gets no answer. `approve --all` is refused: `Approve one command at a time: trickster approve <lane>`. `ship` and `merge` (also `--auto`) count only when the project's settings hold a rule of `ship-ask.js:RULES`; else the hook says nothing about them, night or day.
+4. In a night run (`nightOn`), a change other than `switch nightRun off|--clear` and `work --away off` is refused: `Not run: put it in the morning report and go on with other work; do not try again. If the user is here, they type "night run off", then ask again.` In Away the same, ending `they type "back", then ask again.`
+5. Every verb of `ASK`, `SWITCH_ASK` and `ship-ask.js:RULES` has a table row, as has every name of `SWITCHES`, the work profiles, the check profiles and each `setup` flag that writes. No sentence holds an empty value or a new line; `approve`'s holds the exact command.
 
 ## Touches
 
-**Files and callers**: the files under Parts. `shell-gates.js` runs on every `Bash|PowerShell` call (`hooks/hooks.json`); `withTrickster` serves setup, update, takeover, doctor.
-**Gone or changed**: changed `asking forms of switch, profile, work, setup --detect` (gate: now refused to agents); changed `update's settings write` (rules: adds two allow rules).
-**Old tests**: settings comparisons in `test/install/` update; Not tried: `trickster tests old`.
+**Files and callers**: the files under Parts; `shell-gates.js` runs on every `Bash|PowerShell` call.
+**Gone or changed**: changed `runGates` (C).
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/install/hook-timeouts-attacks.test.js` | update | A4: no decision for other commands stays; a change may answer `ask` | C |
+| `test/install/hook-fail-closed.test.js` | keep | - | C |
+
 **Lanes**: unit, install.
 **Build items**: 4.
-**In flight**: not checked.
+**In flight**: story #1300 also changes `skills/setup/SKILL.md`: this story builds after it.
 
 ## Alternatives and non-goals
 
@@ -139,41 +127,53 @@ See "Three ways".
 
 ## Design probe
 
-Uncovered: the user's own terminal and dashboard buttons (no question there): Not included. `Monitor` running an asking command (its rule still prompts, unchecked): Not included.
-General form: one table of "what a yes does", readable by later confirmations.
-Wins: the free read now.
-Cost: one refused call when an agent forgets the sentence.
+Uncovered: the user's own terminal and dashboard buttons (no question there): Not included. `Monitor` running a change (its rule asks, with the agent's text): Not included.
+General form: one table of "what a yes does".
+Wins: plain questions with no retry.
+Cost: one refused call when an agent glues a change.
 Changeability: `scripts/lib/asks.js`, data rows.
-Loop: a new asking verb, switch or setup flag opens it; its table row closes it; the unit test of value 6 fails in CI, and the gate refuses the call, so it is noticed either way.
+Loop: a new asking verb, switch or setup flag opens it; its table row closes it; the test of value 5 fails in CI until then.
 
 ## Rollout
 
-- An older pinned copy ignores the two allow rules (`show` is unknown there: exit 1, nothing written).
-- Migration: a `REPAIRS` settings step; this repo's settings change in the same PR.
+- No settings or state change, so no migration. An older pinned copy has neither the gate nor `show`.
 - Undo: revert the PR.
 
 ## Contract
 
-- New: `trickster show [--story <id> | --detect]`; the refusal texts of values 3, 4, 6.
-- Kept: every ask and deny rule; terminal use.
+- New: `trickster show [--story <id> | --detect]`; the refusal texts of values 2, 3, 4; the hook's `ask` answer.
+- Kept: every ask, allow and deny rule; terminal use.
 - Changed: agent texts that read with `work`, `switch` or `setup --detect` say `trickster show`.
 
 ## Test plan
 
 Journey ask (test/unit/ask-gate.test.js):
-  1. Hook input, temp repo with spaces and non-ASCII: an agent runs `trickster show` → passes; `.git` and the worktree are byte-identical.
-  2. Bare `switch`, `switch autoMerge`, `profile`, `work`, `setup --detect`, `switch --help` → refused with the free form.
-  3. The owner's case (`trickster switch 2>&1 | grep x; …`), `cd x; trickster switch nightRun 12:00`, `bash -c "…"`, `trick"ster" switch`, `./trickster switch`, `rtk trickster work light`, `npx trickster set a 1`, a pipe, a redirect → refused, Bash and PowerShell.
-  4. `trickster switch nightRun 12:00` with its sentence → passes, no output; a wrong or empty description → refused with that sentence.
-  5. Night run on, then Away → the same call refused with value 4's text.
-  6. `git commit -m "trickster switch x on"` and `grep "trickster work" f` → pass.
-Journey update (test/install/ask-read-rules.test.js):
-  1. A project with today's rules updates → the two allow rules appear once; ask and deny lists unchanged; a second run writes nothing.
-  2. A settings file without trickster's ask rules, or a malformed one → no allow rule added by the repair.
-Rules (unit, same file as Journey ask): every accepted sample matches a rule of `ASK` or `RULES` (no change loses its question); value 6's coverage; no sentence holds a newline; no allow rule of value 1 matches a changing call.
-  7. Real run, main conversation, once, in the Claude app and a fresh project: `trickster show` asks nothing; `switch nightRun` shows the sentence in the question; with a throwaway hook answering `ask` with a reason, record whether the reason shows beside the rule.
-Test files: `test/unit/ask-gate.test.js`, `test/install/ask-read-rules.test.js`
+  1. `switch nightRun 12:00` alone, temp repo with spaces and non-ASCII → `ask`, the table sentence, `command` unchanged; `auto merge` shown as it is.
+  2. `node "<folder (1)>/bin/trickster.js" switch autoMerge on` and `Trickster switch autoMerge on` → `ask`.
+  3. `trickster switch autoMerge on 2>&1 | grep x`, `x; trickster work light`, `bash -c "…"`, a heredoc fed to `bash` → refused; after `cd x &&` the message says go to `x` first; Bash and PowerShell.
+  4. `git commit -m "trickster switch x on"`, a heredoc written to a file, `trickster show` → pass, no answer.
+  5. Bare `switch`, `profile`, `work`, `setup --detect`, `switch --help` → refused with the free form.
+  6. No ship-ask rule, night on: `ship`, `merge 5 --auto` → pass, no answer. With the rule, night off → `ask`.
+  7. Night on: `switch autoMerge on` refused with value 4's text; `switch nightRun off`, `work --away off` → `ask`. Away: the text names "back".
+  8. `approve --all` refused; `approve <lane>` → the sentence holds the exact command.
+  9. Second rewriter: `rtk-step.js`, the project's ask rules, a change → no output.
+Rules (unit, same file): value 5's coverage (a verb without a row is red); no empty value.
+Journey show (test/unit/show.test.js):
+  1. `show` → the three blocks in order; `.git` and the worktree byte-identical; `show x` exits 1; no rule of `ASK` or `RULES` matches `show`, `show --detect`, `show --story 5`.
+Real run, main conversation, desktop app: `show` asks nothing with the offer accepted; `switch nightRun` shows the sentence, also with PowerShell and in auto mode.
+Test files: `test/unit/ask-gate.test.js`, `test/unit/show.test.js`
 
 ## Status
 
-Written 24-12; nothing built or run.
+Written and critiqued 24-12; nothing built.
+
+## Critique
+
+- Untrue sentences: value 3
+- ship/merge without the rule: value 3
+- Hook writes the sentence: value 3
+- Command forms: value 2
+- Night, Away: value 4
+- No added allow rule: value 1
+- Touches, old tests, in flight: Touches
+- show, not settings: value 1
