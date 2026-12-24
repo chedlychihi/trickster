@@ -158,3 +158,4 @@ Owner: agreed 24-12, values 4625b16d, main 9a98e5dd7
 
 ## Status
 - 24-12: drafted at 9a98e5dd, reworked after the critic. Not tried: any code, the token on a fork's pull request, the fake GitHub's filter by event. That the 20 counts per account comes from a GitHub community answer, not from its limits page. Next: the open question and the user's yes.
+- 24-12: tests first: the commit "Tests first: GitHub test groups split themselves (failing)" (`test/unit/even-groups.test.js`, `test/unit/lane-times.test.js`, the old tests marked update).
