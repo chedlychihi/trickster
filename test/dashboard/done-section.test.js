@@ -55,6 +55,21 @@ test("part A: every ended story stands in Done once, merged or closed as value 1
   assert.deepEqual(found.filter((id) => [byMerged, byFact].includes(id)), [byMerged, byFact], "the search has the same order");
 });
 
+test("part A: a dropped or put-into story waits for no later stage: Done, the head and the columns say finished; a merged one still waits", { timeout: 120000 }, async (t) => {
+  const w = h.world(t, { extensions: [{ kind: "fact", name: "signed-off" }, { kind: "stage", name: "Sign-off", after: "merge", endsWith: "signed-off" }] });
+  const host = w.add("Host story"), put = w.add("Put away"), dropped = w.add("Dropped one"), staged = w.add("Waits for sign-off");
+  h.end(w, put, { kind: "put into", to: host }, 50);
+  h.end(w, dropped, { kind: "dropped" }, 51);
+  h.end(w, staged, { kind: "done", merged: true, pr: 607 }, 5);
+  for (const id of [put, dropped, staged]) w.fact(id, "agent-stopped", { role: "builder" }, 3);
+  const dashboard = await w.server();
+  assert.deepEqual(ids((await h.done(dashboard, "list=closed&since=1")).rows), [put, dropped].sort((a, b) => a - b));
+  const head = await h.head(dashboard);
+  assert.deepEqual([head.total, head.open.all], [2, 1], "only the merged one is not finished");
+  const views = json(await ask(dashboard, "/api/state")).views;
+  assert.deepEqual([views[put], views[dropped], views[staged].stage], [undefined, undefined, "sign-off"]);
+});
+
 test("part A: doneHead counts the merged ones since `since` and the unfinished, without `since` the last 24 hours, and its rev moves with the list and a recap line", { timeout: 120000 }, async (t) => {
   const w = h.world(t);
   const better = h.merged(w, "Better one", 60, ["better", "Better thing"]);
