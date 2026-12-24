@@ -45,6 +45,13 @@ const REFUSED = [
     "Get-ChildItem -Recurse -Filter '.env*' | ForEach-Object { Get-Content $_.FullName }", "gci -Recurse | % { gc $_ }",
     "Get-ChildItem -Recurse -Include *.js, .env | Get-Content", "foreach ($l in Get-Content .env) { $l }", "Get-ChildItem Env:",
     "Get-ChildItem Env:*", "gci env:", "ls Env:", "Get-Item Env:*", "gi env:*", "Get-ChildItem Env: | Out-String"),
+  // fix round 2
+  ...both("grep -r KEY . --include='*.env'", "rg KEY -g '*.env*'", "find . -name '*.env' | xargs cat", "cut -d= -f1 .env", "git log -p -- .env",
+    "git log --oneline -u -- .env", "git diff -- .env", "git diff --stat -p -- .env", "cp .env backup.txt", "ln -s .env notes.txt",
+    "git commit -m x .env"),
+  ...bash("find . -name '*.env*' -exec cat {} \\;", "source .env && echo $DATABASE_URL", "set -a; . ./.env; set +a; echo $KEY",
+    "source .env && printenv KEY", "source .env && printf '%s' \"$KEY\"", "./.env"),
+  ...ps("[IO.File]::ReadAllText('.env')"),
 ];
 const PASSES = [
   ...both("cat package.json", "cat .env.example", "cat .env.sample", "cat .env.local.example", "node --env-file=.env app.js 2>&1 | tail",
@@ -53,7 +60,7 @@ const PASSES = [
     "git restore --staged .env", "git reset HEAD .env", "cp .env.example .env", "cp .env .env.bak", "mv .env.local .env", "cat settings.json | jq .env",
     "jq '.env' a.json | head", 'echo "PORT=3000" >> .env', 'echo "PORT=3000" > .env', "echo .env >> .gitignore && cat .gitignore",
     "printf '.env\\n' >> .gitignore", 'grep -rn ".env" src', "grep -c PORT .env", "grep -l PORT .env", "grep -q PORT .env",
-    "git grep -n .env | head", "git log --grep=.env", 'sed -i "s/3000/4000/" .env', "cut -d= -f1 .env", "grep -r KEY . --exclude=.env",
+    "git grep -n .env | head", "git log --grep=.env", 'sed -i "s/3000/4000/" .env', "grep -r KEY . --exclude=.env",
     "rg KEY -g '!.env'", 'git commit -m "ignore .env files"'),
   ...bash("cat *.js", "grep KEY *", "ls -a", "test -f .env && echo yes", "[ -f .env ] || cp .env.example .env", "ls $(pwd)/.env", "ls \${DIR}/.env",
     "source .env && npm start", ". ./.env", "find . -name '.env*'", "find . -not -name '.env*' -exec cat {} \\;", "cat > .env <<'EOF'\nA=1\nEOF",
@@ -64,6 +71,12 @@ const PASSES = [
     "Get-ChildItem -Name | Select-String KEY", "Get-ChildItem | Out-String | Select-String KEY", "Get-ChildItem -Recurse",
     "Get-ChildItem -Recurse | ForEach-Object { $_.Name }", "Get-ChildItem -Recurse -Filter *.js | Select-String KEY", "$env:PATH",
     "Get-ChildItem Env:PATH", "Get-ChildItem Env: | Select-Object Name", "(Get-ChildItem Env:).Name"),
+  // fix round 2
+  ...both("cut -s -d= -f1 .env", "find . -name '*.env' -not -name '*.js'", "grep -r KEY . --include='*.js'", 'git commit -m "Stop tracking apps/web/.env"',
+    'git commit -am "drop apps/web/.env"', 'gh pr create --title "Ignore apps/web/.env" --body "see apps/web/.env"', "git log --oneline -- .env",
+    "git diff --stat -- .env", "git diff --name-only -- .env", "cp ../main/.env .", "cp ../main/.env config/", "vercel env pull .env.local",
+    "New-Item .env", "ln -s ../main/.env .env", "echo A=1 | tee -a .env"),
+  ...bash("source .env && npm start", "echo $HOME && source .env"),
 ];
 
 test("refuses every command that names an env file outside a harmless use, and every listing of all values", () => {
@@ -113,5 +126,5 @@ test("the Read hook starts only for env files, wherever the worktree lies", () =
 
 test("the refusal shows the way: names only, a quiet search, a filtered folder search, a split line", () => {
   const { text } = gate("PowerShell", "Get-ChildItem -Recurse | Select-String KEY");
-  for (const way of ["cut -d= -f1 .env", "grep -q", "-Include *.js,*.md", "If the line does not read .env, split it into two calls."]) assert.ok(text.includes(way), way + ": " + text);
+  for (const way of ["cut -s -d= -f1 .env", "grep -q", "-Include *.js,*.md", "If the line does not read .env, split it into two calls."]) assert.ok(text.includes(way), way + ": " + text);
 });
