@@ -105,3 +105,93 @@ test("another session takes the line at its start only when no watch and no agen
   const said = start();
   assert.ok(said.includes(wanted), said);
 });
+
+const cli = (p, args, env = {}) => {
+  const done = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd: p.main, env: { ...p.env, ...env }, encoding: "utf8", windowsHide: true, timeout: 90000 });
+  assert.equal(done.status, 0, done.stderr);
+};
+const stopAsk = (p, session) => {
+  const done = spawnSync(process.execPath, [path.join(HOOKS, "watch-ask.js")], { input: JSON.stringify({ cwd: p.main, hook_event_name: "Stop", session_id: session }), cwd: p.main, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, encoding: "utf8", windowsHide: true, timeout: 90000 });
+  assert.equal(done.status, 0, done.stderr);
+  return done.stdout.trim() ? JSON.parse(done.stdout).reason : "";
+};
+/** story #10 with one question no session asked, its last agent started by session s9 */
+async function unsigned(t) {
+  const p = apiSample(t, { withRuns: false });
+  p.env = { ...process.env, TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(p.dir, "..", "gh é.json") };
+  fs.writeFileSync(p.env.FAKE_GH_FILE, "[]");
+  p.item = () => p.store.read().items.find((one) => one.id === 10);
+  cli(p, ["story", "step", "add", "10", "question", "Which colour first?"]);
+  p.store.record({ story: "10", kind: "agent-started", by: "hook", data: { role: "card-reviewer", session: "s9" } });
+  p.answer = async () => post(await serve(t, p.main), "/api/stories/10/answer", { text: "blue", expect: p.item().updatedAt }, PAGE);
+  return p;
+}
+/** a watch of session s1, running once its marker is there; output() and done (the exit code) */
+async function watching(t, p) {
+  const child = spawn(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "agents", "--watch", "--session", "s1"], { cwd: p.main, env: p.env, windowsHide: true });
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  let output = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => { output += chunk; });
+  const done = new Promise((resolve) => child.on("close", resolve));
+  await until(() => fs.existsSync(path.join(p.dir, "watch-s1.json")) || child.exitCode !== null);
+  return { done, output: () => output };
+}
+
+test("a blocker line is not shown beside a question: the answer is to the question alone, the blocker stays", T, async (t) => {
+  const p = await asked(t);
+  p.patch(10, { needs: `Blocker: the key is missing\n${p.item().needs}` });
+  const row = json(await ask(p.dashboard, "/api/state", { token: require("../helpers/dashboard-key").KEY })).stories.find((one) => one.id === 10);
+  assert.equal(row.needs, `Answer step ${p.ids[0]}: Which colour first?`);
+  await p.answer("blue");
+  assert.match(p.item().needs, /^Blocker: the key is missing/);
+});
+
+test("a session start killed while its probes run has not taken the queued line", T, async (t) => {
+  const p = await asked(t);
+  await p.answer("blue");
+  const mark = path.join(p.dir, "probing"), preload = path.join(p.dir, "slow probes.js");
+  fs.writeFileSync(preload, `const cp = require("node:child_process"), fs = require("node:fs");
+cp.execFile = () => { setImmediate(() => fs.writeFileSync(${JSON.stringify(mark)}, "")); };
+setInterval(() => {}, 1000);
+`);
+  const child = spawn(process.execPath, ["--require", preload, path.join(HOOKS, "welcome.js")], { cwd: p.main, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, windowsHide: true });
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  const done = new Promise((resolve) => child.on("close", resolve));
+  child.stdin.end(JSON.stringify({ cwd: p.main, hook_event_name: "SessionStart", session_id: "s2", source: "startup" }));
+  await until(() => fs.existsSync(mark) || child.exitCode !== null);
+  assert.equal(child.exitCode, null, "the hook waits for its probes");
+  child.kill();
+  await done;
+  assert.ok(fs.existsSync(path.join(p.dir, "untold-facts-s1.jsonl")), "the line is still queued");
+});
+
+test("a question closed without an answer ends the watch with one line and exit 0", T, async (t) => {
+  const p = await asked(t);
+  const watch = await watching(t, p);
+  for (const id of p.ids) cli(p, ["story", "answer", `10.${id}`, "never mind"]);
+  assert.equal(await watch.done, 0, watch.output());
+  assert.equal(watch.output().trim(), "The question is closed: nothing left to wait for.");
+});
+
+test("Stop asks the asking session for a watch while its question is open, once", T, async (t) => {
+  const p = await asked(t);
+  assert.match(stopAsk(p, "s1"), /question of "Search ranking" is open\. Start in the background: trickster agents --watch --session s1/);
+  assert.equal(stopAsk(p, "s2"), "");
+});
+
+test("a question no session asked belongs to the session of the story's last agent: Stop asks it and the answer is queued for it", T, async (t) => {
+  const p = await unsigned(t);
+  assert.match(stopAsk(p, "s9"), /question of "Search ranking" is open/);
+  const done = await p.answer();
+  assert.equal(done.status, 200, done.body);
+  assert.match(fs.readFileSync(path.join(p.dir, "untold-facts-s9.jsonl"), "utf8"), /You answered #10 step \d+ on the dashboard/);
+});
+
+test("when the line cannot be written the step still closes and the dashboard's log says why", T, async (t) => {
+  const p = await unsigned(t);
+  fs.mkdirSync(path.join(p.dir, "untold-facts-s9.jsonl"));
+  const done = await p.answer();
+  assert.equal(done.status, 200, done.body);
+  assert.equal(p.item().steps.find((step) => step.type === "question").done, true);
+  assert.match(fs.readFileSync(path.join(p.dir, "logs", "dashboard.log"), "utf8"), /the answer to #10 step \d+ was not queued for its session: \S/);
+});

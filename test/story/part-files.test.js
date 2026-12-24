@@ -94,3 +94,27 @@ test("after card A then card B, a ship with card A's file passes although anothe
   const run = p.ship();
   assert.equal(run.status, 0, p.say(run));
 });
+
+test("ship passes a later part's file that only a story on this story's own branch holds", { timeout: 240000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  p.story({ branch: "feature/x", tree: false });
+  p.commit("A/b.txt", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 0, p.say(run));
+});
+
+test("without a Parts table a corrected card frees the earlier card's file, for another start and at ship", { timeout: 240000 }, (t) => {
+  const p = parallel(t);
+  p.story({ branch: "feature/x", tree: false });
+  p.ship = () => p.run("ship", [...p.args, "--story", "1"]);
+  saved(p, "C/extra.txt");
+  saved(p, "A/a.txt");
+  p.story({ branch: OTHER, tree: false });
+  const other = p.save(2, "C/extra.txt");
+  assert.equal(other.status, 0, p.say(other));
+  p.commit("C/extra.txt", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  assert.match(run.stderr, /Undeclared change: C\/extra\.txt is declared by #2/);
+});
