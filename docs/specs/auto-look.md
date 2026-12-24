@@ -197,6 +197,7 @@ Critic: spec-reviewer 25-12 at d1e180d3, 6 findings
 - Which specs carry the drawing → taken, Spec value 6
 - When the risky words and the profile undo sentence show → taken, Spec value 11, 12
 - Tip sentences, who prints and records them → Spec value 13; threat model line → taken, Alternatives
+Owner: recommended answers, unattended 25-12, values 71461add, main 9e9a59351
 
 ## Status
 
