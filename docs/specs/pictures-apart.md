@@ -84,7 +84,7 @@ Order: A, B, C, D.
 **Old tests**:
 - `test/docs/phase4b-docs-targets.test.js` "every real spec's Targets SHAs match": update, only the form of the line is checked (GitHub's checkout has no history)
 - `test/story/draft-read-gate.test.js`, `test/story/ready-check.test.js`, `test/story/reviewers-once.test.js`, `test/unit/target-compare.test.js`, `test/story/story.test.js`, `test/story/gaps-run-22-12-specs.test.js`: keep, a tracked picture works as before
-- `test/unit/approval-subjects.test.js`: keep, the pattern stays for projects that track pictures
+- The approval-subjects test (unit): keep, the pattern stays for projects that track pictures
 
 **Lanes**: story, unit, docs, ship, install
 **Build items**: 11
