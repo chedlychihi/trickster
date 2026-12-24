@@ -1,9 +1,10 @@
 <!-- template: spec v4 -->
 # Board follow-ups after the first real use (#1271)
 
-Feature: the board opens what you point at, shows five rows where you expect five, and keeps what waits for a start in one column.
-Targets: `docs/specs/pictures/board-follow-ups.png@b8ae2b2`, `-2.png@7c5bbc6` (owner confirmed)
-Way: short (a change inside existing parts)
+Targets: `docs/specs/pictures/board-follow-ups.png@b8ae2b2`, `docs/specs/pictures/board-follow-ups-2.png@7c5bbc6` (owner confirmed)
+States: full docs/specs/pictures/board-follow-ups.png; empty none: an empty section has no line (value 3); narrow none: no new layout, read at 440 px
+Way: short
+Components: variant list footer, check row, card column, card, quick look, report row and track; new picture strip, picture window
 Shared look: the accepted `board-cards-*` and `board-sections-*`; what is not named here stays.
 Goal: each click on the board does what the user expects of that place.
 Reuse: `CutList` and `Foot` (`dashboard-src/board/ListFoot.jsx`), `Window` (`dashboard-src/shared/Window.jsx`), `picturesOf` (`dashboard-src/board/card-model.js`), the quick look, `ideaItems` and `cardItems`. New: one picture window and one picture strip, both shared; the story window (#1186) takes them over.
@@ -92,7 +93,7 @@ Leaving and off: none: the board has no switch for this
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 
 **Texts**: `docs/rules/dashboard-look.md`, new `docs/changes/1271-board-follow-ups.md`.
-**Gone or changed**: gone `Space` for the quick look (C)
+**Gone or changed**: gone `<kbd>Space</kbd>` (C)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
