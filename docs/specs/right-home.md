@@ -15,7 +15,7 @@ Not included: see Alternatives and non-goals.
 
 | Cause | Where |
 | --- | --- |
-| "a trap stops it; else one playbook line": everything no script catches lands in the playbook | `rules/playbook-loop.md`, "Lesson home" |
+| "a trap stops it; else one playbook line": everything no script catches lands in the playbook | rules/playbook-loop.md, "Lesson home" |
 | No step sorts a playbook again | none: the split table of `skills/setup/SKILL.md` covers `CLAUDE.md` lines only |
 | A playbook that grows line by line is never refused | `scripts/checks/doc-growth.js:sizeProblem`: only a change over 400 bytes |
 
@@ -48,8 +48,8 @@ Sources, read 24-12:
 ## Build items
 
 1. `rules/playbook-homes.md` (new, under 6 KB): the table above and the clean-up steps (Spec values 4-12).
-2. One table only: lines 6-8, 12, 20, 23, 24, 26, 27 and 35-38 of `rules/playbook-loop.md` agree with it and point at it; line 27 names the table instead of `trickster traps add` for a project. `skills/setup/SKILL.md` and `skills/update/SKILL.md` drop their own tables and point at it. `scripts/hooks/guided-collab.js` says "put the line in its home (rule playbook-homes)".
-3. Area rules reach the agents: "Read each `.claude/rules/*.md` whose `paths:` match a file of the job" in `agents/builder.md`, `test-writer.md`, `card-reviewer.md`, `ci-fixer.md` and `skills/orchestrate/job-card.md`. In `builder.md` and `job-card.md` it is an exception to "other docs only when the card names them".
+2. One table only: lines 6-8, 12, 20, 23, 24, 26, 27 and 35-38 of rules/playbook-loop.md agree with it and point at it; line 27 names the table instead of `trickster traps add` for a project. `skills/setup/SKILL.md` and `skills/update/SKILL.md` drop their own tables and point at it. `scripts/hooks/guided-collab.js` says "put the line in its home (rule playbook-homes)".
+3. Area rules reach the agents: "Read each `.claude/rules/*.md` whose `paths:` match a file of the job" in agents/builder.md, test-writer.md, `card-reviewer.md`, `ci-fixer.md` and skills/orchestrate/job-card.md. In `builder.md` and `job-card.md` it is an exception to "other docs only when the card names them".
 4. The full-playbook line: one function in `scripts/lib/playbooks.js`, printed by `scripts/hooks/welcome.js` and `scripts/checks/doctor.js`.
 5. `scripts/checks/doc-growth.js` `homesOf` always accepts `.claude/rules` and `.claude/agents`, also when `docs.homes` is set. Nothing else in that check changes.
 
@@ -102,11 +102,11 @@ The user's answer (note on #1298): written things in the playbook go to their co
 | File | Change | Callers |
 | --- | --- | --- |
 | `rules/playbook-homes.md` | new | `trickster rule rule:playbook-homes` |
-| `rules/playbook-loop.md` | the lines of build item 2 | `skills/orchestrate/SKILL.md`, `rules/story-writing.md` (unchanged) |
+| rules/playbook-loop.md | the lines of build item 2 | `skills/orchestrate/SKILL.md`, `rules/story-writing.md` (unchanged) |
 | `skills/setup/SKILL.md`, `skills/update/SKILL.md` | own table replaced by a pointer | setup, update |
 | `scripts/hooks/guided-collab.js` | the correction reminder's words | hook UserPromptSubmit |
 | `scripts/checks/doc-growth.js` | `homesOf` | `docGrowth` in the same file |
-| `agents/builder.md`, `test-writer.md`, `card-reviewer.md`, `ci-fixer.md`, `skills/orchestrate/job-card.md` | one line each | those agents, Codex card |
+| agents/builder.md, test-writer.md, `card-reviewer.md`, `ci-fixer.md`, skills/orchestrate/job-card.md | one line each | those agents, Codex card |
 | `scripts/lib/playbooks.js` | new `fullPlaybooks(root, config)` | welcome, doctor |
 | `scripts/hooks/welcome.js` | prints its lines | hook SessionStart |
 | `scripts/checks/doctor.js` | `playbookNotes` adds them | `trickster doctor` |
@@ -127,10 +127,10 @@ The user's answer (note on #1298): written things in the playbook go to their co
 
 **Build items**: 5
 
-**In flight**: this story starts after both are merged.
+**In flight**: this story starts after both are merged. Files they hold stand without marks until then.
 
-- #689 (PR 658) changes `rules/playbook-loop.md`, `docs/rules/team-playbook.md`, `agents/builder.md`, `agents/test-writer.md`, orchestrate skill files.
-- #1186 (PR 657) changes `agents/builder.md`, `agents/test-writer.md`.
+- #689 (PR 658) changes rules/playbook-loop.md, docs/rules/team-playbook.md, agents/builder.md, agents/test-writer.md, orchestrate skill files.
+- #1186 (PR 657) changes agents/builder.md, agents/test-writer.md.
 
 Border: #982 (on hold) brings a finding's lesson to the next job on those files; this story only places a rule line.
 
