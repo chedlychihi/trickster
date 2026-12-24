@@ -26,8 +26,8 @@ function nameOf(item) {
 /** At most `most` entries then `+n`, or "nothing" */
 const some = (entries, most, join) => (entries.length ? `${entries.slice(0, most).join(join)}${entries.length > most ? ` +${entries.length - most}` : ""}` : "nothing");
 
-function inWork(store, list, view) {
-  const { states } = require("./cli-status").build(store, { modelOnly: true }).model;
+function inWork(store, list, view, build) {
+  const { states } = build(store, { modelOnly: true }).model;
   const active = readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
   const agents = new Set(require("../dashboard/running").agentsOf(active, { now: store.now() }).map((agent) => agent.story));
   return list.items.filter((item) => item.stage !== "done" && states[item.id].id !== "merged" && (agents.has(item.id) || view.prs?.[item.link?.pr]?.state === "OPEN"))
@@ -60,7 +60,7 @@ function waiting(store, list) {
   return [...lines, ...(Tracks.readPlan(store.dir).needs || []).map((note) => oneLine(note.text, 60))];
 }
 
-function run({ store, out }) {
+function run({ store, out }, build) {
   if (!nightOn(store.root)) { out("No night run is on"); return 0; }
   const night = get(store.root, "nightRun").entry;
   const list = store.read();
@@ -68,7 +68,7 @@ function run({ store, out }) {
   const red = redNow(store, list);
   const rows = [
     ["Merged", merged.length ? `${merged.length}: ${some(merged, 3, ", ")}` : "nothing"],
-    ["In work", some(inWork(store, list, require("./view").readView(store.dir)), 5, " · ")],
+    ["In work", some(inWork(store, list, require("./view").readView(store.dir), build), 5, " · ")],
     ["Failed", red ? some(red, 3, ", ") : "GitHub not readable"],
     ["Waits for you", some(waiting(store, list), 3, " · ")],
   ];
