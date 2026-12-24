@@ -1,1 +1,3 @@
 The dashboard has one small set of movements (`dashboard-src/shared/motion.js`, `motion.css`): windows and the story panel come in and leave, menus fade, a check mark grows when a part of a check passes. "Motion" in the board's View menu switches it, kept in the browser; until it is set, the system decides.
+
+To do and the ideas stand in one column, first in the row, its sections cut at 5 cards. Titles are bright, and cards nobody works on have colour again: the stage on the edge, the track's flag, the pause sign, done steps. Reports are named for what they are, with a sign for how a review ended; only `night-report-*.md` counts as a night report. A story that changes its stage glides to its column and is marked.

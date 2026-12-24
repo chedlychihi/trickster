@@ -9,7 +9,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 - Scrollbar: one, slim, no arrows, in `shared/base.css`.
 - Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
 - Board: six sections that open in place (Needs you, Checks, Agents, Plan, Done, Reports) at a set, draggable height, then a
-  stage line over the columns (Idea, then one a stage; To do in groups; 20 cards, then 20 more). A card leads
+  stage line over the columns (To do and ideas in one, its sections cut at 5 cards, then one a stage; 20, then 20 more). A card's edge is its stage, or the plan in To do; a fill means work or wrong. A card leads
   with what moves; waiting for the owner is a small "!". Space opens Quick look. A story stands in one list of the Plan.
   Card, Plan, stage line and Quick look read one record a story and leave out what it does not hold.
 - Checks: `dashboard-src/checks/` (redo: #1018).
