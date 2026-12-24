@@ -24,6 +24,7 @@ Measured on this project: `runs.jsonl` from 01-12 (4,742 ends of runs with a rol
 ## Use cases
 - Wants the weekly look back without asking → Spec value 1
 - Wants the docs true after many merges → Spec value 1
+- Meets a workflow gap → Spec value 5
 - Wants to know that a role is dead → Spec value 3
 - Has a spec written with the right tools and rules → Spec value 4
 
@@ -72,6 +73,7 @@ Leaving and off:
    - Every claim names its file, or says "not tried".
    - **Trial before it ships** (**planted fault**): three briefs from finished stories, each with one false claim about the code. It must name at least two; else its text is improved and tried again.
    - One named exception to "no agent without a role": skill `assess`, whose two agents judge without our rules on purpose.
+5. **Every workflow gap gets a place at once**: `gap-place.md`, values 1 to 6.
 
 ## Parts
 | Part | One concern | Build items |
@@ -84,12 +86,13 @@ Order: E, F, G.
 
 ## Touches
 **Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
+**Part G**: new `scripts/story/gap-place.js`; `scripts/story/cli-inbox.js`, `inbox.js`, `fact-lines.js`, `cards.js`, `steps-plan.js`, `next-start.js`, `recap.js`; `scripts/hooks/agents-entry.js`, `agents-status.js`; `agents/builder.md`, `agents/card-reviewer.md`; `rules/agent-reports.md`; `skills/orchestrate/list.md`; `docs/rules/team-playbook.md`
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
 **Build items**: 8
 **Route**: risky (a role's tools, the slots)
-**In flight**: #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
+**In flight**: #1256 changes `agents-status.js`, `next-start.js`, `steps-plan.js`: it merges first; #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
 
 **Rules for the builder**: `role-quality-data.md`; it decides where the two differ.
 
@@ -134,7 +137,7 @@ Texts: `test/unit/workflow-map.test.js` (value 3, with today's three cases as fi
 Test files: `test/story/roles-due.test.js`, `test/unit/role-notes.test.js`, `test/unit/retro-gather.test.js`, `test/unit/workflow-map.test.js`, `test/docs/role-callers.test.js`
 
 ## Status
-- 24-12: part G added on the user's word (`gap-place.md`); not agreed yet.
+- 24-12: part G (`gap-place.md`) added; the user's yes in chat, 24-12: "Yes, build it".
 - 23-12: critic's findings in. Cut for the friends release: parts A to D and G went to a story of their own with `lowest-cost.md`. Next: the yes, then the proof step of part E.
 - 23-12: tests first: the branch's `Tests first:` commit, both parts, failing.
 - Two questions, answered with the recommendation while the user was away: the retro line only on the owner's clone; `assess` stays the one named exception.
@@ -152,4 +155,13 @@ Critic: spec-reviewer 23-12 at 818fc18e, 8 findings, all taken
 - 6: the caller check is a test, doctor keeps one note → value 3.
 - 7: `config-work.js` and `agent-slots.js` added, 3 at once → value 4, Touches.
 - 8: `story learn` prints a path and the role reads the file → value 2.
+Critic, part G: spec-reviewer 24-12 at 3c687829, 8 findings, all taken
+- G1: a story takes gaps only when a builder starts, and its brief names them → `gap-place.md` value 3.
+- G2: nothing is added to a running or approved story → value 3.
+- G3: `story put` and `story reopen` instead of new steps → value 3.
+- G4: the hand-back keeps `gap:` lines in their own field → value 2.
+- G5: no `scan`; only files named word for word → value 1.
+- G6: the mark `gap?:` and `--ask` → value 4.
+- G7: the simpler shape taken, with the fix round kept → value 3.
+- G8: window, counts and files of the last line → value 5, Touches.
 Owner: agreed 23-12, values c3f72f98, main ae7293d90
