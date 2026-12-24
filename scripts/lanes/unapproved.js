@@ -30,6 +30,9 @@ function configAtBase(root, base, head = "HEAD") {
   try { return parseConfig(git(root, "show", `${mergeBase(root, base, head)}:${CONFIG_FILE}`)); } catch { return null; }
 }
 
+/** The same for the plan (#1274), read only when a group has no files: the check starts no git it does not need */
+const baseForPlan = (root, base, config) => (allLanes(config).some((lane) => !lane.files?.length) ? configAtBase(root, base) : null);
+
 const UNSELECTING = new Set(["heavySlots", "load", "state", "dashboard", "stories", "codex", "modes", "playbook", "merge", "learn"]);
 const PR_UNSELECTING = new Set(["status", "ciSystems", "ciWaitMinutes", "requiredChecks", "testsFirst", "prTemplate", "router"]);
 /** Names whose loaded entries differ; null means every lane. Git reads stay outside the pure planner. */
@@ -74,4 +77,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges, configAtBase };
+module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges, configAtBase, baseForPlan };
