@@ -28,7 +28,7 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
   const waitsOf = (item) => [...new Set([...(item.after || []).map((one) => one.id), ...(specs?.get(item.id)?.depends || [])])]
     .filter((id) => id !== undefined && id !== item.id && open.some((one) => one.id === id && !merged.has(id)));
   const clashOf = (item) => clashesOf([{ id: item.id }, ...[...busy].filter((id) => id !== item.id).map((id) => ({ id }))], specs || new Map(),
-    { version: config.version ?? 0, shared: config.planner?.sharedFiles || [] }).find((clash) => clash.a === item.id || clash.b === item.id);
+    { version: Math.max(config.version ?? 0, require("../lib/config").FORMAT), shared: config.planner?.sharedFiles || [] }).find((clash) => clash.a === item.id || clash.b === item.id);
   const why = (item) => {
     if (item.hold || item.stage === "hold") return `on hold: ${oneLine(item.hold?.reason || "held")}`;
     const waits = waitsOf(item);
