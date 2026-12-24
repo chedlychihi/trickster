@@ -77,10 +77,10 @@ function redCheck(rollup, opts) {
 }
 
 /** [story id or null, line] for each open pull request with a red check, or null when GitHub does not answer; a project
- * whose checks don't run there, or without a GitHub remote, has none */
+ * whose checks don't run there, or without an origin repository, has none */
 function redNow(store, list) {
   try {
-    const repo = store.config.prGate?.ci === "github" && require("../dashboard/prs").githubRepo(store.root);
+    const repo = store.config.prGate?.ci === "github" && require("../ship/context").originRepo(store.root); // any host, as shipping
     if (!repo) return [];
     const prs = require("../lib/gh").ghJson(["pr", "list", "--repo", repo, "--state", "open", "--limit", "200", "--json", "number,headRefName,statusCheckRollup"], { cwd: store.root, timeout: GH_MS }) || [];
     return prs.flatMap((pr) => {
