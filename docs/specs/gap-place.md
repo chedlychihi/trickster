@@ -42,7 +42,7 @@ Loop: a report or the command opens it; a ticked line or the gaps story closes i
 `scripts/story/cli-inbox.js`, `scripts/story/inbox.js`, new `scripts/story/gap-place.js`, `scripts/story/fact-lines.js`, `scripts/hooks/agents-entry.js`, scripts/hooks/agents-status.js, scripts/story/cards.js, scripts/story/steps-plan.js, `scripts/story/next-start.js`, `scripts/story/recap.js`, `agents/builder.md`, `agents/card-reviewer.md`, `rules/agent-reports.md`, `skills/orchestrate/list.md`, `docs/rules/team-playbook.md`
 
 Reuse: ideas marked `--gap` with their files, `story put`, `story reopen`, the checklist, the calls of `trickster next`. New: one small file that matches gaps with a story's files; no git and no GitHub call.
-In flight: "A finished step starts the next one by itself" merges first (`agents-status.js`, `next-start.js`, `steps-plan.js`).
+In flight: "A finished step starts the next one by itself" merges first (agents-status.js, next-start.js, steps-plan.js).
 
 ## Not included
 - Finding a gap nobody reports.

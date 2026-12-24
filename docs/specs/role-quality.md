@@ -89,9 +89,9 @@ Order: E, H, F, G.
 
 ## Touches
 **Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); scripts/checks/doctor.js; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
-**Part G**: new `scripts/story/gap-place.js`; `scripts/story/cli-inbox.js`, `inbox.js`, `fact-lines.js`, `cards.js`, `steps-plan.js`, `next-start.js`, `recap.js`; `scripts/hooks/agents-entry.js`, `agents-status.js`; `agents/builder.md`, `agents/card-reviewer.md`; `rules/agent-reports.md`; `skills/orchestrate/list.md`; `docs/rules/team-playbook.md`
+**Part G**: new `scripts/story/gap-place.js`; `scripts/story/cli-inbox.js`, `inbox.js`, `fact-lines.js`, cards.js, steps-plan.js, `next-start.js`, `recap.js`; `scripts/hooks/agents-entry.js`, agents-status.js; `agents/builder.md`, `agents/card-reviewer.md`; `rules/agent-reports.md`; `skills/orchestrate/list.md`; `docs/rules/team-playbook.md`
 **Part H**: its own list in `short-menu.md`
-**Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
+**Texts**: agents: retro, prompt-reader, spec-writer; skills: retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Lanes**: story, unit, docs
 **Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G); gone `module-review` (H); gone `windows-shell` (H)
 **Build items**: 11

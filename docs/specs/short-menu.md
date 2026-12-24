@@ -49,7 +49,7 @@ The user, 24-12: "other users type /trickster: and see a lot of commands like ch
 Loop: the map's word opens it; a recorded run closes it; doctor's note shows one that never ran.
 
 ## Touches
-`skills/*/SKILL.md` (heads), gone `skills/skills/`, `skills/module-review/`, `skills/windows-shell/`; `skills/assess/SKILL.md`, `skills/retro/SKILL.md`, `skills/orchestrate/notice.md`, `agents/module-reviewer.md`, `rules/agent-traps.md`; the files of value 4; `scripts/hooks/no-python.js`, scripts/hooks/agents-status.js, `scripts/story/workflow-map-others.js`, `scripts/story/workflow-map-steps.js`, scripts/checks/doctor.js, `scripts/install/update.js`
+the heads of all skills, gone `skills/skills/`, `skills/module-review/`, `skills/windows-shell/`; `skills/assess/SKILL.md`, `skills/retro/SKILL.md`, `skills/orchestrate/notice.md`, `agents/module-reviewer.md`, `rules/agent-traps.md`; the files of value 4; `scripts/hooks/no-python.js`, scripts/hooks/agents-status.js, `scripts/story/workflow-map-others.js`, `scripts/story/workflow-map-steps.js`, scripts/checks/doctor.js, `scripts/install/update.js`
 Old tests, all update: `test/unit/workflow-map.test.js` (the words; the menu is read from the field, not from "types /name"), test/docs/phase4b-docs.test.js (the list; the eight start with their sentence), `test/docs/phase4b-docs-targets.test.js` (its list), `test/docs/switch-part-f.test.js` (`module-review`), `test/docs/assess-skill.test.js`
 Reuse: the map and its test, doctor's note, the due line of part E, the hook after every call.
 
