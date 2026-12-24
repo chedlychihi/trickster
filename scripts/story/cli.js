@@ -10,6 +10,7 @@
 //   can-start <id> --as builder|test-writer [--model <m>] [--effort <e>] [--stronger]   every reason a start is refused; writes nothing
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
 //   tick <id>.<n> <commit> | untick <id> <n> | step move <id>.<n> --to <story>|track | step drop <id>.<n> --why "…" (checklist.js) | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
+//   points [<id>] [--json] the open points due a check; points <id> --apply <file> [--yes <n,…>] | --apply --unread (points.js, #689)
 //   note <id> "<text>" | note-answered <id> "<what I did>" | picture <id> <file>… [--label "<text>" [--replace]]
 //   refact <id>   the main conversation records the story's refused fact lines that pass now (refact.js)
 //   fact <id> <kind> [--by <actor>] [--data '<json>'] [--force "<reason>"]   an extension's fact kind, then the stories reconciled;
@@ -108,6 +109,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "drawings") return require("./drawings").run(rest, { cwd, out, err, built: (spec) => require("./drawings-current").built(cwd, store, spec) }); // #1252
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
+  if (command === "points") return require("./points").run(rest, { store, out, err, local, caller }); // #689
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "line" || command === "move") return Line.run(command, rest, { store, out, err, local, caller });
