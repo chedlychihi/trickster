@@ -225,4 +225,4 @@ Critic: spec-reviewer 24-12 at f6d24c2d on part D, 5 findings, all taken
 - D5: what the pictures show in a new project, which pairs → at most three, by the user's answers
 
 ## Status
-Parts A and B: tests first 2a7f35c6. Parts C and D added 24-12 after the user's yes, critics in; next: their tests.
+Parts A and B: tests first 2a7f35c6. Parts C and D added 24-12 after the user's yes, critics in; tests first 82d9e275.
