@@ -176,30 +176,30 @@ Test files: `test/merge/look-ok-stale-merge.test.js`, `test/merge/auto-look-swit
 
 ## Critique
 
-Critic at 1a4a1e10, all taken.
+Critic: spec-reviewer 25-12 at 1a4a1e10, 8 findings
 
-1. An open design proposal holds nothing, also not the card review → Spec value 8, 9
-2. Only a `look-asked` newer than the switch still asks; the texts that order `look-shown` → Spec value 3, 9
-3. `ux-reviewer` named when its approval does not count; a fresh `After:` picture, checked to exist → Spec value 3, 5, 8
-4. `train-github.js:land`; the switch read again → Spec value 7
-5. Drawing equals the agreed one; threat model line → Spec value 6, Alternatives (threat model)
-6. `story status --night`, recap mark, dashboard lists → Spec value 9
-7. No wait on #1317; #1322 in flight → Touches
-8. Contextual tips → owner: yes (25-12) → Spec value 13
+- An open design proposal holds nothing, also not the card review → taken, Spec value 8, 9
+- Only a `look-asked` newer than the switch still asks; the texts that order `look-shown` → taken, Spec value 3, 9
+- `ux-reviewer` named when its approval does not count; a fresh `After:` picture, checked to exist → taken, Spec value 3, 5, 8
+- `train-github.js:land`; the switch read again → taken, Spec value 7
+- Drawing equals the agreed one; threat model line → taken, Spec value 6, Alternatives (threat model)
+- `story status --night`, recap mark, dashboard lists → taken, Spec value 9
+- No wait on #1317; #1322 in flight → taken, Touches
+- Contextual tips → owner: yes (25-12) → taken, Spec value 13
 
 Owner additions (25-12): tips (13), early Look OK (10), risky words (11), profile undo (12).
 
-Fresh critic as the builder at d1e180d3, all taken.
+Critic: spec-reviewer 25-12 at d1e180d3, 6 findings
 
-1. Needs line without a PR; `gh` unreadable is not "no PR" → Spec value 10
-2. What `lookRefusal` returns, where the switch is read again and the fact written; full files → Spec value 7
-3. `ui.files` unset → Spec value 10
-4. Which specs carry the drawing → Spec value 6
-5. When the risky words and the profile undo sentence show → Spec value 11, 12
-6. Tip sentences, who prints and records them → Spec value 13; threat model line → Alternatives
+- Needs line without a PR; `gh` unreadable is not "no PR" → taken, Spec value 10
+- What `lookRefusal` returns, where the switch is read again and the fact written; full files → taken, Spec value 7
+- `ui.files` unset → taken, Spec value 10
+- Which specs carry the drawing → taken, Spec value 6
+- When the risky words and the profile undo sentence show → taken, Spec value 11, 12
+- Tip sentences, who prints and records them → Spec value 13; threat model line → taken, Alternatives
 
 ## Status
 
 - Done: spec revised after both critic reads; origin/main merged.
-- Next: Q&A, then part 1.
+- Next: tests, then part 1.
 - Open: none.
