@@ -68,7 +68,7 @@ test("cleanup moves a long-done story's texts to the archive and its copy and le
 
 test("a story that is not finished with stays whole: open steps and retro entries, an awaited one, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
   const learn = { title: "Learn 2026-01-01: shell x3: quoting", resolution: { kind: "wont-do", by: "you", at: ago(20) } };
-  const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "s", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
+  const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "correction", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
   const p = fixture(t, [
     story(14, 20, { steps: [{ id: 1, type: "task", text: "open", done: false }] }),
     story(15, 20, { log: [retro(false)] }),

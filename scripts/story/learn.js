@@ -8,6 +8,7 @@ const crypto = require("node:crypto");
 const { readFacts, appendFact, stamp } = require("./facts");
 const { locate, readTurns } = require("../lib/transcript");
 const { scanText } = require("../checks/secrets");
+const { readAgentRuns } = require("../lib/agent-runs");
 
 const HOUR = 3600e3;
 const MAX_WINDOWS = 40;
@@ -66,6 +67,15 @@ function capped(windows, tokenCap) {
   return { kept, skipped, dropped };
 }
 
+/** #1186: the reports since `since` with no kept for-you line, by role (a run that "ended" wrote no report) */
+function noLineOf(store, since) {
+  const counts = {};
+  for (const run of readAgentRuns(store.dir, store.now(), Infinity)) {
+    if (!run.plain && run.outcome !== "ended" && Date.parse(run.at) >= since) counts[run.role] = (counts[run.role] || 0) + 1;
+  }
+  return counts;
+}
+
 function pack(rest, { store, env, out, err, cwd }) {
   const settings = store.config.learn;
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
@@ -84,7 +94,7 @@ function pack(rest, { store, env, out, err, cwd }) {
   if (!kept.length) { out("Learn: nothing new"); return 0; }
   const windows = kept.map((window, at) => ({ window: at + 1, ...window }));
   const hash = crypto.createHash("sha256").update(JSON.stringify(windows)).digest("hex").slice(0, 16);
-  const result = { pack: hash, windows, skipped: skipped + dropped };
+  const result = { pack: hash, windows, skipped: skipped + dropped, noLine: noLineOf(store, sessionStart(store)) };
   fs.mkdirSync(tmpOf(store), { recursive: true });
   const packFile = path.join(tmpOf(store), `learn-${hash}.json`);
   fs.writeFileSync(packFile, JSON.stringify(result, null, 1)); // line breaks: Read cuts a very long line

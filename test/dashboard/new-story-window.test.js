@@ -16,7 +16,7 @@ test("a card opens the window over the Board and writes its address; that addres
   assert.ok(page.$("[data-columns]"), "the Board stays under the window");
   assert.ok(win(page).closest('[role="dialog"]') || win(page).querySelector('[role="dialog"]'), "a dialog");
   const heading = await shown(page, "[data-win-title]");
-  assert.equal(words(heading), "Cart", "the same short title as the card");
+  assert.equal(words(heading), "Cart total", "the whole title (#1186)");
   assert.equal(heading.getAttribute("title"), "Cart total", "the full title on hover");
   await click(page, '[data-control="close"]');
   await page.until(() => !win(page), 6000, "the window to close");
@@ -43,7 +43,7 @@ test("a Done line and a waiting row's 'Open story' open the same window", { time
   await page.until(() => win(page)?.getAttribute("data-story-window") === "2", 6000, "the window of #2 from its row");
 });
 
-test("each stage has its form: the stage the story is in, with what happens now", { timeout: 120000 }, async (t) => {
+test("each stage stands in the named stages, and only a look offers its yes", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const ids = { 1: "To do", 3: "Building", 5: "Look", 4: "Done" };
   for (const stage of ["tests", "checks", "merge", "hold"]) {
@@ -52,30 +52,27 @@ test("each stage has its form: the stage the story is in, with what happens now"
     ids[item.id] = stage;
   }
   const state = await stateOf(dashboard);
+  const named = state.columns.map((one) => one.id).filter((one) => !["inbox", "ideas", "todo", "done"].includes(one));
   const { at } = await opened(t, dashboard);
   for (const id of Object.keys(ids).map(Number)) {
-    const own = state.stories.find((one) => one.id === id)?.stage, expected = (own === "hold" ? own : state.views[id]?.stage) ?? own ?? "done"; // a finished story is not in the state (#1175)
     const page = await H.board(t, dashboard, { address: at(id) });
-    const form = await shown(page, "[data-stage-form]", `stage form of #${id} (${ids[id]})`);
-    assert.equal(form.getAttribute("data-stage-form"), expected, `#${id} ${ids[id]}`);
-    assert.ok(words(part(page, "[data-win-now]")), `#${id} ${ids[id]} says what happens now`);
+    await shown(page, "[data-tab]", `tabs of #${id} (${ids[id]})`);
+    const stage = state.views[id]?.stage, current = part(page, '[data-win-stages] [aria-current="step"]');
+    assert.equal(current?.getAttribute("data-stage-step") ?? null, named.includes(stage) ? stage : null, `#${id} ${ids[id]}`);
     assert.equal(Boolean(part(page, '[data-control="look-ok"]')), id === 5, `#${id}: a look only in Your look`);
     page.close();
   }
 });
 
-test("the window shows done-when lines, steps, notes, history and the life's points; markup in a title stays text", { timeout: 120000 }, async (t) => {
+test("the window shows the checklist, the note and history; markup in a title stays text", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   assert.equal(where.store.change((list) => H.lib("story", "stories.js").stepStory(list, "1", { add: "Write the sum", type: "task", serves: 1 }, { by: "you" })).status, 200);
   patch(where, 1, { note: { text: "Keep the tax apart", by: "you", at: H.ago(1000) } });
   where.store.record({ story: "1", kind: "tests-written", data: { branch: "feature/a-1-cart", commit: "a".repeat(40), failing: 2 } });
   const page = await windowOf(t, dashboard, 1);
-  assert.match(words(await shown(page, "[data-done-when]")), /x/);
+  assert.match(words(await shown(page, "[data-checklist]")), /x/);
   assert.match(words(await shown(page, '[data-step="1"]')), /Write the sum/);
   assert.match(words(part(page, "[data-win-notes]")), /Keep the tax apart/);
-  assert.ok(part(page, '[data-life-point="written"]'), "written");
-  assert.ok(part(page, '[data-life-point="tests"]'), "tests");
-  assert.ok(!part(page, '[data-life-point="merged"]'), "what is not known is no point");
   await H.tab(page, "history");
   assert.ok(await shown(page, "[data-win-history]"));
   const evil = await windowOf(t, dashboard, 2);
@@ -155,7 +152,7 @@ test("Edit saves the title and the details; Move to writes the new place", { tim
   await sent(page, "/api/stories/1/edit");
   assert.deepEqual([story(where, 1).title, story(where, 1).details], ["Cart sum", "The sum, with tax."]);
   await page.until(() => part(page, "[data-win-title]")?.getAttribute("title") === "Cart sum", 6000, "the new full title on hover");
-  assert.equal(words(part(page, "[data-win-title]")), "Cart", "editing the full title keeps the short title");
+  assert.equal(words(part(page, "[data-win-title]")), "Cart sum", "the whole title heads the window (#1186)");
   await click(page, '[data-control="move"]');
   await click(page, '[data-move="hold"]');
   await sent(page, "/api/stories/1/stage");
@@ -192,14 +189,12 @@ test("a browser without the key reads the window; its controls are off and one l
   assert.deepEqual(page.writes(), []);
 });
 
-test("the short title heads the window, the full title stays on hover, and Edit keeps the full title", { timeout: 120000 }, async (t) => {
+test("the whole title heads the window, and Edit keeps it", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const page = await windowOf(t, dashboard, 1);
   await shown(page, "[data-win-title]");
-  assert.equal(words(part(page, "h2")), "Cart");
-  assert.equal(words(part(page, "[data-win-title]")), "Cart");
-  assert.equal(part(page, "[data-win-title]").getAttribute("title"), "Cart total");
-  assert.ok(!part(page, ".story-short"), "the full title is not repeated below the heading");
+  assert.equal(words(part(page, "h2")), "Cart total");
+  assert.ok(!part(page, ".story-short"), "the title is not repeated below the heading");
   await click(page, '[data-control="edit"]');
   assert.equal(part(page, '[data-field="title"]').value, "Cart total");
 });
@@ -210,7 +205,7 @@ test("an agreed story on hold says it is on hold, without offering a start promp
   legacyMove(where.store, 1, "hold");
   patch(where, 1, { agreed: { at: H.ago(1000), by: "you" } });
   const page = await H.board(t, dashboard, { address: url });
-  assert.match(words(await shown(page, "[data-win-now]")), /On hold/);
+  assert.match(words(await shown(page, '[data-win-wait="hold"]')), /On hold/);
   assert.ok(!part(page, "[data-prompt]"));
 });
 

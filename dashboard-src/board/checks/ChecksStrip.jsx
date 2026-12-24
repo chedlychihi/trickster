@@ -2,6 +2,7 @@
 // this PC and of GitHub, then the passed pull requests. A row's title and number open the story, the rest of the line the check: its parts at
 // the left, the lines of the chosen part at the right. One row is open at a time and stays so over a reload; opening the section opens the first. A check's name and address come from GitHub: names are text, only a github.com address is a link.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { githubLink } from "../../shared/markdown.js";
 import { Section, Segments } from "../Section.jsx";
 import { CutList } from "../ListFoot.jsx";
 import { useRows, shownOf } from "../sizes.js";
@@ -21,7 +22,6 @@ const TONE = { red: "red", running: "work", green: "green" };
 const MARK = { red: ["bad", "✕", "Failed"], running: ["work", "", "Running"], green: ["ok", "✓", "Passed"] };
 const Mark = ({ state }) => { const done = useDone(state === "green"), [kind, sign, word] = MARK[state] || ["todo", "", state === "skipped" ? "Skipped" : "Not run"]; return <span ref={done} class={`x-m ${kind}`} role="img" aria-label={word} title={word}>{sign}</span>; };
 const since = (iso) => Math.max(0, Date.now() - (Date.parse(iso) || Date.now()));
-const link = (url) => { try { const at = new URL(url); return at.protocol === "https:" && at.host === "github.com" ? url : null; } catch { return null; } };
 const hhmm = (iso) => { const at = new Date(iso); return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`; };
 const nameOf = (one) => titleOf(one.title ? one : null) || cutTitle(one.branch) || "Check";
 const fullOf = (one) => one.title || one.branch || "Check";
@@ -57,7 +57,7 @@ function viewOf(row, part) {
   }
   if (part.state !== "red") return { say: part.state === "green" ? `Passed${part.seconds ? ` in ${partTime(part)}` : ""}` : part.state === "skipped" ? "Skipped." : "Not run yet." };
   const got = row.source === "GitHub" ? (part.name === row.failed ? row.lines : null) : part.lines;
-  if (got === undefined && row.source === "GitHub" && link(row.url)?.includes("/job/")) return { say: "Reading its lines" };
+  if (got === undefined && row.source === "GitHub" && githubLink(row.url)?.includes("/job/")) return { say: "Reading its lines" };
   if (!got?.lines.length) return { say: `${part.name}: its lines could not be read.`, again: got === null && row.source === "GitHub" && part.name === row.failed };
   const failed = got.failed || (got.test ? 1 : 0);
   const say = failed ? <><span class="t-bad">{plural(failed, "test")} failed</span>{got.passed !== undefined && `, ${got.passed} passed`}</> : "The last lines of the log";
@@ -80,7 +80,7 @@ function Panel({ row, off, stop, reread, onHeight }) {
     setChosen(next.name);
     event.currentTarget.querySelectorAll("button")[shown.indexOf(next)]?.focus();
   };
-  const { again, ...view } = viewOf(row, part), url = link(part.url || row.url);
+  const { again, ...view } = viewOf(row, part), url = githubLink(part.url || row.url);
   const copy = async () => { try { await navigator.clipboard.writeText(view.lines.join("\n")); setCopied("Copied"); } catch { setCopied("Not copied"); } };
   const acts = <>
     {again && <button type="button" class="btn" data-small onClick={reread}>Try again</button>}

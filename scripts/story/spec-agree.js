@@ -54,6 +54,18 @@ function dropTrials(store, id, worktree, out) {
   }
 }
 
+/** #1186 value 17: the spec's Feature and Goal stand in the story's `about`. A text set by hand stays: only none, or what an earlier agreed version of this spec said, is written over */
+function keepAbout(store, item, key, text, worktree) {
+  const { aboutSpec } = require("../dashboard/plain-words");
+  const about = (spec) => require("./text").clip(aboutSpec(spec), 400);
+  const next = about(text);
+  if (!next || next === item.about) return;
+  const earlier = () => git(worktree, ["log", "-n", "5", "--format=%H", "--grep=^Spec: [a-z]* on ", "--", key]).stdout.split("\n").filter(Boolean)
+    .some((commit) => about(git(worktree, ["show", `${commit}:${key}`]).stdout) === item.about);
+  if (item.about && !earlier()) return;
+  store.change((list) => require("./stories").withItem(list, String(item.id), (one) => ({ item: { ...one, about: next } }), { now: store.now() }));
+}
+
 function run(rest, { store, env, out, err, local, caller }) {
   const fail = (line) => { err(line); return 1; };
   const target = local(rest[0]);
@@ -129,6 +141,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   }
   if (mode === "agreed") for (const one of require("./pictures").attachTargets(store, item.id, text, worktree)) out(one); // #1086 value 1
   if (mode !== "still-right") dropTrials(store, item.id, worktree, out);
+  if (mode !== "still-right") keepAbout(store, item, key, after, worktree);
   // #1252: only the current drawing is kept; a failure never undoes the yes
   if (mode !== "still-right") {
     try { require("./drawings-current").atYes(store, worktree, key, text, out); } catch (error) { out(`drawings not tidied: ${error.message.split("\n")[0]}`); }

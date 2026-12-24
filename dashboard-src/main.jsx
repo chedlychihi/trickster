@@ -36,7 +36,7 @@ const app = document.getElementById("app");
 const checks = /^\/(?:new\/)?checks\/?$/.test(location.pathname);
 const onStory = () => /^\/(?:story|codex)\//.test(location.pathname) || new URLSearchParams(location.search).has("story");
 const seen = checks ? null : createSeen(app.getAttribute("data-project") ?? "", onStory); // a visit is a stay on the Board
-const store = createStore({ checks, since: seen?.base });
+const store = createStore({ since: seen?.base });
 // what the owner answered waits 8 s, then one write goes out; the state is read again after it, so the line leaves with the server's word
 const queue = createQueue({ send: (entry, keepalive) => write(entry.address, entry.body, { keepalive }), after: () => store.reload() });
 window.addEventListener("pagehide", () => queue.flushAll());

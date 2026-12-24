@@ -186,6 +186,7 @@ async function main(rest, { store, env, out, cwd = process.cwd(), caller = () =>
     if (away.line) out(away.line);
     const starts = require("./next-start").lines(list, store);
     for (const text of starts) out(text);
+    for (const text of require("./points").jobs(store)) out(text); // #689: the day's check of old points
     // the line reached: the sweep (own-cleanup value 4); not at the session start (--no-status)
     if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
       // only the main conversation with the user there removes anything (#1191)

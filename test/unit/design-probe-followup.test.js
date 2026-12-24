@@ -82,7 +82,7 @@ test("retro log: probe-missing is accepted for the main conversation, twice coun
   for (const turn of [1, 2]) { const done = log(); assert.equal(done.status, 0, done.stderr); assert.match(done.stdout, /probe-missing card-reviewer/, String(turn)); }
   const file = path.join(p.dir, "gathered.json");
   p.ok("retro", "gather", "--out", file);
-  const found = JSON.parse(fs.readFileSync(file, "utf8")).problems.filter((one) => one.signal === "probe-missing");
+  const found = JSON.parse(fs.readFileSync(file, "utf8")).automatic.filter((one) => one.signal === "probe-missing"); // #689: a record, counted, never open
   assert.deepEqual(found.map((one) => [one.subject, one.count]), [["card-reviewer", 2]]);
 });
 

@@ -120,7 +120,7 @@ function apply(rest, { store, out, err }) {
       const done = file(list, findings, { labels, windows, store, now });
       const first = !learned.some((fact) => fact.data?.first === true);
       // the fact first: a second apply of this pack finds it and files nothing
-      appendFact(store.factsFile, stamp({ story: null, kind: "learned", by: "learn", data: { pack: pack.pack, windows: windows.size, counts, filed: done.filed, refused: done.refused, ...(first ? { first: true } : {}) } }), now);
+      appendFact(store.factsFile, stamp({ story: null, kind: "learned", by: "learn", data: { pack: pack.pack, windows: windows.size, counts, noLine: pack.noLine, filed: done.filed, refused: done.refused, ...(first ? { first: true } : {}) } }), now);
       return { status: 200, ...done };
     });
     if (result.error) { err(`Learn: skipped (${result.error})`); return 0; }

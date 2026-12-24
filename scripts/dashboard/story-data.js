@@ -2,13 +2,19 @@
 const { readCard } = require("../story/cards");
 const { allAgentRuns } = require("./numbers");
 const { codexOf } = require("./story-codex");
+const { storyDocuments, specText } = require("./documents");
+const { historyRows, aboutSpec, filed } = require("./plain-words");
 const { lifeOf, factsOf } = require("./story-life");
 const { githubRepo } = require("./prs");
 const { rowOf } = require("./rows");
 const { flat } = require("./data");
 const { counted } = require("./story-view");
 const { partSteps } = require("../story/spec-parts");
+const { resultOf } = require("./run-rows");
+const { cardParts } = require("../story/print");
+const { AGENT_REPORT } = require("../story/migrate-steps");
 const { SPEC_FILE } = require("../story/spec-ready");
+const { openProposals } = require("../story/needs-you");
 const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
 const outcome = (value) => ["CHANGES", "PARTIAL", "RED"].includes(value) ? "changes" : ["BLOCKED", "NEEDS_CONTEXT"].includes(value) ? "blocked" : "done";
 const elapsed = (at, now) => Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : null;
@@ -33,7 +39,7 @@ function runsOf(state, item, job) {
     if (seen.has(id) || runningIds.has(id)) continue;
     seen.add(id);
     const t = row.tokens, input = count(t?.input), cache = count(t?.cacheWrite);
-    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output) });
+    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), ...(row.plain ? { plain: row.plain } : {}), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output), ...(row.line ? { line: row.line } : {}) });
   }
   for (const agent of running) {
     rows.push({ role: agent.role, at: agent.since, seconds: elapsed(agent.since, state.now), outcome: "running", read: null, written: null });
@@ -52,7 +58,7 @@ function docsOf(state, item, facts) {
 const minute = (kind, at) => `${kind} ${Math.floor(Date.parse(at) / 60000)}`;
 function historyOf(item, facts) {
   const logged = new Set((item.log || []).map((one) => minute(one.kind, one.at)));
-  return facts.filter((one) => HISTORY.has(one.kind) && !logged.has(minute(one.kind, one.ts))).sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 50)
+  return facts.filter((one) => HISTORY.has(one.kind) && !logged.has(minute(one.kind, one.ts))).sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
     .map((one) => ({ kind: one.kind, by: one.by, at: one.ts }));
 }
 
@@ -62,13 +68,69 @@ function checklistOf(item) {
   return counted(item).filter((step) => !parts.has(step)).map((step) => ({ text: step.text, done: Boolean(step.done) }));
 }
 
+const MERGED = /^Merged from #(\d+): (.*)/;
+/** { own, others }: the details without the blocks an older version wrote into them, and the stories put into this one */
+function othersOf(state, item) {
+  const blocks = String(item.details ?? "").split(/\n\n(?=Merged from #\d+: )/), others = new Map();
+  for (const one of state.list.items) {
+    if (one.resolution?.kind !== "put into" || String(one.resolution.to).replace(/^[a-z]-/, "") !== String(item.id)) continue;
+    const whole = state.store.whole(one);
+    others.set(one.id, { id: one.id, title: one.title, text: whole.details || whole.gist || "" });
+  }
+  for (const block of blocks) {
+    const [head, ...rest] = block.split("\n"), found = MERGED.exec(head);
+    if (found && !others.has(Number(found[1]))) others.set(Number(found[1]), { id: Number(found[1]), title: found[2], text: rest.join("\n") });
+  }
+  return { own: blocks.filter((block) => !MERGED.test(block)).join("\n\n"), others: [...others.values()] };
+}
+
+/** The description in plain words, and the whole text where it says more (value 17) */
+function describe(state, item, own, spec) {
+  const about = item.about || (spec && aboutSpec(specText(state, item, spec))) || filed(own, item.title);
+  return { own: about, ...(item.details && item.details.trim() !== about && own.trim() !== about ? { notes: item.details } : {}) };
+}
+
+/** A finished story has no record: the newest kept try of its branch that ran to an end, this PC's or GitHub's */
+function lastCheckOf(state, item) {
+  const { branch, pr } = item.link || {};
+  if (item.stage !== "done" || !(branch || pr)) return undefined;
+  const got = require("./github-runs").keptRuns(state.root, state.store.dir, state.now, githubRepo(state.root));
+  const hub = require("./check-days").triesOfGithub(state, got).filter((one) => !one.main && ((branch && one.branch === branch) || (pr && one.pr === pr)))
+    .filter((one) => one.parts.some((part) => part.status === "green" || part.status === "red")).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  let run = branch && state.checks.find((one) => one.branch === branch && ["passed", "failed"].includes(resultOf(one, state.now)));
+  if (hub && (!run || Date.parse(hub.at) > Date.parse(run.at))) run = { id: hub.id, at: hub.at, lanes: hub.parts, from: "github" };
+  if (!run) return undefined;
+  const failed = run.lanes.filter((lane) => lane.status === "red");
+  return { state: run.from ? (failed.length ? "failed" : "passed") : resultOf(run, state.now), done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length,
+    ...(failed.length ? { failed: failed.length, part: failed[0].name } : {}), at: run.at, run: run.id, from: run.from || "pc" };
+}
+
+/** The checklist of the window (value 6): the task lines, moved ones kept; a line in work names its agent when the job card names its part */
+function linesOf(state, item, job) {
+  const card = readCard(state.store.dir, item.id), named = cardParts(card?.text), who = card?.for === "codex" ? "codex" : "builder";
+  const agent = who === "codex" && job?.state === "running" ? { role: who, since: job.startedAt } : state.agents.find((one) => one.story === item.id && one.role === who);
+  const titleOf = (id) => state.list.items.find((one) => one.id === id)?.title;
+  const steps = (item.steps || []).filter((step) => (step.type ?? "task") === "task" && !AGENT_REPORT.test(String(step.text).trim()) && (!step.resolution || ["done", "moved"].includes(step.resolution.kind)));
+  const repo = steps.some((step) => step.commit) ? githubRepo(state.store.root, { fresh: true }) : null;
+  return steps.map(({ id, text, done, doneBy, commit, from, movedTo, resolution }) => {
+    const to = movedTo ?? (resolution?.kind === "moved" ? resolution.to : undefined), works = !done && agent && named.includes(/^Part ([^\s:]+):/.exec(text)?.[1]);
+    const sha = /^[0-9a-f]{7,40}$/.test(commit ?? "") ? commit : undefined;
+    return { id, text, done: Boolean(done), doneBy, commit: sha, commitUrl: sha && repo ? `https://github.com/${repo}/commit/${sha}` : undefined,
+      from, fromTitle: from === undefined ? undefined : titleOf(from), movedTo: to, movedTitle: to === undefined ? undefined : titleOf(to),
+      agent: works ? { role: agent.role, seconds: elapsed(agent.since, state.now) } : undefined };
+  });
+}
+
 function storyData(state, item) {
   item = state.store.whole(item); // a long-done story's texts come back from the archive (#1175)
   const facts = factsOf(state, item);
   const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
+  const docs = docsOf(state, item, facts), others = othersOf(state, item), listed = historyOf(item, facts);
+  const titleOf = (id) => state.list.items.find((one) => one.id === id)?.title;
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
-    docs: docsOf(state, item, facts), facts: historyOf(item, facts) };
+    lines: linesOf(state, item, codexOf(job)), ...others, ...describe(state, item, others.own, docs.spec), lastCheck: lastCheckOf(state, item),
+    docs, documents: storyDocuments(state, item, facts, docs.spec), facts: listed, history: historyRows(item, listed, titleOf), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

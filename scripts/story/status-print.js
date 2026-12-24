@@ -57,6 +57,7 @@ function linesOf(model, { titles = true, full = TRACKS, count = false, withNext 
   out.push("", "## Needs you", ...(needs.length ? needs.slice(0, SHOWN).map((one) => `- ${one.text}`) : ["- Nothing."]));
   if (needs.length > SHOWN) out.push(`- +${needs.length - SHOWN} more ${MORE}`);
   if (model.drift?.length) out.push("", "## Drift", ...model.drift.map((gap) => `- ${gap.line}`));
+  if (model.points) out.push("", model.points); // #689: the daily check of old points nobody ran
   out.push("", `Not verified: ${unverified.length ? unverified.join("; ") : "nothing; every source was read."}`);
   return out;
 }

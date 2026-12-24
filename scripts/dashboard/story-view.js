@@ -41,7 +41,10 @@ function stageIn(state, item, facts, stages, extra) {
   if (own) return own.id;
   if (base === "done") return undefined;
   const pr = item.link?.pr;
-  if ((state.prs || []).some((one) => one.draft && (one.number === pr || (one.branch && one.branch === item.link?.branch)))) return "building";
+  // a draft is still building, unless it was shipped: then it waits for its check (#1282)
+  const draft = (state.prs || []).some((one) => one.draft && (one.number === pr || (one.branch && one.branch === item.link?.branch)));
+  if ((draft || base === "building") && pr && facts.some((fact) => fact.kind === "shipped" && Number(fact.data?.pr) === pr)) return "checks";
+  if (draft) return "building";
   if (base === "merge" || base === "look") return base;
   if (prListed(pr, state.prs)) return displayOf("merge", facts);
   if (["tests", "building", "checks"].includes(base)) return base; // the store's "building" is also its own draft PR
@@ -94,10 +97,11 @@ function checkOf(state, item) {
   const open = (state.prs || []).find((one) => one.number === item.link?.pr);
   if (open) {
     if (!CI[open.ci]) return undefined;
-    const row = state.prChecks?.rows.find((one) => one.pr === open.number && one.state !== "green"); // a passed one says the same as before
-    const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, part = row?.failed || parts.find((one) => one.state === "running")?.name;
+    const row = state.prChecks?.rows.find((one) => one.pr === open.number);
+    const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, named = row?.failed || parts.find((one) => one.state === "running")?.name, part = named && require("./github-runs").laneName(named);
+    const at = row?.state === "green" ? row.endedAt : row?.startedAt;
     return { state: CI[open.ci], ...(parts.length ? { done: parts.filter((one) => ["green", "skipped"].includes(one.state)).length, all: parts.length } : {}),
-      ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(row?.startedAt ? { at: row.startedAt } : {}), from: "github" };
+      ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(at ? { at } : {}), ...(row?.url ? { url: row.url } : {}), from: "github" };
   }
   const branch = item.link?.branch, run = branch && state.checks.find((one) => one.branch === branch);
   if (!run) return undefined;
@@ -105,7 +109,7 @@ function checkOf(state, item) {
   if (result === "stopped" || (!running && (!run.sha || run.sha !== headOf(state.root, branch)))) return undefined;
   const failed = run.lanes.filter((lane) => lane.status === "red").length;
   const part = run.lanes.find((lane) => lane.status === (result === "failed" ? "red" : "running"))?.name;
-  return { state: result, done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length, ...(failed ? { failed } : {}), ...(part ? { part } : {}), at: run.at, from: "pc" };
+  return { state: result, done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length, ...(failed ? { failed } : {}), ...(part ? { part } : {}), at: run.at, run: run.id, from: "pc" };
 }
 
 /** The PRs whose merge runs or waits: a live merge lock names them, or their file waits behind it (a queue without one: nobody takes it) */

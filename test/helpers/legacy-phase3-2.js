@@ -96,8 +96,8 @@ test("CLI: add, list, show, step, task, tick, note, end; stories.json in the mai
   assert.match(list, /Needs you \(1\):[\s\S]*Write the README \(#2\).*needs you: which sections\?/);
   assert.match(list, /Next \(1\):[\s\S]*\[Fix\] Fix the login \(#1\).*2\/3/);
   const shown = run("show", "1");
-  assert.match(shown, /\[x\] 1\. find it/);
-  assert.match(shown, /^ +\[x\] 3\. add the regression test \(builder\)/m);
+  assert.match(shown, /History:[\s\S]*\[x\] 1\. find it/); // #689: ticked lines stand under History, open ones above
+  assert.match(shown, /History:[\s\S]*^ +\[x\] 3\. add the regression test \(builder\)/m);
   assert.match(shown, /your note: Keep the old cookie/);
   run("tick", "1.2", head);
   run("end", "1", "answered", "--why", "works now");

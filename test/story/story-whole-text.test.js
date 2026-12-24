@@ -69,7 +69,7 @@ test("the shortening of a long step never splits an emoji into a lone surrogate"
 
 test("the story window shows a long step whole (#681)", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
-  patch(where, 1, { steps: [{ id: 1, type: "todo", text: WHOLE, done: false }] });
+  patch(where, 1, { steps: [{ id: 1, type: "task", text: WHOLE, done: false }] });
   const page = await openPage(t, await serve(t, where.main), "/story/1");
   await page.until(() => page.$('[data-story-window="1"]'), 6000, "the story");
   assert.ok(words(page.$('[data-story-window="1"]')).includes(WHOLE));

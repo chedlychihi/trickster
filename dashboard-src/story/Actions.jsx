@@ -65,6 +65,7 @@ export function Actions({ row, data, queue, send, off, open, setOpen, closeForm,
       <div class="story-menu-anchor"><Button control="add" off={off} onClick={() => setOpen(open === "add" ? "" : "add")} />
         {open === "add" && <div class="story-menu" role="menu" aria-label="Add">{["note", ...(!["inbox", "done"].includes(row.stage) ? ["step"] : []), "picture"].map((kind) => <Button key={kind} control={`add-${kind}`} off={off} onClick={() => setOpen(kind)} />)}</div>}
       </div>
+      <Button control="edit" off={off} onClick={() => setOpen("edit")} />
       {row.stage !== "inbox" && <div class="story-menu-anchor"><Button control="move" off={off || pending} onClick={() => setOpen(open === "move" ? "" : "move")}>Move to…</Button>
         {open === "move" && <div class="story-menu" role="menu" aria-label="Move to"><h4>Now in {current}</h4>{MOVES.map(([name, label]) => <button type="button" data-move={name} role="menuitemradio" aria-checked={stage === name} disabled={off || pending} key={name} onClick={() => name === stage ? setOpen("") : held(`Moved to ${label}`, "stage", { stage: name })}><span class="menu-tick">{stage === name ? "✓" : ""}</span>{label}</button>)}<Button control="not-doing" tone="red" off={off || pending} onClick={() => setOpen("confirm")} /></div>}
       </div>}
