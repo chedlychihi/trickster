@@ -186,13 +186,13 @@ const SAFETY = new Set(["fact-guard", "shell-gates", "references-write"]);
 const LONG = new Set(["PreToolUse", "Stop", "SubagentStop"]); // 60 s in hooks.json; every other event has 15 and answers within 12
 
 /** Writes the event's one answer, returns the exit code; `lost`: hooks with no answer (an older copy: any of them refuses) */
-function answerWith({ answer: { code: said = 0, stderr = "", context, systemMessage, decision, reason, raw }, lost, asToday }, input) {
+function answerWith({ answer: { code: said = 0, stderr = "", context, systemMessage, decision, reason, ask, raw }, lost, asToday }, input) {
   const blocks = (name) => asToday || SAFETY.has(name);
   const code = lost.some(({ name }) => blocks(name) && refuses(input, name)) ? 2 : said;
   process.stdout.write(raw || ""); process.stderr.write(stderr);
   for (const one of lost) unfinished(one.name, blocks(one.name) ? input : "", one.cause, one.said);
   if (code === 2) for (const one of [context, systemMessage]) { if (one) process.stderr.write(`${one}\n`); }
-  else if (context || systemMessage || decision) process.stdout.write(JSON.stringify({ ...(decision ? { decision, reason } : {}), ...(context ? { hookSpecificOutput: { hookEventName: eventOf(input), additionalContext: context } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
+  else if (context || systemMessage || decision || ask) process.stdout.write(JSON.stringify({ ...(decision ? { decision, reason } : {}), ...(context || ask ? { hookSpecificOutput: { hookEventName: eventOf(input), ...ask, ...(context && { additionalContext: context }) } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return code;
 }
 
