@@ -31,7 +31,13 @@ function signs(step, limits) {
     const box = free && !text && !["svg", "img", "input"].includes(tag) && w >= limits.box && Math.abs(w - h) <= 1
       && (parseFloat(css.borderTopWidth) > 0 || !["rgba(0, 0, 0, 0)", "transparent"].includes(css.backgroundColor));
     if (!(tag === "svg" || tag === "img" || char || box) || !w || w > limits.sign || h > limits.sign) continue;
-    list.push({ el, img: tag === "img", box, text: char ? text : "", size: Math.max(w, h), x: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom,
+    let sx = 1, sy = 1; // the scale the eye sees; the rotated box would grow with a rotation
+    for (let at = el; at; at = at.parentElement) {
+      const { transform, scale } = getComputedStyle(at);
+      if (transform !== "none") { const m = new DOMMatrixReadOnly(transform); sx *= Math.hypot(m.a, m.b); sy *= Math.hypot(m.c, m.d); }
+      if (scale !== "none") { const [x, y = x] = scale.split(" ").map(Number); sx *= x; sy *= y; }
+    }
+    list.push({ el, img: tag === "img", box, text: char ? text : "", size: Math.max(w * sx, h * sy),x: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom,
       part: el.getAttribute("data-part")?.trim().split(/\s+/).join(" "), intended: el.getAttribute("data-intended") || undefined });
   }
   /** signs whose centres stand near the leftmost one; pictures only with pictures */
@@ -130,7 +136,7 @@ function head(selector, limits) {
 /** An expression that runs after every finite animation has ended */
 const settled = (then) => `Promise.all(document.getAnimations().filter((a) => a.playState === "running" && a.effect.getComputedTiming().endTime !== Infinity)
   .map((a) => a.finished.catch(() => null))).then(() => ${then})`;
-const signsExpression = () => `(${signs})(${step}, ${JSON.stringify(LIMITS)})`;
+const signsExpression = () => settled(`(${signs})(${step}, ${JSON.stringify(LIMITS)})`);
 const headExpression = (selector) => settled(`(${head})(${JSON.stringify(selector)}, ${JSON.stringify(LIMITS)})`);
 
 /** One line a jumped row; `before` and `after` are what `head` read */

@@ -52,7 +52,7 @@ Numbers and lines below are the spec's own choice.
 | an empty square box of 10 to 32 px with border or fill, as a note only | |
 | width and height at most 32 px | a larger picture |
 
-- **Sizes** come from layout (`offsetWidth`, for an `svg` its CSS size), never from a rotated box.
+- **Sizes** are as the eye sees them: layout (`offsetWidth`, for an `svg` its CSS size) times the `scale` of the element and its ancestors; a rotation changes none. Measured after the running finite animations have ended.
 - **`img`** is compared only with `img`.
 
 ### The three finds
@@ -171,7 +171,7 @@ Rules (unit tests): 1 px nothing and 2.5 px a fault (size, axis), 9 px nothing, 
 Test files: `test/unit/shot-breaks.test.js`, `test/docs/same-parts-texts.test.js` (the order in `ux-read.md`, the file in `ux-round.md`, the line in `ux-built.md`)
 
 ## Status
-Done: spec written, critic round taken in, tests first: commit "Tests first: measured alignment (#1322, failing)", nothing built. Next: the build. Open: none.
+Done: built (#1322): the three finds, the reader's order, a scaled sign compared as seen. Next: review and merge. Open: none.
 
 ## Critique
 - The axis rule misses the card fault: rows are nested → Spec value 1 (all signs of one item, columns of 8 px).
