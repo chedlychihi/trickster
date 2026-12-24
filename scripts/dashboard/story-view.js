@@ -41,7 +41,10 @@ function stageIn(state, item, facts, stages, extra) {
   if (own) return own.id;
   if (base === "done") return undefined;
   const pr = item.link?.pr;
-  if ((state.prs || []).some((one) => one.draft && (one.number === pr || (one.branch && one.branch === item.link?.branch)))) return "building";
+  // a draft is still building, unless it was shipped: then it waits for its check (#1282)
+  const draft = (state.prs || []).some((one) => one.draft && (one.number === pr || (one.branch && one.branch === item.link?.branch)));
+  if ((draft || base === "building") && pr && facts.some((fact) => fact.kind === "shipped" && Number(fact.data?.pr) === pr)) return "checks";
+  if (draft) return "building";
   if (base === "merge" || base === "look") return base;
   if (prListed(pr, state.prs)) return displayOf("merge", facts);
   if (["tests", "building", "checks"].includes(base)) return base; // the store's "building" is also its own draft PR
