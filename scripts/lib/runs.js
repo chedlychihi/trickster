@@ -29,7 +29,7 @@ function appendRun(ctx, kind, { sha, lanes = [], status = "red", reason, started
     // one atomic rewrite with the new row: a crash leaves the old log, never a half row
     writeText(file, [...rows, row].map((item) => `${JSON.stringify(item)}\n`).join(""));
   });
-  if (status === "red" && ["check", "ship"].includes(kind)) recordRed(ctx, kind, { red, reason, story });
+  if (status === "red" && reason !== "unapproved" && ["check", "ship"].includes(kind)) recordRed(ctx, kind, { red, reason, story });
 }
 function main(args, cwd = process.cwd()) {
   let last = 20;

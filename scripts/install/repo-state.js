@@ -15,8 +15,10 @@ const isOrigin = (url, env) => GITHUB.test(url) || (env.TRICKSTER_TEST_ORIGIN ==
 /** A URL or text with its userinfo (a token, a password) removed: nothing printed or matched carries one. ssh:// keeps the user */
 const redact = (text) => String(text).replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^/\s]*)@/gi, (all, scheme, user) => (scheme.toLowerCase() === "ssh://" ? `${scheme}${user.split(":")[0]}@` : scheme));
 
-/** git's init.defaultBranch, else main */
+/** origin's default branch, else git's init.defaultBranch, else main */
 function defaultBase(root, env = process.env) {
+  const head = lines(git(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], env))[0];
+  if (head) return head.replace("refs/remotes/origin/", "");
   return lines(git(root, ["config", "--get", "init.defaultBranch"], env))[0] || "main";
 }
 

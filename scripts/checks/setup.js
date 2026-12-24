@@ -2,9 +2,9 @@
 // gap with its fix. It runs no fix itself. "fail" lines make the exit 1; "warn" lines (gh, the clone letter, a long
 // worktree path) do not. Tests: test/install/setup.test.js.
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
 const { execFileSync, spawnSync } = require("node:child_process");
+const { claudeHome } = require("../lib/claude-home");
 const { inspect, fixLine } = require("../../hooks/pinned");
 const { loadConfig } = require("../lib/config");
 const { onPath } = require("../install/analyse");
@@ -38,7 +38,7 @@ function setupChecks(root, { env = process.env } = {}) {
   try { enabled = JSON.parse(fs.readFileSync(path.join(state.main, ".claude", "settings.json"), "utf8").trimStart()).enabledPlugins?.["trickster@trickster"] === true; } catch { /* missing or invalid */ }
   const FIX = "claude plugin install trickster@trickster --scope project, run in the main checkout (never from a worktree)";
   let user = false; // enabled for this person in every project: a warning, a teammate's clone still needs the project install
-  try { user = JSON.parse(fs.readFileSync(path.join(env.USERPROFILE || env.HOME || os.homedir(), ".claude", "settings.json"), "utf8").trimStart()).enabledPlugins?.["trickster@trickster"] === true; } catch { /* missing or invalid */ }
+  try { user = JSON.parse(fs.readFileSync(path.join(claudeHome({ env, home: env.USERPROFILE || env.HOME }), "settings.json"), "utf8").trimStart()).enabledPlugins?.["trickster@trickster"] === true; } catch { /* missing or invalid */ }
   if (!enabled && user) add("warn", `trickster@trickster is enabled at user scope only: it works for you, but the project install is still needed so every clone and agent loads it. Fix: ${FIX}`);
   else add(enabled ? "ok" : "fail", enabled ? "trickster@trickster enabled in the main checkout's .claude/settings.json" : `the main checkout's .claude/settings.json does not enable trickster@trickster: its agents and /trickster:* commands are missing in every session. Fix: ${FIX}`);
   const dir = path.join(state.main, config.state.dir);
