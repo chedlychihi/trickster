@@ -14,6 +14,8 @@ No file yet: the first screen story makes it; nothing is refused.
 - No column for places, variants or pictures: they grow old; `trickster map uses <code>` gives the places.
 - The PR that builds a new part adds its row, a renamed or deleted one changes it; the card-reviewer checks.
 
+Its Look section also holds the picked palette as a table with the style file's names (rule `colour-system`).
+
 A screen starts from this list: every entry of a spec's `Components:` line begins with `same`, `variant` or `new`
 (rule `component-sheet`).
 

@@ -39,7 +39,7 @@ A new value goes into this table first, never inline.
 | Font | one sans (the system's font offline), code in a monospace |
 | Radius | 6 (tags) · 10 (buttons, rows) · 16 (cards, hero) |
 | Depth | borders, not shadows; a shadow only under a floating thing (a menu, a dialog) |
-| Colour | one accent; green good, red failed, amber running or warning, grey calm; colour never alone (an icon or a word with it); a light theme when the project has one |
+| Colour | one accent; green good, red failed, amber running or warning, grey calm; colour never alone (an icon or a word with it); a light theme when the project has one; new colours: rule `colour-system` |
 | Button | height 38, padding 9 × 16, radius 10; small: padding 6 × 12, radius 8; the main one filled |
 | Card | padding 24, border 1, radius 16; a title (18), a count or a link on the right |
 | Pill | a status word on a soft colour, radius 999, a dot or a line icon before it |
