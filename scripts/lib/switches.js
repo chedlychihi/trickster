@@ -186,15 +186,20 @@ function dropUntil(root) {
   });
 }
 
-/** Is the night run on at `now`? It ends at the first HH:MM after the moment it was set (the entry's `at`) */
+/** The first HH:MM after the moment it was set */
+function endOf(value, setAt) {
+  const end = new Date(setAt);
+  const [h, m] = value.split(":").map(Number);
+  end.setHours(h, m, 0, 0);
+  if (end.getTime() <= setAt) end.setDate(end.getDate() + 1);
+  return end.getTime();
+}
+
+/** Is the night run on at `now`? It ends at endOf the moment it was set (the entry's `at`) */
 function nightOn(root, now = Date.now()) {
   const entry = get(root, "nightRun").entry;
   if (!entry || entry.value === "off") return false;
-  const end = new Date(Date.parse(entry.at));
-  const [h, m] = entry.value.split(":").map(Number);
-  end.setHours(h, m, 0, 0);
-  if (end.getTime() <= Date.parse(entry.at)) end.setDate(end.getDate() + 1);
-  return now < end.getTime();
+  return now < endOf(entry.value, Date.parse(entry.at));
 }
 
 /** doctor's warnings: a switch not at its default for more than 24 h (never fails doctor) */
@@ -216,4 +221,4 @@ function lastChange(dir) {
   } catch { return null; }
 }
 
-module.exports = { isNightCap, requireOwner, dropUntil, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };
+module.exports = { isNightCap, requireOwner, dropUntil, endOf, nightOn, lastChange, SWITCHES, NOT_SWITCHABLE, auditTable, parseValue, readState, get, switchLine, list, change, changeFromChat, notes };

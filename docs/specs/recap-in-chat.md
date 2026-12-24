@@ -67,12 +67,13 @@ Leaving and off:
    | **Failed** | nothing |
    | **Waits for you** | nothing |
    ```
-   - A story's name: its recap name when that is 40 characters or less, else its title cut at a word to 40.
+   - A story's name: its recap name when that is 40 characters or less, else the title's words before its first colon, comma or bracket when there are two or more, else its first five words; at most 40, never "…". The recap's rows without a written line take the same short name.
+   - The night starts where it was switched on: moving the end of a night that is on does not restart it.
    - Merged: since the start, newest first; at most 3, then `+n`.
-   - In work: open stories with an agent in `agents-active.json` or a pull request that is open in `view.json`; at most 5, then `+n`. The words: "tests written", "being built", "being fixed", "in review" (review, approved), "waits for the merge" (shipped, waiting-merge), "checks running", "check failed", else "in progress". No numbers, no "next:".
-   - Failed: open pull requests whose required checks are red now, from one `gh pr list` with a short time limit, judged by `ciOf`. A check that is green again is not listed. GitHub does not answer: "GitHub not readable", never "nothing".
+   - In work: open stories with an agent in `agents-active.json` or a pull request that is open in `view.json`; one a line in the cell (`<br>`), at most 5, then `+n more`. The words: "tests written", "being built", "being fixed", "in review" (review, approved), "waits for the merge" (shipped, waiting-merge), "checks running", "check failed", else "in progress". No numbers, no "next:".
+   - Failed: what nobody works on, one a line, at most 3, then `+n more`: a red check of an open pull request's newest head (of each check only its newest run) without an agent on the story, named with the check; or a story whose last agent this night ended BLOCKED, NEEDS_CONTEXT or RED and no agent is on it. One `gh pr list` with a short time limit, judged by `ciOf`. GitHub does not answer: "GitHub not readable", never "nothing".
    - Waits for you: the needs lines, without merges while auto merge is on; at most 3, then `+n`.
-   - The start is the time of the `nightRun` switch. No night on: `No night run is on`, exit 0. `status.md` is never written.
+   - The start comes from the `switch-set` facts of the `nightRun` switch. No night on: `No night run is on`, exit 0. `status.md` is never written.
    - The project's copy of trickster can be older than the button: `scripts/hooks/menu-section.js` answers `nightTable: true`, and without it the button sends today's message.
    - With it the button's message becomes `Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.` The press, its consent and the untouched message box stay.
 5. The older spec `docs/specs/recap.md` gets a line at values 1, 2 and 5 that points here.

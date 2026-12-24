@@ -2,34 +2,51 @@
 // data and one `gh pr list`; it writes nothing. Tests: test/story/night-status.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
-const { get, nightOn } = require("../lib/switches");
+const { get, nightOn, endOf } = require("../lib/switches");
 const { oneLine } = require("./text");
-const { mergedStories, cell, NAME } = require("./recap");
+const { mergedStories, cell, shortName, NAME } = require("./recap");
 
 const GH_MS = 8000;
 const WORDS = { "tests-written": "tests written", building: "being built", review: "in review", approved: "in review",
   shipped: "waits for the merge", "waiting-merge": "waits for the merge", "check-running": "checks running", "check-red": "check failed" };
 
+// an agent's last report that left its work with nobody
+const PROBLEMS = { BLOCKED: "blocked", NEEDS_CONTEXT: "needs an answer", RED: "check red" };
+
 const clock = (at) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
-/** The recap name when it fits, else the title cut at a word */
-function nameOf(item) {
-  const short = item.recap?.what;
-  if (short && [...short].length <= NAME) return oneLine(short, NAME);
-  const chars = [...oneLine(item.title)];
-  if (chars.length <= NAME) return chars.join("");
-  const head = chars.slice(0, NAME + 1).join("");
-  const space = head.lastIndexOf(" ");
-  return `${(space > 0 ? head.slice(0, space) : chars.slice(0, NAME).join("")).trimEnd()}…`;
+/** The first switch-on of the unbroken night: moving the end of a night that is on does not restart it */
+function startOf(store, entry) {
+  let run = null;
+  for (const fact of require("./facts").readFacts(store.factsFile).facts) {
+    if (fact.kind !== "switch-set" || fact.data?.name !== "nightRun") continue;
+    const set = Date.parse(fact.ts);
+    run = fact.data.to === "off" ? null : { at: run && set < endOf(run.value, run.set) ? run.at : set, value: fact.data.to, set };
+  }
+  const known = run?.value === entry.value && Math.abs(run.set - Date.parse(entry.at)) < 60000; // else the facts do not tell this night
+  return known ? run.at : Date.parse(entry.at);
 }
 
-/** At most `most` entries then `+n`, or "nothing" */
-const some = (entries, most, join) => (entries.length ? `${entries.slice(0, most).join(join)}${entries.length > most ? ` +${entries.length - most}` : ""}` : "nothing");
+/** The recap name when it fits, else the title's short name */
+function nameOf(item) {
+  const written = item.recap?.what;
+  return written && [...written].length <= NAME ? oneLine(written, NAME) : shortName(oneLine(item.title));
+}
 
-function inWork(store, list, view, build) {
-  const { states } = build(store, { modelOnly: true }).model;
+/** At most `most` cells then `more`, or "nothing" */
+const some = (entries, most, join, more = (n) => ` +${n}`) => (entries.length
+  ? `${entries.slice(0, most).map(cell).join(join)}${entries.length > most ? more(entries.length - most) : ""}` : "nothing");
+/** One entry a line inside its cell */
+const lines = (entries, most) => some(entries, most, "<br>", (n) => `<br>+${n} more`);
+
+function agentStories(store) {
   const active = readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  const agents = new Set(require("../dashboard/running").agentsOf(active, { now: store.now() }).map((agent) => agent.story));
+  return new Set(require("../dashboard/running").agentsOf(active, { now: store.now() }).map((agent) => agent.story));
+}
+
+function inWork(store, list, agents, build) {
+  const view = require("./view").readView(store.dir);
+  const { states } = build(store, { modelOnly: true }).model;
   return list.items.filter((item) => item.stage !== "done" && states[item.id].id !== "merged" && (agents.has(item.id) || view.prs?.[item.link?.pr]?.state === "OPEN"))
     .map((item) => {
       const { id, text } = states[item.id];
@@ -37,42 +54,75 @@ function inWork(store, list, view, build) {
     });
 }
 
-/** The open pull requests whose checks are red now, or null when GitHub does not answer */
+/** The red check of a pull request's newest head, or null: of each check only its newest run counts */
+function redCheck(rollup, opts) {
+  const { ciOf } = require("../dashboard/prs");
+  const newest = new Map();
+  const started = (check) => (Date.parse(check.startedAt) > 0 ? Date.parse(check.startedAt) : Infinity); // queued: no start yet
+  for (const check of rollup || []) {
+    const key = `${check.workflowName || ""} ${check.name || check.context}`;
+    if (!newest.has(key) || started(check) >= started(newest.get(key))) newest.set(key, check);
+  }
+  const red = [...newest.values()].filter((check) => ciOf([check], opts) === "failure");
+  // a required check is often only the verdict over the others, so another red one says more
+  const found = red.find((check) => !opts.list?.includes(check.name)) || red[0];
+  return found ? found.name || found.context || "check" : null;
+}
+
+/** [story id or null, line] for each open pull request with a red check, or null when GitHub does not answer */
 function redNow(store, list) {
-  const { ciOf, githubRepo } = require("../dashboard/prs");
   try {
-    const repo = githubRepo(store.root);
+    const repo = require("../dashboard/prs").githubRepo(store.root);
     const prs = require("../lib/gh").ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "open", "--limit", "200", "--json", "number,headRefName,statusCheckRollup"], { cwd: store.root, timeout: GH_MS }) || [];
-    return prs.filter((pr) => ciOf(pr.statusCheckRollup, { list: store.config.prGate?.requiredChecks, repo }) === "failure").map((pr) => {
+    return prs.flatMap((pr) => {
+      const what = redCheck(pr.statusCheckRollup, { list: store.config.prGate?.requiredChecks, repo });
+      if (!what) return [];
       const item = list.items.find((one) => one.link?.pr === pr.number || one.link?.branch === pr.headRefName);
-      return item ? nameOf(item) : oneLine(pr.headRefName, NAME);
+      return [[item?.id ?? null, `${item ? nameOf(item) : oneLine(pr.headRefName, NAME)}: ${oneLine(what, NAME)} red`]];
     });
   } catch { return null; }
+}
+
+/** What nobody works on: a red check without an agent on its story, or a story whose last agent since `since` stopped with a problem */
+function failed(store, list, agents, since) {
+  const red = redNow(store, list);
+  const found = (red || []).filter(([id]) => !agents.has(id));
+  const seen = new Set(found.map(([id]) => id));
+  for (const row of require("../lib/agent-runs").readAgentRuns(store.dir, store.now(), Infinity)) { // newest first
+    if (seen.has(row.story)) continue;
+    seen.add(row.story);
+    const item = list.items.find((one) => one.id === row.story);
+    if (!item || item.stage === "done" || agents.has(item.id) || !PROBLEMS[row.outcome] || Date.parse(row.at) < since) continue;
+    found.push([item.id, `${nameOf(item)}: ${row.role} ${PROBLEMS[row.outcome]}`]);
+  }
+  const texts = [...(red ? [] : ["GitHub not readable"]), ...found.map(([, text]) => text)];
+  return lines(texts, 3);
 }
 
 /** The needs lines and the plan's open notes; no merge while auto merge is on */
 function waiting(store, list) {
   const autoMerge = get(store.root, "autoMerge").value === "on";
   const Tracks = require("./tracks");
-  const lines = require("./needs-you").needsLines(list, Tracks.localFacts(store), { title: nameOf, clean: (value) => oneLine(value, 60) })
+  const needs = require("./needs-you").needsLines(list, Tracks.localFacts(store), { title: nameOf, clean: (value) => oneLine(value, 60) })
     .filter((line) => !(autoMerge && line.source === "merge"))
     .map((line) => (line.source === "merge" ? `${nameOf(list.items.find((item) => item.id === line.story))}: your merge` : line.text));
-  return [...lines, ...(Tracks.readPlan(store.dir).needs || []).map((note) => oneLine(note.text, 60))];
+  return [...needs, ...(Tracks.readPlan(store.dir).needs || []).map((note) => oneLine(note.text, 60))];
 }
 
 function run({ store, out }, build) {
   if (!nightOn(store.root)) { out("No night run is on"); return 0; }
   const night = get(store.root, "nightRun").entry;
+  const since = startOf(store, night);
   const list = store.read();
-  const merged = mergedStories(store, night.at).map(({ item }) => nameOf(item));
-  const red = redNow(store, list);
+  const agents = agentStories(store);
+  const merged = mergedStories(store, new Date(since).toISOString()).map(({ item }) => nameOf(item));
   const rows = [
     ["Merged", merged.length ? `${merged.length}: ${some(merged, 3, ", ")}` : "nothing"],
-    ["In work", some(inWork(store, list, require("./view").readView(store.dir), build), 5, " · ")],
-    ["Failed", red ? some(red, 3, ", ") : "GitHub not readable"],
+    ["In work", lines(inWork(store, list, agents, build), 5)],
+    ["Failed", failed(store, list, agents, since)],
     ["Waits for you", some(waiting(store, list), 3, " · ")],
   ];
-  out([`**Night run until ${night.value}** (since ${clock(night.at)})`, "", "| | |", "|---|---|", ...rows.map(([name, value]) => `| **${name}** | ${cell(value)} |`)].join("\n"));
+  out([`**Night run until ${night.value}** (since ${clock(since)})`, "", "| | |", "|---|---|", ...rows.map(([name, value]) => `| **${name}** | ${value} |`)].join("\n"));
   return 0;
 }
 

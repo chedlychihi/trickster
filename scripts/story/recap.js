@@ -35,6 +35,15 @@ function mergedStories(store, since) {
     .sort((a, b) => b.at - a.at);
 }
 
+/** A title's short name: its words before the first colon, comma or bracket when there are two, else its first five */
+function shortName(title) {
+  const wordsOf = (value) => value.split(/\s+/).filter(Boolean);
+  let words = wordsOf(String(title).split(/[:,([{]/)[0]);
+  if (words.length < 2) words = wordsOf(String(title)).slice(0, 5);
+  while (words.length > 1 && [...words.join(" ")].length > NAME) words.pop();
+  return [...words.join(" ")].slice(0, NAME).join("").replace(/[\s:;,.([{-]+$/, "");
+}
+
 /** A Markdown table cell: nothing breaks the row, words in backticks stay code */
 const cell = (value) => String(value).replace(/\s+/g, " ").split(/(`[^`]*`)/)
   .map((part, at) => part.replace(at % 2 ? /\|/g : /[\\|<*]/g, "\\$&")).join("");
@@ -80,7 +89,7 @@ function text(store, entries, since, { all = false, period = "", terminal = fals
     const shown = list.slice(0, room);
     room -= shown.length;
     more += list.length - shown.length;
-    if (shown.length) groups.push([group, shown.map(({ item }) => (item.recap ? [item.recap.what, item.recap.gives] : [item.title, ""]))]);
+    if (shown.length) groups.push([group, shown.map(({ item }) => (item.recap ? [item.recap.what, item.recap.gives] : [shortName(item.title), ""]))]);
   }
   const rest = [fixes ? `${fixes} small fix${fixes > 1 ? "es" : ""}` : "", more ? `${more} more` : ""].filter(Boolean).join(" and ");
   const command = ["/recap", period, "all"].filter(Boolean).join(" ");
@@ -154,4 +163,4 @@ function run(rest, { store, out, err, local, terminal, columns }) {
   return 0;
 }
 
-module.exports = { run, returnLines, mergedStories, cell, NAME, WRITE };
+module.exports = { run, returnLines, mergedStories, cell, shortName, NAME, WRITE };
