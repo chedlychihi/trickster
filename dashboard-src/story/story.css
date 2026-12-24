@@ -194,12 +194,14 @@
 .story-body>.story-quiet{padding:16px 16px 16px 50px}
 .story-line{display:flex;align-items:flex-start;gap:12px;min-height:30px;padding:5px 8px;margin:0 -8px 0 -36px;border-radius:6px;line-height:20px}
 .story-line>input,.story-line>.x-m,.story-line>.story-mark{flex:none;width:16px;height:16px;margin:2px 0;font-style:normal;text-align:center;color:var(--muted)}
-.story-line>input{accent-color:var(--green)}
+.story-line>input{appearance:none;display:grid;place-items:center;border:1px solid var(--muted);border-radius:4px}
+.story-line>input:checked{background:var(--green);border-color:var(--green)}
+.story-line>input:checked:after{content:"✓";color:var(--bg);font-size:12px}
 .story-line-text{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .story-line-text>small{display:block;color:var(--muted);font-size:12px}
 .story-line[data-done]>.story-line-text{color:var(--muted)}
 .story-line[data-work]{background:color-mix(in srgb,var(--blue) 14%,transparent)}
-.story-line>small{color:var(--muted);font-size:12px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.story-line>small{color:var(--muted);font-size:12px;max-width:45%;text-align:right;overflow-wrap:anywhere}
 .story-role{text-transform:capitalize}
 .story-commit{flex:none;font:12px var(--mono);color:var(--muted)}
 .story-switch{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:8px 16px 8px 50px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px}
