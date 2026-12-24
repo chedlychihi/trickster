@@ -64,6 +64,19 @@ function colour(value) {
   return rgb.every(Number.isFinite) ? rgb : null;
 }
 
+// a theme class (.dark, .theme-dark) or attribute (data-theme="dark"), never a word inside another name
+const THEME = /\.(?:(?:theme|mode)-{1,2})?(light|dark)(?:-(?:theme|mode))?(?![\w-])|\[[\w-]*(?:theme|mode|scheme)[\w-]*\s*[~|^]?=\s*["']?(light|dark)\b|prefers-color-scheme\s*:\s*(light|dark)/gi;
+
+/** the scopes a rule header's declarations go to */
+function scopesOf(header, parent) {
+  if (header.startsWith("@") && !/^@media\b/i.test(header)) return parent;
+  const selector = header.replace(/:not\((?:[^()]|\([^()]*\))*\)/gi, "");
+  const themes = [...selector.matchAll(THEME)].map((match) => (match[1] || match[2] || match[3]).toLowerCase());
+  if (!themes.length) return parent;
+  const plain = selector.split(",").some((one) => one.trim() === ":root");
+  return [...new Set(plain ? [...themes, ...parent] : themes)];
+}
+
 /** Custom properties in plain rules and in light/dark selectors or media queries, including nested rules. */
 function declarations(css) {
   const maps = { plain: new Map(), light: new Map(), dark: new Map() };
@@ -94,10 +107,7 @@ function declarations(css) {
     if (char === ")") depth -= 1;
     if (depth < 0) throw new Error("unbalanced CSS parentheses");
     if (depth === 0 && char === "{") {
-      const header = part.trim();
-      const themes = !header.startsWith("@") || /^@media\b/i.test(header)
-        ? [...header.matchAll(/\b(light|dark)\b/gi)].map((match) => match[1].toLowerCase()) : [];
-      scopes.push(themes.length ? [...new Set(themes)] : scopes.at(-1));
+      scopes.push(scopesOf(part.trim(), scopes.at(-1)));
       part = "";
     } else if (depth === 0 && char === "}") {
       store();
