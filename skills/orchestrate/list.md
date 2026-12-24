@@ -17,6 +17,15 @@ intake, `story line` shows the goal and the next starts (`plan.md`; its `shares 
 round: the path, the ideas worth taking in (`story accept`), stories to merge (`story put`) or end (`story end`). Give each
 proposal a reason. Away: proposals only.
 
+## Old points
+
+A start, `card save`, `Points due on #<id>` or the status `Points:` line names `trickster story points <id>`.
+1. No due point: no agent. Else a detached worktree at `origin/<base>`, one `trickster:explore-cheap` run in it with the
+   printed points (marked ones left out; over 25: two runs). Save its lines as one file; remove the worktree.
+2. `story points <id> --apply <file>` shows point and quoted code; then `--yes <n,…>` for what is really built (`--yes
+   none`: none). Failed twice: `--apply --unread`.
+3. A point another branch settled, seen at its merge: the same file and call, no reader.
+
 ## An idea or a finding
 
 A workflow gap gets its place at once, without a yes: `story idea "<text>" --gap [--file <path>]` prints it, and `--ask

@@ -34,7 +34,7 @@ Each command is `trickster …`.
 | Question step | `story answer <id>.<n> "<answer>"` |
 | Round-cap question | the same, with only `more`, `accept`, `split` or `drop: <reason>`; each option says what it does (`accept` and `split` approve the build) |
 | Other needs line | a decision log entry, then `story set <id> --needs "<the lines left>"`, or `none` when none is left |
-| Unclear point | `story tick`, `story step drop`, or `story points <id> --apply <file> --yes none` with its answer |
+| Unclear point | `story tick`, `story step drop`, or `story points <id> --apply <file> --yes none`: the file answers every due point of the story, not only the asked one |
 | Note | `story status need done <n>` |
 | Hold | `story hold <id> --still-true` or `story resume <id>` |
 | Proposals of a story | the user decides each, then `story log <id> --kind decision --source "answer <n>" "<what>"`: it closes the first n open ones, so n is the number you read |
