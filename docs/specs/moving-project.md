@@ -126,11 +126,10 @@ Leaving and off:
 | B | No command shows a secret | 3 |
 | C | Less waiting, one note for one bad run | 3 |
 
-| Part | Opens | Closes | Who notices if not |
-|---|---|---|---|
-| A | a deleted test; a kept rule file | back or a reason; the last question | the red check and the reviewer; nobody but the user |
-| B | a command or Read that shows a key | refused | the refusal; the tests over every offered rule |
-| C | a group left out; a silent run; a mass flip | a green full run; the group's end; one idea | doctor and `check --all` |
+Opened by; closed by; noticed by:
+- **A**: a deleted test, a kept rule file; back or a reason, the last question; the red check and the reviewer, nobody but the user.
+- **B**: a command or Read that shows a key; refused; the refusal, the tests over every offered rule.
+- **C**: a group left out, a silent run, a mass flip; a green full run, the group's end, one idea; doctor and `check --all`.
 
 One branch, one pull request, built in the order B, C, A.
 
