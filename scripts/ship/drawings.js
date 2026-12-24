@@ -40,18 +40,22 @@ function saveForgotten(root, spec) {
 
 const has = (root, commit) => Shelf.run(root, ["cat-file", "-e", commit]).status === 0;
 
+const drawn = (of) => ["Targets", "Components"].flatMap((name) => linePieces(of, name));
+
 /**
- * The drawings the Built: line of `file` replaced: the Targets and Components named now that were already named in the commit
- * of `ref` that wrote that line; a later redesign is not among them. null: not known (a clone without history)
+ * The drawings the Built: line of `file` replaced, of those named now: the ones the line itself lists (`drawings built` writes
+ * them, so a redesign squashed into one commit with the line is not among them). A line without a list: those already named
+ * in the commit of `ref` that wrote it. null: not known (a clone without history)
  */
 function superseded(root, ref, file, text) {
   const line = /^Built:.*$/m.exec(text.replace(/\r\n?/g, "\n"))?.[0].trim();
   if (!line) return [];
+  const listed = /\(#\d+, for ([a-f0-9 ]+)\)/.exec(line)?.[1].split(" ");
+  if (listed) return drawn(text).filter((one) => listed.includes(one.sha));
   if (Shelf.run(root, ["rev-parse", "--is-shallow-repository"]).stdout.trim() !== "false") return null;
   const then = Shelf.run(root, ["log", "--format=%H", `-S${line}`, ref, "--", file]).stdout.split(/\r?\n/).filter(Boolean)
     .map((commit) => Shelf.run(root, ["show", `${commit}:${file}`]).stdout).find((old) => old.includes(line));
   if (!then) return null;
-  const drawn = (of) => ["Targets", "Components"].flatMap((name) => linePieces(of, name));
   const before = new Set(drawn(then).map((one) => one.sha));
   return drawn(text).filter((one) => before.has(one.sha));
 }

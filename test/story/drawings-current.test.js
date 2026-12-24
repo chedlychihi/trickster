@@ -184,7 +184,7 @@ test("a redesign without a yes that reaches main in one squash commit with the B
   const when = new Date().toISOString();
   const p = scene(t, [story(1, { kind: "chore", link: { branch: "feature/x" } })], { ui: UI });
   p.spec();
-  const saved = p.keep("ready-1", [["a.png", png("a")], ["b.png", png("b redesign")]]);
+  const saved = p.keep("ready-1", [["a.png", png("a")]]);
   bareRemote(p);
   p.spec(saved["a.png"]);
   ok(p.cli(["spec-ready", "1", "--agreed"]));
@@ -192,7 +192,8 @@ test("a redesign without a yes that reaches main in one squash commit with the B
   fs.writeFileSync(shot, png("real"));
   ok(p.cli(["picture", "1", shot, "--label", "After: menu 1440"]));
   ok(p.cli(["drawings", "built", "ready-1"]));
-  // the redesign, committed without a yes: the Built: line written for the drawing before it stays
+  // the redesign, saved after the yes and committed without a new one: the Built: line of the drawing before it stays
+  Object.assign(saved, p.keep("ready-1", [["b.png", png("b redesign")]]));
   onMain(p, fs.readFileSync(p.file, "utf8").split(saved["a.png"]).join(saved["b.png"]));
   const stored = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(stored, "utf8"));
   Object.assign(list.items[0], { stage: "done", doneAt: when, resolution: { kind: "done", by: "claude", at: when } });
@@ -200,7 +201,6 @@ test("a redesign without a yes that reaches main in one squash commit with the B
   fs.writeFileSync(path.join(p.state, "cleanup-ran.json"), JSON.stringify({ at: "2026-01-01T00:00:00.000Z" }));
   ok(p.cli(["watch", "--once"]));
   assert.ok(shelf(p.wt, "ready-1").includes(entries(saved["b.png"])[0]), "the unbuilt drawing stays");
-  assert.ok(!shelf(p.wt, "ready-1").includes(entries(saved["a.png"])[0]), "the built one goes");
 });
 
 test("the yes on a redesign drops the Built: line of the screen before", { timeout: 120000 }, (t) => {

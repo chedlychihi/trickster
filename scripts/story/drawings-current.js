@@ -118,7 +118,8 @@ function built(cwd, store, spec) {
   Shelf.write(root, ref, Shelf.entries(root, ref).filter((one) => !gone.has(one.entry)));
   for (const one of there) fs.rmSync(path.join(root, one), { force: true });
   for (const one of files) Shelf.place(root, one.name, one.data);
-  const line = `Built: ${pieces.map((one) => `${one.file}@${one.sha}`).join(", ")} (#${id})`;
+  const replaced = [...linePieces(text, "Targets"), ...linePieces(text, "Components")].map((one) => one.sha);
+  const line = `Built: ${pieces.map((one) => `${one.file}@${one.sha}`).join(", ")} (#${id}, for ${replaced.join(" ")})`;
   fs.writeFileSync(file, withBuilt(text, line));
   return [line, `commit the spec: docs/specs/${path.basename(file)}`];
 }
