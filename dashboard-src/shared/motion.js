@@ -123,12 +123,12 @@ const inView = (box) => box.bottom >= 0 && box.right >= 0 && box.top <= window.i
 
 /** Which ids changed their place, which of them went somewhere (they are marked), and which are new */
 function changes(before, now, lists, seen) {
-  const changed = [], went = new Set(), fresh = [];
+  const changed = [], crossed = [], went = new Set(), fresh = [];
   for (const [id, place] of now) {
     const old = before.get(id);
     if (!seen.has(id)) fresh.push(id);
     if (!old) continue;
-    if (old.name !== place.name) went.add(id);
+    if (old.name !== place.name) { went.add(id); crossed.push(id); }
     if (old.name !== place.name || old.at !== place.at) changed.push(id);
   }
   for (const [name, ids] of Object.entries(lists)) {
@@ -136,7 +136,7 @@ function changes(before, now, lists, seen) {
     const still = kepts(same.map((id) => before.get(id).at));
     same.forEach((id, i) => { if (!still.has(i)) went.add(id); });
   }
-  return { changed, went, fresh };
+  return { changed, crossed, went, fresh };
 }
 
 /**
@@ -149,9 +149,11 @@ export function useMoves(lists, { attr = "data-card", enter = "mark" } = {}) {
   const find = () => new Map([...ref.current.querySelectorAll(`[${attr}]`)].map((el) => [el.getAttribute(attr), el]));
   if (last.current && last.current.sign !== sign && last.current.places.size && ref.current && moves()) {
     const now = placesOf(lists), got = changes(last.current.places, now, lists, seen.current), from = new Map();
-    if (got.changed.length && got.changed.length <= MANY) {
+    // past the limit, the cards that went to another list still glide while they are few; the ones they only shift do not
+    const gliding = got.changed.length <= MANY ? got.changed : got.crossed.length <= MANY ? got.crossed : [];
+    if (gliding.length) {
       const els = find();
-      for (const id of got.changed) {
+      for (const id of gliding) {
         const el = els.get(id), flight = flying.current.get(id);
         if (el) from.set(id, { box: (flight?.copy || el).getBoundingClientRect(), parent: el.parentElement, height: el.animate ? el.parentElement.getBoundingClientRect().height : 0 });
       }

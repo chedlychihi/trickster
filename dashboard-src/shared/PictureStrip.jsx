@@ -62,7 +62,7 @@ export function PictureStrip({ pictures, at, onAt, onOpen }) {
           {pictures.map((one, n) => {
             const near = Math.abs(n - at) <= 1;
             const picture = !near ? null : failed[one.src] ? <span class="no">Could not read the picture</span>
-              : <img src={one.src} alt={one.name} draggable={false} class={wide[one.src] ? "wide" : undefined}
+              : <img loading="lazy" src={one.src} alt={one.name} draggable={false} class={wide[one.src] ? "wide" : undefined}
                 onLoad={(event) => loaded(one.src, event.currentTarget)} onError={() => setFailed((was) => ({ ...was, [one.src]: true }))} />;
             return <span class={tall[one.src] ? "ps-slide tall" : "ps-slide"} key={one.src} data-off={n === at ? undefined : ""}>
               {onOpen && picture && !failed[one.src] ? <button type="button" class="ps-open" aria-label={`Open ${one.name}`} tabindex={n === at ? 0 : -1} onClick={() => { if (!dragged.current) onOpen(n); }}>{picture}</button> : picture}

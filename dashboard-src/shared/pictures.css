@@ -16,6 +16,7 @@
 @media (hover:none){.ps-arrow{opacity:1}.ps-arrow[aria-disabled]{opacity:.4}}
 .picture-scrim{z-index:30}
 .window.picture-window{display:flex;flex-direction:column;width:min(90%,1298px);height:90%;max-height:90%;padding:0;overflow:hidden}
+.pw:focus{outline:0}
 .pw{display:flex;flex-direction:column;height:100%;min-height:0}
 .pw>.ps{flex:1;min-height:0;background:var(--bg)}
 /* whole, never larger than it is; only a truly tall one scrolls down */

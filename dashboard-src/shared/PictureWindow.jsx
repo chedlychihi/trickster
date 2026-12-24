@@ -15,7 +15,7 @@ export function PictureWindow({ pictures, start, onClose }) {
   };
   return (
     <Window picture label={picture.name} onClose={onClose}>
-      <div class="pw" onKeyDown={keys}>
+      <div class="pw" tabindex={-1} onKeyDown={keys}>
         <div class="pw-bar"><b title={picture.name}>{picture.name}</b><span>{shown + 1} of {pictures.length}</span><button type="button" class="btn" onClick={onClose}><Icon name="x" size={14} />Close <kbd>Esc</kbd></button></div>
         <PictureStrip pictures={pictures} at={shown} onAt={setAt} />
       </div>
