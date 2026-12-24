@@ -32,4 +32,4 @@ Measured by hand on the running page, closed and open, at 1100 and 1900 px: the 
 
 ## Status
 
-- Done: causes found. Next: part A's build; part B's drawing. Open: none.
+- Done: causes found, part A built. Next: part B's drawing. Open: none.
