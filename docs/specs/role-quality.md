@@ -114,7 +114,7 @@ Order: E, H, F, G.
 | `test/story/gap-place-reports.test.js` | keep | new | G |
 | `test/unit/no-python.test.js` | update | names the rule | H |
 | test/unit/workflow-map.test.js | update | the words | H |
-| test/docs/phase4b-docs.test.js | update | its list | H |
+| `test/docs/phase4b-docs.test.js` | update | its list | H |
 | test/docs/phase4b-docs-targets.test.js | update | its list | H |
 | `test/docs/switch-part-f.test.js` | update | assess | H |
 | `test/docs/assess-skill.test.js` | update | one-sided form | H |
