@@ -207,7 +207,7 @@ Critic: spec-reviewer 24-12 at 17a69381, 8 findings, all taken
 - 6: dark-only projects and other colour forms → value 5
 - 7: no method for colour blindness → named and measured, value 5
 - 8: words a user does not know → values 1 and 6
-Owner: recommended answers, unattended 24-12, values 92c67198, main e52dbb994
+Owner: recommended answers, unattended 24-12, values 9c00cbb2, main c45075bbb
 
 Critic: spec-reviewer 24-12 at e87129ed on part C, 6 findings, all taken
 - C1: the check could not see motion → `--still`, the diff, the builder's test
