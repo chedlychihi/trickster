@@ -154,7 +154,7 @@ Items: parts file. Reuse, and what a part stands on: tests file. Order: A, E, B,
 
 **Outside the dashboard**: `scripts/lib/agent-runs.js`, `scripts/story/print.js` (part C; why: data file) and part G's.
 
-- **Gone or changed**: gone `dashboard-src/story/Runs.jsx` (C); gone `DocWindow` (D); gone `scripts/dashboard/markdown.js` (D); gone `checks=all` (E); changed `/api/state/story/` (A)
+**Gone or changed**: gone `dashboard-src/story/Runs.jsx` (C); gone `DocWindow` (D); gone `scripts/dashboard/markdown.js` (D); gone `checks=all` (E); changed `/api/state/story/` (A)
 - **Lanes**: dashboard; C also lib, story. **Build items**: 20.
 - **In flight**: #1271.
 
