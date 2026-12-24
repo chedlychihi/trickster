@@ -110,24 +110,23 @@ test("diff additions, removals and hunks have distinct colours, the chevron turn
   assert.equal(page.$('img[src="x"]'), null);
 });
 
-test("pictures have one viewer with arrows and thumbnails; a completed story has no edit or footer", { timeout: 120000 }, async (t) => {
+test("pictures have one viewer with arrows; a completed story has no edit or footer", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   const save = () => H.lib("story", "pictures.js").savePicture(where.store.dir, { type: "image/png", data: Buffer.from("89504e470d0a1a0a0000000d", "hex") });
   patch(where, 5, { pictures: [save(), save()].map((p, i) => ({ path: p.path, label: `Picture ${i + 1}`, by: "you", at: H.ago(1000) })) });
   const page = await H.windowOf(t, dashboard, 5);
   await shown(page, '[data-picture] img');
   assert.equal(H.win(page).querySelectorAll('[data-picture]').length, 1);
-  assert.match(words(part(page, '[data-pictures] [data-head]')), /1 of 2/);
+  assert.match(words(part(page, '[data-picture] figcaption')), /1 of 2/);
   assert.equal(words(part(page, '[data-control="look-ok"]')), "Yes, build it");
   assert.equal(words(part(page, '[data-control="look-changes"]')), "Change something");
   await click(page, '[aria-label="Next picture"]');
-  assert.match(words(part(page, '[data-pictures] [data-head]')), /2 of 2/);
-  assert.equal(part(page, '[data-picture] img').getAttribute("alt"), "Picture 2");
+  assert.match(words(part(page, '[data-picture] figcaption')), /2 of 2/);
+  assert.equal(H.win(page).querySelectorAll('[data-picture] img')[1].getAttribute("alt"), "Picture 2");
   const done = await H.windowOf(t, dashboard, 4);
   await shown(done, '[data-win-title]');
   assert.equal(part(done, '[data-control="edit"]'), null);
   assert.equal(part(done, '.story-foot'), null);
-  assert.match(words(await shown(done, '[data-what-changed]')), /What changed/);
 });
 
 test("Edit includes the drawing's supported fields and saves them through Edit; no Bigger story field (#965)", { timeout: 120000 }, async (t) => {
@@ -151,8 +150,8 @@ test("a linked PR alone is no evidence that a closed story merged", { timeout: 1
   const { where, dashboard } = await served(t);
   patch(where, 4, { resolution: { kind: "wont-do", reason: "No longer needed", by: "you", at: H.ago(1000) } });
   const page = await H.windowOf(t, dashboard, 4);
-  assert.match(words(await shown(page, '[data-what-changed]')), /No longer needed/);
-  assert.doesNotMatch(words(part(page, '[data-what-changed]')), /Merged/);
+  assert.match(words(await shown(page, '[data-win-wait="ended"]')), /No longer needed/);
+  assert.doesNotMatch(words(part(page, '[data-win-wait="ended"]')), /merged/i);
 });
 
 test("Done when shows completion from its linked steps and marks a finished story's criteria", { timeout: 120000 }, async (t) => {

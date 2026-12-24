@@ -8,6 +8,7 @@ const { rowOf } = require("./rows");
 const { flat } = require("./data");
 const { counted } = require("./story-view");
 const { partSteps } = require("../story/spec-parts");
+const { resultOf } = require("./run-rows");
 const { SPEC_FILE } = require("../story/spec-ready");
 const { openProposals } = require("../story/needs-you");
 const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
@@ -63,6 +64,33 @@ function checklistOf(item) {
   return counted(item).filter((step) => !parts.has(step)).map((step) => ({ text: step.text, done: Boolean(step.done) }));
 }
 
+const MERGED = /^Merged from #(\d+): (.*)/;
+/** { own, others }: the details without the blocks an older version wrote into them, and the stories put into this one */
+function othersOf(state, item) {
+  const blocks = String(item.details ?? "").split(/\n\n(?=Merged from #\d+: )/), others = new Map();
+  for (const one of state.list.items) {
+    if (one.resolution?.kind !== "put into" || String(one.resolution.to).replace(/^[a-z]-/, "") !== String(item.id)) continue;
+    const whole = state.store.whole(one);
+    others.set(one.id, { id: one.id, title: one.title, text: whole.details || whole.gist || "" });
+  }
+  for (const block of blocks) {
+    const [head, ...rest] = block.split("\n"), found = MERGED.exec(head);
+    if (found && !others.has(Number(found[1]))) others.set(Number(found[1]), { id: Number(found[1]), title: found[2], text: rest.join("\n") });
+  }
+  return { own: blocks.filter((block) => !MERGED.test(block)).join("\n\n"), others: [...others.values()] };
+}
+
+/** A finished story has no record: the newest kept check of its branch that ran to an end */
+function lastCheckOf(state, item) {
+  const branch = item.link?.branch;
+  if (item.stage !== "done" || !branch) return undefined;
+  const run = state.checks.find((one) => one.branch === branch && ["passed", "failed"].includes(resultOf(one, state.now)));
+  if (!run) return undefined;
+  const failed = run.lanes.filter((lane) => lane.status === "red");
+  return { state: resultOf(run, state.now), done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length,
+    ...(failed.length ? { failed: failed.length, part: failed[0].name } : {}), at: run.at, run: run.id, from: "pc" };
+}
+
 function storyData(state, item) {
   item = state.store.whole(item); // a long-done story's texts come back from the archive (#1175)
   const facts = factsOf(state, item);
@@ -70,6 +98,7 @@ function storyData(state, item) {
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
+    ...othersOf(state, item), lastCheck: lastCheckOf(state, item),
     docs: docsOf(state, item, facts), facts: historyOf(item, facts), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

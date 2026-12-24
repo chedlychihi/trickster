@@ -9,6 +9,7 @@ const BEFORE = ["inbox", "ideas", "todo", "done"];
 export function Stage({ stage, state, id, held, tone }) {
   const columns = (state.meta.columns || []).filter((one) => !BEFORE.includes(one.id));
   const at = columns.findIndex((one) => one.id === stage), workers = workersOf(state.meta, id);
+  if (!state.ready) return <div class="stage-line" aria-hidden="true" />; // its room, while the board is still read
   if (at < 0 && !workers.length) return null;
   return <div class="stage-line">
     {at >= 0 && <ol class="stages" data-win-stages data-held={held ? "" : undefined} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>

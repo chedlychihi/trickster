@@ -44,16 +44,12 @@ test("an agent is named only while one works; a question alone turns the current
   assert.match(words(await shown(both, "[data-holder]")), /Builder/);
 });
 
-test("a Done story says when it was merged, has no stage bar, and 'What changed' comes first in tab Story", { timeout: 120000 }, async (t) => {
+test("a Done story says when it was merged, has no stage bar", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   patch(where, 4, { link: { branch: "docs/a-4-notes", pr: 535 }, resolution: { kind: "done", pr: 535, by: "you", at: ago(3600000) } });
   const page = await windowOf(t, dashboard, 4);
   assert.match(words(await shown(page, '[data-win-wait="ended"]')), /#535 merged/);
   assert.equal(part(page, "[data-win-stages]"), null);
-  const changed = await shown(page, "[data-what-changed]");
-  assert.match(words(changed), /What changed/);
-  assert.match(words(changed), /535.*Merged|Merged.*535/);
-  assert.equal(all(page, "[data-what-changed], [data-done-when]")[0], changed, "first in tab Story");
   assert.equal(part(page, "[data-done-when] input").checked, true);
   assert.equal(all(page, "[data-done-when] label .chip").length, 0, "a row has no badge");
 });
@@ -109,7 +105,6 @@ test("tab Story keeps what it showed; saving a note from another tab opens it; E
   form.querySelector("[data-submit]").click();
   await sent(page, "/api/stories/1/note");
   await page.until(() => selected(page) === "story" && /Ask about rounding/.test(words(part(page, "[data-win-notes]"))), 6000, "the note, shown in tab Story");
-  assert.match(words(win(page)), /Last check/);
   assert.match(words(part(page, ".story-head")), /security/);
   await tab(page, "history");
   key(page, win(page), "Escape");
