@@ -73,5 +73,6 @@ Files under `https://raw.githubusercontent.com/`.
 - The download is asked once, a choice in a round that happens anyway (the pick of a look, else after `Problems:`): "To
   show you real letters I load 2 free font pairs from their makers on GitHub (about 325 KB) into a work folder. OK?" Say the drawn pairs' sum. A `decision`. No: today's and the computer's own only, `## Type`: `no downloads, <dd-mm>`,
   not asked again. At night nothing loads; the question waits.
+- Where to load them: rule `screen-look`, `## Type`.
 - Message: "`1 Plain (Recommended): easy to read in long lists. 2 Strong titles: for a page people see once. Or keep
   today's`. You see letters and colours together in the next drawing." Font names under the picture.
