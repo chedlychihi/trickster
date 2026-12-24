@@ -53,11 +53,11 @@ function run({ id = ids += 1, event = "push", branch = "main", linux = {}, windo
 }
 
 /** `check --plan --all` as the workflow's plan job: { names, err, calls }. `runs` newest first */
-function planned(p, runs = [], { event = "push", mode = "", env = {} } = {}) {
+function planned(p, runs = [], { event = "push", mode = "", env = {}, all = true } = {}) {
   const file = path.join(p.dir, "times é.json");
   fs.rmSync(`${file}.calls`, { force: true });
   fs.writeFileSync(file, JSON.stringify({ mode, runs }));
-  const done = check(p, ["--plan", "--all"], { env: { ...process.env, TRICKSTER_GH: path.join(__dirname, "fake-gh-times.js"), FAKE_TIMES: file,
+  const done = check(p, all ? ["--plan", "--all"] : ["--plan"], { env: { ...process.env, TRICKSTER_GH: path.join(__dirname, "fake-gh-times.js"), FAKE_TIMES: file,
     GH_TOKEN: "fake", GITHUB_TOKEN: "", GITHUB_EVENT_NAME: event, GITHUB_REPOSITORY: "acme/shop",
     GITHUB_WORKFLOW_REF: "acme/shop/.github/workflows/trickster-ci.yml@refs/heads/main", TRICKSTER_PR: "", TRICKSTER_PR_DRAFT: "false",
     TRICKSTER_SERIAL: "", TRICKSTER_CI_SYSTEMS: "", ...env } });

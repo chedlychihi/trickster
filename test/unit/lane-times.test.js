@@ -2,6 +2,7 @@
 // plan line: the job times come from a fake gh.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { put } = require("../helpers/lanes");
 const { grouped, planned, run, parts, dispose } = require("../helpers/job-times");
 
 const slow = { timeout: 180000 };
@@ -85,4 +86,19 @@ test("with partMinutes 0 there is no notice", slow, (t) => {
 test("refuses a plan in which one job name means two lanes", slow, (t) => {
   const p = grouped(t, { T: 21, "T.1of4": 2 });
   assert.throws(() => planned(p, []), /job name T\.1of4: lane T\.1of4 and part 1 of 4 of lane T/);
+});
+
+/** a change that selects only the lane T */
+const touchT = (p) => put(p.wt, "test/T/f01.test.js", "require('node:test')('ok', () => {});\n");
+
+test("refuses a part that has the name of a lane the plan does not select", slow, (t) => {
+  const p = grouped(t, { T: 21, "T.1of4": 2 });
+  touchT(p);
+  assert.throws(() => planned(p, [], { all: false }), /job name T\.1of4: lane T\.1of4 and part 1 of 4 of lane T/);
+});
+
+test("the time of a lane named like a part is never counted for the group", slow, (t) => {
+  const p = grouped(t, { T: 7, "T.1of9": 2 });
+  touchT(p);
+  assert.deepEqual(planned(p, [run({ linux: { T: 100, "T.1of9": 5000 } })], { all: false }).names, ["T"]);
 });

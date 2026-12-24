@@ -28,11 +28,11 @@ function reader(root) {
 }
 
 /** One run's jobs as Map("<group> <system>" → { seconds: the parts added up, slowest, parts, green }) */
-function runTimes(jobs, groups) {
+function runTimes(jobs, groups, lanes) {
   const found = new Map();
   for (const job of jobs) {
     const [, name, os] = JOB.exec(job.name) || [];
-    const group = groups.has(name) ? name : readPart(name || "")?.lane;
+    const group = lanes.has(name) ? name : readPart(name || "")?.lane; // a lane's own name wins over a part's
     if (!groups.has(group)) continue;
     const step = job.steps?.find((one) => one.name === STEP);
     const seconds = (Date.parse(step?.completedAt) - Date.parse(step?.startedAt)) / 1000;
@@ -44,7 +44,7 @@ function runTimes(jobs, groups) {
 }
 
 /** { times: Map(group → { seconds, slowest, parts, run }), why }: `why` says why GitHub was not read to the end */
-function readTimes(root, groups, systems, base) {
+function readTimes(root, groups, lanes, systems, base) {
   const repo = process.env.GITHUB_REPOSITORY;
   const samples = new Map([...groups].flatMap((group) => systems.map((system) => [`${group} ${system}`, []])));
   const full = () => [...samples.values()].every((list) => list.length >= SAMPLES);
@@ -62,7 +62,7 @@ function readTimes(root, groups, systems, base) {
           if (full() || views >= RUNS) break;
           views += 1;
           const { jobs } = ask(["run", "view", String(run.databaseId), "--repo", repo, "--json", "jobs"]);
-          for (const [key, one] of runTimes(jobs, groups)) {
+          for (const [key, one] of runTimes(jobs, groups, lanes)) {
             const list = samples.get(key);
             if (one.green && list && list.length < SAMPLES) list.push({ ...one, run: run.databaseId });
           }
@@ -98,12 +98,13 @@ function choose(groups, minutes) {
 }
 
 /** The plan's job names; says on stderr (stdout is $GITHUB_OUTPUT) what was split and what was not read */
-function jobNames(root, lanes, { systems, base, partMinutes = PART_MINUTES, pr }) {
+function jobNames(root, lanes, { configured, systems, base, partMinutes = PART_MINUTES, pr }) {
   const { expandLane } = require("./globs");
+  const known = new Set(configured.map((lane) => lane.name)); // every lane of the config, also one this plan leaves out
   const groups = lanes.map((lane) => ({ name: lane.name, set: lane.parts, glob: Boolean(lane.testGlob),
     files: lane.testGlob ? expandLane(root, lane).count : 1 }));
   const measured = new Set(groups.filter((one) => one.glob).map((one) => one.name));
-  const { times, why } = partMinutes && measured.size ? readTimes(root, measured, systems, base) : { times: new Map() };
+  const { times, why } = partMinutes && measured.size ? readTimes(root, measured, known, systems, base) : { times: new Map() };
   for (const one of groups) one.time = times.get(one.name);
   choose(groups, partMinutes);
   if (why) console.error(`::warning::Test times not read (${why})`);
@@ -114,15 +115,10 @@ function jobNames(root, lanes, { systems, base, partMinutes = PART_MINUTES, pr }
     if (pr && time.slowest > limit * 60) console.error(`::warning::${name}: its slowest part took over ${limit} minutes (${time.parts} ${time.parts === 1 ? "job" : "jobs"})`); // the jobs it was measured with
   }
   // a job name means exactly one job: a lane named like a part would run in that part's place
-  const owners = new Map();
-  for (const { name, jobs, files } of groups) {
-    partNames(name, jobs, files).forEach((job, at) => {
-      const owner = job === name ? `lane ${name}` : `part ${at + 1} of ${jobs} of lane ${name}`;
-      if (owners.has(job)) throw new Error(`job name ${job}: ${owner} and ${owners.get(job)}; rename the lane ${job}`);
-      owners.set(job, owner);
-    });
-  }
-  return [...owners.keys()];
+  return groups.flatMap(({ name, jobs, files }) => partNames(name, jobs, files).map((job, at) => {
+    if (job !== name && known.has(job)) throw new Error(`job name ${job}: lane ${job} and part ${at + 1} of ${jobs} of lane ${name}; rename the lane ${job}`);
+    return job;
+  }));
 }
 
 module.exports = { jobNames };
