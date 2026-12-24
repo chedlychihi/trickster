@@ -109,6 +109,7 @@ Order: E, H, F, G.
 | test/unit/budgets.test.js | update | new role | F |
 | `test/docs/retro-intake-parity.test.js` | update | retro | E |
 | `test/helpers/recap.js` | keep | same output | G |
+| `test/story/first-try-line.test.js` | keep | same recap call, a Gaps line only with gaps | G |
 | `test/merge/next-step-merge.test.js` | keep | same output | G |
 | `test/story/gap-place.test.js` | keep | new | G |
 | `test/story/gap-place-reports.test.js` | keep | new | G |
