@@ -25,7 +25,7 @@ Not included:
 **Checked for point 17** (24-12, made-up `.env`):
 - trickster's hooks let `Get-Content`, `Select-String`, `cat` and `grep` on `.env` through (run).
 - By Claude Code's docs Bash `cat`, `grep` and the Read tool run without a prompt too.
-- Claude Code itself: not measured, the API refused the trial run. Part B starts with it (Test plan 10).
+- Claude Code itself: not measured, the API refused the trial run (Test plan 10).
 
 ## Use cases
 - Deletes old tests, and one covers code that stays → Spec value 1
@@ -53,12 +53,13 @@ Leaving and off:
 **Part A: no test and no old rule is lost from sight**
 1. **A deleted test needs a reason.** `trickster check`, GitHub's plan job included, compares the branch with its merge base. A moved test (git's rename detection) is not deleted.
    - What it tested: the project files the test itself imports, at the merge base. Only without one do these count: imports through a test helper, or a file of the same name (`test_cart.py`, `cart.py`).
+   - Imports resolve in the merge base's file list, also `.ts`, `.tsx`, `.jsx`, `.mts`, `.cts`. A module the branch renamed is still there, under its new name. Files `isTestFile` accepts are not own imports.
 
    | What it tested | Result |
    |---|---|
    | Its own imports, all gone | fine, not listed |
    | An own import still there | needs its own reason: `test/cart.test.js: src/cart.js is still there` |
-   | Unclear: only a helper's import or a same name, a computed import, a started command, nothing | needs a reason, one for a folder is enough: `not clear what it tested` |
+   | Unclear: only a helper's import or a same name, an own import that resolves to no file there, a computed import, a started command, nothing | needs a reason, one for a folder is enough: `not clear what it tested` |
 
    - A reason is a line in a commit message of the branch, `Test dropped: <file>: <reason>`, or a `drop` or `merge` row in the spec's Old tests table. It has at least 4 words; a `merge` row names a test that exists instead.
    - The folder form is `<folder>/**`; it never covers a file with an own import still there.
@@ -75,32 +76,22 @@ Leaving and off:
    - All finds are one question to the user. A changed file becomes a **turn into** row with its `items`.
 
 **Part B: no command shows a secret**
-4. **A gate in `shell-gates`** refuses, in both shells and for everyone:
-
-   | Refused | Example |
-   |---|---|
-   | A printing command that names an env file | `cat .env`, `Get-Content .env.local`, `< .env` |
-   | One whose file pattern can match an env file | PowerShell `Select-String KEY *`; Bash `cat .env*`, `cat .e*` |
-   | An unfiltered `Get-ChildItem` piped into one | `Get-ChildItem -Recurse \| Get-Content` |
-   | A list of all environment values | `Get-ChildItem Env:`, `env` or `printenv` alone |
-
-   - Printing: `cat`, `Get-Content`, `head`, `tail`, `less`, `more`, `grep`, `rg`, `Select-String`, `findstr`, `sed`, `awk` and their aliases.
-   - Passes: `*.js`; `.env.example`, `.sample`, `.template`; the name as a *search pattern* (`grep -rn ".env" src`); `grep -c`, `-l`, `-q`; `cp .env.example .env`; `env NAME=x command`.
-   - Text: `Blocked: this can print the secrets in .env. Name the files, e.g. *.js, read .env.example, or ask the user which names are set.`
-   - Known limits: a gate that crashes lets the command through; a teammate without the plugin has none; a variable, a script, Bash `grep -r` over the folder, the Grep tool.
-5. **The Read tool** gets the same gate for env files, by a hook that starts only for them (`if: Read(**/.env*)`). Writing a `.env` stays possible.
-   - The offered list stays as it is, both PowerShell readers included.
+4. **A gate in `shell-gates`** refuses, in both shells and for everyone, a command that prints an env file, whose file pattern can match one, or that lists all environment values.
+   - Each row, what passes, the text and the known limits: `docs/specs/moving-project-env-gate.md`.
+5. **The Read tool** gets the same gate for env files, by a hook that starts only for them: `if: Read(//**/.env*)`. The form `**/.env*` is relative to the session's folder and would miss other worktrees (not measured yet: Test plan 10).
+   - A new `.env` can be written with Write. An existing one is changed through the shell (`>>`, `sed -i`), and the refusal says so.
+   - The offered list stays as it is.
    - trickster writes no `Read(...)` deny rule: it also stops writing the file. A user who wrote one keeps it.
 6. **Ship and merge are their own question**, at setup and in `/trickster:settings`: "May trickster open and merge pull requests without asking you each time?"
    - Yes: as today. No: `trickster setup --ship ask` writes ask rules for `trickster ship` and `trickster merge` in both shells; `--ship free` takes exactly these out.
    - The question says: "No" stops a night run at its first pull request, and not what auto merge starts by itself.
-   - Existing installs keep their yes; nothing asks them.
+   - Existing installs keep their yes, unasked.
 
 **Part C: less waiting, one note**
 7. **`files: []` means only in the full run, also on a config edit.** No new setting. The check, the plan job and the merge gate leave such a group out and print: `left out: release (files: [], only with --all). Try it: trickster check --lane release`.
-   - Not left out: a group with `testGlob`, the `fallbackLane`, a group that had files at the merge base, any group when the base's config is unreadable.
+   - Not left out: a group that is the `fallbackLane` now or was at the merge base, one with `testGlob` now, one that had `files` or `testGlob` there, any group when the base's config is unreadable.
    - "Nothing selected, so all run" leaves them out too, unless there is no other group.
-   - The rule stands once, inside `makePlan`; merge gate and ready check use it.
+   - The rule stands once, inside `makePlan`; merge gate and ready check use it. It gets `baseConfig`, the config at the merge base (null: unreadable); `configLanes` keeps its meaning. The ready check passes the config it reads.
    - **Never first at the release:** `trickster doctor`, `check --all` before it starts, and the left-out line name each such group without a green run of its present command: `release: never green with this command`. They read this clone's records, so not on GitHub.
    - Its usual time (never run: its own `timeoutMinutes`) over the job limit `ci.minutes`: `warning: release takes 130 min, a GitHub job stops at 60`.
 8. **A sign of life.** After 2 minutes, then every 5: `release: 12 min (usually 110), last: "seed 41 of 200"`.
@@ -162,8 +153,8 @@ Point 7, `lanes[].bases`, is an own story: a pull request pointed at another bra
 ## Design probe
 Uncovered: a test emptied, not deleted, and tests per target branch → Not included.
 General form: what a branch takes away needs a reason in the branch.
-Wins: a lost test shows on the day it goes.
-Cost: of the last 100 merges 5 deleted 22 test files, 10 with a living own import: about 10 reasons. The heartbeat: 25 tokens every 5 minutes.
+Wins: a lost test shows at once.
+Cost: of the last 100 merges 5 deleted 22 test files, 10 with a living own import. The heartbeat: 25 tokens every 5 minutes.
 Changeability: env file names stay in `isEnvFile`, printing commands in one list.
 Loop: a deleted test opens it, a reason or its return closes it, the red check notices.
 
@@ -177,21 +168,21 @@ Loop: a deleted test opens it, a reason or its return closes it, the red check n
 
 ## Test plan
 Journey deleted-tests (new `test/story/deleted-tests.test.js`):
-  1. module there → red with its name; module gone → green; moved test → green
-  2. an own import beside a helper's → the own one decides; only a helper's, each unclear case, a Python file → unclear
+  1. module there → red with its name; module gone → green; moved test → green; module renamed → red with the new name
+  2. an own import beside a helper's → the own one decides; only a helper's, each unclear case, a Python file → unclear; a `.ts` import → found
   3. a reason in a commit or a spec row → green; 3 words, another file's name, `folder/**` for living code → red
   4. `card review` prints file, module and cleaned reason
 Journey secret-reads (new `test/unit/secret-read-gate.test.js`):
-  5. each row of value 4, every command and alias, both shells, quotes, capitals, behind rtk → refused, for a subagent too
-  6. every "Passes" line → silent; Read of `.env` and `.env.local` → refused, of `.env.example` → silent; Write of `.env` → silent
+  5. each "Refused" row of the side file, every command and alias, both shells, quotes, capitals, behind rtk → refused, for a subagent too
+  6. every "Passes" line → silent; Read of `.env` and `.env.local` → refused, of `.env.example` → silent; Write of a new `.env` → silent; a broken line → judged by its words
   7. each offered rule that matches a printing command is refused by the gate
 Journey ship-question (new `test/install/ship-question.test.js`):
   8. `--ship ask` and `free` touch only their own rules, the user's stay
   9. not answered, or an update → nothing changes
 Real run (part B, before its code and after):
-  10. Claude Code in a trusted trial folder, made-up `.env`: Read, Write, `cat`, `grep`, `Get-Content`, `Select-String`; also that the `if` line starts the hook
+  10. Claude Code in a trusted trial folder, made-up `.env`: Read, Write, `cat`, `grep`, `Get-Content`, `Select-String`; also Write and Edit of an existing `.env`, and that the `if` line starts the hook, in a worktree outside the session folder too
 Journey release-lane (new `test/unit/release-lane.test.js`):
-  11. a new `files: []` group, also beside another config change → left out, named; each "Not left out" case → runs
+  11. a new `files: []` group, also beside another config change → left out, named; each "Not left out" case → runs; a branch that clears `fallbackLane` → the old fallback group runs
   12. only such groups → all run; merge gate, plan job and ready check agree
   13. never green, green with an older command, green now → named, named, silent; over the job limit → the warning
 Journey heartbeat (new `test/unit/check-heartbeat.test.js`):
@@ -210,7 +201,14 @@ Critic: spec-reviewer 24-12 at a81c0339, 8 findings
 - 7: taken, no deny rules, the gate covers the Read tool → Spec value 5
 - 8: taken, one pull request in the order B, C, A, no `read` field, line on 689 corrected → Spec value 3
 
+Builder's read (`Pass: builder`) 24-12 at 5112d0ef, 5 findings, all taken
+- 1: taken, narrower refusals and the list of what passes → Spec value 4, side file
+- 2: taken, `Read(//**/.env*)`, an existing `.env` is changed through the shell, both measured → Spec value 5
+- 3: taken, `isEnvFile`, `env` alone, nested commands and broken lines → Spec value 4, side file
+- 4: taken, imports resolved at the merge base, unresolved is unclear, renamed is still there → Spec value 1
+- 5: taken, `baseConfig` for `makePlan`, the old fallback group still runs → Spec value 7
+
 ## Status
 - 24-12: drafted, the critic read it, all 8 findings written in. The two PowerShell readers are settled: they stay.
 - Open for the user: ship and merge as their own question (value 6), a test group per target branch as an own story.
-- Next: the user's answers, a last read of the values the critic changed, then the real run (Test plan 10) and the tests.
+- The builder's read is written in. Next: the user's answers, then the real run (Test plan 10) and the tests.
