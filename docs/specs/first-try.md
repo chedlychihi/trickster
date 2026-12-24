@@ -216,3 +216,4 @@ Owner: recommended answers, unattended 24-12, values 6a19d0b2, main 4354b2d86
 
 ## Status
 - 24-12: drafted at main 4e910a96. The critic's 8 findings and the last read's 4 points are in. Next: the user's yes.
+- 24-12: tests first: 6498efd2 (37 failing).
