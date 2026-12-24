@@ -75,7 +75,8 @@ Leaving and off: 1. `docs.growth: "off"` 2. no line → test: full
 
 | Part | One concern | Build items |
 | --- | --- | --- |
-| A | Right home, at once and at clean-up | 5 |
+| A | Right home: the table, its readers, the known places (build items 1, 2, 3, 5) | 4 |
+| B | A full playbook offers its clean-up (build item 4) | 1 |
 
 ## Spec values
 
@@ -111,7 +112,7 @@ The user's answer (note on #1298): written things in the playbook go to their co
 | `scripts/hooks/welcome.js` | prints its lines | hook SessionStart |
 | `scripts/checks/doctor.js` | `playbookNotes` adds them | `trickster doctor` |
 
-**Gone or changed**: `changed the correction reminder` (A); `gone the setup and update tables` (A).
+**Gone or changed**: changed `Owner correction? In this turn fix the playbook line it ran on` (A); gone `| stays | CLAUDE.md | Project facts and hard rules |` (A)
 
 **Old tests**:
 
@@ -207,11 +208,13 @@ Draft, 24-12: critiqued at d3e34b6f, all findings written in; not agreed. Next: 
 
 ## Critique
 
-1. `homesOf` must accept `.claude/rules` and `.claude/agents` → taken: build item 5, Spec value 3.
-2. Area row too wide, and agents would not read it → taken: homes row 7, build item 3.
-3. The full line never ends → taken: Spec value 11.
-4. Script-caught lines had no path; `traps add` for a project → taken: Spec value 8, build item 2.
-5. Second tables, stale sentences and missed old tests → taken: build item 2, homes row 8, Old tests.
-6. A full table does not fit the chat → taken: Spec value 5.
-7. Owner playbook without an owner → taken: homes row 4.
-8. A second clean-up beside an open one → taken: Spec value 7.
+Critic: spec-reviewer 24-12 at d3e34b6f, 8 findings
+
+- `homesOf` must accept `.claude/rules` and `.claude/agents` → taken, build item 5, Spec value 3.
+- Area row too wide, and agents would not read it → taken, homes row 7, build item 3.
+- The full line never ends → taken, Spec value 11.
+- Script-caught lines had no path; `traps add` for a project → taken, Spec value 8, build item 2.
+- Second tables, stale sentences and missed old tests → taken, build item 2, homes row 8, Old tests.
+- A full table does not fit the chat → taken, Spec value 5.
+- Owner playbook without an owner → taken, homes row 4.
+- A second clean-up beside an open one → taken, Spec value 7.
