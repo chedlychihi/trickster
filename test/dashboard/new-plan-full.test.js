@@ -45,7 +45,7 @@ test("the plan data carries the goal, its steps, the start, what is next and at 
   assert.equal(plan.tracks.find((one) => one.id === "tests").all, 15, "the count keeps them all");
 });
 
-test("the Plan row says how many stories are done, when the line was set and what is next", { timeout: 120000 }, async (t) => {
+test("the Plan row says how many stories are done, when the line was set and who is at work", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   const head = page.$('[data-strip="plan"] summary');
@@ -54,10 +54,10 @@ test("the Plan row says how many stories are done, when the line was set and wha
   assert.ok(started, "[data-plan-started]");
   assert.match(words(started), /started 2 days ago/);
   assert.ok(started.getAttribute("title"), "the exact date on hover");
-  const next = head.querySelector("[data-plan-next]");
-  assert.ok(next, "[data-plan-next]");
-  assert.match(words(next), /Shared structures.*next in the plan/);
-  assert.ok(next.querySelector(`a[href="/story/${s.waiting}"]`), "the story's title is its link (#965)");
+  const busy = head.querySelector("[data-plan-at-work]"); // somebody works on it: it takes the next one's place (#1316)
+  assert.ok(busy, "[data-plan-at-work]");
+  assert.match(words(busy), /Temp folders.*Building.*for /);
+  assert.ok(busy.querySelector(`a[href="/story/${s.building}"]`), "the story's title is its link (#965)");
 });
 
 test("the open Plan shows the goal, Now, Done and Next, and an opened track its stories", { timeout: 120000 }, async (t) => {
