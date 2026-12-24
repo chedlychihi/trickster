@@ -137,7 +137,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
       ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
     if (!name || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString()))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "checks" && !more) return send(res, 200, require("./check-days").checksData(state, url.searchParams)); // the Checks page (#1186)
     if (name === "api" && (id === "done" || id === "find") && !more) return send(res, 200, require("./done")[id](state, url.searchParams)); // finished stories, on request (#1175)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);

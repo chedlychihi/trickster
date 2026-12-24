@@ -59,13 +59,13 @@
   const finishedAt = (item) => item.doneAt || item.resolution?.at || null;
 
   /** The data of GET /api/state (the server adds boot and seq) */
-  function stateData(state, at, { allChecks = false } = {}) {
+  function stateData(state, at) {
     const stages = {};
     for (const item of state.list.items) stages[item.stage] = (stages[item.stage] || 0) + 1;
     return {
       at, status: { stages, needs: state.list.items.filter((item) => item.needs).length }, stories: rowsOf(state),
       agents: state.agents.map(({ role, story, since }) => ({ role, story, since })),
-      checks: state.checks.slice(0, allChecks ? undefined : CHECKS).map(({ at: ran, lanes }) => ({ at: ran, lanes: lanes.map(({ name, status, seconds }) => ({ name, status, seconds })) })),
+      checks: state.checks.slice(0, CHECKS).map(({ at: ran, lanes }) => ({ at: ran, lanes: lanes.map(({ name, status, seconds }) => ({ name, status, seconds })) })),
     };
   }
 

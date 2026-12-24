@@ -69,4 +69,7 @@ function mainOf(root, since) {
   return again && { state: "green", since: again.createdAt, ...link(again) };
 }
 
-module.exports = { readMain, forgetMain, mainOf };
+/** The kept runs of all branches (part F) */
+const keptRuns = () => ({ repo: null, readAt: null, failed: false, holes: [], runs: [], live: [] });
+
+module.exports = { readMain, forgetMain, mainOf, keptRuns };
