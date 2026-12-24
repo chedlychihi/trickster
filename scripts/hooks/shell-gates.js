@@ -4,7 +4,7 @@
 // hit the 15 s hook limit, and Claude Code then ran the action unchecked. First refusal wins (exit 2, its message on stderr only);
 // a gate that throws leaves one stderr line and the loop goes on (a crash never skips the next gate); a prompting trap's context
 // is kept and printed as one JSON object on exit 0. Never allows: it refuses, stays silent, or (ask-gate, a lone trickster change) answers ask with that gate's sentence.
-// Only wide-run starts another process (git), and only for a whole test run. Tests: test/install/hook-timeouts.test.js, test/install/hook-timeouts-attacks.test.js.
+// Only wide-run (a whole test run) and ask-gate (a trickster call) start another process (git). Tests: test/install/hook-timeouts.test.js, test/install/hook-timeouts-attacks.test.js.
 const fs = require("node:fs");
 
 const GATES = [

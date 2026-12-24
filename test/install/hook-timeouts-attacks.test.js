@@ -144,7 +144,7 @@ test("A6: agent_id reaches git-flags (a subagent's `trickster setup` is refused)
   const setup = gates(cwd, { agent_id: "a1", ...bash("trickster setup --answers a.json") });
   assert.equal(setup.status, 2, setup.stderr);
   assert.match(setup.stderr, /never runs trickster setup/);
-  assert.equal(gates(cwd, bash("trickster setup --answers a.json")).status, 0, "the main conversation may");
+  assert.equal(gates(cwd, bash("trickster setup --allow")).status, 0, "the main conversation may");
   const noTool = JSON.stringify({ hook_event_name: "PreToolUse", tool_input: { command: "git commit -n -m x" } });
   assert.equal(gates(cwd, noTool).status, 2);
   assert.equal(gates(cwd, bash("sleep 5", { run_in_background: true })).status, 0);

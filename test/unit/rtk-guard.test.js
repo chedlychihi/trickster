@@ -80,7 +80,7 @@ test("refuses `trickster setup` from an agent behind rtk in every form, and stil
   for (const tool of TOOLS) {
     assert.equal(judge(tool, "trickster setup", agent), 2, `${tool}: refused without rtk`);
     for (const [front, put] of Object.entries(FRONTS)) if (judge(tool, put("trickster setup"), agent) !== 2) wrong.push(`${tool} ${front}`);
-    assert.equal(judge(tool, "trickster setup --answers a.json"), 0, `${tool}: the main conversation may run setup`);
+    assert.equal(judge(tool, "trickster setup --allow"), 0, `${tool}: the main conversation may run setup`);
   }
   assert.deepEqual(wrong, []);
 });

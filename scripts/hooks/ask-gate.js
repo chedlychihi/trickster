@@ -4,7 +4,7 @@
 // Tests: test/unit/ask-gate.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { program, clock, LAUNCHER } = require("./git-flags-parse");
+const { program, clock, mainOnly, LAUNCHER } =require("./git-flags-parse");
 const { scan, cleaned, behindWrapper } = require("./shell-runs");
 
 const TOKEN = /(?:[^\s'"]+|'[^']*'?|"(?:\\.|[^"\\])*"?)+/g;
@@ -104,7 +104,7 @@ function gate(input) {
   const root = require("../../hooks/pinned").gitPaths(cwd)?.top || null;
   for (const call of found.calls) {
     const kind = kindOf(call, { root, tool }), [verb] = call.args;
-    if (!kind) continue;
+    if (!kind || (input.agent_id && mainOnly(call.args))) continue; // a subagent's setup is git-flags' to refuse, in its own words
     if (kind === "read") return refuse(`Reading never asks: run trickster ${verb === "settings" ? "settings" : verb === "setup" ? "show --detect" : "show"}`);
     if (kind === "help") return refuse("Reading never asks: run trickster --help");
     if (kind === "all") return refuse("Approve one command at a time: trickster approve <lane>");
