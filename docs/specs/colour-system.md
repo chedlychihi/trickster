@@ -180,6 +180,7 @@ Critic: spec-reviewer 24-12 at 17a69381, 8 findings, all taken
 - 6: dark-only projects and other colour forms → value 5
 - 7: no method for colour blindness → named and measured, value 5
 - 8: words a user does not know → values 1 and 6
+Owner: recommended answers, unattended 24-12, values 92c67198, main e52dbb994
 
 ## Status
 Critic's findings in, 24-12; next: the yes by the play-back, then tests.
