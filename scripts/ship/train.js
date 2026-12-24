@@ -78,7 +78,7 @@ function redLeft(t, left) {
 /** #934 R9: asked again right before a member's merge (a low, the night run's end); false after the line that says why it leaves */
 function stillMay(t, pr, head = pr.headRefOid) {
   try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed); // #1151, #1192: a late low or line takes this one PR out, before mergePr could stop them all
-    if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
+    if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr, { train: true }); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
 /** One group of the train: built on the current base, gated once, merged in order, split in halves when red */
@@ -233,7 +233,7 @@ async function main(args, cwd = process.cwd()) {
         if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
         if (github && GH.screen(t, pr) === false) continue; // before ready: drafts leave silently, with no approved fact
         const got = ready(ctx, t.gate, repo, pr, { approved: true, plain: !(auto || t.away) });
-        if (auto) require("./auto-merge").mayMerge(ctx, t.gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
+        if (auto) require("./auto-merge").mayMerge(ctx, t.gate, pr, got, { train: true }); // #978: config and workflow PRs always, a risky PR by day wait
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(String(error.message).replace(/\s+/g, " "))}`); }
     }
