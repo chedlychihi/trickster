@@ -61,6 +61,7 @@ recorded in `broken[]` with a story, put into a lane, or explained in the pull r
     keep, named in the pull request. Anything beyond the table is a new question.
     The old docs get their own run: file the story "Documentation audit after the take-over" (`trickster story add`).
     After the merge, `audit.md` runs it as its own PR, which closes it.
+    With test files, file the story "Test audit" too: after the merge, skill `test-audit`, its own PR.
 11. `trickster audit --check` until it exits 0: each `open:` line is work left. Stopped halfway: it names the rest.
 12. The pull request's text is what `--check` prints: the table, its lines and the way back. The user merges it on
     GitHub. Setup steps 10 and 11 come after the merge.
