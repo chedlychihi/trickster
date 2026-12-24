@@ -52,3 +52,10 @@ test("the last line is scrubbed of secrets and control characters and cut at 120
   assert.ok(last.startsWith("calling with [redacted] xxx"), last);
   assert.equal(last.length, 120);
 });
+
+test("after a sleeping computer one line comes, not one per missed five minutes", { timeout: 60000 }, (t) => {
+  const p = running(t);
+  t.mock.timers.setTime(Date.now() + 8 * 3600000);
+  p.pass(1);
+  assert.equal(p.said().length, 1);
+});

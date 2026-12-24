@@ -52,3 +52,13 @@ test("an update leaves the answer as it is: asked stays asked, never answered or
   prepareSettings(p.main)();
   assert.deepEqual(p.ask(), never);
 });
+
+test("--ship free names each rule it takes out, and says so when there is none", { timeout: 120000 }, (t) => {
+  const p = asked(t), before = p.ask();
+  p.ship("ask");
+  const added = p.ask().filter((rule) => !before.includes(rule));
+  const free = () => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "setup", "--ship", "free"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 }).stdout;
+  const out = free();
+  for (const rule of added) assert.ok(out.includes(`removed ${rule}`), `${rule}: ${out}`);
+  assert.doesNotMatch(free(), /removed /);
+});

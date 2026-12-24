@@ -96,3 +96,35 @@ test("the Read hook starts only for env files, wherever the worktree lies", () =
   const read = hooks.PreToolUse.filter((one) => one.matcher === "Read").flatMap((one) => one.hooks);
   assert.deepEqual(read.map((one) => one.if), ["Read(//**/.env*)"]);
 });
+
+// the early read (#1274): one rule, a line that names an env file and runs a reader anywhere
+test("refuses a line that names an env file and reads anywhere on it", () => {
+  assert.deepEqual(through([
+    ...bash("find . -name '.env*' | xargs cat", "find . -name '.env*' -exec cat {} \\;", 'for f in .env*; do cat "$f"; done', "ls .env* | xargs -n 1 head",
+      "diff .env .env.example", "sort .env", "nl .env", "tac .env", "bat .env", "rtk read .env", "cut -c1-80 .env", "cut -f1 .env",
+      "grep -r KEY . --include='.env*'", "grep -r KEY . --include=.env", "rg KEY --glob='.env*'", "rg KEY --glob .env", "grep -l KEY .env* | xargs cat",
+      "# don't worry\ncat .env", "echo ok # it's fine\ncat .env", "bash -c 'cat .env'", "cat .env | grep KEY", "cat .env 2>/dev/null", "cat .env 2>&1 | head"),
+    ...ps("Get-ChildItem -Recurse -Filter '.env*' | ForEach-Object { Get-Content $_.FullName }", "Get-Item .env | Get-Content",
+      "Get-ChildItem -Recurse -Include *.js, .env | Get-Content", "foreach ($l in Get-Content .env) { $l }", "gci -Name | gc"),
+    ...both("env 2>&1 | head", "env 2>/dev/null | grep KEY", "printenv 2>/dev/null"),
+  ]), []);
+});
+
+test("passes names, counts, silent output, exclusions, assignments and options with a value of their own", () => {
+  exists();
+  const rows = [
+    ...both("cut -d= -f1 .env", "grep -q PORT .env", "env | sort | cut -d= -f1", "env | wc -l", "cat .env | wc -l", "grep KEY .env | cut -d= -f1",
+      "cat .env > /dev/null", "env >/dev/null", "grep --type js .env src", "rg --max-count 1 .env src", "grep -r --include '*.js' .env src",
+      "grep -r KEY . --exclude .env", "rg KEY -g '!.env'", "find . -name '.env*'", "cat package.json # not .env", "git grep -n .env | head"),
+    ...bash("KEY=`grep ^KEY .env`", "local KEY=$(grep ^KEY .env)", "declare -x KEY=$(grep ^KEY .env)", "readonly KEY=$(grep ^KEY .env)",
+      "export KEY=\"$(grep ^KEY .env)\"", "export $(grep -v '^#' .env | xargs)", "find . -not -name '.env*' -exec cat {} \\;"),
+    ...ps("(Get-Content .env).Count", "(Get-ChildItem Env:).Name", "Get-ChildItem src\\a.js | Get-Content", "Get-ChildItem -Name | Select-String KEY",
+      "Get-ChildItem | Out-String | Select-String KEY", "Get-Content .env > $null"),
+  ];
+  assert.deepEqual(rows.flatMap(([tool, command]) => { const one = gate(tool, command); return one.code === 0 ? [] : [`${tool}: ${command}: ${one.text}`]; }), []);
+});
+
+test("the refusal shows the way: names only, a quiet search, a filtered folder search", () => {
+  const { text } = gate("PowerShell", "Get-ChildItem -Recurse | Select-String KEY");
+  for (const way of ["cut -d= -f1 .env", "grep -q", "-Include *.js,*.md"]) assert.ok(text.includes(way), `${way}: ${text}`);
+});

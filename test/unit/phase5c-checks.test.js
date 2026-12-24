@@ -212,3 +212,12 @@ test("feature tests: a Tests first commit must add or change a test file, not on
     assert.deepEqual(checkFeatureTests(feature({ commits: [history[0], { ...history[1], files: [file], added: [file] }, history[2]] })), [], file);
   }
 });
+
+// #1274: a name that ends like an example is no secret file; its content is scanned all the same
+test("secrets: .env.local.example and .env.dist are no env files, a key inside one is still found", (t) => {
+  const p = project(t);
+  for (const file of [".env.local.example", ".env.dist"]) write(p.wt, file, "A=1\n");
+  write(p.wt, ".env.prod.example", `ghp_${"a".repeat(36)}\n`);
+  gitIn(p.wt, "add", "-f", "-A");
+  assert.deepEqual(check("secrets").scanSecrets(p.wt).map((hit) => `${hit.file} ${hit.rule}`), [".env.prod.example github"]);
+});

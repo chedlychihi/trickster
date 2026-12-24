@@ -8,7 +8,7 @@ const { spawnSync } = require("node:child_process");
 const { fixture, seed, check, count, put, command } = require("../helpers/lanes");
 const { gitIn, ROOT } = require("../helpers/project");
 const { gating, laneOf, lanesOf } = require("../helpers/merge-gate");
-const { makePlan } = require("../../scripts/lanes/plan");
+const { makePlan, checkPlan } = require("../../scripts/lanes/plan");
 
 const T = { timeout: 240000 };
 const CONFIG = "trickster.config.json";
@@ -108,4 +108,11 @@ test("the merge gate leaves it out when nothing selected makes all run", T, (t) 
   assert.equal(done.status, 0, p.say(done));
   assert.deepEqual(p.ran().sort(), ["A", "B", "docs"]);
   assert.ok(p.say(done).includes(LEFT), p.say(done));
+});
+
+test("a local check without a fallback runs the other groups when the edit only adds a files: [] group", () => {
+  const head = config([A, REL]), base = config([A]);
+  const plan = checkPlan(head, [CONFIG], { configLanes: ["release"], baseConfig: base });
+  assert.deepEqual(names(plan), ["A"]);
+  assert.deepEqual(plan.leftOut, ["release"]);
 });
