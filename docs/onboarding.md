@@ -31,6 +31,9 @@ printed with the proof.
 In a project that is already set up, `trickster audit` sorts the working rules of your docs instead: one table, your
 yes, one pull request (`skills/setup/audit.md`).
 
+For the tests, type "test audit": a table of which tests to keep, merge, trim or drop and what has no test; nothing
+changes without your yes (`skills/test-audit/SKILL.md`).
+
 ## Your own git hooks
 
 | Case | What happens |
