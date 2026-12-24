@@ -78,15 +78,16 @@ Leaving and off:
 |---|---|---|
 | E | Every role has a caller: proof and texts; the retro's file; the due line; test and doctor's note | 4 |
 | F | The spec writer: its role file, its caller, its trial | 1 |
+| G | Every workflow gap gets a place at once: `gap-place.md` | 3 |
 
-Order: E, F.
+Order: E, F, G.
 
 ## Touches
 **Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
-**Build items**: 5
+**Build items**: 8
 **Route**: risky (a role's tools, the slots)
 **In flight**: #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
 
@@ -133,6 +134,7 @@ Texts: `test/unit/workflow-map.test.js` (value 3, with today's three cases as fi
 Test files: `test/story/roles-due.test.js`, `test/unit/role-notes.test.js`, `test/unit/retro-gather.test.js`, `test/unit/workflow-map.test.js`, `test/docs/role-callers.test.js`
 
 ## Status
+- 24-12: part G added on the user's word (`gap-place.md`); not agreed yet.
 - 23-12: critic's findings in. Cut for the friends release: parts A to D and G went to a story of their own with `lowest-cost.md`. Next: the yes, then the proof step of part E.
 - 23-12: tests first: the branch's `Tests first:` commit, both parts, failing.
 - Two questions, answered with the recommendation while the user was away: the retro line only on the owner's clone; `assess` stays the one named exception.
