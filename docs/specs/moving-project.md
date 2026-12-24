@@ -206,6 +206,7 @@ Builder's read (`Pass: builder`) 24-12 at 5112d0ef, 5 findings, all taken
 - 3: taken, `isEnvFile`, `env` alone, nested commands and broken lines → Spec value 4, side file
 - 4: taken, imports resolved at the merge base, unresolved is unclear, renamed is still there → Spec value 1
 - 5: taken, `baseConfig` for `makePlan`, the old fallback group still runs → Spec value 7
+Owner: recommended answers, unattended 24-12, values f7e4e32a, main 4e910a964
 
 ## Status
 - 24-12: drafted, the critic read it, all 8 findings written in. The two PowerShell readers are settled: they stay.
