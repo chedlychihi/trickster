@@ -33,16 +33,41 @@ function editRows(dir, change) {
 function note(dir, input, now) {
   try {
     const args = input.tool_input || {};
+    // #1256 value 6: the agent is back after a stop with a command listed: that command's row ends here
+    const back = (row) => row.stopped && row.agentId === input.agent_id;
+    if (input.agent_id && rowsOf(dir, now).some(back)) editRows(dir, (rows) => rows.filter((row) => !back(row)));
     if (input.hook_event_name === "PostToolUseFailure") return false; // a failed stop (any agent, any id) ends nothing
     if (input.tool_name === "TaskStop" && args.task_id) { editRows(dir, (rows) => rows.filter((row) => row.id !== String(args.task_id))); return false; }
     const id = input.tool_response?.backgroundTaskId;
     if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;
     if (!WATCH.test(args.command || "")) {
-      const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}) };
+      const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(input.agent_id ? { agentId: String(input.agent_id) } : {}) };
       editRows(dir, (rows) => [...rows.filter((one) => one.id !== row.id), row]);
     }
     return true;
   } catch { return false; }
+}
+
+/** The agent stopped: true when a background command of its own is listed (its row is marked, its next event ends it) */
+function stoppedWith(dir, agentId, now) {
+  const own = (row) => row.agentId === agentId;
+  if (!agentId || !rowsOf(dir, now).some(own)) return false;
+  editRows(dir, (rows) => rows.map((row) => (own(row) ? { ...row, stopped: true } : row)));
+  return true;
+}
+/** An entry that stopped with a command listed counts as working for `quietMinutes` (0: 10), then as gone */
+const gone = (entry, now, quietMinutes) => Boolean(entry.stoppedAt) && minutes(entry.stoppedAt, now) >= (quietMinutes || 10);
+/** `gone` by the profile's quietMinutes, read (a git call) only for an entry that stopped */
+const goneBy = (root, config) => {
+  let quiet;
+  return (entry, now) => Boolean(entry.stoppedAt) && gone(entry, now, quiet ??= require("../lib/workflow-mode").profileOf(root, config).quietMinutes);
+};
+
+/** One line per gone agent of the running list */
+function goneLines(dir, now, quietMinutes) {
+  const entries = readJson(path.join(dir, "agents-active.json"), [], { warn: () => {} });
+  return (Array.isArray(entries) ? entries : []).filter((entry) => gone(entry, now, quietMinutes))
+    .map((entry) => `${entry.role} ${/^#\d+/.exec(String(entry.job))?.[0] || entry.job}: stopped without a report, its command may still run`);
 }
 
 /** What the agent waits on: its latest logged shell call, if no tool event of it came after (equal times: the event cleared it) */
@@ -74,4 +99,4 @@ function markAsked(file, same, now) {
   });
 }
 
-module.exports = { note, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };
+module.exports = { note, stoppedWith, gone, goneBy, goneLines, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };

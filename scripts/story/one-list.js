@@ -207,7 +207,7 @@ function heldBy(list, item, config, root) {
   if (!item || IN_FLIGHT.includes(item.stage)) return null;
   const ids = (stories) => stories.map((one) => `#${one.id}`).join(", ");
   // #973: a story whose diff is short holds no start; git is asked only when a cap is full
-  const short = (one) => one.link?.branch && require("../checks/short-path").pathOf(root, { config }, one.link.branch).path === "short";
+  const short = (one) => one.link?.branch && require("../checks/short-path").isShort(root, { config }, one.link.branch);
   const counted = (stories, cap) => (!root || stories.length < cap ? stories : stories.filter((one) => !short(one)));
   const { cap, profile, knob } = storyCap(config, root), all = counted(inFlight(list, item.id), cap);
   return all.length >= cap ? { cap: "inFlight", knob, reason: `${all.length}/${cap} in flight (${ids(all)}; profile ${profile}: ${knob})` } : null;

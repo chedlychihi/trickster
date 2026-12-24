@@ -133,7 +133,17 @@ test("a place is free after 30 minutes without a sign, and after 5 for a start n
   assert.match(p.refused("builder"), /2 builders run/);
 });
 
-test("a resumed builder passes and counts; a cloud entry does not count", { timeout: 120000 }, (t) => {
+test("a started agent's entry keeps its model: the given one, else the role's; a resume that names none keeps none (#1256)", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.passes("builder", { model: "opus" });
+  p.passes("card-reviewer");
+  const resume = p.input("test-writer");
+  resume.tool_input.resume = "b-1";
+  assert.equal(p.hook("agents-status", resume).status, 0);
+  assert.deepEqual(p.listed().map((entry) => [entry.role, entry.model]), [["builder", "opus"], ["card-reviewer", "sonnet"], ["test-writer", undefined]]);
+});
+
+test("a resumed builder passes and counts; a cloud entry does not count",{ timeout: 120000 }, (t) => {
   const p = world(t);
   p.write("agents-active.json", [{ role: "builder", job: "#1 cloud", since: new Date().toISOString(), cloud: true, branch: "feature/x" }]);
   const one = p.passes("builder");

@@ -95,4 +95,14 @@ function settleKept(mine, input, ctx, { id, role }) {
   drop(mine);
 }
 
-module.exports = { find, pick, keep, drop, firstLine, settleKept };
+/** #1256 value 6, "looks finished": a stop without a hand-back or "Processes left: none" while a command of the agent's own is
+ *  listed: the entry stays, marked `stoppedAt` */
+function stillRuns(mine, input, ctx) {
+  delete mine.stoppedAt;
+  if (mine.handed || /^\W*Processes left:\s*none/im.test(String(input.last_assistant_message || ""))) return false;
+  if (!require("../story/agent-pulse").stoppedWith(ctx.store.dir, input.agent_id, ctx.now)) return false;
+  mine.stoppedAt = new Date(ctx.now).toISOString();
+  return true;
+}
+
+module.exports = { stillRuns, find, pick, keep, drop, firstLine, settleKept };

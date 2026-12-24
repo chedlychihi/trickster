@@ -9,4 +9,7 @@ This wins over "file it at once" and "a small one is done at once". A plain comm
 3. The last question: **spec now** (goes above the line) or **save** (Inbox), each with its
    reason; the recommended one follows the line and the story's place. Two readings with different results: ask which
    in the same question-tool call.
-4. No answer, "no, that's not it", Away or night: nothing is specced, changed or built; a "no" gets a new play-back.
+4. "Spec now" is a yes to work on it, never to its content: the scope round (question tool) comes before the draft. A
+   measurement that changes what was played back is played back again. While the user writes in the chat, their own idea is
+   asked, also in a night run: the recommended answer is taken for them only when they are away.
+5. No answer, "no, that's not it", Away or night: nothing is specced, changed or built; a "no" gets a new play-back.
