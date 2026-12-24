@@ -48,9 +48,10 @@ const claimOf = (sources) => (sources.some((one) => one.key.startsWith("card:") 
  * → { mine, later, hits: [{ other, file, branch, mine }] }: `mine` is `files` plus the story's own spec files (`exact`: `files` only),
  * a hit a file another in-flight story declares or changed (`declaredOnly`: declares) that clashes with one of mine.
  * Parent and part stories share a spec and never clash. Shared files never count.
+ * `kept`: add the files of earlier cards (a parted spec only, specs.js). `branch`: the story's own, without origin/.
  * `later`: the files of the story's own parted spec, which count only once a card names them (none without card files).
  */
-function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, prsUnread = false, declaredOnly = false, exact = false } = {}) {
+function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, prsUnread = false, declaredOnly = false, exact = false, kept = false } = {}) {
   let cache = prsUnread ? null : prs; // one gh call a scan; undefined: not asked yet
   const prMap = () => (cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
@@ -58,6 +59,8 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const others = items.filter((item) => isOpen(item) && item.id !== id);
   const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
   const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
+  const branch = sources.get(id)?.branch?.replace(/^origin\//, "");
+  if (kept) files = unique([...files, ...(sources.get(id)?.sources.find((one) => one.key === `card:${id}`)?.files || [])]);
   const apart = files.length ? own.filter((one) => one.parted) : [];
   const later = apart.flatMap((one) => one.files);
   const mine = unique([...files, ...(exact ? [] : own.filter((one) => !apart.includes(one)).flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
@@ -69,9 +72,9 @@ function scan(store, id, files, { git, items = store.read().items, env = process
     const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit) || [])]).filter((file) => !shared.includes(file));
     return theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
   });
-  if (!hits.length) return { mine, later, hits };
+  if (!hits.length) return { mine, later, branch, hits };
   const done = finishedBranches(prMap() || new Map());
-  return { mine, later, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
+  return { mine, later, branch, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
 }
 
 /**
@@ -122,13 +125,14 @@ function mainChanged(tree, base, config, git = runGit) {
 function undeclaredChanges(store, id, changed, options) {
   const shared = store.config?.planner?.sharedFiles || [];
   const card = Cards.readCard(store.dir, id);
-  const { mine: declared, later } = scan(store, id, card ? Cards.cardFiles(card) : [], { ...options, declaredOnly: true });
+  const { mine: declared, later, branch } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true, kept: true });
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
   if (!outside.length) return { lines: [], warnings: [], notes: [] };
   const { hits } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
   // #1273: a later part's file is held by another story's real change too, and a clean trial merge does not lift that
   const listed = outside.filter((file) => later.some((one) => Cards.covers(one, file)));
   const changedOnly = (listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }).hits : [])
+    .filter((hit) => hit.branch.replace(/^origin\//, "") !== branch) // a story on this branch changed nothing of its own
     .filter((hit) => !hits.some((one) => one.mine === hit.mine && one.other === hit.other));
   const all = [...hits, ...changedOnly];
   const taken = new Set(all.map((hit) => hit.mine));

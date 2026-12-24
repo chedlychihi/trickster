@@ -59,11 +59,11 @@ function shownQuestion(item) {
   return open.find(isRoundCap) || open.sort((a, b) => a.id - b.id)[0] || null;
 }
 
-/** The item as the dashboard shows it: the other questions' needs-you lines left out */
+/** The item as the dashboard shows it: only the shown question's needs-you line, so a reply is to what it reads */
 function shownNeeds(item) {
   const step = shownQuestion(item);
   if (!step) return item;
-  return { ...item, needs: item.needs.split("\n").filter((line) => !/^Answer step \d+:/.test(line) || line.startsWith(askLine(step.id))).join("\n") };
+  return { ...item, needs: item.needs.split("\n").find((line) => line.startsWith(askLine(step.id))) };
 }
 
 /** change: { add, done, question } adds a step; { step, done } ticks or unticks it; { step, answer } answers a question */

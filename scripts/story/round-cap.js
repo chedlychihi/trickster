@@ -119,13 +119,6 @@ function closeHook(item, { pick, answer, by, now }) {
 
 const noVerdictOf = (item, step) => (step.text.startsWith(`No verdict: #${item.id} `) ? step.text.split(" ")[3] : null);
 
-/** A recorded verdict closes that role's "No verdict" question, and the log says which verdict */
-function closeByVerdict(item, { role, verdict, sha, now }) {
-  const why = `closed by the ${role} verdict ${verdict} at ${String(sha).slice(0, 9)}`;
-  const next = closeHook(item, { pick: (step) => noVerdictOf(item, step) === role, answer: () => why, by: "hook", now });
-  return next === item ? item : M.logEntry(next, "note", `No verdict question ${why}`, { by: "hook", now }).item;
-}
-
 /** The story's merge of PR `pr` at `at` closes the hook's questions asked before it; `facts`: the story's own */
 function closeByMerge(item, { pr, at, facts, by }) {
   const judged = (role, since) => facts.some((one) => one.kind === "verdict" && String(one.data?.role).split("/")[0] === role && Date.parse(one.ts) >= since);
@@ -205,4 +198,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, noteNoVerdict, closeNoVerdicts, closeByVerdict, closeByMerge, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, noteNoVerdict, closeNoVerdicts, closeByMerge, answer, finish };

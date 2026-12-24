@@ -40,7 +40,8 @@ async function main(args) {
   const marker = results.markerOf(dir, session);
   const end = Date.now() + MAX_MS;
   const shipping = new Set();
-  let looked = 0, open = [], asked = false;
+  let looked = 0, open = [], asked = false, everAsked = false;
+  const closedOr = (code) => { if (!everAsked) return code; console.log("The question is closed: nothing left to wait for."); return 0; };
   try {
     results.mark(marker); // before the first read: Stop must not ask for a second watch while this one reads
     for (;;) {
@@ -50,6 +51,7 @@ async function main(args) {
       // #1273 value 12: the watch stays while a question of the session is open, one round longer (the line follows the close)
       const questions = results.questionsOf(store, session).length > 0, asking = questions || asked;
       asked = questions;
+      everAsked ||= questions;
       const lib = require("../hooks/agents-status-lib"), lines = session ? lib.take(lib.queueOf(dir, session)) : [];
       if (lines.length) { console.log(lines.join("\n")); return 0; }
       let reasons = []; // why a head that waits is not shipped, from the state: the builder's end has logged it long before
@@ -75,8 +77,8 @@ async function main(args) {
       }
       const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);
-      if (!quietMinutes && !waiting && !asking) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
-      if (!running.length && !waiting && !asking) return 2;
+      if (!quietMinutes && !waiting && !asking) { if (!everAsked) process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return closedOr(3); }
+      if (!running.length && !waiting && !asking) return closedOr(2);
       const quiet = quietMinutes ? running.filter((one) => !one.asked && one.quiet >= quietMinutes) : [];
       if (quiet.length) {
         for (const one of quiet) {
