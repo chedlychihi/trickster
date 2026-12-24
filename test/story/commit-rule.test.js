@@ -125,6 +125,11 @@ test("card order refuses a labelled commit that also changes code, judged as the
   assert.match(config.order(), OK, "a .json file is no code for the gate");
 });
 
+test("card order sees a code file with a non-ASCII name before the tests", T, (t) => {
+  const p = branch(t, [["feat: cart", "src/hé.js"], [LABELLED, "test/cart.test.js"]]);
+  assert.match(p.order(), /changes code before/);
+});
+
 // ---------- setup's first commit
 
 test("setup's first commit in a strict project is chore: set up trickster", T, (t) => {
