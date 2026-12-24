@@ -26,6 +26,8 @@ const { stateDir } = require("../lib/main-checkout");
 const openStore = (root) => require("../story/store").openStore(root);
 const lines = () => require("../story/fact-lines");
 
+const tool = (input, ctx) => require("./agents-tool").tool(input, ctx);
+
 const BUILDS = ["builder", "codex"], roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
 
 const refusalCause = (ctx, reason, story = null) => { ctx.cause = { command: HOOK, reason, story }; };
@@ -132,31 +134,6 @@ function handBack(input, ctx) {
   return 2;
 }
 
-function tool(input, ctx) {
-  // #1172: a hand-back's PostToolUse comes after the agent's stop: it touches no entry
-  if (!input.agent_id || !input.agent_type || input.tool_name === "SubagentHandback") return 0;
-  const background = require("../story/agent-pulse").note(ctx.store.dir, input, ctx.now); // #983: a background command's start or stop
-  let missing = false;
-  let retried = false;
-  const update = (entries) => {
-    const { mine, wait } = own().find(entries, input, ctx);
-    if (wait) return null;
-    // no entry, or one with no story whose brief is not read yet (#984)
-    if (!mine || (input.transcript_path && !jobId(mine.job) && !mine.briefed && !retried)) { missing = true; return null; }
-    own().drop(mine); // #1172: a tool use after a hand-back: the hand-back did not end the run
-    // never throttled (#983): a later tool event is what clears "waits on"
-    const args = input.tool_input || {};
-    const what = background ? "started in background" : args.command || args.file_path || args.path || args.pattern || args.description || "";
-    delete mine.askedAt; delete mine.stoppedAt;
-    Object.assign(mine, { agentId: input.agent_id, doing: require("../story/agent-pulse").runText(what ? `${input.tool_name}: ${what}` : input.tool_name), doingAt: new Date(ctx.now).toISOString() });
-    return entries;
-  };
-  // One lock in the usual case; an agent with no entry (a resume by message) gets it back, then the update
-  edit(ctx, update);
-  if (missing) { recover().resume(input, ctx); retried = true; edit(ctx, update); }
-  return 0;
-}
-
 /** One anchor per stop (#858): every review read of it ends 38 s after this line (review-reads.js `budget`) */
 function stop(input, ctx) {
   require("./review-reads").anchorAt(Date.now());
@@ -167,7 +144,8 @@ function stopped(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
   let mine = null; // the entry off first: whatever fails after it, the agent never stays on the list, unless it looks finished
   edit(ctx, (entries) => { mine = own().find(entries, input, ctx).mine; return !mine ? null : own().stillRuns(mine, input, ctx) ? entries : entries.filter((entry) => entry !== mine); });
-  if (mine?.stoppedAt) return 0; // #1256 value 6: still working until its next event
+  // #1256 value 6: it still counts as working until its next event; a report in that message is taken in all the same
+  if (mine?.stoppedAt && !require("../story/fact-lines").linesOf(input.last_assistant_message).length && !built().saysDone(own().firstLine(input.last_assistant_message))) return 0;
   const role = mine?.role || input.agent_type;
   const found = recover().identify(mine, input, ctx, role), id = found.id;
   if (found.lens && mine) mine.lens = found.lens;

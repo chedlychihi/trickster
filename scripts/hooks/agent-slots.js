@@ -35,8 +35,9 @@ function asked(args, role, set, profile) {
 }
 
 /** The entries that hold a place beside `entry` (a reviewer on no known story: none) */
-function running(entries, entry, now) {
-  return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other
+function running(ctx, entries, entry, now) {
+  const gone = require("../story/agent-pulse").goneBy(ctx.root, ctx.store.config); // #1256 value 6
+  return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other && !gone(one, ctx.now)
     && now - Date.parse(one.doingAt || one.since) < (one.agentId ? SIGN_MS : CLAIM_MS)
     // a reviewer on no known story holds no place; a pr-shipper or ci-fixer on none shares one
     && (!PER_STORY.includes(entry.role) || ((lib.jobId(entry.job) !== null || !PER_LENS.includes(entry.role)) && lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
@@ -68,7 +69,7 @@ function rulesOf(ctx, args, role) {
 function placeFor(ctx, entry) {
   const rules = rulesOf(ctx, {}, entry.role);
   const read = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
-  return full(running(Array.isArray(read) ? read : [], entry, ctx.now), entry, rules.profile, rules.most, ctx.now);
+  return full(running(ctx, Array.isArray(read) ? read : [], entry, ctx.now), entry, rules.profile, rules.most, ctx.now);
 }
 
 /** What `take` would refuse with, read without a lock and writing nothing → { reasons, notes } */
@@ -77,7 +78,7 @@ function wouldTake(ctx, args, entry) {
     if (foreign(entry)) return { reasons: [foreignRefusal(ctx, args, entry)].filter(Boolean), notes: [] };
     const rules = rulesOf(ctx, args, entry.role), now = Date.now();
     const read = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
-    const count = args.resume ? null : full(running(Array.isArray(read) ? read : [], entry, now), entry, rules.profile, rules.most, now);
+    const count = args.resume ? null : full(running(ctx, Array.isArray(read) ? read : [], entry, now), entry, rules.profile, rules.most, now);
     return { reasons: [count, ...rules.wrong].filter(Boolean), notes: rules.notes };
   } catch (error) { // as take: an unreadable setting passes and is told
     return { reasons: [tooHigh(args.effort)].filter(Boolean), notes: [`this start was not checked against the profile (${lib.clip(error.message, 120)})`] };
@@ -107,7 +108,7 @@ function take(ctx, args, entry) {
       // a date in the future counts as now and is saved so, else its place never frees
       let dated = false;
       for (const one of entries) for (const key of ["since", "doingAt"]) if (Date.parse(one[key]) > now) { one[key] = new Date(now).toISOString(); dated = true; }
-      const count = broken || args.resume ? null : full(running(entries, entry, now), entry, rules.profile, rules.most, now);
+      const count = broken || args.resume ? null : full(running(ctx, entries, entry, now), entry, rules.profile, rules.most, now);
       const wrong = [count, ...rules.wrong].filter(Boolean);
       if (wrong.length) { reasons = wrong; return dated ? entries : null; }
       return add(entries);

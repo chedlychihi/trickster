@@ -19,7 +19,7 @@ const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", wi
 /** Why the hand-off worktree is not safe to ship from now, else null */
 function busy(store, id, worktree, branch, command, except = null) {
   const agents = readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  const { gone } = require("../story/agent-pulse"); // #1256 value 6: one that stopped unreported holds the ship for a while only
+  const gone = require("../story/agent-pulse").goneBy(store.root, store.config); // #1256 value 6: one that stopped unreported holds the ship for a while only
   if (Array.isArray(agents) && agents.some((one) => String(one?.job ?? "").startsWith(`#${id} `) && !(except && one.agentId === except) && !gone(one, store.now()))) return `an agent is still working there; ship it after (${command})`;
   try {
     if (git(worktree, ["branch", "--show-current"]) !== branch) return "the worktree is not on that branch";

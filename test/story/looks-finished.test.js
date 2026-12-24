@@ -39,3 +39,19 @@ test("no event for quietMinutes: one line says it stopped without a report", T, 
   const said = p.next("s1", { TRICKSTER_HOOK_NOW: String(Date.now() + 30 * 60000) });
   assert.equal((said.match(/stopped without a report, its command may still run/g) || []).length, 1, said);
 });
+
+test("its built fact is taken in though it still counts as working", T, async (t) => {
+  const p = world(t);
+  waiting(p);
+  await p.settle();
+  assert.equal(p.factsOf("built").length, 1);
+  assert.equal(p.rows().length, 0, "no ship while it counts as working");
+});
+
+test("after quietMinutes it holds no place any more", T, (t) => {
+  const p = world(t, { profile: { builders: 1 } });
+  waiting(p);
+  p.env.TRICKSTER_HOOK_NOW = String(Date.now() + 15 * 60000); // past quietMinutes (10), before the 30 minutes without a sign
+  const next = p.agent("builder").start();
+  assert.equal(next.status, 0, next.stderr);
+});
