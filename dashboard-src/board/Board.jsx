@@ -42,7 +42,6 @@ export function Board({ state, store, queue, seen, windowId }) {
   const answered = (item) => ["held", "sending", "sent"].includes(queue.get(item.need.id)?.state); // its line is folded: it no longer waits
   const open = items.filter((item) => !answered(item)).length;
 
-  useEffect(() => { seen.touch(); }, [state.now]);
   useEffect(() => { if (lostBefore.current && !lost) setBack(true); lostBefore.current = lost; }, [lost]);
   const busy = queue.all().some((entry) => entry.state !== "failed"); // while an answer waits the columns stay (value 3)
   if (busy && !frozen.current) frozen.current = new Set(columns.filter((column) => column.rows.length).map((column) => column.id));
