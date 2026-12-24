@@ -106,6 +106,7 @@ Leaving and off:
 | `test/merge/builder-check-github.test.js` | update | a ship without a green check keeps the draft; merge refuses only a draft that was never shipped | B |
 
 **Lanes**: unit, ship, merge, story, docs. **Build items**: 6. **Route**: risky (the ship decides when a pull request opens; tests start on the PC).
+**Threat model**: a sloppy agent. Bug classes: opened on the check of another commit, a draft nobody opens, a red read as no answer, a push stopped by main's own red.
 
 ## Parts
 | Part | One concern | Build items |
@@ -114,8 +115,6 @@ Leaving and off:
 | B | A pull request opens green (value 3): the ship, and the reader of the green run | 2 |
 | C | The number (value 4) | 1 |
 | D | The rules of the product (values 5, 6) | 1 |
-
-Loop: a push opens it; a green check opens the pull request; the recap's number and the retro's finding show when builders do not get better.
 
 ## Alternatives and non-goals
 
@@ -134,7 +133,7 @@ Uncovered: An old test of a touched part still costs its builder one round on th
 General form: A check whose result can be known earlier runs earlier.
 Wins: An open pull request can be trusted; no round on GitHub for a text that stands twice.
 Cost: about 20 s before each push of trickster itself; no wait is added.
-Threat model: a sloppy agent. Bug classes: opened on the check of another commit, a draft nobody opens, a red read as no answer, a push stopped by main's own red.
+Loop: a push opens it; a green check opens the pull request; a draft nobody opened is named by `next`, builders who do not get better by the recap's number and the retro's finding
 Changeability: The mark stands in each test; the limits in one file.
 
 ## Rollout
