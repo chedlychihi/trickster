@@ -234,4 +234,4 @@ Critic: spec-reviewer 24-12 at 518961ae, 8 findings
 - Shared steps had no named home → taken, Spec value 17.
 - "Not covered" without a search, and a reader's line too thin → taken, Spec values 6, 9.
 - Missed old tests, in-flight file, noisy trigger → taken, Touches, Spec value 4.
-Owner: agreed 24-12, values 2fa105b4, main 7dbc0b448
+Owner: agreed 24-12, values 1c0b6333, main 701763fe2
