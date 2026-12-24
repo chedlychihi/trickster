@@ -219,5 +219,5 @@ test("secrets: .env.local.example and .env.dist are no env files, a key inside o
   for (const file of [".env.local.example", ".env.dist"]) write(p.wt, file, "A=1\n");
   write(p.wt, ".env.prod.example", `ghp_${"a".repeat(36)}\n`);
   gitIn(p.wt, "add", "-f", "-A");
-  assert.deepEqual(check("secrets").scanSecrets(p.wt).map((hit) => `${hit.file} ${hit.rule}`), [".env.prod.example github"]);
+  assert.deepEqual(check("secrets").scanSecrets(p.wt).map((hit) => `${hit.file} ${hit.rule}`), [".env.prod.example github-token"]);
 });

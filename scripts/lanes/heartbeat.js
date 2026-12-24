@@ -43,7 +43,7 @@ function heartbeat(state) {
     tick() {
       for (const one of running.values()) {
         if (Date.now() < one.next) continue;
-        one.next += THEN_MS;
+        one.next = Date.now() + THEN_MS; // after a sleeping computer: one line, not one per missed five minutes
         console.log(`${one.name}: ${Math.floor((Date.now() - one.from) / 60000)} min${one.usual === null ? "" : ` (usually ${one.usual})`}${one.last ? `, last: "${one.last}"` : ""}`);
       }
     },

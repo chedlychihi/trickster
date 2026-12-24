@@ -25,6 +25,7 @@ function main(cwd, value, out) {
   const ask = settings.permissions?.ask ?? [];
   const next = value === "ask" ? [...ask, ...RULES.filter((rule) => !ask.includes(rule))] : ask.filter((rule) => !RULES.includes(rule));
   const changed = next.length !== ask.length;
+  if (value === "free") for (const rule of ask.filter((one) => RULES.includes(one))) out(`${SETTINGS}: removed ${rule}`);
   if (changed) writeJson(file, { ...settings, permissions: { ...settings.permissions, ask: next } });
   out(`${SETTINGS}: ship and merge ${value === "ask" ? "ask you first" : "no longer ask"}${changed ? "; commit it in a PR" : " (nothing to change)"}`);
   return 0;

@@ -114,7 +114,8 @@ function makePlan(config, files, { all = false, lane, light = false, configLanes
 // An affected-lane CI check runs every lane when no glob matches, rather than only the configured fallback.
 function checkPlan(config, files, opts) {
   const plan = makePlan(opts.noPost ? { ...config, fallbackLane: "" } : config, files, { ...opts, fallback: config.fallbackLane });
-  if (opts.noPost && !opts.all && !opts.lane && !plan.lanes.length) {
+  // #1274: without a fallback a config edit that only adds a `files: []` group plans nothing locally either
+  if ((opts.noPost || (plan.leftOut?.length && !config.fallbackLane)) && !opts.all && !opts.lane && !plan.lanes.length) {
     const full = makePlan(config, files, { all: true });
     const out = fullOnly(config, opts.baseConfig), lanes = full.lanes.filter((lane) => !out.has(lane.name));
     return { lanes, leftOut: [...out], noCache: false, forced: lanes.map((lane) => lane.name) };

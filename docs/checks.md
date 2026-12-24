@@ -73,6 +73,8 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - A lane with `files: []` runs only with `--all` or `--lane`, also after a config edit (kept: the fallback lane, one
   with `testGlob`, one that had files on the merge base). The check names it: `left out: …`. A lane running over 2
   minutes prints a line, then every 5: `<lane>: 12 min (usually 110), last: "…"`.
+- A deleted test needs a reason unless what it imports is gone too: a commit line `Test dropped: <file or folder/**>: <why>`
+  or a `drop` or `merge` row in the spec's Old tests table; `story card review` prints each for the reviewer.
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.

@@ -116,3 +116,11 @@ test("a local check without a fallback runs the other groups when the edit only 
   assert.deepEqual(names(plan), ["A"]);
   assert.deepEqual(plan.leftOut, ["release"]);
 });
+
+test("the ready check does not name a files: [] group that would be left out", T, (t) => {
+  const p = fixture(t);
+  const cfg = require("../../scripts/lib/config").loadConfig(p.wt);
+  cfg.lanes = [...cfg.lanes, { ...REL, command: "never approved" }];
+  const { warns } = require("../../scripts/story/ready-check").check({ root: p.wt, config: cfg }, { text: "", parts: "", touches: "- `trickster.config.json`" });
+  assert.doesNotMatch(warns.join("\n"), /release/);
+});
