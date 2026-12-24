@@ -92,3 +92,4 @@ link, huge or broken XML, test names carrying text or secrets into a story.
 
 09-12: Q&A done (health first; report and file a story; flaky from red then green; audit on demand and offered; Node
 and JUnit). Spec review: 5 findings folded in (values 9 to 12). Part A tests first: 9c28352d, 71c24e09; part A built. Nothing merges before release 0.1.4.
+24-12: value 7, value 8 (part B) and value 12 are replaced by `docs/specs/test-audit.md` (#1300).
