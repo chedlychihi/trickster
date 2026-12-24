@@ -26,6 +26,7 @@ Sort order: the first row that fits.
 ## The clean-up of a full playbook
 
 Nothing moves without a yes, and code never changes a playbook. Unattended (night run or Away): no table, no question, nothing moves.
+A full playbook runs skill `setup`, file `audit.md`, on that playbook only; `trickster audit` runs it on all docs.
 
 1. The main conversation reads the playbook and makes the table itself; no agent. One row per rule sentence or bullet, its explanation with it; no text leaves without a row.
 2. The full numbered table (line quoted, new place, who reads it there, why) is a file sent to the user. The chat shows one row per home with its count, and the doubtful lines. A team line that moves to the owner playbook says "only the owner reads it then".

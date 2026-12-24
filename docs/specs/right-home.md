@@ -195,7 +195,7 @@ None.
 
 ## Status
 
-24-12: A and B: failing tests at 65272603. C: not agreed yet.
+24-12: A and B: failing tests at 65272603. C: agreed with the values below. A, B, C built (rule playbook-homes, fullPlaybooks, skills/setup/audit.md).
 tests first: the branch's `Tests first:` commit.
 
 ## Critique
