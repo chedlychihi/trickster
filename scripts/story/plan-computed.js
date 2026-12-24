@@ -41,7 +41,7 @@ const WORK = FLOW.slice(2);
 const OF_STATE = { building: "building", "tests-written": "tests", "in-progress": "building", "check-running": "checks", "check-red": "checks",
   approved: "checks", review: "checks", look: "look", "waiting-merge": "merge", shipped: "merge", "pr-open": "merge" };
 const held = (item) => Boolean(item.hold) || item.stage === "hold";
-const SPEC_AGENTS = ["spec-reviewer", "ux-reviewer"];
+const SPEC_AGENTS = ["spec-writer", "spec-reviewer", "ux-reviewer"];
 
 function ownStage(item, stateId) {
   if (held(item)) return "hold";

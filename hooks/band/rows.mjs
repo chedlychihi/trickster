@@ -16,7 +16,7 @@ export const TONES = {
 // The colour is the `color:` of agents/<role>.md (a test keeps the two together); icon and shown name are this table's
 const ROLES = {
   builder: ["blue", "tool", "Builder"], researcher: ["blue", "find", "Researcher"], "test-writer": ["cyan", "test", "Test writer"],
-  "spec-reviewer": ["cyan", "eye", "Spec critic"], "module-reviewer": ["cyan", "eye", "Module reviewer"], "screens-checker": ["pink", "screen", "Screens checker"],
+  "spec-reviewer": ["cyan", "eye", "Spec critic"], "spec-writer": ["cyan", "doc", "Spec writer"], "module-reviewer": ["cyan", "eye", "Module reviewer"], "screens-checker": ["pink", "screen", "Screens checker"],
   "ux-reviewer": ["pink", "screen", "UX reviewer"], "security-reviewer": ["red", "shield", "Security reviewer"],
   retro: ["orange", "loop", "Retro"], "pr-shipper": ["green", "ship", "Shipper"], "ci-fixer": ["yellow", "tool", "Check fixer"], tracker: ["yellow", "list", "Tracker"],
   "qa-runner": ["yellow", "test", "Test runner"], "card-reviewer": ["purple", "eye", "Card reviewer"], "docs-checker": ["purple", "doc", "Docs checker"],

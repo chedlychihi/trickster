@@ -1,6 +1,7 @@
 ---
 name: docs-check
-description: Use when merges landed (daily), once a month, after a big refactor or file move, or when the user asks whether CLAUDE.md, the docs and the skills are up to date.
+description: Use when the `Due:` docs check line shows (weekly, after merges), after a big refactor or file move, or when the user asks whether CLAUDE.md, the docs and the skills are up to date.
+user-invocable: false
 ---
 
 # Docs check
@@ -8,11 +9,11 @@ description: Use when merges landed (daily), once a month, after a big refactor 
 CLAUDE.md is read at every session start and a module's note before changing it: a stale line sends every later
 session the wrong way. Keep the chat short: what was stale, what you changed. Templates: rule `doc-templates`.
 
-- **Daily** (after a batch's merges): the docs the merged PRs should have changed and didn't (`runtime.docsMap` maps
-  code folders to their notes; the docs-impact check comes in phase 5). One docs PR, merged when green.
+Start agent `trickster:docs-checker` for either pass.
+
 - **Weekly**: the full pass below, plus a rule said twice merged into its one home and each doc near its size limit
   pruned (its removed lines listed for the user's OK).
-- **Monthly**: the full pass.
+- **On request**: the full pass, or the named docs.
 
 1. **Paths**: every path in backticks that no longer exists (`git ls-files` against the docs' backticked paths).
    Moved → the new path; removed → the sentence rewritten or removed.

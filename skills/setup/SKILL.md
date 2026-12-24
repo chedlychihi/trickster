@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Use when the user types /trickster:setup or trickster audit, asks to install or set up trickster or how it works, or a clone has a trickster.config.json but no pinned copy yet."
+description: "Set up trickster in this project. Use when the user asks to install or set up trickster or how it works, types trickster audit, or finds a config but no pinned copy."
 ---
 
 # Setup

@@ -1,6 +1,6 @@
 ---
 name: recap
-description: "Use when the user types /recap or asks what is new or changed, and when a night run or Away block ends, or the line is reached."
+description: "See what is new and what it does for you. Use when the user asks what is new or changed, when a night run or Away block ends, or the line is reached."
 ---
 
 # Recap

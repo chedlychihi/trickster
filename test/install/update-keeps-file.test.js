@@ -160,3 +160,16 @@ test("update --rollback after an update leaves the file as it was before both", 
   assert.equal(p.bytes(), before);
   assert.equal(p.status(), "");
 });
+
+test("update from a copy with the long menu says once that the menu is shorter (#1190)", slow, (t) => {
+  const p = scene(t, { channel: "stable" }), pkg = devPackage(t, RELEASE);
+  const old = path.join(saveVersion(p.main, PIN), "skills", "skills"); // skill `skills` marks a copy whose menu held every skill
+  fs.mkdirSync(old, { recursive: true });
+  fs.writeFileSync(path.join(old, "SKILL.md"), "# Skills\n");
+  setCurrent(p.main, PIN);
+  const said = (out) => notices(out).filter((line) => line.startsWith("notice: The menu is shorter: 8 commands."));
+  const first = update(p, pkg, pkg);
+  assert.equal(said(first).length, 1, first);
+  assert.match(said(first)[0], /give me a checkup/);
+  assert.deepEqual(said(update(p, pkg, pkg)), [], "once");
+});

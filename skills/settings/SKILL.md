@@ -1,6 +1,6 @@
 ---
 name: settings
-description: "Use when the user types /trickster:settings or wants trickster faster or its messages shorter."
+description: "Change how trickster works for you. Use when the user wants trickster faster or its messages shorter."
 ---
 
 # Settings

@@ -1,14 +1,13 @@
 // The retro (spec round 1: "estimates + retro"): gather what was built and how into one file (the lenses, no
 // judgement), keep the report of exactly 5 findings with its trend against the last retro, its page (one self-contained
-// HTML file), turn the picked findings into stories, and say when one is due (the owner's clone only, on a Sunday).
+// HTML file) and turn the picked findings into stories. When one is due: roles-due.js.
 // The retro agent reads the gathered file and writes the findings; nothing here edits code.
 //   trickster story retro gather [--since YYYY-MM-DD] | report --findings <file> [--date YYYY-MM-DD]
-//   trickster story retro page --report <file> [--out <file.html>] | pick --report <file> --ids f1,f3 | due
-// Files in <state>/retros/ (the last 12 reports kept). Tests: test/story/phase3-stories.test.js.
+//   trickster story retro page --report <file> [--out <file.html>] | pick --report <file> --ids f1,f3
+// Files in <state>/retros/ (the last 12 reports kept; gathered.json whole, to-read.json the role's short one). Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");
-const { isOwner } = require("../lib/workflow-mode");
 const { ghJson } = require("../lib/gh");
 const lenses = require("./retro-lenses");
 const Facts = require("./facts");
@@ -50,13 +49,6 @@ const trend = (now, before) => Object.fromEntries(Object.entries(now || {}).map(
 
 /** Last retro's picks [{ id, metric }]: helped when the number they aimed at got better */
 const picksHelped = (picks, now, before) => (picks || []).map((pick) => ({ id: pick.id, helped: Boolean(before) && trend({ [pick.metric]: now?.[pick.metric] }, before)[pick.metric] === "better" }));
-
-/** The retro stories to add on this clone: "Weekly retro" on a Sunday, the owner's clone only, one open at a time */
-function dueTodos({ now, items = [], config, user }) {
-  if (!isOwner({ config, user })) return [];
-  if (new Date(now).getDay() !== 0 || items.some((item) => item.title === "Weekly retro" && item.stage !== "done")) return [];
-  return [{ title: "Weekly retro", details: "Start the retro agent (skill retro): the 5 changes that would save the most time, tokens or failures since the last retro." }];
-}
 
 const escape = (text) => String(text ?? "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 
@@ -109,7 +101,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
         since, gatheredAt: new Date(now).toISOString(),
         lifecycle: lenses.gatherLifecycle(list.items, { since }),
         parallelism: lenses.gatherParallelism({ stories: list.items, facts, since, now, clone: store.clone() }),
-        delivery: lenses.gatherDelivery({ prs, stories: list.items, facts, since, now, live: store.config.branches.live, runs: require("../lib/runs").read(path.join(store.dir, "runs.jsonl")) }),
+        delivery: lenses.gatherDelivery({ prs, stories: list.items, facts, since, now, live: store.config.branches.live, base: store.config.branches.base, runs: require("../lib/runs").read(path.join(store.dir, "runs.jsonl")) }),
         forced: require("./check-invariants").forcedFacts(facts.filter((one) => lenses.inPeriod(one.ts, since)), store.clone()),
         stories: { needsYou: list.items.filter((item) => item.needs && item.stage !== "done").map((item) => item.id), reopened: list.items.filter((item) => item.reopened > 0).map((item) => item.id),
           playbookFixes: list.items.flatMap((item) => (item.log || []).filter((entry) => entry.kind === "decision" && /^Playbook:/.test(entry.text) && lenses.inPeriod(entry.at, since)).map((entry) => ({ id: item.id, text: entry.text }))) },
@@ -126,7 +118,11 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       Object.assign(gathered.numbers, findingIdeas);
       const file = option("--out") || path.join(dir, "gathered.json");
       writeJson(file, gathered);
+      // #1190: the retro role's file: the same content, the problems grouped, short enough to read
+      const toRead = path.join(dir, "to-read.json");
+      writeJson(toRead, { ...gathered, problems: intake.problemGroups(gathered.problems) });
       out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}, ${gathered.problems.length} open problems`);
+      out(`To read: ${toRead}`);
       out(`expired: ${findingIdeas.expired}, promoted: ${findingIdeas.promoted}`);
       return 0;
     }
@@ -197,17 +193,8 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       out(`Retro ${report.date}: ${done.closed} problems closed, ${done.left} left open (repeated after the gather)`);
       return 0;
     }
-    case "due": {
-      let user = "";
-      try { user = ghJson(["api", "user"], { env })?.login || ""; } catch { /* no login: not the owner */ }
-      const added = dueTodos({ now, items: store.read().items, config: store.config, user });
-      if (!isOwner({ config: store.config, user })) { out("Not the owner's clone: the retro runs when asked here"); return 0; }
-      for (const one of added) { const done = store.change((list) => addStory(list, one, { by: "claude", now })); if (done.error) return fail(done.error); out(`Added: ${one.title}`); }
-      if (!added.length) out("No retro due");
-      return 0;
-    }
-    default: return fail("Usage: trickster story retro gather | report --findings <file> | page --report <file> | pick --report <file> --ids f1,f3 | due | log [<id>] --signal <s> --subject <s> --cause <text> --evidence <text> | close --report <file>");
+    default: return fail("Usage: trickster story retro gather | report --findings <file> | page --report <file> | pick --report <file> --ids f1,f3 | log [<id>] --signal <s> --subject <s> --cause <text> --evidence <text> | close --report <file>");
   }
 }
 
-module.exports = { SECTIONS, valid, trend, picksHelped, dueTodos, pageOf, run };
+module.exports = { SECTIONS, valid, trend, picksHelped, pageOf, run };

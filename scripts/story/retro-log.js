@@ -109,6 +109,22 @@ function openProblems(items) {
     .sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt));
 }
 
+/** #1190: the open problems grouped by signal and subject, the `most` groups with the highest summed count; cause,
+ * evidence and lastAt are the newest entry's, `stories` the first 5 */
+function problemGroups(problems, most = 20) {
+  const groups = new Map();
+  for (const { signal, subject, count, story, lastAt, cause, evidence } of problems) {
+    const key = JSON.stringify([signal, subject]);
+    const group = groups.get(key) || { signal, subject, count: 0, stories: new Set(), lastAt, cause, evidence };
+    group.count += count;
+    group.stories.add(story);
+    if (Date.parse(lastAt) > Date.parse(group.lastAt)) Object.assign(group, { lastAt, cause, evidence });
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt))
+    .slice(0, most).map((group) => ({ ...group, stories: [...group.stories].sort((a, b) => a - b).slice(0, 5) }));
+}
+
 /** Old "[Retro] Session problems" stories (no entries: filed as Inbox ideas) still open */
 const oldProblemStories = (items) => items.filter((item) => item.title.startsWith(TITLE) && item.stage !== "done" && !(item.log || []).some((entry) => entry.type === "retro"))
   .map((item) => ({ id: item.id, title: item.title, openSteps: (item.steps || []).filter((step) => !step.done).length }));
@@ -141,4 +157,4 @@ function close(store, report) {
   return done.error ? done : { closed, left: wanted.length - closed };
 }
 
-module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, oldProblemStories, close };
+module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, problemGroups, oldProblemStories, close };

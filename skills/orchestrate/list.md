@@ -19,6 +19,10 @@ proposal a reason. Away: proposals only.
 
 ## An idea or a finding
 
+A workflow gap gets its place at once, without a yes: `story idea "<text>" --gap [--file <path>]` prints it, and `--ask
+"<question>"` only when it changes something the user agreed to. `card save` and `next` (a fix round) name the gaps a
+story can take: `story put <gap> into <story>`.
+
 1. It starts as an idea (`story idea "<text>"`, which prints the tracks; `--gap` marks a workflow gap), never a step. Split
    mixed ideas, keep the user's words; propose a rewrite, never change them silently. Place it the same turn, unasked
    (`story set <id> --track <track>`), say `<title>: placed in <home>`; no home fits: leave it. It stays in the Inbox:

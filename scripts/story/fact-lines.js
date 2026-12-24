@@ -57,6 +57,24 @@ function parseReport(text, role) {
   return { facts: [...facts.values()], text: said, bad };
 }
 
+/** #1190 (docs/specs/gap-place.md value 2): a report's `gap: <sentence> [file, file]` lines, `gap?:` one that asks the user
+ * first. They are no fact lines and change nothing of how those are read */
+const gapLinesOf = (text) => String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => /^gap\??:/i.test(line));
+
+/** Gap lines → { gaps: [{ text, files, ask }] (at most 3), bad: [{ line, why }] } */
+function gapsOf(lines) {
+  const gaps = [];
+  const bad = [];
+  for (const line of lines) {
+    const [, ask, start, atEnd, inside, tail = ""] = /^gap(\?)?:\s*(.*?)(?:\s*\[([^\]]*)\]\.?|\s+\[([^\]]*)\]\.?(\s+[^\[\]]*))?$/i.exec(line) || [];
+    const rest = start && `${start}${tail.trimEnd()}`, named = atEnd ?? inside; // text may follow the bracket
+    const why = !rest ? "a gap line is `gap: <one sentence> [file, file]`" : gaps.length === 3 ? "a report holds at most 3 gap lines" : null;
+    if (why) bad.push({ line, why });
+    else gaps.push({ text: rest.slice(0, 300), files: String(named || "").split(",").map((one) => one.trim()).filter(Boolean), ask: Boolean(ask) });
+  }
+  return { gaps, bad };
+}
+
 /** The findings a report lists: its lines that start `<file>:<line>` (a leading "- " allowed), each clipped to 200 characters, at most 20 */
 function findingsOf(text) {
   let later = false;
@@ -76,4 +94,4 @@ const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Des
 /** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
 const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
 
-module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix, classesOf };
+module.exports = { gapLinesOf, gapsOf, parseReport, linesOf, strayOf, findingsOf, designFix, classesOf };

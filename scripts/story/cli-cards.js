@@ -66,6 +66,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         if (forWho !== who) err(`note: #${id} is on the tiny route: saved --for builder (its builder writes the test)`);
         out(`Card saved on #${id} (for ${forWho})`);
         out(`#${id} route ${route.path}: ${route.why}`);
+        for (const line of require("./gap-place").takeLines(store, found.item)) out(line); // #1190: the builder starts next
         const old = require("./links").leftBehind(found.item, require("./view").readView(store.dir), require("./facts").readFacts(store.factsFile).facts);
         if (old) out(`#${id} was reopened after PR #${old.pr} merged and is still on its branch ${old.branch}: trickster story set ${id} --branch <new branch>`);
         if (big) {
@@ -108,6 +109,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       } catch (error) { return fail(`Story branch: ${error.message}`); }
       if (refused) return 1;
       out(Cards.brief({ id: found.item.id, branch, compare: checked.comparison.compare }));
+      for (const line of require("./gap-place").takenLines(store, found.item)) out(line);
       const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);

@@ -1,6 +1,7 @@
 ---
 name: assess
-description: "Use when the owner says assess, defend and critique, or compare with: judge a part from both sides, or compare a part with another folder."
+description: "Use when the owner says assess, defend and critique, or compare with: judge a part from both sides, compare a part with another folder, or review one module."
+user-invocable: false
 ---
 
 # Assess
@@ -16,8 +17,8 @@ suggest it (never start it), once per story. The agents only read.
    says: read only, edit nothing, the side, the map, the lenses, at most 10 claims, answer in the report (no hand-off
    file the other side could read). Every claim carries `file:line` or a command run. Both answer the map's decisions;
    a decision one side skips is marked "defender: not addressed" (or the critic's).
-3. Judge: the main conversation checks each proof, drops what it cannot confirm, and ranks the rest as skill
-   `module-review` does. Report the top 5, each with what the defender said, the proof, a fix size (small, medium,
+3. Judge: the main conversation checks each proof, drops what it cannot confirm, and ranks the rest by cost to
+   fix and risk of leaving it. Report the top 5, each with what the defender said, the proof, a fix size (small, medium,
    large) and what it unblocks. Fewer than 5 confirmed findings: report fewer, invent none.
 
 ## Compare with another folder
@@ -35,3 +36,17 @@ things worth taking here.
 Write `.trickster/reports/assess-<yyyy-mm-dd>-<area>.md` in the main checkout (ignored, never committed) and send it
 to the owner once. The owner picks in one multi-select; each pick becomes a `trickster story idea` in project-neutral
 words. Nothing else is filed or fixed. No process is left running.
+
+## One-sided (module review)
+
+One judge, no pair: for a module (a folder or feature area) the owner agreed to have reviewed, by agent
+`trickster:module-reviewer` or in conversation. Nothing starts on a schedule. Three steps, in order:
+
+1. Map: the module's files and sizes, entry points, who calls it, what it calls, its tests, and its recent churn
+   (`git log --since=90.days --oneline -- <path>`). One screen, no opinions yet.
+2. Prove: each claim of trouble (a duplicate, a dead path, a missing test, a hidden coupling, a slow or fragile spot)
+   needs proof: a command run or a quoted `file:line`. No claim without proof; drop what cannot be shown.
+3. Rank: by cost to fix and risk of leaving it; report the top 5, each with its proof, a fix size (small, medium, large)
+   and what it unblocks. The rest stays in the hand-off file.
+
+Each finding the owner accepts becomes a `story idea`, never a step on a running story.

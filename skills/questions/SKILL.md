@@ -1,6 +1,6 @@
 ---
 name: questions
-description: "Use when asked /questions, a question round or what you need."
+description: "Answer what waits for you. Use when asked for a question round or what you need."
 ---
 
 # Questions

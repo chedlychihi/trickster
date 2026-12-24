@@ -21,6 +21,8 @@
   or `Not run: none`; the hand-back asks for a missing line once.
 - A report's order: the summary, the `Not run:` line (builder, test-writer), the `probe:` line, `Processes left: none`, then the `fact:` line last (builder, test-writer); the hook reads only
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
+- A workflow gap you meet: `gap: <one sentence> [file, file]` before "Processes left", up to 3 lines; the hook
+  files it on the gaps list. One that changes something the user agreed to: `gap?: <question> [file]`.
 - Stop every process and background task you started (servers, watchers, test runs) before reporting.
 - State "Processes left: none" in the hand-off, or list each kept PID and why.
 
@@ -28,7 +30,7 @@
 
 A report's first line starts with one word, optionally `: <one clause>`.
 
-- Builders, fixers and test writers: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
+- Builders, fixers, test writers and the spec writer: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
   `NEEDS_CONTEXT` (a question for the owner, after the colon), `BLOCKED` (an obstacle no answer solves).
 - Reviewers: `APPROVED`, `CHANGES`, `BLOCKED`.
 - qa-runner: `GREEN`, `RED <n>`, `PARTIAL`.
