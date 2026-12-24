@@ -182,10 +182,10 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     const channelled = devChannel ? { ...current, channel: "dev" } : current;
     saveSettings = prepareSettings(top, VERSION, channelled.channel, answers?.extras?.allow === true ? ALLOW : []);
     const problems = shapeProblems(answers);
-    if (!problems.length) { config = configOf(answers, channelled); problems.push(...validateConfig(config)); }
+    if (!problems.length) { config = configOf(answers, Object.keys(current).length ? require("../lib/migrations").convert(channelled) : channelled); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
     // an unchanged config is not rewritten: the file's own line ends and key order stay
-    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual(withDefaults(config), withDefaults(current));
+    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual({ ...withDefaults(config), version: 0 }, { ...withDefaults(current), version: 0 }); // #1253: never for the number alone
     // Share update's clone lock on github only; re-read all inputs after acquiring it.
     if (config.prGate?.ci === "github" && !locked) return withLock(path.join(trustDir(top), "update"),
       () => apply(root, answers, { out, err, locked: true }), { timeoutMs: 0 });
