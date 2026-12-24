@@ -56,16 +56,16 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const running = runningOn(store, item.id);
     const built = Boolean(story.built);
     const branch = facts.findLast((one) => one.kind === "built")?.data?.branch || item.link?.branch;
-    const head = story.head || headOf(store, branch);
     const card = Cards.readCard(store.dir, item.id);
     const starts = facts.filter((one) => one.kind === "agent-started");
+    const head = story.head || (starts.length ? headOf(store, branch) : ""); // git only where a start is compared with it (1000 stories)
     const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
       const [role, lens = ""] = key.split("/");
       const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
       return busy || resultAt(facts, role, head, { lens }) ? [{ role: key, head }] : [];
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
-    Object.assign(more, card && { card: true }, Cards.testsWrittenOf(store, item.id, branch) && { testsWritten: true });
+    Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
     const reviewers = Review.reviewersFor(store, item, story, facts, head), review = Review.reviewOf(store, facts, head, reviewers, running);
