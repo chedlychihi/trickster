@@ -66,6 +66,14 @@ function openLines(store) {
   } catch (error) { return [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
 }
 
+/** #1296: one story asked for: its waiting draft is opened or named, and whether the merge is its next step */
+function askedOf(store, item) {
+  try {
+    const drafts = require("../ship/opens-green").readSaved(store).filter((one) => one.key.startsWith(`draft:${item.link?.pr}:`)).map((one) => one.line);
+    return { drafts, approved: Boolean(item.link?.pr) && require("./steps-plan").stepsOf(store, { only: item.id }).steps.some((one) => one.row === "approved") };
+  } catch (error) { return { drafts: [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`] }; }
+}
+
 const USAGE = "trickster next [<story> | #<story> | <clone>-<story>] [--json]";
 
 function main(args, cwd = process.cwd(), { out = console.log, err = console.error } = {}) {
@@ -96,13 +104,14 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   const Switches = require("../lib/switches");
   const switchOn = Switches.get(store.root, "autoMerge").value === "on", risky = require("../ship/auto-merge").riskyTimes({ root: store.root, config: store.config }); // #978, #1265: else the owner's yes is needed to merge
   const stories = items.map((item) => {
-    const state = model.states[item.id] || { id: "unknown", text: "state unknown" };
+    const asked = words.length ? askedOf(store, item) : { drafts: [] };
+    const state = asked.approved ? { id: "waiting-merge", text: `approved, PR #${item.link.pr}` } : model.states[item.id] || { id: "unknown", text: "state unknown" };
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
     const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     const gaps = fixGaps(store, item, facts);
-    lines.push(...stale, ...gaps);
+    lines.push(...asked.drafts, ...stale, ...gaps);
     const reads = words.length || args.includes("--json") ? readsFor(store, item) : null; // a git diff per story: not for the plain overview
     if (reads) lines.push(reads.line);
     lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
@@ -114,7 +123,8 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
   else {
     const calls = openLines(store), red = calls.filter((line) => line.startsWith("main is red") && !line.includes("holds nothing")); // value 8: before new work
-    out([...red, stories.length ? stories.map((one) => one.head).join("\n") : "Nothing in flight.", ...calls.filter((line) => !red.includes(line))].join("\n"));
+    const said = calls.join("\n"), head = (one) => one.head.split("\n").filter((line) => !line.startsWith("  open gap") || !said.includes(line.trim())).join("\n"); // a fix-round call names its gaps itself
+    out([...red, stories.length ? stories.map(head).join("\n") : "Nothing in flight.", ...calls.filter((line) => !red.includes(line))].join("\n"));
   }
   return 0;
 }
