@@ -134,9 +134,9 @@ test("recap --next: a batch done and then the night's end show every merge once,
   assert.doesNotMatch(p.recap("--next"), /What \d é/);
 });
 
-test("recap --next: a story's second pull request asks for a new line, the old one is not shown as new", { timeout: 120000 }, (t) => {
-  const p = project(t, 1); p.merged(1, 2);
-  p.line(1, "new", "First half");
+test("recap --next: a line saved before the merge counts; only a second pull request asks for a new one", { timeout: 120000 }, (t) => {
+  const p = project(t, 1);
+  p.line(1, "new", "First half"); p.merged(1, 0);
   assert.equal(count(p.recap("--next"), "First half"), 1);
   p.merged(1, 0, 30);
   const asked = p.recap("--next");

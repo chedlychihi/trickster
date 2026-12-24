@@ -1,6 +1,7 @@
 ---
 name: sync
-description: "Use when the user types /sync, \"sync\", \"refresh\" or \"update the rules\"."
+description: "Use when the user says \"sync\", \"refresh\" or \"update the rules\"."
+user-invocable: false
 ---
 
 # Sync

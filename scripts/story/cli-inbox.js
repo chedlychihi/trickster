@@ -19,7 +19,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   };
   const id = (value) => local(value);
   if (command === "idea") {
-    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--why "<what and why>"] [--file <path>]… [--gap] [--track <id|name>]');
+    if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--why "<what and why>"] [--file <path>]… [--gap [--ask "<question>"]] [--track <id|name>]');
     if (/^[a-z-]+$/.test(rest[0].trim())) return fail(`story idea: "${rest[0]}" is one word, not an idea; to see the stories run trickster story list`);
     const why = String(option("--why") ?? "").trim();
     if (why.startsWith("--") || (rest.includes("--why") && option("--why") === undefined)) return fail('--why needs its text: --why "<what and why>"');
@@ -27,15 +27,19 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     if (files.some((file) => !file.trim() || file.startsWith("--"))) return fail("--file needs a path");
     if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
     if (rest.includes("--probe") && option("--from") === undefined) return fail("--probe needs --from <id>");
+    const ask = String(option("--ask") ?? "").trim();
+    if (rest.includes("--ask") && (!rest.includes("--gap") || !ask || ask.startsWith("--"))) return fail('--ask needs --gap and its question: --gap --ask "<question>"');
     const from = option("--from") === undefined ? {} : id(option("--from"));
     if (from.error) return fail(from.error);
     if (from.id && S.find(store.read(), from.id).error) return fail(`No story #${from.id}`);
     const intake = require("./idea-intake");
     intake.closeStories(store.read(), rest[0]).forEach((line) => out(`close: ${line}`));
-    return mutate((list) => {
-      const filed = Inbox.idea(list, rest[0], { ...options, short: option("--short"), from: from.id, probe: rest.includes("--probe"), gap: rest.includes("--gap"), files });
+    const code = mutate((list) => {
+      const filed = Inbox.idea(list, rest[0], { ...options, short: option("--short"), from: from.id, probe: rest.includes("--probe"), gap: rest.includes("--gap"), ask: ask || undefined, files });
       return why ? intake.withWhy(filed, why) : filed;
     });
+    if (code === 0 && rest.includes("--gap")) out(require("./gap-place").lineFor(store, { files, ask }));
+    return code;
   }
   const [storyRef, step] = String(rest[0] || "").split(".");
   if (String(rest[0] || "").split(".").length > 2 || (step !== undefined && (command !== "answer" || !/^\d+$/.test(step)))) return fail("answer needs <id>.<step>; log needs a story id");

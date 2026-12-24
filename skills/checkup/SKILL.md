@@ -1,6 +1,7 @@
 ---
 name: checkup
-description: "Use when the user types /checkup, \"checkup\", \"check up\" or asks what is current, what is left or where the stories stand."
+description: "Use when the user says \"checkup\", \"check up\" or asks what is current, what is left or where the stories stand."
+user-invocable: false
 ---
 
 # Checkup

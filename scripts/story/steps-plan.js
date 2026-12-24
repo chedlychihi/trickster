@@ -138,7 +138,8 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     const stopped = facts.findLast((one) => one.kind === "agent-stopped" && one.data?.role === "builder")?.data.agentId;
     const by = facts.findLast((one) => one.kind === "agent-started" && one.data?.role === "builder")?.data.session;
     const brief = `Fix round on #${id}, one brief: ${failing ? `${red}; ` : ""}${findings(story)}`;
-    return stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`;
+    const gaps = require("./gap-place").takeLines(store, item).map((line) => `. ${line}`).join(""); // #1190: taken before the round starts
+    return (stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`) + gaps;
   };
   const review = () => Review.startLines(missing, card(), start);
   switch (row) {

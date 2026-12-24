@@ -81,7 +81,7 @@ function gatherParallelism({ stories, facts, since, now = Date.now(), clone = nu
  * Pure: the delivery numbers of the period. prs: merged PRs { number, title, base, mergedAt, firstCommitAt? }; a change
  * failure is a red fact, a revert or a fix PR naming another PR merged in the period, over the merged PRs
  */
-function gatherDelivery({ prs, stories, facts, since, now = Date.now(), live = "main", runs = [] }) {
+function gatherDelivery({ prs, stories, facts, since, now = Date.now(), live = "main", base, runs = [] }) {
   const merged = (prs || []).filter((one) => inPeriod(one.mergedAt, since));
   const days = Math.max(1, (now - timeOf(since)) / DAY);
   const toLive = merged.filter((one) => one.base === live).length;
@@ -107,7 +107,7 @@ function gatherDelivery({ prs, stories, facts, since, now = Date.now(), live = "
   }
   const closed = (stories || []).filter((story) => stageEntries(story).some(([stage, time]) => stage === "done" && inPeriod(time, since))).length;
   return {
-    merged: merged.length, mergesPerDay: round((merged.length - toLive) / days, 2), releasesPerWeek: round(toLive / (days / 7), 2),
+    merged: merged.length, mergesPerDay: round((merged.length - (base === live ? 0 : toLive)) / days, 2), releasesPerWeek: round(toLive / (days / 7), 2),
     lead: { median: median(leads), p90: percentile(leads, 0.9) }, changeFailurePct: merged.length ? round((failures / merged.length) * 100, 1) : 0,
     restoreMinutes: median(restores), cycle: Object.fromEntries(Object.entries(perStage).map(([stage, list]) => [stage, median(list)])),
     wip: concurrency(spans), throughput: round(closed / days, 2),

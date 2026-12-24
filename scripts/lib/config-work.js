@@ -5,7 +5,7 @@
 const MODELS = ["haiku", "sonnet", "opus", "fable"];
 const EFFORTS = ["low", "medium"];
 const SHIPPED = Object.fromEntries([
-  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer"]],
+  ["sonnet", "medium", ["builder", "test-writer", "card-reviewer", "ci-fixer", "pr-shipper", "screens-checker", "module-reviewer", "spec-writer"]],
   ["opus", "medium", ["security-reviewer", "spec-reviewer", "ux-reviewer"]],
   ["sonnet", "low", ["docs-checker", "researcher", "retro"]],
   ["haiku", "low", ["explore-cheap", "prompt-reader", "qa-runner", "tracker"]],

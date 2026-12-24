@@ -1,11 +1,11 @@
 // `trickster story learn [--transcript <path>]`: the session's prompts as windows (the
-// prompt, the 2 turns before it, the facts between), redacted and capped, printed as JSON (the "pack") and written to
-// <state>/tmp/learn-<hash>.json. It files nothing; `--apply <labels.json>` (learn-apply.js) does, after the
+// prompt, the 2 turns before it, the facts between), redacted and capped, written as JSON (the "pack") to
+// <state>/tmp/learn-<hash>.json; only that path is printed. It files nothing; `--apply <labels.json>` (learn-apply.js) does, after the
 // prompt-reader agent labelled the windows. Tests: test/*/watch-and-learn*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { readFacts } = require("./facts");
+const { readFacts, appendFact, stamp } = require("./facts");
 const { locate, readTurns } = require("../lib/transcript");
 const { scanText } = require("../checks/secrets");
 
@@ -39,7 +39,7 @@ function windowsOf(turns, facts, after) {
     if (!turn.prompt || (after && turn.at && turn.at <= after)) return;
     const prior = turns.slice(Math.max(0, at - 2), at);
     const from = prior[0]?.at ?? turn.at;
-    const inside = from && turn.at ? facts.filter((fact) => fact.kind !== "learned" && Date.parse(fact.ts) >= from && Date.parse(fact.ts) <= turn.at) : [];
+    const inside = from && turn.at ? facts.filter((fact) => fact.kind !== "learned" && fact.kind !== "learn-tried" && Date.parse(fact.ts) >= from && Date.parse(fact.ts) <= turn.at) : [];
     windows.push({
       prompt: safe(turn.text),
       turns: prior.map((one) => ({ role: one.role, text: safe(one.text) })),
@@ -71,6 +71,8 @@ function pack(rest, { store, env, out, err, cwd }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const now = store.now();
   for (const { file, mtime } of packFiles(store)) if (now - mtime > 24 * HOUR) fs.rmSync(file, { force: true });
+  // #1190: every run is the day's try, whatever its end; `learned` stays apply's, so no message is skipped
+  appendFact(store.factsFile, stamp({ story: null, kind: "learn-tried", by: "learn" }), now);
   const learned = learnedOf(store);
   if (!learned.some((fact) => fact.data?.first === true)) err(NOTICE);
   const since = Math.min(sessionStart(store), now - 12 * HOUR);
@@ -84,8 +86,10 @@ function pack(rest, { store, env, out, err, cwd }) {
   const hash = crypto.createHash("sha256").update(JSON.stringify(windows)).digest("hex").slice(0, 16);
   const result = { pack: hash, windows, skipped: skipped + dropped };
   fs.mkdirSync(tmpOf(store), { recursive: true });
-  fs.writeFileSync(path.join(tmpOf(store), `learn-${hash}.json`), JSON.stringify(result));
-  out(JSON.stringify(result));
+  const packFile = path.join(tmpOf(store), `learn-${hash}.json`);
+  fs.writeFileSync(packFile, JSON.stringify(result, null, 1)); // line breaks: Read cuts a very long line
+  out(packFile); // #1190: the path only, the prompt-reader reads the file itself
+  err("then: trickster story learn --apply <answer file>");
   return 0;
 }
 

@@ -1,6 +1,7 @@
 ---
 name: references
 description: Use when the user wants to list, suggest, pick, research again or drop comparable products, or before a spec Q&A with no fresh reference in its area.
+user-invocable: false
 ---
 
 # References

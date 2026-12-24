@@ -213,6 +213,7 @@ function main(raw) {
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
   if (input.tool_input?.subagent_type) input.tool_input.subagent_type = roleOf(input.tool_input.subagent_type);
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  if (input.hook_event_name === "PostToolUse" && input.tool_name === "Skill") require("../lib/skill-runs").record(root, input); // #1190: the chat's and an agent's
   // The main conversation's own tool uses (no agent_id): only the queued fact lines, no state is opened
   if (input.hook_event_name === "PostToolUse" && !input.agent_id) {
     try {

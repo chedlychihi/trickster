@@ -4,9 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
 const { briefOf, briefFields } = require("./agents-status-recover");
-const { linesOf, factLines, strayOf, findingsOf } = require("../story/fact-lines");
+const { linesOf, factLines, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
 
-const KEPT = ["report", "lines", "handed", "findings", "stray", "callId"];
+const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps"];
 const drop = (entry) => KEPT.forEach((key) => delete entry[key]);
 const firstLine = (text) => lib.clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
 
@@ -57,7 +57,8 @@ function keep(entry, input) {
   if (!report) return;
   const lines = linesOf(message).slice(-8).map((line) => lib.clip(line, 300));
   const stray = strayOf(message)[0];
-  Object.assign(entry, { agentId: input.agent_id, report, handed: true, findings: findingsOf(message) },
+  const gaps = gapLinesOf(message).slice(0, 8).map((line) => lib.clip(line, 400)); // #1190: their own field
+  Object.assign(entry, { agentId: input.agent_id, report, handed: true, findings: findingsOf(message) }, gaps.length ? { gaps } : {},
     lines.length ? { lines } : {}, stray ? { stray: lib.clip(stray, 300) } : {}, input.tool_use_id ? { callId: input.tool_use_id } : {});
 }
 
@@ -85,14 +86,36 @@ function delivered(input, callId) {
 /** At the stop: the kept report counts only when the last message has no fact or verdict line of its own and the hand-back
  *  went through; else it comes off the entry. An unreadable transcript: the main conversation is told its lines */
 function settleKept(mine, input, ctx, { id, role }) {
-  if (!mine?.report) return;
+  const kept = settle(mine, input, ctx, { id, role });
+  fileGaps(ctx, id, kept ? mine.gaps || [] : gapLinesOf(input.last_assistant_message));
+}
+
+/** #1190 (gap-place.md value 2): the report's gaps onto the gaps list, also of an agent without a story; a bad line is a
+ *  finding on the story (none: a problem of the session) */
+function fileGaps(ctx, id, lines) {
+  if (!lines.length) return;
+  try {
+    const { gaps, bad } = gapsOf(lines);
+    const wrong = [...bad.map((one) => `gap line not filed: "${lib.clip(one.line, 150)}": ${one.why}`), ...require("../story/gap-place").file(ctx.store, gaps, ctx.now).map((why) => `gap not filed: ${why}`)];
+    for (const text of wrong) {
+      if (!id) { lib.problem(ctx, null, "fact-line", "gap", text); continue; }
+      ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => (item.log?.some((entry) => entry.text === text) ? { item }
+        : require("../story/management").logEntry(item, "finding", text, { by: "hook", now: ctx.now, fields: { sha: "none" } })), { now: ctx.now }));
+    }
+  } catch (error) { lib.failed(ctx, error); }
+}
+
+/** true: the report kept on the entry is the one that counts */
+function settle(mine, input, ctx, { id, role }) {
+  if (!mine?.report) return false;
   const sent = factLines(input.last_assistant_message).length ? false : delivered(input, mine.callId);
-  if (sent) return;
+  if (sent) return true;
   if (sent === null && mine.lines?.length) {
     const text = `trickster: the ${role} agent's handed-back report${id ? ` on #${id}` : ""} was NOT used (its transcript could not be read), nothing of it is recorded; its lines:\n${mine.lines.join("\n")}`;
     fs.appendFileSync(lib.queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(text)}\n`);
   }
   drop(mine);
+  return false;
 }
 
 /** #1256 value 6, "looks finished": a stop without a hand-back or "Processes left: none" while a command of the agent's own is

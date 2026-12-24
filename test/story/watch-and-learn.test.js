@@ -1,5 +1,5 @@
 // #329 Watch and learn, the journey (docs/specs/watch-and-learn.md, Test plan): a fixture transcript in a folder with
-// spaces and non-ASCII letters -> `story learn` prints the pack -> `story learn --apply <labels>` files the ideas.
+// spaces and non-ASCII letters -> `story learn` prints the pack's path -> `story learn --apply <labels>` files the ideas.
 // The rules behind it: test/story/watch-and-learn-rules.test.js, test/lib/watch-and-learn-lib.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -50,14 +50,14 @@ test("journey: transcript -> pack -> labels -> one idea, cleanup, no second fili
   assert.equal(run1.status, 0, run1.stderr);
   const pack = run1.pack;
   assert.equal(pack.windows.length, 8, "one window per real prompt; no skipped line makes one");
-  assert.doesNotMatch(run1.stdout, /SKIPME/, "notifications, hand-backs, tool results, sidechain, meta, compact summary, wrappers: none");
-  assert.match(run1.stdout, /KEEPME/, "a pasted frame in mid-text is the user's prompt");
+  assert.doesNotMatch(run1.packText, /SKIPME/, "notifications, hand-backs, tool results, sidechain, meta, compact summary, wrappers: none");
+  assert.match(run1.packText, /KEEPME/, "a pasted frame in mid-text is the user's prompt");
   assert.ok(pack.windows.every((w) => w.turns.length === 2), "2 prior turns each");
   assert.match(JSON.stringify(pack.windows[0].turns), /Bash/, "a tool call counts as its name inside the turn");
   assert.deepEqual(pack.windows[0].facts.map((f) => f.kind), ["agent-started", "tests-written"]);
   assert.ok(pack.windows.slice(1).every((w) => w.facts.length === 0));
   assert.equal(pack.windows[4].prompt, "[redacted]");
-  assert.ok(!run1.stdout.includes(TOKEN), "the token is nowhere in the pack");
+  assert.ok(!run1.packText.includes(TOKEN), "the token is nowhere in the pack");
   const packFile = path.join(p.tmp, `learn-${pack.pack}.json`);
   assert.ok(fs.existsSync(packFile), "the pack is written to <state>/tmp/learn-<hash>.json");
   assert.ok(!fs.readFileSync(packFile, "utf8").includes(TOKEN));
@@ -142,6 +142,19 @@ test("learn.enabled false: nothing printed, nothing written, exit 0", (t) => {
   assert.equal(done.status, 0, done.stderr);
   assert.equal(withoutPlatformNote(done.stdout + done.stderr), "");
   assert.deepEqual(p.packFiles(), []);
+});
+
+test("story learn prints one path, the pack's file, and no message text", { timeout: 120000 }, (t) => {
+  const p = learnProject(t);
+  const file = p.write("s.jsonl", conversation(["is it running? KEEPME"]).lines);
+  const done = p.learn(["--transcript", file]);
+  assert.equal(done.status, 0, done.stderr);
+  assert.doesNotMatch(done.stdout, /KEEPME|assistant one/);
+  const [line, ...more] = done.stdout.trim().split(/\r?\n/);
+  assert.deepEqual(more, [], done.stdout);
+  assert.match(done.stderr, /then: trickster story learn --apply <answer file>/); // the next step, for the conversation
+  assert.deepEqual([path.basename(line)], p.packFiles(), line);
+  assert.match(JSON.parse(fs.readFileSync(line, "utf8")).windows[0].prompt, /KEEPME/);
 });
 
 test("no transcript found: one line, exit 0", (t) => {

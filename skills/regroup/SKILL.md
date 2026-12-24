@@ -1,6 +1,7 @@
 ---
 name: regroup
 description: "Use when three or more open stories touch the same screen, page or module, when a redesign or rewrite of an area is planned, or when the owner asks to regroup stories."
+user-invocable: false
 ---
 
 # Regroup
