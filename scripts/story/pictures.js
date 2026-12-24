@@ -181,4 +181,4 @@ function endWorking(store, { now = store.now() } = {}) {
   return count;
 }
 
-module.exports = { MAX_PICTURE, FOLDER, checkPicture, typeOfFile, savePicture, labelProblem, removePictures, working, run, attachTargets, endWorking };
+module.exports = { MAX_PICTURE, SIGNATURES, FOLDER, checkPicture, typeOfFile, savePicture, labelProblem, removePictures, working, run, attachTargets, endWorking };
