@@ -19,7 +19,7 @@ function firstPush(root, { out = console.log, env = process.env } = {}) {
   if (state.status !== "empty-origin") throw new Error(`nothing pushed. ${repoLine(state)}`);
   const ref = `refs/heads/${state.base}`;
   if (git(state.top, ["rev-parse", "--verify", "-q", ref], env).status !== 0) throw new Error(`nothing pushed: no local branch ${state.base}. Commit on ${state.base} first`);
-  const sent = git(state.top, ["push", `--force-with-lease=${ref}:`, "origin", `${ref}:${ref}`], env);
+  const sent = git(state.top, ["push", "-u", `--force-with-lease=${ref}:`, "origin", `${ref}:${ref}`], env);
   if (sent.status !== 0) throw new Error(`first push failed: ${redact(String(sent.stderr).trim())}\n${repoLine(repoState(root, { env }))}`);
   out(`Pushed ${state.base} to origin: the first story can start`);
 }

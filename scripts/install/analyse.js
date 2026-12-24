@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { claudeHome } = require("../lib/claude-home");
 
 const UI_PACKAGES = ["react", "vue", "svelte", "next", "nuxt", "@angular/core", "solid-js", "preact", "astro", "vite"];
 const LANGUAGES = [["package.json", "JavaScript"], ["pyproject.toml", "Python"], ["setup.py", "Python"], ["requirements.txt", "Python"],
@@ -83,8 +84,9 @@ function sweep(root) {
 
 /** The personal tools this PC has: a skill folder, an installed plugin or a program on PATH */
 function installedTools(names, { home, env }) {
-  const plugins = Object.keys(readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"))?.plugins || {});
-  return names.filter((name) => fs.existsSync(path.join(home, ".claude", "skills", name))
+  const claude = claudeHome({ env, home });
+  const plugins = Object.keys(readJson(path.join(claude, "plugins", "installed_plugins.json"))?.plugins || {});
+  return names.filter((name) => fs.existsSync(path.join(claude, "skills", name))
     || plugins.some((plugin) => plugin.split("@")[0] === name) || onPath(name, env));
 }
 
