@@ -86,6 +86,7 @@ Belongs to `trial-finds.md`.
 | `test/helpers/ship.js` | update | the fixture's config sets `review: "none"` unless a test asks; `merge-gate.js` inherits it | C |
 | `test/helpers/secured.js` | update | a risky change records the card-reviewer's approval beside the security-reviewer's | C |
 | `test/helpers/import.js` | update | `review: "none"`: the test is about the import | C |
+| `test/unit/ci-systems-journey.test.js` | update | its strict profile asks no review: the test is about the CI systems, and its PR has no story | C |
 | `test/unit/review-approval-head.test.js` | update | the strict PR records the card approval too; the forced accept names its commit | C |
 | `test/unit/approval-carry-verdicts.test.js`, `test/unit/approval-open-changes.test.js` | update | the forced accept names its commit (item 4) | C |
 
