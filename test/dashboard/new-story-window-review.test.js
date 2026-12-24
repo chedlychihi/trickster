@@ -6,16 +6,13 @@ const { part, shown, click, words, type, key, story, patch } = H;
 const served = async (t) => { const { where } = H.sample(t); return { where, dashboard: await H.serve(t, where.main) }; };
 const step = (where) => assert.equal(where.store.change((list) => H.lib("story", "stories.js").stepStory(list, "1", { add: "Keep the sum", type: "task", serves: 1 }, { by: "you" })).status, 200);
 
-test("the head has the Board's number pill, agent, kind icon and risky chip; Now says who has it and since when", { timeout: 120000 }, async (t) => {
+test("the head has the number, track and security; who works on it stands beside the stages", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
-  patch(where, 3, { route: { path: "risky" }, tag: "Dashboard" });
+  patch(where, 3, { route: { path: "risky" } });
   const page = await H.windowOf(t, dashboard, 3);
-  await shown(page, "[data-win-title]");
-  assert.equal(words(part(page, ".story-head .pill")), "#3");
-  for (const chip of [/Dashboard/, /Building/, /builder/, /feature/, /risky/]) assert.match(words(part(page, ".story-head")), chip);
-  assert.ok(part(page, '.story-head use[href="#ico-spark"]'));
-  assert.match(words(part(page, '[data-win-now] [data-holder]')), /builder/);
-  assert.ok(words(part(page, '[data-win-now] time')));
+  for (const word of [/#3/, /Shop|No track/, /security/]) assert.match(words(await shown(page, ".story-head")), word);
+  assert.match(words(await shown(page, '[data-win-stages] [aria-current="step"]')), /Building/);
+  assert.match(words(await shown(page, "[data-holder]")), /Builder/);
 });
 
 test("Add and Move to are anchored menus, the current stage is ticked and Not doing comes last", { timeout: 120000 }, async (t) => {

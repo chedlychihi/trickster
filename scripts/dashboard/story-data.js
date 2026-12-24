@@ -9,6 +9,7 @@ const { flat } = require("./data");
 const { counted } = require("./story-view");
 const { partSteps } = require("../story/spec-parts");
 const { SPEC_FILE } = require("../story/spec-ready");
+const { openProposals } = require("../story/needs-you");
 const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
 const outcome = (value) => ["CHANGES", "PARTIAL", "RED"].includes(value) ? "changes" : ["BLOCKED", "NEEDS_CONTEXT"].includes(value) ? "blocked" : "done";
 const elapsed = (at, now) => Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : null;
@@ -69,6 +70,6 @@ function storyData(state, item) {
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
-    docs: docsOf(state, item, facts), facts: historyOf(item, facts) };
+    docs: docsOf(state, item, facts), facts: historyOf(item, facts), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

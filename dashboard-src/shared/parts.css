@@ -59,6 +59,8 @@
 .pill .stage-glyph{width:12px;height:12px}
 .chip svg{width:12px;height:12px;margin-right:5px;vertical-align:-2px}
 .chip[data-tone=blue]{--c-soft:var(--stage-tests-soft);--c-ink:var(--stage-tests-ink)}
+/* in a window a count or a plain word has no box behind it (#1186) */
+.window .chip:is([data-tone=neutral],[data-tone=muted],[data-tone=faint]){background:none;padding-inline:0}
 /* the copy block (shared/Copy.jsx) */
 .story-copy{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
 .story-copy>pre{margin:0;padding:12px 14px;font:12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);user-select:all}
