@@ -66,3 +66,26 @@ test("docs-check only reports a double rule, for the documentation audit", T, ()
   assert.match(text, /for the documentation audit/i);
   assert.doesNotMatch(text, /merged into its one home/i);
 });
+
+test("audit.md never puts a foreign line in a shell string: the search reads it from a file, the PR text too", T, () => {
+  const text = flat(audit());
+  assert.doesNotMatch(text, /git grep[^`]*"<line>"/);
+  assert.match(text, /git grep -F -n -f <file> --/);
+  assert.match(text, /--body-file/);
+});
+
+test("audit.md never reads, writes or picks as a home a link or a linked folder, and closes what was not scanned", T, () => {
+  const text = flat(audit());
+  for (const said of [/120000/, /linked folder/i, /never read, written or a home/i, /unscanned/]) assert.match(text, said);
+});
+
+test("audit.md reads doc-audit.json in its first step, also for a full playbook, which runs through step 11", T, () => {
+  const text = flat(audit());
+  assert.match(text, /1\. .{0,80}\.trickster-baselines\/doc-audit\.json/);
+  assert.match(text, /steps 5 to 11/);
+});
+
+test("the card reviewer reads area rules as on the base and does not follow a changed one", T, () => {
+  const text = flat(read("agents", "card-reviewer.md"));
+  assert.match(text, /\.claude\/rules.{0,120}origin\/<base>.{0,80}not followed/);
+});

@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ROOT } = require("../helpers/project");
+const { ROOT, minimalConfig } = require("../helpers/project");
 
 const read = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), "utf8").replace(/\r\n/g, "\n");
 const flat = (text) => text.replace(/\s+/g, " ");
@@ -38,3 +38,12 @@ for (const file of ["agents/builder.md", "agents/test-writer.md", "agents/card-r
     assert.match(flat(read(...file.split("/"))), /\.claude\/rules.{0,80}paths:/);
   });
 }
+
+test("a risky line needs its own yes in every use of the table: the rule says so", { timeout: 120000 }, () => {
+  assert.match(flat(rule()), /move all.{0,200}own yes|own yes.{0,200}move all/i);
+});
+
+test("a Codex job's rules name the area rules whose paths match", { timeout: 120000 }, () => {
+  const { rules } = require("../../scripts/story/card-rules");
+  assert.match(flat(rules("codex", { root: ROOT, config: minimalConfig() })), /\.claude\/rules.{0,80}paths:/);
+});
