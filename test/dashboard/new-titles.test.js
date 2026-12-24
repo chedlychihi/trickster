@@ -56,8 +56,8 @@ async function screens(t, dashboard) {
   const win = await windowOf(t, dashboard, 6);
   found.window = win.$("[data-story-window] [data-title]");
   const checks = await openPage(t, dashboard, "/checks", { storage: keyed() });
-  await checks.until(() => checks.$("[data-checks]") && checks.$('[data-run="6000-long"]'), 6000, "the Checks page with the run");
-  found.run = checks.$('[data-run="6000-long"] [data-title]');
+  await checks.until(() => checks.$("[data-checks]") && checks.$('[data-story="6"] .sl-a'), 6000, "the Checks page with the run");
+  found.run = checks.$('[data-story="6"] .sl-a');
   return found;
 }
 const FULL = { card: LONG, need: LONG, done: LONG_DONE, idea: LONG_IDEA, window: LONG, run: LONG };

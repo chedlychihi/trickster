@@ -1,6 +1,7 @@
 // One reader for documents and reports (value 9, #1186): it fills the window it stands in, a story's or its own. The text is
 // drawn as page nodes (Markdown.jsx), never as markup; "#<id>" of a known story opens it.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { githubLink } from "./markdown.js";
 import { Markdown } from "./Markdown.jsx";
 import { Window } from "./Window.jsx";
 import { Button } from "./Button.jsx";
@@ -54,7 +55,7 @@ export function Reader({ src, title, headed, meta = [], missing, url, onBack, on
       {data ? <><div data-doc-text tabindex="0"><Markdown text={headed ? labelled(head ? data.text.slice(head[0].length) : data.text) : data.text} known={data.known} /></div>
         {data.truncated && <p class="hint">Cut at 200 KB</p>}</>
         : !done ? <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>
-        : gone && missing ? <><p>{missing}</p>{url?.startsWith("https://github.com/") && <a class="btn" href={url} target="_blank" rel="noopener noreferrer">Open on GitHub</a>}</>
+        : gone && missing ? <><p>{missing}</p>{githubLink(url) && <a class="btn" href={url} target="_blank" rel="noopener noreferrer">Open on GitHub</a>}</>
         : <><p role="alert">{gone ? "Not found: the file is gone or moved" : "The file could not be read."}</p><Button onClick={() => setTurn(turn + 1)}>Try again</Button></>}
     </div>
   </div>;

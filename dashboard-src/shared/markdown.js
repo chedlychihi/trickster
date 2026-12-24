@@ -4,6 +4,9 @@ const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell
 const divider = (line) => line.includes("|") && cells(line).every((cell) => /^:?-{3,}:?$/.test(cell));
 const ITEM = /^\s*(?:[-*+] |\d+[.)] )/;
 const fence = (line) => /^\s*(`{3,}|~{3,})/.exec(line);
+/** A GitHub address the page may link to, else null. No address stands in the built script */
+export const githubLink = (url) => { try { const at = new URL(url); return at.protocol === "https:" && at.host === "github.com" ? url : null; } catch { return null; } };
+
 const INLINE = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^\s)]+\)|https:\/\/[^\s<>()`]*[^\s<>()`.,;:!?'"])/;
 
 /** A line's parts: a string, { code }, { bold: parts } or { href, text } */
