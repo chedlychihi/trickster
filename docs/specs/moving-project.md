@@ -102,7 +102,7 @@ Leaving and off:
 
 ## Touches
 **Files and callers**:
-- B: new `scripts/hooks/secret-read.js` for `scripts/hooks/shell-gates.js` and `hooks/hooks.json`; `scripts/hooks/trust-guard.js` (exports only); new `scripts/install/ship-ask.js` for `scripts/install/setup.js` (full: 260 lines); `scripts/lib/usage.js`; `skills/setup/SKILL.md`, `skills/setup/reference.md`, `skills/settings/SKILL.md`
+- B: new `scripts/hooks/secret-read.js` (with `scripts/hooks/secret-words.js`) for `scripts/hooks/shell-gates.js` and `hooks/hooks.json`; `scripts/hooks/trust-guard.js` (exports only); new `scripts/install/ship-ask.js` for `scripts/install/setup.js` (full: 260 lines); `scripts/lib/usage.js`; `skills/setup/SKILL.md`, `skills/setup/reference.md`, `skills/settings/SKILL.md`
 - C: `scripts/lanes/plan.js` (the rule), `scripts/lanes/unapproved.js`, `scripts/lanes/check.js`, `scripts/lanes/plan-line.js`, `scripts/codex/collect.js`, `scripts/ship/merge-gate.js`, `scripts/story/ready-check.js`, `scripts/checks/doctor.js`; new `scripts/lanes/heartbeat.js` for `scripts/lanes/check-record.js`; `scripts/lanes/history.js`
 - A: new `scripts/checks/deleted-tests.js` for `scripts/checks/cheap-gates.js` and `scripts/story/cli-cards.js`; `scripts/checks/old-tests.js` (one export), `scripts/checks/secrets.js`; `skills/setup/takeover.md`
 - Texts: `docs/checks.md`, one changelog fragment.
