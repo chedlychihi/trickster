@@ -89,7 +89,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
 function stepsOf(store, { budgetMs = null, unread, only } = {}) {
   const whole = store.read(), list = only ? { ...whole, facts: whole.facts, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
   const specs = (only ? [] : list.items).filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
-  const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, budgetMs }) : new Map();
+  const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, shared: true, budgetMs }) : new Map();
   const ship = shipMore(store), plan = planMore(store, list, { sources, unread });
   const stories = new Map();
   let steps = openSteps(store, { list, more: (item, story, facts) => {

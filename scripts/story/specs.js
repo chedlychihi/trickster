@@ -82,7 +82,7 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
  * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref (one per `memo`), one
  * grep per commit, one show per spec, kept under the commit's sha; the first timeout or failure to run git ends the reads.
  */
-function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null, shared = true } = {}) { // punch (#1142): a punch list's spec is read too, by its heading id
+function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null, shared = false } = {}) { // shared (#1273 value 1): also read the other stories' branches and the base // punch (#1142): a punch list's spec is read too, by its heading id
   const config = store.config || {};
   const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
@@ -158,7 +158,8 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
   };
   const peers = readable ? [...new Map([...(shared ? (store.read?.().items || []).filter(isOpen) : []), ...items].map((one) => [one.id, one])).values()]
     .map((item) => ({ id: item.id, branch: branchOf(item) })).filter((one) => one.branch) : [];
-  const headings = new Map(readable ? unique([...peers.map((one) => one.branch), baseRef]).map((ref) => [ref, headingsOf(ref)]) : []);
+  const bare = items.some((item) => !branchOf(item));
+  const headings = new Map(readable ? unique([...peers.map((one) => one.branch), ...(shared || bare ? [baseRef] : [])]).map((ref) => [ref, headingsOf(ref)]) : []);
   const files = unique([...headings.values()].flatMap((one) => [...one.keys()]));
   for (const item of items.filter((one) => isOpen(one) || (punch && require("./list-notes").isPunch(one) && !["done", "inbox", "hold"].includes(one.stage)))) {
     const branch = readable ? branchOf(item) : null;
@@ -167,7 +168,7 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
       const naming = [...headings.values()].filter((one) => one.mentions.get(file)?.includes(item.id));
       if (!naming.length) continue;
       const listed = unique(naming.flatMap((one) => one.get(file) || []));
-      const refs = unique([branch, ...peers.filter((one) => listed.includes(one.id)).map((one) => one.branch), baseRef].filter(Boolean));
+      const refs = shared ? unique([branch, ...peers.filter((one) => listed.includes(one.id)).map((one) => one.branch), baseRef].filter(Boolean)) : [branch || baseRef];
       const ref = refs.find((one) => headings.get(one)?.has(file));
       if (!ref) continue;
       const ids = headings.get(ref).get(file);

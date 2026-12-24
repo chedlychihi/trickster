@@ -57,7 +57,7 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);
   const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && require("./on-top").pair(store, self, item, git ? { git } : {}))); // #1273 value 4
-  const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
+  const sources = specSources(store, [...(self ? [self] : []), ...others], { shared: true, ...(git ? { git } : {}) });
   const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
   const branch = sources.get(id)?.branch?.replace(/^origin\//, "");
   if (kept) files = unique([...files, ...(sources.get(id)?.sources.find((one) => one.key === `card:${id}`)?.files || [])]);

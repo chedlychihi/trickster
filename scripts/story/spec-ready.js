@@ -23,7 +23,7 @@ const runGit = (root, args) => spawnSync("git", ["-c", "core.quotepath=off", ...
 function findSpecs(store, item, git) {
   const chain = [item];
   const ids = chain.map((one) => one.id);
-  const found = specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, ...(git ? { git } : {}) });
+  const found = specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, shared: true, ...(git ? { git } : {}) });
   const specs = new Map(); // the same file read on two branches is checked once
   for (const one of chain) for (const source of found.get(one.id)?.sources || []) if (!source.key.startsWith("card:") && source.ids.some((id) => ids.includes(id)) && !specs.has(source.key)) specs.set(source.key, source);
   return { chain, found, specs };
