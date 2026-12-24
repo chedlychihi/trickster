@@ -208,7 +208,7 @@ test("every hidden skill says how it starts, and the file it names names it", { 
   const { SKILL_STARTS } = require("../../scripts/story/workflow-map-others");
   assert.ok(SKILL_STARTS, "scripts/story/workflow-map-others.js exports SKILL_STARTS");
   const words = { step: ["feature-build", "ship-a-branch", "pr-format", "worktree", "reuse-first", "sync"], some: ["ci-failure", "codex", "references", "regroup", "ux-research"],
-    due: ["retro", "docs-check"], request: ["assess", "checkup", "where", "extend", "project-cleanup"] };
+    due: ["retro", "docs-check"], request: ["assess", "checkup", "where", "extend", "project-cleanup", "test-audit"] };
   const wanted = Object.entries(words).flatMap(([kind, names]) => names.map((name) => [name, kind]));
   assert.deepEqual(Object.fromEntries(Object.entries(SKILL_STARTS).map(([name, start]) => [name, start.kind])), Object.fromEntries(wanted));
   assert.deepEqual(skillNames().filter((name) => !menuSkills().includes(name) && !SKILL_STARTS[name]), [], "a hidden skill without a word");

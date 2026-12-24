@@ -18,7 +18,7 @@ Unattended (night run or Away): stop here.
    commands, Cursor and Copilot files, and any tracked doc the user names. A link
    (mode 120000 in `git ls-files -s`) and a path through a linked folder are never read, written or a home; count them
    as closed, by name.
-3. `trickster:explore-cheap` reads them, 25 files or fewer each call, told which secret files are closed. It returns
+3. `trickster:explore-cheap` reads them, 25 files or fewer each call, told which files are closed: the secret ones, the unscanned ones and the links. It returns
    per file the line ranges that hold rules, or "none", or "generated".
 4. Over 100 files: show the folders with their counts and let the user pick. The rest goes to `unread`; the next run
    starts there.
@@ -56,3 +56,5 @@ Unattended (night run or Away): stop here.
     nowhere any more.
 
 After a take-over, the PR closes the story "Documentation audit after the take-over".
+
+With test files in the project and no `.trickster-baselines/test-audit.json`, the last line names "test audit".

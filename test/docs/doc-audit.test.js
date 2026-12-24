@@ -79,6 +79,10 @@ test("audit.md never reads, writes or picks as a home a link or a linked folder,
   for (const said of [/120000/, /linked folder/i, /never read, written or a home/i, /unscanned/]) assert.match(text, said);
 });
 
+test("audit.md tells the reader every closed file: secret, unscanned and links", T, () => {
+  assert.match(flat(audit()), /told which files are closed.{0,40}secret.{0,40}unscanned.{0,40}links/i);
+});
+
 test("audit.md reads doc-audit.json in its first step, also for a full playbook, which runs through step 11", T, () => {
   const text = flat(audit());
   assert.match(text, /1\. .{0,80}\.trickster-baselines\/doc-audit\.json/);
