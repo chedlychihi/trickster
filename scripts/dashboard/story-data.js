@@ -9,6 +9,8 @@ const { flat } = require("./data");
 const { counted } = require("./story-view");
 const { partSteps } = require("../story/spec-parts");
 const { resultOf } = require("./run-rows");
+const { cardParts } = require("../story/print");
+const { AGENT_REPORT } = require("../story/migrate-steps");
 const { SPEC_FILE } = require("../story/spec-ready");
 const { openProposals } = require("../story/needs-you");
 const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
@@ -35,7 +37,7 @@ function runsOf(state, item, job) {
     if (seen.has(id) || runningIds.has(id)) continue;
     seen.add(id);
     const t = row.tokens, input = count(t?.input), cache = count(t?.cacheWrite);
-    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output) });
+    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output), ...(row.line ? { line: row.line } : {}) });
   }
   for (const agent of running) {
     rows.push({ role: agent.role, at: agent.since, seconds: elapsed(agent.since, state.now), outcome: "running", read: null, written: null });
@@ -54,7 +56,7 @@ function docsOf(state, item, facts) {
 const minute = (kind, at) => `${kind} ${Math.floor(Date.parse(at) / 60000)}`;
 function historyOf(item, facts) {
   const logged = new Set((item.log || []).map((one) => minute(one.kind, one.at)));
-  return facts.filter((one) => HISTORY.has(one.kind) && !logged.has(minute(one.kind, one.ts))).sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)).slice(0, 50)
+  return facts.filter((one) => HISTORY.has(one.kind) && !logged.has(minute(one.kind, one.ts))).sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
     .map((one) => ({ kind: one.kind, by: one.by, at: one.ts }));
 }
 
@@ -91,6 +93,22 @@ function lastCheckOf(state, item) {
     ...(failed.length ? { failed: failed.length, part: failed[0].name } : {}), at: run.at, run: run.id, from: "pc" };
 }
 
+/** The checklist of the window (value 6): the task lines, moved ones kept; a line in work names its agent when the job card names its part */
+function linesOf(state, item, job) {
+  const card = readCard(state.store.dir, item.id), named = cardParts(card?.text), who = card?.for === "codex" ? "codex" : "builder";
+  const agent = who === "codex" && job?.state === "running" ? { role: who, since: job.startedAt } : state.agents.find((one) => one.story === item.id && one.role === who);
+  const titleOf = (id) => state.list.items.find((one) => one.id === id)?.title;
+  const steps = (item.steps || []).filter((step) => (step.type ?? "task") === "task" && !AGENT_REPORT.test(String(step.text).trim()) && (!step.resolution || ["done", "moved"].includes(step.resolution.kind)));
+  const repo = steps.some((step) => step.commit) ? githubRepo(state.store.root, { fresh: true }) : null;
+  return steps.map(({ id, text, done, doneBy, commit, from, movedTo, resolution }) => {
+    const to = movedTo ?? (resolution?.kind === "moved" ? resolution.to : undefined), works = !done && agent && named.includes(/^Part ([^\s:]+):/.exec(text)?.[1]);
+    const sha = /^[0-9a-f]{7,40}$/.test(commit ?? "") ? commit : undefined;
+    return { id, text, done: Boolean(done), doneBy, commit: sha, commitUrl: sha && repo ? `https://github.com/${repo}/commit/${sha}` : undefined,
+      from, fromTitle: from === undefined ? undefined : titleOf(from), movedTo: to, movedTitle: to === undefined ? undefined : titleOf(to),
+      agent: works ? { role: agent.role, seconds: elapsed(agent.since, state.now) } : undefined };
+  });
+}
+
 function storyData(state, item) {
   item = state.store.whole(item); // a long-done story's texts come back from the archive (#1175)
   const facts = factsOf(state, item);
@@ -98,7 +116,7 @@ function storyData(state, item) {
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
-    ...othersOf(state, item), lastCheck: lastCheckOf(state, item),
+    lines: linesOf(state, item, codexOf(job)), ...othersOf(state, item), lastCheck: lastCheckOf(state, item),
     docs: docsOf(state, item, facts), facts: historyOf(item, facts), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

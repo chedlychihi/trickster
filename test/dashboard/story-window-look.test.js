@@ -50,8 +50,6 @@ test("a Done story says when it was merged, has no stage bar", { timeout: 120000
   const page = await windowOf(t, dashboard, 4);
   assert.match(words(await shown(page, '[data-win-wait="ended"]')), /#535 merged/);
   assert.equal(part(page, "[data-win-stages]"), null);
-  assert.equal(part(page, "[data-done-when] input").checked, true);
-  assert.equal(all(page, "[data-done-when] label .chip").length, 0, "a row has no badge");
 });
 
 test("a question is answered from tab History, in the pinned block, with Undo there", { timeout: 120000 }, async (t) => {
@@ -80,15 +78,15 @@ test("the tabs count what they hold, move by arrow keys, and an empty one says i
   patch(where, 1, { log: [] });
   const page = await windowOf(t, dashboard, 1);
   await shown(page, "[data-tab]", "tabs");
-  assert.deepEqual(all(page, "[data-tab]").map((el) => el.getAttribute("data-tab")), ["story", "docs", "runs", "history"]);
+  assert.deepEqual(all(page, "[data-tab]").map((el) => el.getAttribute("data-tab")), ["story", "docs", "history"]);
   assert.equal(part(page, '[data-tab="story"] .chip'), null, "tab Story has no count");
-  for (const name of ["docs", "runs", "history"]) assert.equal(words(part(page, `[data-tab="${name}"] .chip`)), "0", name);
-  for (const [name, line] of [["docs", /No spec yet/], ["runs", /No runs yet/], ["history", /No history yet/]]) {
+  for (const name of ["docs", "history"]) assert.equal(words(part(page, `[data-tab="${name}"] .chip`)), "0", name);
+  for (const [name, line] of [["docs", /No spec yet/], ["history", /No history yet/]]) {
     key(page, part(page, `[data-tab="${selected(page)}"]`), "ArrowRight");
     await page.until(() => selected(page) === name && line.test(empties(page)), 6000, `tab ${name} with its empty line`);
   }
   key(page, part(page, '[data-tab="history"]'), "ArrowLeft");
-  await page.until(() => selected(page) === "runs", 6000, "back to Runs");
+  await page.until(() => selected(page) === "docs", 6000, "back to Documents");
 });
 
 test("tab Story keeps what it showed; saving a note from another tab opens it; Escape closes and a reopened story starts there", { timeout: 120000 }, async (t) => {
@@ -155,7 +153,7 @@ test("a spec only on a branch says so; without a GitHub remote, or with a PR tha
   }
 });
 
-test("History is one line of log and listed facts, newest first: at most 50 facts, one already logged only once", { timeout: 120000 }, async (t) => {
+test("History is one line of log and listed facts, newest first: all facts, one already logged only once", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   for (let n = 200; n > 0; n -= 1) fact(where, 1, "built", { ago: 600000 + n * 60000 });
   const asked = halfPast(120000), at = asked.toISOString();
@@ -165,9 +163,10 @@ test("History is one line of log and listed facts, newest first: at most 50 fact
   patch(where, 1, { log: [{ at, by: "you", type: "note", kind: "look-asked", text: "Asked for a <b>look</b>" }] });
   const page = await windowOf(t, dashboard, 1);
   await tab(page, "history");
+  await click(page, '[data-history-switch="all"]');
   await shown(page, "[data-fact]", "fact rows");
   const rows = all(page, "[data-fact]");
-  assert.ok(rows.length <= 50 && rows.length >= 49, `${rows.length} fact rows`);
+  assert.match(words(part(page, "[data-win-history]")), /\d+ more on this day|200 times since/, "none of the 200 is cut off");
   assert.equal(rows[0].getAttribute("data-fact"), "unhold", "newest first");
   assert.match(words(rows[0]), /<script>x\(\)<\/script>/);
   assert.equal(part(page, '[data-fact="look-asked"]'), null, "the log already says it");

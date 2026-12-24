@@ -59,16 +59,15 @@ test("open steps block Not doing before any held write; resolving remains guarde
   assert.equal(response.status, 409);
 });
 
-test("unrecorded token totals are a dash, while a recorded zero is zero", { timeout: 120000 }, async (t) => {
+test("a run's unrecorded tokens are said so, while a recorded zero is zero", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   H.runRow(where, "builder", "one");
-  const page = await H.windowOf(t, dashboard, 1);
-  await H.tab(page, "runs");
-  assert.equal(words(await shown(page, '.run-total')), "– tokens written");
   H.runRow(where, "reviewer", "two", { tokens: { input: 0, output: 0 } });
-  const zero = await H.windowOf(t, dashboard, 1);
-  await H.tab(zero, "runs");
-  assert.equal(words(await shown(zero, '.run-total')), "0 tokens written");
+  const page = await H.windowOf(t, dashboard, 1);
+  await H.tab(page, "history");
+  (await shown(page, "[data-day-runs], [data-run]", "the agent runs")).click();
+  assert.match(words(await shown(page, '[data-run="builder"]')), /tokens not recorded/);
+  assert.match(words(await shown(page, '[data-run="reviewer"]')), /read 0, wrote 0 tokens/);
 });
 
 test("Escape, outside clicks and close preserve a typed note or edit; Cancel explicitly discards it", { timeout: 120000 }, async (t) => {
@@ -152,21 +151,6 @@ test("a linked PR alone is no evidence that a closed story merged", { timeout: 1
   const page = await H.windowOf(t, dashboard, 4);
   assert.match(words(await shown(page, '[data-win-wait="ended"]')), /No longer needed/);
   assert.doesNotMatch(words(part(page, '[data-win-wait="ended"]')), /merged/i);
-});
-
-test("Done when shows completion from its linked steps and marks a finished story's criteria", { timeout: 120000 }, async (t) => {
-  const { where, dashboard } = await served(t);
-  step(where);
-  patch(where, 1, { doneWhen: ["Keep the sum", "Keep tax apart"], steps: story(where, 1).steps.map((one) => ({ ...one, done: true })) });
-  const page = await H.windowOf(t, dashboard, 1);
-  const criteria = await shown(page, '[data-done-when]');
-  assert.match(words(criteria.querySelector('[data-head]')), /1 of 2/);
-  const boxes = criteria.querySelectorAll('input[type="checkbox"]');
-  assert.equal(boxes.length, 2);
-  assert.equal(boxes[0].checked, true);
-  assert.equal(boxes[1].checked, false);
-  const done = await H.windowOf(t, dashboard, 4);
-  assert.match(words(await shown(done, '[data-done-when]')), /1 of 1/);
 });
 
 test("Look asks its question, then Change something opens the feedback form and Send writes it", { timeout: 120000 }, async (t) => {

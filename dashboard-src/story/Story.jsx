@@ -16,14 +16,15 @@ import { Details, Others, LastCheck, Note } from "./Sections.jsx";
 import { Docs, docRows } from "./Docs.jsx";
 import { Tabs } from "../shared/Tabs.jsx";
 import { Actions } from "./Actions.jsx";
-import { Contents, History } from "./Contents.jsx";
-import { Runs } from "./Runs.jsx";
+import { Checklist } from "./Checklist.jsx";
+import { History } from "./History.jsx";
 
 export function Story({ id, state, store, queue, onClose }) {
   const [data, setData] = useState(null), [error, setError] = useState("");
   const [action, setAction] = useState("");
   const [tab, setTab] = useState("story");
   const [viewer, setViewer] = useState(null);
+  const [ticked, setTicked] = useState([]); // lines ticked here keep their place and Undo until the window closes
   const [dirty, setDirty] = useState(false), [draftHint, setDraftHint] = useState("");
   const chooseAction = (next) => { if (!dirty) { setAction(next); setDraftHint(""); } };
   const closeForm = () => { setDirty(false); setAction(""); setDraftHint(""); };
@@ -39,7 +40,7 @@ export function Story({ id, state, store, queue, onClose }) {
       if (active.current && n === request.current) { setData(body); setError(""); }
     } catch (reason) { if (active.current && n === request.current) setError(reason.message); }
   };
-  useLayoutEffect(() => { setTab("story"); setViewer(null); }, [id]);
+  useLayoutEffect(() => { setTab("story"); setViewer(null); setTicked([]); }, [id]);
   useLayoutEffect(() => { active.current = true; load(); return () => { active.current = false; }; }, [id, state.rows[id]?.updatedAt, state.seq, state.meta]);
   const send = async (verb, fields) => {
     if (off) return;
@@ -54,9 +55,9 @@ export function Story({ id, state, store, queue, onClose }) {
   const answering = ["question", "blocker", "round-cap", "look"].includes(wait?.kind);
   const tone = wait?.kind === "check" ? "bad" : wait?.need ? "you" : undefined;
   const title = data?.title || row?.title, track = record.track?.name || data?.track;
-  const history = (data?.log?.length || 0) + (data?.facts?.length || 0);
+  const history = (data?.log?.length || 0) + (data?.facts?.length || 0) + (data?.runs?.length || 0);
   const count = (name, n) => <>{name} <Label tone={n ? undefined : "muted"}>{n}</Label></>;
-  const tabs = [{ id: "story", label: "Story" }, { id: "docs", label: count("Documents", docRows(data?.docs)) }, { id: "runs", label: count("Runs", data?.runs?.length || 0) }, { id: "history", label: count("History", history) }];
+  const tabs = [{ id: "story", label: "Story" }, { id: "docs", label: count("Documents", docRows(data?.docs)) }, { id: "history", label: count("History", history) }];
   return <><Window story label={`Story #${id}`} onClose={close}><article data-story-window={id}>
     <div class="story-pinned" data-pinned>
     <header class="story-head">
@@ -84,15 +85,14 @@ export function Story({ id, state, store, queue, onClose }) {
           {data.own && <Details text={data.own} />}
           <Pictures pictures={row.pictures} onOpen={setViewer} />
           <Others list={data.others} />
-          <Contents row={row} data={data} off={off} send={send} />
+          <Checklist row={row} record={record} data={data} off={off} send={send} ticked={ticked} setTicked={setTicked} />
           <LastCheck check={record.check || data.lastCheck} />
           <Codex job={data.codex} id={row.id} reload={load} now={state.now} />
           <Note note={data.note} />
         </div>
       </>}
       {row && data && tab === "docs" && <Docs id={id} docs={data.docs} />}
-      {row && data && tab === "runs" && (data.runs?.length ? <Runs rows={data.runs} /> : <p class="hint" data-empty>No runs yet</p>)}
-      {row && data && tab === "history" && <History log={data.log} facts={data.facts} />}
+      {row && data && tab === "history" && <History log={data.log} facts={data.facts} runs={data.runs} />}
     </div>
     {row && data && row.stage !== "done" && (look ? <footer class="story-foot story-look" data-why>{LOOK}</footer>
       : <Actions row={row} data={data} queue={queue} off={off} send={send} open={action} setOpen={chooseAction} closeForm={closeForm} onSaved={() => setTab("story")} onDirty={setDirty} draftHint={draftHint} />)}
