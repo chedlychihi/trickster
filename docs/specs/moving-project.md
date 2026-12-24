@@ -103,8 +103,8 @@ Leaving and off:
 ## Touches
 **Files and callers**:
 - B: new `scripts/hooks/secret-read.js` for `scripts/hooks/shell-gates.js` and `hooks/hooks.json`; `scripts/hooks/trust-guard.js` (exports only); new `scripts/install/ship-ask.js` for `scripts/install/setup.js` (full: 260 lines); `scripts/lib/usage.js`; `skills/setup/SKILL.md`, `skills/setup/reference.md`, `skills/settings/SKILL.md`
-- C: `scripts/lanes/plan.js` (the rule), `scripts/lanes/unapproved.js`, `scripts/lanes/check.js`, `scripts/lanes/plan-line.js`, `scripts/codex/collect.js`, `scripts/ship/merge-gate.js`, `scripts/story/ready-check.js`, `scripts/checks/doctor.js`; new `scripts/lanes/heartbeat.js` for `scripts/lanes/check-record.js`; `scripts/lanes/history.js`
-- A: new `scripts/checks/deleted-tests.js` for `scripts/checks/cheap-gates.js` and `scripts/story/cli-cards.js`; `skills/setup/takeover.md`
+- C: `scripts/lanes/plan.js` (the rule), `scripts/lanes/unapproved.js`, `scripts/lanes/check.js`, `scripts/lanes/plan-line.js`, `scripts/codex/collect.js`, `scripts/ship/merge-gate.js`, scripts/story/ready-check.js, scripts/checks/doctor.js; new `scripts/lanes/heartbeat.js` for `scripts/lanes/check-record.js`; `scripts/lanes/history.js`
+- A: new `scripts/checks/deleted-tests.js` for `scripts/checks/cheap-gates.js` and scripts/story/cli-cards.js; `skills/setup/takeover.md`
 - Texts: `docs/checks.md`, one changelog fragment.
 
 **Gone or changed**: none: no command, flag or text goes away
@@ -117,7 +117,7 @@ Leaving and off:
 | `test/merge/lane-reuse-guards.test.js` | keep | only such groups: all run | C |
 
 **Lanes**: story, install, unit, lib, merge, docs. **Build items**: 9. **Route**: risky (B: a hook and permissions; C: the merge gate's plan).
-**In flight**: 1252 changes `cli-cards.js`, `ready-check.js` and `doctor.js`: these three come last, after its merge. 1190 also changes `doctor.js`: the second merges main. 689 (on hold, tests but no code) will change `cli-cards.js`: it merges main. Nothing shared with 1265 and 1272.
+**In flight**: 1252 changes cli-cards.js, ready-check.js and doctor.js: these three come last, after its merge, and carry no code marks until then. 1190 also changes `doctor.js`: the second merges main. 689 (on hold, tests but no code) will change `cli-cards.js`: it merges main. Nothing shared with 1265 and 1272.
 
 ## Parts
 | Part | One concern | Build items |
