@@ -39,16 +39,13 @@ Leaving and off: none: the board has no switch for this
 2. **Checks and Needs you**: a row that opens in place opens by a click anywhere on it.
    - Only the title's words and the number are links to the story. Rows that open a page keep their link over the whole line.
    - An opened row lists all its checks, the passed ones too, red first.
-   - An open pull request whose checks all passed has a row too, below red and running, until it is merged or closed. It opens like the others, never by itself. A passed check says "Passed in 14 s" and "Open on GitHub"; it has no lines.
+   - An open pull request whose checks all passed has a row too, below red and running, until it is merged or closed. It opens like the others, never by itself. A passed check says "Passed in 14 s" and "Open on GitHub"; it has no lines. More: "Checks rows" in `board-follow-ups-cards.md`.
    - Opening Checks (or a reload) opens its first row, red first, unless another one stands open. A row the user closed stays closed; nothing opens when a check leaves the list.
-   - Keyboard: Tab reaches title, number and row; Enter or Space on the row opens it.
 3. **To do stands on top of the Idea column.**
    - One column, first in the row, in the width of a card column. Its name: "To do and ideas"; the count is both together; second line: "n next, n on hold, n new today", only what there is; each part jumps to its section.
    - Sections in this order: Next in the plan (always at the top; a planned story on hold stands here), Not in a track, Later, On hold, New today, This week, Older. An empty section has no line. To do's stories stay cards, 5 a section, then "n more"; ideas stay lines.
-   - Every To do section has its line, also when it is the only one.
-   - The stage line shows one stage for the column. A project's limit for To do stands at the right end of the first section line ("35 of 40 to do").
-   - `todo` and `inbox` stay two stages in the data, the story window and every command; the column is joined only where it is drawn, its id on the page is `todo`. In the stage line and as an empty column's narrow rail it says "To do".
-   - The quick look's up and down keys go through cards and ideas of the column.
+   - Every To do section has its line, also when it is the only one. More: "The joined column" in `board-follow-ups-cards.md`.
+   - The stage line shows one stage for the column.
 4. **Titles are bright**, everywhere on the board: ideas of any age, stories on hold, in columns, Plan and quick look, in the text colour. A story on hold is known by its pause sign, "Waits for …" and its thinner title. Cards nobody works on have colour again: `board-follow-ups-cards.md`.
 5. **Quick look by right click** on a card, an idea's line, a line of the Plan (Now, Next, Tracks, Done, Detours, Needs you, Drift) and a row of the Done section.
    - On hover the small sign says "Right click" with the eye. Space neither opens nor closes it any more; the footer names Esc. The Done section's "n pictures" keeps its click.
@@ -72,9 +69,7 @@ Leaving and off: none: the board has no switch for this
    | an unknown role's | the file's words without the number | "Hand-off" | blue |
    | a night's | "Night report" | its heading without these words | violet |
    | a user's own | its heading | "Report" | grey |
-   - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey. Amber turns grey once the story has a newer `built` or `verdict` fact or is merged; the result's words have the sign's colour.
-   - The story's title is in the text colour; number, day and time stay as they are.
-   - "Night report" is only `night-report-*.md`, the worktrees' too, which are missing today.
+   - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey. Amber turns grey once the story is merged or has a newer `built` fact; a "Spec review" also with a newer `spec-agreed` or `tests-written`. Another role's verdict changes nothing; the result's words have the sign's colour. More: "Report names" in `board-follow-ups-cards.md`.
 8. **Tracks move as one piece.**
    - Opening and closing glide (value 9) and the rows below move along.
    - The list grows by the open track's stories up to 12 rows' height, cut between two tracks; below that edge the footer says "n more".
@@ -89,8 +84,9 @@ Leaving and off: none: the board has no switch for this
 | Part | Files |
 |---|---|
 | A | `dashboard-src/board/ListFoot.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/plan.css`; `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/checks/checks-strip.css`; `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`; `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/parts.css`; `scripts/dashboard/prs.js`, `scripts/dashboard/board-checks.js` |
-| B | `dashboard-src/board/data.js`, `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/Ideas.jsx`, `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/card.css`, `dashboard-src/board/columns/columns.css`; `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/reports.css` |
-| C | `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/plan/PlanNext.jsx`, `dashboard-src/board/done/Rows.jsx`; new `dashboard-src/shared/PictureStrip.jsx`, `dashboard-src/shared/PictureWindow.jsx`, `dashboard-src/shared/pictures.css` |
+| B | `scripts/dashboard/story-view.js`, `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/card-model.js`, `dashboard-src/board/data.js`, `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/Ideas.jsx`, `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/card.css`, `dashboard-src/board/columns/columns.css`; `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/reports.css` |
+| C | `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/plan/PlanNext.jsx`, `dashboard-src/board/done/Rows.jsx`, `dashboard-src/board/card-model.js`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`; new `dashboard-src/shared/PictureStrip.jsx`, `dashboard-src/shared/PictureWindow.jsx`, `dashboard-src/shared/pictures.css` |
+| D | `board-follow-ups-motion.md`, Build |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
 
 **Texts**: `docs/rules/dashboard-look.md`, new `docs/changes/1271-board-follow-ups.md`.
@@ -104,6 +100,7 @@ Leaving and off: none: the board has no switch for this
 | `test/dashboard/new-board-answers.test.js` | update | a click in the middle opens the answer | A |
 | `test/dashboard/board-checks-line.test.js` | update | first row open, row and bars toggle, title and number link | A |
 | `test/dashboard/board-columns.test.js` | update | the joined column, its head, sections and stage line | B |
+| `test/dashboard/board-one-record.test.js` | update | a held story's group | B |
 | `test/dashboard/board-todo-orderof.test.js` | update | the order inside the joined column | B |
 | `test/dashboard/new-board-view.test.js` | update | the list of columns and "To do" count | B |
 | `test/dashboard/no-inbox-page.test.js` | update | where an idea stands | B |
@@ -126,14 +123,14 @@ Leaving and off: none: the board has no switch for this
 | C | Right click and pictures (values 5, 6) | 3 |
 | D | Motion, built first (value 9) | 2 |
 
+Order: D; then A and B at the same time; then C. `app.js` and `app.css` are built again at each merge, never merged by hand.
+
 ## Alternatives and non-goals
 
 | Point | Way | Verdict |
 |---|---|---|
-| "n more" | the list grows to 12 rows, then scrolls | **taken**: both of the user's wishes |
 | To do | joined where it is drawn | **taken**: no command or data changes |
 | | one stage in the data | no: "start this" and "an idea" stay two things |
-| Quick look | right click, Shift keeps the browser's menu | **taken** |
 
 ## Design probe
 Relies on it: yes, everyone who opens the board.
@@ -148,7 +145,7 @@ Changeability: 5 and 12 stand at the top of `PlanTiles.jsx`; the report names ar
 - No migration.
 
 ## Contract
-`/api/reports` rows gain `result` (`approved`, `changes`, a number of points, or none), `settled` and `kind` `own`; the state's `prChecks` rows gain the state `green`. The page alone reads them. No command, setting or address changes.
+`/api/reports` rows gain `result` (`approved`, `changes`, a number of points, or none), `settled` and `kind` `own`; the state's `prChecks` rows gain the state `green`. `story-view.js` reads `prChecks` too; a card says the same as before. No command, setting or address changes.
 
 ## Test plan
 Journey plan-panel-tiles (`test/dashboard/plan-panel-tiles.test.js`, updated):
@@ -178,6 +175,13 @@ Critic: spec-reviewer 24-12 at 1d5378b6, 8 findings, all taken
 - 7: the board draws the picture window, it closes alone (value 6)
 - Design reader 24-12, 6 findings, all taken: a Motion switch, Work dropped, amber ends, the night's name, the limit's words, the page to try
 - Draft read: ux-reviewer 24-12 at 978c25cf, 3 findings, all taken: which green checks have a row (value 2), when a review counts as settled (value 7), the size of the picture window (value 6)
+Builder's read: spec-reviewer 24-12 at edadee80d, 5 findings, all taken
+- 1: a held story in Next, sections' "n more" → "The joined column"
+- 2: a passed row is no running one → "Checks rows"
+- 3: what settles a review → value 7; names → "Report names"
+- 4: what leaves is played on a copy, nothing measured without a change → motion rules 11, 12
+- 5: which part builds which movement and test → Parts, Touches, motion "Build"
+
 - 8: reload, a check that leaves, the column's id and short name, Shift+F10 (values 2, 3, 5)
 Owner: agreed 24-12, values b4d6cb2e, main 8e9a9b68c
 

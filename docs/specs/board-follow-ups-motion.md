@@ -29,6 +29,8 @@ The user, 24-12: "it lacks a bit of extra touches like smooth dynamics, light an
 8. What opens where: a story opens the panel at the right, never a window in the middle. The window in the middle is for pictures only, from a card, the quick look or the panel; closing it leaves what is behind it open.
 9. Slide: at the first and last picture the strip gives way a little and comes back, it never runs in a circle. The arrow at an end stays, dimmed, so a fast extra press never opens the picture. A fast second press goes to the next picture at once. A card's frame keeps its size, whatever the picture's shape; the middle window has one frame size for all pictures of a story.
 10. Loading blocks stay still (`docs/rules/dashboard-look.md`).
+11. What leaves is gone at once. Its way out (Panel, Window) and a card's glide are played by one helper in `motion.js` on a copy: `inert`, `aria-hidden`, no pointer events, without ids and `data-` names, removed at the end or by the next change. `Window.jsx` and the quick look call it when they are removed; `router.jsx` stays as it is.
+12. A list gives `motion.js` its keys in order (a column: its story numbers). Same keys as at the last drawing: nothing is measured. Changed keys: positions are read once before and once after the drawing, only for keys whose place changed, and not at all above 6. No timer and no observer runs while nothing moves.
 
 Limits: nothing over 200 ms except Mark, which changes no place and no size. Nothing moves without a change (a pulse on working agents was dropped: with six agents it never rests). Up and down in the quick look change its content without a fade. The comment in `dashboard-src/shared/base.css` and its test say the same.
 
@@ -37,11 +39,12 @@ Limits: nothing over 200 ms except Mark, which changes no place and no size. Not
 - New `dashboard-src/shared/motion.js` (Open, Place, Done, Value, Slide) and `dashboard-src/shared/motion.css` (Mark, Panel, Window); `scripts/dashboard/tokens.js`, `dashboard-src/shared/base.css`, `dashboard-src/shared/Fold.jsx`, `dashboard-src/shared/Window.jsx`, `dashboard-src/shared/Bar.jsx`, `dashboard-src/shared/Dot.jsx`; the switch in `dashboard-src/board/tools/Tools.jsx`.
 - The rows of "The set" go into `docs/rules/dashboard-look.md`, so later screens use them. `dashboard-src/shared/PictureStrip.jsx` has Slide, so the story's panel (#1186) gets it with the strip; it also uses Open, Window and Mark.
 - Old test: `test/unit/dashboard-new-look.test.js`, update (the limit and its exception), part D.
+- Part D builds the helper, the sheet, the switch and the shared parts, with test 3 and the first case of test 4 on a check. Each later part connects its own places and adds its tests: A tracks, rows and checks (test 1), B columns and cards (tests 2, 4), C quick look and pictures (tests 5, 6).
 
 ## Tests (journey board-motion, new `test/dashboard/board-motion.test.js`)
 
 1. Open a track, close it half way → it ends closed, the click counted at once
-2. A story reaches Review → its card stands there, moved once and is marked; seven at once → no glide
+2. A story reaches Review → its card stands there, moved once and is marked; seven at once → no glide; ten redraws with the same stories read no card's position
 3. First drawing, a return to a hidden tab, Motion off → nothing moves, the state is right; the system says less motion and the switch is on → it moves
 4. A story finishes → its check mark appears once; a redraw does not repeat it
 5. Next, next, back on a card's pictures → the third press counts, the right picture stands, the story stays closed; Motion off → the picture changes at once

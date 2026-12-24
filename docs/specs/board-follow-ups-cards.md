@@ -1,7 +1,7 @@
 <!-- template: spec -->
-# Colour on the cards
+# Cards: colour, the joined column, checks rows, report names
 
-A side file of `board-follow-ups.md`, value 4. Drawn in `pictures/board-follow-ups.png`, section 4. Colours are names of `scripts/dashboard/tokens.js`.
+A side file of `board-follow-ups.md`, values 2, 3, 4 and 7. Colour is value 4. Drawn in `pictures/board-follow-ups.png`, section 4. Colours are names of `scripts/dashboard/tokens.js`.
 
 | Piece | Colour | Meaning | Value from |
 |---|---|---|---|
@@ -31,6 +31,35 @@ A side file of `board-follow-ups.md`, value 4. Drawn in `pictures/board-follow-u
 - Grey on purpose: numbers, times, track names, "No track", steps not done, "security", pull request numbers, a To do card without a place, idea lines.
 - Contrast on `--card`: edges 5.71 to 9.17, signs 5.71 or more, words 7.6 or more. No text or sign moves, only a word with a new sign starts 18 px later.
 
+## The joined column
+
+- The quick look's up and down keys go through cards and ideas of the column.
+- A project's limit for To do stands at the right end of the first section line ("35 of 40 to do").
+- A held story above the plan's line, among the first 6 of the plan's order with held ones counted, gets the group `next` from `story-view.js`. It gets no place number, so the other numbers and the Plan's Next stay as they are. Every other held one stays `hold`.
+- "n next", "n on hold" and "n new today" are the counts of those sections.
+- A section's "n more" shows all its other cards, then says "Show less"; it has no scroll of its own. The column's footer counts every story below the view, folded ones too.
+- A jump draws the rows up to that section first. The ideas' three sections are not cut at 5.
+- `todo` and `inbox` stay two stages in the data, the story window and every command; the column is joined only where it is drawn, its id on the page is `todo`. In the stage line and as an empty column's narrow rail it says "To do".
+
+## Checks rows
+
+- Keyboard: Tab reaches title, number and row; Enter or Space on the row opens it.
+- Order: red, running, passed; the newest first in each.
+- Head: "1 red, 3 running, 2 passed", only what there is; with passed rows alone "All green". The bar has a green piece for each passed row.
+- A passed row says "11 passed, 1 skipped" and "3 min ago", from `endedAt`, which `prs.js` now sends for it too. A pull request without checks has no row. Passed runs of this PC get none.
+- All checks are listed, red, running, then passed; the list scrolls, nothing is folded.
+- With only passed rows nothing opens by itself. An open row that has left the list counts as none open.
+- A closed row is remembered by its key and start time: a new run of it may open again.
+
+## Report names
+
+- The story's title is in the text colour; number, day and time stay as they are.
+- "Night report" is only `night-report-*.md`, the worktrees' too, which are missing today.
+- `…-spec-reviewer-builder.md` is a "Spec review", part "as its builder"; it takes the newest `critiqued` fact with `pass=builder`, the other file the newest without.
+- `isolation-reviewer` is "Isolation review". A verdict's role is read before its "/" (`card-reviewer/windows-process`).
+- Facts name a story with or without "a-" before the number: use `localIdOf`.
+- A `critiqued` fact without a number is grey.
+
 ## Where the two sheets differ from the text
 
 The text counts:
@@ -39,6 +68,7 @@ The text counts:
 |---|---|---|
 | 1, section 3, "On hold" | 2 cards and "3 more" | up to 5 cards, then "n more" (value 3) |
 | 1, section 2, a passed check | the last lines of its log | "Passed in 14 s" and the link; lines are read only for red checks (value 2) |
+| 1, section 3, a held story in Next | the place "2nd" | no place number |
 | 2, sections 5 and 6 | grey flags, a grey edge and pause sign | the colours of this file |
 | 2, last picture of a card | no arrow forward | the arrow stays, dimmed (`board-follow-ups-motion.md`, rule 9) |
 | 2, picture window | two frame widths | one frame size for all pictures of a story (value 6) |
