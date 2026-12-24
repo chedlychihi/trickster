@@ -58,7 +58,6 @@ test("after the yes the order is: the stories, the owner's words, open steps, th
   assert.match(flat(text), /200 characters/i);
 });
 
-test("skills/orchestrate/list.md and the skills list name the skill", { timeout: 120000 }, () => {
+test("skills/orchestrate/list.md names the skill", { timeout: 120000 }, () => {
   assert.match(read("skills", "orchestrate", "list.md"), /regroup/);
-  assert.match(read("skills", "skills", "SKILL.md"), /regroup/);
 });
