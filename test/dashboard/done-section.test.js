@@ -36,6 +36,8 @@ test("part A: every ended story stands in Done once, merged or closed as value 1
   const staged = w.add("Waits for sign-off");
   w.move(staged, "merge", { branch: "feature/s", pr: 607 });
   h.end(w, staged, { kind: "done", merged: true, pr: 607 }, 5);
+  // the project's stage holds every ended story that has not its fact (board-sections' record): the others are signed off
+  for (const id of [put, dropped, answered, plain, byFact, byPr, byMerged, own, github]) w.fact(id, "signed-off");
   const dashboard = await w.server();
 
   const body = await h.done(dashboard);

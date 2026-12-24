@@ -1,49 +1,75 @@
-// Done's rows (docs/specs/keep-light.md, value 3): asked from GET /api/done when Done comes into view, for a range, for "Show more"
-// and when the count of finished stories changes. A new range is a first load; a re-read keeps as many rows and is quiet if it fails.
+// What the open Done section reads (docs/specs/done-section.md, value 9): GET /api/done while it is open and in view, again when the
+// head's `rev` moves, and each list 20 at a time. While `hold.current()` (scrolled, or a line open) only the counts change. A failed
+// read keeps what is shown; `failed` names it ("load", or the list) until `retry`. A further list (the days) is one more name in LISTS.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
-const DAY = 86400000;
+const LISTS = ["fixed", "closed"]; // read when opened; "results" comes with the answer
 
-export function useDone(ref, range, base, count) {
+async function read(query) {
+  const answer = await fetch(`/api/done?${query}`);
+  if (!answer.ok) throw new Error("Read failed");
+  return answer.json();
+}
+const after = (rows) => (rows.length ? `&after=${rows.at(-1).id}` : "");
+const joined = (rows, next) => [...rows, ...next.filter((row) => !rows.some((one) => one.id === row.id))];
+/** A list read on until it holds `want` rows, or all there are */
+async function fill(name, since, rows, total, want) {
+  while (rows.length < Math.min(want, total)) {
+    const next = await read(`list=${name}&since=${since}${after(rows)}`), more = joined(rows, next.rows);
+    if (more.length === rows.length) break;
+    rows = more;
+    total = next.total;
+  }
+  return { rows, total };
+}
+
+export function useDone(ref, open, since, rev, hold) {
   const [seen, setSeen] = useState(false), [got, set] = useState({}), [turn, setTurn] = useState(0);
-  const held = useRef(got), current = useRef(range);
-  held.current = got;
-  current.current = range;
+  const now = useRef(got), busy = useRef(new Set());
+  now.current = got;
+  const on = open && seen;
   useLayoutEffect(() => {
     const observer = new IntersectionObserver((entries) => { if (entries.some((one) => one.isIntersecting)) setSeen(true); });
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  const read = async (after) => {
-    const since = range === "since" ? base : range === "7d" ? Date.now() - 7 * DAY : 0;
-    const last = after ? `&after=${encodeURIComponent(`${after.doneAt || ""},${after.id}`)}` : "";
-    const answer = await fetch(`/api/done?since=${since}${last}`);
-    if (!answer.ok) throw new Error("Read failed");
-    return answer.json();
-  };
   useLayoutEffect(() => {
-    if (!seen) return undefined;
+    if (!on) return undefined;
     let stale = false;
-    const keep = held.current.range === range ? held.current.rows?.length || 0 : 0;
-    if (!keep) set({ range });
+    const old = now.current.since === since ? now.current : {};
     (async () => {
-      let { rows, total } = await read();
-      while (rows.length < Math.min(keep, total)) {
-        const next = (await read(rows.at(-1))).rows;
-        if (!next.length) break;
-        rows = [...rows, ...next];
+      const data = await read(`since=${since}`);
+      if (old.data && hold.current()) {
+        const { kinds, merged, closed } = data;
+        if (!stale) set((was) => ({ ...was, failed: undefined, behind: true, data: { ...was.data, kinds, merged, closed } }));
+        return;
       }
-      if (!stale) set({ range, rows, total });
-    })().catch(() => { if (!stale && !keep) set({ range, failed: true }); });
+      const lists = { results: await fill("results", since, data.rows, data.kinds.new + data.kinds.better + data.kinds.none, old.lists?.results.rows.length || 0) };
+      for (const name of LISTS) if (old.lists?.[name]) lists[name] = await fill(name, since, [], Infinity, old.lists[name].rows.length || 1);
+      if (!stale) set({ since, data, lists });
+    })().catch(() => { if (!stale) set((was) => (was.since === since && was.data ? { ...was, failed: "load" } : { since, failed: "load" })); });
     return () => { stale = true; };
-  }, [seen, range, count, turn]);
-  const mine = got.range === range ? got : {};
-  const showMore = async () => {
-    set((old) => ({ ...old, more: "loading" }));
+  }, [on, since, rev, turn]);
+
+  /** The next page of a list, one read at a time */
+  const more = async (name) => {
+    const cur = now.current, list = cur.lists?.[name] || { rows: [], total: Infinity };
+    if (!cur.data || cur.failed || busy.current.has(name) || list.rows.length >= list.total) return;
+    busy.current.add(name);
     try {
-      const next = await read(mine.rows.at(-1));
-      if (current.current === range) set((old) => ({ range, total: next.total, rows: [...old.rows, ...next.rows.filter((row) => !old.rows.some((one) => one.id === row.id))] }));
-    } catch { if (current.current === range) set((old) => ({ ...old, more: "failed" })); }
+      const next = await read(`list=${name}&since=${since}${after(list.rows)}`);
+      set((was) => {
+        const rows = was.lists?.[name]?.rows || [], all = joined(rows, next.rows);
+        return was.since !== since ? was : { ...was, lists: { ...was.lists, [name]: { rows: all, total: all.length === rows.length ? all.length : next.total } } };
+      });
+    } catch { set((was) => ({ ...was, failed: name })); } finally { busy.current.delete(name); }
   };
-  return { ...mine, showMore, retry: () => setTurn(turn + 1) };
+  const retry = () => {
+    const name = got.failed;
+    set((was) => ({ ...was, failed: undefined }));
+    if (name === "load") setTurn((n) => n + 1); else more(name);
+  };
+  /** Nothing is read any more: what was held back is read now */
+  const release = () => { if (now.current.behind && !hold.current()) { set((was) => ({ ...was, behind: false })); setTurn((n) => n + 1); } };
+  return { ...(got.since === since ? got : {}), more, retry, release };
 }

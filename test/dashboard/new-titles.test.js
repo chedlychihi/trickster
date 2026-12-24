@@ -7,7 +7,7 @@
 // THE HOOKS the tests read (the builder gives the page these `data-` names; the existing ones stay):
 //   Board card   [data-card="<id>"] [data-card-title] (no second line: #965)
 //   needs row    [data-need="<id>"] [data-title]               (new)
-//   Done list    [data-done-item="<id>"] [data-done-title] (existing), its second line is the <p> after it
+//   Done row     [data-section="done"] [data-line="<id>"] a: the whole title, the style cuts it (done-section.md, #1194)
 //   idea line    [data-idea="<id>"] [data-title]             (a line in the Idea column, #965)
 //   story window [data-story-window="<id>"] [data-title]       (new: the heading shows the short title; the window's old `data-win-title`
 //                test in new-story-window.test.js ("the full title, not the card's short one") is rewritten by the builder, the full title
@@ -49,10 +49,9 @@ async function screens(t, dashboard) {
   const home = await board(t, dashboard);
   found.card = home.$('[data-card="6"] [data-card-title]');
   found.need = home.$('[data-need="6"] [data-title]');
-  home.$('[data-done] [data-done-range="all"]')?.click();
   await seeDone(home); // the finished rows come when Done is seen (#1175)
-  await home.until(() => home.$('[data-done-item="7"]'), 6000, "the finished story in the Done list");
-  found.done = home.$('[data-done-item="7"] [data-done-title]');
+  await home.until(() => home.$('[data-section="done"] [data-line="7"] a'), 6000, "the finished story in the Done section");
+  found.done = home.$('[data-section="done"] [data-line="7"] a');
   found.idea = home.$('[data-idea="8"] [data-title]');
   const win = await windowOf(t, dashboard, 6);
   found.window = win.$("[data-story-window] [data-title]");
@@ -92,7 +91,7 @@ test("a story with no short title shows its title cut at a word, and the full ti
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    const want = screen === "card" ? LONG : cutTitle(FULL[screen]); // a card holds it whole, the style cuts it
+    const want = ["card", "done"].includes(screen) ? FULL[screen] : cutTitle(FULL[screen]); // a card and a Done row hold it whole, the style cuts it
     assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }
@@ -105,10 +104,9 @@ test("a card has no description line, and a done story never repeats its title a
   assert.ok(home.$('[data-card="5"] [data-card-title]'), "the card is there");
   assert.ok(!home.$("[data-card-about]"), "the description stands in the story's window (#965)");
   assert.doesNotMatch(words(home.$('[data-card="5"]')), /A look is waiting/);
-  home.$('[data-done] [data-done-range="all"]')?.click();
   await seeDone(home); // the finished rows come when Done is seen (#1175)
-  await home.until(() => home.$('[data-done-item="7"]'), 6000, "the finished story");
-  assert.ok(!home.$('[data-done-item="7"] p'), "a done story whose details only repeat its title has no second line either");
+  await home.until(() => home.$('[data-section="done"] [data-line="7"]'), 6000, "the finished story");
+  assert.equal(words(home.$('[data-section="done"] [data-line="7"]')).split(LONG_DONE).length, 2, "a done story whose details only repeat its title says it once");
 });
 
 test("after the short title is set, the same screens show it instead of the cut", { timeout: 120000 }, async (t) => {

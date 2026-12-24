@@ -1,24 +1,37 @@
-.done{display:grid;gap:16px;margin-top:8px;padding-top:20px;border-top:1px solid var(--line)}
-.done-h{display:flex;align-items:center}
-.done-h h2{margin:0;font-size:var(--fs-11);font-weight:650}
-.done-h h2 span{margin-left:8px;font-size:var(--fs-8);font-weight:400;color:var(--muted)}
-.seg{display:flex;margin-left:auto;border:1px solid var(--line2);border-radius:var(--r-6);overflow:hidden}
-.seg button{padding:5px 12px;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--card-h);color:var(--text)}
-.sum{margin:0;font-size:var(--fs-9);color:var(--muted)}
-.sum b{color:var(--text);font-weight:600}
-.day{display:grid;grid-template-columns:112px 1fr;gap:16px}
-.day h3{margin:13px 0 0;font-size:var(--fs-8);font-weight:600}
-.day h3 span{display:block;font-weight:400;color:var(--muted)}
-.tb{padding:6px;border-radius:var(--radius);background:var(--panel)}
-.ev{display:grid;grid-template-columns:18px 1fr auto 14px;gap:12px;align-items:center;padding:9px 10px;border-radius:var(--r-7);transition:background var(--t-fast)}
-.ev:hover{background:var(--card-h)}
-.ev-t b{font-weight:550}
-.ev p{margin:0;color:var(--muted)}
-.ev .n{font-size:var(--fs-6);color:var(--muted)}
-.tick{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--green);color:var(--bg)}
-.done-wait-sum{width:520px;max-width:100%;height:18px}
-.done-wait-day{width:72px;height:14px;margin-top:13px}
-.done-wait{display:grid;gap:6px}
-.done-wait .sk{height:56px}
-.done .doc-failed[data-more]{justify-content:center}
+/* The Done section (docs/specs/done-section-look.md, "Layout note"; drawings done-section-part-head and -row). Icons 41 px from the card's
+   edge, text 71 px, as the board; its head, group lines and footer are the board's own. */
+.s4 .s-body.k-done{padding:0 16px}
+.k-done .lf{padding-left:16px}
+.done-tick{margin:0}
+.h-lead .done-tick{width:20px;height:20px;font-size:12px}
+.done-r{box-sizing:border-box;position:relative;padding-left:23px;border-top:1px solid var(--line)}
+.gl+.done-r,.gl+[data-done-result]>.done-r,.done-scroll>[data-done-group]:first-child>.done-r:first-child,.done-none,.done-closed>.done-r:first-child{border-top-color:transparent}
+.done-r:has(.sline):hover{background:var(--card-h)}
+.done-r .sline{min-height:49px}
+.done-row .sline>.b{flex:0 0 440px}
+.done-r .sline>.b>:first-child{font-weight:600}
+.done-gives{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:1;min-width:0;margin-left:18px;overflow:hidden;font-size:12.5px;line-height:18px}
+.done-pics{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.done-pics:hover{color:var(--text)}
+.done-one{border-top:0}
+.done-one .sline{min-height:28px}
+.done-one .sline>.b,.done-shut .sline>.b{display:flex;align-items:baseline;gap:12px}
+.done-one .b>:first-child{flex:0 1 auto}
+.done-one .b>:nth-child(2),.done-shut .b>:nth-child(2){flex:none}
+.done-fold{display:flex;align-items:center;gap:32px;min-height:36px}
+.done-open{display:inline-flex;align-items:center;gap:16px;flex:none;font-size:13px;text-align:left}
+.done-open[aria-expanded=true]>svg{transform:rotate(90deg)}
+.done-fold:has(.done-names)>.done-open{width:200px}
+.done-names{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
+.done-closed>.done-fold{border-top:0}
+.done-rest{display:flex;align-items:center;min-height:36px;border-top:0;font-weight:600}
+.done-shut{padding-left:53px;border-top:0}
+.done-shut .sline{min-height:28px}
+.done-shut .sline>.b{flex:0 0 440px}
+.done-shut .b>:first-child,.done-shut .b>.sl-a,.done-r.done-shut .sline>.b>:first-child{font-weight:450}
+.done-why{flex:1;min-width:0;margin-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
+.done-none{margin:0;min-height:36px;display:flex;align-items:center;color:var(--muted)}
+.done-wait{display:grid;gap:6px;padding:12px 24px}
+.done-wait .sk{height:38px}
+@container (max-width:1100px){.done-row .sline>.b,.done-shut .sline>.b{flex-basis:40%}}
+@container (max-width:720px){.done-row .sline{flex-wrap:wrap;padding:6px 0;row-gap:0}.done-row .sline>.b,.done-shut .sline>.b{flex-basis:calc(100% - 30px)}.done-gives{flex-basis:100%;margin-left:30px}.done-fold{flex-wrap:wrap;row-gap:0}}
