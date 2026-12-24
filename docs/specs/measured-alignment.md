@@ -188,3 +188,4 @@ Done: spec written, critic round taken in, nothing built. Next: the last read, t
 - Trailing signs were left out and some items missed → Spec value 1 (Running text within 24 px, Item).
 - The reading order in `ux-read.md` had no exact text → Spec value 2 (Touches, texts).
 - A row closing above gave a text jump on the live board → Spec value 1 (text top from the row).
+Owner: recommended answers, unattended 24-12, values 7342a579, main 0cace771c
