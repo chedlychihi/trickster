@@ -8,6 +8,7 @@ const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { oneLine } = require("./text");
 const { localIdOf } = require("./sync");
+const { spawnSync } = require("node:child_process");
 
 const FILE = "merge-state.json";
 const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
@@ -155,4 +156,21 @@ function baseLines(store, session) {
   return { first: required.length ? [line(required, "")] : [], last: optional.length ? [line(optional, " (not required: holds nothing)")] : [] };
 }
 
-module.exports = { sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };
+/** The last fact that is not an agent's own start or stop: since when the step is open, or null */
+const sinceOf = (facts) => facts.findLast((one) => !one.kind.startsWith("agent-"))?.ts ?? null;
+const BEFORE_BUILD = ["spec-committed", "spec-critiqued", "spec-unread", "spec-answered", "spec-ready", "tests-written", "card-saved"];
+/** A row before the build counts from a day before the start mark (value 8's, set on the first run): a board's forgotten
+ * stories are no calls. Its age: the story's newest fact, else or for a spec also its file's last commit */
+function recent(store, stories) {
+  let cut = null;
+  return ({ item, row }) => {
+    if (!BEFORE_BUILD.includes(row)) return true;
+    cut ??= Date.parse(sinceMark(store)) - 86400000;
+    const { facts, story } = stories.get(item.id), at = Date.parse(sinceOf(facts));
+    if (!at || at >= cut) return true;
+    const { ref, file } = story.spec || {};
+    return Boolean(ref) && Date.parse(spawnSync("git", ["log", "-1", "--format=%cI", ref, "--", file], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout.trim()) >= cut;
+  };
+}
+
+module.exports = { sinceOf, recent, sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };

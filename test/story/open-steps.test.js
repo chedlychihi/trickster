@@ -112,3 +112,19 @@ test("a risky story's call names every reviewer of the route, until each has sta
   assert.match(rest, /Start trickster:security-reviewer/);
   assert.match(rest, /Lens: performance/);
 });
+
+test("a lens is judged by its own verdict: a finished one is not called again, a dead one is", T, (t) => {
+  const p = world(t, { ci: "local" });
+  const card = require("node:path").join(p.dir, "card.md");
+  require("node:fs").writeFileSync(card, require("../helpers/card").smallCard({ files: ["A/input.txt"], risk: require("../helpers/card").RISK }));
+  p.story("card", "save", "1", card, "--route", "risky");
+  built(p);
+  const lens = (name) => p.fact(1, "agent-started", { role: "card-reviewer", lens: name, head: p.head(), session: "s1" });
+  const verdict = (role) => p.fact(1, "verdict", { role, verdict: "APPROVED", sha: p.head() });
+  lens("windows-process"); verdict("card-reviewer/windows-process");
+  lens("performance");
+  const first = p.next("s1");
+  assert.doesNotMatch(first, /Lens: windows-process/, "finished, with no plain verdict");
+  verdict("card-reviewer");
+  assert.match(p.next("s1"), /Lens: performance/, "dead: the plain verdict is not its result");
+});

@@ -10,6 +10,7 @@ const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
+const { sinceOf } = Merge;
 const { resultAt } = require("./steps-start");
 const Review = require("./steps-review");
 
@@ -62,14 +63,14 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
       const [role, lens = ""] = key.split("/");
       const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
-      return busy || resultAt(facts, role, head, { lens }) ? [{ role: key, head }] : [];
+      return busy || resultAt(facts, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
-    const reviewers = Review.reviewersFor(store, item, story, facts, head), review = Review.reviewOf(store, facts, head, reviewers, running);
-    more.reviewers = [...reviewers, ...Review.lensesFor(story)];
+    const { needed, called } = Review.reviewersFor(store, item, story, facts, head), review = Review.reviewOf(store, facts, head, needed, running);
+    more.reviewers = called;
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
     Object.assign(more, Merge.keysOf(store, item, head, story.pr));
@@ -81,21 +82,6 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
       if (unread.has(item.id) || nowOf(store) - Date.parse(at) > quietOf(store) * 60000) more.notRead = true;
     }
     return more;
-  };
-}
-
-const BEFORE_BUILD = ["spec-committed", "spec-critiqued", "spec-unread", "spec-answered", "spec-ready", "tests-written", "card-saved"];
-/** A row before the build counts from a day before the start mark (value 8's, set on the first run): a board's forgotten
- * stories are no calls. Its age: the story's newest fact, else or for a spec also its file's last commit */
-function recent(store, stories) {
-  let cut = null;
-  return ({ item, row }) => {
-    if (!BEFORE_BUILD.includes(row)) return true;
-    cut ??= Date.parse(Merge.sinceMark(store)) - 86400000;
-    const { facts, story } = stories.get(item.id), at = Date.parse(sinceOf(facts));
-    if (!at || at >= cut) return true;
-    const { ref, file } = story.spec || {};
-    return Boolean(ref) && Date.parse(spawnSync("git", ["log", "-1", "--format=%cI", ref, "--", file], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout.trim()) >= cut;
   };
 }
 
@@ -113,7 +99,7 @@ function stepsOf(store, { budgetMs = null, unread, only } = {}) {
     return more;
   } });
   if (!only) Merge.addMerged(store, list, steps, stories);
-  steps = steps.filter(recent(store, stories));
+  steps = steps.filter(Merge.recent(store, stories));
   // value 8: only the first n of startsOf get their builder's call; the others say why
   const ready = new Set(steps.filter((one) => one.row === "card-saved").map((one) => one.item.id));
   if (ready.size) {
@@ -132,8 +118,6 @@ function waitsFor(store, item, role) {
   return reasons.length ? oneLine(reasons[0]).slice(0, 200) : null;
 }
 
-/** The last fact that is not an agent's own start or stop: since when the step is open, or null */
-const sinceOf = (facts) => facts.findLast((one) => !one.kind.startsWith("agent-"))?.ts ?? null;
 const minutesOf = (store, ts) => (ts ? Math.floor((nowOf(store) - Date.parse(ts)) / 60000) : null);
 
 /** Is the call the session's: the one that started the story's last agent; after quietMinutes, or with no agent, everyone's */

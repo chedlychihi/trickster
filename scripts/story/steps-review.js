@@ -2,16 +2,18 @@
 const Cards = require("./cards");
 const { same } = require("./steps-start");
 
-/** The route's reviewers: card-reviewer, on a risky route the security-reviewer, on a screen change it has not passed the ux-reviewer */
+/** → { needed: the approval waits for these; called: those a call names }. The route's reviewers: card-reviewer, on a
+ * risky route the security-reviewer, on a screen change it has not passed the ux-reviewer, named alone until the picture
+ * check has a verdict. A risky route's lens reviews (skill orchestrate) are named too, no approval waits for them */
 function reviewersFor(store, item, story, facts, head) {
-  const { root, config } = store, base = config.branches.base, Gate = require("../ship/design-gate");
-  const screen = Gate.on(root, config) && Gate.screenAt(root, config, base, head, 10000) && !Gate.exempt(root, item, facts, base, head)
-    && Gate.results(root, config, facts, base, head, 10000).at(-1)?.data.verdict !== "APPROVED";
-  return ["card-reviewer", ...(story.route === "risky" ? ["security-reviewer"] : []), ...(screen ? ["ux-reviewer"] : [])];
+  const { root, config } = store, base = config.branches.base, Gate = require("../ship/design-gate"), risky = story.route === "risky";
+  const screen = Gate.on(root, config) && Gate.screenAt(root, config, base, head, 10000) && !Gate.exempt(root, item, facts, base, head);
+  const results = screen ? Gate.results(root, config, facts, base, head, 10000) : [];
+  const ux = screen && results.at(-1)?.data.verdict !== "APPROVED";
+  const needed = ["card-reviewer", ...(risky ? ["security-reviewer"] : []), ...(ux ? ["ux-reviewer"] : [])];
+  const lenses = risky ? ["card-reviewer/windows-process", "card-reviewer/performance"] : [];
+  return { needed, called: ux && !results.length ? ["ux-reviewer"] : [...needed, ...lenses] };
 }
-
-/** A risky route's second quality reviews (skill orchestrate): named in the call, no approval waits for them */
-const lensesFor = (story) => (story.route === "risky" ? ["card-reviewer/windows-process", "card-reviewer/performance"] : []);
 
 /** The verdicts at the head: "running" while a reviewer works, else CHANGES, else APPROVED once every needed one approved */
 function reviewOf(store, facts, head, reviewers, running) {
@@ -29,4 +31,4 @@ const startLines = (missing, card, start) => missing.map((key) => {
   return start(role, lens ? `${card} Lens: ${lens}` : card);
 }).join(" and ");
 
-module.exports = { reviewersFor, lensesFor, reviewOf, startLines };
+module.exports = { reviewersFor, reviewOf, startLines };
