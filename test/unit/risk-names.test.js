@@ -47,7 +47,7 @@ test("value 4: next names the files the security-reviewer reads: the whole chang
   const card = require("node:path").join(p.dir, "card.md");
   require("node:fs").writeFileSync(card, smallCard({ files: ["app/hooks/a.js"], risk: FIRST_RUN }));
   p.ok("card", "save", "1", card, "--route", "risky");
-  const commit = (...files) => { for (const file of files) put(p.wt, file, "x\n"); gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", files[0]); };
+  const commit = (...files) => { for (const file of files) put(p.wt, file, file.endsWith(".json") ? "{}\n" : "x\n"); gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", files[0]); };
   const next = (...args) => { const run = cli(["next", "1", ...args], p.wt); assert.equal(run.status, 0, run.stderr); return run.stdout; };
   const reads = () => /^security-reviewer reads: (.+)$/m.exec(next())?.[1] || "no reads line";
 

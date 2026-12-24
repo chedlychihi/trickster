@@ -190,7 +190,10 @@ for (const file of GATE_PATHS) test(`risky list (P8): ${file} routes risky and r
 
 test("risky list: routeOf and riskyHit agree on every source of the list and on a plain path", () => {
   const config = configOf({ runtime: { protected: ["vault/**"] }, prGate: { router: { riskyPaths: ["src/pay/**"] } } });
-  for (const file of ["scripts/ship/x.js", "scripts/hooks/y.js", "trickster.config.json", "vault/key.txt", "src/pay/a.js", "scripts/git-guard.js", ".github/workflows/ci.yml"]) {
+  // #1265 value 7: a card naming the settings file is not risky by that name; the merge judges the real change
+  assert.notEqual(route(["trickster.config.json"], "- 3 changed lines", config).path, "risky");
+  assert.ok(hit(["trickster.config.json"], config));
+  for (const file of ["scripts/ship/x.js", "scripts/hooks/y.js", "vault/key.txt", "src/pay/a.js", "scripts/git-guard.js", ".github/workflows/ci.yml"]) {
     assert.equal(route([file], "- 3 changed lines", config).path, "risky", `routeOf ${file}`);
     assert.ok(hit([file], config), `riskyHit ${file}`);
   }
