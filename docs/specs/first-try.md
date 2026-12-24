@@ -212,7 +212,7 @@ Last read: builder pass 24-12 at f2db3462, 4 points
 - 3 taken: a merge of the spec alone would end the wait → Spec value 4.
 - 4 taken: missing callers → Touches; the session's source → Spec value 12; no `server.js`, no wait for #1194.
 - 5 taken: an earlier card's file could be claimed by another story → Spec value 13.
-Owner: recommended answers, unattended 24-12, values 0d198a77, main 4e910a964
+Owner: recommended answers, unattended 24-12, values 6a19d0b2, main 4354b2d86
 
 ## Status
 - 24-12: drafted at main 4e910a96. The critic's 8 findings and the last read's 4 points are in. Next: the user's yes.
