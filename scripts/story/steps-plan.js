@@ -10,7 +10,8 @@ const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
-const { resultAt, startHead, same } = require("./steps-start");
+const { resultAt, startHead } = require("./steps-start");
+const Review = require("./steps-review");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
 const quietOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
@@ -24,17 +25,6 @@ function runningOn(store, id) {
 }
 
 const headOf = (store, branch) => (branch ? spawnSync("git", ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout.trim() : "");
-
-/** The verdicts at the head: "running" while a reviewer works, else CHANGES, else APPROVED once every needed one approved */
-function reviewOf(store, facts, head, route, running) {
-  const names = require("../lib/own-agents").reviewersOf(store.config);
-  if (running.some((one) => names.includes(one.role))) return "running";
-  const latest = new Map();
-  for (const one of facts) if (one.kind === "verdict" && same(one.data?.sha, head)) latest.set(one.data.role, one.data.verdict);
-  if ([...latest.values()].includes("CHANGES")) return "CHANGES";
-  const approved = (role) => latest.get(role) === "APPROVED";
-  return approved("card-reviewer") && (route !== "risky" || approved("security-reviewer")) ? "APPROVED" : undefined;
-}
 
 /** The spec snapshot of one story that is not built (value 10), or undefined */
 function specOf(store, list, item, facts, sources) {
@@ -69,15 +59,17 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const head = story.head || headOf(store, branch);
     const card = Cards.readCard(store.dir, item.id);
     const starts = facts.filter((one) => one.kind === "agent-started");
-    const agents = [...new Set(starts.map((one) => one.data.role))].flatMap((role) => {
-      const busy = running.some((one) => one.role === role);
-      return busy || resultAt(facts, role, head) ? [{ role, head }] : [];
+    const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
+      const [role, lens = ""] = key.split("/");
+      const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
+      return busy || resultAt(facts, role, head, { lens }) ? [{ role: key, head }] : [];
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
     Object.assign(more, card && { card: true }, Cards.testsWrittenOf(store, item.id, branch) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
-    const review = reviewOf(store, facts, head, story.route, running);
+    const reviewers = Review.reviewersFor(store, item, story, facts, head), review = Review.reviewOf(store, facts, head, reviewers, running);
+    more.reviewers = [...reviewers, ...Review.lensesFor(story)];
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
     Object.assign(more, Merge.keysOf(store, item, head, story.pr));
@@ -137,7 +129,7 @@ function sees(store, session, facts) {
 
 const start = (role, brief) => `Start trickster:${role}: "${brief}"`; const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
 /** What one open row says, after `"Title" (#id): ` */
-function textOf(store, { item, story, row, who }, facts, session) {
+function textOf(store, { item, story, row, who, missing }, facts, session) {
   const id = item.id, card = () => Cards.brief({ id, branch: story.branch });
   const failing = (story.run?.failing || []).join(", ");
   const red = `PR ${story.pr}, failing: ${failing}`;
@@ -148,6 +140,7 @@ function textOf(store, { item, story, row, who }, facts, session) {
     const brief = `Fix round on #${id}, one brief: ${failing ? `${red}; ` : ""}${findings(story)}`;
     return stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`;
   };
+  const review = () => Review.startLines(missing, card(), start);
   switch (row) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
@@ -160,10 +153,10 @@ function textOf(store, { item, story, row, who }, facts, session) {
       const codex = story.testsWritten && !require("../codex/kinds").kindOf(Cards.readCard(store.dir, id).text, store.config, store.root).never;
       return codex ? `card saved: trickster codex run ${id}` : `card saved. ${start("builder", card())}`;
     }
-    case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${start(who, card())}`;
+    case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
     case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
     case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${start("pr-shipper", `${card()} Ship stopped${why}`)}`; }
-    case "shipped": return `shipped, PR #${story.pr}. ${start(who, card())}`;
+    case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": return builder();
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
@@ -195,7 +188,7 @@ function callLines(store, session, options) {
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
         if (why?.includes("ship it by hand")) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`);
       }
-      if ((who === "trickster" && !step.waits) || story.running.some((one) => one.role === who)) continue;
+      if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
       let text = textOf(store, step, facts, session);
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
       if (next && !step.waits && skips(options, id, next)) continue;

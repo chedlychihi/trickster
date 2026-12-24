@@ -6,6 +6,9 @@ const unanswered = (spec) => spec.answered < spec.findings;
 const needsRead = (s) => (s.route === "risky" || s.spec.buildItems > 3) && !s.spec.readAsBuilder;
 const started = (s, role, head = s.head) => Boolean(s.agents?.some((one) => one.role === role && one.head === head));
 const local = (s) => s.ci !== "github";
+/** The route's reviewers with no start at this head; "card-reviewer/<lens>" is its own role */
+const owed = (s) => (s.reviewers || ["card-reviewer"]).filter((role) => !started(s, role));
+const reviewerDue = (s) => !["APPROVED", "CHANGES"].includes(s.review) && owed(s)[0]?.split("/")[0];
 const shipDone = (s) => Boolean(s.ship && s.ship.head === (s.built ? s.built.head : s.head));
 const held = (s) => s.built && (s.built.concerns || s.built.openPart);
 const ran = (s) => s.run && ["red", "green", "none"].includes(s.run.state);
@@ -22,10 +25,10 @@ const ROWS = [
   ["spec-ready", (s) => s.spec?.agreed && !s.card && !s.testsWritten && (s.route === "risky" ? "test-writer" : "main")],
   ["tests-written", (s) => s.testsWritten && !s.card && s.route !== "tiny" && "main"],
   ["card-saved", (s) => s.card && !s.built && !started(s, "builder") && "builder"],
-  ["built", (s) => s.built && !held(s) && !shipDone(s) && (local(s) ? !s.review && !started(s, "card-reviewer") && "card-reviewer" : "trickster")],
+  ["built", (s) => s.built && !held(s) && !shipDone(s) && (local(s) ? reviewerDue(s) : "trickster")],
   ["built-open", (s) => held(s) && !shipDone(s) && "main"],
   ["ship-stopped", (s) => shipDone(s) && s.ship.status === "red" && !started(s, "pr-shipper") && "pr-shipper"],
-  ["shipped", (s) => !local(s) && s.pr && shipDone(s) && s.ship.status === "green" && ["open", "green"].includes(s.run?.state) && !s.review && s.mergeTurn && !started(s, "card-reviewer") && "card-reviewer"],
+  ["shipped", (s) => !local(s) && s.pr && shipDone(s) && s.ship.status === "green" && ["open", "green"].includes(s.run?.state) && s.mergeTurn && reviewerDue(s)],
   ["round-due", (s) => s.review === "CHANGES" && !s.roundCap && (local(s) || ran(s)) && !started(s, "builder") && "builder"],
   ["run-red", (s) => red(s) && s.review !== "CHANGES" && s.review !== "running" && !started(s, "ci-fixer") && "ci-fixer"],
   ["round-cap", (s) => s.review === "CHANGES" && s.roundCap && "owner"],
@@ -45,7 +48,7 @@ function rowsOf(story) {
     let who = next(story);
     if (!who) return [];
     if (story.builders === 0 && (LIGHT.includes(who) || (who === "trickster" && !shipDone(story)))) who = "main";
-    return [{ row, who, ...(row === "approved" && story.waitingOnUser ? { waits: story.waitingOnUser } : {}) }];
+    return [{ row, who, ...(story.reviewers && (row === "built" || row === "shipped") && who.endsWith("-reviewer") ? { missing: owed(story) } : {}), ...(row === "approved" && story.waitingOnUser ? { waits: story.waitingOnUser } : {}) }];
   });
 }
 

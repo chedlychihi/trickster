@@ -99,3 +99,18 @@ test("session start runs no start check: a builder's call is left to next, and o
   assert.match(said, /1 stories not fully checked at session start: trickster next/);
   assert.match(p.next("s1"), /"A change" \(#1\).*builder/);
 });
+
+test("a risky story's call names every reviewer of the route, until each has started", T, (t) => {
+  const p = world(t, { ci: "local" });
+  const card = require("node:path").join(p.dir, "card.md");
+  require("node:fs").writeFileSync(card, require("../helpers/card").smallCard({ files: ["A/input.txt"], risk: require("../helpers/card").RISK }));
+  const saved = p.story("card", "save", "1", card, "--route", "risky");
+  assert.equal(saved.status, 0, p.say(saved));
+  built(p);
+  const all = p.next("s1");
+  for (const role of ["card-reviewer", "security-reviewer", "Lens: windows-process", "Lens: performance"]) assert.match(all, new RegExp(role));
+  assert.equal(p.agent("card-reviewer").start().status, 0);
+  const rest = p.next("s1");
+  assert.match(rest, /Start trickster:security-reviewer/);
+  assert.match(rest, /Lens: performance/);
+});
