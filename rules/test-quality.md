@@ -12,6 +12,6 @@ Read with rule `no-shortcuts`. Tests follow these thirteen rules:
 - Flakes: a flaky test is fixed, or skipped with an issue linked in the skip reason; never re-run. [Non-determinism in tests](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html).
 - Sample repository: build it once per file and copy it for each test; never one `git init` or clone per test. [git init](https://git-scm.com/docs/git-init).
 - Git: ask git in one call for what one call can tell (one start, not several), and start no program a test does not need. [One call for many refs](https://git-scm.com/docs/git-for-each-ref).
-- Size: split a file before its time limit. A test that reads the whole project carries an `early:` comment with its reason in its first five lines; measure the marked files together, under 30 s on a quiet PC. [Files run apart](https://nodejs.org/api/test.html#test-runner-execution-model).
+- Size: a file near its time limit is split before it meets it. A test that reads the whole project carries an `early:` comment with its reason in its first five lines; measure the marked files together, under 30 s on a quiet PC. [Files run apart](https://nodejs.org/api/test.html#test-runner-execution-model).
 - Limits: a limit comes from a measured run on the slowest system, never a guess. [Test timeout](https://nodejs.org/api/cli.html#--test-timeout).
 - Children: a child a test starts runs outside the checkout, so it cannot change the files under test. [Child cwd](https://nodejs.org/api/child_process.html#child_processspawncommand-args-options).

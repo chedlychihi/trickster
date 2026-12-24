@@ -225,7 +225,7 @@ async function ship(ctx, opts) {
     console.log(pr.url); if (pr.isDraft && opensGreen) console.log("draft until its check is green"); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, extra: shippedPr ? { pr: shippedPr, draft } : {}, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
+    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, extra: draft ? { pr: shippedPr, draft } : {}, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
       if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
 }
 /** #1256 value 7: on the local route the approval ships and the merge follows the ship */
