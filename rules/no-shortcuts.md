@@ -28,8 +28,8 @@ For writers:
 - Whoever changes code corrects its comments in the same commit; the reviewer checks exactly that; a wrong comment counts as a fault.
 - Bad: `// loops over all orders`. Good: `// Oldest first: the bank refuses a newer refund before an older one.`
 - A story number stands only beside the reason, never in its place.
-- The first value does not judge the project's own comment style, a file's opening line that says what it is for, doc comments, licence heads, lint and type directives, `early:`, `trickster:` and `shortcut:` notes.
-- The second value holds for all of them: one your change makes wrong is corrected.
+- "Only what the code cannot show" does not judge the project's own comment style, a file's opening line that says what it is for, doc comments, licence heads, lint and type directives, `early:`, `trickster:` and `shortcut:` notes.
+- Correcting comments holds for all of them: one your change makes wrong is corrected.
 - Never rewrite comments of code you do not change.
 
 For the reviewer:

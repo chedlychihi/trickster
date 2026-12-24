@@ -116,4 +116,4 @@ Critic: spec-reviewer 24-12 at 3a502d27, 5 findings
 Owner: agreed 24-12, values 70682ba4, main 7dbc0b448
 
 ## Status
-- Done: spec drafted, critique taken. Next: owner's yes, build after #1298, #689, #1186. Open: none.
+- Done: spec agreed 24-12, built (rule section, Codex line, feature-build and card-reviewer clauses). Next: review and merge. Open: none.

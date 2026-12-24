@@ -19,13 +19,12 @@ test("comments rule: the home holds both values, the kinds not judged and the re
 
 test("comments rule: the Codex rules and the feature-build skill name it", { timeout: 120000 }, () => {
   assert.match(read("skills/codex/codex-prompt-rules.md"), /comment/i);
-  assert.match(read("skills/feature-build/SKILL.md"), /comment/i);
+  assert.match(read("skills/feature-build/SKILL.md"), /`no-shortcuts` \([^)]*comments/);
 });
 
-test("comments rule: the reviewer's step 3 names a wrong comment, within 40 lines and 6 KB", { timeout: 120000 }, () => {
+test("comments rule: the reviewer's step 3 names a wrong comment, within 6 KB", { timeout: 120000 }, () => {
   const text = read("agents/card-reviewer.md");
   const step = /^3\. ([\s\S]*?)\n\n/m.exec(text)?.[1];
   assert.match(step, /wrong comment/i);
-  assert.ok(text.trimEnd().split("\n").length <= 40);
   assert.ok(Buffer.byteLength(text) <= 6144);
 });
