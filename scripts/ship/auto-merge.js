@@ -13,6 +13,7 @@ function enabled(ctx) {
 
 /** Throws when this PR waits for the owner: it changes the config or a workflow (or its diff is unread), by day and by night; or it is risky and no night run is on (`got` is what `ready` returned) */
 function mayMerge(ctx, gate, pr, got) {
+  enabled(ctx); // #1256: asked again at every ask, the owner may turn the switch off while a merge waits
   let files;
   try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so --auto leaves it for the owner (${String(error.message).split("\n")[0]})`); }
   const bad = files.filter(require("./away-merge").FORBIDDEN);

@@ -161,3 +161,19 @@ test("update prints the switch line while the old git key is true, and not other
   assert.equal(again.status, 0, again.stdout + again.stderr);
   assert.match(again.stdout, /trickster\.autoMerge is no longer read: run `trickster switch autoMerge on`/);
 });
+
+// #1256 S1: the switch is asked again right before the merge, not only at the start
+test("autoMerge turned off while --auto waits in its gate: nothing is merged", { timeout: 300000 }, async (t) => {
+  const p = train(t, [{ files: { "A/pr1.txt": "one\n", hold: "1\n" } }], { template: tpls });
+  seedState(trustDir(p.main), { autoMerge: entry("on") });
+  p.asked("1 --auto");
+  const running = p.start("merge", ["1", "--auto"]);
+  const common = path.join(p.main, ".git");
+  await require("../helpers/ship").until(() => fs.existsSync(path.join(common, "lane-held")));
+  seedState(trustDir(p.main), { autoMerge: entry("off") });
+  fs.writeFileSync(path.join(common, "lane-release"), "");
+  const ended = await running.done;
+  assert.equal(ended.code, 1, ended.output);
+  assert.match(ended.output, /autoMerge is off/);
+  open(p);
+});
