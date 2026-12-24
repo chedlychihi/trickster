@@ -73,6 +73,7 @@ async function installGitHooks(root, { chain = false, out = console.log } = {}) 
   const settings = readSettings(plan.settingsFile);
   const kept = readJson(path.join(plan.dir, "chain.json"), null)?.path || null;
   if (plan.own.path && !chain) throw new Error(`core.hooksPath would replace the project's own hooks in ${plan.own.path} (${plan.own.names.join(", ")}): run trickster doctor --git-hooks --chain to run them after trickster's`);
+  require("./shelf").ignorePictures(plan.top); // #1252: a new drawing is never committed
   const linked = plan.own.path || kept;
   const ownNames = linked ? (plan.own.path ? plan.own.names : readJson(path.join(plan.dir, "chain.json"), {}).names || []) : [];
   fs.mkdirSync(plan.dir, { recursive: true });
