@@ -182,6 +182,7 @@ async function ship(ctx, opts) {
     step("push", "running");
     git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
     step("push", "green"); step("PR", "running");
+    require("./drawings").shipDrawings(ctx.root, base); // #1252: after the branch; never stops the ship
     let pr = find();
     const ref = story && refOf(story.id, store.clone());
     const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;

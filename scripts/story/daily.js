@@ -69,6 +69,8 @@ function daily(root, { now = Date.now() } = {}) {
   // slow tests' causes never fail the daily run: a failure is said, not thrown
   const unmeasured = (error) => process.stderr.write(`trickster: slow tests' causes not measured: ${error.message}\n`);
   try { Promise.resolve(require("../lanes/why").startBatch(ctx.root)).catch(unmeasured); } catch (error) { unmeasured(error); }
+  // #1252: shelves a ship could not send; never follows `cleanup`
+  try { out.push(...require("../ship/drawings").sendWaiting(ctx.root)); } catch (error) { out.push(`Upkeep: drawings not sent: ${error.message.split("\n")[0]}`); }
   writeJson(marker, { day: localDay(now) });
   return out;
 }

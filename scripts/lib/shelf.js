@@ -11,7 +11,7 @@ const PREFIX = "refs/trickster/drawings/";
 const ENTRY = /^([0-9a-f]{7})-([^/\\:]+\.(?:png|jpe?g|gif|webp|html|css))$/i;
 const WHO = { GIT_AUTHOR_NAME: "trickster", GIT_AUTHOR_EMAIL: "drawings@localhost", GIT_COMMITTER_NAME: "trickster", GIT_COMMITTER_EMAIL: "drawings@localhost" };
 
-const run = (cwd, args, { input, raw = false } = {}) => spawnSync("git", args, { cwd, input, timeout: 20000, windowsHide: true,
+const run = (cwd, args, { input, raw = false, timeout = 20000 } = {}) => spawnSync("git", args, { cwd, input, timeout, windowsHide: true,
   maxBuffer: 16 * 1024 * 1024, encoding: raw ? "buffer" : "utf8", env: { ...process.env, ...WHO, GIT_TERMINAL_PROMPT: "0" } });
 function git(cwd, args, options) {
   const done = run(cwd, args, options);
@@ -55,12 +55,17 @@ function entries(cwd, ref) {
   });
 }
 
-/** The shelf becomes exactly `list` ([{ entry, blob }]); an emptied one stays as an empty tree. Same content: no commit */
+const treeOf = (cwd, list) => git(cwd, ["mktree", "-z"], { input: list.map((one) => `100644 blob ${one.blob}\t${one.entry}\0`).join("") });
+/** A commit without a parent that holds exactly `list` ([{ entry, blob }]); no ref moves */
+const commitOf = (cwd, ref, list) => git(cwd, ["commit-tree", treeOf(cwd, list), "-m", `drawings of ${ref.slice(PREFIX.length)}`]);
+/** The commit a ref names, "" without one */
+const tipOf = (cwd, ref) => run(cwd, ["rev-parse", "--verify", "--quiet", ref]).stdout.trim();
+
+/** The shelf becomes exactly `list`; an emptied one stays as an empty tree. Same content: no commit */
 function write(cwd, ref, list) {
-  const tree = git(cwd, ["mktree", "-z"], { input: list.map((one) => `100644 blob ${one.blob}\t${one.entry}\0`).join("") });
-  const old = run(cwd, ["rev-parse", "--verify", "--quiet", ref]).stdout.trim();
-  if (old && git(cwd, ["rev-parse", `${old}^{tree}`]) === tree) return;
-  git(cwd, ["update-ref", ref, git(cwd, ["commit-tree", tree, "-m", `drawings of ${ref.slice(PREFIX.length)}`]), old]);
+  const old = tipOf(cwd, ref);
+  if (old && git(cwd, ["rev-parse", `${old}^{tree}`]) === treeOf(cwd, list)) return;
+  git(cwd, ["update-ref", ref, commitOf(cwd, ref, list), old]);
 }
 
 /** Files ([{ name, data }]) added to the spec's shelf → each one's sha7, in order */
@@ -121,4 +126,4 @@ function unheld(root, files) {
   return files.filter((_, at) => !raw[at] && !added[at]);
 }
 
-module.exports = { PICS, run, git, rootOf, linked, ignorePictures, specName, refOf, entries, write, put, fetched, bytesOf, inFolder, place, restore, unheld };
+module.exports = { PICS, PREFIX, commitOf, tipOf, run, git, rootOf, linked, ignorePictures, specName, refOf, entries, write, put, fetched, bytesOf, inFolder, place, restore, unheld };

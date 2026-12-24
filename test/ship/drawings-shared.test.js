@@ -10,6 +10,7 @@ const { ROOT, gitIn, tryGit, templateSet, project, bareRemote } = require("../he
 const { shipping, put } = require("../helpers/ship");
 const { seed } = require("../helpers/lanes");
 const { specText } = require("../helpers/spec-ready");
+const Shelf = require("../../scripts/lib/shelf");
 const { openStore } = require("../../scripts/story/store");
 const { addStory } = require("../../scripts/story/stories");
 const { PICS, at, png, draw, run, drawings, ok, save, entry, entries, shelf, refOf, drawingRefs } = require("../helpers/drawings");
@@ -125,6 +126,28 @@ test("a push in between is joined once more and nothing is lost", { timeout: 300
   p.shipped();
   assert.ok(fs.existsSync(mark), "the other push happened during ship");
   assert.deepEqual(p.sent("menu"), entries(first, second, theirs));
+});
+
+// the merge's removal side without the yes (part C): the older shelf is the state another clone would still hold
+test("a removed entry goes from the server, and an older shelf with the older seen version does not bring it back", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec("menu", 1);
+  const saved = p.keep(p.wt, "menu", [["kept.png", png("kept")], ["look.png", png("look")]]);
+  p.spec("menu", 1, [saved["kept.png"]]);
+  p.shipped();
+  const ref = refOf(p.wt, "menu"), seen = ref.replace("/drawings/", "/drawings-seen/");
+  const older = gitIn(p.wt, "rev-parse", ref).trim();
+  Shelf.write(p.wt, ref, Shelf.entries(p.wt, ref).filter((one) => one.file !== "look.png"));
+  p.spec("menu", 1, [saved["kept.png"]], { note: "the look goes é" });
+  p.shipped();
+  assert.deepEqual(p.sent("menu"), entries(saved["kept.png"]));
+  p.git("update-ref", ref, older);
+  p.git("update-ref", seen, older);
+  const own = p.keep(p.wt, "menu", [["own.png", png("own")]])["own.png"];
+  p.spec("menu", 1, [saved["kept.png"]], { note: "an older clone ships é" });
+  p.shipped();
+  assert.deepEqual(p.sent("menu"), entries(saved["kept.png"], own));
+  assert.deepEqual(shelf(p.wt, "menu"), entries(saved["kept.png"], own));
 });
 
 test("a refused ref never stops ship: it says so, doctor notes it, and the upkeep sends the shelves later", { timeout: 300000 }, (t) => {
