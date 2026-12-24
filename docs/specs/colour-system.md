@@ -35,8 +35,9 @@ First and daily:
 - 1. The user has one brand blue 2. a proven system's greys join it 3. the blue is untouched. → test: palette-check
 - 1. They tap none, quiet and lively on a page 2. they pick quiet. → test: motion-texts
 - 1. The built page is checked with motion off 2. the open part stands open. → test: still-shot
-- 1. They see two font pairs beside today's 2. the picked files stand in the project. → test: font-texts
+- 1. They see two font pairs beside today's 2. they pick one. → test: font-texts
 Failure and recovery:
+- 1. A font file is missing on the built page 2. the check names it. → test: font-missing
 - 1. A palette has grey text nobody can read 2. the check names the pair 3. a darker step of the same scale takes its place before the user sees it. → test: palette-check
 - 1. The sources cannot be reached 2. the message says so, today's colours stay. → test: palette-texts
 Another person or machine: none: the pick stands in the project's own file, a teammate gets it with git
@@ -123,12 +124,12 @@ Leaving and off:
 **Files and callers**:
 - A: new `scripts/lib/palette.js`, new `scripts/lib/palette-css.js`; one line in `bin/trickster.js` and in `scripts/lib/usage.js`
 - B: new `rules/colour-system.md`; `rules/screen-look.md`, `rules/web-design.md`, skills/orchestrate/ux-draw.md, skills/orchestrate/ux-looks.md, skills/orchestrate/ux-round.md (the table of runs), `skills/orchestrate/ux-built.md`, agents/ux-reviewer.md
-- C: new `rules/motion-system.md`, `scripts/lib/browser.js`, `test/unit/picture-steps-shot.test.js`; the same texts as B, after it
-- D: `rules/colour-system.md` and the same texts, after C
+- C: new `rules/motion-system.md`, `scripts/lib/browser.js`, `test/unit/picture-steps-shot.test.js`, a line in `scripts/lib/usage.js`; the same texts as B, after it
+- D: `scripts/lib/shot-breaks.js`, `test/unit/shot-breaks.test.js`, `rules/colour-system.md` and the same texts, after B; shares them with C, the second merges main
 - Names without code marks: held by "Pictures apart" (#1252) now
 
 **Texts**: new `docs/changes/1278-colour-system.md`.
-**Gone or changed**: changed `**Motion**: about 200 ms in, 140 ms out` in rule web-design (C): it points to the set
+**Gone or changed**: changed `**Motion**: about 200 ms in, 140 ms out` in rule web-design (C): it points to the set; changed its rows Font and Type (D): they point to the project's `## Type`
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
@@ -136,7 +137,7 @@ Leaving and off:
 | `test/docs/ui-rules.test.js` | update | the new concept in the design way | B |
 | `test/docs/draft-way-texts.test.js` | update | the new run and its place | B |
 
-**Lanes**: unit, docs. **Build items**: 6. **Route**: normal (reads files and prints; no hook, no process start).
+**Lanes**: unit, docs. **Build items**: 7. **Route**: normal (reads files and prints; no hook, no process start).
 **In flight**: part B starts after "Pictures apart" (#1252) is merged; part A shares only `scripts/lib/usage.js` with "A moving project" (#1274): the second merges main.
 
 ## Parts
@@ -145,7 +146,7 @@ Leaving and off:
 | A | Colours are measured (values 3, 4, 5) | 1 |
 | B | The design way uses it (values 1, 2, 6, 7) | 2 |
 | C | The design way offers motion (value 8) | 2 |
-| D | The design way offers fonts (value 9) | 1 |
+| D | The design way offers fonts (value 9) | 2 |
 
 Opened by; closed by; noticed by:
 - **A**: a palette table; `breaks: 0`; the exit code.
@@ -178,7 +179,7 @@ Loop: The two lines under Parts name it.
 - No setting, no migration. A project without a table: the command says `no palette table in <file>`; only after a pick is that a fault.
 
 ## Contract
-- New command `trickster palette check`; it only reads. New flag `trickster shot --still`.
+- New command `trickster palette check`; it only reads. New flag `trickster shot --still`, with or without `--steps`. New line `break: font not loaded "<name>"` of `trickster shot --breaks`.
 
 ## Test plan
 Journey palette-check (new `test/unit/palette-check.test.js`):
@@ -192,7 +193,8 @@ Journey palette-texts (new `test/docs/colour-system.test.js`):
 7. a rule text cannot be tried by a test: the first redesign after the merge is the real run
 
 Journey motion-texts (same file as palette-texts): tests 1 and 2 of its side file
-Journey font-texts (same file as palette-texts): the tests of its side file
+Journey font-texts (same file as palette-texts): tests 1 and 2 of its side file
+Journey font-missing (a case in `test/unit/shot-breaks.test.js`): its test 3
 Journey still-shot (a case in `test/unit/picture-steps-shot.test.js`): motion turned off shows the end state
 
 ## Critique
@@ -215,5 +217,12 @@ Critic: spec-reviewer 24-12 at e87129ed on part C, 6 findings, all taken
 - C5: the offer pushed a better one out, a "no" was forgotten → one more choice, a "no" for the project
 - C6: many items at once, a hidden tab, two wrong claims → rules 2 and 6, the wording
 
+Critic: spec-reviewer 24-12 at f6d24c2d on part D, 5 findings, all taken
+- D1: the browser's own check says yes to a font that is not there → a find of `--breaks`
+- D2: letters compared in each story, no tool for it → languages in the table
+- D3: which files, a clash with `web-design` → exact files, two rows changed
+- D4: the download question had no fixed place → one more choice in a round that happens anyway
+- D5: what the pictures show in a new project, which pairs → at most three, by the user's answers
+
 ## Status
-Parts A and B: tests first 2a7f35c6. Parts C and D added 24-12 after the user's yes; next: D's critic, then the tests of C and D.
+Parts A and B: tests first 2a7f35c6. Parts C and D added 24-12 after the user's yes, critics in; next: their tests.

@@ -59,7 +59,7 @@ What happens on the page chooses the movement, never the wish for one. Only the 
 - The picture check, when the change touches a file of `ui.files` and the project has a set:
   - it reads the diff: a time or curve written out, `infinite`, `transition: all`, or something moved outside rule 4 is a `fix`;
   - `trickster shot --still --steps <file>` takes the changed part with motion turned off: a missing end state is a `fix`.
-- New flag `trickster shot --still`: the page is told `prefers-reduced-motion: reduce` before it loads.
+- New flag `trickster shot --still`: the page is told `prefers-reduced-motion: reduce` before it loads, also without `--steps`.
 - Rule `web-design`: "**Motion**: the project's set (rule `motion-system`). No set yet: what already moves stays, a new part that must move takes the quiet times; none with `prefers-reduced-motion`."
 
 ## Not included
