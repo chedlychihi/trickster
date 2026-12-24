@@ -45,6 +45,7 @@ function run(rest, { store, env, out, err, local, caller, cwd }) {
   const done = store.record({ story: String(item.id), kind: "look-asked", by: "claude", data: { pr, shownAt: new Date(store.now()).toISOString(), pictures, head } });
   if (done.error) return fail(done.error);
   out(`Pictures shown for #${item.id} (${pictures.length}); the owner's Look OK in chat is read after now`);
+  require("../lib/offers").offer(store, "autoLook", null, out); // a subagent was refused above
   return 0;
 }
 

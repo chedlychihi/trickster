@@ -229,7 +229,7 @@ async function main(args, cwd = process.cwd(), cause) {
       const repaired = require("../story/watcher").tick(store, { cwd: ctx.root, pr: pr.number, repo });
       if (repaired.error) throw new Error(repaired.error);
     } catch (error) { console.log(`Story repair skipped: ${error.message}; run trickster story watch --once`); }
-    return 0;
+    if (!auto) require("../lib/offers").offer(store, "autoMerge", ctx.caller); return 0;
   } catch (error) {
     error.message = keyed(error.message, added); // #677 C3
     throw error;

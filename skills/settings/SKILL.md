@@ -18,7 +18,7 @@ Questions, options and values come from `trickster settings --ready [<set>] --js
    **The place**: where a `--json` has `place`, ask it right after the set, whatever set (setup: at step 8), and add `place=<id>` to steps 3 and 4.
 2. **"Want to adjust something?"** (multi-select, none is fine): the `topics` labels. Then one round for each ticked topic, from
    `trickster settings --ready <set> --json`. After the pace round, one text, no question: `Only you can type these, at any time: "auto merge on"
-   (approved work merges by itself), "night run until 08:00".`
+   (approved work merges by itself), "auto look on" (checked screens merge without your Look OK), "night run until 08:00".`
 3. **Show.** `trickster settings --ready [<set>] [<id>=<option> …]` writes nothing: show its lines.
 4. **Write.** Run the same words with `trickster set --ready …`: Claude Code's permission prompt is the yes, one for all answers. Declined:
    nothing is written; say so and go on. Report its lines. `in effect`: a script enforces it. `saved; Claude follows it`: a rule you follow,
