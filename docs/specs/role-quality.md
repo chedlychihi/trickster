@@ -65,8 +65,8 @@ Leaving and off:
    - `batch.md` names `trickster:prompt-reader`, `ci-failure` names `trickster:ci-fixer`, `feature-build` names `trickster:explore-cheap`.
 3. **A role nobody calls is found** (**dead code, for roles**), at two places:
    - **While trickster is built**, in `test/unit/workflow-map.test.js`. Each role says in the map how it starts: `step`, `some` (only some stories need it), `due` or `request`. `due` needs a row of value 1; the others need a skill or rule that holds `trickster:<name>`, not the role's own skill. A rhythm in the role's description (weekly, session end) allows only `due`. On today's texts it must fail for all three roles.
-   - **In each clone**, `trickster doctor` prints one note, exit code as today: `note: roles that should run and did not in the last 30 days: docs-checker (due), retro (due)`.
-   - The note covers roles of kind `step` and `due`, not `some` or `request`, nor learn when it is off, nor a retro on another clone. Days from `state.retentionDays`; nothing in a clone whose first record is younger than 14 days.
+   - **In each clone**, `trickster doctor` prints one note, exit code as today: `note: should run and did not in the last 14 days: docs-checker (due), retro (due)`.
+   - The note covers roles of kind `step` and `due`, not `some` or `request`, nor learn when it is off, nor a retro on another clone. 14 days, or `state.retentionDays` when that is shorter; nothing in a clone whose first record is younger than 14 days.
    - The user agreed that doctor names a role nobody calls: **this note is how it does**. A missing caller is the same for every user, so the test stops it before it ships; doctor shows its effect, no runs.
 4. **The spec writer gets its caller.** New `agents/spec-writer.md`, tools Read, Grep, Glob, Bash, PowerShell, Edit, Write, WebFetch. Drawings go to the `ux-reviewer`, wide searches to `explore-cheap`; the texts start no agent without a role any more. It replaces the general-purpose agents that write specs (about 114 of 189 starts).
    - Rule `feature-spec` and skill `feature-build` say: an agent that writes or changes a spec is `trickster:spec-writer`. The conversation may still write a small one itself.
@@ -75,7 +75,7 @@ Leaving and off:
    - **Trial before it ships** (**planted fault**): three briefs from finished stories, each with one false claim about the code. It must name at least two; else its text is improved and tried again.
    - One named exception to "no agent without a role": skill `assess`, whose two agents judge without our rules on purpose.
 5. **Every workflow gap gets a place at once**: `gap-place.md`, values 1 to 6.
-6. **A short menu, and skills that start by themselves**: `short-menu.md`, values 1 to 5.
+6. **A short menu, and skills that start by themselves**: `short-menu.md`, values 1 to 6.
 
 ## Parts
 | Part | One concern | Build items |
@@ -94,7 +94,7 @@ Order: E, H, F, G.
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
-**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G); gone skill `skills` (H); changed the `/` menu (H)
+**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G); gone skills `skills`, `module-review`, `windows-shell` (H); changed the `/` menu (H)
 **Build items**: 11
 **Route**: risky (a role's tools, the slots)
 **In flight**: #1256 changes `agents-status.js`, `next-start.js`, `steps-plan.js`: it merges first; #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
@@ -170,4 +170,5 @@ Critic, part G: spec-reviewer 24-12 at 3c687829, 8 findings, all taken
 - G6: the mark `gap?:` and `--ask` → value 4.
 - G7: the simpler shape taken, with the fix round kept → value 3.
 - G8: window, counts and files of the last line → value 5, Touches.
+Critic, part H: spec-reviewer 24-12 at 845b574f, 7 findings, all taken → `short-menu.md`, Status
 Owner: agreed 24-12, values 413fc275, main 9a98e5dd7
