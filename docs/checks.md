@@ -70,6 +70,9 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches; a `test/helpers/*.js` edit: only the lanes whose tests reach it, `docs/specs/helper-lanes.md`), runs them (one attempt, a timeout kills the process tree) prints each.
   `--lane <name>`: one lane; `--all`: all, no cache; `--light` is the shipping check.
+- A lane with `files: []` runs only with `--all` or `--lane`, also after a config edit (kept: the fallback lane, one
+  with `testGlob`, one that had files on the merge base). The check names it: `left out: …`. A lane running over 2
+  minutes prints a line, then every 5: `<lane>: 12 min (usually 110), last: "…"`.
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
@@ -110,7 +113,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   files, paths from the project root); nothing is printed when none is over 20 s.
 - `check` and `ship` keep the last 20 runs of each test file (time, pass or fail, content) in the trust folder
   (`test-history.json`), from Node's runner or from a lane's `junit: "<report.xml>"`: a repository-relative `.xml` path
-  git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
+  git ignores, removed before each run of the lane. A file red then green on the same content is flaky (over 5 from one red run: one idea); one over
   `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: one
   idea per file and kind), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
   check's result. The daily run measures up to three new slow files in the background and the cause goes on the finding's idea; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
