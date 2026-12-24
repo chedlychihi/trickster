@@ -20,6 +20,15 @@ const Mark = ({ state }) => { const [kind, sign, word] = MARK[state] || ["todo",
 const since = (iso) => Math.max(0, Date.now() - (Date.parse(iso) || Date.now()));
 const timeOfPart = (part) => (part.status === "running" ? span(since(part.startedAt)) : part.status === "waiting" ? "waits" : part.status === "stopped" ? "stopped" : durationOf(part.seconds));
 
+const id = (part) => `${part.source} ${part.system || ""} ${part.name}`;
+/** A try's own parts; a running GitHub try adds none until a workflow ends, so the red ones known from before stay with it */
+function partsOf(row, one) {
+  const own = one.parts.map((part) => ({ ...part, source: one.source }));
+  if (!one.running || one.source !== "github") return own;
+  return [...own, ...row.all.filter((part) => part.status === "red" && !own.some((each) => id(each) === id(part))).map((part) => ({ ...part, before: true }))];
+}
+const OnGitHub = ({ url }) => url && <a class="btn" data-small href={url} target="_blank" rel="noreferrer">Open on GitHub</a>;
+
 function LogWindow({ one, place, name, choose, onClose }) {
   const log = useLog(one.id, place, true);
   return <Log run={{ id: one.id, lanes: one.parts, running: one.running }} {...{ name, place, log, choose, onClose }} title={name} />;
@@ -32,9 +41,9 @@ function Said({ one, part, all, full, stop }) {
   const lines = running ? part.tail : red ? part.got?.lines : undefined;
   const copy = async () => { try { await navigator.clipboard.writeText(lines.join("\n")); setCopied("Copied"); } catch { setCopied("Not copied"); } };
   const url = part.url || one.url;
-  const open = pc ? <Button control="full-log" small onClick={() => full(part.place)} /> : url && <a class="btn" data-small href={url} target="_blank" rel="noreferrer">Open on GitHub</a>;
+  const open = pc ? <Button control="full-log" small onClick={() => full(part.place)} /> : <OnGitHub url={url} />;
   if (!running && !lines?.length) {
-    const why = red ? reasonOf(part) : { say: part.status === "green" ? "passed." : "did not run." };
+    const why = red ? reasonOf(part) : { say: part.status === "green" ? "passed." : part.status === "waiting" ? "waits to run." : "did not run." };
     return <div class="checks-said">
       <p><b>{partLabel(part, all)}</b> {why.say}</p>
       {why.command && <Copy row text={why.command} />}
@@ -57,14 +66,15 @@ function Said({ one, part, all, full, stop }) {
 function Panel({ row, state, store, chosenTry }) {
   const [picked, setPicked] = useState(null), [chosen, setChosen] = useState(null), [passedOpen, setPassedOpen] = useState(false);
   const [ask, setAsk] = useState(false), [error, setError] = useState(""), [log, setLog] = useState(null);
-  const at = Math.min(picked ?? (chosenTry >= 0 ? chosenTry : row.tries.length - 1), row.tries.length - 1);
+  const live = row.tries.findLastIndex((each) => each.running); // what runs is what one came for
+  const at = Math.min(picked ?? (chosenTry >= 0 ? chosenTry : live >= 0 ? live : row.tries.length - 1), row.tries.length - 1);
   const one = row.tries[at], newest = at === row.tries.length - 1;
   // the newest try shows what counts now, per part; an older one what it ran
-  const parts = newest && !one.running ? row.all : one.parts.map((part) => ({ ...part, source: one.source }));
+  const parts = newest && !one.running ? row.all : partsOf(row, one);
+  const onGitHub = one.running && one.source === "github";
   const first = (part) => (part.status === "red" ? 0 : part.status === "running" ? 1 : 2);
   const sorted = [...parts].sort((a, b) => first(a) - first(b));
   const shown = sorted.filter((part) => first(part) < 2), rest = sorted.filter((part) => first(part) === 2);
-  const id = (part) => `${part.source} ${part.system || ""} ${part.name}`;
   const part = sorted.find((each) => id(each) === chosen) || sorted[0];
   const from = part && (row.tries.findLast((each) => each.source === part.source && each.parts.some((other) => other.name === part.name && other.system === part.system && other.status === part.status)) || one);
   const off = Boolean(state.age) || !keyOf();
@@ -82,6 +92,7 @@ function Panel({ row, state, store, chosenTry }) {
     {row.tries.length > 1 && <div class="checks-try"><span>Try {at + 1} of {row.tries.length}, {hhmm(one.at)}</span>
       <button type="button" class="btn" data-small data-try aria-label="Earlier try" disabled={at === 0} onClick={() => setPicked(at - 1)}>‹</button>
       <button type="button" class="btn" data-small data-try aria-label="Later try" disabled={newest} onClick={() => setPicked(at + 1)}>›</button></div>}
+    {onGitHub && <div class="checks-said"><p>Running on GitHub.</p><div><OnGitHub url={one.url} /></div></div>}
     {part ? <div class="pn" data-alone={parts.length === 1 ? "" : undefined}>
       {parts.length > 1 && <ul>
         {shown.map(item)}
@@ -89,7 +100,8 @@ function Panel({ row, state, store, chosenTry }) {
         {(passedOpen || !shown.length) && rest.map(item)}
       </ul>}
       <div data-failed-part={parts.length === 1 && part.status === "red" ? part.name : undefined}><Said one={from} part={part} all={parts} full={(place) => setLog({ one: from, place })} stop={stop} /></div>
-    </div> : <p class="checks-said">No part ran to an end.</p>}
+    </div> : !onGitHub && <div class="checks-said"><p>No part ran to an end.</p>{one.source === "github" && <div><OnGitHub url={one.url} /></div>}</div>}
+    {one.running && one.source === "pc" && part?.status !== "running" && <div class="checks-said"><div>{stop}</div></div>}
     {one.running && one.source === "pc" && !keyOf() && <p class="why" data-why>{LOOK}</p>}
     {one.running && state.age && <p class="why" data-why>Stop waits until the connection is back.</p>}
     {error && <p class="err" data-reason role="alert">{error}</p>}
@@ -100,7 +112,7 @@ function Panel({ row, state, store, chosenTry }) {
 /** `now`: a row of Now, else of Earlier */
 export function Row({ row, now, open, toggle, state, store, chosenRun }) {
   const running = row.tries.findLast((one) => one.running);
-  const parts = running ? running.parts.map((part) => ({ ...part, source: running.source })) : row.all;
+  const parts = running ? partsOf(row, running) : row.all;
   const one = running || row.tries.at(-1);
   const result = running ? "running" : row.result;
   const marks = row.tries.filter((each) => !each.running);

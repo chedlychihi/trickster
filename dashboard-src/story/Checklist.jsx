@@ -26,7 +26,7 @@ function Line({ line, off, send, justTicked, onTick }) {
 export function Checklist({ row, record, data, off, send, ticked, setTicked }) {
   const [moreOpen, setMoreOpen] = useState(false), [moreDone, setMoreDone] = useState(false);
   const lines = data.lines || [], finished = row.stage === "done";
-  const onTick = (id, done) => setTicked(done ? [...ticked, id] : ticked.filter((one) => one !== id));
+  const onTick = (id, done) => setTicked((was) => (done ? [...was, id] : was.filter((one) => one !== id)));
   if (!lines.length) return !finished && !data.docs?.spec && <section class="story-card" data-checklist><Group title="Checklist" /><p class="story-quiet">Comes with the spec.</p></section>;
   const moved = lines.filter((one) => one.movedTo !== undefined), kept = lines.filter((one) => one.movedTo === undefined);
   const open = kept.filter((one) => !one.done || ticked.includes(one.id)), done = kept.filter((one) => one.done && !ticked.includes(one.id));

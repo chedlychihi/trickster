@@ -43,7 +43,7 @@ function triesOfGithub(state, got) {
     one.ids.push(`gh-${run.id}`);
     one.at = run.createdAt;
     one.title = run.title || one.title;
-    one.url = link(run.url) || one.url;
+    if (!run.result || !one.running) one.url = link(run.url) || one.url; // a running check links to the run that runs
     if (!run.result) { one.running = true; continue; }
     one.end = Math.max(one.end, atOf(run.updatedAt));
     one.seconds = Math.max(0, Math.round((one.end - atOf(one.at)) / 1000));

@@ -44,6 +44,7 @@
 .checks-said p{margin:0}
 .checks-said .story-copy{width:100%;max-width:520px;margin:0}
 .checks-open>.why,.checks-open>.err{margin:0 24px 8px}
+.checks-open>.checks-said{padding:4px 17px 8px}
 .checks-often{padding:0 16px 8px}
 .checks-often-row{display:grid;grid-template-columns:minmax(0,1fr) 320px 140px;gap:16px;align-items:center;height:36px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .checks-often-row span{color:var(--muted);text-align:right}

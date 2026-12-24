@@ -88,7 +88,7 @@ export function Checks({ state, store }) {
   const toggle = (row, group, isOpen) => {
     const id = idOf(row, group);
     if (isOpen) { setShut((list) => [...list, id]); setOpen((was) => (was === id ? null : was)); keep("run", null); return; }
-    setShut((list) => list.filter((one) => one !== id)); setOpen(id); keep("run", row.tries.at(-1).id);
+    setShut((list) => list.filter((one) => one !== id)); setOpen(id); keep("run", (row.tries.findLast((one) => one.running) || row.tries.at(-1)).id);
   };
   const rowOf = (row, group) => {
     const id = idOf(row, group), running = !group && row.tries.some((one) => one.running && one.source === "pc");
