@@ -82,6 +82,8 @@ Order: A, B, C, D.
 
 **Old tests**:
 - `test/docs/phase4b-docs-targets.test.js` "every real spec's Targets SHAs match": update, only the form of the line is checked (GitHub's checkout has no history)
+- `test/docs/phase4b-docs.test.js` "every trickster command ... exists": update, `drawings` joins the story commands (#1273 also edits this file; one word here)
+- `test/docs/draft-way-texts.test.js`: keep, the texts still say commit before the draft read
 - `test/story/draft-read-gate.test.js`, `test/story/ready-check.test.js`, `test/story/reviewers-once.test.js`, `test/unit/target-compare.test.js`, `test/story/story.test.js`, `test/story/gaps-run-22-12-specs.test.js`: keep, a tracked picture works as before
 - The approval-subjects test (unit): keep, the pattern stays for projects that track pictures
 
