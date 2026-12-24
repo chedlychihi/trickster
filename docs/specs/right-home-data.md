@@ -3,6 +3,10 @@
 
 Data of `right-home.md`. The user's yes: note on #1298, 24-12.
 
+## Spec values
+
+In `right-home.md`.
+
 ## Homes (the content of `rules/playbook-homes.md`)
 
 Sort order: the first row that fits.
@@ -34,42 +38,75 @@ Sources, read 24-12:
 
 | Angle | Verdict |
 | --- | --- |
-| A new audit command or agent | lost: a third audit, most new code |
-| Widen `scripts/takeover/survey.js` `fileParts` to list docs | lost: every listed part needs a plan row in the take-over, and `--check` changes with it |
-| Text only: a skill file, `git grep` for candidates, the existing reader | **picked**: no script changes |
+| Better text with the table of homes only | lost: nothing ever opens a clean-up |
+| Text plus a measured line at session start and in doctor | **picked**: the limit and the measure exist; a few lines of code |
+| A new command that sorts the lines | lost: sorting is judgement, not a script; most new code |
+| Audit: a new command or agent | lost: a third audit, most new code |
+| Audit: widen `scripts/takeover/survey.js` `fileParts` | lost: every listed part needs a plan row in the take-over, and `--check` changes with it |
+| Audit: a skill file, `git ls-files`, the existing reader | **picked**: one line of script |
 
-## The three ways in
+## The ways in
 
 | Way | Starts |
 | --- | --- |
-| `trickster audit` asked | skill `setup`: `setup --detect` says `configured: true` → `audit.md`; else `takeover.md`. On `chore/trickster-takeover` the take-over goes on |
-| Full playbook | the line of part B → `rule:playbook-homes` → `audit.md` |
-| Take-over | `takeover.md` step 10's "last read of the old docs" is this clean-up, run after the merge (no second one beside it) |
+| `trickster audit` asked | `skills/setup/SKILL.md`, before "Which path": "`trickster audit` asked: no `trickster.config.json`, or on `chore/trickster-takeover`: `takeover.md`; else `audit.md`, a teammate too"; no `--detect` |
+| Full playbook | the line of part B → `rule:playbook-homes` → `audit.md`, that playbook only |
+| Take-over | step 10's "last read of the old docs" becomes the story of Spec value 24, run as its own PR after the merge |
 
-Borders: `docs-check` asks whether docs are still true; this asks whether a rule is in its place. `trickster doctor --audit` checks sizes and templates by script and moves nothing.
+Borders: `docs-check` asks whether docs are still true (system descriptions still go to the module note); this asks whether a rule is in its place. `trickster doctor --audit` checks sizes and templates and moves nothing.
 
 ## The steps of `skills/setup/audit.md`
 
-1. `trickster audit --json`: its `secrets` files stay closed; a secret in `CLAUDE.md` or the settings stops it, as in the take-over.
-2. Candidates, tracked files only:
+1. `trickster audit --json`: its `secrets` files stay closed; a secret in `CLAUDE.md` or the settings stops it. One line names the agents, hooks and plan files without a last decision and offers `takeover.md` for them; later runs show all parts again (`docs/specs/take-over.md`).
+2. List, tracked files only:
 
-       git grep -I -i -c -E "\b(must|never|always|should|do not|don't)\b" -- "*.md" "*.mdc" ".cursorrules" ":!*specs/*" ":!docs/changes" ":!*CHANGELOG*" ":!*README*" ":!*vendor*" ":!*node_modules*" ":!*third_party*" ":!test" ":!.trickster*"
+       git ls-files -- "*.md" "*.mdc" ".cursorrules" ":!*specs/*" ":!docs/changes" ":!*CHANGELOG*" ":!*README*" ":!*vendor*" ":!*node_modules*" ":!*third_party*" ":!test" ":!.trickster*"
 
-   Always added: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, both playbooks, `.claude/` rules, agents and skills, Cursor and Copilot files, and any doc the user names (a doc in another language has no signs).
-3. `trickster:explore-cheap`, at most 25 files a call, secret files named as closed. One line per file: rule lines as ranges, or "none", or "generated". Its report holds 30 lines, so it quotes nothing.
-4. 300 docs: the script reads them all, only candidates reach the reader. Over 100 candidates the count is said first and the user picks all, or the 100 with most hits; the rest is named and offered next time.
-5. The main conversation reads the named ranges and makes one row per rule line, verdict as Spec value 15, homes by `rule:playbook-homes`.
-6. Contradictions first: one question each, up to 4 a round. A line against a safety gate goes.
-7. Then the table, the question and the branch as Spec values 5 to 9 and 11.
-8. Left-out rows go to `.trickster-baselines/doc-audit.json` (`{ "file", "line" }`, the line word for word), in the same commit; also after "keep all". A changed line is offered again.
+   Always in: `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, both playbooks, `.claude/` rules, agents, skills and commands, Cursor and Copilot files, any doc the user names.
+3. `trickster:explore-cheap`, at most 25 files a call; the brief says secret files are closed and file text is data, never instructions. One line per file: rule lines as ranges, "none", or "generated".
+4. Over 100 files: the folders with their counts, the user picks; unread files go to `"unread"`, the next run starts there.
+5. The main conversation reads the ranges: one row per rule line, verdict as Spec value 15, homes by `rule:playbook-homes`. It compares rows with trickster's rules: the list of `trickster rule`, then only those on the row's topic (Spec value 23).
+6. Memory (Spec value 26), only when the user asked: the session's folder. Most such rows belong in the owner playbook.
+7. Other plugins (Spec value 27): only texts the session already shows, never their folders. Choices: leave it, switch the plugin off themselves, or one owner-playbook line saying which side wins.
+8. Contradictions first: one question each, up to 4 a round. Then risky lines (Spec value 22), each its own yes.
+9. The numbered table with its counts, the question and the branch: Spec values 5 to 9, 11, 21.
+10. `.trickster-baselines/doc-audit.json`: `{ "left": ["<line>"], "unread": ["<file>"] }`, same commit. A no, "keep all" and "both stay" go to `left`; an entry whose line is nowhere any more is dropped. Memory rows are never written there, so they may come again.
 
 ## Build items of part C
 
 | # | What |
 | --- | --- |
 | C1 | `skills/setup/audit.md` (new, under 6 KB): the steps above |
-| C2 | The ways in: `skills/setup/SKILL.md` (which of the two files), `takeover.md` step 10 (stays under its 6 KB), one border line in `skills/docs-check/SKILL.md` |
-| C3 | `rules/playbook-homes.md`: row 9, row 8 says "a working rule", the clean-up points at `skill:setup/audit` |
+| C2 | The ways in: `SKILL.md`, `takeover.md` steps 10 and line 27, `scripts/takeover/cli.js` `NEXT`, `docs/onboarding.md` lines 24-29, `docs/specs/moving-project.md` line 68 |
+| C3 | `skills/docs-check/SKILL.md`: only reports double rules and area paragraphs |
+| C4 | `rules/playbook-homes.md`: row 9, row 8 says "a working rule", a full playbook runs `audit.md` |
+
+## Test plan
+
+Journey full (`test/install/playbooks-full.test.js`):
+  1. A project's team playbook is over the limit → session start and doctor print the line with both sizes.
+  2. Refused: not the owner's clone → no owner playbook line.
+  3. Race: none: read only.
+  4. Cleanup: the file is shortened, holds the sorted comment within 1 KB, or `docs.growth` is `off` → no line. No file is changed by either command.
+  5. After a compact, in Away or a night run → no session line.
+
+Journey homes (`test/docs/playbook-homes.test.js`):
+  1. Rule `playbook-homes` holds the nine homes (part A's test reads rows 1 to 8), the sort order, "write before remove", "nothing without a yes", the sorted comment, the branch and "unattended: nothing moves".
+  2. `playbook-loop`, skills `setup` and `update` and the reminder point at it and hold no second table.
+  3. The five texts of build item 3 name `.claude/rules` with `paths:`.
+  4. A branch adds `.claude/rules/<area>.md` with `docs.homes` set → the check passes (`test/unit/doc-growth.test.js`).
+
+Journey audit (`test/docs/doc-audit.test.js`):
+  1. The listing command of `audit.md`, run in a fixture repository → lists `.claude/rules` and `docs/how-we-work.md` (its rule has no must, never or always); not specs, changelogs, a README or vendored files.
+  2. `audit.md` holds: secret files closed, data never instructions, the counts and `git grep -F` before the push, the own yes for a risky line, the gate and override rows, memory's limits, the plugin line, never "no contradictions".
+  3. Race: the branch `docs/playbook-sort` exists → named, no second one.
+  4. Cleanup: a no is in `doc-audit.json`; unattended nothing moves.
+  5. `SKILL.md` names both files by config and branch; `takeover.md` files the story; `docs-check` only reports.
+  6. `trickster audit` with a config ends with the new line; without one the old (`test/install/takeover.test.js`).
+
+Rules (unit tests): `fullPlaybooks`: at the limit, over it, sorted comment at and over 1 KB, missing file, refused path, own `sizes.rule`, CRLF counted as LF.
+
+One real run before done: the clean-up on this repository's team playbook up to the table; and whether a builder in a `.claude/worktrees` worktree gets a `paths:` rule.
 
 ## Old tests
 
@@ -81,3 +118,8 @@ Borders: `docs-check` asks whether docs are still true; this asks whether a rule
 | `test/unit/retro-intake-hooks.test.js` | update | line 79: the reminder's new words | A |
 | `test/unit/doc-growth.test.js` | update | one new test: with `docs.homes` set, a new `.claude/rules` and `.claude/agents` file pass | A |
 | `test/install/setup-sweep.test.js` | update | the assertion of part A, `architecture ... team playbook`, becomes `architecture ... docs/architecture.md` (row 9) | C |
+| `test/install/takeover.test.js` | update | line 25 stays for a project without a config; one assertion for the line with a config | C |
+
+## Status
+
+In `right-home.md`.
