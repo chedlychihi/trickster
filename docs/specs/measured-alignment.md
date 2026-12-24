@@ -11,7 +11,7 @@ Ends / cleanup: none: nothing is stored.
 Settings: none
 Notifications: none
 Reuse: `collect`, `judge` and `changedParts` (`scripts/lib/shot-breaks.js`), `devtoolsHeight` (`scripts/lib/browser.js`), `--steps`, `data-part`, `data-intended`.
-Not included: the board's own fixes (parts A and B of this story); signs drawn by `::before` or a background image; a new flag or setting.
+Not included: the board's own fixes (parts A and B of this story); signs drawn by `::before` or a background image; the axis of a sign that follows text on its line; a new flag or setting.
 Open questions: none
 
 ## Use cases
@@ -32,7 +32,8 @@ Leaving and off: none: without `--breaks` nothing is measured
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| Signs | size and axis | 1 |
+| Sign size | one size for one role | 1 |
+| Sign axis | one axis in one item | 1 |
 | Opening | closed against open | 1 |
 | Texts | the reader's order | 1 |
 
@@ -45,57 +46,95 @@ Numbers and lines below are the spec's own choice.
 ### What is a sign
 | Counts | Does not count |
 |---|---|
-| a visible `svg` or `img`, or an element with no child element whose text is one character, not a letter or digit | longer text (chips, labels), a digit, anything inside an `svg` |
-| width and height both at most 32 px | a larger picture |
+| a visible `svg` or `img` | anything inside an `svg`, opacity 0 |
+| an element with no child element, display not inline, whose text is one character, not a letter or digit | longer text (chips, labels), a digit, an inline character |
+| an empty square box of 10 to 32 px with border or fill, as a note only | |
+| width and height at most 32 px | a larger picture |
+
+- **Sizes** come from layout (`offsetWidth`, for an `svg` its CSS size), never from a rotated box.
+- **`img`** is compared only with `img`.
 
 ### The three finds
 | Find | Compared | Fault when | Break | Note |
 |---|---|---|---|---|
-| sign size | the larger side of each sign of one role | two differ by more than 1 px | role said by `data-part` on the sign | role inferred |
-| off axis | the centre x of the first sign of each of 2 or more rows under each other | centres differ by more than 1 px and at most 8 px | both rows have the same tag and class | other rows of one parent, or of one `data-part` element |
-| jumps open | a clicked head and its parent, before the first step and after the last | a value below differs | always | only with `data-intended` |
+| sign size | the larger side of each sign of one role | two differ by more than 1 px | same `data-part`, or each sibling's head | other signs of one column, a drawn box |
+| off axis | the centre x of signs in one item whose heights do not overlap | centres in one column differ by more than 1 px | signs of `svg`, `img` or a character | a drawn box is one of the two |
+| jumps open | a clicked head, just before its click and after the last step | a value below differs | always | only with `data-intended` |
 
-- **Same role**: the same `data-part` name and state on the sign. Without it: the same parent tag and class (a heading or `summary` needs no class) and the same child place.
-- **Rows**: direct children of one parent, or signs inside one element with `data-part`; their signs do not overlap in height.
-- **Indent**: more than 8 px apart is another column, never a fault.
-- **Closed and open**: the steps file says it with `click` on the row head; the selector's first match is measured. One click a row: a second click closes it again.
-- **Jump values**: left and right edge of the head measured inside the parent's parent; left and top of its first text inside the head (more than 1 px); `border-radius` and `margin` of head and parent (any change).
-- **No click, no element before the steps, or gone after**: nothing is compared.
+- **Like siblings**: children of one parent with the same tag and first class.
+- **Column**: signs whose centres stand within 8 px of the leftmost one; more than 8 px apart is indent or another column.
+- **Same role**: the same `data-part` name and state (from 2 signs). Without it: the same column in 3 or more like siblings stacked under each other.
+- **Head**: the sibling's `summary`, else its first child. The break compares only the head signs; 3 siblings must have one.
+- **Item**: the innermost element with a like sibling, or with `data-part`, that holds both signs.
+- **Running text**: a sign with text before it on its own line is left out of the axis find, its x follows the words.
+- **Closed and open**: the steps file says it with `click` on the row head, the selector's first match; one click a row.
+- **Chain**: the head and its ancestors up to the first one with a like sibling, at most 3 levels up. The row is the last of them.
+
+| Jump value | Measured | Differs when |
+|---|---|---|
+| left and right inset | the row's box inside its container (the row's parent) | more than 0.5 px |
+| text left and top | the head's first text from the same container | more than 0.5 px |
+| `border-radius`, `margin`, `outline` | each element of the chain | any change |
+
+- **After**: measured when every finite animation has ended.
+- **Not compared**: `note: jumps open not compared <selector> (<why>)`, why = `no element before the click` or `gone after the click`.
+- **Page not loaded**: `breaks: not checked`, no find lines.
+- **Printing**: compared unrounded, printed with 1 decimal; one line per column, naming the smallest and largest (leftmost and rightmost) sign.
+- **One line per sign**: `sign size` wins over `changed part`.
+
+## Measured
+The rules above as a throwaway script on the real `shot` browser path, 24-12, width 1280.
+
+| Page | Signs | Breaks | Notes |
+|---|---|---|---|
+| board, old markup, Plan row clicked | 152 | 7 | 3 |
+| github.com/nodejs/node | 120 | 0 | 0 |
+| en.wikipedia.org/wiki/Cascading_Style_Sheets | 29 | 0 | 0 |
+
+| Board break | Lines |
+|---|---|
+| (a) head signs 16 and 20 px, no `data-part` | 1 |
+| (b) `.ku3 .fs svg` 2.5 px off `.kev svg` | 2 (the rule says 1 a column; the script did not merge two item levels) |
+| (c) Plan track row: margin and radius 0 to 8 px, text 8 px down | 1 |
+| Plan section: signs at 286 and 288 px (head chevron, filter button, story row) | 3, real 2 px offsets |
+
+- A Checks row clicked on the same board also gives `jumps open` (margin, radius, text 8 px).
+- Not tried: `data-part` roles, a drawn box alone, a page that does not load, the line formats of Contract.
 
 ## Touches
 **Files and callers**:
-- `scripts/lib/shot-breaks.js`: `collect` (signs), `judge` (the three finds), a new page function for the clicked heads; called by `scripts/lib/browser.js`.
-- `scripts/lib/browser.js`: `devtoolsHeight` measures the clicked heads before and after `runSteps`, at the same viewport, only with `breaks` and a click step.
-- `skills/orchestrate/ux-read.md`, `skills/orchestrate/ux-built.md`, `rules/component-sheet.md` (its `data-part` line): read by the ux-reviewer and the main conversation.
+- `scripts/lib/shot-breaks.js`: `collect` (signs), `judge` (the three finds), a new page function for one clicked head; called by `scripts/lib/browser.js`.
+- `scripts/lib/browser.js`: `devtoolsHeight` measures each head just before its click and all again after the last step, at one viewport, only with `breaks`; a navigation error stops with `breaks: not checked`.
+- `scripts/lib/browser-steps.js`: `runSteps` gains a hook before a click; called by `scripts/lib/browser.js`.
+- `skills/orchestrate/ux-read.md`, `ux-round.md` (step 4), `ux-built.md`, `rules/component-sheet.md` (its `data-part` line): read by the ux-reviewer and the main conversation.
 - `docs/changes/1316-measured-alignment.md` (new).
 
-**Gone or changed**: none: lines are only added.
-**Old tests**: none to change. The text tests (`test/docs/same-parts-texts.test.js`, `test/docs/early-findings-texts.test.js`, `test/docs/draft-way-texts.test.js`, `test/story/ux-round-texts.test.js`) stay green.
+**Gone or changed**: `changed \`Breaks: in the read's brief\`` (Texts): it stands in the measurements file.
+**Old tests**: none to change. `test/docs/early-findings-texts.test.js` still finds `Breaks: ` in `ux-round.md`; the other text tests stay green.
 **Lanes**: those `check` selects for these files; `trickster map touches` names no lane, so not checked here.
-**Build items**: 3.
+**Build items**: 4.
 **In flight**: parts A and B on their own branch change `dashboard-src`, none of these files; no open PR changes them (`gh pr list`).
 
 Texts, edited in place, each file within its limits, none raised:
 
 | File | Change |
 |---|---|
-| `ux-read.md`, the draft read | the order: 1 the picture alone, as a user, own list first (**anchoring**); 2 `shot --breaks` on the draft's page; 3 the drawing's code, changed parts only, only what a picture cannot show: a missing state, a fixed width that breaks with long text, a second copy of a part that exists (**white-box review**) |
-| `ux-built.md` | the picture check reads the picture before the lines of `--breaks`; a row that opens runs with `--steps` too; a sign or axis `note:` is a `fix` unless its reason is said |
+| `ux-read.md`, the draft read | the order: 1 the picture alone, as a user, own list first (**anchoring**); 2 the measurements file; 3 the drawing's code, changed parts only, only what a picture cannot show: a missing state, a fixed width that breaks with long text, a second copy of a part that exists (**white-box review**). Step 0's check of the `Breaks:` line moves to step 2 |
+| `ux-round.md`, step 4 | the `shot --breaks` lines and the `Breaks:` line go into one measurements file; the read's brief names only that file, opened after the reader's own list; shortened, the file is 1 byte under its limit |
+| `ux-built.md` | the picture check reads the picture before the lines of `--breaks`; a row that opens runs with `--steps` too; a sign `note:` is a `fix` unless its reason is said |
 | `component-sheet.md` | a sign carries `data-part="<role>"`; another size under one name is a break |
-
-`ux-round.md` is 1 byte under its limit and is not changed.
 
 ## Alternatives and non-goals
 - A flag or a config list of roles and heads: declined, `data-part` and `--steps` carry both.
 - Opening every `details` by script: declined, it misses other disclosures and the steps file already clicks.
-- Every inferred find a break: declined, a guessed role must not stop the draft read.
+- Every inferred find a break: declined, only the heads of like siblings are sure enough to stop the draft read.
 
 ## Design probe
-Uncovered: a sign drawn by CSS only → Not included. Rows in different parents without `data-part` → Not included. A row opened by hover → Not included.
+Uncovered: a sign drawn by `::before` only → Not included. A sign after text on its line, off its axis → Not included. A row opened by hover → Not included.
 General form: a record from the page, a rule in `judge`; the next measure is one more record kind.
 Wins: the three finds reach the reader without the owner; any later geometry check reuses the same path.
 Cost: one extra measure in the same browser session; a few lines of output, one a role or head.
-Changeability: the numbers (32, 1, 8) stand as named constants in `scripts/lib/shot-breaks.js`.
+Changeability: the numbers (32, 10, 1, 8, 0.5, 3) stand as named constants in `scripts/lib/shot-breaks.js`.
 Loop: a `break:` line opens it; a fix or `data-intended` closes it; the ready check and the picture check see an open one (the text rules of `ux-round.md` step 4 and `ux-built.md`).
 
 ## Rollout
@@ -106,18 +145,32 @@ No config or state format change. An older pinned copy prints no new lines. Undo
 - New lines:
   - `break|note: sign size <path> "<text>" (<a>px, <b>px at <path>)`
   - `break|note: off axis <path> "<text>" (<n>px from <path>)`
-  - `break: jumps open <path> "<text>" (<value> <closed> to <open>)`
+  - `break: jumps open <selector> (<value> <closed> to <open>; …)`
+  - `note: jumps open not compared <selector> (<why>)`
+- Changed: `breaks: not checked` also when the page did not load.
 
 ## Test plan
 Journey sign-finds (`test/unit/shot-breaks.test.js`, a real browser, skipped without one):
-  1. A page has `data-part` signs of 16, 18 and 20 px → a `break: sign size` line.
-  2. Two rows of one class have signs 2.5 px off → `break: off axis`.
-  3. Refused alarms: a child row indented 16 px, a chip, two roles of two sizes → no line.
+  1. Three stacked `details` with head signs of 16, 18 and 20 px, no `data-part` → one `break: sign size` line.
+  2. The story card's nesting (`.ku3 .fs svg` centre 21.5, `.kev svg` 24) in 2 like cards → one `break: off axis`.
+  3. Refused alarms: a child row indented 16 px, a chip, an inline character, opacity 0, two icons in a wrapped line of text, a rotating icon → no line.
 Journey jumps-open (`test/unit/shot-breaks.test.js`):
-  1. A steps file clicks a row head whose open state changes radius and margin → `break: jumps open`.
+  1. A click opens a row that gets margin, radius and outline → `break: jumps open`, also with the change on the head's parent.
   2. A row that only grows below its head → no line.
-Rules (unit tests): the tolerances (1 px nothing, 2.5 px a fault, 9 px nothing), break or note by role, `data-intended`, `old:`, one line a role, clean page text.
-Test files: `test/unit/shot-breaks.test.js`, `test/docs/same-parts-texts.test.js` (the order in `ux-read.md` and the line in `ux-built.md`)
+  3. Refused: a selector with no element before its click → `jumps open not compared`.
+  4. A page that does not load → `breaks: not checked`.
+Rules (unit tests): 1 px nothing and 2.5 px a fault (size, axis), 9 px nothing, 0.5 px (jumps), break or note by role and drawn box, `img` only against `img`, `data-intended`, `old:`, one line a column, `sign size` over `changed part`, clean page text.
+Test files: `test/unit/shot-breaks.test.js`, `test/docs/same-parts-texts.test.js` (the order in `ux-read.md`, the file in `ux-round.md`, the line in `ux-built.md`)
 
 ## Status
-Done: spec written, nothing built. Next: the critic, then the failing tests. Open: none.
+Done: spec written, critic round taken in, nothing built. Next: the last read, then the failing tests. Open: none.
+
+## Critique
+- The axis rule misses the card fault: rows are nested → Spec value 1 (all signs of one item, columns of 8 px).
+- The size rule misses 16, 18, 20 px without `data-part` → Spec value 1 (column in like siblings, break on the heads).
+- The jump is measured before all steps and misses the box on an ancestor → Spec value 1 (before each click, the chain, `outline`).
+- Head edges and offsets inside the head give false jumps → Spec value 1 (the row's insets and text from the container, 0.5 px).
+- Inline characters, hidden signs, photos and drawn boxes are judged wrongly → Spec value 1 (What is a sign).
+- A rotating or still moving element gives false sizes and states → Spec value 1 (layout sizes, finite animations ended).
+- The `Breaks:` line in the brief anchors the reader → Spec value 2 (the measurements file).
+- Silent skips, rounding and doubled lines are unsettled → Spec value 1 (not compared, not checked, one line a column).
