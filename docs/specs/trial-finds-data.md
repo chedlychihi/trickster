@@ -73,6 +73,7 @@ Belongs to `trial-finds.md`.
 
 | Test file | Do | What, or into which test | Part |
 | --- | --- | --- | --- |
+| `test/merge/first-review.test.js` | keep | new in this story, holds the new words | C |
 | `test/unit/short-path.test.js` | keep | readers rule unchanged | C |
 | `test/merge/gates-read-profile.test.js` | update | the guard at line 107 | C |
 | `test/helpers/merge-gate.js` | update | the fixture's config sets `review: "none"` unless a test asks for a review | C |
