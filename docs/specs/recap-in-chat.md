@@ -78,7 +78,7 @@ Leaving and off:
 5. The older spec `docs/specs/recap.md` gets a line at values 1, 2 and 5 that points here.
 
 ## Touches
-**Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `scripts/hooks/menu-section.js`, `hooks/band/ask.tsx`; the new flag in `scripts/lib/usage.js` and the head comments of `scripts/story/cli.js` and `scripts/story/cli-status.js`.
+**Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `scripts/hooks/menu-section.js`, `hooks/band/ask.tsx`; the new flag in `scripts/lib/usage.js` and the head comment of `scripts/story/cli-status.js`.
 **Texts**: `skills/recap/SKILL.md`, `docs/specs/recap.md`, `docs/specs/menu-section.md`, new `docs/changes/1270-recap-in-chat.md`.
 **Gone or changed**: changed `trickster story recap` (A)
 **Old tests**:
