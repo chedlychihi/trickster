@@ -1,6 +1,6 @@
 // What a page looks like before its first data (value 12; dash-10): the Board's own classes with grey blocks, so nothing jumps when the data
 // comes: the five closed sections, the stage line, the columns (board.css, columns.css).
-const SECTIONS = ["Needs you", "Checks", "Agents", "Plan", "Reports"];
+const SECTIONS = ["Needs you", "Checks", "Agents", "Plan", "Done", "Reports"];
 const COLUMNS = [3, 1, 3, 1, 1, 1]; // cards in a column
 const block = (key, style) => <div key={key} class="sk" style={style} />;
 

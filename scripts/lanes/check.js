@@ -187,7 +187,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
         // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
         if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written) {
-          const line = require("../ship/auto-ship").autoShip(ctx.root, store, story.id);
+          const line = require("../ship/auto-next").autoShip(ctx.root, store, story.id);
           if (line) console.log(line);
         }
       } catch (error) { console.error(`built not recorded: ${error.message}`); }

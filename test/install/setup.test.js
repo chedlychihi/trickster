@@ -174,6 +174,23 @@ test("setup on a configured repo: detect proposes the current config; apply keep
   assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8"), stories);
 });
 
+test("setup with unchanged answers leaves a file at an older number byte for byte (#1253)", (t) => {
+  const p = nodeApp(t);
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  fs.writeFileSync(p.config, JSON.stringify({ ...read(p.config), version: 23 }));
+  const before = fs.readFileSync(p.config, "utf8");
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  assert.equal(fs.readFileSync(p.config, "utf8"), before);
+});
+
+test("setup that rewrites an older file converts it before it raises the number (#1253)", (t) => {
+  const p = nodeApp(t);
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  fs.writeFileSync(p.config, JSON.stringify({ ...read(p.config), version: 13, modes: { default: "Turbo" } }));
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  assert.deepEqual([read(p.config).work?.default, read(p.config).modes], ["turbo", undefined]);
+});
+
 test("detect names the project's own git hooks: a core.hooksPath with hooks, or hooks in .git/hooks", (t) => {
   const p = nodeApp(t);
   fs.mkdirSync(path.join(p.main, ".githooks"));

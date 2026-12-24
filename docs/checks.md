@@ -19,7 +19,7 @@ A later profile name keeps these overrides; `--clear --proof` or `--clear --ci-p
 worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
 `review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
-head (its isolation checks are part of that review). An approval stays until its subject changes (`docs/specs/path-by-risk.md`), and one refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+head (its isolation checks are part of that review). A security approval stays while no changed file is on the risky list, decides for a gate, steers agents, installs, builds or starts something, or is no plain file (`docs/specs/risk-follows-change.md`); the card-reviewer reads every kept change and can end the approval with the class `needs-security-look`. One refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
 printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
 When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
 imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
@@ -140,13 +140,15 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
-- `lanes[].parts` (1 to 8, needs `testGlob`, #909): CI runs the lane as jobs `T.1of5` to `T.5of5`, part i every 5th file
-  from the i-th on. The lane's approval covers its parts; a part's green is never the lane's. No parts in a serial
-  profile or a local check; `check --lane T.2of5` runs one.
+- Parts (#909, #1269): CI runs a `testGlob` lane as jobs `T.1of3` to `T.3of3`, part i every 3rd file from the i-th on.
+  The plan takes the number from the job times on main, to keep a job under the base profile's `ci.partMinutes`
+  (3; 0 never splits); `lanes[].parts` (1 to 8) sets it exactly ([rules](specs/even-test-groups.md)). The lane's
+  approval covers its parts; a part's green is never the lane's. No parts in a serial profile or a local check.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
 - The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
   the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
+- A finished step's next start comes from here (#1256, `docs/specs/next-step-starts.md`): `scripts/story/watch-results.js` reads the GitHub run. Only the watch and `trickster doctor` read GitHub; they save the answer with its time. `trickster agents --watch --session <id>` ends when a ship or a run of this session's story has a result, and prints the next step.
 - A short text change (`work.profiles.<name>.shortLines`, `scripts/checks/short-path.js`) needs one reader and only warns on a shared file that merges cleanly; a `docs` or `chore` story with code is tested first. Spec: `docs/specs/short-route.md`.
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
@@ -188,7 +190,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
   same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
-- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`) keeps its approvals over a clean merge of main only while those three files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
+- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
 
 ## The local gate
 

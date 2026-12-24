@@ -22,12 +22,12 @@ const Own = require("../lib/own-agents"), OwnGates = require("../lib/own-gates")
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
 const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer"];
+const { reviewersOf } = require("../lib/own-agents");
 const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
-const reviewersOf = (config) => [...CORE, ...Own.stopNames(config)];
 /** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
 const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
@@ -76,7 +76,8 @@ function earlierClasses(ctx, id, skip = () => false) {
   const seen = new Map();
   for (const one of Facts.readFacts(ctx.store.factsFile).facts) {
     if (one.kind !== "verdict" || !refs.includes(String(one.story)) || skip(one)) continue;
-    for (const name of classesOf([].concat(one.data?.classes || []))) if (!seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
+    // #1265 value 6: the call for a security look is no bug class: never a repeat
+    for (const name of classesOf([].concat(one.data?.classes || []))) if (!name.toLowerCase().includes(require("../ship/accept").CALL) && !seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
   }
   return seen;
 }
@@ -241,8 +242,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
   if (!head) return;
   const settled = require("./review-gate").settle({ root: ctx.root, store: ctx.store, now: ctx.now }, id, head, "hook", { role: passed ? role : undefined, agentId });
   if (settled.written || settled.stands) {
-    const line = require("../ship/auto-ship").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
-    if (line) io.note(line);
+    ctx.shipAsked = true; // the agent's stop does not ask a second time
+    require("../ship/auto-next").autoShip(ctx.root, ctx.store, id, command && String(mine?.role).replace(/^[\w.-]+:/, "") === role ? agentId : null);
   }
 }
 

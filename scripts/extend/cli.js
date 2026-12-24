@@ -7,6 +7,7 @@ const Own = require("../lib/own-agents");
 const { git } = require("../ship/context");
 const { CONFIG_FILE, parseConfig } = require("../lib/config");
 const { GATES, PACKAGE } = require("../lib/overrides");
+const { convert } = require("../lib/migrations");
 
 const USAGE = "trickster extend check <name> | extend place <name> [--files <pattern,pattern>] [--result report|stop] --tried <hand-off of the try>";
 const SIZE = 6 * 1024;
@@ -75,11 +76,13 @@ function place(root, cwd, name, flags) {
   if (tried) return [tried];
   const file = path.join(root, CONFIG_FILE), text = read(file);
   if (text === null) return [`no ${CONFIG_FILE} in ${root}`];
-  const raw = JSON.parse(text.replace(/^\uFEFF/, ""));
+  // 24: the first format that knows an agent entry, so an older version says "newer", not "unknown"
+  const raw = convert(JSON.parse(text.replace(/^\uFEFF/, "")), 24);
   const files = String(flags.files || "").split(",").map((one) => one.trim()).filter(Boolean);
   const entry = { kind: "agent", name, ...(files.length ? { files } : {}), result };
   const others = (raw.extensions || []).filter((one) => !(one.kind === "agent" && one.name === name));
-  const next = `${JSON.stringify({ ...raw, extensions: [...others, entry] }, null, 2)}\n`;
+  const version = Math.max(raw.version ?? 1, 24);
+  const next = `${JSON.stringify({ ...raw, version, extensions: [...others, entry] }, null, 2)}\n`;
   parseConfig(next); // a config the schema refuses is never written
   fs.writeFileSync(`${file}.new`, next); // whole or not at all
   fs.renameSync(`${file}.new`, file);

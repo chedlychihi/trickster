@@ -75,7 +75,7 @@ test("journey three-update: every row of the conversion is applied, the first th
   const p = oldProject(t);
   const before = p.list().items;
   const done = updated(p, sourceRepo(t));
-  assert.equal(read(p.config).version, require("../../scripts/lib/config").FORMAT, "the config is at this package's format");
+  assert.equal(read(p.config).version, OLD, "nothing in the config is replaced: its number stays");
   assert.equal(p.list().version, 5, "list format 5");
   const item = p.item;
   const open = (id) => !item(id).resolution && !item(id).inbox && !item(id).doneAt;
@@ -160,7 +160,7 @@ test("journey three-update: a count that differs puts the old state back, and th
   updated(p, src);
   assert.equal(p.list().version, 5);
   fs.writeFileSync(p.config, config); // the config PR of the update, reverted
-  const back = run(older, p, ["update"]);
+  assert.equal(run(ROOT, p, ["update", "--rollback"]).status, 0); const back = run(older, p, ["update"]); // --rollback: the only way back (#1253)
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.equal(raw(p.file("stories.json")), before, "the old list is back");
 });

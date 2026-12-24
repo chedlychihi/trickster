@@ -86,7 +86,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
   let files = null, unread = null;
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
-  const profile = profileAt(ctx, { config: gate.config, story, files });
+  const profile = profileAt(ctx, { config: gate.config, story, files, settings: require("./settings-diff").sinceFork(ctx.root, remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid)) });
   if (show) console.log(lineOf(profile, gate.config.prGate.prRuns));
   const problems = [], collect = (run) => { try { run(); } catch (error) { problems.push(error.message); } };
   let checks = { checks: [] }, added = [];
@@ -168,7 +168,10 @@ async function main(args, cwd = process.cwd(), cause) {
     let gate = baseGate(ctx.root, base);
     const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
     const github = gate.config.prGate.ci === "github";
-    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => ready(ctx, CS.atMerge(ctx.root, repo, gate, base), repo, pr, { wait, approved: away || auto }))).headRefOid; // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
+    if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
+      const at = CS.atMerge(ctx.root, repo, gate, base), got = ready(ctx, at, repo, pr, { wait, approved: away || auto });
+      if (auto) require("./auto-merge").mayMerge(ctx, at, pr, got); // #1256 S3: a PR that waits for the owner is pushed nothing
+    })).headRefOid;
     const judged = git(ctx.root, "rev-parse", remoteBase(base)); // as baseGate fetched it, before any gate runs
     const route = github ? CI.route(ctx, gate, pr) : { fallback: false };
     console.log(route.line || switchLine(ctx.root, "localGate"));
@@ -241,6 +244,7 @@ function mergePr(ctx, repo, pr, head, linked) {
     const body = path.join(dir, "body.md");
     fs.writeFileSync(body, pr.body || "");
     gh(["pr", "merge", String(pr.number), "--repo", repo, "--merge", "--match-head-commit", head, "--body-file", body], { cwd: ctx.root });
+    require("../story/steps-merge").noteMerge(ctx.root, ctx.config, pr.number, process.env.CLAUDE_CODE_SESSION_ID); // #1256 value 8
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 

@@ -53,6 +53,8 @@ test("each tracked test file is in exactly one lane, and the lanes add up to the
 // Red: a test path under scripts/ or test/ that matches no tracked file, in a comment, in a lane folder (or journeys),
 // or flat under a name that a lane folder has. Other paths are fixtures' own.
 const MADE_UP = {
+  "test/merge/risk-follows.test.js": ["test/unit/plain.test.js"],
+  "test/merge/settings-and-day-merge.test.js": ["test/unit/old.test.js", "test/unit/new.test.js"],
   "scripts/checks/mechanical.js": ["test/phase4b-docs.test.js", "test/lane-guard.test.js", "test/fixture-budget.test.js"], // old layout, still accepted (#1149)
   "test/unit/mechanical-layouts.test.js": ["test/lane-guard.test.js"], // the old layout on purpose
   "test/docs/config-format-8.test.js": ["test/journeys/c.test.js"],

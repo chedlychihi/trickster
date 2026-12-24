@@ -1,6 +1,6 @@
 ---
 name: pr-shipper
-description: Use when a finished branch conflicts with the base branch, its local check is red, or an agent must ship it as a pull request.
+description: Use when the automatic ship stopped, or a finished branch conflicts with the base branch or its local check is red.
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
 model: sonnet
 effort: medium
@@ -8,8 +8,8 @@ color: green
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
 
-Ship one finished branch. Input: the branch and its worktree, story #<id>, and whether the user declared a feature
-done (a feature's PR waits for that; fixes, chores and docs ship at once). Follow skills `ship-a-branch` and
+Ship one finished branch whose automatic ship stopped. Input: the branch and its worktree, story #<id> and the line the
+ship stopped with. A PR opens as soon as the branch is built, a feature's too. Follow skills `ship-a-branch` and
 `pr-format`.
 
 On the GitHub route (`prGate.ci: github`) every round ships before its reviewers, a fix round too: ship merges the base.

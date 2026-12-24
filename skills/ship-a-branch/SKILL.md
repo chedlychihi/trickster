@@ -5,8 +5,9 @@ description: Use when a branch is built and ready for its PR (main conversation 
 
 # Ship a branch
 
-Outside Light, `trickster:pr-shipper` owns this flow, including a conflict or a red check. On the GitHub route every
-round ships first (ship merges the base); reviewers start on the shipped head.
+Outside Light, trickster starts the ship itself: at a built head on the GitHub route, at an approved, green one on the
+local route. It opens the PR then, a feature's too; reviewers start on the shipped head. `trickster:pr-shipper` takes a
+stopped ship, a conflict or a red check. The steps below are what it does, and what you do when you start one yourself.
 
 1. Start from a clean, built, approved work branch carrying the story's ref (`trickster story pr-name <id>` prints
    the branch and title: `<clone>-<n>` so the other clone's watcher finds it).
@@ -29,7 +30,7 @@ round ships first (ship merges the base); reviewers start on the shipped head.
 5. trickster ship recorded the PR's fact (never `story fact`); its merge moves the story by itself
    (`trickster story watch`).
 6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup` (a red generated run outside `prGate.requiredChecks` never blocks). Merge only your own PR, only when its
-   `prGate.status` status is green and the owner's autoMerge switch is on (`trickster merge <pr> --auto` checks it and holds a risky PR by day); a UI story waits for
+   `prGate.status` status is green and the owner's autoMerge switch is on (`trickster merge <pr> --auto` checks it and holds a risky PR by day unless riskyMerge is on); a UI story waits for
    the user's Look OK (`ui.lookStep`; they say it in the chat after you ran `trickster story look-shown <id>`, the typed `trickster story fact <id> look-ok --by you` is the fallback). Otherwise report it green, ready to merge.
 7. `trickster merge <n>` checks the merge gate, then runs the local merge gate on the PR's head (the base's lanes,
    docs-only PRs included, and `doctor --audit`: a changed file with more findings than the base blocks), then carries the

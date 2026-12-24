@@ -8,6 +8,7 @@ const MINUTE = 60000;
 const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
 const CLAIM_MS = 5 * MINUTE; // no agent ever claimed the start
 const PER_LENS = ["card-reviewer", "security-reviewer", "ux-reviewer"]; // counted per story and lens
+const PER_STORY = [...PER_LENS, "pr-shipper", "ci-fixer"]; // #1256 value 6: a place per story
 const SEVERAL = { "test-writer": 2, "spec-reviewer": 2, "explore-cheap": 3, researcher: 3 }; // every other kind: 1
 
 /** Refused for every start, whatever the kind and whether or not the list can be read */
@@ -34,10 +35,12 @@ function asked(args, role, set, profile) {
 }
 
 /** The entries that hold a place beside `entry` (a reviewer on no known story: none) */
-function running(entries, entry, now) {
-  return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other
+function running(ctx, entries, entry, now) {
+  const gone = require("../story/agent-pulse").goneBy(ctx.root, ctx.store.config); // #1256 value 6
+  return entries.filter((one) => one.role === entry.role && !one.cloud && !one.other && !gone(one, ctx.now)
     && now - Date.parse(one.doingAt || one.since) < (one.agentId ? SIGN_MS : CLAIM_MS)
-    && (!PER_LENS.includes(entry.role) || (lib.jobId(entry.job) !== null && lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
+    // a reviewer on no known story holds no place; a pr-shipper or ci-fixer on none shares one
+    && (!PER_STORY.includes(entry.role) || ((lib.jobId(entry.job) !== null || !PER_LENS.includes(entry.role)) && lib.jobId(one.job) === lib.jobId(entry.job) && (one.lens || "") === (entry.lens || ""))));
 }
 
 function full(others, entry, profile, most, now) {
@@ -45,7 +48,7 @@ function full(others, entry, profile, most, now) {
   if (others.length < most) return null;
   if (!most) return `The ${profile} profile starts no ${role} agent (work.profiles.${profile}.builders is 0): the main conversation builds.`;
   const who = others.map((one) => `${one.job} (${Math.max(0, Math.round((now - Date.parse(one.since)) / MINUTE))} min)`).join(", ");
-  const on = PER_LENS.includes(role) ? ` on this story${entry.lens ? ` with lens ${entry.lens}` : ""}` : "";
+  const on = PER_STORY.includes(role) ? ` on this story${entry.lens ? ` with lens ${entry.lens}` : ""}` : "";
   return `${others.length} ${role}${others.length === 1 ? " runs" : "s run"}${on}: ${who}. Start it when one is done.`;
 }
 
@@ -62,13 +65,20 @@ function rulesOf(ctx, args, role) {
   return { profile: profile.name, most: role === "builder" ? profile.builders : set.most ?? SEVERAL[role] ?? 1, ...asked(args, role, set, profile.name) };
 }
 
+/** The place count's refusal alone for `entry`, else null (the call lines, #1256 value 5) */
+function placeFor(ctx, entry) {
+  const rules = rulesOf(ctx, {}, entry.role);
+  const read = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
+  return full(running(ctx, Array.isArray(read) ? read : [], entry, ctx.now), entry, rules.profile, rules.most, ctx.now);
+}
+
 /** What `take` would refuse with, read without a lock and writing nothing → { reasons, notes } */
 function wouldTake(ctx, args, entry) {
   try {
     if (foreign(entry)) return { reasons: [foreignRefusal(ctx, args, entry)].filter(Boolean), notes: [] };
     const rules = rulesOf(ctx, args, entry.role), now = Date.now();
     const read = require("../lib/artifacts").readJson(ctx.agentsFile, [], { warn: () => {} });
-    const count = args.resume ? null : full(running(Array.isArray(read) ? read : [], entry, now), entry, rules.profile, rules.most, now);
+    const count = args.resume ? null : full(running(ctx, Array.isArray(read) ? read : [], entry, now), entry, rules.profile, rules.most, now);
     return { reasons: [count, ...rules.wrong].filter(Boolean), notes: rules.notes };
   } catch (error) { // as take: an unreadable setting passes and is told
     return { reasons: [tooHigh(args.effort)].filter(Boolean), notes: [`this start was not checked against the profile (${lib.clip(error.message, 120)})`] };
@@ -78,6 +88,8 @@ function wouldTake(ctx, args, entry) {
 /** Adds the start's entry, unless the profile refuses it → { why, reasons } | { notes } */
 function take(ctx, args, entry) {
   let reasons = [], added = false, notes = [];
+  const model = args.model || (!args.resume && Object.hasOwn(SHIPPED, entry.role) ? SHIPPED[entry.role].model : null);
+  if (model) entry.model = model; // the board shows it (#965); unknown: left out
   const add = (entries) => { added = true; return [...entries, entry]; };
   const high = tooHigh(args.effort);
   try {
@@ -96,7 +108,7 @@ function take(ctx, args, entry) {
       // a date in the future counts as now and is saved so, else its place never frees
       let dated = false;
       for (const one of entries) for (const key of ["since", "doingAt"]) if (Date.parse(one[key]) > now) { one[key] = new Date(now).toISOString(); dated = true; }
-      const count = broken || args.resume ? null : full(running(entries, entry, now), entry, rules.profile, rules.most, now);
+      const count = broken || args.resume ? null : full(running(ctx, entries, entry, now), entry, rules.profile, rules.most, now);
       const wrong = [count, ...rules.wrong].filter(Boolean);
       if (wrong.length) { reasons = wrong; return dated ? entries : null; }
       return add(entries);
@@ -110,4 +122,4 @@ function take(ctx, args, entry) {
   return reasons.length ? { why: reasons.join(" "), reasons } : { notes };
 }
 
-module.exports = { take, wouldTake, tooHigh, SEVERAL };
+module.exports = { take, wouldTake, placeFor, tooHigh, SEVERAL };

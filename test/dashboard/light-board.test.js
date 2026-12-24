@@ -1,6 +1,6 @@
-// Journey light-board (docs/specs/keep-light.md, values 2 to 5, #1175): the board gets the open stories only, Done loads when it
+// Journey light-board (docs/specs/keep-light.md, values 2 to 5, #1175; the Done section: done-section.md, #1194): the board gets the open stories only, Done loads when it
 // is seen, search finds finished stories, and a finished story's window still opens. The names the tests read: GET /api/done
-// answers { rows, total }, GET /api/find answers { rows }; a failed load is `.doc-failed` with a "Try again" button.
+// ?list= answers { rows, total }, GET /api/find answers { rows }; a failed load is `.doc-failed` with a "Try again" button.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -38,16 +38,6 @@ test("the state holds open stories only: no bigger story of a drawn row, no pare
   assert.equal(state.status.stages.done, 6, "the Done count still counts every one");
 });
 
-test("the state counts the stories finished since ?since=", { timeout: 120000 }, async (t) => {
-  const { where } = sample(t);
-  addDone(where.store, 2, { age: 60000 });
-  addDone(where.store, 3, { age: 5 * 86400000 });
-  const dashboard = await served(t, where);
-  const since = Date.now() - 3600000;
-  const state = json(await ask(dashboard, `/api/state?since=${since}`));
-  assert.equal(state.doneSince, state.status.stages.done - 3, "all but the three of five days ago");
-});
-
 test("a done story a project's stage after Merge still draws stays in the state; one past it does not", { timeout: 120000 }, async (t) => {
   const { where } = sample(t, { extra: { extensions: SIGN_OFF } });
   const [waiting, signed] = addDone(where.store, 2);
@@ -57,7 +47,7 @@ test("a done story a project's stage after Merge still draws stays in the state;
   assert.deepEqual([idsOf(state).includes(waiting), idsOf(state).includes(signed)], [true, false]);
 });
 
-test("a check run names its finished story, and a finished story's drift row carries its own title and link", { timeout: 120000 }, async (t) => {
+test("a check run names its finished story, and a merged, unwritten story is no drift row (#1194)", { timeout: 120000 }, async (t) => {
   const s = driftSample(t);
   record(s.where, "6000-byid", { story: 4 });
   patch(s.where, 3, { link: { branch: "feature/a-3-search" }, short: "Search" });
@@ -67,10 +57,10 @@ test("a check run names its finished story, and a finished story's drift row car
   assert.deepEqual([run("6000-byid").title, run("6001-bybranch").title, run("6001-bybranch").short], ["Release notes", "Search page", "Search"]);
   assert.ok(!idsOf(state).includes(s.merged), "the merged story is finished");
   const gap = state.status.needsList.find((one) => one.kind === "drift" && one.id === s.merged);
-  assert.deepEqual([gap.row?.id, gap.row?.title, gap.row?.link?.pr], [s.merged, "Merged story", 90]);
+  assert.equal(gap, undefined);
 });
 
-test("on the Board the names of finished stories stay: the check, the drift row; no bigger story groups them", { timeout: 120000 }, async (t) => {
+test("on the Board the names of finished stories stay on a check; no bigger story groups them", { timeout: 120000 }, async (t) => {
   const s = driftSample(t);
   const [main] = addDone(s.where.store, 1, { fields: () => ({ title: "Whole shop" }) });
   patch(s.where, main, { level: "main" });
@@ -83,29 +73,22 @@ test("on the Board the names of finished stories stay: the check, the drift row;
   assert.equal(page.$(`[data-big-group="${main}"]`), null);
   page.$('[data-strip="checks"] summary').click();
   assert.match(words(page.$('[data-strip="checks"]')), /Release notes/);
-  openPlan(page);
-  await page.until(() => /Merged story/.test(words(page.$('[data-list="drift"]'))), 6000, "the drift row's title");
 });
 
-test("/api/done gives 30 rows newest first with the range's total, pages without a gap or a repeat, a story without a finish time last", { timeout: 120000 }, async (t) => {
+test("/api/done lists 20 finished rows newest first with the total, pages over a tie without a gap or a repeat", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const tie = ago(40 * 60000);
-  const made = addDone(where.store, 40, { age: 10 * 60000, fields: (n) => (n >= 25 && n < 35 ? { doneAt: tie, resolution: { kind: "done", by: "merge", at: tie } } : {}) });
-  const [byResolution, timeless] = addDone(where.store, 2);
+  const made = addDone(where.store, 40, { age: 10 * 60000, fields: (n) => (n >= 15 && n < 25 ? { doneAt: tie, resolution: { kind: "done", by: "merge", at: tie } } : {}) });
+  const [byResolution] = addDone(where.store, 1);
   patch(where, byResolution, { doneAt: null, resolution: { kind: "done", by: "you", at: ago(1000) } });
-  patch(where, timeless, { doneAt: null, resolution: { kind: "done", by: "you" } });
-  patch(where, 4, { doneAt: ago(20 * 86400000) });
   const dashboard = await served(t, where);
-  const first = json(await ask(dashboard, "/api/done?since=0"));
-  assert.equal(first.total, 43);
-  assert.equal(first.rows.length, 30);
+  const read = async (after) => json(await ask(dashboard, `/api/done?list=closed&since=1${after ? `&after=${after}` : ""}`));
+  const first = await read();
+  assert.equal(first.total, 41, "story 4 of the sample was merged, the rest closed without a merge");
+  assert.equal(first.rows.length, 20);
   assert.deepEqual(first.rows.slice(0, 2).map((row) => row.id), [byResolution, made[0]], "resolution.at stands in for doneAt");
-  const last = first.rows.at(-1);
-  const rest = json(await ask(dashboard, `/api/done?since=0&after=${encodeURIComponent(last.doneAt)},${last.id}`)).rows;
-  assert.equal(rest.at(-1).id, timeless, "no finish time: last");
-  assert.deepEqual([...first.rows, ...rest].map((row) => row.id).sort((a, b) => a - b), [4, ...made, byResolution, timeless].sort((a, b) => a - b), "every one once");
-  const week = json(await ask(dashboard, `/api/done?since=${Date.now() - 7 * 86400000}`));
-  assert.equal(week.total, 41, "the range's total leaves out the old and the timeless one");
+  const second = await read(first.rows.at(-1).id), third = await read(second.rows.at(-1).id);
+  assert.deepEqual([...first.rows, ...second.rows, ...third.rows].map((row) => row.id).sort((a, b) => a - b), [...made, byResolution].sort((a, b) => a - b), "every one once");
 });
 
 test("/api/find finds finished stories by title, short title, number, kind and tag, at most 6, never an open one", { timeout: 120000 }, async (t) => {
@@ -126,47 +109,16 @@ test("a finished story's read carries its own row", { timeout: 120000 }, async (
   assert.deepEqual([body.row?.id, body.row?.title, body.row?.stage], [id, "Old one", "done"]);
 });
 
-test("the first page asks for no finished rows; Done in view draws 30, Show more 60, none twice", { timeout: 120000 }, async (t) => {
-  const { where } = sample(t);
-  addDone(where.store, 70);
-  const page = await board(t, await served(t, where));
-  assert.match(words(page.$("[data-done] h2")), /71 stories/, "the count is there before any row");
-  assert.deepEqual([doneIds(page).length, asked(page, "/api/done").length], [0, 0], "nothing asked while Done is not seen");
-  await seeDone(page);
-  assert.equal(doneIds(page).length, 30);
-  assert.match(words(page.$("[data-done] .more")), /Show more 41/, "from the range's total");
-  page.$("[data-done] .more").click();
-  await page.until(() => doneIds(page).length === 60, 6000, "30 more rows");
-  assert.equal(new Set(doneIds(page)).size, 60);
-});
-
-test("a story finished while Done is open leaves its column, and the count and the list follow", { timeout: 120000 }, async (t) => {
+test("the first page asks for no finished rows; a story finished while Done is open leaves its column and is counted", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const page = await board(t, await served(t, where));
+  assert.equal(asked(page, "/api/done").length, 0, "nothing asked while Done is not opened");
   await seeDone(page);
+  await page.until(() => doneIds(page).includes(4), 6000, "the finished one");
   legacyMove(where.store, 1, "done");
-  patch(where, 1, { doneAt: new Date().toISOString(), resolution: { kind: "done", by: "merge", at: new Date().toISOString() } });
-  await page.untilAdvancing(() => doneIds(page).includes(1), 40, "the finished story in the list");
+  patch(where, 1, { doneAt: new Date().toISOString(), resolution: { kind: "dropped", by: "you", at: new Date().toISOString() } });
+  await page.untilAdvancing(() => /1 closed/.test(words(page.$('[data-section="done"]'))), 40, "the count of the closed ones");
   assert.equal(page.$('[data-card="1"]'), null);
-  assert.match(words(page.$("[data-done] h2")), /2 stories/);
-  assert.ok(asked(page, "/api/done").length > 1, "the list was asked again for the new count");
-});
-
-test("Done that cannot load says so in one line, and Try again loads it; a failed Show more keeps the rows", { timeout: 120000 }, async (t) => {
-  const { where } = sample(t);
-  addDone(where.store, 40);
-  const page = await board(t, await served(t, where));
-  page.fail.add("/api/done");
-  await page.until(() => { if (!asked(page, "/api/done").length) page.see(page.$("[data-done]")); return failed(page, "[data-done]"); }, 6000, "the failed line");
-  assert.match(words(failed(page, "[data-done]")), /Could not load finished stories · Try again/);
-  page.fail.delete("/api/done");
-  failed(page, "[data-done]").querySelector("button").click();
-  await page.until(() => doneIds(page).length === 30, 6000, "the rows after Try again");
-  page.fail.add("/api/done");
-  page.$("[data-done] .more").click();
-  await page.until(() => failed(page, "[data-done]"), 6000, "the failed line under the rows");
-  assert.match(words(failed(page, "[data-done]")), /Could not load more stories · Try again/);
-  assert.equal(doneIds(page).length, 30);
 });
 
 test("search shows open matches at once and finished ones under them after 200 ms; a failed search says so and Try again finds them", { timeout: 120000 }, async (t) => {

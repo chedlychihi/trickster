@@ -36,6 +36,8 @@ A kind whose newest line is older than `referenceMaxAgeDays` (180) is researched
 - a PR chip on the card with the state in its dot (draft grey, open amber, checks green or red, merged violet) · Linear / GitHub Projects · https://linear.app/docs/github-integration · 2026-11-18 · a card's PR chip
 - a red run opens on its failed steps only and says how many are hidden · Buildkite · https://buildkite.com/bazel/bazel-bazel/builds/39189 · 2026-12-23 · Checks page: an open check
 - why a run did not pass, as one plain sentence · GitHub Actions · https://github.com/cli/cli/actions/runs/48437083612 · 2026-12-23 · Checks page: a check without test lines
+- finished work told as patch notes: New, Improvements, Fixes in this order, one sentence each · Raycast · https://www.raycast.com/changelog · 2026-12-23 · Done section: the groups
+- one bar for a time, merged against still open, over the list of what merged · GitHub Pulse · https://github.com/cli/cli/pulse · 2026-12-23 · Done section: head
 
 ## Status overview
 

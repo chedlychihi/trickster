@@ -240,3 +240,15 @@ test("config: shortLines is 150 by day and 0 at night, takes whole numbers from 
     assert.ok(found.some((line) => line.startsWith("work.profiles.normal.shortLines: ") && !/unknown key/.test(line)), `${bad}: ${found}`);
   }
 });
+
+test("isShort: a branch whose net diff already runs costs no walk over its commits", T, (t) => {
+  const p = scene(t);
+  for (let at = 1; at <= 6; at += 1) p.commit({ "src/a.js": lines(at) }, `step ${at}`);
+  const trace = path.join(p.dir, "trace.json");
+  process.env.GIT_TRACE2_EVENT = trace.replace(/\\/g, "/");
+  let short;
+  try { short = require("../../scripts/checks/short-path").isShort(p.main, openStore(p.main), "feature/x"); } finally { delete process.env.GIT_TRACE2_EVENT; }
+  assert.equal(short, false);
+  const started = fs.readFileSync(trace, "utf8").split("\n").filter((line) => line.includes('"event":"start"')).length;
+  assert.ok(started <= 8, `${started} git calls`);
+});

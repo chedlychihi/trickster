@@ -222,10 +222,19 @@ async function ship(ctx, opts) {
       }
     }
     step("PR", "green");
+    require("./drawings").shipDrawings(ctx.root, base); // #1252: last, as a slow hook of the project may take minutes; never stops the ship
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] }); }
+    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
+      if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
+}
+/** #1256 value 7: on the local route the approval ships and the merge follows the ship */
+function askMerge(root, story) {
+  try {
+    const store = require("../story/store").openStore(root);
+    require("./auto-next").startMerge(root, store, Number(String(story).replace(/^[a-z]-/, "")));
+  } catch (error) { console.log(`merge not started: ${error.message.split("\n")[0]}`); }
 }
 /** `ship --queue` (#375): this clone's ships waiting for a heavy slot, in the order they take it */
 async function queueText(ctx) {

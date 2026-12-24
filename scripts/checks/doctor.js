@@ -45,12 +45,17 @@ function mapNotes(root, config) {
 /** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
 function switchNotes(root) {
   const Switches = require("../lib/switches");
-  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root), ...require("../ship/drawings").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
-/** The active profile's message limit (#339, rule chat-messages) */
+/** The active profile's message limit (#339, rule chat-messages) and the overdue next steps (#1256 value 9) */
 function workNotes(root, config) {
-  try { const profile = require("../lib/workflow-mode").profileOf(root, config); return [`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)]; } catch { return []; } // a note only
+  const lines = [];
+  try { const profile = require("../lib/workflow-mode").profileOf(root, config); lines.push(`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)); } catch { lines.length = 0; /* a note only */ }
+  let store;
+  try { store = require("../story/store").openStore(root, { config }); store.read(); } catch { return lines; } // the issue intake's note names an unreadable store
+  try { lines.push(...require("../story/steps-plan").doctorLines(store)); } catch (error) { lines.push(`note: next steps not read: ${String(error.message).split("\n")[0]}`); }
+  return lines;
 }
 
 function run(args) {

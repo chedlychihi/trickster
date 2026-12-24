@@ -17,6 +17,8 @@ Problems, research, looks, sections. No full page is drawn, for every kind of sc
 | 10 Try-out | the check of the built screen, no run of its own | `ux-built.md`. **usability test**: can the user finish their task? | the verdict's lens Task |
 
 - **self-review**: before the hand-in, is rule `screen-drafting` answered, and the lenses Task, Look and Real content ("The four lenses" in `ux-read.md`)? All are answered; written is each "no" and what was done about it, at most 10 lines in the hand-in. Never a second drawing round. Better fit stays the critic's.
+- **colour system**: are new colours proven and checked, not made up? Rule `colour-system` says when the run `Palettes:` happens and what it draws.
+- Motion is chosen as rule `motion-system` says: its offer joins the offers question; the brief of `Sections:` then says `Motion: yes`.
 - **content inventory**: what do today's screen and its data show, part by part? Listed before drawing; what the draft leaves out stands in the sheet's "Given up" row with its reason.
 - **interaction pattern**: is there a known feature (resizable panels, saved views, a command palette) that fits the user's own words?
   - Offered in the round of step 1: one question with several choices, at most 3, "none of these" is a full answer; none fits: no question.
@@ -30,7 +32,7 @@ Problems, research, looks, sections. No full page is drawn, for every kind of sc
 ## The files it leaves (named concepts)
 - **artifact lifecycle**: does every file have its place and its end?
   - Crops, variants, sheets in work and critique files stand with the agents' hand-offs (`.trickster/handoffs/<id>-drafts/`), never in the repository or beside the spec.
-  - On the story's branch: only the picture under judgement, one a screen or part; an improved one replaces it under the same name; another spec's pictures are not touched.
+  - On the story's branch: only the picture under judgement, one a screen or part; an improved one replaces it under the same name; another spec's pictures are not touched. Save it with `trickster story drawings save <spec> <file>…`, never commit it.
   - A picture that still waits for the user is saved with `trickster story picture`; one shown to the user gets `Draft: <screen>` ("The story's pictures" in `ux-round`); a `Draft:` or `Critic:` one goes seven days after the story is done.
 - What the builder gets and measures: `ux-looks.md`.
 - After a crash or a long run, open every picture once before you report: a broken one is made again.

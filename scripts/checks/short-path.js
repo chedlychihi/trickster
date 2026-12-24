@@ -40,14 +40,14 @@ function reviewedBefore(list, refs, named) {
 }
 
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
-function steeringSet(root, config, revs, files) {
+function steeringSet(root, config, revs, files, run = git) {
   const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
     .filter(Boolean).map(lower);
   const direct = (file) => STEERING.test(file) || named.includes(file);
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
     let out = "";
-    try { out = git(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
+    try { out = run(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
     const imports = new Map();
     for (const row of out.split("\n")) {
       const [name, line] = row.split("\0");
@@ -97,7 +97,8 @@ function read(root, store, branch) {
   const facts = { steering: files.some(steers), text: !links.length && files.every((file) => isText(file, config)) };
   const answer = (name, why) => ({ path: name, why, ...facts });
 
-  const risky = riskyHit(files, config, root);
+  const SD = require("../ship/settings-diff"); // #1265 value 7
+  const risky = riskyHit(files, config, root, { settings: files.includes(SD.FILE) && SD.sinceFork(root, fork, branch) });
   if (risky) return answer("risky", `${risky} is on the risky list`);
   if (links.length) return answer("normal", `${links[0]} is a link, submodule or executable file`);
   const { VERSION_FILES } = require("../lib/source"); // a version file is named last: another file says more
@@ -121,6 +122,19 @@ function read(root, store, branch) {
   if (!limit) return answer("normal", "shortLines is 0: the short path is off");
   if (lines > limit) return answer("normal", `${lines} changed lines, over shortLines ${limit}`);
   return answer("short", `text only, ${lines} of ${limit} lines`);
+}
+
+/** Is the branch's path short: the in-flight caps ask it for every story in flight, so a branch whose net diff already says no
+ * (a file that runs, or too many lines) costs no walk over its commits */
+function isShort(root, store, branch) {
+  try {
+    const { ref, config, limit } = baseOf(root, store);
+    const { VERSION_FILES } = require("../lib/source");
+    const rows = git(root, "diff", "--numstat", "--no-renames", "-z", `${ref}...${branch}`, "--").split("\0").filter(Boolean).map((row) => row.split("\t"))
+      .filter(([, , file]) => !VERSION_FILES.includes(file));
+    if (rows.some(([, , file]) => !isText(file, config)) || rows.reduce((sum, [added, removed]) => sum + (Number(added) || 0) + (Number(removed) || 0), 0) > limit) return false;
+  } catch { return false; } // unread: not short, as pathOf says
+  return pathOf(root, store, branch).path === "short";
 }
 
 /** → { path: "short"|"normal"|"risky", why, steering?, text? } of `branch` (a branch, ref or commit) */
@@ -149,4 +163,4 @@ function nextText(root, store, item) {
   return `${found.path}: ${found.why}; reader: ${readers.map((role) => `${role}-reviewer`).join(" and ")}`;
 }
 
-module.exports = { pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };
+module.exports = { steeringSet, isShort, pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };

@@ -99,13 +99,13 @@ test("auto-ship: an APPROVED story with no hand-off is not shipped; its log tell
   assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
 });
 
-test("auto-ship: a story whose PR is already linked (shipped by hand) is not shipped again", (t) => {
+test("auto-ship: a story whose PR is already linked is shipped again: linked is not done (#1256 value 1)", (t) => {
   const p = approving(t);
   const linked = p.story(["fact", "1", "pr", "--force", "test setup: no tool wrote it", "--by", "ship", "--data", JSON.stringify({ pr: 7, branch: "feature/x" })]);
   assert.equal(linked.status, 0, linked.stderr);
+  p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // reaching the spawn is the proof
   assert.equal(p.approve().status, 0);
-  assert.match(p.notes().join("\n"), /already linked/i);
-  assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
+  assert.match(p.notes().join("\n"), /could not start/i);
 });
 
 test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) starts no second ship", (t) => {

@@ -62,7 +62,7 @@ function checkInvariants({ items = [], facts = [], prs = [], worktrees = [], clo
       if (pr?.state === "CLOSED") add(8, item, `linked to PR #${pr.number}, closed without a merge`, `trickster story set ${item.id} --pr none --force "PR closed"`);
       const branch = pr?.state === "MERGED" ? pr.headRefName || item.link.branch : null;
       const left = branch ? worktrees.find((one) => one.branch === branch) : null;
-      if (left) add(8, item, `worktree ${left.path} still on merged branch ${branch}`, `git worktree remove "${left.path}" (skill project-cleanup; then trickster story check)`);
+      if (left) add(8, item, `worktree ${left.path} still on merged branch ${branch}`, `trickster worktree remove ${item.id} (skill project-cleanup; then trickster story check)`);
     }
   }
   return found.sort((a, b) => a.invariant - b.invariant || a.story - b.story);

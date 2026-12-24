@@ -43,7 +43,8 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 /** risky story #1: card and security APPROVED at the first head, then one follow-up commit of `file`; p.stop runs a builder's stop as the hook runs it */
 function project(t, file) {
-  const p = reviewing(train(t, [{ story: { approved: false } }], { template: tpls }));
+  // #1265: the security approval stays only on a branch with a risky file
+  const p = reviewing(train(t, [{ files: { "app/hooks/guard.js": "// guard\n" }, story: { approved: false } }], { template: tpls }));
   routeOf(p, 1, "risky");
   for (const role of ["card-reviewer", "security-reviewer"]) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: p.heads[0] });
   gitIn(p.wt, "checkout", "-q", "feature/pr1");

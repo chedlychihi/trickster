@@ -53,11 +53,11 @@ function changedFiles(root, base) {
     .split("\0").filter(Boolean))].sort();
 }
 
-/** A lane named `T.2of5` when no lane has that very name: part 2 of lane T (a lane's own name wins) */
+/** A lane named `T.2of5` when no lane has that very name: part 2 of lane T (a lane's own name wins). Without `parts`, up to 8 (#1269) */
 function partLane(available, name) {
   const part = readPart(name);
   const lane = part && available.find((item) => item.name === part.lane);
-  return lane && lane.testGlob && lane.parts >= part.n && part.n > 1 ? { ...lane, name, part } : null;
+  return lane && lane.testGlob && (lane.parts ?? 8) >= part.n && part.n > 1 ? { ...lane, name, part } : null;
 }
 
 function makePlan(config, files, { all = false, lane, light = false, configLanes = null, reach = null } = {}) {
