@@ -38,17 +38,24 @@ Belongs to `pictures-apart.md`. "Tried" = run in a scratch repository.
 - `statusOf` shows one folder, not files (tried). List with `git ls-files --others --ignored --exclude-standard -- docs/specs/pictures`.
 - Keep a file only when `git cat-file -e <full sha>` fails. A test on tracked or shelf alone keeps every folder where the reader restored an old drawing.
 
-## Send (new `scripts/ship/drawings.js`; `ship.js` has 245 lines)
-- One call after `ship.js:181`; it never throws. Specs: `changedFiles(ctx.root, base)` matching `SPEC_FILE`.
-- Order: `ls-remote` once (no such ref: exit 0, empty), fetch theirs, merge with the OLD seen ref as base, push, then move the seen ref. Base moved first: the removed look came back (tried).
-- Merge the lists by name. `git merge-tree` refuses without a base (exit 128); with `--merge-base=<seen>` it works (tried).
+## Send (built in part B: `scripts/ship/drawings.js`)
+- One call in `ship.js`, after the pull request step (the project's pre-push hook may take minutes); it never throws; no retry after a timeout.
+- Order: `ls-remote` once, then per shelf the seen ref BEFORE the shelf, fetch theirs, merge, push, move the seen ref. An older base only keeps more.
+- Merge the lists by name (no `git merge-tree`). An entry the committed spec names is always kept, also when another clone removed it.
 - Lease always with its value: `--force-with-lease=<ref>:<sha>`, empty after the colon for a new ref. Without a value it is always refused (tried).
 - One stale shelf does not stop the others in the push. Read `--porcelain` line by line, not the exit code.
 - A project's own pre-push hook runs again; a refusal counts as "not sent". Never skip hooks.
-- "Only on this computer" = shelf differs from seen AND `git log -1 --remotes=origin -- <spec>` finds it. Drafts never shipped are neither sent nor noted.
+- A spec the branch changes sends its whole shelf. A waiting shelf adds only what its committed spec names (newest commit of HEAD and origin); the rest stays local. `doctor` counts only shelves with a named drawing not sent.
+- Known limit: a named picture kept against a removal does not bring its page or style sheet back.
 - Doctor: add the notes inside `switchNotes` (`doctor.js:46`); `bin/trickster.js` is at 260 lines.
 
-## At the yes, `built`, upkeep
+## At the yes, `built`, upkeep (part C)
+- The yes joins with the server BEFORE it tidies (`send`, or `join` with the seen ref), else it tidies a shelf that lacks what others added.
+- `Shelf.write` changes this clone only; the next send carries the removal. Never delete a shelf ref, never set `drawings-seen` by hand.
+- A removal reaches the server only while the spec does not name the entry: commit the spec's lines first.
+- Upkeep tidy goes before `sendWaiting` in `daily.js`.
+- Still open from part A: `spec-ready <id>` fetches only once `spec-ready.js` passes `fetch: true` to `check()` in `ready-check.js`; `resolveSpec` does not exist.
+- Red until C: `drawings-current`; in `drawings-shared` the yes and the After question (the README line is D). The send's own tests: `test/ship/drawings-send.test.js`.
 - Tidy after the fact is recorded (`spec-agree.js:125`), for `--agreed` and `--unattended`; a failure never undoes the yes. Two versions of a page: keep the folder's, else both.
 - `built`: the story is the one of the checked-out branch; `(#84)` is its number, no pull request exists yet. Newest `After:` picture per label, name `<spec>-built-<n>.<type>`. A second run replaces the line and the old files.
 - It writes the line under `Targets:`, outside `## Spec values` (else the yes is void, `spec-ready.js:37`), and says "commit the spec".
