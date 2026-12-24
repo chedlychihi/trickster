@@ -54,6 +54,29 @@ function listsOf(state, since) {
   return { merged, closed: fresh.filter((entry) => !entry.merged), fixed: of("fixed"), results: RESULTS.flatMap(of), of };
 }
 
+/** "2026-12-21" by this PC's calendar; "none": no date */
+function dayOf(at) {
+  const date = new Date(at);
+  return at ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : "none";
+}
+/** What is not new, by day, newest day first (value 8) */
+function daysOf(state, since) {
+  const days = new Map();
+  for (const entry of finishedOf(state)) {
+    if (isNew(entry, since)) continue;
+    const day = dayOf(entry.at);
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(entry);
+  }
+  return days;
+}
+/** A day's row: its counts and up to three "what" lines, New, Better, Fixed, newest first inside */
+function dayRow([day, entries]) {
+  const merged = entries.filter((entry) => entry.merged);
+  const what = ["new", "better", "fixed"].flatMap((kind) => merged.filter((entry) => kindOf(entry) === kind)).slice(0, 3).map(({ item }) => ({ id: item.id, text: item.recap.what }));
+  return { day, merged: merged.length, closed: entries.length - merged.length, what };
+}
+
 /** `doneHead` of /api/state; `needs`: its needs list */
 function doneHead(state, needs, asked) {
   const since = sinceOf(state, asked), all = finishedOf(state), { merged } = listsOf(state, since);
@@ -64,20 +87,30 @@ function doneHead(state, needs, asked) {
   return { since, merged: merged.length, total: all.length, open: { all: open.length, waits: open.filter((one) => one.waits).length }, ...(newest ? { newest: rowFor(state, newest) } : {}), rev };
 }
 
-/** ?since=<ms> → the section's answer; ?list=<results, fixed, closed>&since=<ms>&after=<id> → { rows, total }, the next 20 */
+/** ?since=<ms> → the section's answer. ?list=<results, fixed, merged, closed or days>&since=<ms> or &day=<day>, &after=<id or day> →
+ *  { rows, total }, the next 20 */
 function done(state, params) {
   const since = sinceOf(state, params.get("since")), lists = listsOf(state, since), list = params.get("list");
   const rows = (name, entries) => entries.map((entry) => (name === "closed" ? closedRow(state, entry) : rowFor(state, entry)));
   if (list !== null) {
-    const all = ["results", "fixed", "closed"].includes(list) ? lists[list] : [];
-    const from = all.findIndex((entry) => String(entry.item.id) === params.get("after")) + 1;
-    return { rows: rows(list, all.slice(from, from + PAGE)), total: all.length };
+    const day = params.get("day"), isDays = list === "days" && day === null;
+    let all = [];
+    if (isDays) all = [...daysOf(state, since)];
+    else if (day !== null && ["merged", "closed"].includes(list)) {
+      const entries = params.has("since") ? daysOf(state, since).get(day) || [] : finishedOf(state).filter((entry) => dayOf(entry.at) === day);
+      all = entries.filter((entry) => entry.merged === (list === "merged"));
+    } else if (day === null && ["results", "fixed", "merged", "closed"].includes(list)) all = lists[list];
+    const from = all.findIndex((entry) => (isDays ? entry[0] : String(entry.item.id)) === params.get("after")) + 1;
+    const page = all.slice(from, from + PAGE);
+    return { rows: isDays ? page.map(dayRow) : rows(list, page), total: all.length };
   }
+  const days = [...daysOf(state, since)];
   return {
     since, merged: lists.merged.length, closed: lists.closed.length,
     kinds: Object.fromEntries(["new", "better", "fixed", "none"].map((kind) => [kind, lists.of(kind).length])),
     fixed: lists.fixed.slice(0, 2).map((entry) => entry.item.recap.what),
     rows: rows("results", lists.results.slice(0, PAGE)),
+    days: days.slice(0, PAGE).map(dayRow), dayTotal: days.length,
     open: unfinished(state, since, require("./needs").needsList(state)),
   };
 }

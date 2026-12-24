@@ -34,5 +34,26 @@
 .done-none{margin:0;min-height:36px;display:flex;align-items:center;color:var(--muted)}
 .done-wait{display:grid;gap:6px;padding:12px 24px}
 .done-wait .sk{height:38px}
+/* earlier days (drawing done-section-part-days): a 200 px column, 32 px apart, the rest */
+.done-day-head{display:flex;align-items:center;gap:32px;min-height:36px}
+.done-day-head[data-two]{min-height:50px}
+.done-day-head>.done-open{width:auto}
+.done-day-name{width:170px}
+.done-day-name b{font-weight:600}
+.done-day-count{font-size:12.5px;color:var(--muted);margin-left:12px}
+.done-day-head[data-two]>.done-open{width:200px;position:relative;flex-wrap:wrap;gap:0;padding-left:30px}
+.done-day-head[data-two]>.done-open>svg{position:absolute;left:0;top:50%;margin-top:-7px}
+.done-day-head[data-two] .done-day-name,.done-day-head[data-two] .done-day-count{width:170px;margin:0;line-height:18px}
+.done-day-names{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--muted)}
+.done-day-names i{font-style:normal}
+.done-day-names a{color:inherit}
+.done-day-names a:hover{color:var(--text);text-decoration:underline}
+.done-day[data-open]{margin:4px 0;padding:0 8px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--card-h)}
+.done-day[data-open]>.done-r{border-top-color:transparent}
+.done-day[data-open] .done-one .b>:first-child{font-weight:500}
+.done-day[data-open] .done-closed .done-open{color:var(--muted)}
+.gl+.done-day>.done-r{border-top-color:transparent}
+.done-day+.done-day>.done-r{border-top-color:var(--line)}
+@container (max-width:720px){.done-day-head{flex-wrap:wrap;row-gap:0}.done-day-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names a{display:block}.done-day-names i{display:none}}
 @container (max-width:1100px){.done-row .sline>.b,.done-shut .sline>.b{flex-basis:40%}}
 @container (max-width:720px){.done-row .sline{flex-wrap:wrap;padding:6px 0;row-gap:0}.done-row .sline>.b,.done-shut .sline>.b{flex-basis:calc(100% - 30px)}.done-gives{flex-basis:100%;margin-left:30px}.done-fold{flex-wrap:wrap;row-gap:0}}

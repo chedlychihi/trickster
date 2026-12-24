@@ -1,17 +1,17 @@
 // What the open Done section reads (docs/specs/done-section.md, value 9): GET /api/done while it is open and in view, again when the
 // head's `rev` moves, and each list 20 at a time. While `hold.current()` (scrolled, or a line open) only the counts change. A failed
-// read keeps what is shown; `failed` names it ("load", or the list) until `retry`. A further list (the days) is one more name in LISTS.
+// read keeps what is shown; `failed` names it ("load", or the list) until `retry`. A list is named as its query: "fixed", "days",
+// "merged&day=2026-12-21".
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-
-const LISTS = ["fixed", "closed"]; // read when opened; "results" comes with the answer
 
 async function read(query) {
   const answer = await fetch(`/api/done?${query}`);
   if (!answer.ok) throw new Error("Read failed");
   return answer.json();
 }
-const after = (rows) => (rows.length ? `&after=${rows.at(-1).id}` : "");
-const joined = (rows, next) => [...rows, ...next.filter((row) => !rows.some((one) => one.id === row.id))];
+const keyOf = (row) => row.id ?? row.day; // a day row has no id
+const after = (rows) => (rows.length ? `&after=${keyOf(rows.at(-1))}` : "");
+const joined = (rows, next) => [...rows, ...next.filter((row) => !rows.some((one) => keyOf(one) === keyOf(row)))];
 /** A list read on until it holds `want` rows, or all there are */
 async function fill(name, since, rows, total, want) {
   while (rows.length < Math.min(want, total)) {
@@ -45,7 +45,9 @@ export function useDone(ref, open, since, rev, hold) {
         return;
       }
       const lists = { results: await fill("results", since, data.rows, data.kinds.new + data.kinds.better + data.kinds.none, old.lists?.results.rows.length || 0) };
-      for (const name of LISTS) if (old.lists?.[name]) lists[name] = await fill(name, since, [], Infinity, old.lists[name].rows.length || 1);
+      lists.days = await fill("days", since, data.days, data.dayTotal, old.lists?.days.rows.length || 0);
+      // "results" and "days" come with the answer; the others were opened and are read again
+      for (const [name, was] of Object.entries(old.lists || {})) if (!lists[name]) lists[name] = await fill(name, since, [], Infinity, was.rows.length || 1);
       if (!stale) set({ since, data, lists });
     })().catch(() => { if (!stale) set((was) => (was.since === since && was.data ? { ...was, failed: "load" } : { since, failed: "load" })); });
     return () => { stale = true; };

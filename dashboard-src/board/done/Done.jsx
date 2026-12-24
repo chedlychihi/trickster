@@ -9,6 +9,7 @@ import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { useDone } from "./use-done.js";
 import { Closed, Fixes, StoryRow, Tick, factsOf } from "./Rows.jsx";
+import { Days } from "./Days.jsx";
 import { timeWords } from "./words.js";
 
 const UNIT = 8, HIGH = 51, LOW = 17; // the handle's step; 408 px and the smallest height, in steps
@@ -29,15 +30,15 @@ function headOf(head, base, now) {
   return { answer, bar: bar ? <Segments tones={tones} /> : null, caption: bar ? words : undefined, lead: { closed: story } };
 }
 
-/** How many rows lie under the view, how far it is scrolled, its whole height and where its last whole row ends; 0 without a layout */
+/** How many story and day rows lie under the view, how far it is scrolled, its whole height and where its last whole row ends; 0 without a layout */
 function measure(box, high) {
-  const view = { below: 0, top: box.scrollTop || 0, full: box.scrollHeight || 0, cut: 0 };
+  const view = { below: 0, days: 0, top: box.scrollTop || 0, full: box.scrollHeight || 0, cut: 0 };
   if (!box.getBoundingClientRect || !box.clientHeight) return view;
   const from = box.getBoundingClientRect().top - view.top;
   for (const row of box.querySelectorAll(".done-r,.gl")) {
     const at = row.getBoundingClientRect(), bottom = Math.ceil(at.bottom - from);
     if (bottom <= high) view.cut = Math.max(view.cut, bottom);
-    if (at.top - from >= view.top + box.clientHeight - 1) view.below += 1;
+    if (row.matches(".done-r") && at.top - from >= view.top + box.clientHeight - 1) view[row.matches(".done-day-head") ? "days" : "below"] += 1;
   }
   return view;
 }
@@ -45,13 +46,17 @@ function measure(box, high) {
 export function Done({ meta, clock, seen, onLook }) {
   const head = meta.doneHead || {};
   const fold = useRef(null), box = useRef(null), hold = useRef(null);
-  const [open, setOpen] = useState(false), [shown, setShown] = useState({}), [view, setView] = useState({ below: 0, top: 0, full: 0, cut: 0 });
+  const [open, setOpen] = useState(false), [shown, setShown] = useState({}), [view, setView] = useState({ below: 0, days: 0, top: 0, full: 0, cut: 0 });
   hold.current = () => (box.current?.scrollTop || 0) > 0 || Object.values(shown).some(Boolean);
   const done = useDone(fold, open, seen.base || "", head.rev, hold);
   const { data, lists, failed } = done;
   const size = useSize("done", HIGH, LOW, Math.max(LOW, Math.ceil(view.full / UNIT)));
   const high = size.value * UNIT;
   const results = lists?.results, unread = results ? results.total - results.rows.length : 0;
+  const days = lists?.days, unreadDays = days ? days.total - days.rows.length : 0;
+  const onward20 = () => done.more(unread > 0 ? "results" : "days");
+  // nothing new: the newest day stands open until you open or close one
+  const openDay = shown.day !== undefined ? shown.day : data && !data.merged ? days?.rows[0]?.day : null;
 
   const look = () => {
     if (!box.current) return;
@@ -61,27 +66,31 @@ export function Done({ meta, clock, seen, onLook }) {
   useLayoutEffect(look);
   useLayoutEffect(() => { done.release(); }, [shown]);
   useLayoutEffect(() => { // the last row read comes into view: the next 20
-    const last = [...(box.current?.querySelectorAll("[data-done-result]") || [])].at(-1);
-    if (!unread || !last) return undefined;
-    const observer = new IntersectionObserver((entries) => { if (entries.some((one) => one.isIntersecting)) queueMicrotask(() => done.more("results")); }, { root: box.current, rootMargin: "200px" });
+    const last = [...(box.current?.querySelectorAll(unread > 0 ? "[data-done-result]" : "[data-day]") || [])].at(-1);
+    if (!(unread || unreadDays) || !last) return undefined;
+    const observer = new IntersectionObserver((entries) => { if (entries.some((one) => one.isIntersecting)) queueMicrotask(onward20); }, { root: box.current, rootMargin: "200px" });
     observer.observe(last);
     return () => observer.disconnect();
-  }, [results?.rows.length, unread > 0]);
+  }, [results?.rows.length, unread > 0, days?.rows.length, unreadDays > 0]);
+  useLayoutEffect(() => { // the open day's stories
+    if (openDay && !lists[`merged&day=${openDay}`]) done.more(`merged&day=${openDay}`);
+  }, [openDay, data]);
 
   const toggle = (name) => () => {
     setShown((was) => ({ ...was, [name]: !was[name] }));
     if (!shown[name] && !lists?.[name]) done.more(name);
   };
+  const toggleDay = (day) => () => setShown((was) => ({ ...Object.fromEntries(Object.entries(was).filter(([name]) => !name.includes("&day="))), day: openDay === day ? null : day }));
   const scrolled = () => {
     const el = box.current;
-    if (el.clientHeight && el.scrollTop + el.clientHeight >= el.scrollHeight - 200) done.more("results");
+    if (el.clientHeight && el.scrollTop + el.clientHeight >= el.scrollHeight - 200) onward20();
     look();
     done.release();
   };
-  const below = Math.max(view.below, unread);
+  const stories = Math.max(view.below, unread), below = stories || view.days + unreadDays; // the footer names what comes first below
   const onward = () => {
     const el = box.current;
-    if (below > 0) { done.more("results"); el.scrollTop = (el.scrollTop || 0) + (el.clientHeight || 0); } else el.scrollTop = 0;
+    if (below > 0) { onward20(); el.scrollTop = (el.scrollTop || 0) + (el.clientHeight || 0); } else el.scrollTop = 0;
     scrolled();
   };
 
@@ -108,8 +117,9 @@ export function Done({ meta, clock, seen, onLook }) {
         {!data.merged && <p class="done-r done-none">Nothing finished since {sinceWords(data.since, clock)}.</p>}
         {Object.keys(GROUPS).map(group)}
         {data.closed > 0 && <Closed count={data.closed} open={shown.closed} toggle={toggle("closed")} list={lists.closed} more={() => done.more("closed")} />}
+        {days?.total > 0 && <Days list={days} open={openDay} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} now={clock} onLook={onLook} />}
       </div>}
-      {line ? <div class="lf" data-list-foot>{line}</div> : data && (below > 0 || view.top > 0) && <Foot below={below} onClick={onward} />}
+      {line ? <div class="lf" data-list-foot>{line}</div> : data && (below > 0 || view.top > 0) && <Foot below={below} of={!stories && below > 0 ? "days" : undefined} onClick={onward} />}
     </Section>
   );
 }
