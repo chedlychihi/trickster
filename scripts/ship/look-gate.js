@@ -1,6 +1,6 @@
 // The merge's Look OK rule (#962 values 6 and 7): a look-ok by "you" of any kind (chat, dashboard,
-// typed, forced) counts only when it is newer than the story's newest look-asked, that ask's head is the PR head, and a chat one
-// carries that ask's head. Exempt: a standing look-ok (data.standing) and any look-ok when the story has no ask at all. Also the
+// typed, forced) counts only when it is newer than the story's newest look-asked, no screen file changed from that ask's head to the
+// PR head (#1328 value 10: the picture check's own rule; ui.files unset: any moved head), and a chat one carries that ask's head. Exempt: a standing look-ok (data.standing) and any look-ok when the story has no ask at all. Also the
 // words that say how the owner gives it (lookWay): the chat only when the pinned copy has the hook. Tests: test/merge/look-ok-stale-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,8 +25,15 @@ function lookWay(story, store) {
   return `say Look OK in the chat once the pictures were shown, or ${button}the typed fallback: ${typed}`;
 }
 
-/** The refusal of the Look OK gate for `story` at PR `pr`, or null when a look-ok counts */
-function lookRefusal(store, story, pr) {
+/** The ask's pictures are old: the head moved and a screen file changed since (unread, or ui.files unset: old) */
+function moved(head, pr, { root, config, base }) {
+  if (!head) return true; // an ask with no head fails closed
+  if (String(head).toLowerCase() === String(pr.headRefOid).toLowerCase()) return false;
+  return !(config.ui.files?.length && require("./design-gate").unchanged(root, config, base, head, pr.headRefOid, require("../checks/files").gitWith()));
+}
+
+/** The refusal of the Look OK gate for `story` at PR `pr`, or null when a look-ok counts; `at`: { root, config, base } */
+function lookRefusal(store, story, pr, where) {
   const refs = [String(story.id), refOf(story.id, store.clone())];
   const facts = readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
   const oks = facts.map((fact, at) => ({ fact, at })).filter(({ fact }) => fact.kind === "look-ok" && fact.by === "you");
@@ -34,10 +41,10 @@ function lookRefusal(store, story, pr) {
   if (!oks.length) return need;
   const ask = facts.findLastIndex((fact) => fact.kind === "look-asked");
   if (ask < 0 || oks.some(({ fact }) => fact.data?.standing)) return null;
-  const head = facts[ask].data?.head, moved = !head || String(head).toLowerCase() !== String(pr.headRefOid).toLowerCase(); // an ask with no head fails closed
+  const head = facts[ask].data?.head, old = moved(head, pr, where);
   const fresh = oks.some(({ fact, at }) => at > ask && (fact.via !== "chat" || !head || fact.data?.head === head));
-  if (fresh && !moved) return null;
-  return `#${story.id}: the look is old (${moved ? "a push came after the pictures were shown" : "the pictures were shown again after it"}): the pictures must be shown and answered again (${lookWay(story, store)})`;
+  if (fresh && !old) return null;
+  return `#${story.id}: the look is old (${old ? "a screen file changed after the pictures were shown" : "the pictures were shown again after it"}): the pictures must be shown and answered again (${lookWay(story, store)})`;
 }
 
 module.exports = { lookRefusal, lookWay };

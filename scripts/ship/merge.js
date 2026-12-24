@@ -88,7 +88,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) problems.push(format.errors.join("; "));
   if (story && require("../checks/feature-tests").mayNeedTests(story, gate.config)) collect(() => testsFirstAtHead(ctx, gate, store, story, pr));
-  const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr) : null; // #962: the stale rule and the chat way
+  const look = story && gate.config.ui?.lookStep && needsLook(files, gate.config) ? require("./look-gate").lookRefusal(store, story, pr, { root: ctx.root, config: gate.config, base: pr.baseRefName || gate.config.branches.base }) : null; // #962: the stale rule and the chat way
   if (look) problems.push(look);
   if (!unread) collect(() => problems.push(wordsRefusal(ctx.root, { story, config: gate.config, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid }))); // #973
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });

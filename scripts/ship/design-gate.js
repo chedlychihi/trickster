@@ -58,4 +58,4 @@ function refusal(root, { store, config, story, base, head, files }) {
   return `#${story.id}: design check not passed (${last ? "the newest ux-reviewer verdict on the built screen is CHANGES" : "no ux-reviewer check of the built screen as it is now"}): start the ux-reviewer; only the user's own "Skip design check #${story.id}" lifts it`;
 }
 
-module.exports = { on, screenAt, results, exempt, refusal };
+module.exports = { on, screenAt, unchanged, results, exempt, refusal };

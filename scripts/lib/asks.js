@@ -82,7 +82,8 @@ function profile(args, root) {
     const to = name || Profile.current(table.default, cleared, id, () => {}).name;
     const what = `Change how strictly work is checked, ${task || "in this copy of the project"}`;
     const drops = clear ? " It also drops your own proof and parallel-run choices." : "";
-    said.push(to === now ? `${what}? ${same(now)}${drops} Your code stays.` : `${what}, from ${now} to ${to}?${drops} Your code stays.${undo(`check profile ${now}`)}`);
+    const only = drops && !knobs.length ? " The undo brings back the profile only, not your proof and parallel-run choices." : ""; // #1328 value 12
+    said.push(to === now ? `${what}? ${same(now)}${drops} Your code stays.` : `${what}, from ${now} to ${to}?${drops} Your code stays.${undo(`check profile ${now}`)}${only}`);
   }
   if (knobs.length) {
     const held = Profile.overridesOf(state, id), onOff = (value) => (value ? "on" : "off");
