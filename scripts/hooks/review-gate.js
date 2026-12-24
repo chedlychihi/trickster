@@ -45,6 +45,17 @@ function unpushed(ctx, branch, head) {
   } catch { return false; }
 }
 
+/** #1265 value 3: why this security look changes nothing, else null (not readable in time, an open CHANGES that waits for it) */
+function counting(ctx, story, head, list, read) {
+  try {
+    const at = require("../ship/approval-subject").countsAt(ctx, ctx.store, story, "security", head, read);
+    if (!at.from) return null;
+    const refs = [String(story.id), require("../story/clone").refOf(story.id, ctx.store.clone())];
+    const waits = require("../ship/accept").openChanges(list, refs, ctx.root, head).some((one) => /^(security|isolation)-reviewer(\/|$)/.test(one.data.role));
+    return waits ? null : `#${story.id}: security-reviewer approved at ${at.from.slice(0, 9)}: still counts at ${head.slice(0, 9)}; to look all the same, add a line "Look again: <why>" to the brief`;
+  } catch { return null; }
+}
+
 /** The start of a reviewer: null (not gated or nothing to judge), { head } (allowed on that head) or { refused } (the refusal text) */
 function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   if (!GATED.includes(role)) return null;
@@ -54,7 +65,11 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   const brief = card && Number(card[1]) === story.id ? card[2] : null;
   const lastBranch = (kinds, roles) => list.findLast((one) => kinds.includes(one.kind) && (!roles || roles.includes(one.kind === "codex-started" ? "codex" : one.data?.role)) && one.data?.branch)?.data.branch || null;
   const built = lastBranch(["built"]);
-  const branch = brief || built || lastBranch(["agent-started", "codex-started"], BUILDS);
+  // #1265: with no built fact the open pull request's branch counts before the last builder start's (a helper branch)
+  const ended = list.findLastIndex((one) => ["merged", "closed"].includes(one.kind));
+  const opened = list.slice(ended + 1).findLast((one) => ["pr", "shipped"].includes(one.kind) && one.via !== "forced" && one.data?.branch)?.data.branch;
+  const own = built || opened || lastBranch(["agent-started", "codex-started"], BUILDS);
+  const branch = brief || own;
   if (!branch) { // #1181: a brief with no branch never lets a screen change past the design check: the story's linked branch
     const linked = story.link?.branch && headOf(ctx, story.link.branch);
     const held = linked && require("./picture-hold").pictureHold(ctx, { story, head: linked, list }, read);
@@ -67,10 +82,12 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
   if (plain(branch) === "head" || [base, ...guarded].some((one) => one && plain(one) === plain(branch))) return { refused: `#${story.id} brief names ${branch}, the base, a protected branch or HEAD: the reviewers start on the story's own branch` };
   if (!head) return null; // no such branch: the stop's settle still judges
-  const own = built || lastBranch(["agent-started", "codex-started"], BUILDS);
   if (own && branch !== own) return { refused: `#${story.id} brief names ${branch}, built fact says ${own}` };
   // a resumed or recovered agent (`asking` false) is not asked, a spec pass reads no pushed code
   if (ctx.asking !== false && !/^Spec pass:/m.test(prompt) && unpushed(ctx, branch, head)) return { refused: `#${story.id}: ${head.slice(0, 9)} of ${branch} is not on origin: ship it first (trickster ship --story ${story.id}), then start the ${role}` };
+  // only a new start is refused: never a resume or recovery (asking false), a Codex review (unset) or a spec pass
+  const same = role === "security-reviewer" && ctx.asking === true && !/^Spec pass:/m.test(prompt) && !/^Look again:[ \t]*\S/m.test(prompt) && counting(ctx, story, head, list, read);
+  if (same) return { refused: same };
   const hold = require("./picture-hold").pictureHold(ctx, { story, head, list }, read); // #966
   return hold ? { refused: hold } : { head };
 }

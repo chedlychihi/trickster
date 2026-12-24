@@ -8,17 +8,44 @@ const { slug } = require("./stages");
 const { IN_FLIGHT_IDS } = require("./status-state");
 const { linesFor, nextLine } = require("./workflow-lines");
 
-/** #756 value 7: the roles whose latest APPROVED stands at an older sha than the story branch's local head: "<role> approved at <sha>, head <sha>: re-review" */
-function staleVerdicts(store, item, facts) {
+/** The story branch's head here (local, else origin's), or "" */
+function headOf(store, item) {
   const branch = item.link?.branch;
-  if (!branch) return [];
+  if (!branch) return "";
   const read = (ref) => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim();
-  const head = read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`);
+  return read(`refs/heads/${branch}`) || read(`refs/remotes/origin/${branch}`);
+}
+
+/** #756 value 7, #1265 value 2: a line per role whose latest APPROVED stands at an older sha than the story branch's head; the
+ * card- and security-reviewer's by the rule the merge asks: "still counts" or "re-review (<why>)" */
+function staleVerdicts(store, item, facts) {
+  const head = headOf(store, item);
   if (!head) return [];
   const latest = new Map();
   for (const fact of facts) if (fact.kind === "verdict" && String(fact.story) === String(item.id) && fact.data?.role) latest.set(fact.data.role, fact.data);
-  return [...latest].filter(([, data]) => data.verdict === "APPROVED" && data.sha && String(data.sha).toLowerCase() !== head.toLowerCase())
-    .map(([role, data]) => `${role} approved at ${String(data.sha).slice(0, 7)}, head ${head.slice(0, 7)}: re-review`);
+  const own = [String(item.id), require("./clone").refOf(item.id, store.clone())];
+  return [...latest].flatMap(([role, data]) => {
+    if (data.verdict !== "APPROVED" || !data.sha) return [];
+    const kind = /^(card|security)-reviewer$/.exec(role)?.[1];
+    const moved = String(data.sha).toLowerCase() !== head.toLowerCase();
+    if (!moved && !(kind === "security" && require("../ship/accept").lookCalled(facts, own, store.root))) return [];
+    const older = `${role} approved at ${String(data.sha).slice(0, 7)}, head ${head.slice(0, 7)}: re-review`;
+    if (!kind) return [older];
+    const ctx = { root: store.root, store, now: store.now() };
+    const at = require("../ship/approval-subject").countsAt(ctx, store, item, kind, head.toLowerCase(), require("../hooks/review-reads").budget());
+    return [at.from ? `${role} approved at ${at.from.slice(0, 7)}: still counts` : `${older} (${at.why})`];
+  });
+}
+
+/** #1265 value 4: what the security-reviewer reads of the story's branch → { files, line } or null; not read on a risky route: the whole change */
+function readsFor(store, item) {
+  const head = item.stage === "done" ? "" : headOf(store, item);
+  if (!head) return null;
+  const found = require("../ship/approval-subject").readsOf(store.root, store.config, head);
+  if (item.route?.path !== "risky" && !found?.risky) return null;
+  const files = found?.files || [], shown = files.slice(0, 5).join(", ");
+  const rest = files.length > 5 ? `, +${files.length - 5} (trickster next ${item.id} --json)` : "";
+  return { files, line: `security-reviewer reads: ${files.length ? shown + rest : "the whole change"}` };
 }
 
 /** #1256: the open calls of this session, then each agent that stopped without a report; never breaks `next` */
@@ -66,10 +93,12 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     lines.push(...stale);
+    const reads = words.length || args.includes("--json") ? readsFor(store, item) : null; // a git diff per story: not for the plain overview
+    if (reads) lines.push(reads.line);
     lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
     const short = require("../checks/short-path").nextText(store.root, store, item); // #973
     if (short) lines.push(short);
-    return { id: item.id, state: state.id, line: nextLine(story), lines, head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
+    return { id: item.id, state: state.id, line: nextLine(story), lines, ...(reads ? { reads: reads.files } : {}), head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first

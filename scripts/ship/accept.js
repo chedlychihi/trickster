@@ -19,6 +19,18 @@ const latestAccept = (list, refs) => {
   const last = list.findLast((one) => refs.includes(String(one.story)) && (one.kind === "merged" || (one.kind === "approved" && one.via === "forced")));
   return last?.kind === "approved" ? last : null;
 };
+const CALL = "needs-security-look";
+const CALLED = `a card-reviewer called for a security look (${CALL})`;
+/** #1265 value 6: is a card-reviewer's call (a lens's too) unanswered: only a security APPROVED recorded after it, at its commit or a later one, answers */
+function lookCalled(list, refs, root) {
+  const mine = list.filter((one) => one.kind === "verdict" && refs.includes(String(one.story)));
+  return mine.some((call, at) => String(call.data?.role).split("/")[0] === "card-reviewer" && [].concat(call.data.classes || []).join(";").toLowerCase().includes(CALL)
+    && !mine.slice(at + 1).some((later) => {
+      const from = String(call.data.sha).toLowerCase(), to = String(later.data?.sha).toLowerCase();
+      return later.data?.role === "security-reviewer" && later.data.verdict === "APPROVED" && SHA.test(to) && (from === to || (SHA.test(from) && ancestorOf(root, from, to)));
+    }));
+}
+
 /** Whether a forced approval stands at `head`: the owner's always, the orchestrator's only where `holds` says */
 const stands = (one, root, head, { config, pr } = {}) => one.by !== "orchestrator" || holds(root, config, one.data?.sha, head, pr);
 const forcedAccept = (list, refs, root, head, opts) => { const one = latestAccept(list, refs); return Boolean(one) && stands(one, root, head, opts); };
@@ -46,4 +58,4 @@ function openChanges(list, refs, root, head, opts) {
   }));
 }
 
-module.exports = { holds, latestAccept, forcedAccept, openChanges };
+module.exports = { holds, latestAccept, forcedAccept, openChanges, lookCalled, CALLED, CALL };

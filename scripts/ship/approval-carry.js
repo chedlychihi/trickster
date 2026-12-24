@@ -13,26 +13,26 @@ const { switchLine, get } = require("../lib/switches");
 const { versionParent, VERSION_FILES } = require("./merge-gate");
 const { riskyHit } = require("../story/route");
 const Short = require("../checks/short-path");
-const { holds, latestAccept, forcedAccept, openChanges } = require("./accept");
+const { holds, latestAccept, forcedAccept, openChanges, lookCalled, CALLED } = require("./accept");
+const Subject = require("./approval-subject");
+const { gitWith } = require("./context");
 
 const SHA = /^[0-9a-f]{40}$/;
 const MAX_CHAIN = 32;
-const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js"]; // #1142: the files that judge a PR's approval
+const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js", "scripts/ship/approval-subject.js"]; // #1142: the files that judge a PR's approval
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 
-/** #1089: first matching row wins. scripts remain code whatever their extension. */
-function keeps(file, role, config, root) {
-  if (riskyHit([file], config, root)) return false;
-  if (file === "CHANGELOG.md" || file.startsWith("docs/changes/")) return true;
-  if (file.startsWith("scripts/")) return false;
-  return role === "security" && (file.startsWith("test/") || file.endsWith(".css")
-    || /^docs\/pictures\/.+\.(png|jpe?g|gif|webp|svg|avif|ico|bmp)$/i.test(file));
-}
+/** #1089: what keeps a card approval (a security approval: approval-subject.js) */
+const keeps = (file, config, root) => !riskyHit([file], config, root) && (file === "CHANGELOG.md" || file.startsWith("docs/changes/"));
+
+/** #1265: the caller's read budget (atHead) bounds every git call here; time over is not readable */
+let bound = null;
+const msOf = () => (bound ? bound() : 8000);
 
 /** One git call with an argument array and the 8 s bound → { status (null: not run or cut), out } */
 function run(root, ...args) {
-  const done = spawnSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: 8000, killSignal: "SIGKILL" });
+  const done = spawnSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, timeout: msOf(), killSignal: "SIGKILL" });
   return { status: done.error ? null : done.status, out: done.stdout || "" };
 }
 const no = (rule, why) => { throw Object.assign(new Error(why), { rule }); };
@@ -108,8 +108,13 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
     const before = pathsOf(root, from, tip), after = pathsOf(root, head, tip);
     const delta = [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
     if (onlyBase && (edited || delta.length)) no("2b", "more than the base was merged in"); // #1172
-    const wide = delta.find((file) => !keeps(file, "card", config, root)); // only the security rows are wider than the card's
-    const moved = delta.find((file) => !keeps(file, role, config, root)) ?? (wide !== undefined && role === "security" && alone?.() ? wide : undefined);
+    const wide = delta.find((file) => !keeps(file, config, root)); // only the security rows are wider than the card's
+    let moved = wide;
+    if (role === "security" && delta.length) {
+      // #1265 value 1: an approval that never covered the build is asked again for every file
+      const asks = Subject.covered(root, config, [...before.keys()]) ? Subject.asker(root, config, [from, head], delta, gitWith(msOf)) : () => true;
+      moved = delta.find(asks) ?? (wide !== undefined && alone?.() ? wide : undefined);
+    }
     if (moved !== undefined) no(edited ? "2b" : "2d", `${moved} changed since ${from.slice(0, 9)}`);
     let why = delta.length ? `${delta.length} PR paths changed without changing the ${role} review's subject` : `clean merge of ${base} ${tip.slice(0, 7)}, ${after.size} PR files unchanged`;
     if (GATE_FILES.some((file) => after.has(file))) { // #1142: a PR that edits the approval gate keeps its approval only while the gate's own files are what the reviewers saw
@@ -119,7 +124,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
       const merged = must(root, ["diff", "--name-only", from, head], "2g", "the merged-in files are unreadable").split(/\r?\n/).filter(Boolean);
       why += `; merged in: ${merged.slice(0, 5).join(", ")}${merged.length > 5 ? `, +${merged.length - 5} more` : ""}`;
     }
-    return { carried: true, from, files: after.size, base: tip, chain, why };
+    return { carried: true, from, files: after.size, base: tip, chain, why, code: wide !== undefined };
   } catch (error) {
     return { carried: false, rule: error.rule || "2a", why: String(error.message).replace(/\s+/g, " ").slice(0, 200) };
   } finally { if (!local) run(root, "update-ref", "-d", ref); } // local mode never fetches into the ref and takes no packed-refs lock from a hook (#1028 R2)
@@ -165,28 +170,30 @@ function atGate(ctx, gate, store, story, pr, { local = false, unread = false, qu
     if (!story || unread) return null;
     const refs = [String(story.id), refOf(story.id, store.clone())], head = String(pr.headRefOid).toLowerCase();
     const list = Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
-    const need = Short.READERS.filter((role) => Facts.verdictAt(list, refs, `${role}-reviewer`, head) !== "APPROVED");
+    const called = lookCalled(list, refs, ctx.root); // #1265 value 6: ends the security approval, at the head too
+    const need = Short.READERS.filter((role) => (role === "security" && called) || Facts.verdictAt(list, refs, `${role}-reviewer`, head) !== "APPROVED");
     const verdictShas = need.length ? approvedShas(list, refs, head, { root: ctx.root }) : {};
     if (!need.some((role) => verdictShas[role])) return null;
     say(switchLine(ctx.root, "approvalCarry"));
     if (get(ctx.root, "approvalCarry").value !== "on") return null;
-    const base = pr.baseRefName || gate.config.branches.base, out = { roles: {}, lines: [] };
+    const base = pr.baseRefName || gate.config.branches.base, out = { roles: {}, lines: [], refused: {} };
     // #973: the only reader of a change keeps its approval no wider than the card-reviewer's; an unread diff counts as the only reader
     const at = { ...store, config: { ...store.config, branches: { ...store.config.branches, base } } };
     const sole = (sha) => { const found = Short.pathOf(ctx.root, at, sha); return found.why.startsWith("diff not read") || String(Short.readersOf(found, story)) === "security"; };
     for (const role of need) {
       if (!verdictShas[role]) continue;
       const alone = () => [head, verdictShas[role]].some(sole); // asked only when the delta needs it: pathOf is slow in a hook
-      let got = carryOf(ctx, { root: ctx.root, config: gate.config, base, headSha: head, pr, role, verdictShas, local, alone });
+      let got = role === "security" && called ? { carried: false, rule: "2f", why: CALLED } : carryOf(ctx, { root: ctx.root, config: gate.config, base, headSha: head, pr, role, verdictShas, local, alone });
       if (got.carried) {
         const ended = endedBy(story, list, refs, role, [got.from, ...got.chain]);
         if (ended) got = { carried: false, rule: "2f", why: ended };
       }
-      if (!got.carried) { say(`not carried: ${got.rule}: ${got.why} (${role}: a fresh review is needed)`); continue; }
+      if (!got.carried) { out.refused[role] = got.why; say(`not carried: ${got.rule}: ${got.why} (${role}: a fresh review is needed)`); continue; }
       out.roles[role] = got.from; out.base = got.base; out.files = got.files;
+      if (role === "security" && got.code) out.code = true; // a kept security approval over code: the card-reviewer reads the head
       out.lines.push(`approval carried from ${got.from.slice(0, 9)} to ${head.slice(0, 9)}: ${got.why}`);
     }
-    if (!out.lines.length) return null;
+    if (!out.lines.length) return Object.keys(out.refused).length ? out : null;
     out.lines.forEach(say);
     out.fact = { from: Object.values(out.roles)[0], roles: out.roles, base: out.base, files: out.files, why: out.lines.join("; ") };
     return out;
@@ -231,17 +238,19 @@ const lastApproved = (store, story, role) => {
 };
 
 /** #730: the words a security refusal adds when an APPROVED of the security-reviewer sits at an older sha */
-const behind = (store, story) => { const left = lastApproved(store, story, "security"); return SHA.test(String(left).toLowerCase()) ? ` (its APPROVED is at ${left.slice(0, 7)}, not at the PR head)` : ""; };
+const behind = (store, story) => { const left = lastApproved(store, story, "security"); return SHA.test(String(left).toLowerCase()) ? ` (its APPROVED is at ${left.slice(0, 7)}, not at the PR head; a start refused as still counting passes with a brief line "Look again: <why>")` : ""; };
 
 /** The check and hook use the already fetched trusted base, never a supplied carry or a network read. */
-function atHead(ctx, store, story, headRefOid) {
+function atHead(ctx, store, story, headRefOid, read = null) {
+  const outer = bound;
   try {
+    bound = read;
     const refs = [String(story.id), refOf(story.id, store.clone())];
     if (!Facts.readFacts(store.factsFile).facts.some((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.verdict === "APPROVED" && String(one.data.sha).toLowerCase() !== headRefOid)) return null;
-    const { baseGate, trustedBranches } = require("./context"), base = trustedBranches(ctx.root, { fetch: false }).base;
-    const gate = baseGate(ctx.root, base, { fetch: false });
+    const { baseGate, trustedBranches } = require("./context"), base = trustedBranches(ctx.root, { fetch: false, timeout: read }).base;
+    const gate = baseGate(ctx.root, base, { fetch: false, timeout: read });
     return atGate(ctx, gate, store, story, { headRefOid, baseRefName: base }, { local: true, quiet: true });
-  } catch { return null; }
+  } catch { return null; } finally { bound = outer; }
 }
 
-module.exports = { deltaSince, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds };
+module.exports = { pathsOf, deltaSince, lookCalled, carryOf, approvedShas, atGate, atHead, approvedAt, staleRefusal, behind, openChanges, forcedAccept, latestAccept, holds };

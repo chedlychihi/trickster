@@ -40,14 +40,14 @@ function reviewedBefore(list, refs, named) {
 }
 
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
-function steeringSet(root, config, revs, files) {
+function steeringSet(root, config, revs, files, run = git) {
   const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
     .filter(Boolean).map(lower);
   const direct = (file) => STEERING.test(file) || named.includes(file);
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
     let out = "";
-    try { out = git(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
+    try { out = run(root, "grep", "-I", "-z", "-F", "--no-line-number", "--no-column", "--no-color", "@", rev, "--", ...[":(icase)*.md", ...named.map((one) => `:(icase)${one}`)]); } catch (error) { if (error.status !== 1) throw error; } // 1: no match; texts only, a large data file overran the output limit
     const imports = new Map();
     for (const row of out.split("\n")) {
       const [name, line] = row.split("\0");
@@ -162,4 +162,4 @@ function nextText(root, store, item) {
   return `${found.path}: ${found.why}; reader: ${readers.map((role) => `${role}-reviewer`).join(" and ")}`;
 }
 
-module.exports = { isShort, pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };
+module.exports = { steeringSet, isShort, pathOf, readersOf, askedOf, reviewedBefore, READERS, nextText };

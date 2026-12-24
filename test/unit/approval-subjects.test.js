@@ -44,11 +44,11 @@ for (const [config, file] of [
 });
 
 test("only the PR's own delta counts: risky base files do not void a changelog approval", T, (t) => {
-  const r = tpl.copy(t);
+  const r = tpl.copy(t), A = risky(r); // #1265: the security approval stays only on a branch with a risky file
   r.put("CHANGELOG.md", "release note\n"); r.commit("changelog");
   r.onMain("base edits risky code", { "scripts/auth.js": "base only\n" });
   const head = r.publish(r.mergeIn());
-  for (const role of ["card", "security"]) assert.equal(r.carry(head, { role }).carried, true);
+  for (const role of ["card", "security"]) assert.equal(r.carry(head, { role, verdictShas: { [role]: A } }).carried, true);
 });
 
 test("an unread base carries nothing, including harmless changelog changes", T, (t) => {
