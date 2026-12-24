@@ -3,7 +3,7 @@
 // Without --yes nothing is written. Tests: test/story/points-net.test.js.
 const S = require("./stories");
 const M = require("./management");
-const { pointsOf, USAGE } = require("./points");
+const { pointsOf, answersItself, USAGE } = require("./points");
 const { ended, git } = require("./checklist");
 const { openProposals } = require("./needs-you");
 const { isTestFile } = require("../checks/feature-tests");
@@ -51,10 +51,9 @@ function answersOf(store, path) {
   return { answers };
 }
 
-/** A mark is its answer, but not for the copy of a `twice` that stays (someone must still look at it) nor for a folded wish */
 function marked(point) {
-  if (!point.due || !point.mark || point.step.from !== undefined) return null;
-  if (point.mark === "twice") return point.keeper === point.ref ? null : { verb: "twice", value: point.keeper };
+  if (!point.due || !answersItself(point)) return null;
+  if (point.mark === "twice") return { verb: "twice", value: point.keeper };
   return { verb: "old", value: point.mark === "ended" ? `ended: #${point.ended} is done` : "old plan" };
 }
 
@@ -96,8 +95,9 @@ function written(item, final, { ticked, unattended, now }) {
       }
     } else if (verb === "old" || verb === "twice") {
       const reason = clip(verb === "old" ? value : `twice ${value}`, 200);
-      // the story itself, and an `old` nobody watches, are only ever proposed
-      if (!point.step || (verb === "old" && unattended)) {
+      // nobody watching: an `old`, and a reader's `twice` naming another story, are only proposed; the story itself always
+      const across = verb === "twice" && value.split(".")[0] !== String(item.id);
+      if (!point.step || (unattended && (verb === "old" || across))) {
         const head = point.step ? `step drop ${n}:` : `end #${item.id}:`, text = `${head} ${reason}`;
         if (openProposals(next).some((entry) => entry.text.startsWith(head))) { said.push(`${point.ref} is proposed already`); continue; }
         const done = proposal({ items: [next] }, next, text, { by: "claude", now, exit: point.step ? "step-drop" : "end" });

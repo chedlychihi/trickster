@@ -53,7 +53,7 @@ Leaving and off:
    | Answer | What happens |
    |---|---|
    | `built <file>: "<the code>"` | the quoted code must stand in that file on the fetched base, never `docs/specs/` or a test file, else refused; ticked after the yes of value 3 |
-   | `twice <id>.<n>` | dropped, naming the one that stays; the last copy is never dropped |
+   | `twice <id>.<n>` | dropped, naming the one that stays; the last copy is never dropped; unattended, naming another story's point: a proposal |
    | `old <reason>` | dropped with the reason; unattended: a proposal, never a drop |
    | `open` | stays |
    | `unclear <question>` | stays and goes to the story's Needs you (value 4); the start goes on |
@@ -139,7 +139,7 @@ Journey points-net (`test/story/points-net.test.js`):
   1. A copy of #84's points → the script marks 9/12, 1, 2, 3; `points` writes nothing. A story without lines → one point, the story itself.
   2. Due points → spec-reviewer, test-writer, builder, Codex and `card save` refused; answers applied → they start. A fix round and a recovered start → not refused, facts recorded.
   3. `built` with code that is not on the base, a missing answer, both copies `twice` → refused, nothing changed. Without `--yes` → nothing ticked.
-  4. An agent applies → refused. Night run and Away → `old` is a proposal (one per point), `twice` is written.
+  4. An agent applies → refused. Night run and Away → `old` is a proposal (one per point), `twice` inside one story is written, naming another story's point a proposal.
   5. A `from #x` line answered `old` → refused. `unclear` → in Needs you, the start goes on. `--unread` → open, logged, the start goes on.
 Journey points-alarm (`test/story/points-alarm.test.js`):
   1. The daily upkeep names the 2 oldest; done → no line; skipped 3 days → the line with number, oldest, last check and command.
@@ -147,8 +147,10 @@ Journey points-alarm (`test/story/points-alarm.test.js`):
 Journey lessons-close (`test/story/lessons-close.test.js`):
   1. A story with 50 automatic entries → archived; with one open lesson → stays; closed with its home → archived.
   2. An unknown number or no home → refused. A ship that changes a playbook prints the open lessons.
+Journey points-marks (`test/story/points-marks.test.js`):
+  1. Same words in another story → each needs its answer. More than the bare form → no mark. A failed fetch, or a spec or test file as proof → `built` refused.
 Rules (unit tests): the marks; `Part A:` and `Part 1:` are no points; the setting's limits.
-Test files: `test/story/points-net.test.js`, `test/story/points-alarm.test.js`, `test/story/lessons-close.test.js`, `test/unit/points-rules.test.js`
+Test files: `test/story/points-net.test.js`, `test/story/points-alarm.test.js`, `test/story/lessons-close.test.js`, `test/story/points-marks.test.js`, `test/unit/points-rules.test.js`
 
 ## Critique
 Critic: spec-reviewer 23-12 at fb61badb, 8 findings, all taken
@@ -160,6 +162,11 @@ Critic: spec-reviewer 23-12 at fb61badb, 8 findings, all taken
 - 6: two stories a day as a job; the alarm names the command; unclear points in Needs you
 - 7: one closing command, printed at the ship; the old lessons settled in this story
 - 8: the case and test machinery dropped, the filing rule stays as text
+Critic on the changed spec, 24-12, 4 findings, all taken
+- 1: unattended, a `twice` naming another story's point is a proposal: taken
+- 2: the kept copy of a `twice` and a folded wish need an answer, `--json` gives them no mark: taken
+- 3: a point asking only for a test or spec that is there is answered `old`: taken
+- 4: `points-marks.test.js` is in the Test plan: taken
 Owner: agreed 23-12, values c975391b, main ae7293d90
 
 ## Status

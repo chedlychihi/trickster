@@ -9,7 +9,7 @@ Belongs to `stories-stay-true.md`.
 - Open story: not done, no resolution, no idea. Left out: punch lists (`isPunch`) and "[Retro] Session problems" stories.
 - The story itself is point `0`: `<id>.0`. Its `checkedAt` and question are kept on the story, those of a line on the step.
 - `twice`: same words after lower case and single spaces, in the same story; in another story only a hint. `ended`: the line is nothing but `Depends on #n` (closing punctuation allowed) and #n is done. `old plan`: only the bare plan line.
-- `points` prints a marked point with its mark. The reader does not get it. A mark is its answer (`twice`; `old plan` and `ended` are `old`), so the file may leave it out; a line in the file wins. The copy of a `twice` that stays (a folded wish, else the last) and a folded wish need a line.
+- `points` prints a marked point with its mark. The reader does not get it, except the copy of a `twice` that stays and a folded wish, which need an answer (`--json` gives them `mark: null`). A mark is its answer (`twice`; `old plan` and `ended` are `old`), so the file may leave it out; a line in the file wins. The copy that stays is a folded wish, else the last.
 - The test for #84 uses a fixed copy of its old lines, not the live story.
 
 ### The answers file (values 2, 3)
@@ -19,7 +19,8 @@ Belongs to `stories-stay-true.md`.
 - Without `--yes`: prints, writes nothing. `--yes 2,5` ticks those; `--yes none` ticks nothing. Both save all other answers.
 - `<id>.0 built` with a yes writes nothing but the check and prints `trickster story end <id> answered --why "<text>"`.
 - A point that ended since the read: refused, nothing written.
-- Unattended `old`: a proposal like `step drop` in `checklist.js`; the point counts as checked.
+- Unattended `old`, and a reader's `twice` naming another story's point: a proposal like `step drop` in `checklist.js`; the point counts as checked.
+- A point that asks only for a test or a spec that is there is answered `old there: <file>`.
 
 ### Unclear points (value 4)
 - The question is stored on the point, never in the story's `needs` text: a night skips a story with `needs`, and a look replaces that text.

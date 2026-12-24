@@ -27,6 +27,9 @@ function endedBy(list, text) {
 /** What `points` says behind a point's text */
 const hint = ({ mark, keeper, ref, also }) => (mark ? `  [${mark}${mark === "twice" && keeper === ref ? ": this one stays, answer it" : ""}]` : also ? `  [same words as ${also}: answer it]` : "");
 
+/** Is the mark its own answer? Not on the copy of a `twice` that stays nor on a folded wish: a reader answers those */
+const answersItself = ({ mark, keeper, ref, step }) => Boolean(mark) && step.from === undefined && !(mark === "twice" && keeper === ref);
+
 /** Every point of the open stories: { item, n, step, ref, text, days, due, mark, keeper, also, ended }; n 0 and no step: the story itself */
 function pointsOf(list, now) {
   const all = [];
@@ -65,9 +68,9 @@ function run(rest, context) {
   const target = words.length ? local(words[0]) : {};
   if (target.error) { err(target.error); return 1; }
   const due = pointsOf(store.read(), store.now()).filter((point) => point.due && (!target.id || point.item.id === Number(target.id)));
-  if (rest.includes("--json")) out(JSON.stringify(due.map(({ ref, text, days, mark, also }) => ({ ref, text, days, mark: mark || null, also: also || null }))));
+  if (rest.includes("--json")) out(JSON.stringify(due.map((point) => ({ ref: point.ref, text: point.text, days: point.days, mark: answersItself(point) ? point.mark : null, also: point.also || null }))));
   else out(due.length ? due.map((point) => `${point.ref}  ${point.text.replace(/\s+/g, " ")}${hint(point)}`).join("\n") : "No point is due");
   return 0;
 }
 
-module.exports = { run, pointsOf, USAGE };
+module.exports = { run, pointsOf, answersItself, USAGE };
