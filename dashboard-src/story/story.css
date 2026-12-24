@@ -83,7 +83,8 @@
 .story-head>div{flex:1;min-width:0}
 .story-sign{display:grid;place-items:center;flex:none;width:20px;height:20px;color:var(--c)}
 .story-head h2{margin:0;font-size:15px;font-weight:600;line-height:20px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.story-sub{display:flex;flex-wrap:wrap;gap:2px 10px;margin:3px 0 0;font-size:12px;color:var(--muted)}
+.story-head .story-sub{display:flex;flex-wrap:wrap;gap:2px 10px;margin:3px 0 0;font-size:12px;color:var(--muted)}
+.window .md p{color:var(--text)}
 .story-track{display:inline-flex;align-items:center;gap:4px}
 .story-ended{color:var(--text)}
 .story-head .btn{flex:none;height:28px;padding:0 10px;gap:6px}

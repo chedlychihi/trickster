@@ -131,7 +131,7 @@
 .reader-head{display:flex;align-items:flex-start;gap:8px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--line)}
 .reader-head>div{flex:1;min-width:0}
 .reader-head h2{margin:0;font-size:15px;font-weight:600;line-height:20px;overflow-wrap:anywhere}
-.reader-head p{display:flex;flex-wrap:wrap;gap:2px 10px;margin:3px 0 0;font-size:12px;color:var(--muted)}
+.reader .reader-head p{display:flex;flex-wrap:wrap;gap:2px 10px;margin:3px 0 0;font-size:12px;color:var(--muted)}
 .reader-head .btn{flex:none}
 .reader-back{flex:none;width:22px;height:22px;font-size:18px;line-height:18px;color:var(--muted)}
 .reader-body{flex:1;min-height:0;overflow:auto;padding:16px 16px 24px 50px}

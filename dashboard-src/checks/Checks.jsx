@@ -145,7 +145,7 @@ export function Checks({ state, store }) {
           })}
           {query && !shown.length && <p class="checks-none">No check matches “{query}”.</p>}
           {data.older && <button type="button" class="checks-more" data-older onClick={() => setCount(count + GROUPS)}><Icon name="right" size={12} /> Older days</button>}
-          {data.often[0] && <div class="checks-most" data-often><Button control="fail-often" small onClick={() => setOften(true)}>Fails most: <b>{data.often[0].name}</b>, {data.often[0].failed} of its last {data.often[0].total} runs on this PC <Icon name="right" size={12} /></Button></div>}
+          {data.often[0] && <div class="checks-most" data-often><Button control="fail-often" small onClick={() => setOften(true)}><span>Fails most: <b>{data.often[0].name}</b>, {data.often[0].failed} of its last {data.often[0].total} runs on this PC</span> <Icon name="right" size={12} /></Button></div>}
         </div>
       </details>}
     </div>}
