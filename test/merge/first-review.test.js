@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("../helpers/project");
+const { gitIn, templateSet } = require("../helpers/project");
 const { read } = require("../helpers/ship");
 const { gating } = require("../helpers/merge-gate");
 const { train } = require("../helpers/merge-train");
@@ -13,6 +13,8 @@ const { routeOf } = require("../helpers/review-hook");
 const { cli } = require("../helpers/switch");
 
 const T = { timeout: 300000 };
+const templates = templateSet(); // the git fixture built once per file (#711)
+test.after(() => { templates.check(); templates.dispose(); });
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const needs = (sha) => `PR #1: #1 needs the card-reviewer's APPROVED at ${sha.slice(0, 7)}: trickster next 1`;
 const ONE = { prGate: { profiles: { standard: { review: "one" } } } };
@@ -24,7 +26,7 @@ const accept = (p, data) => record(p, "approved", "you", data, { via: "forced" }
 
 /** PR #1 of feature/x with `files`; `story`: story #1 linked to the branch. p.sha is the published head */
 function pr(t, { files = { "A/input.txt": "two" }, story = true, extra = ONE } = {}) {
-  const p = gating(t, extra);
+  const p = gating(t, { ...extra, template: templates });
   for (const [file, text] of Object.entries(files)) p.commit(file, text);
   if (story) assert.equal(p.run("story", ["add", "A change", "--kind", "other", "--branch", "feature/x"], { cwd: p.main }).status, 0);
   p.sha = p.publish();
@@ -129,7 +131,7 @@ test("--auto refuses a change nobody reviewed with merge's words", T, (t) => {
 });
 
 test("a train leaves out a PR nobody reviewed, with merge's words", T, (t) => {
-  const p = train(t, [{ story: { approved: false } }], ONE);
+  const p = train(t, [{ story: { approved: false } }], { ...ONE, template: templates });
   const run = p.train();
   assert.ok(say(run).includes("needs the card-reviewer's APPROVED at"), say(run));
   assert.deepEqual(p.states(), { 1: "OPEN" });

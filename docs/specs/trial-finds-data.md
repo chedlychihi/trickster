@@ -85,3 +85,15 @@ Belongs to `trial-finds.md`.
 | `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input follows the log format if it builds one | A |
 
 Before the build, the merge and ship lanes run once on GitHub with the new rule; the red ones are listed here.
+
+## Spec values
+
+In `trial-finds.md`.
+
+## Test plan
+
+In `trial-finds.md`; the old tests are above.
+
+## Status
+
+Part C: see `trial-finds.md`.
