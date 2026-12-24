@@ -55,3 +55,11 @@ export function dayWords(ms, now) {
   if (gone === 1) return { word: "Yesterday", date: label };
   return { word: label, date: WEEKDAYS[date.getDay()] };
 }
+
+/** "waits 26 min", "waits 9 h", "waits 1 day"; "" when the time is not known */
+export function waitsFor(since, now) {
+  const gone = now - Date.parse(since);
+  if (!Number.isFinite(gone)) return "";
+  if (gone < 3600000) return `waits ${Math.max(1, Math.floor(gone / 60000))} min`;
+  return gone < 86400000 ? `waits ${Math.floor(gone / 3600000)} h` : `waits ${plural(Math.floor(gone / 86400000), "day")}`;
+}

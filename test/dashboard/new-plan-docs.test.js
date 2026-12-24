@@ -54,28 +54,21 @@ test("Reports shows the rows newest first with their story or the whole goal, fi
   assert.equal(page.$('[data-section="reports"] [data-docs-all]'), null);
 });
 
-test("the night report opens as read-only text with its path, and closing returns to the Plan", { timeout: 120000 }, async (t) => {
+test("the night report opens as formatted text in the reader, and closing returns to the Plan", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const page = await openDocs(t, s.where);
   rows(page, '[data-docs="all"]').find((el) => el.getAttribute("data-kind") === "night").querySelector("[data-doc-open]").click();
   await page.until(() => page.$("[data-dialog] [data-doc-text]"), 6000, "the document's window");
   const said = words(page.$("[data-dialog]"));
-  for (const part of ["7 stories merged", CHIPS.night, "session-reports/night-report-run.md", "Read only"]) assert.ok(said.includes(part), part);
+  for (const part of ["7 stories merged", CHIPS.night]) assert.ok(said.includes(part), part);
   const text = page.$("[data-doc-text]").textContent;
-  assert.ok(text.includes("## Merged") && text.includes("One helper for every git call"), "the file's text as written");
+  assert.ok([...page.doc.querySelectorAll("[data-doc-text] :is(h3,h4)")].some((el) => el.textContent === "Merged"), "a heading is a heading (#1186)");
+  assert.ok(text.includes("One helper for every git call"), "the file's words");
   assert.equal(page.$("[data-dialog] textarea"), null, "nothing to edit");
   page.$("[data-dialog] [data-doc-close]").click();
   await page.until(() => !page.$("[data-dialog]"), 6000, "the window closed");
   assert.ok(page.$('[data-strip="plan"]').hasAttribute("open") && page.$("[data-plan-goal]"), "the Plan is still open");
   assert.equal(page.writes().length, 0, "reading writes nothing");
-});
-
-test("a hand-off window names the folder the file is really in", { timeout: 120000 }, async (t) => {
-  const s = docsSample(t);
-  const page = await openDocs(t, s.where);
-  rows(page, '[data-docs="all"]')[0].querySelector("[data-doc-open]").click();
-  await page.until(() => page.$("[data-dialog] [data-doc-text]"), 6000, "the hand-off's window");
-  assert.ok(words(page.$("[data-dialog]")).includes(`.trickster/handoffs/${s.building}-builder.md`));
 });
 
 test("a story's target and after screenshots are no row of Reports (#965)", { timeout: 120000 }, async (t) => {

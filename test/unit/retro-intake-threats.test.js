@@ -134,6 +134,8 @@ test("the story window shows an entry's cause, evidence and subject escaped, nev
   const window = page.$('[data-story-window="1"]');
   window.querySelector('[data-tab="history"]').click();
   await page.until(() => words(window).includes(evil("CAUSE")), 6000, "the History tab");
+  window.querySelector(".story-say").click(); // the line opens to the whole text (#1186)
+  await page.until(() => words(window).includes(evil("SUBJECT")), 6000, "the opened line");
   assert.equal(window.querySelector("img"), null);
   for (const name of ["CAUSE", "SUBJECT", "EVIDENCE"]) assert.ok(words(window).includes(evil(name)), name);
 });

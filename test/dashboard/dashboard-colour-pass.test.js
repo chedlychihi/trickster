@@ -36,7 +36,7 @@ test("one gh pr list per refresh, however often the list is read", { timeout: 60
   const seen = calls(where.file);
   assert.equal(seen.length, 1, JSON.stringify(seen));
   assert.equal(seen[0][seen[0].indexOf("--state") + 1], "open");
-  assert.deepEqual(String(seen[0][seen[0].indexOf("--json") + 1]).split(",").sort(), ["files", "headRefName", "isDraft", "number", "statusCheckRollup"]);
+  assert.deepEqual(String(seen[0][seen[0].indexOf("--json") + 1]).split(",").sort(), ["files", "headRefName", "headRefOid", "isDraft", "number", "statusCheckRollup"]);
   assert.deepEqual([...read.list()].sort((a, b) => a.number - b.number), [{ number: 12, ci: "success" }, { number: 31, ci: "failure" }]);
 });
 

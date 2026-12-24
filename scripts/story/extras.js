@@ -41,13 +41,14 @@ function setTask(item, n, done, by, now) {
 // ---------- the brief and the note
 
 const MAX_BRIEF = 140;
+const MAX_ABOUT = 400; // the story window's description (#1186, value 17)
 const MAX_NOTE = 2000;
 
-/** about / nextUp put on the story ("none" or "" clears); a refusal for a line over 140 characters, else null */
+/** about / nextUp put on the story ("none" or "" clears); a refusal for a line over its limit, else null */
 function applyBrief(item, fields) {
   for (const key of ["about", "nextUp"].filter((name) => name in fields)) {
-    const text = clean(fields[key]);
-    if (text.length > MAX_BRIEF) return refused(400, `A brief line is ${MAX_BRIEF} characters at most`);
+    const text = clean(fields[key]), max = key === "about" ? MAX_ABOUT : MAX_BRIEF;
+    if (text.length > max) return refused(400, `A brief line is ${max} characters at most`);
     if (text && text.toLowerCase() !== "none") item[key] = text; else delete item[key];
   }
   return null;

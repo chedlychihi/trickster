@@ -100,3 +100,15 @@ test("one garbage line in runs.jsonl keeps the other rows; parallel stops each w
   assert.equal(fs.readdirSync(stateOf(s.p)).filter((name) => /runs\.jsonl\..*(corrupt|bad|aside)/i.test(name)).length, 0, "the log is never set aside for one bad line");
   assert.match(fs.readFileSync(path.join(stateOf(s.p), "runs.jsonl"), "utf8"), /"kind":"check"/);
 });
+
+test("part C: a stop keeps the report's first line, at most 200 characters, and it is checked on read", { timeout: 120000 }, (t) => {
+  const s = setup(t, [usage("m1", 1, 1)]);
+  stop(s, { last_assistant_message: `DONE: ${"x".repeat(300)}\nsecond line` });
+  const [row] = rowsOf(s.p);
+  assert.equal(typeof row.line, "string", "the row keeps `line`");
+  assert.ok(row.line.startsWith("DONE: xxx") && row.line.length <= 200 && !row.line.includes("second"), row.line);
+  const forged = (line, agentId) => JSON.stringify({ ...row, agentId, line });
+  fs.writeFileSync(path.join(stateOf(s.p), "runs.jsonl"), `${forged("y".repeat(5000), "long")}\n${forged({ a: 1 }, "object")}\n`);
+  const read = require(path.join(ROOT, "scripts", "lib", "agent-runs")).readAgentRuns(stateOf(s.p));
+  assert.ok(read.every((one) => one.line === undefined || (typeof one.line === "string" && one.line.length <= 200)), "a long or foreign value never comes out as written");
+});
