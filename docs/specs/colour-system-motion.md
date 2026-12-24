@@ -4,6 +4,8 @@
 Concept: motion system (a few movements, each with one job and one time, the same on every page).
 The user, 24-12: "file this with the color palette story, the motions is also provided by trickster during reworks, redesigns or improvements"; to the play-back: "Yes, exactly".
 
+## Spec values
+
 ## When
 
 | Case | Motion |
@@ -67,9 +69,12 @@ What happens on the page chooses the movement, never the wish for one. Only the 
 - A package for animation: CSS does the set, Place needs a few lines of the project's own script.
 - Trickster's own dashboard: it has its own set and times ("Board follow-ups", #1271), not changed here.
 
-## Tests
+## Test plan
 Journey motion-texts (in `test/docs/colour-system.test.js`):
 1. `Motion: yes` stands at the run `Sections:`; the example message and the offer stand in the texts
 2. each time and curve of rule `motion-system` is one of Carbon's published values, written in the test
 Journey still-shot (a case in `test/unit/picture-steps-shot.test.js`):
 3. `--still --steps` on a page with a movement → the picture shows the end state, and the page saw reduced motion before its first drawing
+
+## Status
+Built 24-12 (#1278).

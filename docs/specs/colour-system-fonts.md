@@ -4,6 +4,8 @@
 Concept: type system (one pair of fonts, one job for each, the same on every page).
 The user, 24-12, to "2 or 3 proven font pairs, shown on your own section, like the colours": "Yes, do that".
 
+## Spec values
+
 ## When
 
 | Case | Fonts |
@@ -45,9 +47,12 @@ Pairs a known design system uses itself, never one the agent made up. They stand
 ## Not included
 - Paid fonts, a font for a logo, another size scale.
 
-## Tests
+## Test plan
 Journey font-texts (in `test/docs/colour-system.test.js`):
 1. each pair has link, files, size, languages, licence and date; both example messages stand in the texts; the run `Palettes:` names the letters
 2. the texts say: the files stand in the project, a yes before the download, never from another server
 Journey font-missing (a case in `test/unit/shot-breaks.test.js`):
 3. a declared font whose file is missing → the `break:` line with its name; a loaded one and the computer's own → none
+
+## Status
+Built 24-12 (#1278).
