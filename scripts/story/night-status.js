@@ -2,7 +2,7 @@
 // data and one `gh pr list`; it writes nothing. Tests: test/story/night-status.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
-const { get, nightOn, endOf } = require("../lib/switches");
+const { get, nightOn } = require("../lib/switches");
 const { oneLine } = require("./text");
 const { mergedStories, cell, shortName, NAME } = require("./recap");
 
@@ -14,6 +14,15 @@ const WORDS = { "tests-written": "tests written", building: "being built", revie
 const PROBLEMS = { BLOCKED: "blocked", NEEDS_CONTEXT: "needs an answer", RED: "check red" };
 
 const clock = (at) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+// shortcut: nightOn's end rule again (switches.js is another story's file now); export it from there once that merged
+function endOf(value, setAt) {
+  const end = new Date(setAt);
+  const [h, m] = value.split(":").map(Number);
+  end.setHours(h, m, 0, 0);
+  if (end.getTime() <= setAt) end.setDate(end.getDate() + 1);
+  return end.getTime();
+}
 
 /** The first switch-on of the unbroken night: moving the end of a night that is on does not restart it */
 function startOf(store, entry) {
