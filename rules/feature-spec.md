@@ -35,6 +35,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 
 ## Workflow
 
+`trickster:spec-writer` writes specs, small ones you may
 1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
    template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word; a shared spec's first heading lists its stories as `(#12, #13)`), `## Touches`, `## Alternatives and
    non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the

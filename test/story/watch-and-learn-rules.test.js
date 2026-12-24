@@ -48,7 +48,7 @@ test("redaction: a secret in an assistant turn or in a fact never reaches the pa
   lines.splice(0, 1, JSON.stringify({ type: "assistant", timestamp: new Date(at[0].first).toISOString(), message: { role: "assistant", content: [{ type: "text", text: `I set the token ${TOKEN} for you` }] } }));
   p.seedFacts([{ ts: new Date(at[0].first + 1000).toISOString(), kind: "note", story: "a-1", by: `owner ${TOKEN}` }]);
   const done = p.learn(["--transcript", p.write("secret.jsonl", lines)]);
-  assert.ok(!done.stdout.includes(TOKEN));
+  assert.ok(!done.packText.includes(TOKEN));
   assert.ok(done.pack.windows[0].turns.some((turn) => turn.text === "[redacted]"), "the turn with a hit becomes [redacted]");
   assert.ok(!JSON.stringify(done.pack.windows[0].facts).includes(TOKEN));
 });

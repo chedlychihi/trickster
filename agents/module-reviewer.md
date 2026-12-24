@@ -8,7 +8,7 @@ color: cyan
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
 
-Review one module by skill `module-review`: map, prove, rank. Input: the module's path and the owner's question, if any.
+Review one module by skill `assess`, its one-sided form: map, prove, rank. Input: the module's path and the owner's question, if any.
 Read-only; run only read commands and the module's own tests (a throwaway copy in your scratchpad is fine).
 
 Report (rule `agent-reports`): first line = the count of findings, details in the hand-off file

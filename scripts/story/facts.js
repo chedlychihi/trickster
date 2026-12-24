@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { readState } = require("../lib/state-read");
 
-// The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed and learned (story learn's counts,
-// docs/specs/watch-and-learn.md) have no story
+// The kinds of a story's fact, in the daily loop's order (spec Flow 4); hook-failed, learned (story learn's counts,
+// docs/specs/watch-and-learn.md) and learn-tried (#1190: a run of story learn) have no story
 const KINDS = ["added", "agent-started", "agent-resumed", "agent-stopped", "tests-written", "built", "fixes", "approved", "queued", "red", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "forced", "removed", "merged-into"];
 KINDS.push("codex-started", "codex-done", "codex-red");
 KINDS.push("cloud-done"); // a cloud build pushed its Status update (the watcher, docs/specs/cloud-return.md)
@@ -23,7 +23,7 @@ KINDS.push("switch-set"); // a per-clone switch changed (trickster switch, #749)
 KINDS.push("look-back"); // #1187: the user was asked about a page in use (look-back.js)
 KINDS.push("design-skipped"); // #1181: the user's own "Skip design check #<id>" (hooks/look-ok-chat.js), never typed by hand
 KINDS.push("critiqued", "spec-agreed"); // #857: the critic read a spec (the stop hook); the owner agreed it (trickster story spec-ready, never typed by hand)
-const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set"];
+const STORYLESS = ["hook-failed", "learned", "profile-set", "switch-set", "short-titles-set", "learn-tried"];
 KINDS.push("low", "low-answer"); // #1151: a reviewer's find in another file and the main conversation's one answer to it
 // The data a kind cannot do without (the tests-first commit with its failing count: spec round 6); missing: refused
 const REQUIRED = { added: ["title"], "tests-written": ["branch", "commit", "failing"], pr: ["pr"], closed: ["pr"], forced: ["fields", "reason"], "merged-into": ["into"], "cloud-done": ["branch", "sha"] };

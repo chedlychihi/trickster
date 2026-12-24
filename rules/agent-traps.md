@@ -50,3 +50,10 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   the failing one; a reviewer's "same gap elsewhere" is must-fix in that PR, never later.
 - `merge from a branch`: a PR merged with a branch's own `bin/trickster.js` was judged by gate code older than the
   base's: run `trickster merge` with the pinned CLI (`.trickster/pkg/<version>/bin/trickster.js` of the main checkout).
+- `slash argument` (mangled): Git Bash turns an argument starting with "/" into a Windows path, also in
+  `git show origin/<base>:path`: put `MSYS_NO_PATHCONV=1` before the command, or use PowerShell.
+- `CRLF` (no match): a `\n\n` match fails on a CRLF file: normalise first, or use the Edit tool.
+- `$var:` (PowerShell): `"$var:"` in a string is a drive reference; write `"${var}:"`.
+- `backslash` (`node -e`): in Bash, backslashes inside single quotes reach JS: use forward slashes in paths.
+- `npm` (blocked): PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`.
+- `junction` (data loss): a recursive delete of a folder junction empties the real folder: unlink it (skill `worktree`).

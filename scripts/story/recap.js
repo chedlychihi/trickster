@@ -74,7 +74,7 @@ function columnsOf(groups, width) {
 /** The recap of these entries, Markdown, or columns for a terminal; none: one line with the last merge */
 function text(store, entries, since, { all = false, period = "", terminal = false, columns } = {}) {
   const head = `${DAYS[new Date(since).getDay()]}day ${date(since)}`;
-  const rate = require("./first-try").line(store), tail = rate ? ["", rate] : [];
+  const tail = [require("./first-try").line(store), require("./gap-place").countsLine(store, since)].filter(Boolean).flatMap((line) => ["", line]);
   if (!entries.length) {
     const last = mergedStories(store)[0];
     return [`Nothing merged since ${head}${last ? `, last merge ${date(last.at)}` : ""}`, ...tail].join("\n");
@@ -124,8 +124,15 @@ function next(store, shape, out) {
     const saved = readJson(file)?.recapAt;
     const since = Number.isNaN(Date.parse(saved)) ? sincePoint("24h", { now }) : saved;
     const entries = mergedStories(store, since);
+    const all = mergedSince(require("./facts").readFacts(store.factsFile).facts, undefined, store.clone());
+    // #1294: a line covers the story's first pull request, also one merged after it was saved; a second one after it needs a new line
+    const laterPr = (item) => {
+      const first = new Map();
+      for (const fact of all.get(item.id)) first.set(fact.data?.pr, Math.min(first.get(fact.data?.pr) ?? Infinity, Date.parse(fact.ts)));
+      return [...first.values()].sort((a, b) => a - b).slice(1).some((at) => at > Date.parse(item.recap.at));
+    };
     const long = ({ kind, what, gives }) => kind !== "fixed" && ([...what].length > NAME || [...gives].length > SENTENCE);
-    const missing = entries.filter(({ item, at }) => !item.recap || Date.parse(item.recap.at) < at || long(item.recap)); // a later pull request needs a new line
+    const missing = entries.filter(({ item }) => !item.recap || laterPr(item) || long(item.recap));
     if (missing.length) { out(missing.map(({ item }) => WRITE.replace("<id>", item.id)).join("\n")); return 0; }
     out(text(store, entries, since, shape));
     writeJson(file, { recapAt: new Date(now).toISOString() });

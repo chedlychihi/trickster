@@ -1,6 +1,7 @@
 ---
 name: extend
-description: "Use when the user types /extend or needs an own agent."
+description: "Use when the user needs an own agent."
+user-invocable: false
 ---
 
 # Extend

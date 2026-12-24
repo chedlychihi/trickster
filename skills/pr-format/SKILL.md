@@ -1,6 +1,7 @@
 ---
 name: pr-format
 description: Use whenever creating or editing a pull request (gh pr create / gh pr edit), writing a PR description, or when the pr-format hook refused one.
+user-invocable: false
 ---
 
 # PR format

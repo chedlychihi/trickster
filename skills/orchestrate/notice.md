@@ -52,6 +52,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
 
 ## Agent rules
 
+- A session the main conversation starts asks and reports in its own chat: the main one repeats nothing of it, not even that it waits, and speaks only when that session needs its help.
 - A project's own agents: once a story's branch has a commit, `trickster next <id>` names each one the change asks for
   (`also start <name> … with: <brief>`), documents only too: start each with that brief.
 - Normal route: `trickster:builder` writes failing tests first, then code; `trickster:card-reviewer` reviews. Spec order: draft, critic, Q&A; no test-writer, card, builder or Codex job starts before the spec's `Owner:` line (`spec-ready <id>` says what is missing, lists related stories; stale: `--changes`, then `--still-right "<why>"` or a round). Unattended runs take the recommended answers (`--unattended`), close duplicates only; the report lists the rest.
@@ -73,7 +74,7 @@ Read rule `story-writing` before updating the list (`trickster rule rule:story-w
   and the after pictures at the end of the build, before the ux-reviewer's picture check; it never judges.
 - Long checks: a builder names one in its hand-off; the main conversation starts `trickster:qa-runner` (failing lines only), and the builder
   never waits for it; red is a fix round. The full suite runs only in `trickster:pr-shipper`'s ship check.
-- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `module-review`); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
+- A module worth a review (large, churned, many fixes): suggest `trickster:module-reviewer` (skill `assess`, one-sided); the owner decides; no schedule. The same class of finding or fix keeps coming back: suggest `assess` once per story; never start it.
 - Tiny route: spec Q&A → builder (failing test commit, then fix commit) → card-reviewer → pr-shipper;
   skip spec-reviewer and test-writer. The full suite runs once in the ship check, `trickster check --light`.
 - Each agent works in its own worktree (skill `worktree`), writes its result to a hand-off file and returns a short

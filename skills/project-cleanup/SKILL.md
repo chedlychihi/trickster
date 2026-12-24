@@ -1,6 +1,7 @@
 ---
 name: project-cleanup
 description: Use when the user asks to clean up, tidy, free space or remove temp files, old runs, worktrees or merged branches.
+user-invocable: false
 ---
 
 # Project cleanup

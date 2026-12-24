@@ -63,7 +63,7 @@ const USAGE = `trickster ${VERSION}
                                       copy, back up and migrate the config and state; --workflow rewrites the CI workflow
                                       to the fixed text; --to <version> names a move back on purpose; --auto asks the owner
                                       before a format migration; --rollback puts the previous saved copy back
-  update --latest [--source <repo>]   the newest tag of the project's channel through --from-chat (session start, /sync);
+  update --latest [--source <repo>]   the newest tag of the project's channel through --from-chat (session start, skill sync);
                                       one update at a time per clone
   update --from-chat <version>        what /trickster:update runs: moves the plugin to <version> through the claude CLI (in the
                                       main checkout), then runs that plugin's update

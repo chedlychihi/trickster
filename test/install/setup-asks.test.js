@@ -82,7 +82,7 @@ test("/trickster:settings is a skill of its own, listed, and no user text sends 
   const read = (...file) => fs.readFileSync(path.join(ROOT, ...file), "utf8");
   const skill = read("skills", "settings", "SKILL.md");
   for (const word of ["/trickster:settings", "settings profile", "change how trickster works", "make trickster faster", "shorter messages"]) assert.ok(skill.includes(word), word);
-  for (const file of [["skills", "skills", "SKILL.md"], ["skills", "where", "SKILL.md"], ["README.md"]]) assert.match(read(...file), /\/trickster:settings/, file.join("/"));
+  for (const file of [["skills", "where", "SKILL.md"], ["README.md"]]) assert.match(read(...file), /\/trickster:settings/, file.join("/"));
   assert.ok(require("../../scripts/story/workflow-map").ENTRIES.some((one) => one.id === "settings" || one.skill === "settings"), "the workflow map knows it");
   const texts = ["README.md"];
   const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).forEach((one) => (one.isDirectory() ? walk(`${dir}/${one.name}`) : texts.push(`${dir}/${one.name}`)));

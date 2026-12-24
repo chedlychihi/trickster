@@ -2,12 +2,13 @@
 const { refused } = require("./text");
 const M = require("./management");
 
-function idea(list, text, { from, probe, gap, files, short, by = "you", now, config } = {}) {
+function idea(list, text, { from, probe, gap, ask, files, short, by = "you", now, config } = {}) {
   const result = require("./stories").addStory(list, { text, stage: "inbox", ...(short !== undefined ? { short } : {}) }, { by, now, config });
   if (!result.error && from !== undefined) result.item.from = Number(from);
   if (!result.error && probe) result.item.probe = true;
   if (!result.error && gap) result.item.gap = true; // #1192: a workflow gap, named at "Line reached"
   if (!result.error && files?.length) result.item.files = files;
+  if (!result.error && ask) result.item.needs = ask; // #1190: a gap that asks stands in Needs you
   return result;
 }
 

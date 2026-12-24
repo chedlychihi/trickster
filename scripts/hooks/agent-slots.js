@@ -9,7 +9,7 @@ const SIGN_MS = 30 * MINUTE; // no sign for this long: the agent is gone
 const CLAIM_MS = 5 * MINUTE; // no agent ever claimed the start
 const PER_LENS = ["card-reviewer", "security-reviewer", "ux-reviewer"]; // counted per story and lens
 const PER_STORY = [...PER_LENS, "pr-shipper", "ci-fixer"]; // #1256 value 6: a place per story
-const SEVERAL = { "test-writer": 2, "spec-reviewer": 2, "explore-cheap": 3, researcher: 3 }; // every other kind: 1
+const SEVERAL = { "test-writer": 2, "spec-reviewer": 2, "spec-writer": 3, "explore-cheap": 3, researcher: 3 }; // every other kind: 1
 
 /** Refused for every start, whatever the kind and whether or not the list can be read */
 function tooHigh(effort) {

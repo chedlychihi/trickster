@@ -1,6 +1,7 @@
 ---
 name: where
-description: "Use when the user types /where, \"where\", or asks where things live (the stories, the dashboard, logs, worktrees) or what a workflow word means."
+description: "Use when the user asks \"where\", what they can do here, where things live (stories, dashboard, logs, worktrees) or what a workflow word means."
+user-invocable: false
 ---
 
 # Where
@@ -21,7 +22,9 @@ Where to look: `trickster story list` (the stories and what needs you), `trickst
 Modes, one per session: Light, Normal (the default), Turbo or Away (skill `orchestrate`). Light: one topic, built by
 the main conversation; Normal: 2 `trickster:builder` agents; Turbo: 3; Away: a plan with a length agreed after the block of what needs you, before you leave. A mode changes
 parallelism, never the checks. Codex jobs run in their own worktree and sandbox; their changes wait in the Codex inbox.
-Commands you type: /skills, /checkup (where things stand). Next step of one story: `trickster next`. Places and words: /where.
+Commands you type (the `/` menu): /orchestrate, /questions, /recap, /session-end, /hotfix, /setup, /settings, /update.
+Everything else, ask in your own words ("give me a checkup", "where is the dashboard?"). Next step of one story:
+`trickster next`.
 
 ## Where things live
 

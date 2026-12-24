@@ -2,7 +2,10 @@
 // `trickster doctor` and the watch only; here doctor reads and `next` uses its saved answer. Helper: test/helpers/next-step.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { world } = require("../helpers/next-step");
+const fs = require("node:fs");
+const path = require("node:path");
+const { withoutPlatformNote } = require("../helpers/project");
+const { world, put, read: readJson } = require("../helpers/next-step");
 
 const T = { timeout: 240000 };
 /** story #1 built by agent b1 of session s1 and shipped at the head, its pull request open with `checks` */
@@ -52,4 +55,32 @@ test("red with an APPROVED is a ci-fixer call, ended by its start at this head",
   assert.match(read(p), /"A change" \(#1\).*Start trickster:ci-fixer.*ubuntu-latest/);
   assert.equal(p.agent("ci-fixer").start().status, 0);
   assert.doesNotMatch(p.next(), /Start trickster:ci-fixer/);
+});
+
+test("next <id>: names that story's waiting draft, and after the approval and a green check says merge, not review (#1296)", T, (t) => {
+  const p = world(t);
+  const one = () => { const done = p.run("next", ["1"], { cwd: p.main }); assert.equal(done.status, 0, p.say(done)); return done.stdout; };
+  shipped(p, () => [p.check("pass")]);
+  p.review("card-reviewer", { verdict: "APPROVED", sha: p.head() });
+  p.doctor();
+  const approved = one();
+  assert.match(approved, /^next: merge it/m);
+  assert.doesNotMatch(approved, /review it/);
+  const list = path.join(p.state, "stories.json"), saved = fs.readFileSync(list, "utf8"), looked = JSON.parse(saved);
+  looked.items[0].stage = "look";
+  fs.writeFileSync(list, JSON.stringify(looked));
+  const waiting = one();
+  assert.match(waiting, /^Yours: look at the picture and say OK/m);
+  assert.doesNotMatch(waiting, /say yes to the merge/, "a pending look is not the merge's turn");
+  fs.writeFileSync(list, saved);
+  const draft = () => put(p.dir, "github.json", JSON.stringify(readJson(path.join(p.dir, "github.json")).map((pr) => ({ ...pr, isDraft: true }))));
+  draft();
+  p.row({ kind: "ship", story: "1", pr: 1, draft: true, sha: p.head(), status: "green" });
+  const asked = p.run("next", ["1", "--json"], { cwd: p.main });
+  assert.equal(asked.status, 0, p.say(asked));
+  assert.equal(JSON.parse(withoutPlatformNote(asked.stdout)).stories[0].id, 1);
+  assert.ok(!p.calls().some((args) => args[0] === "pr" && args[1] === "ready"), "--json opens no draft");
+  p.pull([p.check("fail")]);
+  draft();
+  assert.match(one(), /PR 1 is a draft/);
 });
