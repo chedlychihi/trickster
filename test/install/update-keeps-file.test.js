@@ -134,6 +134,16 @@ test("update --auto asks the owner while the clone's marker is behind (guard)", 
   assert.equal(p.bytes(), before);
 });
 
+test("update --auto asks the owner in a clone with no marker, whatever the file's number", slow, (t) => {
+  const p = scene(t, { version: FORMAT, channel: "stable" }), pkg = devPackage(t, RELEASE);
+  for (const marker of ["{ broken", null]) {
+    const file = path.join(p.state, "format.json");
+    if (marker) fs.writeFileSync(file, marker); else fs.rmSync(file, { force: true });
+    assert.match(update(p, pkg, pkg, "--auto"), /needs the owner/);
+  }
+  assert.equal(fs.existsSync(path.join(p.state, "pkg", "current.json")), false, "no version moved");
+});
+
 test("update --rollback after an update leaves the file as it was before both", slow, (t) => {
   const p = scene(t, { channel: "stable" }), before = p.bytes();
   const [first, second] = [RELEASE, NEXT_RELEASE].map((version) => devPackage(t, version));

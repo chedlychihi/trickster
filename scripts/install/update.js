@@ -62,8 +62,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const stateName = raw.state?.dir ?? ".trickster";
   if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
   const state = path.join(where.main, stateName);
-  const known = readJson(path.join(state, MARKER), {}).format ?? format; // the format this clone has: the file's may stay behind
-  if (auto && known < FORMAT) { // unattended: the owner migrates (spec value 9)
+  const marked = readJson(path.join(state, MARKER), {}).format; // the format this clone has: the file's may stay behind
+  const known = marked ?? format;
+  if (auto && (marked ?? 1) < FORMAT) { // unattended: the owner migrates (spec value 9); no marker: every state step would run
     out(`needs the owner: this update migrates the config or state format (to ${FORMAT}); run /trickster:update`);
     return 0;
   }
