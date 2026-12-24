@@ -56,7 +56,7 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const prMap = () => (cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);
-  const others = items.filter((item) => isOpen(item) && item.id !== id);
+  const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && require("./on-top").pair(store, self, item, git ? { git } : {}))); // #1273 value 4
   const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
   const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
   const branch = sources.get(id)?.branch?.replace(/^origin\//, "");
@@ -91,6 +91,7 @@ function startCheck(store, id, files, options) {
 
 /** Clear the freed mark only after the whole card validation passed, under the start lock. */
 function started(store, id) {
+  require("./on-top").prove(store, id);
   const own = store.read().items.find((item) => item.id === id);
   if (own?.freed) return store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => { const { freed, ...rest } = item; return item.id === id ? rest : item; }) } }));
 }
@@ -101,7 +102,8 @@ function decide(store, id, files, mine, hits, planner) {
   if (!mine.length && planner.requireTouches !== false) refuse.push(`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`);
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
-  const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story put ${id} into ${other}`) : [];
+  const folded = unique(hits.map((hit) => hit.other)).flatMap((other) => [...(offer ? [`or fold #${id} into #${other}: trickster story put ${id} into ${other}`] : []),
+    `or, when #${id} is built on #${other}'s branch: trickster story set ${id} --after ${other}`]);
   if (planner.overlap === "warn") return { refuse, warn: [...lines.map((line) => `Warning: ${line}`), ...folded] };
   return { refuse: [...refuse, ...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
 }

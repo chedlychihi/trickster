@@ -153,6 +153,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
         out(moved.said);
         if (!Object.keys(fields).length && !all("--step").length) return 0;
       }
+      const stays = fields.after !== undefined && require("./on-top").kept(store, Number(String(id).replace(/^#?([a-z]-)?/, "")), fields.after);
+      if (stays) return fail(stays);
       // The one typed-change gate, shared with the dashboard's moves (typed-set.js)
       let result = typedSet(store, id, fields, { by, force: option("--force"), actor: env.TRICKSTER_AGENT || by, agent: Boolean(env.TRICKSTER_AGENT), now: now(), why: option("--why") });
       for (const text of all("--step")) if (!result.error) result = change((list) => S.stepStory(list, id, { add: text, type: "task", serves: option("--serves") }, { now: now(), agent: Boolean(caller()) }));

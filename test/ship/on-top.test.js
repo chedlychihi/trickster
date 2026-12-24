@@ -128,9 +128,9 @@ test("the automatic ship waits too: no ship row, nothing pushed, the reason is t
 // Value 5 (Test plan 7): a story the spec's heading lists ships a letter of the shared `## Parts` table, without part steps.
 test("--part takes a letter of the shared spec's Parts table and judges only its old calls; an unknown letter is refused", { timeout: 240000 }, (t) => {
   const p = parallel(t);
-  const spec = ["<!-- template: spec v4 -->", "# Spec: two jobs (#1 and #2)", "", "## Touches", "", "- `src/use.js`", "", "**Gone or changed**:", "- gone `oldAlpha` (A)", "- gone `oldBeta` (B)", "",
+  const spec = ["<!-- template: spec v4 -->", "# Spec: two jobs (#1 and #2)", "", "## Touches", "", "- `test/use.test.js`", "", "**Gone or changed**:", "- gone `oldAlpha` (A)", "- gone `oldBeta` (B)", "",
     "## Parts", "", "| Part | One concern | Build items |", "|---|---|---|", "| A | The first | 1 |", "| B | The second | 1 |", ""].join("\n");
-  for (const [name, text] of [["docs/specs/two-é.md", spec], ["src/use.js", "oldAlpha();\noldBeta();\n"]]) {
+  for (const [name, text] of [["docs/specs/two-é.md", spec], ["test/use.test.js", "oldAlpha();\noldBeta();\n"]]) {
     fs.mkdirSync(path.dirname(path.join(p.main, name)), { recursive: true });
     fs.writeFileSync(path.join(p.main, name), text);
   }
@@ -143,7 +143,7 @@ test("--part takes a letter of the shared spec's Parts table and judges only its
   p.commit("B/only.txt", "part b\n");
   const ship = (letter) => p.say(p.run("ship", [...p.args, "--story", "1", "--part", letter]));
   const own = ship("B");
-  assert.match(own, /src\/use\.js:2 still calls "oldBeta"/);
+  assert.match(own, /test\/use\.test\.js:2 still calls "oldBeta"/);
   assert.doesNotMatch(own, /still calls "oldAlpha"/);
   assert.match(ship("Z"), /--part Z: no part of #1 has that letter/);
 });

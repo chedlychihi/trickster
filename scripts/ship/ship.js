@@ -49,7 +49,7 @@ function fullRun(ctx, repo, pr, gate, base) {
 async function ship(ctx, opts) {
   const started = Date.now();
   let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
-  let said = "";
+  let said = "", held = false;
   const stop = (exit, line) => { code = exit; said = line; console.error(line); return exit; };
   // The In flight band's steps: sync, then the check's lanes, then push and PR, written into the
   // check record (check-record.js keeps ctx.steps and its writer)
@@ -87,6 +87,8 @@ async function ship(ctx, opts) {
     const format = healed(template(ctx.root, ctx.config));
     if (!format.ok) return stop(2, format.errors.join("\n"));
     const linked = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
+    const wait = linked.story && require("../story/on-top").waits(linked.store, linked.story.id); // #1273: built on an unmerged story
+    if (wait) { held = true; return stop(2, wait); } // waiting is no failure: no ship row
     // #1180: a story reopened over its merged PR ships again, from its own branch only
     const reopened = Boolean(linked.story?.link?.pr) && linked.story.reopenedPr === linked.story.link.pr && !linked.story.resolution;
     const takenBy = (match) => linked.store.read().items.find((one) => one.id !== linked.story.id && match(one.link || {}));
@@ -226,7 +228,7 @@ async function ship(ctx, opts) {
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
+    ctx.recordWrite?.(); if (!held) appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
       if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
 }
 /** #1256 value 7: on the local route the approval ships and the merge follows the ship */

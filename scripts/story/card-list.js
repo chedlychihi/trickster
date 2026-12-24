@@ -48,7 +48,7 @@ function clashes(store, id, text, { env, err }) {
     check.warn.forEach(err);
     const lines = [];
     for (const line of check.refuse) {
-      if (line.startsWith("or fold ") && lines.length) lines[lines.length - 1] += `\n${line}`;
+      if (/^or[ ,]/.test(line) && lines.length) lines[lines.length - 1] += `\n${line}`;
       else lines.push(line);
     }
     return lines;
