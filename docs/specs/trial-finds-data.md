@@ -1,7 +1,7 @@
 <!-- template: spec -->
-# Trial finds (#1307): causes and ways
+# Trial finds: causes and ways
 
-The spec: `docs/specs/trial-finds.md`.
+Belongs to `trial-finds.md`.
 
 ## Root causes
 
