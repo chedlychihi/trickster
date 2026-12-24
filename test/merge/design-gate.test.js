@@ -18,7 +18,8 @@ const ASKS = /ux-reviewer|design check/i;
 
 /** story #1 with an open PR #1 that changes web/page.html; p.verdict(value, sha) records a ux-reviewer's verdict */
 function shop(t, ui = {}, before) {
-  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls });
+  // #1307: review none, so only the design gate speaks here
+  const p = lookProject(t, { lookStep: false, uxReviewer: true, ...ui }, before, { template: tpls, config: { prGate: { profiles: { standard: { review: "none" } } } } });
   p.verdict = (value, sha = p.head(), mark = { lenses: 4 }) => { // lenses: the mark of a check of the built screen
     const wait = Date.now() + 15; while (Date.now() < wait); // fact times differ by a tick
     p.store.record({ story: "1", kind: "verdict", by: "hook", data: { role: "ux-reviewer", verdict: value, sha, ...mark } });

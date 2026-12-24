@@ -12,7 +12,9 @@ const laneOf = (name, dir, files, extra = {}) => ({ name, command: `"${process.e
 const lanesOf = () => [laneOf("docs", "docs", ["docs/**", "*.md"]), laneOf("A", "A", ["A/**"]), laneOf("B", "B", ["B/**"])];
 
 function gating(t, extra = {}) {
-  const p = shipping(t, { fallbackLane: "B", ...extra, lanes: extra.lanes || lanesOf() });
+  // #1307: no review unless a test asks (prGate.profiles.standard.review); strict stays "risky"
+  const profiles = { ...extra.prGate?.profiles, standard: { review: "none", ...extra.prGate?.profiles?.standard } };
+  const p = shipping(t, { fallbackLane: "B", ...extra, prGate: { ...extra.prGate, profiles }, lanes: extra.lanes || lanesOf() });
   const common = path.join(p.main, ".git");
   p.lane = laneOf;
   p.logs = () => (fs.existsSync(path.join(common, "lane-runs.log"))
