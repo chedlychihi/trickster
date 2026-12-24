@@ -8,7 +8,8 @@
 .gl+.done-r,.gl+[data-done-result]>.done-r,.done-scroll>[data-done-group]:first-child>.done-r:first-child,.done-none,.done-closed>.done-r:first-child{border-top-color:transparent}
 .done-r:has(.sline):hover{background:var(--card-h)}
 .done-r .sline{min-height:49px}
-.done-row .sline>.b{flex:0 0 440px}
+/* the 440 px of the story column count the tick and its gap (30 px), as drawn */
+.done-row .sline>.b{flex:0 0 410px}
 .done-r .sline>.b>:first-child{font-weight:600}
 .done-gives{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:1;min-width:0;margin-left:18px;overflow:hidden;font-size:12.5px;line-height:18px}
 .done-pics{color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -27,7 +28,7 @@
 .done-rest{display:flex;align-items:center;min-height:36px;border-top:0;font-weight:600}
 .done-shut{padding-left:53px;border-top:0}
 .done-shut .sline{min-height:28px}
-.done-shut .sline>.b{flex:0 0 440px}
+.done-shut .sline>.b{flex:0 0 410px}
 .done-shut .b>:first-child,.done-shut .b>.sl-a,.done-r.done-shut .sline>.b>:first-child{font-weight:450}
 .done-why{flex:1;min-width:0;margin-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
 .done-none{margin:0;min-height:36px;display:flex;align-items:center;color:var(--muted)}
