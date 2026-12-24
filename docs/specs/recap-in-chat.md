@@ -47,11 +47,14 @@ Leaving and off:
    ```
    - Order, the limit of 12, the count of small fixes and the empty groups stay as they are. The last line names only what there is; `--all` has none.
    - A story without a line stands in a third table, "Not described yet", with its title and an empty cell.
-   - In a cell `|`, `<` and `*` are escaped, so a text cannot break the table. Words in backticks stay code.
-   - The skill says: put the output into the answer as it is, never in a code block. `/recap all` is `--all`.
-2. **Short lines**: the name is at most 40 characters, what it gives at most 90. The command refuses longer ones and says the limit. What else it refuses stays.
-   - `--next` counts a line over these limits as missing, so it is written again once. A recap on request shows it as it is.
-3. **In a terminal** the same content stands in two aligned columns under New and Better, without Markdown signs. A long second column goes on under itself, never under the first; 80 columns when the width is not known.
+   - In a cell `|`, `<` and `*` are escaped, inside backticks only `|`, so a text cannot break the table and words in backticks stay code.
+   - The skill says: put the output into the answer as it is, never in a code block. `all` is `--all`, also with a period; the last line repeats the period it was asked for (`/recap 7d all`).
+   - The Away return is always Markdown, with a blank line before and after the recap: a table ends only at a blank line.
+2. **Short lines, with a new meaning**: left the name, 1 to 5 words and no sentence, at most 40 characters; right one sentence that also says what is new, at most 90. The command refuses longer ones and says the limit. What else it refuses stays.
+   - Before: "The board has sections you can drag to size, a stage line, and cards that show who works on what" / "You see at a glance what moves, what is stuck and what waits for you". After: "Board" / "Sections you can drag, and cards that show who works on what".
+   - The new wording replaces the old in the write command and the refusal of `scripts/story/recap.js` and in "Writing a line" of the skill.
+   - `--next` counts a New or Better line over these limits as missing, so it is written again once; a long small fix is only counted and not asked for. A recap on request shows a long line as it is.
+3. **In a terminal** the same content stands in two aligned columns under New and Better, without Markdown signs. A long second column goes on under itself, never under the first; 80 columns when the width is not known. Whether it is a terminal, and its width, are passed in as arguments, never read from an environment variable.
 4. **Night status** comes from a script: `trickster story status --night`, always Markdown:
 
    ```
@@ -64,15 +67,18 @@ Leaving and off:
    | **Failed** | nothing |
    | **Waits for you** | nothing |
    ```
-   - Merged: the recap names, newest first, without a line the title cut to 40; at most 3, then `+n`.
-   - In work: each story an agent works on now or whose pull request is open, with its state in plain words; at most 5, then `+n`.
-   - Failed: a red pull request, or an agent that stopped without a result and was not started again. Waits for you: the needs lines; at most 3, then `+n`.
-   - The start is the later turn-on of the `nightRun` switch. No night on: `No night run is on`, exit 0.
-   - The button's message becomes `Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.` The press, its consent and the untouched message box stay.
+   - A story's name: its recap name when that is 40 characters or less, else its title cut at a word to 40.
+   - Merged: since the start, newest first; at most 3, then `+n`.
+   - In work: open stories with an agent in `agents-active.json` or a pull request that is open in `view.json`; at most 5, then `+n`. The words: "tests written", "being built", "being fixed", "in review" (review, approved), "waits for the merge" (shipped, waiting-merge), "checks running", "check failed", else "in progress". No numbers, no "next:".
+   - Failed: open pull requests whose required checks are red now, from one `gh pr list` with a short time limit, judged by `ciOf`. A check that is green again is not listed. GitHub does not answer: "GitHub not readable", never "nothing".
+   - Waits for you: the needs lines, without merges while auto merge is on; at most 3, then `+n`.
+   - The start is the time of the `nightRun` switch. No night on: `No night run is on`, exit 0. `status.md` is never written.
+   - The project's copy of trickster can be older than the button: `scripts/hooks/menu-section.js` answers `nightTable: true`, and without it the button sends today's message.
+   - With it the button's message becomes `Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.` The press, its consent and the untouched message box stay.
 5. The older spec `docs/specs/recap.md` gets a line at values 1, 2 and 5 that points here.
 
 ## Touches
-**Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `hooks/band/ask.tsx`.
+**Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `scripts/hooks/menu-section.js`, `hooks/band/ask.tsx`; the new flag in `scripts/lib/usage.js` and the head comments of `scripts/story/cli.js` and `scripts/story/cli-status.js`.
 **Texts**: `skills/recap/SKILL.md`, `docs/specs/recap.md`, `docs/specs/menu-section.md`, new `docs/changes/1270-recap-in-chat.md`.
 **Gone or changed**: changed `trickster story recap` (A); changed `trickster story status` (A)
 **Old tests**:
@@ -80,8 +86,9 @@ Leaving and off:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/story/recap.test.js` | update | the form, the limits 40 and 90, a too long old line; the rest stays | A |
-| `test/story/away-return.test.js` | update | the new heading | A |
-| `hooks/band/section-ask.test.tsx` | update | the button's new message | A |
+| `test/story/away-return.test.js` | update | the new heading; a merge and a waiting pull request with a blank line between them | A |
+| `hooks/band/section-ask.test.tsx` | update | the button's new message; today's message with an older copy | A |
+| `test/unit/menu-section.test.js` | update | the answer carries `nightTable` | A |
 
 **Lanes**: story, unit, docs. **Build items**: 3. **Route**: normal.
 **In flight**: "Every role gets used" (#1190) adds one line to `scripts/story/recap.js`; it is not being built yet, this story merges first.
@@ -126,11 +133,17 @@ Journey recap (`test/story/recap.test.js`, updated):
 3. 41 and 91 characters are refused, 40 and 90 taken; an old long line: named by `--next`, shown on request
 4. in a terminal: aligned columns, a long line goes on under its column
 Journey night-status (new `test/story/night-status.test.js`):
-5. a night with merged, working, red and waiting stories → the four rows; over the limits → `+n`; nothing → "nothing"
+5. a night with merged, working, red and waiting stories → the four rows; over the limits → `+n`; nothing → "nothing"; a check green again → not listed; GitHub silent → "GitHub not readable"
 6. no night on → one line, exit 0; a merge before the night does not count
 Button (`hooks/band/section-ask.test.tsx`): one press sends the new message, the box is untouched.
 
 ## Critique
+Critic: spec-reviewer 24-12 at 5a7ca0ab, 5 findings, all taken
+- 1: Failed comes from GitHub's checks now, stopped agents are left out, Waits without automatic merges (value 4)
+- 2: blank lines around the recap in the Away return, escapes in code words (value 1)
+- 3: short names and fixed words for each state (value 4)
+- 4: the two texts get their new meaning, an example and their places; the period stays in the hint (values 1 and 2)
+- 5: an older project copy gets today's message (value 4, Touches)
 
 ## Status
-- 24-12: the user agreed to the recap's form and asked for the same at the Night status button. Next: critic, tests, build.
+- 24-12: the user agreed to the recap's form and asked for the same at the Night status button. Critic done, all taken. Next: tests, build.
