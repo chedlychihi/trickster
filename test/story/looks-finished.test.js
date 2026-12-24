@@ -55,3 +55,12 @@ test("after quietMinutes it holds no place any more", T, (t) => {
   const next = p.agent("builder").start();
   assert.equal(next.status, 0, next.stderr);
 });
+
+test("a message wakes it: it no longer counts as stopped, through a long first call", T, (t) => {
+  const p = world(t);
+  waiting(p);
+  const entry = () => JSON.parse(require("node:fs").readFileSync(require("node:path").join(p.state, "agents-active.json"), "utf8")).find((one) => one.agentId === "b1");
+  assert.ok(entry().stoppedAt);
+  p.hook({ session_id: "s1", agent_id: "b1", agent_type: "trickster:builder", hook_event_name: "SubagentStart" });
+  assert.equal(entry().stoppedAt, undefined);
+});

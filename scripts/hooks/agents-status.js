@@ -103,7 +103,13 @@ function begin(input, ctx) {
   if (!input.agent_id || !input.agent_type) return 0;
   let claimed = false;
   edit(ctx, (entries) => {
-    if (entries.some((entry) => entry.agentId === input.agent_id)) { claimed = true; return null; }
+    const known = entries.find((entry) => entry.agentId === input.agent_id);
+    if (known) { // a message woke it: not stopped any more, also through a long first call
+      claimed = true;
+      if (!known.stoppedAt) return null;
+      delete known.stoppedAt;
+      return entries;
+    }
     const { mine, wait } = own().find(entries, input, ctx);
     claimed = Boolean(mine || wait); // two stories wait and the brief is not on disk: no entry, no resume (#796)
     if (!mine) return null;
