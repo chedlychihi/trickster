@@ -68,7 +68,7 @@ Parts B and D (values 7 and 8), from `built` to the next story:
    - **Speed**: facts are read once; `assess` runs only for open stories above the line; session start has a time limit.
    - GitHub's text (test names) is cleaned, cut at 200 characters, never a command.
 6. **Places and starts follow the story.** pr-shipper and ci-fixer are counted per story, like the reviewers: two stories can each have one.
-   - Every start saves the head. For reviewers, ci-fixer and pr-shipper a second start at the same head is refused while the first works or after its result. A lens, and a critic's `Pass:`, counts as its own role; an agent that ended without a result may start again.
+   - Every start saves the head. For reviewers, ci-fixer and pr-shipper a second start at the same head is refused while the first works, not after its result. A lens, and a critic's `Pass:`, counts as its own role; an agent that ended without a result may start again.
    - **Looks finished**: an agent that stops without its hand-back while a background command of its own is listed still counts as working, for places too: no call, no ship, no second start into its folder.
    - The command's row keeps the agent's id and ends at the agent's next event after its stop. None for `quietMinutes`: the agent counts as gone, one line says `stopped without a report, its command may still run`. The main conversation's own commands keep the 2 hours.
 7. **The merge starts by itself only where `--auto` may.** At the approved, green head, while `autoMerge` is on: `trickster merge <pr> --auto` with `TRICKSTER_AGENT` set, so every gate judges it as asked by an agent. One start per head.
@@ -183,6 +183,7 @@ Critic: spec-reviewer 23-12 at a5a5d42a, 6 findings
 Owner: agreed 23-12, values f280c1fa, main 09ea1d061
 
 ## Status
+- 24-12: first review round, 15 points. Value 6 smaller: a start after a result is no longer refused.
 - 23-12: smaller version after the critique, then widened to the whole chain by the owner, then read as its builder.
 - Owner 23-12: reviewers start beside the run; a CHANGES waits for the run's end, red run and findings are one fix round. A feature's pull request opens at `built`. In scope: before the build, after the merge, main red, an agent that looks finished.
 - Owner 23-12: yes to the whole content; a feature merges at once while `autoMerge` is on.
