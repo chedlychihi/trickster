@@ -89,7 +89,7 @@ test("part 5: places follow the list above the line; To do's groups name the res
   w.line([...above.slice(0, 2), held]);
   const record = await poll(async () => { const got = await views(dashboard); return got[tracked].place === undefined && got; }, "the places of the line");
   assert.deepEqual([above[0], above[1], above[2], held, tracked, loose].map((id) => record[id].place), [1, 2, undefined, undefined, undefined, undefined]);
-  assert.deepEqual([above[0], above[2], held, tracked, loose].map((id) => record[id].group), ["next", "later", "hold", "later", "loose"]);
+  assert.deepEqual([above[0], above[2], held, tracked, loose].map((id) => record[id].group), ["next", "later", "next", "later", "loose"]);
   w.line([]);
   const none = await poll(async () => { const got = await views(dashboard); return got[above[0]].place === undefined && got; }, "nothing above the line");
   assert.deepEqual([above[0], tracked].map((id) => [none[id].place, none[id].group]), [[undefined, "later"], [undefined, "later"]]);

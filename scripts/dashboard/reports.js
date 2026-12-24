@@ -15,7 +15,7 @@ function worktreeSources(root, config) {
   if (!top) return [];
   try {
     return fs.readdirSync(path.resolve(root, top), { withFileTypes: true }).filter((one) => one.isDirectory() && /^[\w.-]+$/.test(one.name))
-      .map(({ name }) => ({ id: `wt-${name}`, label: `${name} · session-reports/`, folder: path.resolve(root, top, name, "session-reports"), accepts: (file) => NIGHT.test(file) }));
+      .map(({ name }) => ({ id: `wt-${name}`, label: `${name} · session-reports/`, folder: path.resolve(root, top, name, "session-reports"), accepts: (file) => NIGHT.test(file), kind: "night" }));
   } catch { return []; } // no worktree yet
 }
 
@@ -121,4 +121,4 @@ function readReport(root, config, group, name) {
   finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 
-module.exports = { headingOf, listReports, nightReport, readReport, reportSources, filesOf, folderOf, openChecked };
+module.exports = { NIGHT, headingOf, listReports, nightReport, readReport, reportSources, filesOf, folderOf, openChecked };

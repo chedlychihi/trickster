@@ -5,6 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { HOUR, S, ago, words, need, press, ask, json, EVIL } = h;
+const { rightClick } = require("../helpers/board-sections-sample");
 
 test("part A: lines of every kind stand in New, Better, small fixes, Not described yet and the closed line, in this order", { timeout: 120000 }, async (t) => {
   const w = h.world(t);
@@ -119,7 +120,7 @@ test("part A: markup in a title, a recap line and a reason stays text", { timeou
   assert.ok(!page.$(`${S} img`));
 });
 
-test("part A: every row has one link to its story, and Space or the word opens Quick look on its After pictures, newest first", { timeout: 120000 }, async (t) => {
+test("part A: every row has one link to its story, and a right click or the word opens Quick look on its After pictures, newest first", { timeout: 120000 }, async (t) => {
   const w = h.world(t);
   const id = h.merged(w, "Cart total", 5, ["new", "The total"]);
   const other = h.merged(w, "No pictures", 6);
@@ -134,11 +135,10 @@ test("part A: every row has one link to its story, and Space or the word opens Q
   assert.ok(!page.$(`${S} [data-line="${other}"] [data-done-pictures]`), "no word without pictures");
   const look = () => words(page.$("[data-look]"));
   const link = need(page, `${S} [data-line="${id}"] a`);
-  link.focus();
-  press(page, link, " ");
+  rightClick(page, link);
   await page.until(() => /last shot/.test(look()), 6000, "Quick look on the newest After picture");
   assert.match(look(), /1 of 2/);
-  press(page, need(page, "[data-look]"), " ");
+  press(page, need(page, "[data-look]"), "Escape");
   await page.until(() => !page.$("[data-look]"), 6000, "closed");
   need(page, `${S} [data-line="${id}"] [data-done-pictures]`).click();
   await page.until(() => /last shot/.test(look()), 6000, "Quick look from the word");

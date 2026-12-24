@@ -39,10 +39,10 @@ const summary = (page, name) => words(need(page, `[data-section="${name}"] summa
 const links = (el, id) => el.querySelectorAll("a").filter((a) => (id === undefined ? String(a.getAttribute("href")).startsWith("/story/") : a.getAttribute("href") === `/story/${id}`));
 /** The element of `sel` that links story `id`, or undefined */
 const rowOf = (page, sel, id) => page.$$(sel).find((el) => links(el, id).length);
-/** The story line of `id` under `scope`: one link to the story, no other */
+/** The story line of `id` under `scope`: its links (title, and in Checks and Needs you the number) lead to the story, to no other */
 function oneLink(page, scope, id) {
   const el = need(page, `${scope} [data-line="${id}"]`);
-  require("node:assert/strict").deepEqual(links(el).map((a) => a.getAttribute("href")), [`/story/${id}`], `${scope} line ${id}`);
+  require("node:assert/strict").deepEqual([...new Set(links(el).map((a) => a.getAttribute("href")))], [`/story/${id}`], `${scope} line ${id}`);
   return el;
 }
 /** A config whose normal profile is quiet after `quietMinutes` */

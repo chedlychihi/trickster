@@ -14,14 +14,14 @@ const columns = (page) => page.$$("[data-columns] > *").map((one) => `${one.clas
 const cardOf = (page, id) => { const el = page.$(`[data-card="${id}"]`); assert.ok(el, `the card of #${id} is there`); return el; };
 const running = (where) => { fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true }); fs.writeFileSync(path.join(where.dir, "checks", "5000-live.json"), JSON.stringify({ at: ago(2 * 60000), branch: "feature/a-3-search", story: 3, lanes: [{ name: "unit", status: "green", seconds: 40 }, { name: "dashboard", status: "running", seconds: 0 }] })); };
 
-test("one column per stage, ideas first; an empty stage is a slim column of its own at its place", { timeout: 120000 }, async (t) => {
+test("one column per stage, to do and ideas in the first; an empty stage is a slim column of its own at its place", { timeout: 120000 }, async (t) => {
   const dashboard = await serve(t, sample(t).where.main);
   const page = await board(t, dashboard);
-  assert.deepEqual(columns(page), ["slim:inbox", "column:todo", "slim:spec", "slim:tests", "column:building", "slim:checks", "column:look", "slim:merge"]);
+  assert.deepEqual(columns(page), ["column:todo", "slim:spec", "slim:tests", "column:building", "slim:checks", "column:look", "slim:merge"]);
   assert.deepEqual(ids(page, '[data-column="todo"] [data-card]'), [1, 2, 6], "the cards of a stage, in the story's order");
   assert.deepEqual(ids(page, '[data-column="building"] [data-card]'), [3]);
   assert.deepEqual(ids(page, '[data-column="look"] [data-card]'), [5]);
-  assert.match(words(page.$('[data-column="todo"] [data-column-head]')), /To do\s*3/, "the head: the stage's word and its count");
+  assert.match(words(page.$('[data-column="todo"] [data-column-head]')), /To do and ideas\s*3/, "the head: the column's name and its count");
   assert.match(words(page.$('[data-column="look"] [data-column-head]')), /Look\s*1/);
   assert.equal(words(page.$('[data-column="spec"] [data-column-head]')), "Spec", "a slim column: the name, no count");
   assert.equal(page.$("[data-card=\"4\"]"), null, "a finished story is no card: it is under Done");
@@ -55,8 +55,9 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   for (const strip of ["plan", "checks", "agents"]) one.$(`[data-strip="${strip}"] summary`).click();
   assert.equal(one.$$("[data-strip][open]").length, 3, "they open where they are");
   assert.deepEqual(one.requests.slice(before).map((asked) => asked.path), ["/api/plan"], "only the Plan reads, its goal and finished lists (#965)");
-  one.$('[data-strip="checks"] [data-check] summary').click(); // a check's parts stand in its open row (#965)
-  assert.deepEqual(one.$$('[data-strip="checks"] [data-lane]').map((el) => el.getAttribute("data-lane")), ["unit", "dashboard"], "the check's parts");
+  const run = one.$('[data-strip="checks"] [data-check]');
+  if (!run.hasAttribute("open")) run.querySelector("summary").click(); // the first row opens by itself; its parts stand in it
+  assert.deepEqual(one.$$('[data-strip="checks"] [data-lane]').map((el) => el.getAttribute("data-lane")), ["dashboard", "unit"], "the check's parts, the running one first");
   assert.match(words(one.$('[data-strip="agents"]')), /Search page/, "what the agent does");
   openRow(one, 2);
   one.close();

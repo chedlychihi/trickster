@@ -1,7 +1,7 @@
 // Journey board-cards (docs/specs/board-cards.md, "The card, top to bottom", "States", "Use"; #965). Part 8. Hooks: board-sections-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { world, github, pr, ago, lib, words, open, need, section, press, point, EVIL } = require("../helpers/board-sections-sample");
+const { world, github, pr, ago, lib, words, open, need, section, press, point, live, pictured, stripOf, EVIL } = require("../helpers/board-sections-sample");
 const { legacyMove } = require("../helpers/stage-moves");
 
 const card = (page, id) => need(page, `[data-card="${id}"]`);
@@ -184,7 +184,7 @@ test("part 8: a live change draws only its own card", { timeout: 120000 }, async
   assert.equal(page.touched(other), false);
 });
 
-test("part 8: the card's title is its one link, and the Space hint takes the place's spot under the pointer", { timeout: 120000 }, async (t) => {
+test("part 8: the card's title is its one link, and the hint under the pointer says 'Right click'", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const id = w.add("Reachable");
   w.line([id]);
@@ -193,7 +193,35 @@ test("part 8: the card's title is its one link, and the Space hint takes the pla
   assert.equal(card(page, id).querySelectorAll(`a[href="/story/${id}"]`).length, 1);
   point(page, card(page, id));
   press(page, card(page, id), "Shift"); // any redraw
-  await page.until(() => words(card(page, id)).includes("Space"), 6000, "the hint");
+  await page.until(() => words(card(page, id)).includes("Right click"), 6000, "the hint");
+  assert.doesNotMatch(words(card(page, id)), /Space/);
+});
+
+test("a card's pictures: the arrows move and stop at the ends, a click opens the picture window and not the story, Esc gives the focus back, an unreadable one says so", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = pictured(w);
+  const page = await open(t, await w.server());
+  const { strip, at, arrow } = stripOf(page, id);
+  const inView = () => strip().querySelectorAll("img").find((one) => one.getAttribute("src").includes("b.png"));
+  await at(1);
+  assert.ok(strip().querySelectorAll("img").length <= 2, "only the picture in view and its neighbour are loaded");
+  for (const [way, n] of [["Previous", 1], ["Next", 2], ["Next", 3], ["Next", 3], ["Previous", 2]]) { arrow(way); await at(n); }
+  const img = inView(), opener = img?.closest("button") || img;
+  assert.ok(img, "the picture in view");
+  opener.focus();
+  img.click(); // not the card's link: the window opens
+  await page.until(() => live(page, "[data-picture-window]"), 6000, "the picture window");
+  const shown = live(page, "[data-picture-window]");
+  for (const said of [/b drawing/, /2 of 3/]) assert.match(words(shown), said);
+  assert.ok(!card(page, id).contains(shown), "over the board, not in the card");
+  assert.ok(!page.$("[data-story-window]"), "the story stays closed");
+  press(page, shown, "Escape");
+  await page.until(() => !live(page, "[data-picture-window]"), 6000, "closed");
+  assert.ok(card(page, id).contains(page.doc.activeElement), "the focus is back");
+  inView().dispatchEvent(new page.doc.defaultView.Event("error"));
+  await page.until(() => words(strip()).includes("Could not read the picture"), 6000, "the place says so");
+  arrow("Next");
+  await at(3);
 });
 
 test("part 8: the drawn Plan and the card of one story say the same stage, steps, parts and place", { timeout: 120000 }, async (t) => {
