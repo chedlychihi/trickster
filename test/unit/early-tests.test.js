@@ -167,3 +167,21 @@ test("a new commit after bringing in changed base files runs early tests again",
   assert.equal(shipped.status, 0, shipped.out);
   assert.ok(p.ran() > before);
 });
+
+test("a base run that did not finish is no answer: the base is run again, and main's own red still stops nothing", { timeout: 120000 }, (t) => {
+  const p = project(t, { base: { [FILE]: NOTES(), "notes.txt": "bad\n" } });
+  p.commit("B/only.txt", "changed\n");
+  const sha = gitIn(p.wt, "rev-parse", "origin/main").trim();
+  put(p.state, "runs.jsonl", `${JSON.stringify({ kind: "early-base", sha, status: "stopped", files: [FILE], failures: [], at: new Date().toISOString() })}\n`);
+  const run = p.check();
+  assert.equal(run.status, 0, run.out);
+});
+
+test("a red is not kept for its commit: the next check runs the marked tests again", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  p.commit("notes.txt", "bad\n");
+  assert.equal(p.check().status, 1);
+  const runs = p.ran();
+  assert.equal(p.check().status, 1);
+  assert.ok(p.ran() > runs);
+});

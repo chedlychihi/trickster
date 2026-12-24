@@ -246,3 +246,14 @@ test("a ship without a green GitHub check keeps its draft, and merge refuses it 
   assert.doesNotMatch(p.say(merge), /is a draft: ship it first/);
   assert.equal(calls(p, "pr", "ready").length, 0);
 });
+
+test("a token in a failing test's name is stored scrubbed", { timeout: 240000 }, (t) => {
+  const p = onGithub(t);
+  const token = "ghp_" + "a1B2".repeat(9);
+  p.checks([run(NAMES[0], "fail", { link: "https://github.com/acme/shop/actions/runs/7/job/9" }), run(NAMES[1])]);
+  put(p.dir, "github.json.log", `not ok 3 - refuses ${token}\n`);
+  const red = p.check();
+  assert.equal(red.status, 1, red.out);
+  assert.match(JSON.stringify(rows(p).at(-1).red), /refuses/);
+  assert.ok(!fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").includes(token), "no token in the run log");
+});
