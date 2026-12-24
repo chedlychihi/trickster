@@ -1,7 +1,7 @@
 // `trickster story status [--json] [--no-file] [--since <ISO>]` (part 1a): the plan as one view,
 // built from the story list, the facts, view.json and the running-check files alone (never gh, never a write to the list or the
 // facts), printed and written to <the main checkout's state folder>/status.md. Also `story track …` and
-// `story status need …` (tracks.js). Tests:
+// `story status need …` (tracks.js). `--night` (#1270): night-status.js, never status.md. Tests:
 // test/story/status.test.js, test/story/status-tracks.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -109,6 +109,7 @@ function run(command, args, context) {
   if (command === "track" && Object.hasOwn(T.VERBS, args[0] || "") && (context.env?.TRICKSTER_AGENT || context.caller?.())) { err("Agents propose a home: ask the main conversation to place it"); return 1; }
   if (command === "track" && args[0] && !args[0].startsWith("--") && args[0] !== "list") return change("track", T.VERBS, args, context);
   if (command === "status" && args[0] === "need") return change("status need", T.NEEDS, args.slice(1), context);
+  if (command === "status" && args.includes("--night")) return require("./night-status").run(context, build); // passed in: no import cycle
   const at = args.indexOf("--since");
   const since = at < 0 ? null : Date.parse(args[at + 1]);
   if (at >= 0 && !Number.isFinite(since)) { err("trickster story status: --since needs an ISO time"); return 1; }

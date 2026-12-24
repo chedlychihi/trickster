@@ -126,7 +126,7 @@ function run(command, rest, { store, env = process.env, out = console.log, err =
       }
       return fail("Usage: trickster story handoff write <id> … | show <id> | session [\"<text>\"]");
     }
-    case "recap": return require("./recap").run(rest, { store, out, err, local }); // #1010
+    case "recap": return require("./recap").run(rest, { store, out, err, local, terminal: process.stdout.isTTY, columns: process.stdout.columns }); // #1010
     case "low": return require("./verdict-lows").run(rest, { store, env, out, err, local, caller });
     case "notes": return require("./list-notes").run(rest, { store, env, out, err, local, caller });
     case "catch-up": return require("../ship/base-sync").catchUp(store, { merged: option("--merged"), env, out, err });
