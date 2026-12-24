@@ -75,7 +75,7 @@ Leaving and off: 1. `docs.growth: "off"` 2. no line → test: full
 
 | Part | One concern | Build items |
 | --- | --- | --- |
-| A | Right home: the table, its readers, the known places (build items 1, 2, 3, 5) | 4 |
+| A | Right home (build items 1, 2, 3, 5) | 4 |
 | B | A full playbook offers its clean-up (build item 4) | 1 |
 
 ## Spec values
@@ -128,7 +128,7 @@ The user's answer (note on #1298): written things in the playbook go to their co
 
 **Build items**: 5
 
-**In flight**: this story starts after both are merged. Files they hold stand without marks until then.
+**In flight**: this story starts after both are merged. Their files stand unmarked.
 
 - #689 (PR 658) changes rules/playbook-loop.md, docs/rules/team-playbook.md, agents/builder.md, agents/test-writer.md, orchestrate skill files.
 - #1186 (PR 657) changes agents/builder.md, agents/test-writer.md.
