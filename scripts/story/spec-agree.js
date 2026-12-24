@@ -112,7 +112,8 @@ function run(rest, { store, env, out, err, local, caller }) {
   const header = `Critic: spec-reviewer ${day} at ${String(done.spec.fact?.data.commit || "").slice(0, 9)}, ${done.spec.fact?.data.findings ?? 0} findings`;
   const before = fs.readFileSync(file, "utf8");
   const eol = before.includes("\r\n") ? "\r\n" : "\n";
-  const after = mode === "still-right" ? before.replace(/(^Owner:[^\r\n]*)(?:\r?\nChecked:[^\r\n]*)?/m, (_, line) => `${line}${eol}${owner}`) : withOwner(before, owner, header);
+  const after = mode === "still-right" ? before.replace(/(^Owner:[^\r\n]*)(?:\r?\nChecked:[^\r\n]*)?/m, (_, line) => `${line}${eol}${owner}`)
+    : require("./drawings-current").withoutOldScreen(withOwner(before, owner, header)); // #1252
   if (after !== before) {
     fs.writeFileSync(file, after);
     const committed = git(worktree, ["commit", "-q", "-m", `Spec: ${mode} on ${key} (#${item.id})`, "--", key]);
@@ -125,6 +126,10 @@ function run(rest, { store, env, out, err, local, caller }) {
   }
   if (mode === "agreed") for (const one of require("./pictures").attachTargets(store, item.id, text, worktree)) out(one); // #1086 value 1
   if (mode !== "still-right") dropTrials(store, item.id, worktree, out);
+  // #1252: only the current drawing is kept; a failure never undoes the yes
+  if (mode !== "still-right") {
+    try { require("./drawings-current").atYes(store, worktree, key, text, out); } catch (error) { out(`drawings not tidied: ${error.message.split("\n")[0]}`); }
+  }
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
   if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);

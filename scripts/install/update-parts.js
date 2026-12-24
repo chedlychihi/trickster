@@ -18,6 +18,7 @@ const older = (a, b) => { try { return compareVersions(a, b) < 0; } catch { retu
 
 /** The git hooks run <state>/githooks/pinned.js with plugin.json beside it: both from the copy now pinned */
 function refreshGitHooks(state, copy) {
+  try { require("../lib/shelf").ignorePictures(state); } catch (error) { console.warn(`warning: the ignore line for drawings was not written: ${error.message}`); } // #1252
   const dir = path.join(state, "githooks");
   if (!fs.existsSync(dir)) return false;
   fs.copyFileSync(path.join(copy, "hooks", "pinned.js"), path.join(dir, "pinned.js"));

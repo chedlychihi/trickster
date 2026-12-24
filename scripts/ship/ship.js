@@ -222,6 +222,7 @@ async function ship(ctx, opts) {
       }
     }
     step("PR", "green");
+    require("./drawings").shipDrawings(ctx.root, base); // #1252: last, as a slow hook of the project may take minutes; never stops the ship
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
