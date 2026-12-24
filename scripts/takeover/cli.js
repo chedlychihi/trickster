@@ -46,7 +46,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (flag === "--plan") return require("./plan").planCommand(top, path.resolve(cwd, file), { found, skipped: hub.skipped, state, env, out, err });
   if (flag === "--json") {
     out(JSON.stringify({ base: git(top, ["rev-parse", "HEAD"], env).stdout.trim(), main: state.main, warning: state.problem,
-      parts: found.parts.map(({ id, sha, kind, label, found: what }) => ({ id, sha, kind, label, found: what })), secrets: found.secrets, skipped: hub.skipped, notes: found.notes }, null, 2));
+      parts: found.parts.map(({ id, sha, kind, label, found: what }) => ({ id, sha, kind, label, found: what })), secrets: found.secrets, unscanned: found.unscanned, skipped: hub.skipped, notes: found.notes }, null, 2));
     return 0;
   }
   out([`trickster audit: how this project works today (main branch ${clean(state.main)})`, ...(state.problem ? [`warning: ${state.problem}`] : []), "",

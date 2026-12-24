@@ -19,12 +19,12 @@ In doubt: **keep**. **Replace** and **retire** name a file and line, or the tric
 | Part | Proposal |
 |---|---|
 | Agent that judges or tests a build | turn into an own agent (skill `extend`) |
-| Agent with a core agent's job | replace; its project facts go to the team playbook |
+| Agent with a core agent's job | replace; its project lines get their home by rule `playbook-homes` |
 | Agent that builds or helps on request | keep |
 | Skill, command | keep; steps may turn into a skill; a second ship or commit flow: replace |
 | Claude Code hooks, same event as trickster's | replace only when every case it refuses is listed and trickster refuses each; else keep, both run |
 | Own git hooks | keep, chained after trickster's (setup step 3) |
-| `CLAUDE.md`, rule files | each line's home by rule `playbook-homes`; a line against a safety gate: retire, named word for word |
+| `CLAUDE.md`, rule files | each line's home by rule `playbook-homes`, a risky one (its step 3) stays without its own yes; a line against a safety gate: retire, named word for word |
 | Plan file | working alone: turn into stories, the file goes; a team: keep, only ticked items |
 | Test, lint, build command | turn into a lane |
 | CI file | keep; same commands only and checks on GitHub: replace |
