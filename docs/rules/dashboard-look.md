@@ -2,15 +2,14 @@
 
 The project's file of rule `screen-look`. This file adds to rule `web-design` for the dashboard; it never replaces it. It describes the dashboard as built and the
 look new work follows. Colours, type, spacing, radius and motion come by name from `scripts/dashboard/tokens.js`, the
-one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12
-(`docs/specs/pictures/dashboard-plan-mock.html`) is history: where it differs from this file, this file holds.
+one source; no value here repeats a token. Dark only, desktop 1440 px only. The mock of 01-12 (`docs/specs/pictures/dashboard-plan-mock.html`) is history: where it differs from this file, this file holds.
 
 ## Pages
 
 - Scrollbar: one, slim, no arrows, in `shared/base.css`.
 - Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
-- Board: five sections that open in place (Needs you, Checks, Agents, Plan, Reports) at a set, draggable height, then a
-  stage line over the columns (Idea, then one a stage; To do in groups; 20 cards, then 20 more), then Done. A card leads
+- Board: six sections that open in place (Needs you, Checks, Agents, Plan, Done, Reports) at a set, draggable height, then a
+  stage line over the columns (Idea, then one a stage; To do in groups; 20 cards, then 20 more). A card leads
   with what moves; waiting for the owner is a small "!". Space opens Quick look. A story stands in one list of the Plan.
   Card, Plan, stage line and Quick look read one record a story and leave out what it does not hold.
 - Checks: `dashboard-src/checks/` (redo: #1018).
@@ -19,7 +18,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 ## States
 
 - Loading: grey blocks of the page's layout, without motion (`shared/Skeleton.jsx`).
-- Read on request (Done when seen, the search's finished stories): grey blocks where the rows will stand; a failed read says so in that place with "Try again" (`.doc-failed`, `shared/parts.css`). What is already shown stays.
+- Read on request (Done, the search): grey blocks where rows will stand; a failed read says so there with "Try again" (`.doc-failed`). What is shown stays.
 - Connection lost: a red line in the header with "Retry in n s" and Try now; the data stays, writes are off
   (`shared/Lost.jsx`).
 - A browser that can only look says why in one line, once per page.
@@ -50,6 +49,7 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
 | Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column | progress of a group | `board/plan/PlanTracks.jsx` |
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
+| Done rows | result, how it went, day | Done | `board/done/` |
 | Stage line | eight stages with counts; the part in view can be dragged | over the columns | `board/columns/StageLine.jsx` |
 | Card, column head, slim stage, idea line | 3 px left edge in the tone, 8 px corners; steps at most 10 pieces; an idea is a line, no card | the columns | `board/columns/` |
 | Quick look | dialog beside the card, not modal | a look at a card | `board/look/QuickLook.jsx` |

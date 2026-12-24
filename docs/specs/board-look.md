@@ -18,7 +18,7 @@ Every section below, up to the Test plan.
 
 ## Order
 
-Page: Needs you, Checks, Agents, Plan, Reports, then the stage line and the columns. Needs you stays while the Plan is open (owner, 23-12); nothing waits: no section.
+Page: Needs you, Checks, Agents, Plan, Done (`done-section.md`), Reports, then the stage line and the columns. The Plan's "n of m stories done" opens Done. Needs you stays while the Plan is open (owner, 23-12); nothing waits: no section.
 
 **The plan** is the list down to its line (`trickster story line`): the stories below the line are not started. No line: the whole list is the plan.
 
@@ -39,7 +39,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | List | Holds | Order | Beside its name | Rows |
 |---|---|---|---|---|
 | Needs you | what waits for the owner, one button each | longest wait first | number | up to 5 |
-| Drift | what the list gets wrong (`scripts/story/drift.js`): merged but not done; worked on below the line; no description | in that order | the kinds with their number: "2 merged, not done, 3 below the line" | one less than Needs you, at least 2 |
+| Drift | what the list gets wrong (`scripts/story/drift.js`): worked on below the line; no description (merged but not done stands in Done) | in that order | the kinds with their number: "2 below the line, 3 no description" | one less than Needs you, at least 2 |
 | Now | every story somebody works on or whose stage is past To do, in the plan or not; not on hold unless an agent is on it | waiting for the owner, quiet, at work, nobody on it | number | all, up to 8 |
 | Done in this plan | stories done since the line was set, without the detours | newest first | "76 stories" | one less than Detours shows, at least 3 |
 | Detours | finished stories that came above the line one by one after it was set | newest first | number | up to 4 |
@@ -80,7 +80,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 |---|---|
 | Line | 48 px: 24 air, 24 text. Name, count, rule, at most one small button |
 | Nothing in it | one sentence on the line, no count, no row: "Nothing waits", "None", "Nothing is running", "All started" |
-| Drift's button | copy icon and "Copy fix command" at every width, only when one command fixes every row (all are "merged, not done"); else each row copies its own. The whole command in `title`. It copies, it never runs |
+| Drift's button | each row copies its own fix command. The whole command in `title`. It copies, it never runs |
 | Place | the name stands over the icons, in both halves |
 
 ## Lines and sizes
@@ -196,7 +196,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | "n more in <track>" | chevron down |
 | Agents with nobody at work | "next in the plan", as in the Plan |
 | "Done this batch" | "Done in this plan": there is no batch any more (#1191) |
-| Drift only "merged, not done" | the three kinds of today |
+| Drift only "merged, not done" | the kinds below the line and no description |
 | **Left out, no such data (#1192)** | |
 | Parts that are stories: cards hanging under a story, "3 below", "part of #64", "Part of <story>", "31 of 33 parts" | gone. A part is a line of the story's checklist ("Part 2: …"); the Parts row counts and opens those lines |
 | Stage signs on the Parts row; stage, place and agent of an opened part | gone: a line is open or ticked, no more |
