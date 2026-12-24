@@ -1,6 +1,7 @@
 ---
 name: docs-check
 description: Use when the `Due:` docs check line shows (weekly, after merges), after a big refactor or file move, or when the user asks whether CLAUDE.md, the docs and the skills are up to date.
+user-invocable: false
 ---
 
 # Docs check

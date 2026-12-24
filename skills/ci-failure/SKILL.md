@@ -1,6 +1,7 @@
 ---
 name: ci-failure
 description: "Use when the user says a PR or a check failed (\"297 failed\", \"the check is red\", a GitHub link), when a PR's checks show a failure, or before re-running a failed check."
+user-invocable: false
 ---
 
 # CI failure

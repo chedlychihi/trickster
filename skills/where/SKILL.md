@@ -1,6 +1,7 @@
 ---
 name: where
-description: "Use when the user types /where, \"where\", or asks where things live (the stories, the dashboard, logs, worktrees) or what a workflow word means."
+description: "Use when the user asks \"where\", what they can do here, where things live (stories, dashboard, logs, worktrees) or what a workflow word means."
+user-invocable: false
 ---
 
 # Where

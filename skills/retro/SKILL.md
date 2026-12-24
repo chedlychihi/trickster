@@ -1,6 +1,7 @@
 ---
 name: retro
 description: "Use when the user says \"retro\", when the `Due: retro` line shows, or to check whether last time's picks helped."
+user-invocable: false
 ---
 
 # Retro

@@ -1,6 +1,6 @@
 ---
 name: hotfix
-description: Use when the user types /hotfix (only the user starts it, it changes what is live).
+description: "Fix a live bug right now."
 disable-model-invocation: true
 ---
 

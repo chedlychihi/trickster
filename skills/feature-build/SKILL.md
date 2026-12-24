@@ -1,6 +1,7 @@
 ---
 name: feature-build
 description: Use when the user asks for a new feature, a new module or a behaviour change (not a bug fix), and when continuing a feature from an earlier session.
+user-invocable: false
 ---
 
 # Feature build (spec first, tests first)

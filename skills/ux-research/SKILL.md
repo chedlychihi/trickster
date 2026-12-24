@@ -1,6 +1,7 @@
 ---
 name: ux-research
 description: Use when the ux-reviewer reports BLOCKED for a screen kind with no section in rule ux-references.
+user-invocable: false
 ---
 
 # UX research

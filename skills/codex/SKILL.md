@@ -1,6 +1,7 @@
 ---
 name: codex
 description: Use when a story's job card should run with Codex or a finished job needs collection and review.
+user-invocable: false
 ---
 # Codex jobs
 

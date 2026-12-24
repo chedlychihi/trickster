@@ -1,6 +1,6 @@
 ---
 name: session-end
-description: "Use when the user says /session-end, \"wrap up\", \"finish the session\" or \"end the session\", or before a planned /clear."
+description: "Finish this session and leave a hand-off. Use when the user says \"wrap up\", \"finish the session\" or \"end the session\", or before a planned /clear."
 ---
 
 # Session end

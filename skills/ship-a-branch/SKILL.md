@@ -1,6 +1,7 @@
 ---
 name: ship-a-branch
 description: Use when a branch is built and ready for its PR (main conversation or trickster:pr-shipper), or when asked to open or update a PR.
+user-invocable: false
 ---
 
 # Ship a branch
@@ -37,4 +38,4 @@ stopped ship, a conflict or a red check. The steps below are what it does, and w
    PR description into the merge commit. A red gate names the lane or finding; the base's own lanes unapproved in this
    clone are approved from a checkout of the base.
 
-Shell traps (paths, CRLF, quoting): skill `windows-shell`.
+Shell traps (paths, CRLF, quoting): rule `agent-traps`.

@@ -1,6 +1,6 @@
 ---
 name: update
-description: "Use when the user types /trickster:update, asks to update or upgrade trickster, or a hook refuses work because the pinned copy is missing or differs from the plugin."
+description: "Get the newest trickster. Use when the user asks to update or upgrade trickster, or a hook refuses work because the pinned copy is missing or differs from the plugin."
 ---
 
 # Update
