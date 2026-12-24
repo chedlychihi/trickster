@@ -87,3 +87,22 @@ test("the last refusal cause is a note in the story's log", { timeout: 180000 },
   assert.equal(notes.length, 1, JSON.stringify(p.item().log));
   assert.match(String(notes[0].text), /branch feature\/t not found/);
 });
+
+test("a hand-back naming a hand-off file that does not exist goes back once (#1190)", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  assert.equal(p.start("test-writer", { branch: "feature/x" }).status, 0);
+  const path = require("node:path");
+  const away = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "Hand off é "));
+  t.after(() => { try { fs.rmSync(away, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } });
+  const there = path.join(away, "1-handoff.md");
+  fs.writeFileSync(there, "x");
+  const said = (file) => handBack(p, `DONE: tests é\nHand-off: \`${file}\`\nNot run: none\nProcesses left: none`);
+  for (const file of [there, "handoffs/none.md", path.join(p.main, ".trickster", "handoffs", "none.md"), path.join(away, "notes.md")]) {
+    assert.equal(said(file).status, 0, file);
+  }
+  const missing = path.join(away, "none-handoff.md");
+  const first = said(missing);
+  assert.equal(first.status, 2, first.stderr);
+  assert.match(first.stderr, /none-handoff\.md does not exist/);
+  assert.equal(said(missing).status, 0, "once only");
+});

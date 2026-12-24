@@ -2,6 +2,9 @@
 // `trickster doctor` and the watch only; here doctor reads and `next` uses its saved answer. Helper: test/helpers/next-step.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { withoutPlatformNote } = require("../helpers/project");
 const { world, put, read: readJson } = require("../helpers/next-step");
 
 const T = { timeout: 240000 };
@@ -63,8 +66,21 @@ test("next <id>: names that story's waiting draft, and after the approval and a 
   const approved = one();
   assert.match(approved, /^next: merge it/m);
   assert.doesNotMatch(approved, /review it/);
-  p.pull([p.check("fail")]);
-  put(p.dir, "github.json", JSON.stringify(readJson(require("node:path").join(p.dir, "github.json")).map((pr) => ({ ...pr, isDraft: true }))));
+  const list = path.join(p.state, "stories.json"), saved = fs.readFileSync(list, "utf8"), looked = JSON.parse(saved);
+  looked.items[0].stage = "look";
+  fs.writeFileSync(list, JSON.stringify(looked));
+  const waiting = one();
+  assert.match(waiting, /^Yours: look at the picture and say OK/m);
+  assert.doesNotMatch(waiting, /say yes to the merge/, "a pending look is not the merge's turn");
+  fs.writeFileSync(list, saved);
+  const draft = () => put(p.dir, "github.json", JSON.stringify(readJson(path.join(p.dir, "github.json")).map((pr) => ({ ...pr, isDraft: true }))));
+  draft();
   p.row({ kind: "ship", story: "1", pr: 1, draft: true, sha: p.head(), status: "green" });
+  const asked = p.run("next", ["1", "--json"], { cwd: p.main });
+  assert.equal(asked.status, 0, p.say(asked));
+  assert.equal(JSON.parse(withoutPlatformNote(asked.stdout)).stories[0].id, 1);
+  assert.ok(!p.calls().some((args) => args[0] === "pr" && args[1] === "ready"), "--json opens no draft");
+  p.pull([p.check("fail")]);
+  draft();
   assert.match(one(), /PR 1 is a draft/);
 });
