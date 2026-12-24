@@ -1,3 +1,4 @@
+// early: counts installed text and project commands
 // Budgets that only go down (#661 step 1, docs/specs/structure.md value 2): counted, never timed. The rules on fixed
 // values and a fixed fixture folder; the counts by running judged against the committed ceilings of this system
 // (`.trickster-baselines/budgets.json`), which is how GitHub holds them. A system with no ceiling yet prints its numbers

@@ -1,3 +1,4 @@
+// early: checks every test folder
 // Story #1129, part A of docs/specs/test-layout-move.md (row 9, rule R1): every lane owns one folder under test/.
 // Each lane's `testGlob` is exactly `test/<lane>/**/*.test.js`; every folder under test/ except helpers and fixtures is
 // a lane's; no *.test.js sits outside a lane folder; each tracked test file is in exactly one `expandLane` result,

@@ -141,3 +141,29 @@ test("no approved runner for test files: the note, and the check goes on", T, (t
   assert.match(run.out, NOTE);
   assert.equal(p.ran(), 0);
 });
+
+test("the thirteen project-wide tests carry a reason in an early comment in their first five lines", { timeout: 120000 }, () => {
+  const lanes = {
+    unit: ["budgets", "lane-folders", "workflow-map", "docs-neutral", "lanes-fixture-cleanup", "helper-reach", "git-starts-rules"],
+    docs: ["phase4b-docs", "phase4b-docs-targets", "phase1-neutral", "fewer-tokens"],
+    lib: ["story-outside-writers"],
+    install: ["slim-package"],
+  };
+  for (const [lane, names] of Object.entries(lanes)) for (const name of names) {
+    const file = `test/${lane}/${name}.test.js`;
+    assert.match(fs.readFileSync(path.join(ROOT, file), "utf8").split(/\r?\n/).slice(0, 5).join("\n"), /^\s*\/\/ early:\s*\S.+/m, file);
+  }
+});
+
+test("a new commit after bringing in changed base files runs early tests again", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  p.commit("notes.txt", "good\n");
+  assert.equal(p.check().status, 0);
+  const before = p.ran();
+  p.git("checkout", "main");
+  put(p.main, "base-note.txt", "changed base\n");
+  p.git("add", "base-note.txt"); p.git("commit", "-qm", "base changes"); p.git("push", "-q", "origin", "main");
+  const shipped = p.ship();
+  assert.equal(shipped.status, 0, shipped.out);
+  assert.ok(p.ran() > before);
+});

@@ -1,3 +1,4 @@
+// early: reads every agent, skill and rule
 // Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
 // command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
