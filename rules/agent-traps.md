@@ -24,6 +24,7 @@ project keeps its own traps in an override of this rule (`trickster doctor` list
   link them (skill `worktree`).
 - `gh` (blocked): the PR hook wants the template's headings filled and `MSYS_NO_PATHCONV=1` before gh when a title
   starts with `/` (skill `pr-format`).
+- `glued change` (refused): read settings with `trickster show` (it never asks); run a change as its own command.
 - `paths` (wrong): comparing paths as strings fails on an 8.3 short temp folder: compare `fs.realpathSync.native`.
 - `permission` (blocked): the permission system denied it: use the dedicated tool (Read, Grep, Edit) or a plainer
   command.

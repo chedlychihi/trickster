@@ -36,6 +36,16 @@ test("the git folder of a main checkout, a worktree and a submodule is git's, wi
   assert.equal(asked.started, 1, "git is asked");
 });
 
+test("the joined answer keeps a hook's ask and new input beside another hook's context (#1317)", { timeout: 120000 }, () => {
+  const { absorb, join } = require("../../hooks/stub-parts");
+  const updatedInput = { command: "trickster work light", description: "Change it?" };
+  const ask = absorb({ code: 0 }, JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", updatedInput } }));
+  const text = JSON.stringify(join([absorb({ code: 0 }, "a trap's words"), ask]));
+  assert.ok(text.includes("a trap's words"), "the context stays");
+  assert.ok(text.includes('"ask"'), "the ask is carried");
+  assert.ok(text.includes(JSON.stringify(updatedInput)), "the new input is carried");
+});
+
 test("story-state says nothing for another tool than Bash and PowerShell", { timeout: 120000 }, () => {
   for (const tool_name of ["Monitor", "Read"]) {
     const run = spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "story-state.js")], { encoding: "utf8", windowsHide: true, timeout: 60000,
