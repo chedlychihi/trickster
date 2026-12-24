@@ -1,4 +1,5 @@
 <!-- template: spec v4 -->
+# Measured alignment (#1322)
 Feature: measured alignment
 Goal: the picture check finds what an eye misses: signs of uneven size or off their axis, and a row that jumps when it opens.
 Who: every drafter and reviewer of a screen, at each draft read and picture check.
@@ -11,7 +12,7 @@ Ends / cleanup: none: nothing is stored.
 Settings: none
 Notifications: none
 Reuse: `collect`, `judge` and `changedParts` (`scripts/lib/shot-breaks.js`), `devtoolsHeight` (`scripts/lib/browser.js`), `--steps`, `data-part`, `data-intended`.
-Not included: the board's own fixes (parts A and B of this story); signs drawn by `::before` or a background image; the axis of a sign that follows text on its line; a new flag or setting.
+Not included: the board's own fixes (#1316); signs drawn by `::before` or a background image; the axis of a sign that follows text on its line; a new flag or setting.
 Open questions: none
 
 ## Use cases
@@ -108,7 +109,7 @@ The rules above as a throwaway script on the real `shot` browser path, 24-12, wi
 - `scripts/lib/browser.js`: `devtoolsHeight` measures each head just before its click and again just before the next click (the last one: after the last step), at one viewport, only with `breaks`; a navigation error stops with `breaks: not checked`.
 - `scripts/lib/browser-steps.js`: `runSteps` gains a hook before a click; called by `scripts/lib/browser.js`.
 - `skills/orchestrate/ux-read.md`, `ux-round.md` (step 4), `ux-built.md`, `rules/component-sheet.md` (its `data-part` line): read by the ux-reviewer and the main conversation.
-- `docs/changes/1316-measured-alignment.md` (new).
+- `docs/changes/1322-measured-alignment.md` (new).
 
 **Gone or changed**: `changed \`Breaks: in the read's brief\`` (Texts): it stands in the measurements file.
 **Old tests**: none to change. `test/docs/early-findings-texts.test.js` still finds `Breaks: ` in `ux-round.md`; the other text tests stay green.
