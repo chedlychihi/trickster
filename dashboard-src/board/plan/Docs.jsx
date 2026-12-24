@@ -94,6 +94,7 @@ function newOnes(recent) {
   return new Map(recent.filter(([key]) => !read.has(key) && key.slice(key.lastIndexOf("@") + 1) > oldest));
 }
 
+export { DocWindow, keyOf, readKept, keep }; // the Done section opens a night report and marks it read (Board.jsx hands them on)
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const two = (n) => String(n).padStart(2, "0");
 /** "Sunday 20-12" */

@@ -105,9 +105,9 @@ test("a story in no track or in General is no gap (#1192): n gaps counts the Dri
   const block = words(page.$("[data-needs]"));
   assert.doesNotMatch(block, HOMELESS);
   for (const id of [s.merged, s.bareOne, s.outside, loose, general]) assert.doesNotMatch(block, no(id), "no drift row in the block");
-  assert.equal(gapRows(page).length, 4);
-  assert.equal(tileCount(page, "drift"), "1 merged, not done, 1 below the line, 2 no description");
-  assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^, 4 drift$/);
+  assert.equal(gapRows(page).length, 3);
+  assert.equal(tileCount(page, "drift"), "1 below the line, 2 no description");
+  assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^, 3 drift$/);
   const drift = words(tile(page, "drift"));
   assert.equal(gapRows(page).filter((el) => no(s.outside).test(words(el))).length, 2, "a story with two gaps has two rows");
   for (const id of [loose, general, idea]) assert.doesNotMatch(drift, no(id));
@@ -115,7 +115,8 @@ test("a story in no track or in General is no gap (#1192): n gaps counts the Dri
   for (const id of [s.merged, s.bareOne, s.outside, loose, general]) assert.notEqual(page.$(`[data-card="${id}"]`)?.getAttribute("data-edge"), "needs", `card #${id}`);
   assert.equal(words(page.$('[data-filter="needs"]')), "Needs you0", "the filter counts no drift row");
   const rows = (await stateOf(dashboard)).status.needsList.filter((one) => one.kind === "drift");
-  for (const id of [s.merged, s.bareOne, s.outside]) assert.ok(rows.some((one) => one.id === id && one.gap), `the drift row of #${id} names its gap`);
+  for (const id of [s.bareOne, s.outside]) assert.ok(rows.some((one) => one.id === id && one.gap), `the drift row of #${id} names its gap`);
+  assert.ok(!rows.some((one) => one.id === s.merged), "a merged story stands in Done, not in Drift (#1194)");
 });
 
 test("Drift counts its kinds, lists them in order, and a refused copy leaves the command selectable and says so", { timeout: 120000 }, async (t) => {
@@ -125,34 +126,22 @@ test("Drift counts its kinds, lists them in order, and a refused copy leaves the
   await page.until(() => page.$("[data-plan-goal]") && page.$('[data-docs="all"]'), 6000, "the rest of the panel");
   assert.ok(tile(page, "drift").compareDocumentPosition(page.$('[data-docs="all"]')) & 4, "above All reports");
   const listed = (await stateOf(dashboard)).status.needsList.filter((one) => one.kind === "drift");
-  assert.deepEqual(Object.fromEntries(listed.map((one) => [one.id, one.gap])), { [s.merged]: "merged-not-done", [s.bareOne]: "no-description", [s.outside]: "outside-batch" });
+  assert.deepEqual(Object.fromEntries(listed.map((one) => [one.id, one.gap])), { [s.bareOne]: "no-description", [s.outside]: "outside-batch" });
   const rowOf = (id) => gapRows(page).find((el) => no(id).test(words(el)));
-  assert.equal(tileCount(page, "drift"), "1 merged, not done, 1 below the line, 1 no description");
-  assert.deepEqual(gapRows(page).map((el) => el.getAttribute("data-gap")), ["merged-not-done", "outside-batch", "no-description"]);
-  assert.equal(tile(page, "drift").querySelector("[data-fix]"), null, "no one command fixes every row");
-  for (const [id, line] of [[s.merged, "merged, not done"], [s.outside, "below the line"], [s.bareOne, "no description"]]) {
+  assert.equal(tileCount(page, "drift"), "1 below the line, 1 no description");
+  assert.deepEqual(gapRows(page).map((el) => el.getAttribute("data-gap")), ["outside-batch", "no-description"]);
+  assert.equal(tile(page, "drift").querySelector("[data-fix]"), null, "each row has its own command");
+  for (const [id, line] of [[s.outside, "below the line"], [s.bareOne, "no description"]]) {
     const el = rowOf(id), command = listed.find((one) => one.id === id).command;
     assert.match(words(el), new RegExp(`#${id} · ${line}`));
     assert.equal(copyOf(el).getAttribute("title"), command, "the server's whole command");
     assert.equal(/Replace the <…> words first/.test(words(el)), /<[^>]*>/.test(command), `#${id}: the <…> note on the row`);
   }
-  assert.match(words(rowOf(s.merged)), /PR ?90/);
   copyOf(rowOf(s.outside)).click();
   await page.until(() => /did not allow copying/.test(words(tile(page, "drift"))), 6000, "the refusal said under the row");
   const shown = tile(page, "drift").querySelector("[data-command]");
   assert.equal(shown.textContent, listed.find((one) => one.id === s.outside).command);
   assert.equal(shown.getAttribute("tabindex"), "0", "the command stays selectable");
-});
-
-test("a command that fixes every row stands once, in the head", { timeout: 120000 }, async (t) => {
-  const s = driftSample(t, { twice: true });
-  for (const id of [s.bareOne, s.outside]) finish(s.where, id); // only the merged ones drift
-  const { page } = await panel(t, s.where);
-  const drift = tile(page, "drift");
-  assert.equal(tileCount(page, "drift"), "2 merged, not done");
-  assert.equal(drift.querySelector("[data-fix]").getAttribute("title"), "trickster story watch --once");
-  assert.equal(drift.querySelectorAll("[data-gap]").length, 2);
-  assert.equal(drift.querySelectorAll("[data-gap] .p-copy").length, 0, "no fix button a row");
 });
 
 test("a gap alone leaves a Plan row that opens on Needs you and Drift", { timeout: 120000 }, async (t) => {
@@ -172,7 +161,7 @@ test("a failing Plan read keeps the Needs you and Drift lists and offers Try aga
   failed.catch(() => {});
   const { page } = await panel(t, s.where, { hold: { "/api/plan": failed } });
   await page.until(() => page.$('[data-strip="plan"] [data-retry]'), 6000, "Try again");
-  assert.equal(gapRows(page).length, 3);
+  assert.equal(gapRows(page).length, 2);
   assert.deepEqual(tiles(page), ["needs", "drift"]);
 });
 

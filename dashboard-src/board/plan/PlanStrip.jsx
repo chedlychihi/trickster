@@ -25,7 +25,7 @@ function Pair({ half, children: [left, right] }) {
   </div>;
 }
 
-export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, open: waiting, drift = [] }) {
+export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, open: waiting, drift = [], onDone }) {
   const plan = meta.plan;
   const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
@@ -60,14 +60,14 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
     if (wasOpen.current) load(true);
   }, [row]);
 
-  const next = nextRows(meta, Object.values(byId), now, drift);
+  const next = nextRows(meta, Object.values(byId), now);
   const tracks = body?.tracks || plan?.tracks || [];
   const size = useRows("plan", Math.max(next.length, tracks.length), 8);
   const half = useSize("half", 50, 30, 70);
   const line = Boolean(plan?.startedAt), started = planDate(plan?.startedAt);
   const gaps = drift.length > 0 && <span class="plan-gaps" data-gaps>, {drift.length} drift</span>;
   const answer = line
-    ? <>{plan.done} of {plan.all} stories done{gaps}</>
+    ? <><button type="button" class="plan-done" onClick={(event) => { event.preventDefault(); onDone(); }}>{plan.done} of {plan.all} stories done</button>{gaps}</>
     : <>{plural(next.length, "story", "stories")} to do, no line set{gaps}</>;
   const bar = line && plan.all > 0 && <span class="h-share" role="img" aria-label={`Plan: ${plan.done} of ${plan.all} stories done`}>
     {SHARES.map(([name, tone]) => plan.shares?.[name] > 0 && <i key={name} data-tone={tone} style={{ flex: plan.shares[name] }} />)}</span>;
