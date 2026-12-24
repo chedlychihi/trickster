@@ -130,12 +130,14 @@ for (const [name, files] of [["config", { "trickster.config.json": "{}\n" }], ["
   });
 }
 
-test("an unread diff is refused by --auto: nothing is known about its files", { timeout: 30000 }, (t) => {
+test("an unread diff is refused by --auto: nothing is known about its files", { timeout: 300000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  assert.equal(sw(p, "autoMerge", "on").status, 0);
   const CI = require("../../scripts/ship/ci-merge");
   const real = CI.diffOf;
   CI.diffOf = () => { throw new Error("fetch failed"); };
   t.after(() => { CI.diffOf = real; });
-  assert.throws(() => require("../../scripts/ship/auto-merge").mayMerge({ root: ".", state: "." }, {}, { number: 7 }, {}), /PR #7: its diff was not read, so --auto leaves it for the owner/);
+  assert.throws(() => require("../../scripts/ship/auto-merge").mayMerge({ root: p.wt, state: p.state }, {}, { number: 7 }, {}), /PR #7: its diff was not read, so --auto leaves it for the owner/);
 });
 
 test("nightRun set again to the same time starts a new night run (rewrites `at`, writes the fact); a lapsed one prints as off", { timeout: 300000 }, (t) => {
