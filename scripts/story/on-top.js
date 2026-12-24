@@ -38,10 +38,6 @@ function landed(store, lower, entry) {
     && isWork(fact.data?.files ? fact : withFiles(store.root, fact, { kind: lower.kind, own })));
 }
 
-/** The saved shared commits of the story on `branch`: what they reach is the lower story's work, not this branch's own */
-const lowerCommits = (store, branch) => (store.read?.().items || []).filter((one) => one.link?.branch === branch)
-  .flatMap((one) => (one.after || []).map((entry) => entry.commit)).filter(Boolean);
-
 /** Saves the shared commit with each mark of story `id`, so the proof outlives the lower branch */
 function prove(store, id) {
   const list = store.read(), item = list.items.find((one) => one.id === id);
@@ -80,4 +76,4 @@ function kept(store, id, next) {
   return lower ? `#${id} is built on #${lower.id} and #${lower.id} is not merged: the wait stays` : null;
 }
 
-module.exports = { proof, pair, prove, waits, kept, lowerCommits };
+module.exports = { proof, pair, prove, waits, kept };

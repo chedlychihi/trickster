@@ -22,14 +22,12 @@ const Own = require("../lib/own-agents"), OwnGates = require("../lib/own-gates")
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 
 const CORE = ["card-reviewer", "security-reviewer", "ux-reviewer"];
-const { reviewersOf } = require("../lib/own-agents");
+const { reviewersOf, gatedRoles } = require("../lib/own-agents");
 const WHY = "no valid verdict line";
 const NOT_RECORDED = "verdict not recorded: run trickster verdict <APPROVED|CHANGES> --sha <head> (the full 40-character sha; a verdict: text line records nothing)";
 const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** The listed reviewer roles: the core ones and the project's own `stop` agents (#1198: callers pass the base's entries, own-agents.js) */
-/** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
-const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
 /** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else the one its first line names, else every
  * distinct `#<id>` in it. A number after PR, pull request or issue never names a story (#1273 value 6) */

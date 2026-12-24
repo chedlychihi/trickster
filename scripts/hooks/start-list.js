@@ -36,7 +36,7 @@ function canStart(rest, { store, out, err }) {
   const role = option("--as");
   // every role that needs a story is asked, a project's own reviewers too (#1273 value 6); Codex has its own check
   const config = require("../lib/own-gates").configFor(store.root, store.config, role || "builder");
-  const roles = require("./agent-gates").gatedRoles(config).filter((one) => one !== "codex");
+  const roles = require("../lib/own-agents").gatedRoles(config).filter((one) => one !== "codex");
   if (!roles.includes(role)) { err(`Usage: trickster story can-start <id> --as ${roles.join("|")} [--model <m>] [--effort <e>] [--stronger]`); return 1; }
   const ref = require("../story/clone").parseRef(String(rest[0] ?? "").replace(/^#/, ""));
   const found = !ref || (ref.clone && ref.clone !== store.clone()) ? { error: `A story is this clone's number, not "${rest[0] ?? ""}"` } : require("../story/stories").find(store.read(), String(ref.id));

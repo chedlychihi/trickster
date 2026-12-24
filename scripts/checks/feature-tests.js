@@ -113,7 +113,8 @@ function branchCommits(root, store, branch, { timeout } = {}) {
   const inBase = (hash) => { try { git(root, "merge-base", "--is-ancestor", hash, base); return true; } catch { return false; } };
   // The branch's own line: a base sync merge's second parent is the base's history, not this branch's work.
   const name = branch === "HEAD" ? git(root, "rev-parse", "--abbrev-ref", "HEAD").trim() : branch;
-  const lower = require("../story/on-top").lowerCommits(store, name).map((one) => `^${one}`); // #1273: built on another story
+  // #1273: what a saved shared commit reaches is the lower story's work (story/on-top.js), not this branch's own
+  const lower = (store.read?.().items || []).filter((one) => one.link?.branch === name).flatMap((one) => (one.after || []).flatMap((entry) => (entry.commit ? [`^${entry.commit}`] : [])));
   const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", "--ignore-missing", `${fork}..${branch}`, ...lower, "--").trim().split(/\r?\n/).filter(Boolean);
   return lines.map((line) => {
     const [hash, parent, ...others] = line.split(" ");
