@@ -29,6 +29,7 @@ test("Needs you, Checks and the Checks page draw their rows with the shared line
   const page = await open(t, dashboard);
   await section(page, "needs", "[data-need]");
   await section(page, "checks", "[data-check]");
+  assert.match(declared(".k-needs .sline>.rc-at"), /display:none/); // else the Answer button takes a second line and the head shifts
   for (const sel of ["[data-need]", "[data-check]"]) assert.ok(page.$(sel).classList.contains("row-line"), sel);
   for (const file of ["board/plan/PlanTracks.jsx", "board/done/Days.jsx", "checks/Row.jsx"]) assert.match(fs.readFileSync(path.join(SRC, file), "utf8"), /row-line/, file);
 });

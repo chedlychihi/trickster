@@ -4,6 +4,8 @@
 .k-needs .need-in{padding:4px 14px 14px 54px}
 .k-needs .need>summary{display:block;min-height:0;padding:0;border-radius:0}
 .k-needs .need>summary>.sline{display:grid;grid-template-columns:16px minmax(0,1fr) 380px 224px;column-gap:40px;height:50px;padding:0 8px 0 24px}
+/* the hint's holder is never shown here and took a column: the button wrapped under the line, and the head shifted on open (#1316) */
+.k-needs .sline>.rc-at{display:none}
 .k-needs .sline>.tile{display:grid;place-items:center;width:28px;height:28px;margin:0 -6px;border-radius:9px;background:color-mix(in srgb,var(--you) 15%,transparent)}
 .k-needs .sline>.b:nth-child(2){margin-left:-26px}
 .need-what .said{color:var(--muted)}
