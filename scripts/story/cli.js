@@ -193,6 +193,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       if (hand && force === undefined) return fail(`trickster story fact: ${hand}`);
       if (hand && caller()) return fail(`trickster story fact: a subagent's --force is refused: ${hand}; ask the main conversation to run it (a subagent's call in the last 30 s may be the cause: the owner can run it from a terminal)`);
       if (hand && !String(force).trim()) return fail('trickster story fact: --force needs its reason: --force "<reason>"');
+      if (rest[1] === "approved" && data?.sha !== undefined) { // #1307: stored in full, as a merged-in base leaves nothing to tell a short name by
+        const named = /^[0-9a-f]{4,40}$/i.test(data.sha) ? require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", `${data.sha}^{commit}`], { cwd: store.root, encoding: "utf8", windowsHide: true }).stdout.trim() : "";
+        if (!named) return fail(`trickster story fact: ${data.sha} names no commit here, or more than one: give the full sha (git rev-parse HEAD)`);
+        data.sha = named;
+      }
       const done = store.record({ story: String(rest[0] ?? "").replace(/^#/, ""), kind: rest[1], by: option("--by") || env.TRICKSTER_AGENT || "claude", ...(hand ? { via: "forced", agent: caller() || null, data: { ...data, reason: force } } : { data }) });
       if (done.error) return fail(done.error);
       out(`Fact ${rest[1]} recorded for ${rest[0]}${done.refusals?.length ? `; refused: ${done.refusals.join("; ")}` : ""}${done.warning ? `; ${done.warning}` : ""}${done.capped ? `; held by ${done.capped.cap} (${done.capped.reason}): it stays in To do` : ""}`);

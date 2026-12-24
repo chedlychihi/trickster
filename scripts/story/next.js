@@ -112,6 +112,8 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const stale = staleVerdicts(store, item, facts);
     const gaps = fixGaps(store, item, facts);
     lines.push(...asked.drafts, ...stale, ...gaps);
+    const owes = words.length || args.includes("--json") ? require("../ship/review-refusal").owedLine(store.root, store, item, headOf(store, item)) : ""; // #1307: a git diff per story
+    if (owes) lines.push(owes);
     const reads = words.length || args.includes("--json") ? readsFor(store, item) : null; // a git diff per story: not for the plain overview
     if (reads) lines.push(reads.line);
     lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
