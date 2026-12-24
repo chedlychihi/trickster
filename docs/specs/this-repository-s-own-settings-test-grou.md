@@ -22,7 +22,7 @@ Leaving and off: none: a line with a number brings the old way back
 1. **Test groups**: `parts` goes from `merge` (5), `install` (2) and `unit` (4). No group sets it, so the plan job splits them by measured time.
 2. **Workflow file**: the text `trickster update --workflow` writes: the plan step of runs on main gets `GH_TOKEN`.
 3. **Config format**: 23 becomes 25, as the last updates wrote it in the main checkout.
-4. **Deny rules**: the six rules for `trickster audit --stories` in `.claude/settings.json`, as the last update wrote them.
+4. **Ask rules**: the six rules (Claude Code asks first) for `trickster audit --stories` in `.claude/settings.json`, as the last update wrote them.
 5. **Time limit**: `install`: `timeoutMinutes` goes from 30 to 45, because as one job it needs up to 33 minutes on Windows.
 
 Nothing else changes in the three files. The pull request changes the config and a workflow file, so only the owner merges it.
