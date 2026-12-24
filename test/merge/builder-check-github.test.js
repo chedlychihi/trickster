@@ -233,3 +233,16 @@ test("#1208: a green --part check on GitHub stores its part, so it never counts 
   assert.equal(green.status, 0, green.out);
   assert.equal(rows(p).at(-1).part, "A");
 });
+
+test("a ship without a green GitHub check keeps its draft, and merge refuses it through its gates, not as never shipped", { timeout: 120000 }, (t) => {
+  const p = onGithub(t);
+  p.checks(both("pending"));
+  const shipped = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(shipped.status, 0, p.say(shipped));
+  assert.equal(prs(p)[0].isDraft, true);
+  assert.match(p.say(shipped), /draft until its check is green/);
+  const merge = p.run("merge", ["1", "--no-wait"]);
+  assert.notEqual(merge.status, 0, p.say(merge));
+  assert.doesNotMatch(p.say(merge), /is a draft: ship it first/);
+  assert.equal(calls(p, "pr", "ready").length, 0);
+});

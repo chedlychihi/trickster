@@ -54,12 +54,6 @@ async function mergeLock(root, prs) {
   }
 }
 
-function openHead(pr) {
-  if (pr.isDraft) throw new Error(`PR ${pr.number} is a draft: ship it first`);
-  if (pr.state !== "OPEN") throw new Error(`PR #${pr.number} is ${pr.state}; merge needs an open PR`);
-  if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
-}
-
 /** #671: tests-first counted again at the PR's fetched head (never a local branch), since origin/<its base>, with that base's config; throws the refusal */
 function testsFirstAtHead(ctx, gate, store, story, pr) {
   const { inspectFeatureTests } = require("../checks/feature-tests");
@@ -80,7 +74,8 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
 
 /** Every check before the gate (the train's ready rule too); one refusal collects the known blockers. */
 function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallback = false, show = false, wait = false } = {}) {
-  openHead(pr);
+  require("./opens-green").openHead(ctx, pr);
+  if (pr.isDraft) Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr, { required: gate.config.prGate.requiredChecks }));
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
@@ -161,7 +156,7 @@ async function main(args, cwd = process.cwd(), cause) {
     let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
     Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
     if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; } // the train that held the lock had it
-    openHead(pr);
+    require("./opens-green").openHead(ctx, pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
     if (!into.includes(base)) throw new Error(`PR #${pr.number} goes into ${clean(base)}: merge takes a PR into ${into.join(" or ")} only (branches.base and branches.live of origin's config); retarget it to ${trusted.base} on GitHub`);
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
@@ -219,6 +214,10 @@ async function main(args, cwd = process.cwd(), cause) {
     if (story) settleAtHead(ctx, store, story, pr, got.carry); // for the record: nothing reads it here
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
     if (auto) require("./auto-merge").mayMerge(ctx, gate, { ...pr, headRefOid: head }, got); // #978: the night run may have lapsed during the CI wait; #756: at the head certified (the merge's own Version commit moves it), a head someone else moved still refuses
+    if (pr.isDraft) {
+      Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, { ...pr, headRefOid: head }, { required: gate.config.prGate.requiredChecks }));
+      if (pr.isDraft) throw new Error(`PR ${pr.number}: draft until its check is green; run merge again`);
+    }
     mergePr(ctx, repo, pr, head, got); CI.recordMerge(ctx, repo, pr); // #866
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);

@@ -105,3 +105,51 @@ test("more systems on an open pull request than on a draft: the ship sets the fu
   assert.equal(p.pr().isDraft, true);
   assert.equal(p.readies(), 0);
 });
+
+test("the watch and merge read green together: the draft opens once", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.ship();
+  p.checks("pass");
+  const watched = p.watched();
+  const merge = p.run("merge", ["1", "--no-wait"], { cwd: p.main });
+  const output = `${p.say(merge)}\n${await watched}`;
+  assert.match(output, OPENED);
+  assert.equal(p.readies(), 1);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("opened by hand: a later reader leaves it open and makes no ready call", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.ship();
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), isDraft: false }]));
+  p.checks("pass");
+  await p.watched();
+  p.next();
+  assert.equal(p.readies(), 0);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("a part's green GitHub row opens at ship; an unshipped draft still gets the original refusal", { timeout: 120000 }, (t) => {
+  const p = built(t);
+  p.pull([]);
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), isDraft: true }]));
+  const refused = p.run("merge", ["1", "--no-wait"], { cwd: p.main });
+  assert.match(p.say(refused), NEVER);
+  p.row({ kind: "check", on: "github", status: "green", sha: p.head(), part: "A" });
+  p.ship();
+  assert.equal(p.readies(), 1);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("a green-looking required check from another commit never opens the draft", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.work("changed");
+  p.commit("A/ci-badsha", "wrong run head\n");
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.ship();
+  p.checks("pass");
+  await p.watched();
+  p.next();
+  assert.equal(p.readies(), 0);
+  assert.equal(p.pr().isDraft, true);
+});
