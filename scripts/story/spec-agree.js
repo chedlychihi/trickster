@@ -125,6 +125,10 @@ function run(rest, { store, env, out, err, local, caller }) {
   }
   if (mode === "agreed") for (const one of require("./pictures").attachTargets(store, item.id, text, worktree)) out(one); // #1086 value 1
   if (mode !== "still-right") dropTrials(store, item.id, worktree, out);
+  // #1252: only the current drawing is kept; a failure never undoes the yes
+  if (mode !== "still-right") {
+    try { require("./drawings-current").atYes(worktree, key, text, out); } catch (error) { out(`drawings not tidied: ${error.message.split("\n")[0]}`); }
+  }
   const size = require("./ready-check").splitLine(done.spec);
   if (size) out(size);
   if (parts.doneWhen) out(`done when: ${parts.doneWhen}`);

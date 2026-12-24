@@ -6,7 +6,7 @@
 //   set <id> [fields] [--force "<reason>"]                     [--why "<reason>"] --after <id|PR #n>…
 //                                                              --about --next-up --release --title --seen
 //   show <id> [--full] | log <id> | hold <id> "<why>" --after|--until|--ask | resume <id> | restore [<copy>] (cli-moves.js)
-//   list --all (old Done too) | drawings save <spec> <file>… | get <spec | file@sha7> (drawings.js)
+//   list --all (old Done too) | drawings save <spec> <file>… | get <spec | file@sha7> | built <spec> (drawings.js)
 //   can-start <id> --as builder|test-writer [--model <m>] [--effort <e>] [--stronger]   every reason a start is refused; writes nothing
 //   step add <id> task|question "<text>" [--serves <n>] | answer <id>.<n> "<text>" 
 //   tick <id>.<n> <commit> | untick <id> <n> | step move <id>.<n> --to <story>|track | step drop <id>.<n> --why "…" (checklist.js) | log <id> --kind <type> [--source|--verdict|--role|--sha|--pr|--exit …] "<text>"
@@ -105,7 +105,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (["tick", "untick"].includes(command) || (command === "step" && ["move", "drop"].includes(rest[0]))) return require("./checklist").run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "add" && rest.includes("--from-track")) return require("./track-todo").take(option("--from-track"), { store, out, err, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
-  if (command === "drawings") return require("./drawings").run(rest, { cwd, out, err }); // #1252
+  if (command === "drawings") return require("./drawings").run(rest, { store, cwd, out, err }); // #1252
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");

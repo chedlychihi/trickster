@@ -1,4 +1,4 @@
-// `trickster story drawings save <spec> <file>… | get <spec | file@sha7>` (docs/specs/pictures-apart.md, story #1252), and
+// `trickster story drawings save <spec> <file>… | get <spec | file@sha7> | built <spec>` (docs/specs/pictures-apart.md, story #1252), and
 // the pictures of a story's specs put into its folder (`card save`, `worktree add`). Tests: test/story/drawings-apart.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -9,7 +9,7 @@ const { scanText, hitLine } = require("../checks/secrets");
 
 const { PICS } = Shelf;
 const PAGES = /\.(html|css)$/i;
-const USAGE = "Usage: trickster story drawings save <spec> <file>… | get <spec | file@sha7>";
+const USAGE = "Usage: trickster story drawings save <spec> <file>… | get <spec | file@sha7> | built <spec>";
 
 const specsDir = (root) => path.join(root, "docs", "specs");
 const specFiles = (root) => (fs.existsSync(specsDir(root)) ? fs.readdirSync(specsDir(root)).filter((one) => /\.md$/i.test(one)) : []);
@@ -108,7 +108,7 @@ function restoreStory(store, item, folder, { err = console.error } = {}) {
   } catch (error) { err(`drawings of #${item.id} not fetched: ${error.message.split("\n")[0]}`); }
 }
 
-function run(rest, { cwd, out, err }) {
+function run(rest, { store, cwd, out, err }) {
   const [sub, target, ...files] = rest;
   try {
     if (sub === "save" && target && files.length) { for (const piece of save(cwd, target, files)) out(piece); return 0; }
@@ -119,9 +119,11 @@ function run(rest, { cwd, out, err }) {
       else for (const line of getSpec(root, target, textOf(root, specFile(root, target)), { fetch: true })) out(line);
       return 0;
     }
+    if (sub === "built" && target && !files.length) { for (const line of require("./drawings-current").built(cwd, store, target)) out(line); return 0; }
+    if (sub === "built" && target && !files.length) { for (const line of require("./drawings-current").built(cwd, store, target)) out(line); return 0; }
     err(USAGE);
     return 1;
   } catch (error) { err(`trickster story drawings: ${error.message}`); return 1; }
 }
 
-module.exports = { run, save, getSpec, getPiece, named, restoreStory };
+module.exports = { run, specFile, save, getSpec, getPiece, named, restoreStory };

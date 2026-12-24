@@ -67,7 +67,7 @@ test("at the yes a style sheet that a kept page names stays, one only a removed 
 });
 
 test("built puts the real screen on the shelf and in the spec; the spec's own story reads the drawing, a later fix the built screen", { timeout: 180000 }, (t) => {
-  const p = scene(t, [idea(1, { kind: "feature", link: { branch: "feature/x" } }), story(2, { kind: "chore", link: { branch: "feature/y" } })], { ui: UI });
+  const p = scene(t, [idea(1, { kind: "feature", link: { branch: "feature/x" } }), story(2, { kind: "chore", link: { branch: "feature/a-2-fix" } })], { ui: UI });
   p.spec();
   const drawing = p.keep("ready-1", [["menu.png", png("drawing")]])["menu.png"];
   p.spec(drawing);
@@ -93,7 +93,7 @@ test("built puts the real screen on the shelf and in the spec; the spec's own st
   assert.deepEqual(shelf(p.wt, "ready-1"), entries(drawing, built(sha)), "both pictures, the older screen gone");
   p.git("-C", p.wt, "commit", "-q", "-m", "built", "--", "docs/specs/ready-1.md");
 
-  ok(p.cli(["card", "save", "2", screenCard(p, "feature/y")]));
+  ok(p.cli(["card", "save", "2", screenCard(p, "feature/a-2-fix")]));
   empty(p.wt);
   ok(p.cli(["card", "brief", "2"]));
   assert.deepEqual(fs.readFileSync(at(p.wt, "ready-1-built-1.png")), png("screen two"), "a later fix reads Built:");

@@ -62,6 +62,34 @@ test("another send of this clone ending during the fetch never costs a teammate'
   assert.ok(p.sent("menu").includes(`${blob.slice(0, 7)}-c.png`), `the teammate's picture stays: ${p.sent("menu")}`);
 });
 
+test("a server shelf that moves between the listing and the fetch is never read as empty", { timeout: 300000 }, (t) => {
+  const p = scene(t, tpls);
+  p.spec("menu", 1);
+  p.push(); // the upkeep sends only shelves of specs that are on origin
+  const saved = p.keep(p.wt, "menu", [["look.png", png("look")], ["old.png", png("old")]]), look = entries(saved["look.png"])[0];
+  sendFrom(p);
+  const ref = refOf(p.wt, "menu");
+  // two newer versions that only the server has: the first is listed, the second is what the fetch gets
+  const more = (word, held) => {
+    const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: p.remote, input: png(word), encoding: "utf8", windowsHide: true }).trim();
+    return [...held, { entry: `${blob.slice(0, 7)}-${word}.png`, blob }];
+  };
+  const first = more("c", Shelf.entries(p.remote, ref));
+  const a = Shelf.commitOf(p.remote, ref, first), b = Shelf.commitOf(p.remote, ref, more("d", first));
+  gitIn(p.remote, "update-ref", ref, a);
+  // this clone removed one look and saved another since, so the upkeep has something to send
+  Shelf.write(p.wt, ref, Shelf.entries(p.wt, ref).filter((one) => one.file !== "old.png"));
+  p.keep(p.wt, "menu", [["rough.png", png("rough")]]);
+  const script = path.join(p.dir, "upload.sh").replace(/\\/g, "/"), remote = p.remote.replace(/\\/g, "/");
+  fs.writeFileSync(script, `#!/bin/sh\necho x >> "${script}.calls"\nif [ "$(wc -l < "${script}.calls")" -eq 2 ]; then GIT_DIR="${remote}" git update-ref ${ref} ${b}; fi\nexec git-upload-pack "$@"\n`);
+  p.git("config", "remote.origin.uploadpack", `sh "${script}"`);
+  Send.sendWaiting(p.wt);
+  p.git("config", "--unset", "remote.origin.uploadpack");
+  Send.sendWaiting(p.wt);
+  assert.ok(shelf(p.wt, "menu").includes(look), "stays on this computer");
+  assert.ok(p.sent("menu").includes(look), "and on the server");
+});
+
 test("a picture this branch's spec still names stays although another clone removed it", { timeout: 300000 }, (t) => {
   const p = scene(t, tpls);
   p.spec("menu", 1);

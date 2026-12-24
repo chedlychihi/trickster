@@ -65,6 +65,8 @@ function daily(root, { now = Date.now() } = {}) {
     if (total) out.push(`Upkeep: ${total} old backups, versions, runs and logs removed`);
     const pictures = underUpdateLock(ctx, () => require("./pictures").endWorking(openStore(ctx.root, { config: ctx.config }), { now }));
     if (pictures) out.push(`Upkeep: ${pictures} working pictures of finished stories removed`);
+    // #1252: the drawing of a merged screen; before the send below, which carries the removal
+    try { out.push(...require("./drawings-current").tidyMerged(ctx.root, openStore(ctx.root, { config: ctx.config }), ctx.config.branches.base)); } catch (error) { out.push(`Upkeep: drawings not tidied: ${error.message.split("\n")[0]}`); }
   }
   // slow tests' causes never fail the daily run: a failure is said, not thrown
   const unmeasured = (error) => process.stderr.write(`trickster: slow tests' causes not measured: ${error.message}\n`);

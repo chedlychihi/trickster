@@ -6,6 +6,7 @@ const path = require("node:path");
 const Shelf = require("../lib/shelf");
 const Drawings = require("../story/drawings");
 const { changedFiles } = require("../lanes/plan");
+const { linePieces } = require("../lib/ui-targets");
 
 const { PICS, PREFIX } = Shelf;
 const SEEN = "refs/trickster/drawings-seen/";
@@ -37,16 +38,20 @@ function saveForgotten(root, spec) {
   return said;
 }
 
+const has = (root, commit) => Shelf.run(root, ["cat-file", "-e", commit]).status === 0;
+
 /**
  * The shelf entries `<sha7>-<name>` the committed spec `name` names: HEAD's for a spec this branch changes, else that of the
- * newest commit of HEAD and origin that touched it
+ * newest commit of HEAD and origin that touched it → { named, kept: those a removal never takes }
  */
 function namedIn(root, name, ofHead) {
+  const pieces = (list) => new Set(list.map((one) => `${one.sha}-${path.posix.basename(one.file)}`));
   const commit = ofHead ? "HEAD" : Shelf.run(root, ["log", "-1", "--format=%H", "HEAD", "--remotes=origin", "--", `:(icase)docs/specs/${name}.md`]).stdout.trim();
   const file = commit && Shelf.run(root, ["ls-tree", "-z", "--name-only", commit, "--", "docs/specs/"]).stdout.split("\0")
     .find((one) => SPEC_FILE.test(one) && Shelf.specName(one) === name);
   const text = file ? Shelf.run(root, ["show", `${commit}:${file}`]).stdout : "";
-  return new Set(Drawings.named(text).map((one) => `${one.sha}-${path.posix.basename(one.file)}`));
+  const built = linePieces(text, "Built");
+  return { named: pieces(Drawings.named(text)), kept: pieces(built.length ? built : Drawings.named(text)) };
 }
 
 /**
@@ -58,7 +63,7 @@ function waiting(root) {
   const names = listed.status === 0 ? listed.stdout.split(/\r?\n/).filter(Boolean).map((ref) => ref.slice(PREFIX.length)) : [];
   return names.flatMap((name) => {
     if (!Shelf.run(root, ["log", "-1", "--format=%h", "--remotes=origin", "--", `:(icase)docs/specs/${name}.md`]).stdout.trim()) return [];
-    const own = Shelf.entries(root, `${PREFIX}${name}`), seen = Shelf.entries(root, `${SEEN}${name}`), named = namedIn(root, name, false);
+    const own = Shelf.entries(root, `${PREFIX}${name}`), seen = Shelf.entries(root, `${SEEN}${name}`), { named } = namedIn(root, name, false);
     const fresh = own.filter(({ entry }) => named.has(entry) && !seen.some((one) => one.entry === entry));
     const removed = seen.some(({ entry }) => !own.some((one) => one.entry === entry));
     return fresh.length || removed ? [{ name, fresh: fresh.length }] : [];
@@ -94,12 +99,14 @@ function attempt(root, names, whole) {
     if (theirs) {
       const got = Shelf.run(root, ["fetch", "--quiet", "--no-tags", "origin", ref], { timeout: 120000 });
       if (got.status !== 0) { left.push(name); why = firstLine(got); slow ||= late(got); continue; }
+      // the server's shelf moved after the listing: the listed version is not here and must never read as empty
+      if (!has(root, theirs)) { left.push(name); why = "the server's shelf changed meanwhile"; continue; }
     }
     const own = Shelf.entries(root, mine), other = theirs ? Shelf.entries(root, theirs) : [], base = seen ? Shelf.entries(root, seen) : [];
-    const named = namedIn(root, name, whole.has(name));
+    const { named, kept } = namedIn(root, name, whole.has(name));
     // a waiting shelf adds to the server only what its committed spec names
     const goes = whole.has(name) ? own : own.filter(({ entry }) => named.has(entry) || [...other, ...base].some((one) => one.entry === entry));
-    const list = theirs ? join(goes, other, base, named) : goes, full = theirs ? join(own, other, base, named) : own;
+    const list = theirs ? join(goes, other, base, kept) : goes, full = theirs ? join(own, other, base, kept) : own;
     if (!theirs && !list.length) continue;
     const next = theirs && alike(list, other) ? theirs : alike(list, own) ? mine : Shelf.commitOf(root, ref, list);
     const one = { name, ref, mine, theirs, next, local: alike(full, list) ? next : Shelf.commitOf(root, ref, full) };
@@ -125,6 +132,16 @@ function send(root, names, whole = new Set()) {
   let done = attempt(root, held, whole);
   if (done.left.length && !done.slow) done = attempt(root, done.left, whole);
   return { sent: held.length - done.left.length, ...done };
+}
+
+/** The server's shelf joined into this clone's, nothing sent; offline or without one: as it is */
+function pull(root, name) {
+  const ref = `${PREFIX}${name}`, seen = Shelf.tipOf(root, `${SEEN}${name}`), mine = Shelf.tipOf(root, ref);
+  if (!mine || Shelf.run(root, ["fetch", "--quiet", "--no-tags", "origin", ref]).status !== 0) return;
+  const theirs = Shelf.tipOf(root, "FETCH_HEAD");
+  if (!theirs || !has(root, theirs)) return;
+  Shelf.write(root, ref, join(Shelf.entries(root, mine), Shelf.entries(root, theirs), seen ? Shelf.entries(root, seen) : [], namedIn(root, name, false).kept));
+  Shelf.git(root, ["update-ref", `${SEEN}${name}`, theirs]);
 }
 
 const unsentLine = ({ left, why }) => `drawings of ${many(left.length)} are only on this computer (${why}): a later ship or the daily upkeep sends them`;
@@ -159,4 +176,4 @@ function notes(root) {
   return lines;
 }
 
-module.exports = { shipDrawings, sendWaiting, send, waiting, join, notes };
+module.exports = { shipDrawings, sendWaiting, send, pull, waiting, join, notes };

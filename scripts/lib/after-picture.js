@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const { git, changedFiles } = require("../checks/files");
 const { remoteBase } = require("./branches");
-const { isScreenChange, wordsStory } = require("./ui-targets");
+const { isScreenChange, wordsStory, targetEntries, linePieces } = require("./ui-targets");
 
 /** The line a builder reports instead of an After picture; the stop copies it into the story's log */
 const noPictureOf = (message) => /^[ \t]*no picture:[ \t]*\S.*$/m.exec(String(message ?? ""))?.[0].trim() || null;
@@ -53,6 +53,22 @@ function afterPicture(root, store, { id, base, head, config, message }) {
   } catch { return null; }
 }
 
+/** #1252: a screen change's specs with confirmed Targets and no Built: line → the command that writes it, else null */
+function builtAsk(root, store, { id, base, head, config }, asked) {
+  try {
+    const item = store.read().items.find((one) => one.id === id);
+    if (!config.ui || !item || item.route?.path === "tiny" || !(asked || (item.pictures || []).some((one) => /^after\b/i.test(String(one.label ?? ""))))) return null;
+    const from = baseOf(root, base), files = changedFiles(root, from, head);
+    if (!isScreenChange(files, config)) return null;
+    const open = files.filter((file) => /^docs\/specs\/[^/]+\.md$/i.test(file)).filter((file) => {
+      let text;
+      try { text = git(root, "show", `${head}:${file}`); } catch { return false; } // the branch removes it
+      return targetEntries(text)?.length && !linePieces(text, "Built").length;
+    });
+    return open.length ? `the spec still shows the drawing: ${open.map((file) => `trickster story drawings built ${file.slice("docs/specs/".length, -3)}`).join(" ; ")}, then commit the spec` : null;
+  } catch { return null; }
+}
+
 /** Ship's side → the refusal, or null; a `no picture:` line that stands in is written once under "How it was tested" */
 function shipAsk(root, store, { bodyFile, ...options }) {
   const found = afterPicture(root, store, options);
@@ -63,7 +79,9 @@ function shipAsk(root, store, { bodyFile, ...options }) {
       fs.writeFileSync(bodyFile, heading.test(body) ? body.replace(heading, (line) => `${line}${found.reason}\n\n`) : `${body.trimEnd()}\n\n${found.reason}\n`);
     }
   }
-  return found?.ask ? `ship: ${found.ask}` : null;
+  const built = found?.reason ? null : builtAsk(root, store, options, Boolean(found?.ask));
+  const asks = [found?.ask, built].filter(Boolean);
+  return asks.length ? `ship: ${asks.join(". Then, ")}` : null;
 }
 
 module.exports = { noPictureOf, afterPicture, shipAsk };
