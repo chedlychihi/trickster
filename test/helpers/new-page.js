@@ -26,7 +26,7 @@ async function servedPage(dashboard, name) {
 
 /** Runs the page: { doc, $, $, until, advance, requests, outside, events, lastEventAt, errors, drop(n), close() }; `port` pins the dashboard's address across a restart;
  *  `storage` is a Map the page's localStorage reads and writes; `hold` is { "/api/state": promise }: that fetch answers after the promise */
-async function openPage(t, dashboard, name, { port = dashboard.address().port, storage = new Map(), hold = {}, clipboard } = {}) {
+async function openPage(t, dashboard, name, { port = dashboard.address().port, storage = new Map(), hold = {}, clipboard, reducedMotion = false } = {}) {
   const served = await servedPage(dashboard, name);
   if (served.status !== 200) throw new Error(`GET ${name} answered ${served.status}: the address does not exist yet`);
   const clock = { t: Date.now(), timers: [], next: 1 };
@@ -135,7 +135,7 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     location: { href: `${own}${name}`, origin: own, pathname: start.pathname, search: start.search, hash: "", host: `127.0.0.1:${port}`, hostname: "127.0.0.1", port: String(port), protocol: "http:" },
     addEventListener: (type, fn) => { (windowListeners[type] ||= []).push(fn); }, removeEventListener: (type, fn) => { windowListeners[type] = (windowListeners[type] || []).filter((f) => f !== fn); },
     dispatchEvent: (event) => { for (const fn of [...(windowListeners[event.type] || [])]) fn.call(sandbox, event); return true; },
-    getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }), matchMedia: (query) => ({ matches: reducedMotion && /reduced-motion:\s*reduce/.test(query), addEventListener() {}, removeEventListener() {}, addListener() {} }),
     customElements: { get: () => undefined, define() {} }, ResizeObserver: noop, IntersectionObserver: InView, MutationObserver: noop, localStorage: memory(storage), sessionStorage: memory(new Map()),
     innerWidth: 1600, innerHeight: 1000, devicePixelRatio: 1, CSS: { supports: () => false, escape: (s) => s },
   };

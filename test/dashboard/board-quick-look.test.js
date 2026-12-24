@@ -1,12 +1,12 @@
 // Journey board-quick-look (docs/specs/board-cards.md, "Quick look"; #965). Part 8. Hooks: board-sections-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { world, ago, words, open, need, press, point } = require("../helpers/board-sections-sample");
+const { world, ago, words, open, need, section, press, rightClick, menuKey, live } = require("../helpers/board-sections-sample");
 
 const card = (page, id) => need(page, `[data-card="${id}"]`);
-const look = (page) => page.$("[data-look]");
+const look = (page) => live(page, "[data-look]");
 const focus = (page, id) => { const link = card(page, id).querySelector(`a[href="/story/${id}"]`); assert.ok(link, "the card's link"); link.focus(); return link; };
-const opened = async (page, el) => { press(page, el, " "); await page.until(() => look(page), 6000, "Quick look [data-look]"); return look(page); };
+const opened = async (page, el) => { assert.equal(rightClick(page, el).defaultPrevented, true, "the browser's menu stays shut"); await page.until(() => look(page), 6000, "Quick look [data-look]"); return look(page); };
 function twoStories(t) {
   const w = world(t);
   const one = w.add("Cart total"), two = w.add("Search page");
@@ -16,7 +16,7 @@ function twoStories(t) {
   return { w, one, two };
 }
 
-test("part 8: Space on the focused card opens it with the newest picture and the steps; Space closes it and the focus returns", { timeout: 120000 }, async (t) => {
+test("part 8: a right click on a card opens it with the newest picture and the steps; Space does not close it, Escape does and the focus returns", { timeout: 120000 }, async (t) => {
   const { w, one } = twoStories(t);
   const page = await open(t, await w.server());
   const dialog = await opened(page, focus(page, one));
@@ -27,33 +27,67 @@ test("part 8: Space on the focused card opens it with the newest picture and the
   press(page, look(page), "ArrowRight");
   await page.until(() => words(look(page)).includes("old drawing"), 6000, "the next picture");
   press(page, look(page), " ");
+  await page.advance(500);
+  assert.ok(look(page), "Space is no longer a key of it");
+  assert.match(words(look(page)), /Esc/);
+  assert.doesNotMatch(words(look(page)), /Space/);
+  press(page, look(page), "Escape");
   await page.until(() => !look(page), 6000, "closed");
   assert.ok(card(page, one).contains(page.doc.activeElement), "the focus is back on the card");
 });
 
-test("part 8: Space opens the card under the pointer; arrows move to the next card; Escape closes", { timeout: 120000 }, async (t) => {
+test("part 8: a right click on another story moves it there; arrows move to the next card; Escape closes", { timeout: 120000 }, async (t) => {
   const { w, one, two } = twoStories(t);
   const page = await open(t, await w.server());
-  point(page, card(page, one));
-  await opened(page, page.doc.body);
+  await opened(page, card(page, one));
+  rightClick(page, card(page, two));
+  await page.until(() => words(look(page)).includes("Search page"), 6000, "moved to the other card");
+  press(page, look(page), "ArrowUp");
+  await page.until(() => words(look(page)).includes("Cart total"), 6000, "the card above");
   press(page, look(page), "ArrowDown");
   await page.until(() => words(look(page)).includes("Search page"), 6000, "the next card of the column");
-  assert.ok(card(page, two));
   press(page, look(page), "Escape");
   await page.until(() => !look(page), 6000, "closed");
 });
 
-test("part 8: in a field and on a button Space stays what it is", { timeout: 120000 }, async (t) => {
+test("part 8: with Shift, on a picture or in a field the browser keeps its menu, and Space opens nothing", { timeout: 120000 }, async (t) => {
   const { w, one } = twoStories(t);
   const page = await open(t, await w.server());
-  point(page, card(page, one));
-  const field = need(page, "input[data-search]"), button = need(page, "[data-filter]");
-  for (const el of [field, button]) {
-    el.focus();
-    assert.equal(press(page, el, " ").defaultPrevented, false);
-    assert.ok(!look(page));
+  for (const [el, more] of [[card(page, one), { shiftKey: true }], [need(page, `[data-card="${one}"] img`)], [need(page, "input[data-search]")]]) {
+    assert.equal(rightClick(page, el, more).defaultPrevented, false);
   }
-  await opened(page, focus(page, one)); // and on the card it does open
+  press(page, focus(page, one), " ");
+  await page.advance(500);
+  assert.ok(!look(page));
+});
+
+test("part 8: the menu key and Shift+F10 open the quick look of the focused line", { timeout: 120000 }, async (t) => {
+  const { w, one } = twoStories(t);
+  const page = await open(t, await w.server());
+  for (const [key, shift] of [["ContextMenu", false], ["F10", true]]) {
+    menuKey(page, focus(page, one), key, shift);
+    await page.until(() => look(page), 6000, `opened by ${key}`);
+    press(page, look(page), "Escape");
+    await page.until(() => !look(page), 6000, "closed");
+  }
+});
+
+test("part 8: a right click on an idea and on a line of the Plan opens it; a finished story's line shows that story and down goes to the next", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const next = w.add("Next thing"), older = w.add("Older finish"), newer = w.add("Newer finish"), idea = w.add("A bare idea");
+  w.patch(idea, { inbox: true });
+  w.line([next, older, newer]);
+  w.finish(older, 20);
+  w.finish(newer, 5);
+  const page = await open(t, await w.server());
+  await page.until(() => page.$(`[data-idea="${idea}"]`), 6000, "the idea");
+  const shows = async (el, title) => { await opened(page, el); await page.until(() => words(look(page)).includes(title), 6000, title); };
+  await shows(need(page, `[data-idea="${idea}"]`), "A bare idea");
+  await section(page, "plan", `[data-list="done"] [data-line="${newer}"]`);
+  await shows(need(page, `[data-list="next"] [data-line="${next}"] a`), "Next thing");
+  await shows(need(page, `[data-list="done"] [data-line="${newer}"] a`), "Newer finish");
+  press(page, look(page), "ArrowDown");
+  await page.until(() => words(look(page)).includes("Older finish"), 6000, "the next finished line");
 });
 
 test("part 8: when the story cannot be read it says so with 'Try again', and what the card holds still stands", { timeout: 120000 }, async (t) => {

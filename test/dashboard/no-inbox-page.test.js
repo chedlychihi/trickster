@@ -1,8 +1,8 @@
-// Journey no-inbox-page (#1021, docs/specs/no-inbox-page.md): the dashboard has the Board and Checks, new ideas are lines in the Idea column (#965),
+// Journey no-inbox-page (#1021, docs/specs/no-inbox-page.md): the dashboard has the Board and Checks, new ideas are lines in the joined To do column (#1271),
 // the old addresses land on the Board. A real server; the built file in a page without a browser (test/helpers/new-page.js).
 //
 // THE HOOKS the tests read, beside those of test/helpers/new-board-sample.js:
-//   Idea    in [data-column="inbox"]: one line [data-idea="<id>"] an idea, newest first; a slim column when there is none
+//   Idea    in [data-column="todo"]: one line [data-idea="<id>"] an idea, newest first
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { sample, board, fixture, patch, legacyMove, lib, serve, ask, json, keyed, words, type, openPage, TOKEN } = require("../helpers/new-board-sample");
@@ -14,13 +14,13 @@ function idea(where, title, fields = {}) {
   patch(where, made.id, fields);
   return made.id;
 }
-const column = (page) => page.$('[data-column="inbox"]');
-const ideasOf = (page) => page.$$('[data-column="inbox"] [data-idea]').map((el) => Number(el.getAttribute("data-idea")));
+const column = (page) => page.$('[data-column="todo"]');
+const ideasOf = (page) => page.$$('[data-column="todo"] [data-idea]').map((el) => Number(el.getAttribute("data-idea")));
 const todoOf = (page) => page.$$('[data-column="todo"] [data-card]').map((el) => Number(el.getAttribute("data-card")));
 const head = (page) => words(column(page).querySelector("[data-column-head]"));
 const filterCounts = (page) => page.$$("[data-filter] .cnt").map(words);
 
-test("new ideas are lines in the Idea column, a snoozed one left out, and To do, Needs you and the filter counts stay", { timeout: 120000 }, async (t) => {
+test("new ideas are lines in the joined column, a snoozed one left out, and To do, Needs you and the filter counts stay", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   const before = await board(t, dashboard, { address: "/" });
@@ -39,20 +39,20 @@ test("new ideas are lines in the Idea column, a snoozed one left out, and To do,
   assert.deepEqual([...ideasOf(page)].sort((a, b) => a - b), ids, "old, woken and agent-filed ideas; never the snoozed one");
   assert.ok(!page.$(`[data-idea="${later}"]`));
   assert.deepEqual(todoOf(page), accepted, "To do holds the accepted stories only");
-  assert.match(head(page), /^Idea\s*4/);
+  assert.match(head(page), /^To do and ideas\s*7/);
   assert.equal(words(page.$('[data-menu] [data-count="needs"]')), needs, "Needs you does not change");
   assert.deepEqual(filterCounts(page), filters, "nor do the filter counts");
   assert.equal(page.$(`[data-idea="${ids[0]}"]`).querySelector("button"), null, "no buttons on the line");
 });
 
-test("with no accepted story, the Idea column still holds the ideas", { timeout: 120000 }, async (t) => {
+test("with no accepted story, the joined column still holds the ideas", { timeout: 120000 }, async (t) => {
   const where = fixture(t);
   for (const item of where.store.read().items) legacyMove(where.store, item.id, "done");
   const id = idea(where, "Colours of the footer");
   const page = await board(t, await serve(t, where.main), { address: "/" });
   await page.until(() => ideasOf(page).length, 6000, "the idea");
   assert.deepEqual(ideasOf(page), [id]);
-  assert.match(head(page), /^Idea\s*1/);
+  assert.match(head(page), /^To do and ideas\s*1/);
 });
 
 test("an idea card opens the story window, which has no accept or decline and says ideas are sorted in chat", { timeout: 120000 }, async (t) => {

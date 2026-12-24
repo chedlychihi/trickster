@@ -1,6 +1,6 @@
 // The measurable look rules of the new dashboard (docs/specs/new-dashboard.md, Spec values 10 and 11; story #405, part 2): text has a
-// contrast of 4.5 or more in every pair of colours the built sheet sets; opening, folding and leaving take 0.2 s or less; nothing moves
-// by itself under "reduce motion". Reads the built sheet scripts/dashboard/assets/app.css and tokens.js: colours come by name from tokens.js
+// contrast of 4.5 or more in every pair of colours the built sheet sets; every movement takes 0.2 s or less, but the mark's fading
+// light (docs/specs/board-follow-ups-motion.md); motion that is off, by the page's <html data-motion-off>, stops it all. Reads the built sheet scripts/dashboard/assets/app.css and tokens.js: colours come by name from tokens.js
 // (`var(--name)`), so each pair resolves to two hex values. How it looks is judged by the picture check, never here.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -40,15 +40,17 @@ test("the contrast of every pair of colours the built sheet sets, and of the tex
   assert.deepEqual(low, [], "each pair above is under 4.5");
 });
 
-test("opening, folding and leaving take 0.2 s or less, and nothing moves by itself under reduce motion", { timeout: 120000 }, () => {
-  const css = built("app.css").replace(/\/\*[\s\S]*?\*\//g, "");
+test("every movement takes 0.2 s or less but the mark's light, and the page's own switch, not the system alone, turns motion off", { timeout: 120000 }, () => {
+  const css = built("app.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/var\(--(t-[\w-]+)\)/g, (all, name) => TOKENS[name] ?? all);
   const seconds = (text) => [...text.matchAll(/(-?\d*\.?\d+)(ms|s)\b/g)].map((m) => (m[2] === "ms" ? Number(m[1]) / 1000 : Number(m[1])));
-  const timed = [...css.matchAll(/(?:transition|animation)(?:-duration|-delay)?\s*:\s*([^;}]+)/g)].map((m) => m[1]);
-  const slow = timed.filter((value) => seconds(value).some((s) => s > 0.2 + 1e-9));
-  assert.deepEqual(slow, [], "every transition and animation lasts 0.2 s or less");
-  assert.match(css, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/, "a reduce-motion block");
-  const reduced = /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{([\s\S]*?\})\s*\}/.exec(css)?.[1] ?? "";
-  assert.match(reduced, /animation\s*:\s*none|animation-duration\s*:\s*0|transition\s*:\s*none|transition-duration\s*:\s*0/, "it turns the motion off");
-  assert.match(reduced, /scroll-behavior\s*:\s*auto|animation|transition/, "it names what it stops");
-  assert.ok(sources().every(({ text }) => !/scroll-behavior\s*:\s*smooth/.test(text)) || /scroll-behavior\s*:\s*auto/.test(reduced), "smooth scrolling is turned off with it");
+  const slow = rules(css).filter(({ selector, body }) => {
+    const limit = /mark/i.test(selector) ? 0.9 : 0.2;
+    return [...body.matchAll(/(?:transition|animation)(?:-duration|-delay)?\s*:\s*([^;}]+)/g)].some((m) => seconds(m[1]).some((s) => s > limit + 1e-9));
+  }).map(({ selector }) => selector);
+  assert.deepEqual(slow, [], "over the limit");
+  const off = rules(css).filter(({ selector }) => selector.includes("[data-motion-off]")).map(({ body }) => body).join(";");
+  assert.match(off, /animation\s*:\s*none/, "motion off stops animations");
+  assert.match(off, /transition\s*:\s*none/, "and transitions");
+  assert.doesNotMatch(css, /prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{\s*\*\s*\{/, "the system alone stops nothing for a user who switched motion on");
+  assert.ok(sources().every(({ text }) => !/scroll-behavior\s*:\s*smooth/.test(text)) || /scroll-behavior\s*:\s*auto/.test(off), "smooth scrolling is turned off with it");
 });

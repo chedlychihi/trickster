@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const { board, words, count, serve, patch, stateOf, ago, keyed, openPage, openRow, answerQuestion, type, row, legacyMove, EVIL } = require("../helpers/new-board-sample");
 const { placeAll } = require("../helpers/dashboard-live");
 const S = require("../helpers/plan-panel-sample");
-const { intoTrack, waitingSample, driftSample, batchSample, panel, LONG_ASK, NAME } = require("../helpers/plan-tiles-sample");
+const { intoTrack, waitingSample, driftSample, batchSample, shortSample, panel, LONG_ASK, NAME } = require("../helpers/plan-tiles-sample");
 
 const { bare, make, finish, planOf, rowWith, openPlan, writePlan, track, DAY } = S;
 const tile = (page, name) => page.$(`[data-list="${name}"]`);
@@ -194,6 +194,24 @@ test("Detours and Done list what joined and what finished, newest first, every o
   assert.match(done, /PR 612 · 3 h ago/, "the PR, then when it was done");
   assert.doesNotMatch(done, /Detour|Old finish|Dropped story|Moved story/);
   assert.ok([...tile(page, "done").querySelectorAll("a")].some((one) => /612/.test(words(one))), "the PR number is a link");
+});
+
+/** How many rows a short list shows, by its height, and what its footer says */
+const shown = (page, name) => Number(/calc\((\d+)px/.exec(tile(page, name).querySelector(".scroll").style.maxHeight)[1]) / 51;
+const foot = (page, name) => words(tile(page, name).querySelector("[data-list-foot]"));
+const more = (page, name) => tile(page, name).querySelector("[data-list-foot] button").click();
+const becomes = (page, name, rows, said) => page.until(() => shown(page, name) === rows && said.test(foot(page, name)), 6000, `${name}: ${rows} rows, ${said}`);
+
+test("a short list of the Plan shows 5, 'n more' grows it to 12 and it scrolls, 'Show less' goes back; it opens alone and 6 rows show all", { timeout: 120000 }, async (t) => {
+  const { page } = await panel(t, shortSample(t, { done: 20, detours: 6 }).where);
+  await page.until(() => tile(page, "done") && tile(page, "detours"), 6000, "the lists");
+  await becomes(page, "done", 5, /^15 more/);
+  assert.deepEqual([shown(page, "detours"), foot(page, "detours")], [6, ""], "one row is never hidden");
+  for (const [rows, said] of [[12, /^8 more/], [12, /^Show less$/], [5, /^15 more/]]) {
+    more(page, "done");
+    await becomes(page, "done", rows, said);
+    assert.equal(shown(page, "detours"), 6, "the other list stays");
+  }
 });
 
 test("an open panel reads again when a story without a track finishes; markup in a title is text", { timeout: 120000 }, async (t) => {

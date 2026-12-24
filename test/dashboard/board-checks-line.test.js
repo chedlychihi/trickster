@@ -7,7 +7,7 @@ const CHECKS = '[data-section="checks"]';
 const rows = (page) => page.$$(`${CHECKS} [data-check]`);
 const ids = (page) => rows(page).map((el) => Number(links(el)[0]?.getAttribute("href").split("/").pop() ?? 0));
 const green = (w, name, branch, more = {}) => w.check(name, { branch, at: ago(0), ...more });
-const openRow = (el) => (el.querySelector("summary") ?? el).click();
+const openRow = (el) => { if (!el.hasAttribute("open")) el.querySelector("summary").click(); }; // the first row is open by itself
 const outside = (page, start) => page.$$("a").filter((a) => String(a.getAttribute("href")).startsWith(start));
 // done-section.md value 8: the same poll also reads main's runs (`gh run list`); a log read is `run view --log-failed`
 const logReads = (gh) => gh.calls().filter((args) => args.includes("--log-failed"));
@@ -61,7 +61,8 @@ test("part 3: GitHub's running and red checks join the list by PR or branch, a f
   const dashboard = await w.server();
   const got = await poll(async () => { const s = await stateOf(dashboard); return s.prChecks?.rows.find((one) => one.pr === 61)?.lines && s.prChecks; }, "prChecks with the failed lines");
   assert.equal(got.failed, false);
-  assert.deepEqual(got.rows.map((one) => [one.pr, one.story]).sort(), [[61, broken], [62, moving]], "running and red only");
+  assert.deepEqual(got.rows.map((one) => [one.pr, one.story]).sort(), [[61, broken], [62, moving], [63, fine]], "running, red and the passed pull request");
+  assert.equal(got.rows.find((one) => one.pr === 63).state, "green");
   const bad = got.rows.find((one) => one.pr === 61);
   assert.equal(bad.failed, "unit");
   assert.match(JSON.stringify(bad.lines), /not ok 1 - cart total/);
@@ -69,7 +70,7 @@ test("part 3: GitHub's running and red checks join the list by PR or branch, a f
   assert.ok(bad.url.startsWith(RUN));
   const page = await open(t, dashboard);
   await section(page, "checks", "[data-check]");
-  assert.deepEqual(ids(page), [broken, moving], "red first");
+  assert.deepEqual(ids(page), [broken, moving, fine], "red, running, passed");
   openRow(rowOf(page, `${CHECKS} [data-check]`, broken));
   await page.until(() => outside(page, RUN).length, 6000, "Open on GitHub");
   await page.until(() => words(need(page, CHECKS)).includes("not ok 1 - cart total"), 6000, "the failing lines");
@@ -79,6 +80,36 @@ test("part 3: GitHub's running and red checks join the list by PR or branch, a f
   assert.equal(logReads(gh).length, 1, "one read a red check");
   assert.equal(mainReads(gh).length, 1, "one read of main's runs, none on a redraw");
   assert.ok(gh.calls().find((args) => args[0] === "pr")?.join(" ").includes("files"), "the changed files come in the same read");
+});
+
+test("the red row opens by itself and a click on its bars closes it for good; title and number are its only links; a passed one opens to its checks", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const broken = w.add("Broken on GitHub"), fine = w.add("Passed on GitHub");
+  w.patch(broken, { link: { branch: "feature/broken", pr: 61 } });
+  w.patch(fine, { link: { branch: "feature/fine", pr: 63 } });
+  github(t, w, [pr(63, "feature/fine", [["unit", "SUCCESS"]]), pr(61, "feature/broken", [["unit", "FAILURE"]])], LOG);
+  const dashboard = await w.server(), storage = new Map();
+  await poll(async () => (await stateOf(dashboard)).prChecks?.rows.length === 2, "both pull requests");
+  const page = await open(t, dashboard, { storage });
+  await section(page, "checks", "[data-check]");
+  const row = (on, id) => rowOf(on, `${CHECKS} [data-check]`, id);
+  await page.until(() => row(page, broken).hasAttribute("open"), 6000, "the red row open");
+  assert.deepEqual(ids(page), [broken, fine], "the passed one below");
+  assert.equal(row(page, fine).hasAttribute("open"), false);
+  assert.match(summary(page, "checks"), /1 red, 1 passed/);
+  assert.deepEqual(row(page, broken).querySelector("summary").querySelectorAll("a").map(words), ["Broken on GitHub", `#${broken}`]);
+  assert.match(words(row(page, fine)), /1 passed/);
+  openRow(row(page, fine));
+  await page.until(() => /Passed in /.test(words(row(page, fine))) && /Open on GitHub/.test(words(row(page, fine))), 6000, "the passed check");
+  row(page, fine).querySelector(".segs").click();
+  await page.until(() => !row(page, fine).hasAttribute("open"), 6000, "closed by its bars");
+  openRow(row(page, broken));
+  row(page, broken).querySelector(".segs").click();
+  await page.until(() => !row(page, broken).hasAttribute("open"), 6000, "closed");
+  page.close();
+  const again = await open(t, dashboard, { storage });
+  await section(again, "checks", "[data-check]");
+  assert.equal(row(again, broken).hasAttribute("open"), false, "a closed row stays closed");
 });
 
 test("part 3: a foreign address is no link and a check's name is text", { timeout: 120000 }, async (t) => {
