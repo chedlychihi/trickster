@@ -61,7 +61,7 @@ Leaving and off:
 - 1. The browser keeps nothing 2. the last 24 hours, as on a first visit. → test: done-visit
 
 ## Spec values
-1. **One list of finished stories.** Every ended story stands in Done once. A project's own stage after Merge keeps its story until that stage ends, as today. First match wins:
+1. **One list of finished stories.** Every ended story stands in Done once. A project's own stage after Merge keeps its merged or done story until that stage ends; one ended as `put into`, `dropped` or `answered` waits for nothing. First match wins:
 
    | A story that | Is |
    |---|---|

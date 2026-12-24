@@ -67,7 +67,7 @@ test("part A: a dropped or put-into story waits for no later stage: Done, the he
   const head = await h.head(dashboard);
   assert.deepEqual([head.total, head.open.all], [2, 1], "only the merged one is not finished");
   const views = json(await ask(dashboard, "/api/state")).views;
-  assert.deepEqual([views[put], views[dropped], views[staged].stage], [undefined, undefined, "sign-off"]);
+  assert.deepEqual([views[put], views[dropped], views[staged].stage], [undefined, undefined, "ext-sign-off"]);
 });
 
 test("part A: doneHead counts the merged ones since `since` and the unfinished, without `since` the last 24 hours, and its rev moves with the list and a recap line", { timeout: 120000 }, async (t) => {

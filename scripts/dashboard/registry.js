@@ -9,6 +9,8 @@ const { isInside } = require("../lib/config");
  * its stage time with the config's change if that shows up.
  */
 function waitingIn(item, stages, kinds = new Set()) {
+  // a story closed without a change of its own has nothing left to do
+  if (item.stage === "done" && ["put into", "dropped", "answered"].includes(item.resolution?.kind)) return null;
   return stages.find((stage) => stage.extension && WORKFLOW[WORKFLOW.indexOf(stage.after) + 1] === item.stage && !kinds.has(stage.endsWith)) || null;
 }
 
