@@ -7,17 +7,10 @@ description: "Get the newest trickster. Use when the user asks to update or upgr
 
 The whole update runs from this chat, with no terminal step. One command moves the plugin and then the pinned copy.
 
-Inspect `CLAUDE.md` for working rules. If present, show a table of its actual lines grouped by the proposed split:
-
-| Split | Destination | What belongs there |
-| --- | --- | --- |
-| stays | CLAUDE.md | Project facts and hard rules |
-| team | Team playbook (`playbook.team`) | Shared working rules |
-| owner | Owner playbook (`playbook.owner`) | The owner's own workflow |
-
-Ask through the question tool and move lines only on the owner's explicit yes. Without that yes, keep every line in
-place. The update code never edits CLAUDE.md for this; missing playbooks are created from their template outlines,
-and existing ones are left byte for byte. New corrections go to their home under `playbook-loop`.
+Inspect `CLAUDE.md` for working rules. If present, show a table of its actual lines, each with its home by rule
+`playbook-homes`. Ask through the question tool and move lines only on the owner's explicit yes. Without that yes, keep
+every line in place. The update code never edits CLAUDE.md for this; missing playbooks are created from their template
+outlines, and existing ones are left byte for byte. New corrections go to their home under `playbook-loop`.
 
 1. **Which version.** Run `trickster --version` (the plugin's version) and read `.trickster/pkg/current.json` (this
    clone's version; `pin` in `trickster.config.json` when the project sets one). The target is the newest release tag

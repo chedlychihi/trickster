@@ -6,7 +6,6 @@ reasons at once; `--check` lists them and writes nothing). A `trickster:builder`
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
 The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and ends its report with the fact line, then the fix commit.
-Visual-only fixes commit target values as a test source, compare the screen to Targets, and add no CSS unit test.
 
 ## The card (one shape on every work profile)
 
@@ -52,7 +51,7 @@ The cloud is Linux and this project runs on Windows: keep the Windows rules.
 
 ## Rules for this job (read before anything)
 
-The project: {{brief}} Other agents work in parallel: stay inside your own worktree and your files.
+The project: {{brief}} Other agents work in parallel: stay inside your own worktree and your files. Area rules: `.claude/rules/*.md` whose `paths:` match the job's files; read them.
 
 1. [codex] Read the project's `AGENTS.md` or `CLAUDE.md`, its team playbook (`playbook.team`, when the file exists) and the files this job names.
 1. [builder] Read only this card, the agent traps (`trickster rule rule:agent-traps`), the project's team playbook (`playbook.team`, when the file exists) and the card's `Spec` sections; other docs only when the card names them.
