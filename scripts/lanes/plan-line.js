@@ -6,8 +6,6 @@ const { DEFAULT_CHECK, configChanges } = require("./unapproved");
 const { allLanes, changedFiles, checkPlan, reachLines } = require("./plan");
 const { cheapGates } = require("../checks/cheap-gates");
 
-const { partNames } = require("./lane-parts");
-
 const SAFE = /^[A-Za-z0-9._-]+$/; // a lane name reaches a shell and a job name
 
 function planLine(ctx, opts = {}) {
@@ -36,7 +34,6 @@ function planLine(ctx, opts = {}) {
   const bad = require("./plan").allLanes(config).find((lane) => lane.name === "_all" || !SAFE.test(lane.name));
   if (bad) throw new Error(`lane name ${JSON.stringify(bad.name)} must match [A-Za-z0-9._-]+`);
   const serial = requested || (!pr && !parallel);
-  const lanes = serial ? ["_all"] : plan.lanes.flatMap((lane) => lane.parts > 1 ? partNames(lane.name, lane.parts, require("./globs").expandLane(root, lane).count) : [lane.name]);
   const event = process.env.GITHUB_EVENT_NAME, kind = pr ? (process.env.TRICKSTER_PR_DRAFT === "true" ? "build" : "pr") : event === "schedule" ? "nightly" : "main";
   const { systems, source, note } = require("../lib/ci-systems").systemsFor({ config: trusted, variable: process.env.TRICKSTER_CI_SYSTEMS, check: kind });
   console.error(`ci systems (${kind}): ${systems.join(", ")} (${source})${note ? `; ${note}` : ""}`);
@@ -44,6 +41,8 @@ function planLine(ctx, opts = {}) {
     console.error("Version-only commit: this workflow's parent is green on the same base; no lanes run");
     return `lanes=[]\nsystems=${JSON.stringify(systems)}\nproof=version-parent`;
   }
+  // #1269: the times are read only for a plan that has jobs
+  const lanes = serial ? ["_all"] : require("./lane-times").jobNames(root, plan.lanes, { systems, base, pr, partMinutes: table[table.default].ci.partMinutes });
   return `lanes=${JSON.stringify(lanes)}\nsystems=${JSON.stringify(systems)}`;
 }
 

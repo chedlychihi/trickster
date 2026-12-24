@@ -109,7 +109,7 @@ test("check --lane T.2of3 without parts runs the same files again; a part that c
   const p = grouped(t, { T: 5 });
   approve(p, "T");
   for (const time of [1, 2]) {
-    const done = check(p, ["--lane", "T.2of3"]);
+    const done = check(p, ["--lane", "T.2of3", "--no-post"]); // as the CI job does: no lane cache
     assert.equal(done.status, 0, said(done));
     assert.deepEqual(ran(p, "T"), { f02: time, f05: time });
   }
