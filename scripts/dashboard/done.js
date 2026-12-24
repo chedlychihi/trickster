@@ -6,6 +6,8 @@ const { flat } = require("./data");
 const { finishedOf, isNew } = require("./finished");
 const { viewsOf } = require("./story-view");
 const { codexRunning } = require("./run-rows");
+const { mainOf } = require("./github-runs");
+const { nightReport } = require("./reports");
 const { localIdOf } = require("../story/sync");
 
 const PAGE = 20, FOUND = 6, TEXT = 200, DAY = 86400000;
@@ -77,13 +79,19 @@ function dayRow([day, entries]) {
   return { day, merged: merged.length, closed: entries.length - merged.length, what };
 }
 
+/** What "how it went" says besides the unfinished: the night report written since, and main */
+function wentOf(state, since) {
+  const report = nightReport(state.root, state.config, since), main = mainOf(state.root, since);
+  return { ...(report ? { report } : {}), ...(main ? { main } : {}) };
+}
+
 /** `doneHead` of /api/state; `needs`: its needs list */
 function doneHead(state, needs, asked) {
   const since = sinceOf(state, asked), all = finishedOf(state), { merged } = listsOf(state, since);
   const newest = merged.find((entry) => kindOf(entry) === "new") || merged[0] || all.find((entry) => entry.merged);
   const open = unfinished(state, since, needs);
   const listed = all.map(({ item, merged: how, at }) => [item.id, how, at, item.title, item.short, item.recap, item.resolution?.reason, afterPictures(item)]);
-  const rev = crypto.createHash("sha1").update(JSON.stringify([listed, open])).digest("hex").slice(0, 16);
+  const rev = crypto.createHash("sha1").update(JSON.stringify([listed, open, wentOf(state, since)])).digest("hex").slice(0, 16);
   return { since, merged: merged.length, total: all.length, open: { all: open.length, waits: open.filter((one) => one.waits).length }, ...(newest ? { newest: rowFor(state, newest) } : {}), rev };
 }
 
@@ -111,6 +119,7 @@ function done(state, params) {
     fixed: lists.fixed.slice(0, 2).map((entry) => entry.item.recap.what),
     rows: rows("results", lists.results.slice(0, PAGE)),
     days: days.slice(0, PAGE).map(dayRow), dayTotal: days.length,
+    ...wentOf(state, since),
     open: unfinished(state, since, require("./needs").needsList(state)),
   };
 }

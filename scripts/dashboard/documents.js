@@ -86,4 +86,4 @@ function listDocuments(state, query) {
     newest: all.length ? row(all[0]) : null, recent: all.slice(0, RECENT).map((one) => [`${one.dir}/${one.name}@${one.at}`, one.kind]) };
 }
 
-module.exports = { listDocuments };
+module.exports = { listDocuments, headingOf };

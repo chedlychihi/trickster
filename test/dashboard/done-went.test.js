@@ -101,7 +101,7 @@ test("part C: a story with an agent or a Codex job that runs now counts, without
   const agent = make("Agent on it", "feature/a"), codex = make("Codex on it", "feature/c");
   make("Nobody", "feature/n");
   w.agents([{ role: "builder", job: `#${agent} Agent on it`, since: ago(3) }]);
-  w.write(`codex/${codex}.json`, { id: codex, branch: "feature/c", worktree: "wt", state: "running", pid: process.pid, startedAt: ago(3) });
+  w.write(`codex/${codex}.json`, { id: codex, branch: "feature/c", worktree: "wt", state: "running", runnerPid: process.pid, startedAt: ago(3) });
   const open = (await h.done(await w.server(), query())).open.map((row) => row.id).sort((a, b) => a - b);
   assert.deepEqual(open, [agent, codex]);
 });

@@ -34,6 +34,23 @@
 .done-none{margin:0;min-height:36px;display:flex;align-items:center;color:var(--muted)}
 .done-wait{display:grid;gap:6px;padding:12px 24px}
 .done-wait .sk{height:38px}
+/* how it went (drawing done-section-part-went): blocks of one width, the sign at 41 px, the text at 71 px */
+.done-went{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.went-many{display:contents}
+.went-b{position:relative;display:flex;flex:1 1 0;min-width:0;align-items:center;gap:14px;min-height:50px;padding-left:23px}
+.done-went>*+*>.went-b,.done-went>*+.went-b{border-left:1px solid var(--line)}
+.went-b:hover{background:var(--card-h)}
+.went-sign{display:grid;place-items:center;flex:none;width:16px;color:var(--c,var(--muted))}
+.went-sign>.x-m{margin:0;width:18px;height:18px}
+.went-b .b{display:flex;flex-direction:column;min-width:0;text-align:left;font-size:12px;line-height:18px;color:var(--muted)}
+.went-b .b>:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--text)}
+.went-b .sline{flex:1;gap:14px}
+/* the whole block is the target */
+.went-open::after,.went-b a::after,.went-b .done-open::after{content:"";position:absolute;inset:0}
+.went-b .b a{color:inherit}
+.went-b .done-open{gap:14px}
+.went-list{order:1;flex:0 0 100%;max-height:196px;padding:4px 0;border-top:1px solid var(--line)}
+.went-list .done-r .b>:first-child{font-weight:500}
 /* earlier days (drawing done-section-part-days): a 200 px column, 32 px apart, the rest */
 .done-day-head{display:flex;align-items:center;gap:32px;min-height:36px}
 .done-day-head[data-two]{min-height:50px}
@@ -54,6 +71,6 @@
 .done-day[data-open] .done-closed .done-open{color:var(--muted)}
 .gl+.done-day>.done-r{border-top-color:transparent}
 .done-day+.done-day>.done-r{border-top-color:var(--line)}
-@container (max-width:720px){.done-day-head{flex-wrap:wrap;row-gap:0}.done-day-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names a{display:block}.done-day-names i{display:none}}
+@container (max-width:720px){.went-b{flex-basis:100%;border-left:0!important}.done-day-head{flex-wrap:wrap;row-gap:0}.done-day-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names a{display:block}.done-day-names i{display:none}}
 @container (max-width:1100px){.done-row .sline>.b,.done-shut .sline>.b{flex-basis:40%}}
 @container (max-width:720px){.done-row .sline{flex-wrap:wrap;padding:6px 0;row-gap:0}.done-row .sline>.b,.done-shut .sline>.b{flex-basis:calc(100% - 30px)}.done-gives{flex-basis:100%;margin-left:30px}.done-fold{flex-wrap:wrap;row-gap:0}}

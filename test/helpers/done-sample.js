@@ -101,11 +101,11 @@ async function board(t, dashboard, options) {
 
 /** `minutes` ago as a report file of `folder` (under the checkout) */
 const report = (w, folder, name, title, minutes = 5) => put(w.main, `${folder}/${name}`, `# ${title}\n\nText.\n`, minutes);
-/** A real worktree under devEnv.worktreeRoot → its folder below the checkout */
+/** A real worktree under devEnv.worktreeRoot → its session-reports/ below the checkout, for `report` */
 function worktree(w, name) {
   const folder = `.claude/worktrees/${name}`;
   w.git("worktree", "add", "-q", folder, "-b", `chore/${name}`);
-  return folder;
+  return `${folder}/session-reports`;
 }
 /** A folder outside the repository, linked at `rel` (a junction on Windows) */
 function linked(w, rel) {

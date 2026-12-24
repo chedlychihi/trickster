@@ -10,6 +10,7 @@ import { Icon } from "../../shared/Icon.jsx";
 import { useDone } from "./use-done.js";
 import { Closed, Fixes, StoryRow, Tick, factsOf } from "./Rows.jsx";
 import { Days } from "./Days.jsx";
+import { Went } from "./Went.jsx";
 import { timeWords } from "./words.js";
 
 const UNIT = 8, HIGH = 51, LOW = 17; // the handle's step; 408 px and the smallest height, in steps
@@ -43,7 +44,7 @@ function measure(box, high) {
   return view;
 }
 
-export function Done({ meta, clock, seen, onLook }) {
+export function Done({ meta, clock, seen, onLook, reports }) {
   const head = meta.doneHead || {};
   const fold = useRef(null), box = useRef(null), hold = useRef(null);
   const [open, setOpen] = useState(false), [shown, setShown] = useState({}), [view, setView] = useState({ below: 0, days: 0, top: 0, full: 0, cut: 0 });
@@ -113,6 +114,7 @@ export function Done({ meta, clock, seen, onLook }) {
     <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
       size={data && view.full > LOW * UNIT ? size : null} unit={UNIT} sizeSay={`${high} px high`}>
       {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
+      {data && <Went data={data} meta={meta} clock={clock} reports={reports} />}
       {data && <div class="scroll done-scroll" data-done-scroll data-under={view.top ? "" : undefined} ref={box} style={{ maxHeight: `${view.full > high && view.cut ? view.cut : high}px` }} onScroll={scrolled}>
         {!data.merged && <p class="done-r done-none">Nothing finished since {sinceWords(data.since, clock)}.</p>}
         {Object.keys(GROUPS).map(group)}

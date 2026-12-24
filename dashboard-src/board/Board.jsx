@@ -18,10 +18,12 @@ import { Columns } from "./columns/Columns.jsx";
 import { CardData } from "./columns/Card.jsx";
 import { QuickLook } from "./look/QuickLook.jsx";
 import { Done } from "./done/Done.jsx";
-import { Reports } from "./plan/Docs.jsx";
+import { Reports, DocWindow, keyOf as docKey, readKept, keep } from "./plan/Docs.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
 import { plural } from "../shared/words.js";
 
+// the report window of the Reports section and its kept list of opened reports, for the Done section
+const REPORTS = { Window: DocWindow, unread: (doc) => !(readKept() || []).includes(docKey(doc)), read: (doc) => keep([...(readKept() || []), docKey(doc)]) };
 const ON = { needs: (row, facts) => facts.needs.has(row.id), failed: (row, facts) => facts.failed.has(row.id), risky: (row, facts) => facts.risky.has(row.id), codex: (row, facts) => facts.codex.has(row.id) };
 const said = (open) => (open === 0 ? "Nothing needs you" : `${plural(open, "thing")} ${open === 1 ? "needs" : "need"} you`);
 
@@ -61,7 +63,7 @@ export function Board({ state, store, queue, seen, windowId }) {
           <ChecksStrip {...all} />
           <AgentsStrip {...all} />
           <PlanStrip {...all} now={now} />
-          <Done {...all} seen={seen} />
+          <Done {...all} seen={seen} reports={REPORTS} />
           <Reports {...all} />
         </div>
         <CardData.Provider value={{ meta, rows: state.rows, askOf }}>
