@@ -62,13 +62,12 @@ test("3: a card line wins over other ids in the brief (a parent story, a quoted 
   }
 });
 
-test("4: one story id plus a quoted PR number and no card line: refused, both ids named", (t) => {
+test("4: one story id plus a quoted PR number and no card line: the PR number names no story (#1273 value 6)", (t) => {
   const p = world(t, { n: 1 });
   for (const role of ROLES) {
     const done = start(p, role, "Work on #1; the earlier try is PR #5.");
-    assert.equal(done.status, 2, `${role}: ${done.stderr}`);
-    assert.match(done.stderr, /names 2 stories \(#1, #5\)/);
-    noStart(p, role);
+    assert.equal(done.status, 0, `${role}: ${done.stderr}`);
+    assert.deepEqual(startedOn(p, role), ["1"], role);
   }
 });
 
