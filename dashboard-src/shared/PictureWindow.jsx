@@ -2,6 +2,7 @@
 // and never larger than it is. Esc, Close and a click beside it close only this window.
 import { useState } from "preact/hooks";
 import { Window } from "./Window.jsx";
+import { Icon } from "./Icon.jsx";
 import { PictureStrip } from "./PictureStrip.jsx";
 
 export function PictureWindow({ pictures, start, onClose }) {
@@ -15,8 +16,8 @@ export function PictureWindow({ pictures, start, onClose }) {
   return (
     <Window picture label={picture.name} onClose={onClose}>
       <div class="pw" onKeyDown={keys}>
+        <div class="pw-bar"><b title={picture.name}>{picture.name}</b><span>{shown + 1} of {pictures.length}</span><button type="button" class="btn" onClick={onClose}><Icon name="x" size={14} />Close <kbd>Esc</kbd></button></div>
         <PictureStrip pictures={pictures} at={shown} onAt={setAt} />
-        <div class="pw-foot"><b title={picture.name}>{picture.name}</b><span>{shown + 1} of {pictures.length}</span><button type="button" class="btn" onClick={onClose}>Close</button></div>
       </div>
     </Window>
   );

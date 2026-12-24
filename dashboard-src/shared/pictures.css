@@ -18,10 +18,12 @@
 .window.picture-window{display:flex;flex-direction:column;width:min(90%,1298px);height:90%;max-height:90%;padding:0;overflow:hidden}
 .pw{display:flex;flex-direction:column;height:100%;min-height:0}
 .pw>.ps{flex:1;min-height:0;background:var(--bg)}
-/* whole, never larger than it is; a tall one scrolls down */
-.pw .ps-slide{overflow:auto}
-.pw .ps-slide img{width:auto;max-width:100%;margin:0 auto}
+/* whole, never larger than it is; only a truly tall one scrolls down */
+.pw .ps-slide img{width:auto;max-width:100%;max-height:100%;margin:0 auto}
+.pw .ps-slide.tall{overflow:hidden auto;overscroll-behavior:contain}
+.pw .ps-slide.tall img{max-height:none}
 .pw .ps-arrow{opacity:1;width:32px;height:32px;margin-top:-16px}
 .pw .ps-arrow[aria-disabled]{opacity:.4}
-.pw-foot{display:flex;align-items:center;gap:16px;flex:none;height:48px;padding:0 12px 0 16px;border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-6)}
-.pw-foot b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--text)}
+.pw-bar{display:flex;align-items:center;gap:16px;flex:none;height:46px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--fs-6)}
+.pw-bar .btn{display:inline-flex;align-items:center;gap:6px}
+.pw-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--text)}

@@ -107,3 +107,13 @@
 .x-m.you{background:var(--you)}
 .x-m.work{border:2px solid var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
 .x-m.todo{border:2px solid var(--faint)}
+/* "Right click" (RightClick.jsx): on a card, an idea and a story line, seen on hover */
+.rc{display:none;align-items:center;gap:5px;flex:none;height:20px;padding:0 6px;border-radius:5px;background:var(--line2);color:var(--text);font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+.rc-at{position:relative;flex:none;align-self:stretch;width:0;margin-left:-14px;pointer-events:none}
+.rc-at>.rc{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.rc-at:has(+.copy-n)>.rc{right:42px}
+:is(.prow,.now-row,.kid,.done-r):is(:hover,:focus-within) .rc-at>.rc{display:inline-flex}
+.ki{position:relative}
+.ki>.rc{position:absolute;top:5px;right:8px}
+.ki:hover>.rc{display:inline-flex}
+.ki:hover>em{visibility:hidden}

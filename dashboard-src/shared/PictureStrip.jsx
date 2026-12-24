@@ -9,7 +9,7 @@ const FLICK = 0.5; // px a millisecond: let go quicker than this and it goes on
 
 export function PictureStrip({ pictures, at, onAt, onOpen }) {
   const strip = useSlide(at), drag = useRef(null), dragged = useRef(false), wheel = useRef({ sum: 0, done: false, timer: 0 });
-  const [failed, setFailed] = useState({}), [wide, setWide] = useState({});
+  const [failed, setFailed] = useState({}), [wide, setWide] = useState({}), [tall, setTall] = useState({});
   const step = (way) => { const next = at + way; if (next < 0 || next >= pictures.length) give(strip.current, way); else onAt(next); };
   const keys = (event) => {
     const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -51,6 +51,10 @@ export function PictureStrip({ pictures, at, onAt, onOpen }) {
     strip.current.style.transform = "";
     if (Math.abs(dx) > from.width / 3 || (Math.abs(dx) > 20 && Math.abs(dx) / (event.timeStamp - from.t) > FLICK)) step(dx < 0 ? 1 : -1);
   };
+  const loaded = (src, { naturalWidth: w, naturalHeight: h }) => {
+    if (w >= 1000) setWide((was) => ({ ...was, [src]: true }));
+    setTall((was) => ({ ...was, [src]: h > w * 1.3 }));
+  };
   return (
     <span class="ps" onKeyDown={keys}>
       <span class="ps-view" onWheel={turn} onPointerDown={down} onPointerMove={follow} onPointerUp={up} onPointerCancel={up}>
@@ -59,8 +63,8 @@ export function PictureStrip({ pictures, at, onAt, onOpen }) {
             const near = Math.abs(n - at) <= 1;
             const picture = !near ? null : failed[one.src] ? <span class="no">Could not read the picture</span>
               : <img src={one.src} alt={one.name} draggable={false} class={wide[one.src] ? "wide" : undefined}
-                onLoad={(event) => { if (event.currentTarget.naturalWidth >= 1000) setWide((was) => ({ ...was, [one.src]: true })); }} onError={() => setFailed((was) => ({ ...was, [one.src]: true }))} />;
-            return <span class="ps-slide" key={one.src} data-off={n === at ? undefined : ""}>
+                onLoad={(event) => loaded(one.src, event.currentTarget)} onError={() => setFailed((was) => ({ ...was, [one.src]: true }))} />;
+            return <span class={tall[one.src] ? "ps-slide tall" : "ps-slide"} key={one.src} data-off={n === at ? undefined : ""}>
               {onOpen && picture && !failed[one.src] ? <button type="button" class="ps-open" aria-label={`Open ${one.name}`} tabindex={n === at ? 0 : -1} onClick={() => { if (!dragged.current) onOpen(n); }}>{picture}</button> : picture}
             </span>;
           })}

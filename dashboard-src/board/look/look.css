@@ -1,11 +1,12 @@
 /* Quick look (docs/specs/pictures/board-cards.css, "Quick look"). Every rule stays inside .kq: .act and .gl are other parts' names too. */
-.kq{position:fixed;z-index:20;top:12px;left:12px;display:flex;flex-direction:column;box-sizing:border-box;width:860px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);border:1px solid var(--line2);border-radius:12px;background:var(--panel);box-shadow:var(--shadow-pop);overflow:hidden}
+.kq{container-type:inline-size;position:fixed;z-index:20;top:12px;left:12px;display:flex;flex-direction:column;box-sizing:border-box;width:860px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);border:1px solid var(--line2);border-radius:12px;background:var(--panel);box-shadow:var(--shadow-pop);overflow:hidden}
 .kq:focus{outline:0}
 .kq.slim{width:388px}
 .kq .act{display:inline-flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 7px;border-radius:5px;color:var(--text);font-size:12px;font-weight:500}
 .kq .act:hover{background:var(--card-h)}
 .kq .qh{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:10px;align-items:start;flex:none;min-height:56px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line)}
 .kq .qh>.stage-glyph{margin-top:3px}
+.kq .qh>.x-m{margin-top:1px}
 .kq .qh .b{grid-column:2;grid-template-rows:none;grid-auto-rows:auto;row-gap:2px}
 .kq .qh .b>:first-child{font-size:15px}
 .kq .qh .b>span:not(:first-child){font-size:12.5px;line-height:18px;color:var(--b-support)}
@@ -49,4 +50,11 @@
 .kq .qf{display:flex;gap:16px;flex:none;align-items:center;height:40px;padding:0 12px 0 16px;border-top:1px solid var(--line);font-size:12px;color:var(--b-support);white-space:nowrap;overflow:hidden}
 .kq .qf kbd{margin-right:5px}
 .kq .qf .act{margin-left:auto}
-[data-lit]{background:var(--card-h)}
+[data-lit]{background:var(--card-h);box-shadow:inset 2px 0 0 var(--accent)}
+/* a narrow look: the picture stands above the text, the two scroll as one */
+@container (max-width:539px){
+.kq .qb{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}
+.kq .qp{border-right:0;border-bottom:1px solid var(--line)}
+.kq .qp>.ps{flex:none;height:220px}
+.kq .qs{overflow:visible}
+}

@@ -8,6 +8,7 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Box } from "../Box.jsx";
 import { cardOf } from "../card-model.js";
 import { PictureStrip } from "../../shared/PictureStrip.jsx";
+import { RightClick } from "../../shared/RightClick.jsx";
 
 /** { meta, rows, askOf, onPicture } of the Board, so that the columns between need not hand it on */
 export const CardData = createContext({ meta: {}, rows: {} });
@@ -43,7 +44,7 @@ function CardView({ card }) {
         {card.need && <span class="x-m you" data-card-need role="img" aria-label={card.need} title={card.need}>!</span>}
         <span class="ktop"><em>#{id}</em>
           <span class={card.track ? "ktr" : "ktr none"} title={card.track ? `Track: ${card.track}` : undefined}><Icon name="flag" size={13} /><span>{card.track || "No track"}</span></span>
-          <span class="ql" aria-hidden="true"><Icon name="eye" size={15} />Right click</span>
+          <RightClick />
           {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} data-card-place title="Place in the plan">{card.place.word}</b>}
           {card.held && <span class="kn pl">{card.held}</span>}
         </span>

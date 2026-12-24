@@ -112,7 +112,7 @@ test("values 5: an idea, a Plan line and a Done row carry the 'Right click' sign
   assert.match(words(need(page, `[data-list="next"] [data-line="${next}"]`)), /Right click/);
   const line = need(page, `[data-list="done"] [data-line="${done}"]`);
   assert.match(words(line), /Right click/);
-  await section(page, "done", `[data-done-card="${done}"]`);
+  await require("../helpers/done-sample").openDone(page, `[data-done-card="${done}"]`);
   assert.match(words(need(page, `[data-done-card="${done}"]`)), /Right click/);
   await opened(page, line.querySelector("a"));
   assert.ok(look(page).querySelector('.qh [aria-label="Done"].ok'), "the green check mark");

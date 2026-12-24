@@ -26,8 +26,7 @@
 .kchip{flex:none;box-sizing:border-box;height:18px;padding:0 7px;border:1px solid var(--line2);border-radius:5px;font-size:11.5px;font-weight:500;line-height:16px;color:var(--b-todo)}
 .kchip:not(.next){border-color:var(--accent-line);color:var(--accent-ink)}
 .kchip.next{border-color:transparent;background:color-mix(in srgb,var(--accent) 22%,var(--card));color:#c3caff;font-weight:600;line-height:18px}
-.ql{display:none;align-items:center;gap:5px;height:18px;padding:0 2px 0 6px;border-radius:5px;background:var(--line2);color:var(--text);font-size:12px;font-weight:500}
-.k:is(:hover,:focus-within) .ql{display:inline-flex}
+.k:is(:hover,:focus-within) .rc{display:inline-flex}
 .k:is(:hover,:focus-within) .pl{display:none}
 kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 4px;box-sizing:border-box;border:1px solid var(--line2);border-radius:4px;background:var(--bg);font:500 11px/12px Inter,"Segoe UI",system-ui,sans-serif;color:var(--b-support)}
 .ku3{display:block;height:20px;text-overflow:ellipsis;margin-top:3px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support);white-space:nowrap;overflow:hidden}

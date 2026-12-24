@@ -11,10 +11,11 @@ import { checkOf, needOf, askedOf, ordinal, picturesOf, workersOf } from "../car
 import { ago, plural, stageWord, titleOf } from "../../shared/words.js";
 import { bare } from "../../shared/title.js";
 import { stageOfRow } from "../data.js";
+import { placeAt } from "./place.js";
 
 const CONTROL = "input,textarea,select,button,summary,[contenteditable]";
 const FIELD = "input,textarea,select,[contenteditable]";
-const DAY = 86400000, GAP = 12;
+const DAY = 86400000;
 const LINE = "[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut"; // what names one story and opens it
 const OWN = "img,input,textarea,select,[contenteditable],a.p-pr,a[href^=http]"; // here the mouse keeps the browser's menu
 const idOf = (el) => el?.getAttribute("data-card") ?? el?.getAttribute("data-idea") ?? el?.getAttribute("data-done-card") ?? el?.getAttribute("data-track-story")
@@ -91,15 +92,11 @@ function useStory(id, stamp) {
   return { ...(read.id === id ? read : {}), retry: () => setAgain((n) => n + 1) };
 }
 
-/** Where it stands: beside the line on the side with more room, else at the window's edge; under a full-width line, at its right */
+/** The style that puts the look `el` beside the line */
 function placeBeside(line, el, slim) {
   if (!line?.getBoundingClientRect || !el) return null;
-  const at = line.getBoundingClientRect(), wide = window.innerWidth, high = window.innerHeight;
-  const right = wide - at.right - 2 * GAP, left = at.left - 2 * GAP, room = Math.max(right, left), full = at.width > wide / 2;
-  const width = slim ? Math.min(388, wide - 2 * GAP) : Math.min(1240, wide - 2 * GAP, Math.max(860, full ? 0 : room));
-  const x = full ? at.right - width : right >= left ? at.right + GAP : at.left - GAP - width;
-  const under = at.bottom + el.offsetHeight + GAP <= high || at.top < el.offsetHeight + GAP ? at.bottom : at.top - el.offsetHeight;
-  return { width: `${width}px`, left: `${Math.min(Math.max(GAP, x), wide - width - GAP)}px`, top: `${Math.max(GAP, Math.min(full ? under : at.top, high - el.offsetHeight - GAP))}px` };
+  const { width, left, top } = placeAt(line.getBoundingClientRect(), { wide: window.innerWidth, high: window.innerHeight, height: el.offsetHeight, slim });
+  return { width: `${width}px`, left: `${left}px`, top: `${top}px` };
 }
 
 const Head = ({ name, count, note }) => <div class="gl"><b>{name}</b>{count && <em>{count}</em>}{note && <span>{note}</span>}<i /></div>;
@@ -180,7 +177,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf, onPicture })
   const work = workersOf(meta, row.id).length > 0;
   return (
     <div class={slim ? "kq slim" : "kq"} data-look data-rise role="dialog" aria-label={`Quick look: ${title}`} tabindex={-1} ref={box} style={style || undefined}>
-      <div class="qh">{column && <Glyph stage={column} />}
+      <div class="qh">{column === "done" ? <span class="x-m ok" role="img" aria-label="Done">✓</span> : column && <Glyph stage={column} />}
         <span class="b"><span title={said.title}>{title}</span>
           <span class="qsub"><span>#{row.id}{column && ` · ${idea ? "Idea" : stageWord(known || { id: column })}`}</span>
             {!idea && <span class={record.track ? "ktr" : "ktr none"}><Icon name="flag" size={13} /><span>{record.track?.name || "No track"}</span></span>}

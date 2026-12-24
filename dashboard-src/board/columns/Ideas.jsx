@@ -3,8 +3,10 @@
 import { ago, titleOf } from "../../shared/words.js";
 import { bare } from "../../shared/title.js";
 import { daysOf } from "../data.js";
+import { RightClick } from "../../shared/RightClick.jsx";
 
 export const IdeaLine = ({ row, age, now }) => <a class={`ki ${age}`} data-idea={row.id} href={`/story/${row.id}`}>
   <span class="kt2" data-title title={bare(row.title)}>{row.short ? titleOf(row) : bare(row.title)}</span>
   {age === "new" ? <span class="ku">#{row.id} · {ago(row.addedAt, now)}</span> : <em>{daysOf(row, now)} d</em>}
+  <RightClick />
 </a>;
