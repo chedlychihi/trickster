@@ -78,12 +78,13 @@ function current(base, state, story, warn = console.error) {
 /**
  * The profile a gate applies (#677 P1 to P5): the story's choice, else the clone's, else the base's default; a risky route,
  * a risky file in the diff, an unread diff or an unread base only raise it to strict. `config` is the base's (null: unread),
- * `files` the diff (null: unread), `story` the story item or null. → { name, source, why, knobs, file? }
+ * `files` the diff (null: unread), `settings`: the settings file's
+ * change is ordinary (#1265; a caller with names only leaves it out: risky), `story` the story item or null. → { name, source, why, knobs, file? }
  */
-function profileAt(ctx, { config, story = null, files }) {
+function profileAt(ctx, { config, story = null, files, settings = false }) {
   const { DEFAULTS } = require("./config-profiles");
   const table = config ? config.prGate.profiles : DEFAULTS;
-  const file = config && files ? require("../story/route").riskyHit(files, config, ctx.root) : null;
+  const file = config && files ? require("../story/route").riskyHit(files, config, ctx.root, { settings }) : null;
   const force = !config ? "forced: base not read" : !files ? "forced: diff not read" : story?.route?.path === "risky" ? "risky route" : file ? `forced: ${file}` : null;
   const state = readState(ctx.trust, ctx.state), chosen = current(table.default, state, story?.id);
   const done = force && chosen.name !== "strict" ? { name: "strict", source: "forced" } : chosen;
