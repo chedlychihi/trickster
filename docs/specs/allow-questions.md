@@ -2,14 +2,14 @@
 # Allow questions (#1317)
 Feature: Allow questions for new users
 Goal: reading a setting never asks; a question before a change says plainly what changes, what stays and how to undo it.
-Who: every user; agents on every trickster command. Story #1317. Route: risky (the Allow tap is the owner's proof).
+Who: every user and agent. Route: risky (the Allow tap is the owner's proof).
 Who can do what: reading is free for everyone; a change needs the user's Allow tap, as today.
 Created / changed: `trickster show`; one hook gate that writes the question's sentence. No settings rule is added, removed or changed.
 Ends / cleanup: none.
 Settings: none.
 Notifications: none.
 Reuse: the print paths of `scripts/{switch,work,profile}/cli.js:main`; `scripts/hooks/shell-gates.js:GATES` (one more row); `scripts/hooks/shell-runs.js:scan` and `behindWrapper`; `scripts/lib/switches.js:nightOn`; new: `scripts/lib/asks.js`.
-Not included: the app's own lines (its "A rule in this folder's…" line); new ask or allow rules.
+Not included: the app's own lines; new ask or allow rules.
 Gaps that exist today and stay: `$x switch`, and a script or `node -e` that loads trickster's code.
 
 ## Today (proof)
@@ -117,10 +117,14 @@ none: the sentences leave with the plugin, no file to clean
 |---|---|---|---|
 | `test/install/hook-timeouts-attacks.test.js` | update | A4: no decision for other commands stays; a change may answer `ask` | C |
 | `test/install/hook-fail-closed.test.js` | keep | - | C |
+| `test/install/rtk-setup-3.test.js` | keep | - | C |
+| `test/unit/lost-worktree-journey.test.js` | keep | - | C |
+| `test/unit/rtk-guard.test.js` | keep | - | C |
+| `test/unit/secret-read-gate.test.js` | keep | - | C |
 
 **Lanes**: unit, install.
 **Build items**: 4.
-**In flight**: story #1300 also changes `skills/setup/SKILL.md`: this story builds after it.
+**In flight**: #1300 changes `skills/setup/SKILL.md` too; build after it.
 
 ## Alternatives and non-goals
 
@@ -128,10 +132,10 @@ See "Three ways".
 
 ## Design probe
 
-Uncovered: the user's own terminal and dashboard buttons (no question there): Not included. `Monitor` running a change (its rule asks, with the agent's text): Not included.
+Uncovered: own terminal and dashboard buttons (no question there): Not included. `Monitor` running a change (its rule asks, with the agent's text): Not included.
 General form: one table of "what a yes does".
-Wins: plain questions with no retry.
-Cost: one refused call when an agent glues a change.
+Wins: no retry.
+Cost: a refused glued call.
 Changeability: `scripts/lib/asks.js`, data rows.
 Loop: a new asking verb, switch or setup flag opens it; its table row closes it; the test of value 5 fails in CI until then.
 
@@ -143,7 +147,7 @@ Loop: a new asking verb, switch or setup flag opens it; its table row closes it;
 ## Contract
 
 - New: `trickster show [--story <id> | --detect]`; the refusal texts of values 2, 3, 4; the hook's `ask` answer.
-- Kept: every ask, allow and deny rule; terminal use.
+- Kept: every rule; terminal use.
 - Changed: agent texts that read with `work`, `switch` or `setup --detect` say `trickster show`.
 
 ## Test plan
