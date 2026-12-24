@@ -33,7 +33,7 @@ test("the ref at the end of a type: title is read back and taken off", T, () => 
 });
 
 test("ship opens the PR of a type: title with the ref at the end", T, (t) => {
-  const p = shipping(t);
+  const p = shipping(t, { template: templates });
   p.commit("A/input.txt", "two");
   const added = p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main });
   assert.equal(added.status, 0, added.stderr);
@@ -44,7 +44,7 @@ test("ship opens the PR of a type: title with the ref at the end", T, (t) => {
 });
 
 test("auto-ship in a strict project titles the PR chore: <title> (a-1)", T, async (t) => {
-  const p = approving(t);
+  const p = approving(t, { template: templates });
   openStore(p.main).setClone("a");
   commitHook(p.main);
   const stop = p.approve();
