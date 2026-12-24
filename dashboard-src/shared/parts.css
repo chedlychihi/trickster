@@ -117,3 +117,6 @@
 .ki>.rc{position:absolute;top:5px;right:8px}
 .ki:hover>.rc{display:inline-flex}
 .ki:hover>em{visibility:hidden}
+/* a Plan title ends before the sign */
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .sline:has(>.rc-at)>.b{padding-right:92px}
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .sline:has(>.copy-n)>.b{padding-right:120px}

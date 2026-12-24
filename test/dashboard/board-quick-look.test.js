@@ -138,3 +138,15 @@ test("value 6: in the picture window the name, count and 'Close Esc' stand on to
   await load(900, 5000);
   assert.ok(tall(), "truly tall: it scrolls");
 });
+
+test("values 5: a finished story's look names its track", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const done = w.add("Finished thing");
+  w.line([done]);
+  w.track("First project ready", done);
+  w.finish(done, 5);
+  const page = await open(t, await w.server());
+  await section(page, "plan", `[data-list="done"] [data-line="${done}"]`);
+  await opened(page, need(page, `[data-list="done"] [data-line="${done}"] a`));
+  await page.until(() => words(look(page)).includes("First project ready"), 6000, "the track's name");
+});

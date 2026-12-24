@@ -173,6 +173,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf, onPicture })
   const known = (meta.columns || []).find((one) => one.id === column);
   const pr = row.link?.pr || said.link?.pr, place = record.place, second = [pr && `PR ${pr}`, row.route?.path === "risky" && "security"].filter(Boolean).join(" · ");
   const ideas = Object.values(rows).filter((one) => stageOfRow(meta, one) === "inbox" && Number(one.from) === row.id);
+  const track = record.track?.name || story.data?.track;
   const picture = pictures[at];
   const work = workersOf(meta, row.id).length > 0;
   return (
@@ -180,7 +181,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf, onPicture })
       <div class="qh">{column === "done" ? <span class="x-m ok" role="img" aria-label="Done">✓</span> : column && <Glyph stage={column} />}
         <span class="b"><span title={said.title}>{title}</span>
           <span class="qsub"><span>#{row.id}{column && ` · ${idea ? "Idea" : stageWord(known || { id: column })}`}</span>
-            {!idea && <span class={record.track ? "ktr" : "ktr none"}><Icon name="flag" size={13} /><span>{record.track?.name || "No track"}</span></span>}
+            {!idea && <span class={track ? "ktr" : "ktr none"}><Icon name="flag" size={13} /><span>{track || "No track"}</span></span>}
             {place && !idea && <b class={place === 1 ? "kchip next" : "kchip"}>{place === 1 ? "Next" : ordinal(place)} in plan</b>}</span>
           {second && <span>{second}</span>}
         </span>
