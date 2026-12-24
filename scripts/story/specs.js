@@ -70,7 +70,7 @@ function parseSource(text, kind = "spec") {
   const touches = (v2 ? lines.filter((one) => one.section === "Touches").map((one) => one.line) : blocksOf(lines, "Touches:")).join("\n");
   const claims = [...blocksOf(lines, "Created / changed:"), touches, ...lines.filter((one) => one.section.startsWith("Migration")).map((one) => one.line)].join("\n");
   const claimed = touches.split("\n").filter((line) => !/stays out of/i.test(line)).join("\n"); // a path the change stays out of is not declared
-  return { files: unique(filesIn(claimed)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text), cases: markOf(text) === SPEC_MARKS.at(-1) ? [...useCaseProblems(text, { required: true }), ...journeyProblems(text, { required: true })] : [] };
+  return { files: unique(filesIn(claimed)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text), ...(lines.some((one) => one.section === "Parts" && /^\|\s*Part\s*\|/.test(one.line)) && { parted: true }), cases: markOf(text) === SPEC_MARKS.at(-1) ? [...useCaseProblems(text, { required: true }), ...journeyProblems(text, { required: true })] : [] };
 }
 
 const runGit = (args, options) => spawnSync("git", args, { ...options, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
@@ -162,7 +162,7 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
       sources.push({ key: file, ids, ref: branch || baseRef, ...parseSource(text, "spec") }); // ref: where it was read (#857)
     }
     const card = Cards.readCard(store.dir, item.id);
-    if (card?.text) sources.push({ key: `card:${item.id}`, ids: [item.id], ...parseSource(card.text, "card") });
+    if (card?.text) sources.push({ key: `card:${item.id}`, ids: [item.id], ...parseSource(card.text, "card"), files: Cards.cardFiles(card) });
     const all = (name) => unique(sources.flatMap((one) => one[name]));
     found.set(item.id, { files: all("files"), depends: all("depends").filter((id) => !own.has(id)), formats: all("formats"),
       specs: sources.filter((one) => !one.key.startsWith("card:")).map((one) => one.key), branch, sources });

@@ -41,10 +41,14 @@ function quiet(store, item, entry, { git, prMap }) {
 /** The head branches whose PRs are all closed or merged; none when gh is unreachable: then every branch is in flight */
 const finishedBranches = (prs) => new Set([...prs].filter(([, pr]) => pr.state !== "OPEN").map(([branch]) => branch));
 
+// #1273 value 13: with a `## Parts` table and a card naming files, the cards are the claim, not the whole spec
+const claimOf = (sources) => (sources.some((one) => one.key.startsWith("card:") && one.files.length) ? sources.filter((one) => !one.parted) : sources);
+
 /**
- * → { mine, hits: [{ other, file, branch, mine }] }: `mine` is `files` plus the story's own spec files (`exact`: `files` only),
+ * → { mine, later, hits: [{ other, file, branch, mine }] }: `mine` is `files` plus the story's own spec files (`exact`: `files` only),
  * a hit a file another in-flight story declares or changed (`declaredOnly`: declares) that clashes with one of mine.
  * Parent and part stories share a spec and never clash. Shared files never count.
+ * `later`: the files of the story's own parted spec, which count only once a card names them (none without card files).
  */
 function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, prsUnread = false, declaredOnly = false, exact = false } = {}) {
   let cache = prsUnread ? null : prs; // one gh call a scan; undefined: not asked yet
@@ -54,18 +58,20 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const others = items.filter((item) => isOpen(item) && item.id !== id);
   const sources = specSources(store, [...(self ? [self] : []), ...others], git ? { git } : {});
   const own = (sources.get(id)?.sources || []).filter((one) => !one.key.startsWith("card:"));
-  const mine = unique([...files, ...(exact ? [] : own.flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
+  const apart = files.length ? own.filter((one) => one.parted) : [];
+  const later = apart.flatMap((one) => one.files);
+  const mine = unique([...files, ...(exact ? [] : own.filter((one) => !apart.includes(one)).flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
   const keys = new Set(own.map((one) => one.key));
   const hits = others.flatMap((item) => {
     const entry = sources.get(item.id);
     if (!entry?.branch || quiet(store, item, entry, { git, prMap })) return [];
-    const declared = entry.sources.filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
+    const declared = claimOf(entry.sources).filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
     const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit) || [])]).filter((file) => !shared.includes(file));
     return theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
   });
-  if (!hits.length) return { mine, hits };
+  if (!hits.length) return { mine, later, hits };
   const done = finishedBranches(prMap() || new Map());
-  return { mine, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
+  return { mine, later, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
 }
 
 /**
@@ -116,16 +122,22 @@ function mainChanged(tree, base, config, git = runGit) {
 function undeclaredChanges(store, id, changed, options) {
   const shared = store.config?.planner?.sharedFiles || [];
   const card = Cards.readCard(store.dir, id);
-  const { mine: declared } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true });
+  const { mine: declared, later } = scan(store, id, card ? Cards.cardFiles(card) : [], { ...options, declaredOnly: true });
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
   if (!outside.length) return { lines: [], warnings: [], notes: [] };
   const { hits } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
-  const taken = new Set(hits.map((hit) => hit.mine));
+  // #1273: a later part's file is held by another story's real change too, and a clean trial merge does not lift that
+  const listed = outside.filter((file) => later.some((one) => Cards.covers(one, file)));
+  const changedOnly = (listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }).hits : [])
+    .filter((hit) => !hits.some((one) => one.mine === hit.mine && one.other === hit.other));
+  const all = [...hits, ...changedOnly];
+  const taken = new Set(all.map((hit) => hit.mine));
   // #973: on a short change a shared file only warns when git merges both branches cleanly
-  const short = hits.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
-  const clean = short ? hits.filter((hit) => mergesCleanly(options.tree, hit.branch, options.git)) : [];
+  const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
+  const clean = short ? all.filter((hit) => !listed.includes(hit.mine) && mergesCleanly(options.tree, hit.branch, options.git)) : [];
   const warnings = unique(clean.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; a trial merge of ${hit.branch} is clean`));
-  const lines = unique(hits.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; #${id} did not declare it. Add it to Touches or put both stories on one branch`));
+  const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
+  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${changedOnly.includes(hit) ? "changed" : "declared"} by #${hit.other}; #${id} did not declare it${fix} put both stories on one branch`));
   const free = outside.filter((file) => !taken.has(file));
   return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }
