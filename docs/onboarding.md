@@ -28,6 +28,9 @@ changes nothing; then `/trickster:setup` proposes a home for each part in one ta
 change on a branch, `trickster audit --check` proves it, and you merge the pull request on GitHub. The way back is
 printed with the proof.
 
+In a project that is already set up, `trickster audit` sorts the working rules of your docs instead: one table, your
+yes, one pull request (`skills/setup/audit.md`).
+
 ## Your own git hooks
 
 | Case | What happens |

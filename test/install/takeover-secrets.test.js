@@ -87,3 +87,14 @@ test("hostile titles are one clean cell each, one story each, nothing runs, and 
   assert.ok(titles.every((title) => title.length <= 120));
   assert.equal(fs.existsSync(path.join(p.dir, "ran.log")), false, "no title ran");
 });
+
+test("audit --json names the docs it could not scan: UTF-16 and a tracked link", T, (t) => {
+  const p = K.grown(t);
+  K.put(p.main, "docs/wide.md", Buffer.from(`\uFEFFkey ${TOKEN}\n`, "utf16le"));
+  K.put(p.main, "docs/linked.md", "../CLAUDE.md");
+  p.git("add", "docs/wide.md", "docs/linked.md");
+  const blob = p.git("rev-parse", ":docs/linked.md").trim();
+  p.git("update-index", "--cacheinfo", `120000,${blob},docs/linked.md`);
+  const run = p.audit("--json");
+  assert.deepEqual(JSON.parse(run.stdout).unscanned, ["docs/linked.md", "docs/wide.md"], run.text);
+});

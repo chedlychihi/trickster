@@ -41,4 +41,4 @@ When your idea changes a page's look or content (a menu section counts), Claude 
 ## Owner and collaborator
 
 The owner (`project.owner`) reads the owner playbook on their clone; everyone reads the team playbook (rule
-`playbook-loop`). A correction goes into the team playbook the same turn, so both clones follow it.
+`playbook-loop`). A correction goes to its home the same turn (rule `playbook-homes`), so both clones follow it.

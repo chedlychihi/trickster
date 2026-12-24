@@ -113,6 +113,7 @@ The user's answer (note on #1298): written things in the playbook go to their co
 | `scripts/lib/playbooks.js` | new `fullPlaybooks(root, config)` | welcome, doctor |
 | `scripts/hooks/welcome.js` | prints its lines | hook SessionStart |
 | `scripts/checks/doctor.js` | `playbookNotes` adds them | `trickster doctor` |
+| `survey.js`, `card-rules.js`, `rules/collaborating.md`, takeover-secrets test | review fixes | audit, Codex |
 
 **Gone or changed**: changed `A first setup of a project with own agents, hooks or plan files, or` (C); gone `Visual-only fixes commit target values as a test source` (A); gone `a rule said twice merged into its one home` (C); gone `A paragraph about one area` (C); changed `Nothing was changed. Next, in Claude Code: /trickster:setup` (C); gone `Then a last read of the old docs` (C); changed `Owner correction? In this turn fix the playbook line it ran on` (A); gone `| stays | CLAUDE.md | Project facts and hard rules |` (A)
 
@@ -195,7 +196,7 @@ None.
 
 ## Status
 
-24-12: A and B: failing tests at 65272603. C: not agreed yet.
+24-12: built.
 tests first: the branch's `Tests first:` commit.
 
 ## Critique
