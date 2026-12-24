@@ -174,7 +174,7 @@ test("the eight steps of the design way stand once, in order, in ux-draw.md, the
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
   "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design patterns", "diverge, then converge", "wireframe", "self-review", "colour system"],
-  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose", "root cause"],
+  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose", "root cause", "anchoring", "white-box review"],
   "skills/orchestrate/ux-round.md": [],
   "skills/orchestrate/ux-built.md": [],
   "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing", "edge cases"],
