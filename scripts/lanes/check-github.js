@@ -12,10 +12,11 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
   const started = Date.now(), base = opts.base || trusted.branches.base;
   opts = { ...opts, base };
   const gatesGreen = async () => (await staticGreen(ctx, opts)) && cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base });
-  let sha = source(ctx.root).sha, code = 1, reason = "GitHub check", lanes = [], testedBase;
+  let sha = source(ctx.root).sha, code = 1, reason = "GitHub check", lanes = [], testedBase, partsOpen = false, answer, red;
   const stop = (status, text) => { code = status; reason = text; console.error(clip(text)); return code; };
   try {
     const { story, store } = linkedStory(ctx.root, ctx.config, { id: opts.story });
+    partsOpen = Boolean(story && require("../story/steps-ship").openPart(story));
     const problem = workBranchProblem({ branch: ctx.branch, storyBranch: story?.link?.branch,
       protectedBranches: require("../lib/branches").branches(trusted).protected, dirty: source(ctx.root).dirty });
     if (problem) return stop(1, problem);
@@ -72,12 +73,14 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
       require("../ship/proof").label(ctx, repo, pr, profile);
       const verdict = await require("./check-github-wait").wait(ctx, { repo, pr, sha, required });
       code = verdict.code; reason = verdict.state; lanes = required;
+      if (["green", "red"].includes(verdict.state)) answer = verdict.state;
+      red = verdict.red;
       if (code === 0) console.log(`Check green on GitHub at ${sha.slice(0, 9)} ${pr.url || ""}`);
       return code;
     } catch (error) { return stop(3, `GitHub not reachable: ${error.message}; ${AGAIN}`); }
   } finally {
-    appendRun(ctx, "check", { sha, lanes, started, status: code === 0 ? "green" : code === 3 ? "stopped" : "red", reason, story: opts.story,
-      extra: { story: opts.story, on: "github", ...(opts.part ? { part: opts.part } : {}), ...(testedBase ? { base: testedBase } : {}) } });
+    appendRun(ctx, "check", { sha, lanes, started, status: code === 0 ? "green" : code === 3 ? "stopped" : "red", reason, story: opts.story, red,
+      extra: { story: opts.story, on: "github", partsOpen, ...(answer ? { answer } : {}), ...(opts.part ? { part: opts.part } : {}), ...(testedBase ? { base: testedBase } : {}) } });
   }
 }
 

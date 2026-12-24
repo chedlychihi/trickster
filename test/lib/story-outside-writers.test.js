@@ -1,3 +1,4 @@
+// early: checks every story writer
 // Story truth part 0a, rows a15-a22 (docs/specs/story-truth-part0.md A4, story #696): the writers of stories.json that do not
 // go through store.change (the REPAIRS state steps, the format 2, 4, 5 and 8 state migrations, the update's backup restore)
 // each append a baseline line after their last write, so `story check` stays clean after a legit write; and the rule that
