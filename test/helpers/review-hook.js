@@ -28,7 +28,7 @@ function reviewing(p) {
     assert.equal(stop.status, 0, stop.stderr);
     return stop;
   };
-  /** the role's latest agent, resumed, reports again: a second reviewer start at one head is refused (#1256 value 6) */
+  /** the role's latest agent, resumed, reports again */
   p.again = (role, { verdict, sha }) => reported(role, last[role], verdict, sha);
   p.review = (role, { story = 1, branch = "feature/x", verdict, sha }) => {
     const started = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`,

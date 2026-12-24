@@ -10,7 +10,7 @@ const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
-const { resultAt, startHead, same } = require("./steps-start");
+const { resultAt, same } = require("./steps-start");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
 const quietOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
@@ -239,4 +239,4 @@ function doctorLines(store) {
   return overdueLines(store, { unread });
 }
 
-module.exports = { callLines, overdueLines, doctorLines, startHead, stepsOf };
+module.exports = { callLines, overdueLines, doctorLines, stepsOf };

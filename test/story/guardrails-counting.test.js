@@ -102,7 +102,6 @@ test("facts past the cap with no question (a crash after the verdict facts): the
   const story = p.verdicts()[0].story;
   for (const sha of ["1", "2"]) appendFact(path.join(p.state, "facts.jsonl"), { story, kind: "verdict", by: "hook", via: "hook", data: { role: "card-reviewer", verdict: "CHANGES", sha: sha.repeat(40) } });
   assert.equal(p.questions().length, 0, "the crash left no question");
-  p.commit("A/input.txt", "three"); // a second reviewer start at the same head is refused (#1256 value 6)
   p.verdict("card-reviewer", "CHANGES", { findings: ["src/z.js:9 again"] }); // a BLOCKED is text only now (#884)
   assert.equal(p.questions().length, 1);
 });
