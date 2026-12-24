@@ -22,24 +22,42 @@ const SIGN_OFF = [{ kind: "fact", name: "signed-off" }, { kind: "stage", name: "
 test("part 7: 20 cards first, 20 more as the list's end comes into view, with no request; a shorter list draws what is left and a filter starts at 20", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const ids = many(w, 45);
+  for (const id of ids) w.move(id, "tests", { branch: `feature/t-${id}` }); // To do cuts its sections at 5 (#1271): a stage column pages
   for (const id of ids.slice(0, 25)) w.patch(id, { route: { path: "risky", why: "x" } });
   const page = await open(t, await w.server());
-  await page.until(() => column(page, "todo").querySelector("[data-list-foot]"), 6000, "the column's footer");
-  assert.equal(cards(page, "todo").length, 20);
-  assert.match(words(column(page, "todo").querySelector("[data-list-foot]")), /\d+ more/);
+  await page.until(() => column(page, "tests").querySelector("[data-list-foot]"), 6000, "the column's footer");
+  assert.equal(cards(page, "tests").length, 20);
+  assert.match(words(column(page, "tests").querySelector("[data-list-foot]")), /\d+ more/);
   const reads = () => page.requests.filter((one) => one.path.startsWith("/api/") && one.path !== "/api/events").length;
   const before = reads();
-  page.see(column(page, "todo"));
-  await page.until(() => cards(page, "todo").length === 40, 6000, "40 cards");
-  page.see(column(page, "todo"));
-  await page.until(() => cards(page, "todo").length === 45, 6000, "45 cards");
+  page.see(column(page, "tests"));
+  await page.until(() => cards(page, "tests").length === 40, 6000, "40 cards");
+  page.see(column(page, "tests"));
+  await page.until(() => cards(page, "tests").length === 45, 6000, "45 cards");
   assert.equal(reads(), before);
   need(page, '[data-filter="risky"]').click();
-  await page.until(() => cards(page, "todo").length === 20 && head(page, "todo").includes("25"), 6000, "20 of the 25 risky");
+  await page.until(() => cards(page, "tests").length === 20 && head(page, "tests").includes("25"), 6000, "20 of the 25 risky");
   need(page, '[data-filter="risky"]').click();
   for (const id of ids.slice(0, 30)) w.finish(id);
-  await page.until(() => cards(page, "todo").length === 15, 6000, "the 15 left");
-  assert.ok(!column(page, "todo").querySelector("[data-list-foot]"));
+  await page.until(() => cards(page, "tests").length === 15, 6000, "the 15 left");
+  assert.ok(!column(page, "tests").querySelector("[data-list-foot]"));
+});
+
+test("To do cuts a section of stories at 5 until opened, its footer counts the folded ones, and a project's limit stands on the first section line", { timeout: 120000 }, async (t) => {
+  const w = world(t, { config: { dashboard: { wip: { todo: 40 } } } });
+  const ids = many(w, 13);
+  w.track("Speed", ...ids);
+  const page = await open(t, await w.server());
+  await page.until(() => cards(page, "todo").length === 11, 6000, "Next's 6, never one row hidden, and 5 of Later");
+  const more = () => column(page, "todo").querySelector("[data-section-more] button");
+  assert.match(words(more()), /^2 more/);
+  assert.match(words(column(page, "todo").querySelector("[data-list-foot]")), /^2 more/);
+  assert.match(words(column(page, "todo").querySelector(".gl")), /13 of 40 to do/);
+  more().click();
+  await page.until(() => cards(page, "todo").length === 13, 6000, "all of Later");
+  assert.match(words(more()), /^Show less/);
+  more().click();
+  await page.until(() => cards(page, "todo").length === 11, 6000, "cut again");
 });
 
 test("part 7: the columns open on the last stage that moves, a waiting merge counting, once; with nothing moving at the left", { timeout: 120000 }, async (t) => {

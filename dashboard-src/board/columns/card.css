@@ -1,8 +1,10 @@
 /* The story card (docs/specs/pictures/board-cards.css, "Stage columns"; board-cards-values.md, "Card"). Above the line what the
    story is, below it what moves. */
-:root{--k-edge:3px;--k-card-in:14px;--k-still:color-mix(in srgb,var(--green) 42%,var(--card));
-  --k-work:color-mix(in srgb,var(--blue) 9%,var(--card));--k-bad:color-mix(in srgb,var(--red) 10%,var(--card))}
+:root{--k-edge:3px;--k-card-in:14px;--k-work:color-mix(in srgb,var(--blue) 9%,var(--card));--k-bad:color-mix(in srgb,var(--red) 10%,var(--card))}
 .k{position:relative;display:block;box-sizing:border-box;border:1px solid var(--line);border-left:var(--k-edge) solid var(--line2);border-radius:8px;background:var(--card);overflow:hidden}
+/* nobody on it, on hold too: the edge is the stage; in To do the plan (board-follow-ups-cards.md, "Cards: colour") */
+.k[data-s=plan]{border-left-color:var(--accent)}.k[data-s=spec]{border-left-color:var(--stage-spec)}.k[data-s=tests]{border-left-color:var(--stage-tests)}.k[data-s=building]{border-left-color:var(--stage-building)}
+.k[data-s=checks]{border-left-color:var(--stage-checks)}.k[data-s=look]{border-left-color:var(--stage-look)}.k[data-s=merge]{border-left-color:var(--stage-merge)}
 .k.work{border-left-color:var(--blue)}.k.bad{border-left-color:var(--red)}.k.quiet{border-left-color:var(--amber)}
 .k:hover{background:var(--card-h)}
 .k:has(.klink:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
@@ -17,10 +19,12 @@
 .ktop>em{font-style:normal;font-variant-numeric:tabular-nums}
 .ktr{display:inline-flex;align-items:center;gap:6px;flex:1;min-width:0}
 .ktr svg{flex:none;color:var(--b-support)}
+.ktr:not(.none)>svg{color:var(--accent);fill:color-mix(in srgb,var(--accent) 45%,transparent)}
 .ktr>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--b-todo)}
 .ktr.none>span,.ktr.none svg{color:var(--b-support);opacity:.8}.ktr.none svg{stroke-dasharray:3 3}
 .kn{flex:none;font-size:12px;white-space:nowrap}
 .kchip{flex:none;box-sizing:border-box;height:18px;padding:0 7px;border:1px solid var(--line2);border-radius:5px;font-size:11.5px;font-weight:500;line-height:16px;color:var(--b-todo)}
+.kchip:not(.next){border-color:var(--accent-line);color:var(--accent-ink)}
 .kchip.next{border-color:transparent;background:color-mix(in srgb,var(--accent) 22%,var(--card));color:#c3caff;font-weight:600;line-height:18px}
 .ql{display:none;align-items:center;gap:5px;height:18px;padding:0 2px 0 6px;border-radius:5px;background:var(--line2);color:var(--text);font-size:12px;font-weight:500}
 .k:is(:hover,:focus-within) .ql{display:inline-flex}
@@ -28,6 +32,8 @@
 kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 4px;box-sizing:border-box;border:1px solid var(--line2);border-radius:4px;background:var(--bg);font:500 11px/12px Inter,"Segoe UI",system-ui,sans-serif;color:var(--b-support)}
 .ku3{display:block;height:20px;text-overflow:ellipsis;margin-top:3px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support);white-space:nowrap;overflow:hidden}
 .ku3>span[title]{position:relative;z-index:1}
+.ku3 .fs{display:inline-flex;align-items:center;gap:5px;vertical-align:top;height:18px}
+.ku3 .fs svg{width:13px;height:13px}.ku3 .fs.spec svg{color:var(--stage-spec)}.ku3 .fs.tests svg{color:var(--green)}
 /* picture: the screen's top, its name under it */
 .kp{display:block;margin:0 var(--k-card-in) 10px calc(var(--k-card-in) - 2px);border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--bg)}
 .kp .frame-img,.kp .no{display:block;height:124px;overflow:hidden}
@@ -63,15 +69,14 @@ kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 
 .kst>em{font-style:normal;font-size:12px;line-height:16px;color:var(--b-support);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ksn{grid-column:2/4;font-size:var(--b-fs-support);line-height:18px;font-weight:450;color:var(--b-todo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .k.work .ksn{color:var(--text)}
-/* nobody on it: what is done stays readable and does not shine */
-.k:not(.work,.bad,.quiet) .kst .segs i[data-tone=green]{background:color-mix(in srgb,var(--green) 72%,var(--card))}
-.k:not(.work,.bad,.quiet) .kck .segs i[data-tone=green]{background:var(--k-still)}
 .kev{font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support)}
+.kev>svg{color:var(--yellow-ink)}
+.kck.ok>svg{color:var(--green)}
 .kwhy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .kday{font-weight:500;white-space:nowrap}
-/* on hold: no fill, no coloured edge, title quieter */
+/* on hold: no fill, a thinner title */
 .k.hold{background:none}
-.k.hold .kt2{font-weight:450;color:var(--b-todo)}
+.k.hold .kt2{font-weight:450}
 .k.hold:hover{background:var(--card)}
 .k.hold .kf{border-top:0;padding-top:0}
 /* parts */

@@ -84,11 +84,12 @@ export function cardOf({ meta, rows, askOf }, row, column, tone, clock) {
   const facts = [
     row.link?.pr && (moving || ["checks", "look", "merge"].includes(column)) && { text: `PR ${row.link.pr}` },
     row.route?.path === "risky" && { text: "security", tip: [].concat(row.route.why || []).join(", ") },
-    column === "spec" && !row.agreed && { text: "Spec not agreed yet" },
-    record.testsAt && column === "tests" && { text: `Tests written ${ago(record.testsAt, clock)}` },
+    column === "spec" && !row.agreed && { text: "Spec not agreed yet", sign: "spec" },
+    record.testsAt && column === "tests" && { text: `Tests written ${ago(record.testsAt, clock)}`, sign: "tests" },
   ].filter(Boolean);
   const pictures = picturesOf(row), place = record.place;
   return {
+    edge: column !== "todo" ? column : record.place ? "plan" : undefined, // the left edge's colour while nobody is on it (card.css)
     id: row.id, title: row.short || row.title, full: row.title, /* the style cuts it at two lines */ tone, hold: held && !moving,
     need: asked ? `${asked.title}: ${asked.text}` : "",
     track: record.track?.name || "",

@@ -1,6 +1,6 @@
 /* The Board's stage line and columns (docs/specs/pictures/board-cards.css, "Stage columns"). A column draws 20 cards at a time.
 */
-:root{--b-head-h:56px;--b-foot-h:36px;--b-fs-name:15px;--b-fs-title:13px;--b-fs-support:12.5px;--b-support:#a9aeb8;--b-todo:color-mix(in srgb,var(--text) 76%,var(--panel));--k-col:290px;--k-col-idea:240px;--k-rail:56px;--k-gap:12px;--k-in:8px;--k-text:23px;--k-row-h:calc(100vh - 145px)}
+:root{--b-head-h:56px;--b-foot-h:36px;--b-fs-name:15px;--b-fs-title:13px;--b-fs-support:12.5px;--b-support:#a9aeb8;--b-todo:color-mix(in srgb,var(--text) 76%,var(--panel));--k-col:290px;--k-rail:56px;--k-gap:12px;--k-in:8px;--k-text:23px;--k-row-h:calc(100vh - 145px)}
 .kboard{display:flex;flex-direction:column;gap:28px}
 .wayrow{display:flex;gap:8px;align-items:center;position:sticky;top:-20px;z-index:4;margin:-4px 0 -8px;padding:8px 0;background:var(--main)}
 .wayrow .btn{height:40px;box-sizing:border-box}
@@ -31,7 +31,6 @@
 .krow.r{mask-image:linear-gradient(270deg,transparent,#000 28px)}
 .krow.l.r{mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .kc{display:flex;flex-direction:column;flex:none;box-sizing:border-box;width:var(--k-col);max-height:var(--k-row-h);border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
-.kc.idea{width:var(--k-col-idea);--k-text:16px}
 .kh{display:grid;grid-template-columns:16px auto minmax(0,1fr);grid-template-rows:22px 16px;column-gap:10px;align-content:center;align-items:center;flex:none;height:var(--b-head-h);padding:0 14px 0 var(--k-text)}
 .kh .stage-glyph{grid-row:1}
 .kh b{font-size:var(--b-fs-name);line-height:22px;font-weight:600;letter-spacing:-.005em;white-space:nowrap}
@@ -51,11 +50,17 @@
 .kr{display:grid;justify-items:center;align-content:center;flex:none;box-sizing:border-box;width:var(--k-rail);height:58px;border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:450;line-height:16px;color:var(--b-support)}
 .kr header{display:grid;justify-items:center;gap:4px}
 .kr b{font-weight:450}
-.kc.idea .kl{gap:0;padding:0}
-.kc.idea .gl{top:0;height:38px;padding:14px 8px 0 var(--k-text)}
-.kc.idea .kl>.gl:first-child{height:32px;padding-top:6px}
-.ki{display:flex;gap:10px;padding:5px 14px 5px var(--k-text);font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-todo)}
-.ki:hover{background:var(--card-h);color:var(--text)}
+/* a section's "n more", the head's jumps and a project's limit; an idea's line runs the column's width, without the cards' gap */
+.kc .kl .lf{height:28px;min-height:28px;margin:-4px 0;padding-left:15px;border:0}
+.lfb.up>i svg{transform:rotate(-90deg)}
+.kjump{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+.kjump:hover{color:var(--text)}
+.klimit{margin-left:auto;font-size:var(--b-fs-support);font-weight:450;color:var(--b-support);white-space:nowrap}
+.kl>.ki{margin:0 calc(var(--k-in)*-1)}
+.kl>.gl+.ki{margin-top:-4px}
+.kl>.ki+.ki{margin-top:-8px}
+.ki{display:flex;gap:10px;padding:5px 14px 5px var(--k-text);font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--text)}
+.ki:hover{background:var(--card-h)}
 .ki .kt2{flex:1;min-width:0;overflow:hidden}
 .ki em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--b-support);white-space:nowrap}
 .ki.week .kt2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:17px}

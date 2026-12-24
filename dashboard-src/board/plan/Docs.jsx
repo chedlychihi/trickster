@@ -8,9 +8,10 @@ import { CutList } from "../ListFoot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { plural } from "../../shared/words.js";
+import { namedOf } from "../report-names.js";
 
-const NAMED = { handoff: "hand-off", night: "night report", review: "review" };
-const KINDS = { handoff: "Hand-off", night: "Night report", review: "Review" };
+const NAMED = { handoff: "hand-off", night: "night report", review: "review", own: "report" };
+const KINDS = { handoff: "Hand-off", night: "Night report", review: "Review", own: "Report" };
 
 /** One read per url (null: none); `retry` asks again, `more` appends the next page, one read at a time; `again` after it failed */
 function useDocs(url) {
@@ -53,12 +54,12 @@ const clock = (at) => { const date = new Date(at); return Number.isFinite(date.g
 
 /** A row of the Reports section: the whole row opens the document, the story's title opens the story */
 function ReportRow({ doc, open, isNew }) {
-  const at = new Date(doc.at);
+  const at = new Date(doc.at), { name, second, sign, icon } = namedOf(doc);
   return <div class="rep" data-doc data-kind={doc.kind}>
-    <span class="rep-ico"><Icon name="file" size={18} /></span>
-    <span class="b"><button type="button" class="rep-open" data-doc-open data-doc-title title={doc.title} onClick={() => open(doc)}>{doc.title}</button>
-      <span>{KINDS[doc.kind]}{isNew && <> · <span class="t-new">New</span></>}</span></span>
-    <span class="b">{doc.story ? <><span><a href={`/story/${doc.story.id}`} title={doc.story.short}>{doc.story.short}</a></span><span>#{doc.story.id}</span></> : <><span>Whole goal</span><span /></>}</span>
+    <span class="rep-ico" data-sign={sign}><Icon name={icon} size={18} /></span>
+    <span class="b"><button type="button" class="rep-open" data-doc-open data-doc-title title={doc.title} onClick={() => open(doc)}>{name}</button>
+      <span><span class="rep-said" data-sign={sign}>{second}</span>{isNew && <> · <span class="t-new">New</span></>}</span></span>
+    <span class="b">{doc.story ? <><span><a href={`/story/${doc.story.id}`} title={doc.story.short}>{doc.story.short}</a></span><span>#{doc.story.id}</span></> : <><span class="wg">Whole goal</span><span /></>}</span>
     <span class="b" data-doc-date title={planDate(doc.at)?.exact}><span>{Number.isFinite(at.getTime()) ? DAYS[at.getDay()] : ""}</span><span>{clock(doc.at)}</span></span>
     <span class="rep-go"><Icon name="right" size={14} /></span>
   </div>;

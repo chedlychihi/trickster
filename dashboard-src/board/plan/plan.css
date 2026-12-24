@@ -27,8 +27,8 @@
 .prt>small{font-size:9px;line-height:10px}
 .p-refused{padding:0 8px 8px 24px}
 .gl>.btn{height:24px;padding:0 8px;gap:6px;font-size:12px;font-weight:500}
-[data-list=done] .b>:first-child,[data-list=detours] .b>:first-child,[data-list=drift] .b>:first-child{font-weight:500;color:color-mix(in srgb,var(--text) 92%,var(--panel))}
-.next-row .b>:first-child{font-weight:450;color:color-mix(in srgb,var(--text) 76%,var(--panel))}
+[data-list=done] .b>:first-child,[data-list=detours] .b>:first-child,[data-list=drift] .b>:first-child{font-weight:500;color:var(--text)}
+.next-row .b>:first-child{font-weight:450;color:var(--text)}
 .next-row .segs,.plan-track-toggle .segs{gap:3px}
 .next-row .segs{width:70px}
 .next-chip{flex:none;padding:0 8px;border-radius:var(--r-4);background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:600;line-height:18px}

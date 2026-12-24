@@ -4,7 +4,7 @@
 import { createContext } from "preact";
 import { memo } from "preact/compat";
 import { useContext, useState } from "preact/hooks";
-import { Icon } from "../../shared/Icon.jsx";
+import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Box } from "../Box.jsx";
 import { cardOf } from "../card-model.js";
 
@@ -37,7 +37,7 @@ function CardView({ card }) {
   const below = workers.length || check || reason || steps || parts;
   const cls = ["k", tone === "red" ? "bad" : tone, card.hold && "hold", card.need && "asks"].filter(Boolean).join(" ");
   return (
-    <article class={cls} data-card={id} data-tone={tone || undefined}>
+    <article class={cls} data-card={id} data-s={card.edge} data-tone={tone || undefined}>
       <div class="ks">
         <span class="kt2" data-card-title title={card.full}><a class="klink" href={`/story/${id}`} title={card.full}>{card.title}</a></span>
         {card.need && <span class="x-m you" data-card-need role="img" aria-label={card.need} title={card.need}>!</span>}
@@ -47,14 +47,14 @@ function CardView({ card }) {
           {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} data-card-place title="Place in the plan">{card.place.word}</b>}
           {card.held && <span class="kn pl">{card.held}</span>}
         </span>
-        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact, at) => <span key={fact.text} title={fact.tip || undefined}>{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}
+        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact) => <span key={fact.text} class={fact.sign && `fs ${fact.sign}`} title={fact.tip || undefined}>{fact.sign === "spec" && <Glyph stage="spec" />}{fact.sign === "tests" && <Icon name="done" size={13} />}{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}
       </div>
       {picture && <Picture picture={picture} />}
       {below ? <div class={workers.length || check ? "kf" : "kf plain"}>
         {workers.map((one, at) => <span class="kw1" key={at} data-card-agent data-quiet={one.quiet ? "" : undefined}>
           <span class="tile" data-role-tone={one.tone}><Icon name="wrench" size={12} /></span><b>{one.role}</b><span class={one.quiet ? "t-quiet" : undefined}>{one.time}</span>
         </span>)}
-        {check && <span class="kck" data-card-check><Icon name="shield" size={16} />
+        {check && <span class={check.passed ? "kck ok" : "kck"} data-card-check><Icon name="shield" size={16} />
           <span class="prog">{check.pieces.length > 0 && <Pieces tones={check.pieces} label={check.lines.join(". ")} />}
             {check.lines.map((line) => <span key={line} class={check.failed ? "t-bad" : undefined}>{line}</span>)}</span>
         </span>}

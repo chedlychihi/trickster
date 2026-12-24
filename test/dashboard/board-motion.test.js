@@ -133,7 +133,7 @@ test("part B: a story that reaches another stage glides there once and is marked
   }
   assert.deepEqual(reads, [], "the same stories: nothing is measured");
   const many = Array.from({ length: 8 }, (_, i) => w.add(`more ${i}`));
-  await page.until(() => page.$(`[data-card="${many[7]}"]`), 6000, "eight more cards");
+  await page.untilAdvancing(() => page.$(`[data-card="${many[7]}"]`), 40, "eight more cards"); // their records follow 400 ms on, then Later is 3
   await page.advance(2000);
   const done = w.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (many.slice(0, 7).includes(one.id) ? { ...one, hold: { reason: "later", at: ago(1) } } : one)) } }), { why: "fixture", placement: { agent: false } });
   assert.equal(done.status, 200);

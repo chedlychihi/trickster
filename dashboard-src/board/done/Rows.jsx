@@ -5,9 +5,20 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { plural } from "../../shared/words.js";
+import { move } from "../../shared/motion.js";
 import { namesThatFit, timeWords } from "./words.js";
 
-export const Tick = () => <span class="x-m ok done-tick" role="img" aria-label="Done">✓</span>;
+const OPENED = Date.now(), played = new Set();
+/** The check mark of a finished story; one that finished while the page is open grows once (motion "Done") */
+export function Tick({ id, at }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    if (id == null || played.has(id) || !(Date.parse(at) >= OPENED)) return;
+    played.add(id);
+    move(ref.current, "done");
+  }, []);
+  return <span ref={ref} class="x-m ok done-tick" role="img" aria-label="Done">✓</span>;
+}
 /** "PR 599", else "#12", and its time */
 export const factsOf = (row, now) => [row.pr ? `PR ${row.pr}` : `#${row.id}`, row.at && timeWords(Date.parse(row.at), now)];
 
@@ -25,7 +36,7 @@ export function StoryRow({ row, now, onLook, brief }) {
   const word = pictures > 0 && <button type="button" class="done-pics" data-done-pictures onClick={look}>{plural(pictures, "picture")}</button>;
   return (
     <div class={recap ? "done-r done-row" : "done-r done-one"} data-done-card={row.id} onKeyDown={space}>
-      <StoryLine id={row.id} title={recap ? recap.what : own} full={recap ? recap.what : row.recap?.what || row.title} lead={<Tick />}
+      <StoryLine id={row.id} title={recap ? recap.what : own} full={recap ? recap.what : row.recap?.what || row.title} lead={<Tick id={row.id} at={row.at} />}
         facts={[<span>{pr}</span>, brief && row.at ? timeWords(Date.parse(row.at), Date.parse(row.at)).slice(-5) : when && <span>{when}</span>, word]} end={recap && <span class="done-gives" title={recap.gives}>{recap.gives}</span>} />
     </div>
   );

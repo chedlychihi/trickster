@@ -53,7 +53,9 @@ test("the page draws Next in the plan first, its cards in orderOf's order, and n
   patch(where, idea, { inbox: true });
   const page = await board(t, await serve(t, where.main));
   const drawn = page.$$(`${todoColumn} [data-card], ${todoColumn} [data-idea]`);
-  assert.equal(drawn.at(-1).getAttribute("data-idea"), String(idea), "the ideas stand after every card of the column");
+  const kinds = drawn.map((el) => (el.getAttribute("data-idea") ? "idea" : "card"));
+  assert.ok(kinds.lastIndexOf("card") < kinds.indexOf("idea"), "the ideas stand after every card of the column");
+  assert.ok(drawn.some((el) => el.getAttribute("data-idea") === String(idea)));
   const cardIds = page.$$(`${todoColumn} [data-card]`).map((card) => Number(card.getAttribute("data-card")));
   assert.deepEqual(cardIds.slice(0, 6), [...quick, ...late.slice(0, 4)]);
   const heads = page.$$(`${todoColumn} [data-group]`);
