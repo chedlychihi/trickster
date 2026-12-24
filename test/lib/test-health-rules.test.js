@@ -117,3 +117,25 @@ test("a broken history file never turns the check red", LONG, (t) => {
   assert.equal(records(p, A).length, 1, "a new history");
   assert.deepEqual(ideas(p), []);
 });
+
+// #1274 part C (docs/specs/moving-project.md value 9): more than 5 files flaky from one red run are one note
+test("more than 5 flaky files of one red run make one note; one that turns red alone later gets its own", LONG, (t) => {
+  const files = [1, 2, 3, 4, 5, 6].map((n) => `test/f${n}.test.js`);
+  const turn = (some) => {
+    const p = H.junitProject(t);
+    H.commit(p, Object.fromEntries(files.map((file) => [file, "// f\n"])));
+    red(report(p, { cases: some.map((file) => ({ file, fail: true })) }));
+    green(report(p, { cases: some.map((file) => ({ file })) }));
+    return p;
+  };
+  assert.equal(ideas(turn(files.slice(0, 5))).length, 5, "5 files: a note each");
+  const p = turn(files);
+  const [note, ...rest] = ideas(p);
+  assert.equal(note.title, "flaky: whole run of lane J");
+  assert.deepEqual(rest, []);
+  for (const file of files) assert.ok(note.details.includes(file), `${file} in ${note.details}`);
+  assert.match(note.details, /\b6\b/);
+  red(report(p, fails(files[0])));
+  green(report(p, passes(files[0])));
+  assert.deepEqual(ideas(p).map((one) => one.title).sort(), [`flaky: ${files[0]}`, "flaky: whole run of lane J"].sort());
+});

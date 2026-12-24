@@ -91,7 +91,7 @@ test("a story with no short title shows its title cut at a word, and the full ti
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    const want = ["card", "done"].includes(screen) ? FULL[screen] : cutTitle(FULL[screen]); // a card and a Done row hold it whole, the style cuts it
+    const want = ["card", "done", "idea"].includes(screen) ? FULL[screen] : cutTitle(FULL[screen]); // a card, an idea line and a Done row hold it whole, the style cuts it
     assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }

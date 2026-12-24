@@ -57,6 +57,7 @@ const ROWS = [
   ["PR merge before", BEFORE, 60, 2, 1, 0, shell("gh pr merge 5")],
   ["Monitor before", ["fact-guard"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Monitor", tool_input: { command: "ls" } }],
   ...["Edit", "Write"].map((tool) => [`${tool} before`, EDIT, 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: tool, tool_input: { file_path: "a.txt" } }]),
+  ["env Read before", ["secret-read"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Read", tool_input: { file_path: ".env.example" } }], // #1274
   ["question before", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", tool_input: { questions: [{ question: "Ship #1?", options: [] }] } }],
   ["Agent before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: "tracker", prompt: "Look around.", description: "look" } }],
   ["hand-back before", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_input: { message: "DONE" }, ...AGENT }],

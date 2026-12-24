@@ -10,7 +10,7 @@ import { Group } from "../Group.jsx";
 import { CutList } from "../ListFoot.jsx";
 import { segmentsOf } from "./plan.js";
 
-const DAY = 86400000, ROWS = 8;
+const DAY = 86400000;
 const ASKS = { merge: "to merge", look: "to look", proposal: "to review" }; // else: to answer
 
 /** Counted on the page's clock, which moves by the minute: a redraw alone never changes the words */
@@ -59,6 +59,6 @@ export function PlanNow({ rows, stages, owner, clock, quietMinutes }) {
   const now = Date.now(); // as the Agents section counts it
   const sorted = rows.map((item) => ({ ...item, quiet: quietFor(item.run?.doingAt, quietMinutes, now) })).sort((a, b) => place(a) - place(b));
   return <Group name="Now" list="now" count={rows.length} empty="Nothing is running">
-    <CutList count={rows.length} rows={ROWS}>{sorted.map((item) => <Row key={item.row.id} item={item} stages={stages} owner={owner} clock={clock} />)}</CutList>
+    <CutList grow count={rows.length}>{sorted.map((item) => <Row key={item.row.id} item={item} stages={stages} owner={owner} clock={clock} />)}</CutList>
   </Group>;
 }

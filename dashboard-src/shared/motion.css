@@ -1,0 +1,29 @@
+/* The movements the sheet plays (docs/specs/board-follow-ups-motion.md); motion.js says which element moves. Times and the one easing are
+   names in scripts/dashboard/tokens.js. Off: the page's <html data-motion-off> stops every movement of every sheet. */
+[data-motion~=mark]{animation:motion-mark var(--t-mark) ease-out}
+[data-motion~=done]{animation:motion-done var(--t-open) var(--ease)}
+[data-motion~=value]{animation:motion-fade var(--t-place) var(--ease)}
+[data-slides]{display:flex;transform:translateX(calc(var(--at,0) * -100%))}
+[data-slides]>*{flex:0 0 100%;min-width:0}
+[data-motion~=slide]{transition:transform var(--t-place) var(--ease)}
+.segs i,.dot{transition:background-color var(--t-place) var(--ease)}
+/* Open: a fold, and any <details data-glide>; clipped only while closed or on its way */
+:root{interpolate-size:allow-keywords}
+.fold::details-content,[data-glide]::details-content{height:0;overflow:clip;transition:height var(--t-open) var(--ease),content-visibility var(--t-open) allow-discrete,overflow var(--t-open) allow-discrete}
+.fold[open]::details-content,[data-glide][open]::details-content{height:auto;overflow:visible;transition:height var(--t-open) var(--ease),content-visibility var(--t-open) allow-discrete,overflow 0s var(--t-open) allow-discrete}
+.chev svg{transition:transform var(--t-open) var(--ease)}
+/* Window: it rises 6 px; [data-rise] for one that has no scrim. Panel: from the right edge */
+.scrim{animation:motion-fade var(--t-open) ease-out}
+.window,[data-rise]{animation:motion-rise var(--t-open) var(--ease)}
+.story-scrim{animation-duration:var(--t-place)}
+.story-window{animation:motion-panel var(--t-place) var(--ease)}
+.menu{transition:opacity var(--t-open) var(--ease),translate var(--t-open) var(--ease),display var(--t-open) allow-discrete}
+.menu[hidden]{opacity:0;translate:0 6px;pointer-events:none;transition-duration:var(--t-fast)}
+@starting-style{.menu{opacity:0;translate:0 6px}}
+@keyframes motion-mark{0%,22%{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--accent) 16%,transparent)}100%{box-shadow:inset 0 0 0 999px transparent}}
+@keyframes motion-done{from{transform:scale(.4);opacity:0}}
+@keyframes motion-fade{from{opacity:0}}
+@keyframes motion-rise{from{opacity:0;transform:translateY(6px)}}
+@keyframes motion-panel{from{transform:translateX(100%)}}
+[data-motion-off],[data-motion-off] *,[data-motion-off] *::before,[data-motion-off] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+[data-motion-off] *::details-content{transition:none!important}

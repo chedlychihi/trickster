@@ -56,7 +56,7 @@ function scanText(file, text) {
 }
 
 // .env files hold values by design; their committed templates do not.
-const isEnvFile = (file) => /^\.env(?:\..+)?$/.test(path.posix.basename(file)) && !/^\.env\.(?:example|sample|template)$/.test(path.posix.basename(file));
+const isEnvFile = (file) => /^\.env(?:\..+)?$/.test(path.posix.basename(file)) && !/\.(?:example|sample|template|dist)$/.test(path.posix.basename(file));
 
 /** Staged blobs: one `cat-file --batch-check` for the sizes, one `cat-file --batch` for the contents under the cap */
 function stagedBlobs(root, files) {
