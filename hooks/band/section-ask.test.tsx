@@ -89,20 +89,29 @@ test('a box that refuses the words, or returns other text, shows what to type', 
   await ui.unmount()
 })
 
-test('the status button exists only while a night is on; one press sends the question once and leaves the box', { timeoutMs: 120000 }, async ($: any, on: any) => {
+test('the status button exists only while a night is on; one press sends the command once and leaves the box', { timeoutMs: 120000 }, async ($: any, on: any) => {
   const w = world(on, { box: 'my draft' })
   const ui = await open($)
   expect(await buttons(ui, /^Start night$/)).toHaveLength(1)
   expect(await buttons(ui, /Status/)).toHaveLength(0)
-  w.state = NIGHT
+  w.state = { ...NIGHT, nightTable: true }
   await startSession($)
   await ui.redraw()
   await press(ui, /Status/)
   expect(w.sent).toHaveLength(1)
-  expect(w.sent[0].text).toMatch(/^Night status, change nothing: run "trickster story status --no-file --since 2026-12-22T22:00:00\.000Z"\./)
+  expect(w.sent[0].text).toBe('Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.')
   expect(w.sent[0].origin.asUser).toBe(true)
   expect(w.box).toBe('my draft')
   expect(w.fills).toHaveLength(0)
+  await ui.unmount()
+})
+
+test("with an older copy in the project the status button sends today's message", { timeoutMs: 120000 }, async ($: any, on: any) => {
+  const w = world(on, { state: NIGHT })
+  const ui = await open($)
+  await press(ui, /Status/)
+  expect(w.sent).toHaveLength(1)
+  expect(w.sent[0].text).toMatch(/^Night status, change nothing: run "trickster story status --no-file --since 2026-12-22T22:00:00\.000Z"\./)
   await ui.unmount()
 })
 
