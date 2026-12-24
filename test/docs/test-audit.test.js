@@ -36,6 +36,14 @@ test("the skill shows the table first and changes tests only on a yes, each chan
     /kind `other`/, /one commit/i, /Test dropped:/, /before.{0,80}after/i, /trickster:explore-cheap/, /playbook-homes/, /setup\/audit\.md/);
 });
 
+test("the skill gives test-audit.json its format and reads it first, so a refused row never comes back", { timeout: 120000 }, () => {
+  has(skill(), /"left": \["<file>: <case>"\]/, /read it first/i, /`left` .{0,60}never offered again/i);
+});
+
+test("the skill names the closed files, the place of a gone drop's reason and the answers of the one question", { timeout: 120000 }, () => {
+  has(skill(), /`trickster audit --json`.{0,120}`secrets`.{0,60}`unscanned`/, /`gone: <path>`/, /all \(Recommended\), all but the numbers .{0,30}, or keep all/i);
+});
+
 test("setup and the take-over file the story Test audit", () => {
   for (const file of ["SKILL.md", "takeover.md"]) has(read("skills", "setup", file), /"Test audit"/);
 });

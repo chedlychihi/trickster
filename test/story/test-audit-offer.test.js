@@ -92,6 +92,17 @@ test("offer, flaky: 3 files red then green after the baseline are offered; 2, or
   assert.equal(p.offers(), 1);
 });
 
+test("offer, nothing measured: the line names the flaky files and no times", T, (t) => {
+  const p = reached(t);
+  const config = path.join(p.main, "trickster.config.json");
+  const data = JSON.parse(fs.readFileSync(config, "utf8"));
+  fs.writeFileSync(config, JSON.stringify({ ...data, prGate: { ...data.prGate, ci: "github", requiredChecks: ["check (ubuntu-latest)"] } }));
+  p.offers();
+  history(p, flaky(3, soon()));
+  const text = p.ok("orchestrate");
+  assert.match(text, /Checks got slower or flaky \(3 flaky\): offer a test audit/, text);
+});
+
 test("offer refused: at session start, in a night run and in Away there is no line and the baseline stays", T, (t) => {
   const p = reached(t);
   history(p, timed(10, 10000));
