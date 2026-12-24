@@ -25,13 +25,14 @@ test("part 5: every story stands in the column the store's stage gives, a finish
     tests: at("tests", (id) => w.move(id, "tests", { branch: "feature/t" })), building: at("building", (id) => w.move(id, "building", { branch: "feature/b" })),
     checks: at("checks", (id) => w.move(id, "checks", { branch: "feature/c" })), look: at("look", (id) => w.move(id, "look", { branch: "feature/l", pr: 41 })),
     merge: at("merge", (id) => w.move(id, "merge", { branch: "feature/m", pr: 42 })), draft: at("draft", (id) => w.patch(id, { link: { branch: "feature/d", pr: 43 } })),
+    shipped: at("shipped draft", (id) => { w.patch(id, { link: { branch: "feature/s", pr: 44 } }); w.fact(id, "shipped", { pr: 44, branch: "feature/s" }); }),
     done: at("done", (id) => w.finish(id)),
   };
   const view = lib("story", "view.js").readView(w.dir);
-  w.view({ ...view, prs: { ...view.prs, 43: { state: "OPEN", draft: true, branch: "feature/d" } } });
+  w.view({ ...view, prs: { ...view.prs, 43: { state: "OPEN", draft: true, branch: "feature/d" }, 44: { state: "OPEN", draft: true, branch: "feature/s" } } });
   const record = await views(await w.server());
   const got = Object.fromEntries(Object.entries(ids).map(([name, id]) => [name, record[id]?.stage]));
-  assert.deepEqual(got, { todo: "todo", inbox: "inbox", critic: "spec", agreed: "spec", tests: "tests", building: "building", checks: "checks", look: "look", merge: "merge", draft: "building", done: undefined });
+  assert.deepEqual(got, { todo: "todo", inbox: "inbox", critic: "spec", agreed: "spec", tests: "tests", building: "building", checks: "checks", look: "look", merge: "merge", draft: "building", shipped: "checks", done: undefined });
   assert.ok(record[ids.tests].testsAt, "a story in Tests says when the tests were written");
   assert.equal(record[ids.building].testsAt, undefined, "only there");
 });

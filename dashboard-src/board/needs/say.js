@@ -1,5 +1,5 @@
 // What a needs row says (docs/specs/new-dashboard.md, value 3). Pure.
-import { cut, plural } from "../../shared/words.js";
+import { cut, plural, waitsFor } from "../../shared/words.js";
 
 /** The word of a needs row's button */
 export const VERBS = { question: "Answer", blocker: "Answer", "round cap": "Choose", look: "Look", merge: "Merge", codex: "Collect", proposal: "Review", check: "Open" };
@@ -7,13 +7,7 @@ const asked = (text) => String(text || "").replace(/^(Blocker|Answer step \d+):\
 /** The whole of what a row asks, for hover */
 export const askOf = (item) => (["question", "blocker", "round cap"].includes(item.need.kind) && item.row?.needs ? asked(item.row.needs) : sayOf(item));
 
-/** "waits 26 min", "waits 9 h", "waits 1 day"; "" when the time is not known */
-export function waitsFor(since, now) {
-  const gone = now - Date.parse(since);
-  if (!Number.isFinite(gone)) return "";
-  if (gone < 3600000) return `waits ${Math.max(1, Math.floor(gone / 60000))} min`;
-  return gone < 86400000 ? `waits ${Math.floor(gone / 3600000)} h` : `waits ${plural(Math.floor(gone / 86400000), "day")}`;
-}
+export { waitsFor };
 
 /** A row's sentence with its wait, as one sentence */
 export const withWait = (text, wait) => {

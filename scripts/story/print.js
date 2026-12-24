@@ -37,6 +37,9 @@ function listText(list, { file, all = false, config } = {}) {
   return lines.join("\n");
 }
 
+/** #1192: the job card's title names the parts its agent builds ("parts B and D") */
+const cardParts = (card) => /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card ?? "").split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
+
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false, list, card = "" } = {}) {
   if (require("./list-notes").isPunch(item)) return require("./list-notes").showText(item); // a punch list shows its notes, no card (#917)
@@ -52,8 +55,7 @@ function showText(item, { full = false, list, card = "" } = {}) {
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);
   for (const [at, line] of (item.doneWhen || []).entries()) lines.push(`  Done when ${at + 1}: ${line}`);
-  // #1192: the job card's title names the parts its agent builds ("parts B and D")
-  const named = /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card).split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
+  const named = cardParts(card);
   for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}${item.agent && !step.done && named.includes(/^Part ([^\s:]+):/.exec(step.text)?.[1]) ? ` · ${item.agent} on it` : ""}`);
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => (picture.label ? `${picture.label}: ${picture.path}` : picture.path)).join("  ")}`);
@@ -68,4 +70,4 @@ const entries = (item) => (item.log || []).map((entry) => `  ${day(entry.at)}  $
 /** A story's stage log (when each stage began, by whom), then every log entry */
 const logText = (item) => [`#${item.id} ${item.title}`, ...(item.archived ? ["  archived text not found"] : []), ...(item.history || []).map((entry) => `  ${day(entry.at)}  ${entry.from ? `${stageLabel(entry.from)} → ` : ""}${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
 
-module.exports = { listText, showText, logText };
+module.exports = { listText, showText, logText, cardParts };

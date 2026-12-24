@@ -27,7 +27,7 @@ const LINKS = [ // the links between sections that exist today and stay (Spec va
   "shared/Frame.jsx -> inbox/Idea.jsx",
   "shared/menu.js -> checks/data.js",
   "board/checks/ChecksStrip.jsx -> checks/data.js",
-  "story/Story.jsx -> board/needs/NeedRow.jsx",
+  "story/Now.jsx -> board/needs/NeedRow.jsx",
   "board/plan/PlanTiles.jsx -> board/needs/say.js", // the Needs-you texts, one place for both (#965, board-sections "Touches")
 ];
 

@@ -3,8 +3,7 @@
 //    [{ name, at, size }] }] (hand-off folder, repo root plan-*.md, session-reports/; top-level .md files only, newest
 //    first, empty groups left out), `readReport(root, config, group, name)` -> { status: 200, name, at, size, text, truncated }
 //    or { status: 404 } (a name of the listed set only; no link; real path inside its folder; first 200 KB);
-//  - `scripts/dashboard/markdown.js`: `renderMarkdown(text)` -> escaped html of headings, tables, lists, code, paragraphs;
-//  - `GET /api/reports/<group>/<name>` -> 200 { name, at, html, truncated } or 404.
+//  - `GET /api/reports/<group>/<name>` -> 200 { name, at, size, text, truncated, known } or 404.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -32,18 +31,14 @@ test("reports: the three sources are listed in groups, newest first, and other f
   assert.ok(Date.parse(file.at) > Date.now() - 31 * 60000 && Date.parse(file.at) < Date.now(), "each file carries the time it changed");
 });
 
-test("reports: a report holding <script> renders as escaped text, in the renderer and through the route", T, async (t) => {
-  const hostile = "# Title <img src=x onerror=alert(1)>\n\n<script>alert(1)</script>\n\n| a | b |\n|---|---|\n| <b>x</b> | 2 |\n\n- <i>item</i>\n\n```\n<script>code</script>\n```\n";
-  const html = lib("dashboard", "markdown.js").renderMarkdown(hostile);
-  for (const tag of ["<h1", "<table", "<li", "<pre", "<p"]) assert.ok(html.includes(tag), `${tag} is drawn`);
-  assert.doesNotMatch(html, /<script|<img|<b>|<i>/, "no hostile tag survives");
-  assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"), "the text shows escaped");
+test("reports: the route gives a report's text as written and never an HTML string", T, async (t) => {
+  const hostile = "# Title <img src=x onerror=alert(1)>\n\n<script>alert(1)</script>\n";
   const where = statusProject(t);
   put(where.main, "session-reports/evil.md", hostile, 1);
   const answer = await read(await serve(t, where.main), "session", "evil.md");
   assert.equal(answer.status, 200, answer.body);
-  assert.doesNotMatch(answer.json.html, /<script|<img/, "the route's html is escaped too");
-  assert.ok(answer.json.html.includes("&lt;script&gt;"));
+  assert.equal(answer.json.text, hostile);
+  assert.equal(answer.json.html, undefined, "the page makes its own nodes (window-read)");
 });
 
 test("reports: a name outside the listed set is refused with 404 (path segments, .., absolute path, unlisted name, link)", T, async (t) => {
@@ -77,5 +72,5 @@ test("reports: at most 200 KB of a report is read, and the answer says it was cu
   const answer = await read(await serve(t, where.main), "session", "big.md");
   assert.equal(answer.status, 200);
   assert.equal(answer.json.truncated, true);
-  assert.ok(answer.json.html.length < 300 * KB, "the page gets the cut text");
+  assert.ok(answer.json.text.length < 300 * KB, "the page gets the cut text");
 });

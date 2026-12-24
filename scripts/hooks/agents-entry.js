@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
 const { briefOf, briefFields } = require("./agents-status-recover");
-const { linesOf, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
+const { linesOf, factLines, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
 
 const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps"];
 const drop = (entry) => KEPT.forEach((key) => delete entry[key]);
@@ -108,7 +108,7 @@ function fileGaps(ctx, id, lines) {
 /** true: the report kept on the entry is the one that counts */
 function settle(mine, input, ctx, { id, role }) {
   if (!mine?.report) return false;
-  const sent = linesOf(input.last_assistant_message).length ? false : delivered(input, mine.callId);
+  const sent = factLines(input.last_assistant_message).length ? false : delivered(input, mine.callId);
   if (sent) return true;
   if (sent === null && mine.lines?.length) {
     const text = `trickster: the ${role} agent's handed-back report${id ? ` on #${id}` : ""} was NOT used (its transcript could not be read), nothing of it is recorded; its lines:\n${mine.lines.join("\n")}`;

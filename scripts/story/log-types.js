@@ -10,12 +10,12 @@ const VERDICTS = ["APPROVED", "CHANGES", "BLOCKED", "DONE", "PARTIAL", "NEEDS_CO
 const TYPES = {
   "stage-move": { needs: ["from", "to"], also: ["why"], cli: "is written by the hook or the merge tool: move the story with trickster story set <id> --stage <stage>" },
   fact: { needs: ["kind", "via"], cli: "is written by tools and hooks: trickster story fact <id> <kind>" },
-  report: { needs: ["role", "verdict"], also: ["sha"] },
+  report: { needs: ["role", "verdict"], also: ["sha", "plain"] },
   decision: { needs: ["source"], also: ["idea", "ideaText"], agent: "holds the owner's words: the main conversation writes it" },
   proposal: { needs: ["exit"], kind: "later" },
   "moved-in": { needs: ["from"], cli: "is written by the duplicate exit and by put: trickster story put <x> into <y>" },
   finding: { oneOf: ["pr", "sha"] },
-  note: { also: ["from", "files", "closed"] },
+  note: { also: ["from", "files", "closed", "plain"] },
   retro: { needs: ["signal", "subject", "evidence"], also: ["count", "lastAt", "closed"], cli: 'is written by tools and hooks: trickster story retro log [<id>] --signal <signal> --subject <what> --cause "<text>" --evidence "<text>"' },
   imported: { also: ["kind"], cli: "is written by the migration only" },
 };
