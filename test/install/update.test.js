@@ -72,9 +72,9 @@ test("update names the source and the tag's commit before it changes anything", 
   assert.equal(failed.status, 1);
   const line = failed.stdout.split(/\r?\n/).find((one) => one.includes(commit));
   assert.ok(line && line.includes(src.dir) && line.includes(`v${NEXT}`), failed.stdout);
-  const fresh = project(t, { config: minimalConfig({ ...DEV_CHANNEL, branches: { base: "main" } }) });
-  const done = update(ROOT, fresh, src);
+  const fresh = project(t, { config: minimalConfig({ version: 23, trickster: undefined, ...DEV_CHANNEL, branches: { base: "main" } }) }), file = path.join(fresh.wt, "trickster.config.json"), older = fs.readFileSync(file, "utf8"), done = update(ROOT, fresh, src);
   assert.equal(done.status, 0, done.stderr);
+  assert.equal(fs.readFileSync(file, "utf8"), older, "an older file with nothing to replace keeps its bytes");
   const first = done.stdout.split(/\r?\n/).filter(Boolean);
   const named = first.findIndex((one) => one.includes(src.commitOf(`v${PIN}`)) && one.includes(src.dir));
   assert.ok(named >= 0 && named < first.findIndex((one) => /^Saved/.test(one)), done.stdout);
@@ -155,6 +155,7 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the config the first update wrote, back
   const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")), dev = Boolean(DEV_CHANNEL.channel);
   assert.equal(before.status, 0, "no exact version in the config (#846): N+1 runs until /reload-plugins");
+  assert.equal(run(ROOT, p.wt, ["update", "--rollback"]).status, 0); // the only way back (#1253)
   const back = update(ROOT, p, src);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.match(back.stdout, /restored/i);

@@ -13,7 +13,7 @@ is built: its `## Status`, `CHANGELOG.md` and `docs/changes/`.
   - general: fixed in the product, for every user;
   - specific to developing trickster: this repo's own config, extensions or overrides.
   The installed pinned copy is never edited.
-- Feedback: issues from projects using trickster (label `feedback`) are product input, triaged at session start.
+- Feedback: issues from projects using trickster (label `feedback`) are product input, read when the line is reached.
 
 ## Never
 
@@ -77,6 +77,5 @@ never waited for and never enforced (`docs/checks.md`).
 
 - `package.json` and `.claude-plugin/plugin.json` share one version; bump both.
 - Release (owner's yes): a release commit with parents [old `stable`, base head] and the version; the GitHub run green on both systems on it; `stable` (never force-pushed or deleted) and tag `v<version>` pushed by commit id in one `git push --atomic`, never `--tags`; then one merge on `main` (`docs/specs/simple-install.md`).
-- A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test, and migrates this
-  repo's `trickster.config.json` in the same PR (else updates leave main dirty). This repository's config may be one format behind the package; the next pull request brings it up, after `/trickster:update` ran.
+- A change to the config or state format adds a step in `scripts/lib/migrations.js` with its test.
 - A config the format allowed that a later check refuses gets a `REPAIRS` step run by every update, with its test.
