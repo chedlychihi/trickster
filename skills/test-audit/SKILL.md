@@ -52,6 +52,8 @@ A drop needs one proof line for each removed case, never one for a file.
 | gone | the tested file or function no longer exists | `git ls-files`, `git grep` |
 | covered | the remaining test, `file:line` | one planted fault |
 
+- A row is a drop only when "What you lose" says "nothing". Else the test stays, or its missing check moves into the
+  remaining test first (a `merge` row).
 - The remaining test is a keep row, not skipped, in a lane: two tests never cover each other.
 - The table says "to be proven after your yes; if not, it stays". The PR lists what stayed.
 - Planted fault: in the audit's own worktree with no other change open. Change one value the dropped case asserts,
