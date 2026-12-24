@@ -65,7 +65,7 @@ Public pages, opened without a login on 23-12.
 
 ## Components
 
-Pictures: `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. "Waits for your merge" is white: the board allows orange words in three places only.
+Sheets (confirmed in the Targets line of `story-window-checks.md`): `docs/specs/pictures/story-window-checks-part-<name>.png`. Dark only. "Waits for your merge" is white: the board allows orange words in three places only.
 
 ### 1. Top of the window (`top`)
 
