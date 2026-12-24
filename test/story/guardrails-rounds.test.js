@@ -136,17 +136,3 @@ test("the more: pointer stays inside the project when the project folder is reac
   p.changes(Array.from({ length: 40 }, (_, at) => `src/long${at}.js:${at + 1} ${"é".repeat(120)}`)); // cut: the pointer shows
   assert.match(p.open()[0].text, /more: (?!\.\.)\S+handoffs\/1\.json$/);
 });
-
-test("an APPROVED on a newer head closes the round-cap question; at the question's head, or with another role's CHANGES open, it stays (#1190)", T, (t) => {
-  const p = rounding(t);
-  p.rounds(3);
-  p.verdict("card-reviewer", "APPROVED");
-  assert.equal(p.open().length, 1, "the same head");
-  p.changes(["src/s.js:1 secret é"], "security-reviewer");
-  p.fix();
-  p.verdict("card-reviewer", "APPROVED");
-  assert.equal(p.open().length, 1, "the security-reviewer's CHANGES is open");
-  p.verdict("security-reviewer", "APPROVED");
-  assert.equal(p.open().length, 0, "closed");
-  assert.match(p.questions()[0].answer, /closed by the security-reviewer verdict APPROVED/);
-});

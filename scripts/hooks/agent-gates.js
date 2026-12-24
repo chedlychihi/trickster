@@ -226,9 +226,6 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
           next = RC.ask(next, { sha, findings: counts && data.sha === sha ? findings : [], fixRounds: fixRoundsOf(ctx.store.config), more: path.relative(real(ctx.store.root), path.join(real(ctx.store.dir), "handoffs", `${id}.json`)).replace(/\\/g, "/"), now: ctx.now });
         }
       }
-      if (result?.valid && result.said.verdict === "APPROVED" && !result.said.lens) {
-        next = RC.closeByApproval(next, { role, sha: result.data.sha, root: ctx.root, facts: [...Facts.readFacts(ctx.store.factsFile).facts, added], refs, config: OwnGates.configFor(ctx.root, ctx.store.config, role), now: ctx.now });
-      }
       return { item: next };
     }, { now: ctx.now });
     return changed.error || !added ? changed : { ...changed, facts: second ? [added, second] : [added] };
