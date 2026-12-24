@@ -188,7 +188,7 @@ test("a recorded file that is gone is dropped and the other failed file still ru
   run(p, 1);
   p.off("fail-b", "fail-c");
   fs.rmSync(path.join(p.wt, "test/c.test.js"));
-  commit(p.wt, {});
+  commit(p.wt, {}, "change\n\nTest dropped: test/c.test.js: its one case is not needed any more"); // #1274: a deleted test needs a reason
   const second = run(p, 0);
   assert.deepEqual(second.ran, ["b", "a"], second.out);
   assert.match(second.out, /^T: 1 failed file first, then 1\r?$/m);

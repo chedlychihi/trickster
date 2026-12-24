@@ -115,6 +115,7 @@ Leaving and off:
 | `test/install/fast-hooks-count.test.js` | update | one row for the Read tool | B |
 | `test/lib/test-health-rules.test.js` | update | more than 5 files of one run | C |
 | `test/merge/lane-reuse-guards.test.js` | keep | only such groups: all run | C |
+| `test/unit/rerun-failed.test.js` | update | its deleted test now gives a reason | A |
 
 **Lanes**: story, install, unit, lib, merge, docs. **Build items**: 9. **Route**: risky (B: a hook and permissions; C: the merge gate's plan).
 **In flight**: 1252 changes cli-cards.js, ready-check.js and doctor.js: these three came last, after its merge. 1190 also changes doctor.js: the second merges main. 689 (on hold, tests but no code) will change cli-cards.js: it merges main. Nothing shared with 1265 and 1272.
