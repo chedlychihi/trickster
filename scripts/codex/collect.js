@@ -100,7 +100,7 @@ async function lanes(root, store, { red = false, trust, files = [], check = "all
   if (!red && check === "none") { console.log("builderCheck none: no final tests run"); return { lanes: [], complete: false }; }
   if (!configured.length) throw new Error("Cannot verify failing tests: configure an approved test lane");
   const picked = ["touched", "related"].includes(check) ? require("../lanes/plan").checkPlan(config, changed, { noPost: true, reach: require("../lanes/helper-reach").helperReach(root, configured),
-    configLanes: require("../lanes/unapproved").configChanges(root, config.branches.base, config) }).lanes : configured;
+    configLanes: require("../lanes/unapproved").configChanges(root, config.branches.base, config), baseConfig: require("../lanes/unapproved").configAtBase(root, config.branches.base) }).lanes : configured;
   const all = red || check === "new" ? configured : picked.map((lane) => expandLane(root, lane));
   const pass = config.env.pass;
   let only = {};

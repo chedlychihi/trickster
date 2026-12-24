@@ -53,11 +53,11 @@ function configChanges(root, base, headConfig, head = "HEAD") {
 function unapprovedLanes(ctx, opts = {}) {
   const { config, trust } = ctx;
   const base = opts.base || config.branches.base;
-  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, configLanes: configChanges(ctx.root, base, config),
+  const before = configAtBase(ctx.root, base);
+  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, baseConfig: before, configLanes: configChanges(ctx.root, base, config),
     reach: require("./helper-reach").helperReach(ctx.root, allLanes(config)) });
   const extras = !opts.lane && !plan.docsOnly; // the screenshot lane and a custom local-check follow the lanes
   const selected = new Set(plan.lanes.map((lane) => lane.name));
-  const before = configAtBase(ctx.root, base);
   const command = require("./globs").approvalCommand;
   const was = new Map((before ? laneRows(before) : []).map((row) => [row.name, command(row)]));
   const passChanged = !before || passNames(before.env.pass).join() !== passNames(config.env.pass).join();
@@ -74,4 +74,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges };
+module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges, configAtBase };
