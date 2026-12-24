@@ -73,6 +73,28 @@ function openOf(store, session) {
   })];
 }
 
+/** #1273 value 12: the open questions `session` waits for: it asked them, else it started the story's last agent */
+function questionsOf(store, session) {
+  if (!session) return [];
+  const list = store.read(), byId = factsBy(list, store.clone());
+  return list.items.filter((item) => item.stage !== "done").flatMap((item) => {
+    const last = () => (byId.get(item.id) || []).findLast((fact) => fact.kind === "agent-started" && fact.data?.session)?.data.session;
+    return (item.steps || []).filter((step) => step.type === "question" && !step.done && !step.resolution && (step.session || last()) === session)
+      .map((step) => ({ title: item.title, key: `question:${item.id}:${step.id}` }));
+  });
+}
+
+/** The queued lines no one else will print, taken by a starting session: its own, and those of a session with no watch and no agent */
+function unheard(dir, session, now) {
+  const lib = require("../hooks/agents-status-lib");
+  const agents = [].concat(readJson(path.join(dir, "agents-active.json"), [], { warn: () => {} }));
+  const busy = (owner) => watched(dir, owner) || agents.some((one) => one?.session_id === owner && now - Date.parse(one.since) < 12 * 3600000);
+  return require("node:fs").readdirSync(dir).flatMap((name) => {
+    const owner = /^untold-facts-([\w-]+)\.jsonl$/.exec(name)?.[1];
+    return owner && (owner === session || !busy(owner)) ? lib.take(path.join(dir, name)) : [];
+  });
+}
+
 /** GitHub's answer for an open run, saved → its state; null: not read, nothing guessed */
 function readRun(store, one, quietMinutes) {
   const root = store.root;
@@ -109,4 +131,4 @@ function lineOf(one) {
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };

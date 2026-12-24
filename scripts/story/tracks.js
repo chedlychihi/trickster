@@ -97,8 +97,11 @@ const nameProblem = (name, others) => {
   return same ? `Track ${same.id} has that name: choose another` : null;
 };
 
-/** The active track of an id or its printed number */
-const pick = (active, ref) => active.find((track) => track.id === ref) || (/^\d+$/.test(ref || "") ? active[Number(ref) - 1] : undefined);
+/** The active track of an id, its printed number or its name in any case */
+const pick = (active, ref) => {
+  const typed = String(ref ?? "").toLowerCase();
+  return active.find((track) => track.id === typed) || active.find((track) => track.name.toLowerCase() === typed) || (/^\d+$/.test(typed) ? active[Number(typed) - 1] : undefined);
+};
 const unknown = (ref) => refused(404, `No active track "${ref ?? ""}": trickster story track list`);
 const said = (active, track, what) => `Track ${active.indexOf(track) + 1} (${oneLine(track.name, MAX.name)}): ${what}`;
 const count = (n) => `${n} ${n === 1 ? "story" : "stories"}`;

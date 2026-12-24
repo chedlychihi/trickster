@@ -192,7 +192,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (!/^application\/json\b/i.test(String(req.headers["content-type"] || ""))) return send(res, 415, { error: "A JSON body only" });
     const body = await readBody(req, bodyCap(parts) ?? BODY_MAX);
     const store = openStore(root); // not a whole state read: the write drops the kept state (route)
-    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin) }); // a round-cap answer is the owner's ruling: action() checks the bar under the store lock (#84 Part 0)
+    const acted = panelAction(store, parts, body, now()) || action(store, parts, body, now(), { ownerBar: req.headers["sec-fetch-site"] === "same-origin" && Boolean(req.headers.origin), log }); // an answer is the owner's: action() checks the bar (#84 Part 0, #1273)
     if (acted) return send(res, acted.status, acted.body);
     let result = null;
     if (parts.join("/") === "api/stories") result = store.change((list) => idea(list, String(body.text ?? ""), { by: "you", now: now(), config: store.config }));

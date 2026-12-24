@@ -67,12 +67,15 @@ verdict: APPROVED sha=${p.head()}`);
   assert.deepEqual(p.verdicts().map((one) => one.data.verdict), ["APPROVED"]);
 });
 
-test("the same reviewer role stopping twice with no verdict at all shows 'No verdict' under Needs you", { timeout: 240000 }, (t) => {
+test("the same reviewer role stopping twice with no verdict at all leaves a note and one line for the main conversation, no question", { timeout: 240000 }, (t) => {
   const p = rounding(t);
   p.say("security-reviewer", "waiting");
   p.say("security-reviewer", "waiting");
-  assert.equal(asked(p).length, 1, JSON.stringify(p.item().steps));
-  assert.ok(p.item().needs.includes(`Answer step ${asked(p)[0].id}:`), p.item().needs);
+  assert.equal(asked(p).length, 0, JSON.stringify(p.item().steps));
+  assert.ok(!String(p.item().needs || "").includes("No verdict"), p.item().needs);
+  assert.equal(p.item().log.filter((one) => /^No verdict: #1 security-reviewer/.test(one.text)).length, 1, JSON.stringify(p.item().log));
+  const queued = fs.readdirSync(p.state).filter((name) => name.startsWith("untold-facts-")).map((name) => fs.readFileSync(path.join(p.state, name), "utf8")).join("");
+  assert.equal(queued.split("\n").filter((line) => /No verdict: #1 security-reviewer/.test(line)).length, 1, queued);
   assert.equal(p.verdicts().length, 0);
 });
 

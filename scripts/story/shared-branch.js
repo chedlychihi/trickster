@@ -26,11 +26,13 @@ function moveOwn(store, item) {
   if (!from || !cut) throw new Error(`the shared branch ${shared} or the base ${base} is not readable here`);
   const own = branchName(item, store.clone(), store.config.branches.prefixes, store.kinds);
   if (!exists(root, own)) {
-    const files = new Set();
+    const files = new Set(), seen = new Set();
     for (const line of git(root, ["grep", "-n", "-z", "-E", "^# ", from, "--", "docs/specs/"]).split("\n")) {
       const [name, , text] = line.split("\0");
       const file = name?.startsWith(`${from}:`) ? name.slice(from.length + 1) : null;
-      if (file && /^docs\/specs\/[^/]+\.md$/.test(file) && new RegExp(`#${item.id}(?!\\d)`).test(text || "") && !files.has(file)) files.add(file);
+      if (!file || !/^docs\/specs\/[^/]+\.md$/.test(file) || seen.has(file)) continue;
+      seen.add(file);
+      if (require("./specs").ownersOf(text).includes(item.id)) files.add(file);
     }
     if (!files.size) throw new Error(`${shared} holds no spec headed with #${item.id}`);
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-own-branch-")), env = { GIT_INDEX_FILE: path.join(dir, "index") };

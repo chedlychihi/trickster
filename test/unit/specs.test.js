@@ -225,3 +225,20 @@ test("parseSource: a v2 spec's files are its `## Touches` section (rows and bull
   const spec = "<!-- template: spec v2 -->\n## Spec values\n\n- Reads `scripts/values.js`\n\n## Touches\n\n**Files and callers**\n- `scripts/a.js` (lib): `f`, called by `scripts/b.js`.\n\n**Old tests**\n- `test/a.test.js` \"reads f\"\n\n## Contract\n\n- `scripts/contract.js` kept.\n\n## Test plan\n\n- `test/plan.test.js`\n";
   assert.deepEqual(parse(spec).files.sort(), ["scripts/a.js", "scripts/b.js", "test/a.test.js"]);
 });
+
+// #1273 value 1 (docs/specs/first-try.md): who a spec's first heading lists side by side.
+test("ownersOf: every story listed side by side owns the spec; a mention further on does not", T, () => {
+  const owners = (heading) => specs().ownersOf(`# Spec: a change ${heading}`);
+  assert.deepEqual(owners("(#12, #13 and #14)"), [12, 13, 14]);
+  assert.deepEqual(owners("(stories #1 & #2 + #3 / story #4)"), [1, 2, 3, 4]);
+  assert.deepEqual(owners("(story #5)"), [5]);
+  assert.deepEqual(owners("(#355, a part of #342)"), [355]);
+});
+
+test("ownersOf: the list in the heading's last parenthesis owns, not a number in the title", T, () => {
+  const { ownersOf } = require("../../scripts/story/specs");
+  assert.deepEqual(ownersOf("# Feature spec: the #846 security review (#872)\n"), [872]);
+  assert.deepEqual(ownersOf("# Feature spec: the #846 security review (#846, #872)\n"), [846, 872]);
+  assert.deepEqual(ownersOf("# Feature spec: x (story #355, a part of #342) (draft)\n"), [355]);
+  assert.deepEqual(ownersOf("# Feature spec: x #12 and #13\n"), [12, 13]);
+});

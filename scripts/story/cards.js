@@ -150,7 +150,12 @@ function kindFixed(store, item) {
 
 const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.json`);
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
-const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString() });
+// #1273 value 13: a new save keeps the earlier cards' files; with a parted spec (specs.js) they count at ship and as the claim
+const cardFiles = (card) => [...new Set([...filesOf(card.text), ...(card.earlier || [])])];
+const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => {
+  const old = readCard(stateDir, id), earlier = old?.text ? cardFiles(old) : [];
+  return writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString(), ...(earlier.length && { earlier }) });
+};
 
 /** A builder's brief keeps the spec's compare-first answers verbatim. */
 const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;
@@ -237,4 +242,4 @@ function testsFirst(commits) {
 }
 
 
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

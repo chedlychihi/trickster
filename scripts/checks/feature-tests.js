@@ -112,7 +112,12 @@ function branchCommits(root, store, branch, { timeout } = {}) {
   const fork = git(root, "merge-base", base, branch).trim();
   const inBase = (hash) => { try { git(root, "merge-base", "--is-ancestor", hash, base); return true; } catch { return false; } };
   // The branch's own line: a base sync merge's second parent is the base's history, not this branch's work.
-  const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", `${fork}..${branch}`, "--").trim().split(/\r?\n/).filter(Boolean);
+  const name = branch === "HEAD" ? git(root, "rev-parse", "--abbrev-ref", "HEAD").trim() : branch;
+  // #1273: what a saved shared commit reaches is the lower story's work (story/on-top.js), not this branch's own
+  // a lower story on the same branch hides nothing: its commits are this branch's own
+  const items = store.read?.().items || [], theirs = (entry) => entry.commit && items.find((one) => one.id === entry.id)?.link?.branch !== name;
+  const lower = items.filter((one) => one.link?.branch === name).flatMap((one) => (one.after || []).filter(theirs).map((entry) => `^${entry.commit}`));
+  const lines = git(root, "rev-list", "--reverse", "--first-parent", "--parents", "--ignore-missing", `${fork}..${branch}`, ...lower, "--").trim().split(/\r?\n/).filter(Boolean);
   return lines.map((line) => {
     const [hash, parent, ...others] = line.split(" ");
     const raw = names(git(root, "diff-tree", "--no-commit-id", "--raw", "--no-renames", "-r", "-z", parent, hash, "--"));
