@@ -1,0 +1,96 @@
+// #1273 value 13 (docs/specs/first-try.md, journey part-files, Test plan 13 and 14): with a `## Parts` table the start check
+// compares only the card's files; at ship and at the builder's end check a later part's file another story holds still stops.
+// Story #1 is the branch feature/x with the spec (on the base) listing both parts' files; the other stories hold them.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { parallel, put } = require("../helpers/parallel-builds");
+const { gitIn } = require("../helpers/project");
+
+const SPEC = ["<!-- template: spec v4 -->", "# Spec: the cart in parts (#1)", "", "## Touches", "", "- `A/a.txt`", "- `A/b.txt`", "- `docs/features/b.md`", "",
+  "## Parts", "", "| Part | One concern | Build items |", "|---|---|---|", "| A | The first | 1 |", "| B | The second | 1 |", ""].join("\n");
+const OTHER = "feature/a-2-other";
+
+/** story #1 on feature/x, its spec with Parts committed on main and pushed */
+function parts(t, extra = {}) {
+  const p = parallel(t, extra);
+  put(path.join(p.main, "docs", "specs", "cart-é.md"), SPEC);
+  p.git("add", "-A");
+  p.git("commit", "-qm", "spec of story 1");
+  p.git("push", "-q", "origin", "main");
+  gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+  p.story({ branch: "feature/x", tree: false });
+  p.ship = () => p.run("ship", [...p.args, "--story", "1"]);
+  return p;
+}
+const saved = (p, ...files) => {
+  const run = p.save(1, ...files);
+  assert.equal(run.status, 0, p.say(run));
+};
+
+test("part A's card is saved while another story holds part B's file; part B's card is refused", { timeout: 240000 }, (t) => {
+  const p = parts(t);
+  p.story({ files: ["A/b.txt"], branch: OTHER, tree: false });
+  saved(p, "A/a.txt");
+  const later = p.save(1, "A/b.txt");
+  assert.equal(later.status, 1, p.say(later));
+  assert.match(later.stderr, /refused: [^\n]*\(#2\) declares A\/b\.txt/);
+});
+
+test("ship and end check stop on a later part's file another story declares, saying to add it to the card", { timeout: 240000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  p.story({ files: ["A/b.txt"], branch: OTHER, tree: false });
+  p.commit("A/b.txt", "changed by story 1\n");
+  const stop = /Undeclared change: A\/b\.txt is declared by #2[^\n]*add it to the card and save it again/;
+  const shipped = p.ship();
+  assert.equal(shipped.status, 2, p.say(shipped));
+  assert.match(shipped.stderr, stop);
+  const checked = p.run("check", ["--no-post", "--story", "1"]);
+  assert.equal(checked.status, 1, p.say(checked));
+  assert.match(p.say(checked), stop);
+});
+
+test("ship stops on a later part's file another story only changed, never declared", { timeout: 240000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  p.story({ branch: OTHER, changed: { "A/b.txt": "changed by story 2\n" } });
+  p.commit("A/b.txt", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  assert.match(run.stderr, /Undeclared change: A\/b\.txt/);
+});
+
+test("ship stops on a later part's text file although a trial merge is clean", { timeout: 240000 }, (t) => {
+  const p = parts(t, { work: { profiles: { normal: { shortLines: 100 } } } });
+  saved(p, "A/a.txt");
+  p.story({ files: ["docs/features/b.md"], branch: OTHER, tree: false });
+  p.commit("docs/features/b.md", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  assert.match(run.stderr, /Undeclared change: docs\/features\/b\.md is declared by #2/);
+  assert.doesNotMatch(p.say(run), /trial merge of \S+ is clean/);
+});
+
+test("an earlier card's file stays claimed when another story starts; with no card the whole spec counts", { timeout: 240000 }, (t) => {
+  const p = parts(t);
+  p.story();
+  const before = p.save(2, "A/b.txt");
+  assert.equal(before.status, 1, p.say(before));
+  saved(p, "C/extra.txt");
+  saved(p, "A/a.txt");
+  const run = p.save(2, "C/extra.txt");
+  assert.equal(run.status, 1, p.say(run));
+  assert.match(run.stderr, /refused: [^\n]*\(#1\) declares C\/extra\.txt/);
+});
+
+test("after card A then card B, a ship with card A's file passes although another story holds it", { timeout: 240000 }, (t) => {
+  const p = parts(t);
+  saved(p, "C/extra.txt");
+  saved(p, "A/a.txt");
+  p.story({ files: ["C/extra.txt"], branch: OTHER, tree: false });
+  p.commit("C/extra.txt", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 0, p.say(run));
+});
