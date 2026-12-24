@@ -148,3 +148,4 @@ Owner: agreed 24-12, values 8650f503, main 73ae0c63f
 
 ## Status
 - 24-12: the user agreed to the recap's form and asked for the same at the Night status button. Critic done, all taken. Next: tests, build.
+- 24-12: tests first: the commit "Tests first: recap and Night status in the chat (failing)". Next: build.
