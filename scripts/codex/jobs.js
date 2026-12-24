@@ -117,7 +117,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
   require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
   // Needs reads this instead of cloning the job (#1175); a diff that is refused or fails saves no answer
-  if (!reason) try { done.changed = changeSet(done).length > 0; } catch (error) { done.changeError = error.message; } // Needs then reads the job itself
+  if (!reason) try { const set = changeSet(done); done.changed = set.length > 0; done.files = { names: set.slice(0, 3).map((one) => one.path), total: set.length }; } catch (error) { done.changeError = error.message; } // Needs then reads the job itself
   saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report: job.report });
   return done;
 }
