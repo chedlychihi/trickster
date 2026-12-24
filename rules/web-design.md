@@ -35,8 +35,8 @@ A new value goes into this table first, never inline.
 | Piece | Value |
 | --- | --- |
 | Spacing | a 4 px grid: 4 · 8 · 12 · 16 · 24 · 32 · 48 |
-| Type | 12 · 13.5 · 15 · 18 · 26 · 34; weights 400 · 600 · 800; tabular numbers for counts |
-| Font | one sans (the system's font offline), code in a monospace |
+| Type | 12 · 13.5 · 15 · 18 · 26 · 34; weights 400 · 600 · 800, or the font's nearest; tabular numbers for counts |
+| Font | the project's `## Type`; none yet: the computer's own sans, code in a monospace |
 | Radius | 6 (tags) · 10 (buttons, rows) · 16 (cards, hero) |
 | Depth | borders, not shadows; a shadow only under a floating thing (a menu, a dialog) |
 | Colour | one accent; green good, red failed, amber running or warning, grey calm; colour never alone (an icon or a word with it); a light theme when the project has one; new colours: rule `colour-system` |

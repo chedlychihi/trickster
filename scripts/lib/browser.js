@@ -120,7 +120,7 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: forced, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `(${require("./shot-breaks").collect})()`, returnByValue: true }, sessionId)).result?.value : undefined;
+    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `document.fonts.ready.then(${require("./shot-breaks").collect})`, awaitPromise: true, returnByValue: true }, sessionId)).result?.value : undefined;
     return { height: forced, data, records, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
