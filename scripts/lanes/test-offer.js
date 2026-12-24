@@ -44,8 +44,9 @@ function decide({ history, seen, github, ci, reset }) {
     : common.length >= FILES && after >= before * RATIO && (after - before) * 1000 >= MORE_MS;
   const flaky = flakyFiles(history, seen.at);
   if (slower || flaky >= FLAKY) {
-    const secs = (value) => Math.round(value || 0);
-    return { store: now, line: `Checks got slower or flaky (${secs(before)} s to ${secs(after)} s, ${flaky} flaky): offer a test audit (skill test-audit); nothing changes without a yes` };
+    const measured = onGithub ? before != null && after != null : common.length > 0;
+    const spent = measured ? `${Math.round(before)} s to ${Math.round(after)} s, ` : "";
+    return { store: now, line: `Checks got slower or flaky (${spent}${flaky} flaky): offer a test audit (skill test-audit); nothing changes without a yes` };
   }
   // no trigger: only what the baseline does not know yet is added
   return { store: { ...seen, files: { ...times, ...seen.files }, github: seen.github ?? github } };
