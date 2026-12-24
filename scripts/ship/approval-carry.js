@@ -95,7 +95,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
         if (!ancestor(root, parents[1], tip)) no("2b", `${cur.slice(0, 9)} merges ${parents[1].slice(0, 9)}, which is not in ${base}`);
         merges.push([cur, ...parents]);
       } else if (parents.length !== 1) no("2b", `${cur.slice(0, 9)} is not on the approved first-parent chain`);
-      else if (versionParent(root, cur, gitWith(msOf)) !== parents[0]) edited = true;
+      else if (versionParent(root, cur) !== parents[0]) edited = true;
       cur = parents[0];
     }
     // 2c: git's own merge of the two parents, clean, is the merge's tree
