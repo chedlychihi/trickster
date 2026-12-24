@@ -109,7 +109,7 @@ test("a file with graph is written whole and named in a dev project", slow, (t) 
 });
 
 test("a file with a list lane is written whole and named", slow, (t) => {
-  const lane = { name: "unit", command: "node --test test/unit/a.test.js", files: ["test/unit/a.test.js", "src/**"] };
+  const lane = { name: "unit", command: "node --test test/unit/lane-folders.test.js", files: ["test/unit/lane-folders.test.js", "src/**"] };
   const p = scene(t, { version: 7, lanes: [lane] });
   written(p, ROOT, sourceRepo(t).dir, (config) => assert.equal(config.lanes[0].testGlob, "test/unit/*.test.js"));
 });
