@@ -5,6 +5,6 @@ import { bare } from "../../shared/title.js";
 import { daysOf } from "../data.js";
 
 export const IdeaLine = ({ row, age, now }) => <a class={`ki ${age}`} data-idea={row.id} href={`/story/${row.id}`}>
-  <span class="kt2" data-title title={bare(row.title)}>{titleOf({ short: row.short, title: bare(row.title) })}</span>
+  <span class="kt2" data-title title={bare(row.title)}>{row.short ? titleOf(row) : bare(row.title)}</span>
   {age === "new" ? <span class="ku">#{row.id} · {ago(row.addedAt, now)}</span> : <em>{daysOf(row, now)} d</em>}
 </a>;

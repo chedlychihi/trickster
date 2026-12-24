@@ -17,7 +17,7 @@
 .rep .b:not(:nth-child(2))>:first-child{font-weight:450;color:var(--muted)}
 .rep .b:nth-child(3)>:first-child:not(.wg){color:var(--text)}
 /* the sign and the result's words carry how it ended; grey is the default */
-.rep [data-sign=green]{color:var(--green)}.rep [data-sign=amber]{color:var(--amber)}.rep .rep-ico[data-sign=blue]{color:var(--blue)}.rep .rep-ico[data-sign=violet]{color:var(--violet)}
+.rep [data-sign=green],.h-kind[data-sign=green]{color:var(--green)}.rep [data-sign=amber],.h-kind[data-sign=amber]{color:var(--amber)}.rep .rep-ico[data-sign=blue],.h-kind[data-sign=blue]{color:var(--blue)}.rep .rep-ico[data-sign=violet],.h-kind[data-sign=violet]{color:var(--violet)}
 .t-new{color:var(--accent);font-weight:600}
 .h-segs i[data-tone=new]{background:var(--accent)}
 .h-segs i[data-tone=read],.h-share i[data-tone=read]{background:#454952}

@@ -55,8 +55,9 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   for (const strip of ["plan", "checks", "agents"]) one.$(`[data-strip="${strip}"] summary`).click();
   assert.equal(one.$$("[data-strip][open]").length, 3, "they open where they are");
   assert.deepEqual(one.requests.slice(before).map((asked) => asked.path), ["/api/plan"], "only the Plan reads, its goal and finished lists (#965)");
-  one.$('[data-strip="checks"] [data-check] summary').click(); // a check's parts stand in its open row (#965)
-  assert.deepEqual(one.$$('[data-strip="checks"] [data-lane]').map((el) => el.getAttribute("data-lane")), ["unit", "dashboard"], "the check's parts");
+  const run = one.$('[data-strip="checks"] [data-check]');
+  if (!run.hasAttribute("open")) run.querySelector("summary").click(); // the first row opens by itself; its parts stand in it
+  assert.deepEqual(one.$$('[data-strip="checks"] [data-lane]').map((el) => el.getAttribute("data-lane")), ["dashboard", "unit"], "the check's parts, the running one first");
   assert.match(words(one.$('[data-strip="agents"]')), /Search page/, "what the agent does");
   openRow(one, 2);
   one.close();

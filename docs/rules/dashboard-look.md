@@ -44,10 +44,11 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Dot, Tabs, Fold, Toast | status dot; row of views; `<details>` kept over reloads; what was done, with Undo | as named | `shared/` |
 | Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
-| Story line | title over `#id · facts`; the title's link covers the line; no icon tile or count chip in a section header | lists of stories | `shared/StoryLine.jsx` |
+| Story line | title over `#id · facts`; the title's link covers the line (`own`, a row that opens in place: only title and number link); no icon tile or count chip in a section header | lists of stories | `shared/StoryLine.jsx` |
 | Needs row | question with its answer in place | something waits on the owner | `board/needs/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
-| Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column | progress of a group | `board/plan/PlanTracks.jsx` |
+| Short list | 5 rows, "n more" grows it to 12, then "Show less"; a list with a height handle keeps "Back to top" | a list without a handle | `board/ListFoot.jsx` (`grow`) |
+| Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column; cut between two tracks, order held under pointer or focus | progress of a group | `board/plan/PlanTracks.jsx` |
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
 | Done rows | result, how it went, day | Done | `board/done/` |
 | Stage line | eight stages with counts; the part in view can be dragged | over the columns | `board/columns/StageLine.jsx` |

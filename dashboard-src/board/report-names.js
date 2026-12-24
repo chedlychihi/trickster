@@ -1,7 +1,7 @@
 // A report's name, second line and sign (docs/specs/board-follow-ups.md, value 7): the one table. The role, part and result come from the
 // listing (scripts/dashboard/report-results.js).
 const REVIEWS = { "card-reviewer": "Code review", "security-reviewer": "Security review", "ux-reviewer": "Screen review", "spec-reviewer": "Spec review", "isolation-reviewer": "Isolation review" };
-const HANDS = { "test-writer": "Tests written", builder: "Built", "pr-shipper": "Shipped", "ci-fixer": "Check fixed" };
+const HANDS = { "test-writer": "Tests written", builder: "Built", "pr-shipper": "Shipped", "ci-fixer": "Check fixed", "pr-body": "Pull request text" };
 const spaced = (role) => role.replace(/-/g, " ");
 
 /** The tone of a result, and its words */

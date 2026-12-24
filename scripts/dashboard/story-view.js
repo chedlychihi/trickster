@@ -94,7 +94,7 @@ function checkOf(state, item) {
   const open = (state.prs || []).find((one) => one.number === item.link?.pr);
   if (open) {
     if (!CI[open.ci]) return undefined;
-    const row = state.prChecks?.rows.find((one) => one.pr === open.number);
+    const row = state.prChecks?.rows.find((one) => one.pr === open.number && one.state !== "green"); // a passed one says the same as before
     const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, part = row?.failed || parts.find((one) => one.state === "running")?.name;
     return { state: CI[open.ci], ...(parts.length ? { done: parts.filter((one) => ["green", "skipped"].includes(one.state)).length, all: parts.length } : {}),
       ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(row?.startedAt ? { at: row.startedAt } : {}), from: "github" };

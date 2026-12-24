@@ -113,7 +113,8 @@ export function Reports({ meta }) {
   const newest = docs.data?.newest;
   const open = (one) => { const kept = readKept(); if (kept) keep([...kept, keyOf(one)]); setDoc(one); };
   const toRead = Object.entries(NAMED).map(([id, word]) => [[...news.values()].filter((kind) => kind === id).length, word]).filter(([n]) => n).map(([n, word]) => plural(n, word)).join(", ");
-  const lead = newest && <StoryLine line={false} id={newest.story?.id ?? null} title={newest.title} lead={<span class="h-kind"><Icon name="file" size={18} /></span>}
+  const top = newest && namedOf(newest);
+  const lead = newest && <StoryLine line={false} id={newest.story?.id ?? null} title={top.name} full={newest.title} lead={<span class="h-kind" data-sign={top.sign}><Icon name={top.icon} size={18} /></span>}
     facts={[newest.story && `#${newest.story.id}`, dayOf(newest.at)]} />;
   const answer = total === 0 ? "No documents yet" : total > 0 ? (news.size ? <><span class="t-new">{news.size} new</span>, {read} read</> : `All read, ${plural(total, "document")}`) : docs.failed ? "Not read" : "Reading";
   return <Section name="reports" title="Reports" inert={total === 0} answer={answer}
