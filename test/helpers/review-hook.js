@@ -30,9 +30,9 @@ function reviewing(p) {
   };
   /** the role's latest agent, resumed, reports again */
   p.again = (role, { verdict, sha }) => reported(role, last[role], verdict, sha);
-  p.review = (role, { story = 1, branch = "feature/x", verdict, sha }) => {
+  p.review = (role, { story = 1, branch = "feature/x", verdict, sha, extra = "" }) => {
     const started = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`,
-      prompt: `Job card on story #${story}, branch ${branch}. Read it with: trickster story card show ${story}` } });
+      prompt: `Job card on story #${story}, branch ${branch}. Read it with: trickster story card show ${story}${extra}` } });
     assert.equal(started.status, 0, started.stderr);
     return reported(role, (last[role] = `${role}-${++count}`), verdict, sha);
   };
