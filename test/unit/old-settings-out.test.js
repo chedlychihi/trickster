@@ -81,15 +81,13 @@ test("update takes the five out of two profiles in one line, and a second run ch
   assert.deepEqual(second.named, []);
 });
 
-test("update of a project that set none of the five says nothing and changes only the format number", { timeout: 120000 }, (t) => {
+test("update of a project that set none of the five says nothing and leaves the file's bytes (#1253)", { timeout: 120000 }, (t) => {
   const p = oldProject(t, { profiles: { normal: { stories: 5 } }, clone: { "work.profiles.normal.stories": entry(4) } });
   const settings = fs.readFileSync(p.settingsFile, "utf8");
 
   const done = update(p);
 
-  const written = readJson(p.configFile);
-  atNewest(written.version);
-  assert.deepEqual(written, { ...JSON.parse(p.text), version: written.version });
+  assert.equal(fs.readFileSync(p.configFile, "utf8"), p.text);
   assert.deepEqual(done.named, [], done.out);
   assert.equal(fs.readFileSync(p.settingsFile, "utf8"), settings);
 });
@@ -120,7 +118,7 @@ test("update goes on and says in one line why locked clone settings were left as
 
   const done = update(p);
 
-  atNewest(readJson(p.configFile).version);
+  assert.equal(fs.readFileSync(p.configFile, "utf8"), p.text); // nothing in the config is replaced (#1253)
   assert.equal(fs.readFileSync(p.settingsFile, "utf8"), before);
   assert.equal(done.out.split(/\r?\n/).filter((line) => /settings\.json.*is locked/.test(line)).length, 1, done.out);
 });
@@ -159,7 +157,7 @@ test("this project's own settings file loads", { timeout: 120000 }, () => {
 
 // The backup covers this computer's settings too: a failed update leaves them as they were.
 test("an update that fails after the step leaves this computer's settings byte for byte", { timeout: 120000 }, (t) => {
-  const p = oldProject(t, { profiles: { normal: { stories: 5 } }, clone: CLONE() });
+  const p = oldProject(t, { profiles: { normal: { stories: 5, triage: GONE.triage } }, clone: CLONE() }); // a key to replace, so the config is written
   const before = fs.readFileSync(p.settingsFile);
   // the config is written after the state steps: fail its rename, once the keys are already gone
   const script = `
