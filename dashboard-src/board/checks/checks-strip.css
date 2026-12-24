@@ -28,17 +28,15 @@
 .k-checks .pn li .x-m{margin:0;transform:scale(.88)}
 .k-checks .pn li button:hover,.k-checks .pn li button[aria-pressed=true]{background:var(--card-h)}
 .k-checks .pn li button[aria-pressed=true]{color:var(--text)}
-.term{position:relative;min-width:0;margin-right:8px;border-radius:8px;overflow:hidden;background:var(--bg)}
-.th{display:flex;align-items:center;gap:16px;box-sizing:border-box;min-height:36px;padding:6px 6px 0 14px;font-size:12.5px;font-weight:450;color:var(--muted);white-space:nowrap}
-.th:not([data-alone]){padding-bottom:6px;border-bottom:1px solid var(--line)}
-.th[data-alone]{padding-bottom:6px}
+.term{position:relative;min-width:0;margin-right:8px}
+.th{display:flex;align-items:center;gap:16px;box-sizing:border-box;min-height:36px;padding:6px 6px 0 0;font-size:12.5px;font-weight:450;color:var(--muted);white-space:nowrap}
 .say{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .acts{display:flex;gap:6px}
 .acts .btn{height:24px;padding:0 9px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
 .lns{max-height:176px;overflow:auto;overscroll-behavior:auto;padding:8px 0;font:12.5px/20px var(--mono)}
-.ln{padding:0 14px 0 32px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
-.ln[data-kind=d]{padding-left:calc(32px + 2ch)}
-.ln[data-kind=f]{padding-left:14px;font-weight:700;color:var(--red-ink);background:color-mix(in srgb,var(--red) 11%,transparent)}
+.ln{width:max-content;white-space:pre;color:var(--text)}
+.ln[data-kind=d]{padding-left:2ch}
+.ln[data-kind=f]{font-weight:700;color:var(--red-ink)}
 .ln[data-kind=p]{color:var(--muted)}
 .btn.newest{position:absolute;right:14px;bottom:6px;height:24px;font-size:12px;background:var(--card-h)}
 .dialog-h{margin:0 0 8px;font-size:var(--fs-13);font-weight:650}
@@ -50,5 +48,5 @@
   .k-checks .c-ck>summary{grid-template-columns:minmax(0,1fr) 150px 14px}
   .k-checks .prog{display:none}
   .k-checks .pn{grid-template-columns:minmax(0,1fr);margin:0 8px}
-  .term{margin:6px 0 0}
+  .term{margin:6px 0 0;padding-left:46px}
 }

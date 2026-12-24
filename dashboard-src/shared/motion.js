@@ -2,6 +2,7 @@
 // its own (scripts/dashboard/tokens.js names them). A moving element carries data-motion with the words of what it does; motion.css plays
 // Mark, Done, Value, Panel and Window, this file Open, Place, Slide and the way out of what left. Nothing waits for a movement.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import "./stay.js";
 
 const KEY = "trickster-motion"; // "1" or "0" once the user set it: kept in this browser
 const HOLD = 1000; // the words go after the longest movement (t-mark) is over; no movement's time

@@ -37,6 +37,7 @@
 /* a line that opens: the arrow in the sign column, the whole row its target */
 .done-fold{display:flex;flex-direction:column;justify-content:center;min-height:51px;padding-left:54px}
 .done-rest{min-height:36px}
+.done-day>.done-closed>.done-r:first-child{border-top:0}
 .done-open{display:block;font-size:13px;font-weight:600;line-height:20px;text-align:left}
 .done-open::after{content:"";position:absolute;inset:0}
 .done-open b{font-weight:inherit}
@@ -73,7 +74,7 @@
 .went-b .done-open{display:flex;align-items:center;gap:14px;flex:0 1 auto;min-width:0;font-weight:450}
 .went-b .done-open::after{inset:0}
 .went-b .done-open>svg{position:static;flex:none;width:16px;margin:0}
-.went-list{max-height:196px;padding:4px 8px 4px 0;border-top:1px solid var(--line)}
+.went-list{max-height:204px;padding:0 8px 0 0}
 .went-list .done-r .b>:first-child{font-weight:500}
 /* under 1000 px: one column, one scroll, one footer */
 @container s4 (max-width:1000px){.done-cols,.done-went{display:block}.done-pair{display:block;max-height:var(--high);overflow-y:auto;scrollbar-gutter:stable}.done-cols>.split,.done-half>.lf{display:none}.done-half>.scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.done-one-foot{display:block}.done-cols .wide{display:none}.done-cols .slim{display:inline}}
