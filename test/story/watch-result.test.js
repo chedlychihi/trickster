@@ -10,6 +10,10 @@ const { world, until, script, read } = require("../helpers/next-step");
 const { ROOT } = require("../helpers/project");
 
 const T = { timeout: 120000 };
+/** watches `child` for `ms`; returns early when it ends */
+async function stays(child, ms) {
+  for (const end = Date.now() + ms; Date.now() < end && child.exitCode === null;) await new Promise((resolve) => setTimeout(resolve, 50));
+}
 const reads = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "checks").length;
 
 /** story #1 of session s1 is built and shipped at the head; its run reads `bucket` */
@@ -131,7 +135,7 @@ test("a watch says why a built head is not shipped, though the builder's end alr
   assert.equal(done.code, 0, done.output);
   assert.equal(done.output.match(/uncommitted changes/g)?.length, 1, done.output);
   const again = p.watching();
-  await new Promise((resolve) => setTimeout(resolve, 4000));
+  await stays(again.child, 4000);
   assert.equal(again.child.exitCode, null, "the same reason is not news twice");
   again.child.kill();
   await again.done;
