@@ -107,5 +107,12 @@ Refusals and races, added to the spec's journeys:
   - Second (`steps-plan.js`), C, calls and places of B, the next-story item of D: `scripts/story/{next,next-start,orchestrate,spec-ready}.js`, `scripts/hooks/{welcome,checkpoint,agent-slots}.js`, `scripts/checks/doctor.js`.
 - **Step 3, the first builder** (D): merge start (`scripts/ship/merge.js`), main red, background work.
 
+## Touches
+Changed files that the spec's `## Touches` does not name (the spec is at its size limit):
+- Code: `scripts/hooks/agents-entry.js`, `scripts/hooks/agents-tool.js`, `scripts/checks/short-path.js`, `scripts/ship/auto-merge.js`, `scripts/ship/start-cli.js`, `scripts/story/one-list.js`, `scripts/story/steps-review.js`.
+- Docs: `rules/playbook-loop.md`, `skills/orchestrate/idea.md`, `docs/checks.md`, `docs/specs/next-step-starts.md`, `docs/specs/next-step-starts-data.md`.
+- Test helpers: `test/helpers/next-step.js`, `test/helpers/review-hook.js`.
+- Tests: `test/install/fast-hooks-count.test.js`, `test/lib/own-temp-background.test.js`, `test/merge/auto-merge-switch.test.js`, `test/merge/merge-pipeline.test.js`, `test/merge/next-step-merge.test.js`, `test/ship/next-step-github.test.js`, `test/ship/next-step-local.test.js`, `test/ship/ship-gates.test.js`, `test/story/agents-per-profile.test.js`, `test/story/before-build.test.js`, `test/story/looks-finished.test.js`, `test/story/next-start.test.js`, `test/story/next-step-round.test.js`, `test/story/open-steps.test.js`, `test/story/overdue.test.js`, `test/story/watch-result.test.js`, `test/unit/chat-titles.test.js`, `test/unit/short-path.test.js`, `test/unit/start-cli.test.js`, `test/unit/workflow-map-events.test.js`.
+
 ## Status
 - 23-12: written with the spec; read as its builder at a5a5d42a.
