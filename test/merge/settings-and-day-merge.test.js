@@ -14,6 +14,8 @@ const { PIN, gitIn } = require("../helpers/project");
 const { put } = require("../helpers/ship");
 const AC = require("../../scripts/ship/approval-carry");
 const AM = require("../../scripts/ship/auto-merge");
+const { openStore } = require("../../scripts/story/store");
+const { appendFact } = require("../../scripts/story/facts");
 const { parseConfig, loadConfig } = require("../../scripts/lib/config");
 
 const T = { timeout: 60000 };
@@ -160,8 +162,13 @@ test("value 8: riskyMerge lets a risky PR merge by day; every stop of the user's
   assert.equal(p.may(2, RISKY_GOT), null, "on, by day");
   assert.match(String(p.may(2, RISKY_GOT, { caller: "builder" })), /main conversation/, "asked by an agent");
   for (const number of [3, 4]) assert.match(String(p.may(number, RISKY_GOT)), /never merges a config or workflow change/);
+  openStore(p.wt).change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 2 ? { ...one, route: { path: "risky", by: "owner" } } : one)) } }));
+  appendFact(path.join(p.state, "facts.jsonl"), { story: "2", kind: "approved", by: "hook", data: { sha: p.heads[1] } });
+  const next = () => { const run = p.run("next", ["2"]); assert.equal(run.status, 0, say(run)); return run.stdout; };
+  assert.doesNotMatch(next(), /say yes to the merge/, "on, by day: next agrees with the gate");
   p.away(true);
   assert.notEqual(p.may(2, RISKY_GOT), null, "never in Away");
+  assert.match(next(), /say yes to the merge/, "Away: next agrees with the gate");
   p.away(false);
   const tagged = p.run("story", ["set", "2", "--tag", "ship-blocker"]);
   assert.equal(tagged.status, 0, say(tagged));

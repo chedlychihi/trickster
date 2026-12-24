@@ -183,7 +183,8 @@ test("journey: a normal change keeps the security approval, a gate file ends it,
     assert.equal(p.atStart(1).refused, undefined);
     const run = p.run("merge", ["1"]);
     assert.equal(run.status, 1, say(run));
-    assert.match(say(run), /security-reviewer/);
+    assert.match(say(run), /security-reviewer[^;\n]*a card-reviewer called for a security look/);
+    assert.doesNotMatch(say(run), /not at the PR head/);
   });
   await t.test("value 6: a security approval of an older commit after the call still waits, one at the call's commit counts and merges", () => {
     p.say(1, "security", "APPROVED", H2);
