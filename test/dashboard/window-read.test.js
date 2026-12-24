@@ -119,7 +119,7 @@ test("part D: the documents list titles with state and time, counts them, shows 
   const id = specced(w, "Documented", "feature/docs", "documented.md");
   w.patch(id, { link: { branch: "feature/docs", pr: 77 } });
   w.doc("docs/specs/documented.md");
-  fs.writeFileSync(path.join(w.main, "docs", "specs", "documented.md"), `# The spec\n\n| Name | Value |\n|---|---|\n| a | b |\n`);
+  fs.writeFileSync(path.join(w.main, "docs", "specs", "documented.md"), `# The spec\n\nFeature: one thing.\nGoal: another.\n\n| Name | Value |\n|---|---|\n| a | b |\n`);
   w.doc(`.trickster/handoffs/${id}-card-reviewer.md`);
   w.doc(`.trickster/handoffs/${id}-builder.md`);
   fs.writeFileSync(path.join(w.main, ".trickster", "handoffs", `${id}-builder.md`), "# Built\n\nBuilt the panel. Nothing else.\n");
@@ -137,10 +137,12 @@ test("part D: the documents list titles with state and time, counts them, shows 
   assert.match(words(rows.find((el) => /built/i.test(words(el)))), /Built the panel\./);
   assert.doesNotMatch(words(rows.find((el) => /test-writer/i.test(words(el)))), /approved|changes|agreed/i);
   assert.match(of("spec"), /agreed/i);
+  assert.match(of("spec"), /today, \d\d:\d\d/);
   assert.match(text(page), /feature\/docs/);
   assert.match(text(page), /#77/);
   rows.find((el) => el.getAttribute("data-kind") === "spec").querySelector("[data-doc-open]").click();
   await page.until(() => page.$("[data-reader] [data-doc-text] table"), 6000, "the formatted spec in the reader");
+  assert.deepEqual(page.$$("[data-reader] [data-doc-text] p > strong").map(words), ["Feature:", "Goal:"]);
   page.$("[data-reader] [data-doc-close]").click();
   await page.until(() => !page.$("[data-reader]") && part(page, "[data-doc-row]"), 6000, "back to the list");
 });

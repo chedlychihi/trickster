@@ -8,7 +8,14 @@ import { Icon } from "./Icon.jsx";
 
 const CHIP_WORD = /^(hand-?off|night report|spec|review|pictures)\s*[:,-]\s*/i;
 const two = (n) => String(n).padStart(2, "0");
-export const writtenAt = (at) => { const date = new Date(at); return Number.isFinite(date.getTime()) ? `${two(date.getDate())}-${two(date.getMonth() + 1)}, ${two(date.getHours())}:${two(date.getMinutes())}` : ""; };
+export const writtenAt = (at) => {
+  const date = new Date(at);
+  if (!Number.isFinite(date.getTime())) return "";
+  const day = date.toDateString() === new Date().toDateString() ? "today" : `${two(date.getDate())}-${two(date.getMonth() + 1)}`;
+  return `${day}, ${two(date.getHours())}:${two(date.getMinutes())}`;
+};
+// a spec's opening lines stand as bold paragraphs, as drawn
+const labelled = (text) => text.replace(/^(Feature|Goal):/gm, "\n**$1:**");
 
 /** `title`, or with `headed` the text's own first heading after it; `missing`: what a 404 says, with `url` on GitHub */
 export function Reader({ src, title, headed, meta = [], missing, url, onBack, onClose }) {
@@ -44,7 +51,7 @@ export function Reader({ src, title, headed, meta = [], missing, url, onBack, on
       <Button small control="close" label="Close" onClick={onClose}><Icon name="x" size={14} />Close</Button>
     </header>
     <div class="reader-body">
-      {data ? <><div data-doc-text tabindex="0"><Markdown text={headed && head ? data.text.slice(head[0].length) : data.text} known={data.known} /></div>
+      {data ? <><div data-doc-text tabindex="0"><Markdown text={headed ? labelled(head ? data.text.slice(head[0].length) : data.text) : data.text} known={data.known} /></div>
         {data.truncated && <p class="hint">Cut at 200 KB</p>}</>
         : !done ? <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>
         : gone && missing ? <><p>{missing}</p>{url?.startsWith("https://github.com/") && <a class="btn" href={url} target="_blank" rel="noopener noreferrer">Open on GitHub</a>}</>
