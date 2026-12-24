@@ -79,7 +79,7 @@ Order: A, B, C, D.
 - B: new `scripts/ship/drawings.js`; `scripts/ship/ship.js`, `scripts/checks/doctor.js`
 - C: new `scripts/story/drawings-current.js`; scripts/story/spec-ready.js, `scripts/story/spec-agree.js`, `scripts/lib/after-picture.js`, `scripts/story/daily.js`
 - D: docs/specs/pictures/**, docs/pictures/**, `rules/feature-spec.md`, `rules/component-sheet.md`, `agents/ux-reviewer.md`, `agents/builder.md`, `skills/orchestrate/ux-draw.md`, `skills/orchestrate/ux-looks.md`, `skills/orchestrate/ux-round.md`, `docs/rules/dashboard-look.md`, `docs/features/story-window-look-notes.md`, `README.md`. The first two stand without code marks: other stories in work add their own pictures there, theirs stay. dashboard-look.md is declared: #1252 changes its two picture paths only
-- Fix round: `scripts/lib/git-bounded.js` (new), `scripts/story/check-invariants.js`, `scripts/dashboard/tokens.js` (one comment; #1271 also edits this file)
+- Fix round: `scripts/lib/git-bounded.js` (new), `scripts/story/check-invariants.js`
 
 **Old tests**:
 - `test/docs/phase4b-docs-targets.test.js` "every real spec's Targets SHAs match": update, only the form of the line is checked (GitHub's checkout has no history)
