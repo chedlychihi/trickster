@@ -79,7 +79,7 @@ Leaving and off:
 ## Touches
 **Files and callers**: `scripts/story/{steps,checklist,archive,daily,retro,retro-log,status,status-print,next-start,orchestrate,cli,cli-more,cli-cards}.js`, `scripts/hooks/{agents-status,agent-verbs}.js`, `scripts/codex/jobs.js`, `scripts/ship/ship.js`, `scripts/lib/config-work.js`. New: `story/points`, `story/points-apply`; `agents-status.js` (255 lines) and `ship.js` (245) get one call each.
 **Texts**: rules `playbook-loop`, `story-writing`; agent `explore-cheap`; skills `orchestrate` (list, notice, batch), `retro`, `session-end`; `docs/rules/team-playbook.md`.
-**Gone or changed**: the playbook line "An old story … is refined before it is specced" (B, replaced by value 2), "nothing closes on its own" in `session-end` (C), `story show` prints ticked lines under `History` (A), `retro log` prints a number (C), open entries in `retro gather` are lessons only (C)
+**Gone or changed**: changed `docs/rules/team-playbook.md` (B); changed `skills/session-end/SKILL.md` (C); changed `story show` (A); changed `retro log` (C); changed `retro gather` (C)
 **Old tests** (search by hand):
 
 | Test file | Do | What, or into which test | Part |
