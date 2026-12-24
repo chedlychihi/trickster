@@ -67,10 +67,10 @@ function openLines(store) {
 }
 
 /** #1296: one story asked for: its waiting draft is opened or named, and whether the merge is its next step */
-function askedOf(store, item) {
+function askedOf(store, item, json) {
   try {
-    const drafts = require("../ship/opens-green").readSaved(store).filter((one) => one.key.startsWith(`draft:${item.link?.pr}:`)).map((one) => one.line);
-    return { drafts, approved: Boolean(item.link?.pr) && require("./steps-plan").stepsOf(store, { only: item.id }).steps.some((one) => one.row === "approved") };
+    const drafts = json ? [] : require("../ship/opens-green").readSaved(store).filter((one) => one.key.startsWith(`draft:${item.link?.pr}:`)).map((one) => one.line);
+    return { drafts, approved: Boolean(item.link?.pr) && require("./steps-plan").stepsOf(store, { only: item.id }).steps.some((one) => one.row === "approved" && !one.waits) };
   } catch (error) { return { drafts: [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`] }; }
 }
 
@@ -104,7 +104,7 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   const Switches = require("../lib/switches");
   const switchOn = Switches.get(store.root, "autoMerge").value === "on", risky = require("../ship/auto-merge").riskyTimes({ root: store.root, config: store.config }); // #978, #1265: else the owner's yes is needed to merge
   const stories = items.map((item) => {
-    const asked = words.length ? askedOf(store, item) : { drafts: [] };
+    const asked = words.length ? askedOf(store, item, args.includes("--json")) : { drafts: [] };
     const state = asked.approved ? { id: "waiting-merge", text: `approved, PR #${item.link.pr}` } : model.states[item.id] || { id: "unknown", text: "state unknown" };
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
     const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
