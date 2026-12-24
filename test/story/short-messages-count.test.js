@@ -85,12 +85,13 @@ test("saves nothing and leaves the pack of story learn as it is", { timeout: 120
   const p = counted(t);
   const before = p.learn(["--transcript", p.file]);
   assert.equal(before.status, 0, before.stderr);
+  const packed = fs.readFileSync(before.stdout.trim(), "utf8");
   const files = p.tmp();
   const facts = p.facts();
   check(p.learn(["--messages", p.file]));
   assert.deepEqual(p.tmp(), files, "no file in the state's tmp folder");
   assert.equal(p.facts(), facts, "no fact written");
   const after = p.learn(["--transcript", p.file]);
-  assert.equal(after.stdout.trim(), before.stdout.trim(), "the same pack, byte for byte");
-  assert.ok(before.stdout.includes('"pack"'), "a real pack was there to compare");
+  assert.equal(fs.readFileSync(after.stdout.trim(), "utf8"), packed, "the same pack, byte for byte");
+  assert.ok(packed.includes('"pack"'), "a real pack was there to compare");
 });

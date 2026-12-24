@@ -1,6 +1,6 @@
 // `trickster story learn [--transcript <path>]`: the session's prompts as windows (the
-// prompt, the 2 turns before it, the facts between), redacted and capped, printed as JSON (the "pack") and written to
-// <state>/tmp/learn-<hash>.json. It files nothing; `--apply <labels.json>` (learn-apply.js) does, after the
+// prompt, the 2 turns before it, the facts between), redacted and capped, written as JSON (the "pack") to
+// <state>/tmp/learn-<hash>.json; only that path is printed. It files nothing; `--apply <labels.json>` (learn-apply.js) does, after the
 // prompt-reader agent labelled the windows. Tests: test/*/watch-and-learn*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -86,8 +86,9 @@ function pack(rest, { store, env, out, err, cwd }) {
   const hash = crypto.createHash("sha256").update(JSON.stringify(windows)).digest("hex").slice(0, 16);
   const result = { pack: hash, windows, skipped: skipped + dropped };
   fs.mkdirSync(tmpOf(store), { recursive: true });
-  fs.writeFileSync(path.join(tmpOf(store), `learn-${hash}.json`), JSON.stringify(result));
-  out(JSON.stringify(result));
+  const packFile = path.join(tmpOf(store), `learn-${hash}.json`);
+  fs.writeFileSync(packFile, JSON.stringify(result));
+  out(packFile); // #1190: the path only, the prompt-reader reads the file itself
   return 0;
 }
 

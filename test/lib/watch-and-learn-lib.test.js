@@ -58,7 +58,7 @@ test("transcript order: --transcript, the recorded path, the cwd folder, the mai
   const projects = path.join(p.claude, "projects");
   const wtDir = path.join(projects, folderOf(p.wt));
   const mainDir = path.join(projects, folderOf(p.main));
-  const seen = (args) => { const done = p.learn(args); assert.equal(done.status, 0, done.stderr); return done.stdout; };
+  const seen = (args) => { const done = p.learn(args); assert.equal(done.status, 0, done.stderr); return done.stdout + done.packText; };
 
   assert.match(seen([]), /no transcript found/, "none");
   mk("m.jsonl", mainDir, "FROMMAIN");
