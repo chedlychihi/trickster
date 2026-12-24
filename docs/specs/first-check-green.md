@@ -94,7 +94,7 @@ Leaving and off:
 ## Touches
 **Files and callers**:
 - A: new `scripts/checks/early-tests.js`; `scripts/lanes/end-check.js`; `scripts/ship/ship.js`; one comment line in the 13 files of value 2, among them `test/docs/phase4b-docs.test.js` (held by #1273 too: the mark only)
-- B: `scripts/ship/ship.js`, `scripts/ship/merge.js`; new `scripts/ship/opens-green.js`; `scripts/story/watch-results.js` (held by #1273 too: one call only), scripts/story/orchestrate.js, scripts/story/needs-you.js
+- B: `scripts/ship/ship.js`, `scripts/ship/merge.js`; new `scripts/ship/opens-green.js`; `scripts/story/watch-results.js` (held by #1273 too: one call only), scripts/story/orchestrate.js, scripts/story/needs-you.js, `scripts/story/agents-cli.js` (held by #1273 too: one call, the watch names a waiting draft)
 - C: new `scripts/story/first-try.js`; `scripts/lanes/check-github.js`, `scripts/lanes/check-github-wait.js`; scripts/story/recap.js, scripts/story/retro-lenses.js
 - D: `rules/test-quality.md`, skills/ship-a-branch/SKILL.md, skills/ci-failure/SKILL.md
 
