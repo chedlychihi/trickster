@@ -42,4 +42,4 @@ Measured by hand on the running page, closed and open, at 1100 and 1900 px: the 
 
 ## Status
 
-- Done: part A built and measured; part B drawn and confirmed (owner 24-12: built like the two pictures, without the box of an open row). Part B built and measured. Value 6 follows the confirmed drawing: the sign stands on the middle of its row.
+- Done: part A built and measured; part B drawn and confirmed (owner 24-12: built like the two pictures, without the box of an open row). Part B built and measured. Value 6 follows the confirmed drawing: the sign stands on the middle of its row. Picture-check round done and measured at 1100 and 1700 px; a list already at its top cannot hold the clicked row when a taller one above it closes (the row moves up and stays in view).
