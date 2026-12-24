@@ -156,6 +156,7 @@ function main(argv) {
   if (command === "references") return require("../scripts/references/cli").main(rest);
   if (["set", "settings", "unset"].includes(command)) return require("../scripts/settings/cli").main(command, rest); if (command === "switch") return require("../scripts/switch/cli").main(rest);
   if (command === "first-push") return require("../scripts/install/first-push").main(rest);
+  if (command === "show") return require("../scripts/show/cli").main(rest);
   if (command === "profile") return require("../scripts/profile/cli").main(rest);
   if (command === "work") return require("../scripts/work/cli").main(rest);  if (command === "extend") return require("../scripts/extend/cli").main(rest);
   if (command === "codex") return require("../scripts/codex/cli").main(rest);

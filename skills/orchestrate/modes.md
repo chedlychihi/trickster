@@ -1,7 +1,7 @@
 # modes (read from the skill's steps)
 
 Two choices, per clone: the work profile (how much runs) and away (off, or on until a
-time). `trickster work` prints both; `trickster work <profile>` sets the profile (unset: `work.default`, normal);
+time). `trickster show` prints both and never asks (a change runs as its own command); `trickster work <profile>` sets the profile (unset: `work.default`, normal);
 `trickster work --away <hours|HH:MM|open|off>` sets away on top of any profile. Say both at start. Offer `light`
 to a busy user or after a usage limit. A profile changes parallelism, never checks.
 Every mode has three usage limits, each on its own (`notice.md` "Slots"):
