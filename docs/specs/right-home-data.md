@@ -1,7 +1,7 @@
 <!-- template: spec -->
-# Right home: the documentation audit, sources, old tests (#1298)
+# Right home: the documentation audit, sources, old tests
 
-Data of `right-home.md`. The user's yes: note on #1298, 24-12.
+Belongs to `right-home.md`. The user's yes: note on #1298, 24-12.
 
 ## Spec values
 
