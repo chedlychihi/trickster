@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const { readJson, writeJson } = require("../lib/artifacts");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
+const { labelled } = require("../lib/commit-words");
 // Loaded when a card is written, not by every gate reader (the module budget)
 const rules = (...args) => require("./card-rules").rules(...args);
 const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
@@ -125,7 +126,7 @@ const gateRefusal = (store, item, options) => gateReasons(store, item, options)[
 function testsRefusal(store, item, route, who) {
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
-  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
+  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's commit with a "Tests first:" line and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
 }
 
 /** Nothing starts below the line (#1191 value 6): a blocker, a hotfix and a story with its own open PR still do. Local state, never gh */
@@ -221,25 +222,27 @@ function formatReview(result) {
   ].join("\n");
 }
 
-/** The commits of `git log --reverse --name-only --format=%x01%s`: [{ subject, files }] */
+/** The commits of `git log --reverse --name-only --format=%x01%B%x02`: [{ subject, message, files }] */
 const commitsOf = (text) => lf(text).split("\x01").slice(1).map((chunk) => {
-  const [subject, ...rest] = chunk.split("\n");
-  return { subject: subject.trim(), files: rest.map((line) => line.trim()).filter(Boolean) };
+  const [message, files = ""] = chunk.split("\x02");
+  return { subject: message.split("\n")[0].trim(), message, files: files.split("\n").map((line) => line.trim()).filter(Boolean) };
 });
 
 // A test file in any language: a test(s)/ folder, or *.test.* / *_test.* / test_*.* / *.spec.*
 const isTest = (file) => /(^|\/)(tests?|__tests__|spec)\//.test(file) || /(\.|_)(test|spec)\.[a-z]+$/i.test(file) || /(^|\/)test_[^/]+$/.test(file);
 const isCode = (file) => !isTest(file) && !file.startsWith("docs/") && !/\.md$/i.test(file);
 
-/** { ok } or { ok: false, problem }: a "Tests first" commit touching a test file, before every code commit */
-function testsFirst(commits) {
+/** { ok } or { ok: false, problem }: a "Tests first:" commit touching a test file, with no code in it or before it (code as the gate judges it) */
+function testsFirst(commits, config = {}) {
+  const { isCodeFile } = require("../checks/feature-tests"); // late: feature-tests requires this module
   if (!commits.length) return { ok: false, problem: "no commits on the branch" };
-  const at = commits.findIndex((one) => /^tests first\b/i.test(one.subject));
-  if (at < 0) return { ok: false, problem: 'no "Tests first:" commit' };
-  if (!commits[at].files.some(isTest)) return { ok: false, problem: `"${commits[at].subject}" touches no test file` };
-  const late = commits.slice(0, at).find((one) => one.files.some(isCode));
-  return late ? { ok: false, problem: `"${late.subject}" changes code before the "Tests first:" commit` } : { ok: true };
+  const found = commits.filter((one) => labelled(one.message ?? one.subject));
+  if (!found.length) return { ok: false, problem: 'no "Tests first:" commit' };
+  const first = found.find((one) => one.files.some(isTest));
+  if (!first) return { ok: false, problem: `"${found[0].subject}" touches no test file` };
+  const late = commits.slice(0, commits.indexOf(first) + 1).find((one) => one.files.some((file) => isCodeFile(file, config)));
+  if (!late) return { ok: true };
+  return { ok: false, problem: late === first ? `"${late.subject}" is the "Tests first:" commit and changes code` : `"${late.subject}" changes code before the "Tests first:" commit` };
 }
-
 
 module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

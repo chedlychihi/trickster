@@ -32,11 +32,12 @@ function parseRef(text) {
 }
 
 /**
- * The story a PR names: its branch `<prefix>/<clone>-<n>-…`, else its title `<clone>-<n>: …` or `[<clone>-<n>] …`;
+ * The story a PR names: its branch `<prefix>/<clone>-<n>-…`, else its title `<clone>-<n>: …` or `[<clone>-<n>] …`, a `type:` title `… (<clone>-<n>)`;
  * null without one (a bare "#12" in a title is as often an issue as a story)
  */
 function refIn({ title, branch } = {}) {
-  const found = /^[\w.-]+\/([a-z])-(\d+)(?:-|$)/.exec(String(branch ?? "")) || /^\[?([a-z])-(\d+)(?:\]|:)/.exec(String(title ?? "").trim());
+  const text = String(title ?? "").trim();
+  const found = /^[\w.-]+\/([a-z])-(\d+)(?:-|$)/.exec(String(branch ?? "")) || /^\[?([a-z])-(\d+)(?:\]|:)/.exec(text) || (isTyped(text) && TAIL.exec(text));
   return found ? { clone: found[1], id: Number(found[2]) } : null;
 }
 
@@ -48,10 +49,24 @@ function branchName(item, clone, prefixes = ["feature", "fix", "chore", "docs"],
   return `${prefix}/${refOf(item.id, clone)}-${slug(item.title)}`;
 }
 
-/** The PR title of a story: "<ref>: <title>" */
-const prTitle = (item, clone) => `${refOf(item.id, clone)}: ${item.title}`;
+/** A `type: x` or `type(scope): x` title, as a project's title check asks: its ref stands at the end */
+const isTyped = (title) => /^[a-z]+(\([^()]*\))?: \S/.test(String(title));
+const TAIL = / \(([a-z])-(\d+)\)$/;
 
-/** A PR title without its ref ("a-7: Cart" → "Cart") */
-const titleWithoutRef = (title) => String(title ?? "").replace(/^\[?[a-z]-\d+(?:\]|:)\s*/, "").trim();
+/** The PR title of a story: "<ref>: <title>", a type: title "<title> (<ref>)"; one that has its ref already stays */
+function prTitle(item, clone) {
+  const ref = refOf(item.id, clone), title = String(item.title);
+  if (isTyped(title)) return title.endsWith(` (${ref})`) ? title : `${title} (${ref})`;
+  return title.startsWith(`${ref}:`) ? title : `${ref}: ${title}`;
+}
 
-module.exports = { CLONE_FILE, isClone, cloneIdOf, setCloneId, refOf, parseRef, refIn, branchName, slug, prTitle, titleWithoutRef };
+/** The title of a strict project that has no type: "chore: <title> (<ref>)", at most 100 characters */
+const choreTitle = (title, ref) => `${`chore: ${title.charAt(0).toLowerCase()}${title.slice(1)}`.slice(0, 97 - ref.length).trimEnd()} (${ref})`;
+
+/** A PR title without its ref ("a-7: Cart" → "Cart", "feat: cart (a-7)" → "feat: cart") */
+const titleWithoutRef = (title) => {
+  const text = String(title ?? "").replace(/^\[?[a-z]-\d+(?:\]|:)\s*/, "").trim();
+  return isTyped(text) ? text.replace(TAIL, "") : text;
+};
+
+module.exports = { CLONE_FILE, isClone, cloneIdOf, setCloneId, refOf, parseRef, refIn, branchName, slug, isTyped, prTitle, choreTitle, titleWithoutRef };

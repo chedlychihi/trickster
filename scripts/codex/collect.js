@@ -13,6 +13,7 @@ const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { couldNot } = require("../checks/files");
+const { labelled, unseen } = require("../lib/commit-words");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
@@ -20,8 +21,11 @@ const { currentMode } = require("../lib/workflow-mode");
 
 const names = (root) => git(root, ["diff", "--no-ext-diff", "--no-textconv", "--cached", "--name-only", "--no-renames", "-z"]).split("\0").filter(Boolean);
 const apply = (root, text) => { if (text.trim()) git(root, ["apply", "--index", "--binary", "--whitespace=nowarn", "-"], { input: text }); };
-const commit = (root, subject) => {
-  git(root, ["commit", "-m", subject, "-m", "Co-Authored-By: Codex <noreply@openai.com>"]);
+/** A commit in the job's stage, which has no hooks: the main checkout `repo` says its form */
+const commit = (root, subject, repo) => {
+  const words = unseen(repo, { subject, trailer: "Co-Authored-By: Codex <noreply@openai.com>" });
+  if (words.refused) console.log(`commit rule refused both forms, committed as chore: ${words.refused}`);
+  git(root, ["commit", "-m", words.message]);
   return git(root, ["rev-parse", "HEAD"]).trim();
 };
 /** A changed file whose base version is LF-only goes back to LF (a CRLF rewrite, as under core.autocrlf=true, would be a whole-file change); CRLF and new files keep their bytes */
@@ -36,12 +40,12 @@ function lfAtBase(stage, base) {
     if (!old.includes("\r") && !old.includes(0) && !bytes.includes(0)) fs.writeFileSync(file, bytes.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
   }
 }
-/** `sha` is a "Tests first:" commit up to `base` (a `wip:` subject never counts) and, when the branch's own, one the merge gate accepts: before the first code commit */
+/** `sha` has a "Tests first:" line, is up to `base` and, when the branch's own, one the merge gate accepts: before the first code commit */
 function firstCommit(root, store, sha, base) {
   let full;
   try {
     git(root, ["merge-base", "--is-ancestor", sha, base]);
-    if (!/^Tests first:/i.test(git(root, ["log", "-1", "--format=%s", sha]))) return false;
+    if (!labelled(git(root, ["log", "-1", "--format=%B", sha]))) return false;
     full = git(root, ["rev-parse", `${sha}^{commit}`]).trim();
   } catch { return false; }
   const own = branchCommits(root, store, base);
@@ -174,15 +178,15 @@ async function collect(root, text, { env = process.env } = {}) {
         // A builder can start from the test-writer's existing failing commit.
         const written = Cards.testsWrittenOf(store, item.id);
         // #438 Fix 9d: the recorded commit may sit anywhere below the job's base, before the branch's first code commit
-        if (!written || !firstCommit(root, store, written.data.commit, job.base)) throw new Error("No tests-first patch or existing Tests first: commit before the branch's first code commit");
+        if (!written || !firstCommit(root, store, written.data.commit, job.base)) throw new Error("No tests-first patch or existing commit with a "Tests first:" line before the branch's first code commit");
         existing = written.data.commit;
       }
       const trust = trustDir(root);
-      // from an existing Tests first: commit, the job's test files are the ones that commit changed
+      // from an existing tests-first commit, the job's test files are the ones that commit changed
       const files = testFiles(stage, existing ? git(stage, ["diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", existing]).split("\0") : tests);
       if ((required || tests.length) && !files.length) throw redError(`The tests-only patch has no *.test.js file${tests.length ? `: ${tests.join(", ")}` : ""}`);
       const { failing } = files.length ? await lanes(stage, store, { red: true, trust, files }) : { failing: 0 };
-      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`) : existing || job.base;
+      const testsCommit = tests.length ? commit(stage, `Tests first: #${item.id} ${item.title}`, require("../lib/main-checkout").mainCheckout(root)) : existing || job.base;
       if (supplied) apply(stage, supplied[1]);
       else materialize(stage, target, false);
       if (names(stage).some(Cards.isTest)) throw new Error("The implementation patch changes tests; put all tests in tests-first.patch");
@@ -207,7 +211,7 @@ async function collect(root, text, { env = process.env } = {}) {
       sameTree(target, snapshot(stage));
       lfAtBase(stage, job.base);
       git(stage, ["add", "-A"]);
-      const head = commit(stage, `Codex: #${item.id} ${item.title}`);
+      const head = commit(stage, `Codex: #${item.id} ${item.title}`, main);
       release = await lock();
       if (!unchanged()) throw new Error("The Codex job changed while its lanes ran; run trickster codex collect again");
       // the lanes ran the job's code unsandboxed: it could have changed the job clone's git setup meanwhile

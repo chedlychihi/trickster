@@ -11,19 +11,19 @@ function briefBranch(ctx, id, role) {
   return facts.findLast((one) => one.kind === "agent-started" && parseRef(one.story)?.id === id && one.data?.role === role && one.data?.branch)?.data.branch || null;
 }
 
-/** `tests-written`: the branch exists, the line's commit is its first Tests first: commit (before any code), failing > 0 → { why, ask } or {} */
+/** `tests-written`: the branch exists, the line's commit has a Tests first: line (before any code), failing > 0 → { why, ask } or {} */
 function testsProblem(ctx, { branch, commit, failing }) {
   const { headOf } = require("../hooks/review-gate");
   const { branchCommits, testsFirst, laterTests } = require("../checks/feature-tests");
-  const bad = (why) => ({ why, ask: `${why}; send the line again for the branch's first Tests first: commit with failing=<n> above 0, or report BLOCKED without the fact line` });
+  const bad = (why) => ({ why, ask: `${why}; send the line again for a commit of the branch with a Tests first: line, with failing=<n> above 0, or report BLOCKED without the fact line` });
   if (!headOf(ctx, branch)) return { why: `branch ${branch} not found`, ask: null }; // gone or force-pushed: no line fixes it
   const commits = branchCommits(ctx.root, ctx.store, branch).filter((one) => !one.merge);
-  const first = testsFirst(commits, ctx.store.config).tests[0]; // before any code commit; a spec or docs commit may precede it (#1012)
-  if (!first) return bad(`first commit "${commits[0]?.subject ?? "none"}" is not Tests first:`);
+  const { tests } = testsFirst(commits, ctx.store.config); // before any code commit; a spec or docs commit may precede it (#1012)
+  if (!tests.length) return bad(`first commit "${commits[0]?.subject ?? "none"}" is not Tests first:`);
   const named = commits.find((one) => one.hash.startsWith(commit.toLowerCase()));
-  // a part's tests-only commit after a sibling's code (#1121) counts like the first
-  if (named && named !== first && laterTests(commits, named.hash, ctx.store.config)) return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
-  if (!first.hash.startsWith(commit.toLowerCase())) return bad(`commit ${commit.slice(0, 9)} is not the first commit (${first.hash.slice(0, 9)}) of ${branch}`);
+  // a part's tests-only commit after a sibling's code (#1121) counts too
+  if (named && !tests.includes(named) && laterTests(commits, named.hash, ctx.store.config)) return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
+  if (!tests.some((one) => one.hash.startsWith(commit.toLowerCase()))) return bad(`commit ${commit.slice(0, 9)} is not a "Tests first:" commit of ${branch} before its code (the first: ${tests[0].hash.slice(0, 9)})`);
   return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
 }
 
