@@ -33,7 +33,7 @@ const USAGE = `trickster ${VERSION}
                                       --dry-run prints what would go and what stays, removes nothing; also run when the line is reached
   next [<story>] [--json]             where a story is and what comes next, who does it, the command, what is yours (the workflow map)
   story [<command>]                   stories and facts: list, add, set, show, done, fact, watch, … (scripts/story/cli.js)
-  story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md
+  story status [--json] [--no-file] [--since <ISO>]  the plan as one view (local data only), also written to <state>/status.md; --night: the night run as one short table
   story track add|set|retire|list    tracks of the plan view; story line, story move: the order and its line; story status need add|done: notes
   changelog join [--version <heading>]  move the story fragments (docs/changes) into CHANGELOG.md; commit it yourself
   references [<command>]            picked references: add, reject, list [--area <name> | --story <id>], researched, drop
