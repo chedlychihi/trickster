@@ -69,3 +69,10 @@ test("without gh the saved snapshot keeps the known invariant 8 breaks, so gh's 
   assert.equal(result.skipped, "gh did not run");
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).breaks.sort(), ["2:1", "8:4"]);
 });
+
+test("invariant 8: a worktree left on a merged branch is removed through trickster, which keeps unsaved drawings", () => {
+  const found = require("../../scripts/story/check-invariants").checkInvariants({ facts: [], worktrees: [{ path: "C:/w é", branch: "feature/x" }],
+    items: [{ id: 7, title: "t", stage: "done", resolution: { kind: "done" }, link: { pr: 3, branch: "feature/x" } }],
+    prs: [{ number: 3, state: "MERGED", headRefName: "feature/x" }] }).find((one) => /worktree/.test(one.cause));
+  assert.match(found.fix, /^trickster worktree remove 7\b/);
+});

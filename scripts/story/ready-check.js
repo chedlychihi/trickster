@@ -62,7 +62,7 @@ function designStops(config, text) {
 }
 
 /** → { stops, warns } as lines without the story; `text` is the spec on `branch` */
-function check(store, { text, parts, touches, branch, ref, file }) {
+function check(store, { text, parts, touches, branch, ref, file, fetch = false }) {
   const { config } = store;
   const limit = limitOf(store);
   const stops = [], warns = [];
@@ -74,7 +74,7 @@ function check(store, { text, parts, touches, branch, ref, file }) {
   const files = Cards.pathsIn(touches);
   const { isScreenChange, readTargets } = require("../lib/ui-targets");
   if (isScreenChange(files, config)) {
-    const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root); // the pictures are on the story's branch
+    const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root, { spec: file, fetch }); // the pictures are on the story's branch
     if (reason) stops.push(`a screen change needs an owner-confirmed "Targets:" line: ${reason}`);
   }
   const probe = require("./probe-section").bodyOf(text, require("./probe-section").HEADING);
