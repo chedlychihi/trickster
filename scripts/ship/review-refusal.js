@@ -28,11 +28,13 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved) 
   const refs = [String(story.id), refOf(story.id, store.clone())], list = Facts.readFacts(store.factsFile).facts;
   const called = AC.lookCalled(list, refs, ctx.root); // #1265 value 6
   const has = (role) => !(role === "security" && called) && (Facts.verdictAt(list, refs, `${role}-reviewer`, head) === "APPROVED" || carry?.roles[role]);
+  // #1265 value 6: after the call the approval is at the head or behind it, so the line names the call, not the distance
+  const left = () => (called ? ": a card-reviewer called for a security look" : AC.behind(store, story));
   if (strict && !has("security")) {
-    if (profile.why === "risky route") lines.push(`risky route needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}`);
-    else lines.push(`#${story.id} ${touches}: ${unread ? "run merge again; if it stays unread, " : ""}run the security-reviewer on PR head ${sha}${AC.behind(store, story)}, then merge again`);
+    if (profile.why === "risky route") lines.push(`risky route needs the security-reviewer's APPROVED at ${sha}${left()}`);
+    else lines.push(`#${story.id} ${touches}: ${unread ? "run merge again; if it stays unread, " : ""}run the security-reviewer on PR head ${sha}${left()}, then merge again`);
   }
-  if (called && !strict && !has("security")) lines.push(`PR #${pr.number}: #${story.id}: a card-reviewer called for a security look: it needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}`);
+  if (called && !strict && !has("security")) lines.push(`PR #${pr.number}: #${story.id}: a card-reviewer called for a security look: it needs the security-reviewer's APPROVED at ${sha}`);
   let stale = false;
   const cardAsked = Short.askedOf(readers).includes("card"); // a short steering text is the security-reviewer's alone
   if (cardAsked && !has("card")) try { AC.staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread: Boolean(unread) }); } catch (error) { stale = true; lines.push(error.message); }

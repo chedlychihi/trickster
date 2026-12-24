@@ -11,6 +11,12 @@ function enabled(ctx) {
   if (Switches.get(ctx.root, "autoMerge").value !== "on") throw new Error(`--auto merges nothing: autoMerge is off (${line}); the owner turns it on with trickster switch autoMerge on`);
 }
 
+/** When a risky PR merges by itself: a night run, or by day and outside Away with riskyMerge; `next` asks this too */
+function riskyTimes(ctx) {
+  const night = Switches.nightOn(ctx.root);
+  return { night, day: !night && Switches.get(ctx.root, "riskyMerge").value === "on" && !require("./away-merge").away(ctx) }; // #1265 value 8
+}
+
 /** Throws when this PR waits for the owner: it changes the config or a workflow (or its diff is unread), by day and by night; or it is risky and neither a night run nor riskyMerge lets it (`got` is what `ready` returned) */
 function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
   enabled(ctx); // #1256: asked again at every ask, the owner may turn the switch off while a merge waits
@@ -23,8 +29,7 @@ function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
     && SD.sinceFork(ctx.root, require("../lib/branches").remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid))) bad = bad.filter((file) => file !== SD.FILE);
   if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge ${pr.number}`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";
-  const night = Switches.nightOn(ctx.root);
-  const day = !night && Switches.get(ctx.root, "riskyMerge").value === "on" && !AM.away(ctx); // #1265 value 8
+  const { night, day } = riskyTimes(ctx);
   const blocker = (night || (risky && day)) && AM.blockerFix(ctx, pr);
   if (blocker) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${blocker}): ${night ? "during a night run " : ""}its merge waits for the owner`); // #934 R8
   const asked = risky && (night || day) && AM.agent(ctx);
@@ -32,4 +37,4 @@ function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
   if (risky && !night && !day) throw new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}; ${Switches.switchLine(ctx.root, "riskyMerge")}); trickster merge ${pr.number} merges it with the owner's yes`);
 }
 
-module.exports = { enabled, mayMerge };
+module.exports = { enabled, mayMerge, riskyTimes };
