@@ -2,7 +2,17 @@
 // A skill or agent a step names is not listed here; a new one without a line in either place turns test/unit/workflow-map.test.js red.
 const skill = (id, reason) => ({ id, kind: "skill", name: id, line: reason, part: false, reason });
 const agent = (id, reason) => ({ id, kind: "agent", name: id, line: reason, part: false, reason });
-module.exports = { OTHERS: [
+// #1190 (docs/specs/role-quality.md value 3): how each role starts. step: the workflow itself; due: the "Due:" line
+// (roles-due.js); request: the user's words; some: only some stories need it. A role file without a row is red.
+const STARTS = {
+  "card-reviewer": "step", "spec-reviewer": "step",
+  "docs-checker": "due", "prompt-reader": "due", retro: "due",
+  "module-reviewer": "request", researcher: "request",
+  builder: "some", "ci-fixer": "some", "explore-cheap": "some", "pr-shipper": "some", "qa-runner": "some",
+  "screens-checker": "some", "security-reviewer": "some", "test-writer": "some", tracker: "some", "ux-reviewer": "some",
+};
+
+module.exports = { STARTS, OTHERS: [
   skill("assess", "judges one part from both sides on the owner's word"),
   skill("ci-failure", "reads a red PR check before anything is re-run"),
   skill("recap", "tells the user what is new and what it does for them"),

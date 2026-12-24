@@ -39,7 +39,24 @@ function mapNotes(root, config) {
       if (file && fs.existsSync(file) && !described(file)) notes.push(`note: ${one.kind === "agents" ? "agent" : "skill"} ${entry.name.replace(/\.md$/, "")}: no description line for the workflow map (${path.relative(root, file).replace(/\\/g, "/")})`);
     }
   }
-  return [...notes, ...require("../lib/own-gates").doctorNotes(root, config)];
+  return [...notes, ...require("../lib/own-gates").doctorNotes(root, config), ...roleNotes(root, config)];
+}
+
+/** #1190 value 3: one note for the step and due roles with no run here in 14 days (state.retentionDays when shorter); nothing in a younger clone, or with no merge in those days */
+function roleNotes(root, config) {
+  try {
+    const path = require("node:path");
+    const state = require("../lib/main-checkout").stateDir(root, { config });
+    const { facts } = require("../story/facts").readFacts(path.join(state, "facts.jsonl"));
+    const days = Math.min(14, config.state.retentionDays);
+    const since = Date.now() - days * 864e5;
+    if (!(Date.parse(facts[0]?.ts) <= since) || !facts.some((one) => one.kind === "merged" && Date.parse(one.ts) > since)) return [];
+    const ran = new Set(require("../lib/agent-runs").readAgentRuns(state, Date.now(), Infinity).filter((row) => Date.parse(row.at) > since).map((row) => row.role));
+    const off = (role) => (role === "prompt-reader" && !config.learn.enabled) || (role === "retro" && !require("../story/roles-due").ownerClone({ config, root }));
+    const names = Object.entries(require("../story/workflow-map-others").STARTS)
+      .filter(([role, kind]) => ["step", "due"].includes(kind) && !ran.has(role) && !off(role)).map(([role, kind]) => `${role} (${kind})`);
+    return names.length ? [`note: should run and did not in the last ${days} days: ${names.join(", ")}`] : [];
+  } catch { return []; } // a note only: unreadable state says nothing
 }
 
 /** #1274: each `files: []` group without a green run here of its present command, and one too long for GitHub */

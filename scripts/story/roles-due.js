@@ -63,4 +63,4 @@ function dueLine(store) {
   return rows.sort((a, b) => b.overdue - a.overdue).find((one) => one.also())?.text ?? null;
 }
 
-module.exports = { dueLine };
+module.exports = { dueLine, ownerClone };
