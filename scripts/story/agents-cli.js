@@ -1,6 +1,7 @@
 // `trickster agents [--session <id>] [--watch]` (#983): one line per running agent and background
 // command. --watch waits until a local entry of the session has been quiet for the profile's `quietMinutes` and was not asked
-// yet (it stores `askedAt`), or until a ship or run of the session's story has a result (#1256, watch-results.js): it prints
+// yet (it stores `askedAt`), or until a ship or run of the session's story has a result (#1256, watch-results.js), or a line is
+// queued for the session (#1273: an answer from the dashboard; it stays while a question of the session is open): it prints
 // the lines and exits 0; exit 2 when nothing runs, 3 when the knob is 0 (off) and no ship or run is open. The orchestrator
 // reads the lines and starts the watch again. Cloud entries and entries with no session are listed, never watched.
 const path = require("node:path");
@@ -39,13 +40,18 @@ async function main(args) {
   const marker = results.markerOf(dir, session);
   const end = Date.now() + MAX_MS;
   const shipping = new Set();
-  let looked = 0, open = [];
+  let looked = 0, open = [], asked = false;
   try {
     results.mark(marker); // before the first read: Stop must not ask for a second watch while this one reads
     for (;;) {
       const now = Date.now();
       if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
       const store = require("./store").openStore(root);
+      // #1273 value 12: the watch stays while a question of the session is open, one round longer (the line follows the close)
+      const questions = results.questionsOf(store, session).length > 0, asking = questions || asked;
+      asked = questions;
+      const lib = require("../hooks/agents-status-lib"), lines = session ? lib.take(lib.queueOf(dir, session)) : [];
+      if (lines.length) { console.log(lines.join("\n")); return 0; }
       let reasons = []; // why a head that waits is not shipped, from the state: the builder's end has logged it long before
       if (now - looked >= every) { // #1256 value 1: the watch asks for the ships too
         looked = now;
@@ -69,8 +75,8 @@ async function main(args) {
       }
       const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);
-      if (!quietMinutes && !waiting) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
-      if (!running.length && !waiting) return 2;
+      if (!quietMinutes && !waiting && !asking) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
+      if (!running.length && !waiting && !asking) return 2;
       const quiet = quietMinutes ? running.filter((one) => !one.asked && one.quiet >= quietMinutes) : [];
       if (quiet.length) {
         for (const one of quiet) {

@@ -130,6 +130,8 @@ async function main(raw) {
     run(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "story", "orchestrate", "--no-status"], root, orchestrateTimeout()), setup]);
   // shortcut: built while the children run; a view slower than a probe's 4 s timeout loses that probe's answer
   try { require("../story/round-cap").closeNoVerdicts(require("../story/store").openStore(root, { config })); } catch (error) { process.stderr.write(`trickster: old No verdict questions not closed: ${error.message}\n`); }
+  let answers = ""; // #1273 value 12: lines no running session will print
+  try { answers = require("../story/watch-results").unheard(dir, String(input.session_id || ""), Date.now()).join("\n"); } catch (error) { process.stderr.write(`trickster: queued lines not read: ${error.message}\n`); }
   const view = statusLines(root, config);
   const steps = stepLines(root, config, String(input.session_id || ""));
   const [user, login, orchestrate, checked] = await probes;
@@ -145,7 +147,7 @@ async function main(raw) {
   try { workflow = fs.readFileSync(require("../lib/overrides").resolve(root, config, "rule", "workflow"), "utf8").replace(/\r\n/g, "\n"); } catch { /* keep the rest of the welcome when the contract cannot be read */ }
   const missing = playbookStatus(root, config);
   const existing = Object.fromEntries(Object.entries(config.playbook).filter(([kind]) => !missing.some((one) => one.kind === kind)));
-  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [probe, view, steps, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
+  const { additionalContext, markSeen } = sessionContext({ names, owner: config.project.owner, seen: Array.isArray(seen) ? seen : [], workflow, orchestrate: [answers, probe, view, steps, endedLine(root, config)].filter(Boolean).join("\n"), playbook: existing, missing, overrides, source: input.source, goals: config.project.goals });
   if (markSeen) writeJson(seenFile, [...(Array.isArray(seen) ? seen : []), markSeen]);
   const systemMessage = checked.lines?.length ? checked.lines.join("\n") : null; // the user sees it; never Claude's context
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));

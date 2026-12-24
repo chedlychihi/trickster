@@ -63,7 +63,7 @@ test("the page shows one question and its answer closes that step, then the next
 test("an answer without the page's proof is 403 and writes nothing", T, async (t) => {
   const p = await asked(t);
   const before = JSON.stringify(p.item());
-  const done = await post(p.dashboard, "/api/stories/10/answer", { text: "blue", expect: p.item().updatedAt });
+  const done = await post(p.dashboard, "/api/stories/10/answer", { text: "blue", expect: p.item().updatedAt }, { headers: {} });
   assert.equal(done.status, 403, done.body);
   assert.equal(JSON.stringify(p.item()), before);
 });
