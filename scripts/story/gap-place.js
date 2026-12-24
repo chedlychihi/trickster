@@ -29,6 +29,15 @@ function lineFor(store, { files = [], ask } = {}) {
   return `gap → ${item.title}, ${started(store, item) ? "if it gets a fix round; else the gaps list" : "with its build"}`;
 }
 
+/** The open gaps on this story's files it can take, at most 3, each with its command; a gap that waits for the user is not one */
+function takeLines(store, item) {
+  const gaps = store.read().items.filter((one) => one.gap && one.inbox && !one.resolution && !one.needs && one.files?.length);
+  if (!gaps.length) return [];
+  const mine = new Set(specSources(store, [item]).get(item.id)?.files || []);
+  return gaps.filter((gap) => gap.files.some((file) => mine.has(plain(file)))).slice(0, 3)
+    .map((gap) => `open gap on its files: ${gap.title}: trickster story put ${gap.id} into ${item.id}`);
+}
+
 /** A report's gaps [{ text, files, ask }] onto the gaps list, each once (the hook may run twice) → the refusals */
 function file(store, gaps, now) {
   const refusals = [];
@@ -42,4 +51,4 @@ function file(store, gaps, now) {
   return refusals;
 }
 
-module.exports = { storyOf, lineFor, file };
+module.exports = { storyOf, lineFor, file, takeLines };

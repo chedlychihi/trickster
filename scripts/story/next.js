@@ -37,6 +37,13 @@ function staleVerdicts(store, item, facts) {
   });
 }
 
+/** #1190 (gap-place value 3): a fix round is due (a reviewer's latest verdict is CHANGES): the gaps the story can take */
+function fixGaps(store, item, facts) {
+  if (item.stage === "done") return [];
+  const latest = new Map(facts.filter((one) => one.kind === "verdict" && String(one.story) === String(item.id)).map((one) => [one.data?.role, one.data?.verdict]));
+  return [...latest.values()].includes("CHANGES") ? require("./gap-place").takeLines(store, item) : [];
+}
+
 /** #1265 value 4: what the security-reviewer reads of the story's branch → { files, line } or null; not read on a risky route: the whole change */
 function readsFor(store, item) {
   const head = item.stage === "done" ? "" : headOf(store, item);
@@ -92,13 +99,14 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
     const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (risky.night || risky.day || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
-    lines.push(...stale);
+    const gaps = fixGaps(store, item, facts);
+    lines.push(...stale, ...gaps);
     const reads = words.length || args.includes("--json") ? readsFor(store, item) : null; // a git diff per story: not for the plain overview
     if (reads) lines.push(reads.line);
     lines.push(...require("../lib/own-gates").nextLines(store, item)); // #1198
     const short = require("../checks/short-path").nextText(store.root, store, item); // #973
     if (short) lines.push(short);
-    return { id: item.id, state: state.id, line: nextLine(story), lines, ...(reads ? { reads: reads.files } : {}), head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...stale.map((line) => `  ${line}`)].join("\n") };
+    return { id: item.id, state: state.id, line: nextLine(story), lines, ...(reads ? { reads: reads.files } : {}), head: [`#${item.id} (${story.title}) ${nextLine(story) || state.text}`, ...[...stale, ...gaps].map((line) => `  ${line}`)].join("\n") };
   });
   if (args.includes("--json")) out(JSON.stringify({ version: 1, stories: stories.map(({ head, ...rest }) => rest) }, null, 2));
   else if (words.length) out([require("./round-cap").openOf(items[0])?.text, ...stories[0].lines].filter(Boolean).join("\n")); // #1172: the whole round-cap question first
