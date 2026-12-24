@@ -25,6 +25,7 @@ const USAGE = `trickster ${VERSION}
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
   shot --diff <built.png> <target.png>  the differing boxes of two PNGs, or "no difference"
+  palette check <file.md> [--css <file>]  measure colour pairs for readability and colour-blind readers; reads only
   codex run|collect <story>           sandboxed job in a full clone; collect tests-first patches or uncommitted work
   verdict <APPROVED|CHANGES> --sha <40-char head> [--classes <a>;<b>]  a reviewer agent records its own verdict (never the main conversation)
   worktree add <story> [--at <folder>] | remove <story>  a story's own folder with the shared folders linked (devEnv.linkDirs);
