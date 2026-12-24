@@ -55,3 +55,13 @@ test("a changed word in a CRLF file gives another key", T, (t) => {
   put(p.wt, "A/input.txt", "one\r\n2\r\n");
   assert.notEqual(key(p), before);
 });
+
+test("a .gitattributes change gives every lane another key: a fresh checkout gets other bytes from the same blobs", T, (t) => {
+  const p = fixture(t, { template: tpls }); autocrlf(p, "false");
+  commit(p, "A/input.txt", LF);
+  for (const file of [".gitattributes", "other/.gitattributes"]) {
+    const before = key(p);
+    commit(p, file, "*.txt text eol=crlf\n");
+    assert.notEqual(key(p), before, file);
+  }
+});
