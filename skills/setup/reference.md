@@ -21,6 +21,8 @@
 - the plugin pin, the `ask` rules for `trickster approve` and `trickster setup` and, with `extras.allow`, the allow rules in
   `.claude/settings.json` (on a dev version, a config with no `channel` gets `"channel": "dev"`; a `channel: "dev"` project
   keeps `"trickster": "dev"` and gets no marketplace ref: its version is the clone's `.trickster/pkg/current.json`)
+- not by `--answers`: `setup --ship ask` adds `ask` rules for `trickster ship` and `trickster merge` in both shells, `--ship free`
+  takes exactly these out; no update adds or removes them
 - the `## Workflow` block in `CLAUDE.md` (added once, never changed after)
 - missing team and owner playbooks, from the templates' title and headings; existing files are never changed
 - the clone letter
