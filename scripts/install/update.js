@@ -15,6 +15,7 @@
 // Tests: test/install/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
+const { isDeepStrictEqual } = require("node:util");
 const { gitPaths, hashDir, verifyCopy, ownVersion, namedVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
@@ -29,7 +30,7 @@ const { prepareSettings, SETTINGS } = require("./plugin-settings");
 const { playbooks, repairPlaybooks } = require("../lib/playbooks");
 const CI = require("./ci-file");
 const { FLOW } = require("./ci-workflow");
-const { CURRENT, UpdateError, older, refreshGitHooks, overrideWarnings, replaces, clearStaging, writeCurrent, rollbackNow, goBack } = require("./update-parts");
+const { CURRENT, UpdateError, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow, goBack } = require("./update-parts");
 const { pullFirst } = require("./pull-first");
 
 const ROOT = path.join(__dirname, "..", "..");
@@ -40,6 +41,7 @@ const WAIT_MS = 10000; // the daily upkeep holds the lock for moments (docs/spec
 
 const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
 
+const unnumbered = ({ version, ...rest }) => rest; // #1253: the config is never written for its number alone
 const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
 function updateNow(root, { source, out = console.log, rename = fs.renameSync, workflow: force = false, to, auto = false } = {}) {
@@ -143,7 +145,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     installed = true;
     writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: src });
     if (!auto) saveSettings(); // --auto changes no committed file: the owner's update writes settings, config and workflow
-    if (!auto && replaces(next, raw)) writeJson(configFile, next);
+    if (!auto && !isDeepStrictEqual(unnumbered(next), unnumbered(raw))) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
     if (!auto) workflow.save();
     ownWrites.record(state, where.top, committed, written); // #1126: these bytes are the update's own, never the owner's work
