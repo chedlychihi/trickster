@@ -78,7 +78,7 @@ Leaving and off:
 5. The older spec `docs/specs/recap.md` gets a line at values 1, 2 and 5 that points here.
 
 ## Touches
-**Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `scripts/hooks/menu-section.js`, `hooks/band/ask.tsx`; the new flag in `scripts/lib/usage.js` and the head comment of `scripts/story/cli-status.js`.
+**Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/steps-merge.js` (prints the write command), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `scripts/hooks/menu-section.js`, `hooks/band/ask.tsx`; the new flag in `scripts/lib/usage.js` and the head comment of `scripts/story/cli-status.js`.
 **Texts**: `skills/recap/SKILL.md`, `docs/specs/recap.md`, `docs/specs/menu-section.md`, new `docs/changes/1270-recap-in-chat.md`.
 **Gone or changed**: changed `trickster story recap` (A)
 **Old tests**:
@@ -89,6 +89,7 @@ Leaving and off:
 | `test/story/away-return.test.js` | update | the new heading; a merge and a waiting pull request with a blank line between them | A |
 | `hooks/band/section-ask.test.tsx` | update | the button's new message; today's message with an older copy | A |
 | `test/unit/menu-section.test.js` | update | the answer carries `nightTable` | A |
+| `test/merge/next-step-merge.test.js` | keep | the next step still names `story recap 1`; the command's words after it changed | A |
 
 **Lanes**: story, unit, docs. **Build items**: 3. **Route**: normal.
 **In flight**: "Every role gets used" (#1190) adds one line to `scripts/story/recap.js`; it is not being built yet, this story merges first.
