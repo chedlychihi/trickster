@@ -25,7 +25,7 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, archiveDays: 14, recap: "auto" };
+const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, archiveDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -36,7 +36,7 @@ const DEFAULTS = {
   },
 };
 DEFAULTS.profiles.light.staleSpecs = "block"; // #1189 value 5: a stale spec is refused in Light too
-for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [], wideRun: "refuse" });
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { codexReviews: [], wideRun: "refuse" });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
@@ -51,6 +51,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   shortLines: { type: "integer", min: 0 }, // #973: a text change of at most this many lines takes the short path; 0: off
   until, // #1072: the night profile's end (HH:MM)
   messageLines: { type: "integer", min: 0, max: 30 }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
+  maxMemory: { type: "integer", min: 1, max: 100 }, // #1260: the agents' test runs on this PC, percent of its memory together; 100: off
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
   quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
   recap: { type: "enum", values: ["auto", "ask"] }, // #1010: ask: the recap only on request

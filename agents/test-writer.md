@@ -22,7 +22,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; start from the old tests the spec's Touches section lists:
    their updates go in the tests-first commit (each keeps what it checks; a removed feature's test becomes an "is gone" check); every other old test stays as it is.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
-4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
+4. Run them with `trickster tests run <file>…` (a new file too; no approved lane: the project's runner). Only exit 1 counts as failing (2: no test ran; 4: stopped). Each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.
 5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)",
    with the conversation's attribution; never push, never change product code.

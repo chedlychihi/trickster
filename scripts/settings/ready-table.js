@@ -3,8 +3,11 @@ const SETS = { balanced: { label: "Balanced" }, careful: { label: "Careful", pro
 const TOPICS = { pace: "Pace and night runs", control: "Control", agents: "Agents and cost", messages: "Messages and clean-up" };
 const options = (...rows) => rows.map(([id, label, ...value]) => ({ id, label, value: value.length ? value : [id] }));
 const models = (opus) => options(["sonnet", "Sonnet: good and quick"], ["opus", opus]);
-// `follow`: no script enforces it, Claude follows it as a rule. `hidden`: written by a set, never asked
+// `follow`: no script enforces it, Claude follows it as a rule. `hidden`: written by a set, never asked. No `topic`: asked on its own
+// (#1260: `place`, only while nothing is set; no set carries a value for it)
 const QUESTIONS = [
+  { id: "place", label: "where agents test", knobs: ["builderCheckOn"], profiles: true, question: "Where do agents test their finished work?",
+    options: options(["github", "GitHub: your PC stays free; 3 to 9 minutes; a fault only on Windows may show after the merge"], ["pc", "This PC"]) },
   { id: "pace", topic: "pace", label: "jobs at once / stories", knobs: ["builders", "stories"], question: "How many jobs may run at the same time?",
     options: options(["one", "one", 1, 3], ["few", "two", 2, 6], ["many", "three, for a strong PC", 3, 8]) },
   { id: "stop", topic: "pace", label: "weekly stop", knobs: ["modes.usageCap"], follow: true, question: "After which share of your weekly Claude limit should no new work start?",
