@@ -107,7 +107,7 @@ test("row 2: a red job whose final tests fail is refused and stays red", { timeo
 const messageOf = (p, ref) => p.inJob("log", "-1", "--format=%B", ref).replace(/\r/g, "").trimEnd();
 const qualifying = (p) => {
   const { branchCommits, testsFirst } = require("../../scripts/checks/feature-tests");
-  return testsFirst(branchCommits(p.main, p.store, p.job().branch), p.store.config).tests.map((one) => one.hash);
+  return testsFirst(branchCommits(p.job().worktree, p.store, p.job().branch), p.store.config).tests.map((one) => one.hash);
 };
 
 test("collect in a strict project: the main checkout's hook is asked, both commits are chore: and the tests one still counts", T, (t) => {

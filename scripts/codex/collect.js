@@ -178,7 +178,7 @@ async function collect(root, text, { env = process.env } = {}) {
         // A builder can start from the test-writer's existing failing commit.
         const written = Cards.testsWrittenOf(store, item.id);
         // #438 Fix 9d: the recorded commit may sit anywhere below the job's base, before the branch's first code commit
-        if (!written || !firstCommit(root, store, written.data.commit, job.base)) throw new Error("No tests-first patch or existing commit with a "Tests first:" line before the branch's first code commit");
+        if (!written || !firstCommit(root, store, written.data.commit, job.base)) throw new Error('No tests-first patch or existing commit with a "Tests first:" line before the branch\'s first code commit');
         existing = written.data.commit;
       }
       const trust = trustDir(root);
