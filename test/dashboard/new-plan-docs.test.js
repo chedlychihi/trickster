@@ -10,6 +10,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { words, serve, patch } = require("../helpers/new-board-sample");
+const { world, notes, section } = require("../helpers/board-live-sample");
+const { openPage } = require("../helpers/new-page");
 const { docsSample, manyNotes, listing, openDocs, rows, titles, put, fs, path } = require("../helpers/new-docs-sample");
 
 const CHIPS = { handoff: "Hand-off", night: "Night report", review: "Review" };
@@ -86,4 +88,53 @@ test("a story's target and after screenshots are no row of Reports (#965)", { ti
   patch(s.where, s.building, { pictures: ["Target: plan", "After: plan", "A sketch"].map((label, i) => ({ label, at, path: `pictures/${names[i]}` })) });
   const page = await openDocs(t, s.where);
   assert.equal(rows(page, '[data-docs="all"]').filter((el) => el.getAttribute("data-kind") === "pictures").length, 0, "left out of Reports (#965)");
+});
+
+/** Reports open with 45 documents, 20 read; `scroll(row)` moves the list to that row and tells the page */
+async function longReports(t) {
+  const w = world(t);
+  notes(w, 45);
+  const hold = {};
+  const page = await openPage(t, await w.server(), "/new", { hold });
+  await page.until(() => page.$("[data-columns]"), 6000, "the Board");
+  await section(page, "reports", "[data-doc]");
+  const scroll = async (row) => {
+    const list = page.$('[data-section="reports"] .scroll');
+    list.scrollTop = row * 51;
+    // a fake element has no onscroll, so the page listens under the prop's own spelling
+    for (const name of ["scroll", "Scroll"]) list.dispatchEvent(new page.doc.defaultView.Event(name));
+    await page.until(() => true);
+  };
+  const all = () => titles(rows(page, '[data-docs="all"]'));
+  const foot = () => words(page.$('[data-section="reports"] [data-list-foot]'));
+  const asked = () => page.requests.filter((one) => one.path.startsWith("/api/reports?from=")).map((one) => one.path);
+  return { page, hold, scroll, all, foot, asked };
+}
+
+test("several scrolls before the next rows arrive read them once, and each document is one row", { timeout: 120000 }, async (t) => {
+  const s = await longReports(t);
+  for (const [at, total] of [[15, 40], [35, 45]]) {
+    let release;
+    s.hold["/api/reports"] = new Promise((done) => { release = done; });
+    for (let i = 0; i < 4; i += 1) await s.scroll(at);
+    release();
+    await s.page.until(() => s.all().length >= total && !s.page.pending(), 6000, `${total} rows`);
+    assert.equal(s.all().length, total);
+  }
+  assert.equal(new Set(s.all()).size, 45, "no row twice");
+  assert.deepEqual(s.asked(), ["/api/reports?from=20", "/api/reports?from=40"]);
+});
+
+test("a failed read of more documents is said in the footer, keeps the rows and is read again only by Try again", { timeout: 120000 }, async (t) => {
+  const s = await longReports(t);
+  s.page.fail.add("/api/reports");
+  await s.scroll(15);
+  await s.page.until(() => /Could not load more documents/.test(s.foot()), 6000, "the failure in the footer");
+  await s.scroll(15);
+  assert.equal(s.all().length, 20);
+  assert.equal(s.asked().length, 1, "a scroll alone does not ask again");
+  s.page.fail.clear();
+  s.page.$('[data-section="reports"] [data-list-foot] [data-retry]').click();
+  await s.page.until(() => s.all().length === 40, 6000, "the next rows");
+  assert.doesNotMatch(s.foot(), /Could not load/);
 });

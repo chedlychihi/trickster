@@ -66,7 +66,7 @@ One component, `shared/StoryLine.jsx`, has the title's link, the click area, the
 - Own layout kept, only the link and the click area taken: Now (its pipeline bars), a track's stories (one line), the closed Plan's next story, a report's story.
 - Needs you, block and box: the line opens the story. Its button (Answer, Look, Choose) unfolds the answers under the row in the block, and opens the story window in the box. Answered: "Answered: …" with Undo in the button's place; a refusal opens it again with the reason.
 - The search and Done below the columns already link whole and stay. Cards: `board-cards.md`.
-- "Open story" buttons go. The copy button of a number stays.
+- "Open story" buttons go. The copy button of a number stays: on the Plan's story lines, shown on pointing or focus.
 - `#id`: under the title in a line of two rows. Now's "Story" heading goes.
 - A row about Codex or a check without a story opens what it opens today.
 - A line without a story (a red check on a branch) looks the same and is no link.

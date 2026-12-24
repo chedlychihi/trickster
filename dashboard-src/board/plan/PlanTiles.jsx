@@ -27,7 +27,7 @@ function NeedLine({ item, queue }) {
     : entry.state === "held" ? <span class="need-undo"><button type="button" data-undo onClick={() => queue.undo(id)}>Undo</button><Left due={entry.due} /></span> : <span class="when">Sent</span>;
   const said = failed ? <span class="err" data-reason title={entry.reason}>{entry.reason}</span> : answered ? `Answered: ${entry.said}` : sayOf(item);
   return <div class="prow">
-    <StoryLine id={id ?? null} {...nameOf(item.row, "A check is red")} lead={<span class="p-tile"><span class="x-m you" role="img" aria-label="Waits for you">!</span></span>}
+    <StoryLine copy id={id ?? null} {...nameOf(item.row, "A check is red")} lead={<span class="p-tile"><span class="x-m you" role="img" aria-label="Waits for you">!</span></span>}
       facts={[!failed && id != null && `#${id}`, said]} tip={failed ? undefined : answered ? entry.said : askOf(item)} end={end} />
   </div>;
 }
@@ -48,7 +48,7 @@ function DriftLine({ need, row, what }) {
   const { command, id } = need, [state, copy] = useCopy(command), pr = row?.link?.pr;
   return <>
     <div class="prow" data-gap={need.gap}>
-      <StoryLine id={id} {...nameOf(row, `#${id}`)}
+      <StoryLine copy id={id} {...nameOf(row, `#${id}`)}
         lead={pr ? <span class="prt"><small>PR</small>{pr}</span> : <span class="p-sign"><Icon name="triangle" size={16} /></span>}
         facts={[`#${id}`, what && (GAPS[need.gap] || need.gap), what && FILL.test(command || "") && "Replace the <…> words first"]}
         end={what && command && <button type="button" class="p-copy" title={command} aria-label={state === "done" ? "Copied" : `Copy the fix command of #${id}`} onClick={copy}><Icon name={state === "done" ? "done" : "copy"} size={14} /></button>} />
@@ -77,7 +77,7 @@ export const driftRows = (needs) => shownOf(needs, NEEDS) - 1;
 const PrLink = ({ pr, url }) => <span>PR <a class="p-pr" href={url} aria-disabled={url ? undefined : "true"} title={url ? `Open PR ${pr}` : "No GitHub remote configured"}>{pr}</a></span>;
 
 const FinishedLine = ({ one, fact, tip }) => <div class="prow">
-  <StoryLine id={one.id} title={one.short} full={one.title} lead={<span class="p-sign"><span class="x-m ok" role="img" aria-label="Done">✓</span></span>}
+  <StoryLine copy id={one.id} title={one.short} full={one.title} lead={<span class="p-sign"><span class="x-m ok" role="img" aria-label="Done">✓</span></span>}
     facts={[`#${one.id}`, one.pr && <PrLink pr={one.pr} url={one.prUrl} />, fact]} tip={tip} />
 </div>;
 
@@ -90,7 +90,7 @@ export function DoneList({ rows, total, detours, clock }) {
   const [drawn, setDrawn] = useState(DRAWN);
   const some = rows.slice(0, drawn);
   return <Group name="Done in this plan" list="done" count={total > 0 && `${total} ${total === 1 ? "story" : "stories"}`} empty="Nothing finished yet">
-    <CutList watch count={some.length} total={rows.length} more={() => setDrawn((n) => n + DRAWN)} rows={Math.max(3, shownOf(detours, DETOURS) - 1)}>
+    <CutList watch count={some.length} total={rows.length} more={() => setDrawn(some.length + DRAWN)} rows={Math.max(3, shownOf(detours, DETOURS) - 1)}>
       {some.map((one) => <FinishedLine key={one.id} one={one} fact={ago(one.at, clock)} />)}
     </CutList>
   </Group>;

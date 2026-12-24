@@ -4,7 +4,7 @@
 .sections{display:flex;flex-direction:column;gap:8px}
 .head .sub[data-waits]{color:var(--you);font-weight:600}
 .s4{container-type:inline-size;position:relative;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
-.s4>summary{display:grid;grid-template-columns:16px 16px 252px 360px minmax(0,1fr);column-gap:10px;align-items:center;height:56px;padding:0 16px 0 14px;list-style:none;cursor:pointer;white-space:nowrap}
+.s4>summary,.s4>.sk-sum{display:grid;grid-template-columns:16px 16px 252px 360px minmax(0,1fr);column-gap:10px;align-items:center;height:56px;padding:0 16px 0 14px;list-style:none;cursor:pointer;white-space:nowrap}
 .s4>summary::-webkit-details-marker{display:none}
 .s4>summary:hover{background:var(--card)}
 .s4[data-red]:not([open]){border-color:color-mix(in srgb,var(--red) 60%,var(--line2));background:color-mix(in srgb,var(--red) 11%,var(--panel))}
@@ -35,7 +35,6 @@
 .s-body{border-top:1px solid var(--line)}
 .s-body.k-needs{padding:6px}
 .s-body.k-checks{padding:0 16px}
-.s-body.k-agents,.s-body.k-plan,.s-body.k-reports{padding:6px 16px 18px 44px}
 @container (max-width:1000px){.s4>summary{grid-template-columns:16px 16px 180px 0 minmax(0,1fr)}.h-mid{visibility:hidden}}
 /* a section's lower edge, or the line between two halves */
 .split{position:relative;display:grid;place-items:center;height:12px;margin-top:-6px;cursor:ns-resize;touch-action:none}

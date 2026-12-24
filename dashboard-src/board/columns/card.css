@@ -10,7 +10,7 @@
 .klink:focus-visible{outline:0}
 .ks{display:block;padding:10px var(--k-card-in) 10px calc(var(--k-card-in) - 2px)}
 .kt2 .klink{text-wrap:balance}
-.k .kt2{text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--b-fs-title);font-weight:600;line-height:18px;color:var(--text)}
+.k .kt2{overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--b-fs-title);font-weight:600;line-height:18px;color:var(--text)}
 .k.asks .kt2{padding-right:22px}
 .ks>.x-m{position:absolute;z-index:1;top:11px;right:var(--k-card-in);width:14px;height:14px;margin:0;font-size:9px}
 .ktop{display:flex;align-items:center;gap:8px;height:20px;margin-top:2px;font-size:var(--b-fs-support);font-weight:450;color:var(--b-support)}

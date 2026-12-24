@@ -145,7 +145,7 @@ const marks = (name) => testFile(`  require("node:fs").writeFileSync(".trickster
  */
 function settling(t, { old, gone, rows }) {
   const lane = { name: "tests", command: LANE, files: ["test/**"], testGlob: "test/**/*.test.js" };
-  const extra = { lanes: [lane], fallbackLane: "tests", work: { profiles: { normal: { builderCheck: "new" } } }, prGate: { ci: "github", requiredChecks: NAMES } };
+  const extra = { lanes: [lane], fallbackLane: "tests", work: { profiles: { normal: { builderCheck: "new", builderCheckOn: "pc" } } }, prGate: { ci: "github", requiredChecks: NAMES } };
   const p = parallel(t, extra);
   put(p.trust, { "approvals.json": JSON.stringify(Object.fromEntries([commandHash(LANE), ...keys(LANE, [], lane.testGlob)].map((key) => [key, true]))) });
   commit(p.main, old, "old tests");

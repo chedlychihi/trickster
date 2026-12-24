@@ -20,7 +20,7 @@ const no = (id) => new RegExp(`#${id}(?!\\d)`);
 const press = (box, text) => [...box.querySelectorAll("a, button")].find((one) => words(one) === text).click();
 const gapRows = (page) => [...tile(page, "drift").querySelectorAll("[data-gap]")];
 const HOMELESS = /without a home/;
-const copyOf = (el) => el.querySelector("button[title]");
+const copyOf = (el) => el.querySelector(".p-copy");
 test("open, the Plan's Needs you tile has the same rows and count and the Needs you section stays; its draft is kept", { timeout: 120000 }, async (t) => {
   const s = waitingSample(t);
   for (const title of ["No home one", "No home two"]) make(s.where, title);
@@ -152,7 +152,7 @@ test("a command that fixes every row stands once, in the head", { timeout: 12000
   assert.equal(tileCount(page, "drift"), "2 merged, not done");
   assert.equal(drift.querySelector("[data-fix]").getAttribute("title"), "trickster story watch --once");
   assert.equal(drift.querySelectorAll("[data-gap]").length, 2);
-  assert.equal(drift.querySelectorAll("[data-gap] button").length, 0, "no button a row");
+  assert.equal(drift.querySelectorAll("[data-gap] .p-copy").length, 0, "no fix button a row");
 });
 
 test("a gap alone leaves a Plan row that opens on Needs you and Drift", { timeout: 120000 }, async (t) => {

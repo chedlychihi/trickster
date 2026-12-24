@@ -35,8 +35,8 @@ test("a card shows the short title, who works on it and leads to the story; text
   assert.equal(words(page.$("[data-card=\"2\"] [data-card-title]")), `${EVIL} title`, "a title with markup is text");
   assert.equal(page.$("img"), null);
   assert.deepEqual(page.$$("[onerror]"), []);
-  const cut = words(page.$("[data-card=\"6\"] [data-card-title]"));
-  assert.ok(cut.length <= 61 && cut.endsWith("…") && cut.startsWith("A very long technical name"), `no short title: the title cut at a word with an ellipsis (${cut})`);
+  const long = page.$("[data-card=\"6\"] [data-card-title]");
+  assert.equal(words(long), long.getAttribute("title"), "no short title: the whole title, the style cuts it at two lines");
   assert.match(words(page.$("[data-card=\"3\"] [data-card-agent]")), /builder/i, "the row of the agent who works on it");
   const card = cardOf(page, 3);
   assert.equal((card.localName === "a" ? card : card.querySelector("a[href]")).getAttribute("href"), "/story/3", "a click leads to the story's address");

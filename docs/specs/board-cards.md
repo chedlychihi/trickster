@@ -56,6 +56,7 @@ A round sign is a stage, on hold or done, never a step.
 | Quiet | every agent on it is quiet | amber | time and running step amber, no blue left. One of two quiet: only its row is amber |
 | Waits for the merge | Merge, check passed, nobody on it, not `merging`, no step `open`, no `lows` | none | last line "Passed, waits for your merge"; no steps row; same in the Plan's Now |
 | Waits for its steps or lows | the same, but steps are `open` or `lows` stand: the merge refuses until each step is ticked, moved or dropped and each low answered | none | last line "Passed, 2 steps still open", "Passed, 1 low unanswered", both: "Passed, 2 steps still open, 1 low unanswered"; the steps (or Parts) row stays while a step is open; no "!" and no entry in Needs you; the head says "Nobody on it" |
+| Red check | the newest check is red | | no merge that waits for the owner: Needs you, the page's count, the card's "!", the column's "Waits for you" and Now agree. A merge's "waits n days" counts from the approval of the branch head; not known: left out |
 | Merge queued | `merging` | none | last line "Passed, merge is queued" (check not passed: its own line, then "Merge is queued"), never "waits for you": not on the card, in the column's head, in Now or Quick look. No "!" and no entry in Needs you |
 | Merge, check not passed | runs, failed or not read | blue, red, none | the check's own line; not read: no check row. Never "passed" |
 | Still | nobody on it | none | done pieces in dimmed green |

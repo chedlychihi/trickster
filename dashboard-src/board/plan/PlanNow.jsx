@@ -4,13 +4,13 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Bar } from "../../shared/Bar.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
-import { plural, span, quietFor } from "../../shared/words.js";
+import { plural, span, quietFor, stageWord } from "../../shared/words.js";
+import { toneOfRole } from "../card-model.js";
 import { Group } from "../Group.jsx";
 import { CutList } from "../ListFoot.jsx";
 import { segmentsOf } from "./plan.js";
 
 const DAY = 86400000, ROWS = 8;
-const CORE = ["spec", "tests", "building", "checks", "look", "merge"];
 const ASKS = { merge: "to merge", look: "to look", proposal: "to review" }; // else: to answer
 
 /** Counted on the page's clock, which moves by the minute: a redraw alone never changes the words */
@@ -37,16 +37,16 @@ function Row({ item, stages, owner, clock }) {
   const [kind, tile, word, more] = whoOf(item, owner, clock);
   const steps = !(asks === "merge" && record.check?.state === "passed") && record.steps;
   return <div class="now-row" data-line={row.id}>
-    <StoryLine line={false} id={row.id} title={titleOf(row)} full={row.title}
-      lead={<span class="now-sign">{quiet != null && !asks ? <span class="x-m quiet" role="img" aria-label="Quiet" /> : CORE.includes(stage) ? <Glyph stage={stage} /> : <Icon name="activity" size={16} />}</span>}
+    <StoryLine copy line={false} id={row.id} title={titleOf(row)} full={row.title}
+      lead={<span class="now-sign">{quiet != null && !asks ? <span class="x-m quiet" role="img" aria-label="Quiet" /> : <Glyph stage={stage} />}</span>}
       facts={[<span class="now-facts">#{row.id}{steps && <span class="now-steps"><Icon name="steps" size={14} />
         <Bar segments={segmentsOf(steps.done, steps.all, false, Math.min(steps.all, 10))} label={`${steps.done} of ${steps.all} steps`} />{steps.done} of {steps.all} steps</span>}</span>]} />
     <span class="now-stage">
       <span class="now-bar" aria-hidden="true">{stages.map((one, n) => <i key={one.id} data-tone={n < at ? "green" : n === at ? tone : undefined} />)}</span>
-      <span>{at < 0 ? "" : `${stages[at].label}, stage ${at + 1} of ${stages.length}`}</span>
+      <span>{at < 0 ? stageWord({ id: stage }) : `${stages[at].label}, stage ${at + 1} of ${stages.length}`}</span>
     </span>
     <span class="now-who" data-kind={kind} data-quiet={quiet != null ? "" : undefined}>
-      <span class="now-tile" aria-hidden="true">{tile}</span>
+      <span class="now-tile" data-role-tone={run ? toneOfRole(run.role) : undefined} aria-hidden="true">{tile}</span>
       <span class="b"><span>{word}</span><span>{more}</span></span>
     </span>
   </div>;

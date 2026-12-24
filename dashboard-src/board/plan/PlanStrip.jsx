@@ -89,7 +89,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
       <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /></div>}
-      {body?.done && <Pair half={half}>
+      {Array.isArray(body?.done) && <Pair half={half}>
         <DoneList rows={body.done} total={body.done.length} detours={body.detours.length} clock={clock} />
         <DetourList rows={body.detours} />
       </Pair>}

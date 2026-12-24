@@ -2,9 +2,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { readAgentRuns } = require("../lib/agent-runs");
-const { isRunning } = require("./run-rows");
+const { isRunning, codexRunning } = require("./run-rows");
 const { failing } = require("../lib/failing-tests");
-const { pidAlive } = require("../lib/parent-watch");
 const { rowOf } = require("./rows");
 
 const DAY = 86400000;
@@ -87,7 +86,6 @@ function numbersOf(state) {
 }
 
 /** The Codex jobs whose runner still lives: a killed runner leaves its job "running" (#1096) */
-const codexRunning = (state) => (state.jobs || []).filter((job) => job.state === "running" && pidAlive(job.runnerPid)).map((job) => ({ story: job.id, since: job.startedAt }));
 
 let calls = { key: null, rows: [] }, quiet = { key: null, minutes: 10 };
 /** The shell calls, read again only when the log changed */

@@ -5,6 +5,7 @@ const { isRoundCap } = require("../story/steps");
 const { openProposals } = require("../story/needs-you");
 const { refOf } = require("../story/clone");
 const { viewsOf } = require("./story-view");
+const { headOf } = require("./branch-heads");
 
 const KINDS = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check", "drift"];
 const ANSWERS = ["more", "accept", "split", "drop"];
@@ -30,21 +31,26 @@ function redChecks(state) {
   return state.checks.filter((run) => run.red && done(run) && (!run.branch || run.branch === "main" || open.has(run.branch)) && !fixed(run) && !worked(run));
 }
 
-/** Since when the row waits: a question's or proposal's `at`, the newest look-asked or approved fact, the job's end. Not known: undefined */
+/** Since when the row waits: a question's or proposal's `at`, the newest look-asked fact, the approval of the branch head, the job's end.
+ * Not known: undefined */
 function sinceOf(state, kind, item) {
-  const newest = (name) => {
+  const newest = (name, fits = () => true) => {
     const own = [String(item.id), refOf(item.id, state.store?.clone?.())];
-    return (state.facts || []).findLast((fact) => fact.kind === name && own.includes(String(fact.story)))?.ts;
+    return (state.facts || []).findLast((fact) => fact.kind === name && own.includes(String(fact.story)) && fits(fact))?.ts;
   };
   if (kind === "look") return newest("look-asked");
-  if (kind === "merge") return newest("approved");
+  if (kind === "merge") { // an approval of an older commit is not when this one began to wait
+    const head = item.link?.branch && headOf(state.root, item.link.branch);
+    return head ? newest("approved", (fact) => fact.data?.sha === head) : undefined;
+  }
   if (kind === "codex") return (state.jobs || []).find((job) => job.id === item.id && job.state === "done")?.finishedAt;
   if (kind === "proposal") return openProposals(item)[0]?.at;
   return (item.steps || []).find((step) => !step.done && (step.type === "question" || isRoundCap(step)))?.at;
 }
 
-/** A merge that waits for something else than the owner: it is queued or running, or the merge would refuse it (open steps, unanswered lows) */
-const mergeWaits = (record) => Boolean(record.merging || record.open || record.lows);
+/** A merge that waits for something else than the owner: it is queued or running, or the merge would refuse it (a red check, open steps,
+ * unanswered lows) */
+const mergeWaits = (record) => Boolean(record.merging || record.open || record.lows || record.check?.state === "failed");
 
 /** [{ kind, id?, run?, since?, updatedAt?, address?, command?, answers? }], the longest wait first, an unknown one last */
 function needsList(state) {

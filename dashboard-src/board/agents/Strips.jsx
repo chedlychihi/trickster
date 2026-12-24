@@ -81,7 +81,7 @@ export function AgentsStrip({ meta, rows }) {
       lead={first.quiet !== null ? <span class="x-m quiet" /> : <span class="h-kind" data-role-tone={toneOf(first.role)}><Icon name="wrench" size={18} /></span>}
       facts={[first.story != null && `#${first.story}`, <span><span class="role-name">{first.role}</span>, {timeOf(first)}</span>]} />
     : next && <StoryLine line={false} id={next.id ?? null} title={next.short} lead={<span class="x-m todo" />} facts={[next.id != null && `#${next.id}`, "next in the plan"]} />;
-  const words = [quiet > 0 && <span class="t-quiet">{quiet} quiet</span>, work > 0 ? `${work} at work` : !quiet && "Nobody is working", collect > 0 && <span class="t-you">{collect} to collect</span>].filter(Boolean);
+  const words = [quiet > 0 && <span class="t-quiet">{quiet} quiet</span>, work > 0 ? `${work} at work` : !quiet && "Nobody at work", collect > 0 && <span class="t-you">{collect} to collect</span>].filter(Boolean);
   const longest = ran.length > 0 && span(Math.max(...ran));
   return (
     <Section name="agents" title="Agents" strip inert={!cards.length}

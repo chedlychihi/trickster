@@ -94,7 +94,7 @@ test("settings prints every tunable key with its effective value and source; a c
   assert.match(done.stdout, /^work\.profiles\.turbo\.stories 7 \(config\)$/m);
   assert.match(done.stdout, /^work\.profiles\.normal\.builders 2 \(default\)$/m);
   assert.match(done.stdout, /^heavySlots 2 \(config\)$/m);
-  assert.doesNotMatch(done.stdout, /prGate|branches\./, "only tunable keys");
+  assert.doesNotMatch(done.stdout.replace(/^end check:.*$/m, ""), /prGate|branches\./, "only tunable keys"); // #1260: the place line names prGate.ci
   const json = p.settings(["--json"]);
   assert.equal(json.status, 0, out(json));
   assert.ok(JSON.stringify(JSON.parse(json.stdout)).includes("work.profiles.normal.stories"));

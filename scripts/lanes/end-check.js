@@ -41,7 +41,10 @@ async function staticGreen(ctx, opts) {
     const found = old.settle({ root: ctx.root, store, item: story, base, parts: opts.part });
     if (found.note) console.log(found.note);
     problems.push(...found.refusals, ...(found.hint ? ["a part's check: add --part <letter>"] : []));
-    if (!problems.length) problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
+    if (!problems.length) { // #1260: on GitHub, and with none, no test runs on this PC
+      if (require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all }).value === "pc") problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
+      else if (found.rows.length) console.log(`old tests with a row, not run here: ${found.rows.join(" ")}`);
+    }
   }
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));
   return !problems.length;
@@ -62,8 +65,12 @@ const rowOf = (opts, dirty, unapproved) => (isEndCheck(opts) ? { story: opts.sto
 /** GitHub dispatch happens before a heavy slot. null leaves the ordinary PC path in charge. */
 async function githubCheck(ctx, opts, inSlot) {
   if (!isEndCheck(opts)) return null;
-  const check = require("../story/builder-check").builderCheckOf(ctx.root, ctx.config);
+  const place = require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all });
+  console.log(place.line);
+  const { check, where } = place;
   if (check.note) console.log(check.note);
+  if (where.note) console.log(where.note);
+  if (place.value === "github") return require("./check-github").run(ctx, opts, { staticGreen, testsHere });
   let value = check.value;
   if (value === "new" && !opts.all) {
     const why = require("./test-files").unrunnable(ctx.root, require("./plan").allLanes(ctx.config), changedFiles(ctx.root, opts.base || ctx.config.branches.base));
@@ -71,13 +78,26 @@ async function githubCheck(ctx, opts, inSlot) {
   }
   if (!opts.all && value === "new") return inSlot(() => profileCheck(ctx, opts, value));
   if (!opts.all && value === "none") return profileCheck(ctx, opts, value);
-  const where = require("../lib/workflow-mode").checksOf(ctx.root, ctx.config);
-  if (where.note) console.log(where.note);
-  if (where.value !== "github" || opts.here) return null;
-  if (value === "related") {
+  if (value === "related" && where.value === "github" && !opts.here) {
     console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
   }
-  return require("./check-github").run(ctx, opts, { staticGreen });
+  return null;
+}
+
+/** #1260 value 5: the branch's test files with their newest whole-file `tests run` on this PC; told, blocks nothing */
+function testsHere(ctx, base) {
+  const files = require("./test-files").testFiles(ctx.root, changedFiles(ctx.root, base));
+  if (!files.length) return;
+  const rows = require("../lib/runs").read(path.join(ctx.state, "runs.jsonl")).filter((row) => row.kind === "tests" && row.branch === ctx.branch && !row.names?.length);
+  const green = [], rest = [];
+  let system;
+  for (const file of files) {
+    const last = rows.findLast((row) => row.files?.includes(file));
+    if (last?.status !== "green") { rest.push(file); continue; }
+    system ??= last.system;
+    green.push(`${file} at ${String(last.sha).slice(0, 9)}${last.dirty ? " + changes" : ""}`);
+  }
+  console.log([green.length ? `green on this PC (${system}): ${green.join(", ")}` : "", rest.length ? `not run here: ${rest.join(", ")}` : ""].filter(Boolean).join("; "));
 }
 
 /** #973: these profiles leave the lane proof to CI; the local row proves only this head's test files. */

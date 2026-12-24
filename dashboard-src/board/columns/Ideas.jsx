@@ -1,12 +1,12 @@
 // The Idea column's lines (docs/specs/board-stages-rest.md, "Idea column", #965): by the day each came in, newest first, a line each,
 // no card. A "[Word] " in front of a title is not shown.
 import { ago, startOfDay, titleOf } from "../../shared/words.js";
+import { bare } from "../../shared/title.js";
 
 const DAY = 86400000;
 const daysOf = (row, now) => Math.max(0, Math.round((startOfDay(now) - startOfDay(Date.parse(row.addedAt) || 0)) / DAY));
 const ageOf = (row, now) => { const days = daysOf(row, now); return days === 0 ? "new" : days <= 7 ? "week" : "old"; };
 const NAMES = { new: "New today", week: "This week", old: "Older" };
-const bare = (text) => String(text || "").replace(/^\[[^\]]*\]\s*/, "");
 
 /** The column head's second line */
 export function ideaLine(rows, now) {

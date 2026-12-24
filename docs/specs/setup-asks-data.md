@@ -30,9 +30,9 @@ A setting gets a question only when a user can judge it without knowing the code
 | `codexReviews` | none | risk |
 | `agents.security-reviewer`, `spec-reviewer`, `ux-reviewer` | opus, medium | review quality |
 | `agents.<other kinds>`, `effort`, `most` | as shipped | technical |
-| `heavySlots`, `heavy`, `priority` | 2, heavySlots, normal | the PC's load decides by itself |
+| `heavySlots`, `heavy`, `priority`, `maxMemory` | 2, heavySlots, normal, 40 | the PC's load decides by itself |
 | `shortLines` | 150 | needs trickster words; Careful sets it to 0 |
-| `builderCheck`, `builderCheckOn` | new, pc | GitHub runs the rest; the second does nothing beside `new` |
+| `builderCheck`, `builderCheckOn` | new; the place is asked (#1260) | the place decides where the user's PC works |
 | `waitDays` | 7 | minor |
 | `partItems` | 4 | technical |
 | `quietMinutes` | 10 | technical |

@@ -7,7 +7,7 @@ import { ago, plural, quietFor, span } from "../shared/words.js";
 const MINUTE = 60000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const upper = (word) => word.charAt(0).toUpperCase() + word.slice(1);
-const toneOfRole = (role) => (/reviewer$/.test(role) ? "violet" : role === "builder" ? "blue" : role === "codex" ? "green" : "grey");
+export const toneOfRole = (role) => (/reviewer$/.test(role) ? "violet" : role === "builder" ? "blue" : role === "codex" ? "green" : "grey");
 
 export const ordinal = (n) => `${n}${[11, 12, 13].includes(n % 100) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
 
@@ -36,9 +36,9 @@ export function workersOf(meta, id, now = Date.now()) {
 export function checkOf(record, column, busy) {
   const check = record.check, merging = Boolean(record.merging);
   const queued = (lines) => (merging ? [...lines, "Merge is queued"] : lines);
-  if (!check) return merging ? { lines: ["Merge is queued"], pieces: [] } : null;
-  const { state, done, all, failed, part } = check;
   const waits = [record.open && `${plural(record.open, "step")} still open`, record.lows && `${plural(record.lows, "low")} unanswered`].filter(Boolean).join(", ");
+  if (!check) return merging || waits ? { lines: queued(waits ? [waits] : []), pieces: [] } : null;
+  const { state, done, all, failed, part } = check;
   if (state === "passed") {
     const line = merging ? "Passed, merge is queued" : column !== "merge" ? "Passed" : waits ? `Passed, ${waits}` : busy ? "Passed" : "Passed, waits for your merge";
     return { lines: [line], pieces: ["green"], passed: true };
@@ -50,7 +50,7 @@ export function checkOf(record, column, busy) {
   const line = state === "failed"
     ? `${all && failed ? `${failed} of ${all} failed` : "Failed"}${part ? `: ${part}` : ""}`
     : `${all ? `${done} of ${all} passed` : "Running"}${part ? `, now: ${part}` : ""}`;
-  return { lines: queued([line]), pieces, failed: state === "failed" };
+  return { lines: queued(waits ? [line, waits] : [line]), pieces, failed: state === "failed" };
 }
 
 /** Why it is on hold: the open story it waits for, else the reason; the day apart, it is never cut */
@@ -89,7 +89,7 @@ export function cardOf({ meta, rows, askOf }, row, column, tone, clock) {
   ].filter(Boolean);
   const pictures = picturesOf(row), place = record.place;
   return {
-    id: row.id, title: titleOf(row), full: row.title, tone, hold: held && !moving,
+    id: row.id, title: row.short || row.title, full: row.title, /* the style cuts it at two lines */ tone, hold: held && !moving,
     need: asked ? `${asked.title}: ${asked.text}` : "",
     track: record.track?.name || "",
     place: place && !moving && !held && column !== "inbox" ? { n: place, word: place === 1 ? "Next" : ordinal(place) } : null,

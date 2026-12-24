@@ -1,6 +1,7 @@
 // The Plan's Tracks (docs/specs/board-look.md, "What each list holds" and "Rows of the Plan"): one that waits for the owner first, then
 // at work, then the plan's order. An open track shows three stories; the stage of each comes from the one record a story (`views`).
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { CopyNumber } from "../../shared/Copy.jsx";
 import { Bar } from "../../shared/Bar.jsx";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { titleOf } from "../../shared/title.js";
@@ -22,6 +23,7 @@ function Story({ story, record, names }) {
   return <div class="kid" data-track-story={story.id} data-line={story.id}>
     {DRAWN.includes(stage) ? <Glyph stage={stage} /> : <Icon name="activity" size={16} />}
     <a class="sl-a" href={`/story/${story.id}`} title={story.title || story.short}>{titleOf(story)}</a>
+    <CopyNumber id={story.id} />
     <span class="kw">#{story.id}{word && <span class="kx"> · {word}</span>}</span>
   </div>;
 }

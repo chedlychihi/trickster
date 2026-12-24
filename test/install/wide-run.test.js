@@ -100,12 +100,14 @@ test("no GitHub checks on the base, or a config that cannot be read: nothing is 
   broken.passes("npm test");
 });
 
-test("check --all that runs on GitHub passes, and so does the end check when the profile says builderCheck all", { timeout: 300000 }, (t) => {
-  const pc = repo(t);
+test("a plain check --all is refused also where GitHub runs the end check; the end check with --all and builderCheck all pass", { timeout: 300000 }, (t) => {
+  const pc = repo(t, { base: config(profiles({ builderCheckOn: "pc" })) });
   pc.refused("trickster check --all");
   pc.refused("trickster check --no-post --story 1 --all");
   const github = repo(t, { base: config(profiles({ builderCheckOn: "github" })) });
-  github.passes("trickster check --all");
+  github.refused("trickster check --all"); // #1260: the plain form always runs on this PC
+  github.passes("trickster check --no-post --story 1 --all");
+  repo(t).refused("trickster check --no-post --story 1 --all"); // nothing chosen: this PC
   const all = repo(t, { base: config(profiles({ builderCheck: "all" })) });
   all.passes("trickster check --no-post --story 1");
   all.passes("trickster check --no-post --story 1 --all");
@@ -137,4 +139,17 @@ test("two whole lanes in one command: a testGlob lane counts the files of its gl
   p.passes("node --test test/a/one.test.js test/a/two.test.js");
   p.passes("node --test test/a/one.test.js test/b/one.test.js");
   p.refused("node --test test/a/one.test.js test/a/two.test.js test/b/one.test.js");
+});
+
+// #1260 (docs/specs/pc-stays-usable.md, value 6): a named file with an approved lane runs through `trickster tests run`
+test("with an approved lane the plain form of a named file is refused, and a whole run's message names tests run", { timeout: 300000 }, (t) => {
+  const p = repo(t);
+  assert.match(p.refused("npm test"), /trickster tests run <test file>/);
+  p.passes("node --test test/a/one.test.js"); // no approved lane, no such file yet
+  fs.mkdirSync(path.join(p.wt, "test", "a"), { recursive: true });
+  fs.writeFileSync(path.join(p.wt, "test", "a", "one.test.js"), "\n");
+  require("../../scripts/lanes/approval").record(path.join(p.main, ".git", "trickster"), lane("a"));
+  const done = p.judge("node --test test/a/one.test.js");
+  assert.equal(done.status, 2, done.err);
+  assert.match(done.err, /^Blocked: a test run without a memory limit on this PC\. Run: trickster tests run test\/a\/one\.test\.js/m);
 });

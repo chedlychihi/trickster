@@ -15,6 +15,12 @@ export function waitsFor(since, now) {
   return gone < 86400000 ? `waits ${Math.floor(gone / 3600000)} h` : `waits ${plural(Math.floor(gone / 86400000), "day")}`;
 }
 
+/** A row's sentence with its wait, as one sentence */
+export const withWait = (text, wait) => {
+  if (!wait) return text;
+  return /[?!]$/.test(text) ? `${text} ${wait[0].toUpperCase()}${wait.slice(1)}` : `${text.replace(/\.$/, "")}, ${wait}`;
+};
+
 /** The needs row's second line: what the story asks, or what is ready */
 export function sayOf({ need, row }) {
   const asks = row?.needs ? cut(asked(row.needs), 140) : "";
