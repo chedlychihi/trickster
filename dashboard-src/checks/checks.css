@@ -21,7 +21,7 @@
 .checks.k-checks .pn li button{margin-left:1px;width:calc(100% - 17px)}
 @container (min-width:720px){.checks.k-checks .c-ck[open] .pn:not([data-alone]){grid-template-columns:calc(100% - 380px - 170px - 14px - 80px - 1px) minmax(0,1fr)}}
 @container (min-width:720px) and (max-width:1000px){.checks.k-checks .c-ck[open] .pn:not([data-alone]){grid-template-columns:calc(100% - 190px - 164px - 14px - 40px - 1px) minmax(0,1fr)}}
-.checks .story-copy{background:none;border:0}
+.checks .story-copy{background:none;border:0;border-radius:0}
 .checks-marks{margin-left:4px;letter-spacing:2px;font-size:9px}
 .checks-marks i{font-style:normal;color:var(--muted)}
 .checks-marks i[data-result=failed]{color:var(--red)}
