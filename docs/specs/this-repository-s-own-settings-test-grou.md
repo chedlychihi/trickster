@@ -73,6 +73,7 @@ By hand, on the pull request's own run: the jobs per group and the slowest part,
 Critic: spec-reviewer 24-12 at 1d44a758, 2 findings
 - 1 taken: `install` as one job can run over its 30 minutes on Windows at night → Spec value 5.
 - 2 taken as a follow-up: Windows times are never read here → Design probe, gaps list.
+Owner: recommended answers, unattended 24-12, values c41449e7, main 4354b2d86
 
 ## Status
 
