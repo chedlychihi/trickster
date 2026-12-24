@@ -78,7 +78,7 @@ Numbers and lines below are the spec's own choice.
 | text top | the same text from the row's top, so a row above that closes moves nothing | more than 0.5 px |
 | `border-radius`, `margin`, `outline` | each element of the chain | any change |
 
-- **After**: measured when every running finite animation has ended.
+- **After**: measured when the running animations on the document timeline that end within 2 s have ended, after 2 s at the latest; a scroll-driven or longer one is not waited for.
 - **Not compared**: `note: jumps open not compared <selector> (gone after the click)`. A selector with no element stops the shot as today: the step's error, then `breaks: not checked`.
 - **Page not loaded**: `breaks: not checked`, no find lines.
 - **Printing**: compared unrounded, printed with 1 decimal. Per item (sign size: per role or per group of like siblings) one line a column. Sign size names the smallest, then the largest. Off axis names the pair furthest apart among signs whose heights do not overlap, leftmost first; a tie takes the first in page order. Lines of one find whose first paths have the same parent without `:nth-of-type(n)` print once: the largest difference, a `break` before a `note`. Two equal paths are lengthened until they differ. Example: `break: off axis div.r:nth-of-type(1)>svg "" (2.5px from div.r:nth-of-type(2)>svg)`.
@@ -105,7 +105,7 @@ The rules above as a throwaway script on the real `shot` browser path, 24-12, wi
 
 ## Touches
 **Files and callers**:
-- `scripts/lib/shot-breaks.js`: `collect` (signs), `judge` (the three finds), a new page function for one clicked head; called by `scripts/lib/browser.js`.
+- `scripts/lib/shot-align.js` (new): the signs, the three finds and the clicked head; `judge` of `scripts/lib/shot-breaks.js` prints them; called by `scripts/lib/browser.js`.
 - `scripts/lib/browser.js`: `devtoolsHeight` measures each head just before its click and again just before the next click (the last one: after the last step), at one viewport, only with `breaks`; a navigation error stops with `breaks: not checked`.
 - `scripts/lib/browser-steps.js`: `runSteps` gains a hook before a click; called by `scripts/lib/browser.js`.
 - `skills/orchestrate/ux-read.md`, `ux-round.md` (step 4), `ux-built.md`, `rules/component-sheet.md` (its `data-part` line): read by the ux-reviewer and the main conversation.
@@ -141,7 +141,7 @@ Uncovered: a sign drawn by `::before` only → Not included. A sign after text o
 General form: a record from the page, a rule in `judge`; the next measure is one more record kind.
 Wins: the three finds reach the reader without the owner; any later geometry check reuses the same path.
 Cost: one extra measure in the same browser session; a few lines of output, one a role or head.
-Changeability: the numbers (32, 10, 1, 8, 0.5, 3) stand as named constants in `scripts/lib/shot-breaks.js`.
+Changeability: the numbers (32, 10, 1, 8, 0.5, 3) stand as named constants in `scripts/lib/shot-align.js`.
 Loop: a `break:` line opens it; a fix or `data-intended` closes it; the ready check and the picture check see an open one (the text rules of `ux-round.md` step 4 and `ux-built.md`).
 
 ## Rollout
@@ -171,7 +171,7 @@ Rules (unit tests): 1 px nothing and 2.5 px a fault (size, axis), 9 px nothing, 
 Test files: `test/unit/shot-breaks.test.js`, `test/docs/same-parts-texts.test.js` (the order in `ux-read.md`, the file in `ux-round.md`, the line in `ux-built.md`)
 
 ## Status
-Done: built (#1322): the three finds, the reader's order, a scaled sign compared as seen. Next: review and merge. Open: none.
+Done: built (#1322): the three finds, the reader's order, a scaled sign compared as seen. Review fixes built: the capped wait, no walk that grows with the square of the rows. Next: merge. Open: none.
 
 ## Critique
 - The axis rule misses the card fault: rows are nested → Spec value 1 (all signs of one item, columns of 8 px).

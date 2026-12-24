@@ -250,8 +250,8 @@ test("shot --breaks measures beside a scroll-driven bar and a 60 s toast, with a
 // the shot's own 60 s is the limit: a walk that grows with the square of the rows does not answer in it
 test("sign finds: a page of 8000 list rows gets its breaks", REAL, async () => {
   const run = await shoot("many", MANY);
-  assert.equal(run.lines.length, 2, run.stdout + run.stderr);
-  assert.match(run.lines[0], /^break: sign size .*\(16\.0px, 20\.0px at /);
+  const found = run.lines.filter((line) => / (sign size|off axis) /.test(line)); // a page past the picture's cap has older lines too
+  assert.match(found.join(), /^break: sign size .*\(16\.0px, 20\.0px at [^,]*$/, run.stdout + run.stderr);
 });
 test("an intended pair with a larger gap leaves the real break under the same parent", { timeout: 60000 }, () => {
   const pair = (gap, intended) => ({ kind: "sign size", level: "break", gap, values: [16, 16 + gap], paths: [["div#a", "svg"], ["div#b", "svg"]], text: "", intended });
