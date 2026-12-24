@@ -75,7 +75,6 @@ function testsFirstAtHead(ctx, gate, store, story, pr) {
 /** Every check before the gate (the train's ready rule too); one refusal collects the known blockers. */
 function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallback = false, show = false, wait = false } = {}) {
   require("./opens-green").openHead(ctx, pr);
-  if (pr.isDraft) Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr, { required: gate.config.prGate.requiredChecks }));
   if (/^trickster-train\//i.test(String(pr.headRefName))) throw new Error(`PR #${pr.number} is a merge train's own PR (${clean(pr.headRefName)}): the train merges it, never merge it by hand`);
   const { story, store } = linkedStory(ctx.root, gate.config, { number: pr.number, title: pr.title, branch: pr.headRefName });
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
@@ -162,6 +161,7 @@ async function main(args, cwd = process.cwd(), cause) {
     // The base's config and template, never the checkout's: the PR's branch could weaken its own gate.
     let gate = baseGate(ctx.root, base);
     const away = AM.guard(ctx, gate, "single", pr); // away: work.awayMerge of the base, autoMerge, the main conversation, no config or workflow change; away's time up holds
+    if (pr.isDraft) pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr); // #1282: a reader of a green run opens it, whatever a later gate says
     const github = gate.config.prGate.ci === "github";
     if (github && !publishes(ctx.root, gate.config, base)) cause.head = (pr = await require("./bring-in").bringIn(ctx, gate, repo, pr, PR_FIELDS, () => { // #756: behind, cleanly, our own branch: the gates at the old head, then merged in and pushed
       const at = CS.atMerge(ctx.root, repo, gate, base), got = ready(ctx, at, repo, pr, { wait, approved: away || auto });

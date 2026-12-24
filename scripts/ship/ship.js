@@ -177,14 +177,16 @@ async function ship(ctx, opts) {
     let pr = find();
     const ref = story && refOf(story.id, store.clone());
     const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
+    let created = false; // a draft this ship makes has its title and body already
     if (!pr) {
       try {
         gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile, ...(opensGreen ? ["--draft"] : [])], { cwd: ctx.root });
+        created = true;
       } catch (error) { if (!/already exists/i.test(error.message)) throw error; }
       pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
-    if (pr.isDraft) {
+    if (pr.isDraft && !created) {
       try { gh(["pr", "edit", String(pr.number), "--repo", repo, "--title", title, "--body-file", bodyFile], { cwd: ctx.root }); }
       catch (error) { return stop(1, `Draft PR edit failed: ${error.message}; ship again`); }
     }
