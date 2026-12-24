@@ -92,12 +92,32 @@ Order: E, H, F, G.
 **Part G**: new `scripts/story/gap-place.js`; `scripts/story/cli-inbox.js`, `inbox.js`, `fact-lines.js`, `cards.js`, `steps-plan.js`, `next-start.js`, `recap.js`; `scripts/hooks/agents-entry.js`, `agents-status.js`; `agents/builder.md`, `agents/card-reviewer.md`; `rules/agent-reports.md`; `skills/orchestrate/list.md`; `docs/rules/team-playbook.md`
 **Part H**: its own list in `short-menu.md`
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
-**Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
-**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G); gone skills `skills`, `module-review`, `windows-shell` (H); changed the `/` menu (H)
+**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G); gone `module-review` (H); gone `windows-shell` (H)
 **Build items**: 11
 **Route**: risky (a role's tools, the slots)
-**In flight**: #1256 changes `agents-status.js`, `next-start.js`, `steps-plan.js`: it merges first; #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
+**Old tests**:
+
+| Test file | Do | What | Part |
+|---|---|---|---|
+| `test/helpers/legacy-phase3-3.js` | update | the Sunday story | E |
+| `test/helpers/learn.js` | update | learn | E |
+| `test/story/watch-and-learn.test.js` | update | learn | E |
+| `test/story/status.test.js` | update | due line | E |
+| `test/unit/agents-per-profile.test.js` | update | new role | F |
+| `test/unit/agent-effort.test.js` | update | new role | F |
+| `test/unit/budgets.test.js` | update | new role | F |
+| `test/docs/retro-intake-parity.test.js` | update | retro | E |
+| `test/helpers/recap.js` | keep | same output | G |
+| `test/merge/next-step-merge.test.js` | keep | same output | G |
+| `test/story/gap-place.test.js` | keep | new | G |
+| `test/story/gap-place-reports.test.js` | keep | new | G |
+| `test/unit/no-python.test.js` | update | names the rule | H |
+| `test/unit/workflow-map.test.js` | update | the words | H |
+| `test/docs/phase4b-docs.test.js` | update | its list | H |
+| `test/docs/phase4b-docs-targets.test.js` | update | its list | H |
+| `test/docs/switch-part-f.test.js` | update | assess | H |
+| `test/docs/assess-skill.test.js` | update | one-sided form | H |
 
 **Rules for the builder**: `role-quality-data.md`; it decides where the two differ.
 
