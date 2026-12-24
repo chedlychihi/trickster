@@ -13,4 +13,5 @@ Specs: `docs/specs/role-quality.md`, `docs/specs/gap-place.md`, `docs/specs/shor
 - The update says once that the menu is shorter; our skill runs are recorded and doctor names the unrun `step` skills.
 - `trickster next <id>` opens or names the story's waiting draft, and after the approval and a green check says merge.
 - A recap line saved before the merge counts; only a second pull request asks for a new one.
+- A hand-back that names a missing hand-off file goes back once.
 - No config or state format change: no migration.

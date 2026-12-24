@@ -119,7 +119,7 @@ test("gap-place 6: the recap counts found, fixed, taken and listed gaps since th
   p.ok("recap", "2", "fixed", "A thing é", "It works é.");
 
   const first = p.ok("recap", "--next");
-  assert.match(first, /^Gaps: 6 found, 2 fixed, 1 taken by stories, 3 on the gaps list$/m);
+  assert.match(first, /^Gaps: 6 found, 1 fixed, 1 taken by stories, 4 on the gaps list$/m); // story 2 merged with its line open: the gap is open again
   p.gap("After the recap é");
   assert.match(p.ok("recap", "--next"), /^Gaps: 1 found, 0 fixed, 0 taken by stories, 1 on the gaps list$/m);
 });
@@ -155,4 +155,19 @@ test("gap-place 4: text after the files' bracket is allowed", T, () => {
   const { gaps, bad } = gapsOf(["gap: The hook drops a line é [a.js, b.js].", "gap: The brief has no branch é [c.js] seen twice", "gap: It reads list[0] wrong é", "gap: [d.js]."]);
   assert.deepEqual(gaps.map((one) => [one.text, one.files]), [["The hook drops a line é", ["a.js", "b.js"]], ["The brief has no branch é seen twice", ["c.js"]], ["It reads list[0] wrong é", []]]);
   assert.equal(bad.length, 1, "a bracket alone is no sentence");
+});
+
+test("gap-place 2: control and bidi characters of a gap's title reach neither card save nor the brief", T, (t) => {
+  const p = world(t, "Cart é");
+  p.card(1, "src/cart.js");
+  p.ok("idea", "Odd \u001b\u0007\u202e title é", "--gap", "--file", "src/cart.js");
+  const id = openStore(p.main).read().items.find((one) => one.gap).id;
+  const raw = /[\u001b\u0007\u202e]/;
+  const saved = p.card(1, "src/cart.js");
+  assert.match(saved, putCommand(id, 1));
+  assert.doesNotMatch(saved, raw);
+  p.ok("put", String(id), "into", "1");
+  const brief = p.ok("card", "brief", "1");
+  assert.match(brief, /^Taken gap, line 1\./m);
+  assert.doesNotMatch(brief.split("\n").filter((line) => line.startsWith("Taken gap")).join("\n"), raw);
 });
