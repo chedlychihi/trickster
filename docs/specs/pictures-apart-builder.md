@@ -66,8 +66,8 @@ Belongs to `pictures-apart.md`. "Tried" = run in a scratch repository.
 - Two rules that keep more than value 4 and 5 say: a style sheet stays while a kept page names it (`tracks-open.css` has no picture of its name). The own story reads `Built:` when its drawing is gone, so a reopened story still has a picture. One case each in drawings-current.
 
 ## Built in part C (what D must know)
-- With a `Built:` line on a spec, the send no longer holds its `Targets:` pictures against a removal (`namedIn` gives `kept`), else a removed drawing comes back.
-- Ship asks for `drawings built <spec>` on a screen change whose changed spec has confirmed `Targets:` and no `Built:` line, for a story with an After picture. Part D changes many specs: check it is not asked there.
+- In doubt a picture stays. A `Built:` line replaces only the drawings named when it was written (`superseded` in `scripts/ship/drawings.js`, from the history): only those leave at the upkeep and are not held in a send. The yes on a redesign drops the line; the yes and `built` keep what origin's base or another open branch names.
+- Ship asks for `drawings built <spec>` on a screen change whose own spec (heading names the story), changed, has confirmed `Targets:` and no `Built:` line, for a story with an After picture. Part D changes many specs: check it is not asked there.
 - D's texts name `drawings built` (`builder.md`) and the README's plain git line.
 
 ## Order and old tests

@@ -156,3 +156,55 @@ test("the upkeep after a merge made elsewhere takes the drawing and keeps the bu
   assert.deepEqual(shelf(p.wt, "ready-2"), entries(two["b.png"]), "no Built: line: the drawing stays");
   assert.deepEqual(shelf(p.wt, "ready-3"), entries(three["c.png"], three["c-built.png"]), "an open branch changes the spec: untouched");
 });
+
+/** docs/specs/ready-1.md committed on main and pushed, as a commit straight on main leaves it */
+const onMain = (p, text) => {
+  fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
+  fs.writeFileSync(path.join(p.main, "docs", "specs", "ready-1.md"), text);
+  p.git("add", "docs/specs/ready-1.md");
+  p.git("commit", "-q", "-m", "spec on main");
+  p.git("push", "-q", "origin", "main");
+};
+
+test("a redesign of a built screen keeps its new drawing at the upkeep", { timeout: 180000 }, (t) => {
+  const when = new Date().toISOString();
+  const p = scene(t, [story(1, { kind: "chore", stage: "done", doneAt: when, resolution: { kind: "done", by: "claude", at: when } })]);
+  p.spec();
+  const saved = p.keep("ready-1", [["a.png", png("a")], ["a-built.png", png("a real")], ["b.png", png("b redesign")]]);
+  bareRemote(p);
+  const built = saved["a-built.png"];
+  onMain(p, p.text(1, saved["a.png"], { built, owner: "agreed" }));
+  onMain(p, p.text(1, saved["b.png"], { built, owner: "agreed" }));
+  fs.writeFileSync(path.join(p.state, "cleanup-ran.json"), JSON.stringify({ at: "2026-01-01T00:00:00.000Z" }));
+  ok(p.cli(["watch", "--once"]));
+  assert.deepEqual(shelf(p.wt, "ready-1"), entries(built, saved["b.png"], saved["a.png"]), "the new drawing stays");
+});
+
+test("the yes on a redesign drops the Built: line of the screen before", { timeout: 120000 }, (t) => {
+  const p = scene(t);
+  p.spec();
+  const saved = p.keep("ready-1", [["a.png", png("a")], ["a-built.png", png("a real")], ["b.png", png("b redesign")]]);
+  p.spec(saved["a.png"]);
+  p.spec(saved["a.png"], { built: saved["a-built.png"] });
+  p.spec(saved["b.png"], { built: saved["a-built.png"] });
+  ok(p.cli(["spec-ready", "1", "--agreed"]));
+  assert.doesNotMatch(fs.readFileSync(p.file, "utf8"), /^Built:/m);
+  assert.ok(shelf(p.wt, "ready-1").includes(entries(saved["b.png"])[0]));
+});
+
+test("a yes and drawings built on a branch behind main keep the built screen that main's spec names", { timeout: 180000 }, (t) => {
+  const p = scene(t, undefined, { ui: UI });
+  p.spec();
+  const saved = p.keep("ready-1", [["d.png", png("d")], ["main-built.png", png("main real")]]);
+  bareRemote(p);
+  onMain(p, p.text(1, saved["d.png"], { built: saved["main-built.png"], owner: "agreed" }));
+  p.spec(saved["d.png"]);
+  ok(p.cli(["spec-ready", "1", "--agreed"]));
+  assert.deepEqual(shelf(p.wt, "ready-1"), entries(saved["d.png"], saved["main-built.png"]), "at the yes");
+  p.spec(saved["d.png"], { built: saved["main-built.png"], owner: "agreed" });
+  const shot = path.join(p.dir, "shot é.png");
+  fs.writeFileSync(shot, png("new real"));
+  ok(p.cli(["picture", "1", shot, "--label", "After: menu 1440"]));
+  ok(p.cli(["drawings", "built", "ready-1"]));
+  assert.ok(shelf(p.wt, "ready-1").includes(entries(saved["main-built.png"])[0]), "at drawings built");
+});

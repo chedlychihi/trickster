@@ -32,14 +32,39 @@ function withCompanions(root, list, pieces) {
   return [...list.filter((one) => wanted.has(one.entry)), ...pages, ...sheets];
 }
 
+/** The open stories' branches, each as this clone and as origin hold it */
+function openRefs(store, but) {
+  const open = store.read().items.filter((one) => one.link?.branch && one.link.branch !== but && !one.resolution && one.stage !== "done");
+  return open.flatMap(({ link }) => [`refs/heads/${link.branch}`, `refs/remotes/origin/${link.branch}`]);
+}
+
+/** The pictures other versions of the spec name: origin's base and the open stories' branches, never the checked-out one */
+function elsewhere(root, store, spec) {
+  const base = store.config.branches.base;
+  Shelf.run(root, ["fetch", "--quiet", "--no-tags", "origin", base], { timeout: 20000 });
+  const own = Shelf.run(root, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout.trim();
+  return [remoteBase(base), ...openRefs(store, own)].flatMap((ref) => {
+    const shown = Shelf.run(root, ["show", `${ref}:${spec}`]);
+    return shown.status === 0 ? Drawings.named(shown.stdout) : [];
+  });
+}
+
+/** At the yes: a Built: line older than a drawing the spec names now is the screen before the redesign, so it goes */
+function withoutOldScreen(root, spec, text) {
+  if (!linePieces(text, "Built").length) return text;
+  const replaced = Send.superseded(root, "HEAD", spec, text);
+  const redrawn = replaced && [...linePieces(text, "Targets"), ...linePieces(text, "Components")].some((one) => !replaced.some((each) => each.sha === one.sha));
+  return redrawn ? text.replace(/^Built:[^\r\n]*(?:\r?\n[ \t]+[^\r\n]+)*\r?\n/m, "") : text;
+}
+
 /**
  * At the yes: everything the spec's lines do not name goes; a spec that names nothing keeps all. Not joined with the server
  * first: what a teammate saved since would be joined in, not named, and so removed for everyone
  */
-function atYes(root, spec, text, out) {
+function atYes(store, root, spec, text, out) {
   const pieces = Drawings.named(text), name = Shelf.specName(spec), ref = `${PREFIX}${name}`;
   if (!pieces.length || !Shelf.tipOf(root, ref)) return;
-  const list = Shelf.entries(root, ref), keep = new Set(withCompanions(root, list, pieces));
+  const list = Shelf.entries(root, ref), keep = new Set(withCompanions(root, list, [...pieces, ...elsewhere(root, store, spec)]));
   if (keep.size === list.length) return;
   Shelf.write(root, ref, [...keep]);
   out(`drawings: ${list.length - keep.size} that the spec does not name removed from its shelf`);
@@ -88,8 +113,8 @@ function built(cwd, store, spec) {
   if (unsaved.length) throw new Error(`${unsaved[0]} holds work that is not saved: it stays`);
   withBuilt(text, "Built:");
   const pieces = Shelf.put(root, spec, files).map((sha, at) => ({ file: `${PICS}/${files[at].name}`, sha }));
-  const gone = new Set(old.map(entryOf));
-  for (const one of [...pieces, ...linePieces(text, "Targets"), ...linePieces(text, "Components")]) gone.delete(entryOf(one));
+  const gone = new Set(old.map(entryOf)), spot = `docs/specs/${path.basename(file)}`;
+  for (const one of [...pieces, ...linePieces(text, "Targets"), ...linePieces(text, "Components"), ...elsewhere(root, store, spot)]) gone.delete(entryOf(one));
   Shelf.write(root, ref, Shelf.entries(root, ref).filter((one) => !gone.has(one.entry)));
   for (const one of there) fs.rmSync(path.join(root, one), { force: true });
   for (const one of files) Shelf.place(root, one.name, one.data);
@@ -100,9 +125,7 @@ function built(cwd, store, spec) {
 
 /** Does an open story's branch change that spec? */
 function inWork(root, store, base, spec) {
-  const open = store.read().items.filter((one) => one.link?.branch && !one.resolution && one.stage !== "done");
-  return open.some(({ link }) => [`refs/heads/${link.branch}`, `refs/remotes/origin/${link.branch}`]
-    .some((ref) => Shelf.run(root, ["diff", "--quiet", `${base}...${ref}`, "--", spec]).status === 1));
+  return openRefs(store).some((ref) => Shelf.run(root, ["diff", "--quiet", `${base}...${ref}`, "--", spec]).status === 1);
 }
 
 /** The upkeep: a merged spec with a Built: line gives up its drawing; the next send carries it → lines to print */
@@ -118,10 +141,12 @@ function tidyMerged(root, store, branch) {
       const name = Shelf.specName(spec), ref = `${PREFIX}${name}`;
       if (!Shelf.tipOf(root, ref)) continue;
       const text = Shelf.run(root, ["show", `${base}:${spec}`]).stdout;
-      const real = linePieces(text, "Built"), drawn = [...linePieces(text, "Targets"), ...linePieces(text, "Components")];
+      // only what the Built: line replaced goes: a redesign after it is still to be built
+      const real = linePieces(text, "Built"), drawn = Send.superseded(root, base, spec, text) || [];
+      const live = [...linePieces(text, "Targets"), ...linePieces(text, "Components")].filter((one) => !drawn.some((each) => each.sha === one.sha));
       // the drawing with its pages and sheets, without what the built screen or a kept page still names
       const drawing = (list) => {
-        const stays = new Set(withCompanions(root, list, real));
+        const stays = new Set(withCompanions(root, list, [...real, ...live]));
         const gone = new Set(withCompanions(root, list, drawn).filter((one) => !stays.has(one)));
         const pages = list.filter((one) => !gone.has(one) && /\.html$/i.test(one.file)).map((one) => Shelf.run(root, ["cat-file", "blob", one.blob]).stdout);
         return list.filter((one) => gone.has(one) && !(/\.css$/i.test(one.file) && pages.some((page) => page.includes(one.file))));
@@ -138,4 +163,4 @@ function tidyMerged(root, store, branch) {
   return [...(count ? [`Upkeep: drawings of ${count} built spec${count === 1 ? "" : "s"} removed`] : []), ...said];
 }
 
-module.exports = { atYes, built, tidyMerged, withCompanions };
+module.exports = { atYes, withoutOldScreen, built, tidyMerged, withCompanions };

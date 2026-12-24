@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const { git, changedFiles } = require("../checks/files");
 const { remoteBase } = require("./branches");
-const { isScreenChange, wordsStory, targetEntries, linePieces } = require("./ui-targets");
+const { isScreenChange, wordsStory, targetEntries, linePieces, heads } = require("./ui-targets");
 
 /** The line a builder reports instead of an After picture; the stop copies it into the story's log */
 const noPictureOf = (message) => /^[ \t]*no picture:[ \t]*\S.*$/m.exec(String(message ?? ""))?.[0].trim() || null;
@@ -63,7 +63,7 @@ function builtAsk(root, store, { id, base, head, config }, asked) {
     const open = files.filter((file) => /^docs\/specs\/[^/]+\.md$/i.test(file)).filter((file) => {
       let text;
       try { text = git(root, "show", `${head}:${file}`); } catch { return false; } // the branch removes it
-      return targetEntries(text)?.length && !linePieces(text, "Built").length;
+      return heads(text, id) && targetEntries(text)?.length && !linePieces(text, "Built").length; // the story's own specs only
     });
     return open.length ? `the spec still shows the drawing: ${open.map((file) => `trickster story drawings built ${file.slice("docs/specs/".length, -3)}`).join(" ; ")}, then commit the spec` : null;
   } catch { return null; }

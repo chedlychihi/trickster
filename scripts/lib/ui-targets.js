@@ -159,4 +159,4 @@ function picturesOf(entries, root, { spec, fetch }) {
   return { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, wordsRefusal, wordsStory, otherStorys };
+module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, heads, wordsRefusal, wordsStory, otherStorys };

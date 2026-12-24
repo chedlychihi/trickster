@@ -41,6 +41,22 @@ function saveForgotten(root, spec) {
 const has = (root, commit) => Shelf.run(root, ["cat-file", "-e", commit]).status === 0;
 
 /**
+ * The drawings the Built: line of `file` replaced: the Targets and Components named now that were already named in the commit
+ * of `ref` that wrote that line; a later redesign is not among them. null: not known (a clone without history)
+ */
+function superseded(root, ref, file, text) {
+  const line = /^Built:.*$/m.exec(text.replace(/\r\n?/g, "\n"))?.[0].trim();
+  if (!line) return [];
+  if (Shelf.run(root, ["rev-parse", "--is-shallow-repository"]).stdout.trim() !== "false") return null;
+  const then = Shelf.run(root, ["log", "--format=%H", `-S${line}`, ref, "--", file]).stdout.split(/\r?\n/).filter(Boolean)
+    .map((commit) => Shelf.run(root, ["show", `${commit}:${file}`]).stdout).find((old) => old.includes(line));
+  if (!then) return null;
+  const drawn = (of) => ["Targets", "Components"].flatMap((name) => linePieces(of, name));
+  const before = new Set(drawn(then).map((one) => one.sha));
+  return drawn(text).filter((one) => before.has(one.sha));
+}
+
+/**
  * The shelf entries `<sha7>-<name>` the committed spec `name` names: HEAD's for a spec this branch changes, else that of the
  * newest commit of HEAD and origin that touched it → { named, kept: those a removal never takes }
  */
@@ -50,8 +66,8 @@ function namedIn(root, name, ofHead) {
   const file = commit && Shelf.run(root, ["ls-tree", "-z", "--name-only", commit, "--", "docs/specs/"]).stdout.split("\0")
     .find((one) => SPEC_FILE.test(one) && Shelf.specName(one) === name);
   const text = file ? Shelf.run(root, ["show", `${commit}:${file}`]).stdout : "";
-  const built = linePieces(text, "Built");
-  return { named: pieces(Drawings.named(text)), kept: pieces(built.length ? built : Drawings.named(text)) };
+  const named = pieces(Drawings.named(text)), gone = pieces((file && superseded(root, commit, file, text)) || []);
+  return { named, kept: new Set([...named].filter((one) => !gone.has(one))) };
 }
 
 /**
@@ -176,4 +192,4 @@ function notes(root) {
   return lines;
 }
 
-module.exports = { shipDrawings, sendWaiting, send, pull, waiting, join, notes };
+module.exports = { shipDrawings, sendWaiting, send, pull, superseded, waiting, join, notes };

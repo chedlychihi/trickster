@@ -124,6 +124,7 @@ test("ship's question for the After picture names `drawings built` until the spe
   const drawing = p.keep(p.wt, "menu", [["menu.png", png("drawing")]])["menu.png"];
   p.spec("menu", 1, [drawing], { owner: "agreed" });
   p.commit("web/page.html", "<p>é</p>");
+  p.commit("docs/specs/other.md", p.text(2, [drawing], { owner: "agreed" }), "another story's spec, touched in passing");
   const before = p.run("ship", p.args);
   assert.notEqual(before.status, 0, before.stdout);
   const shot = path.join(p.dir, "shot é.png");
@@ -131,6 +132,7 @@ test("ship's question for the After picture names `drawings built` until the spe
   p.story("picture", "1", shot, "--label", "After: menu 1440");
   const after = p.run("ship", p.args);
   assert.match(`${before.stderr}${after.stderr}`, /drawings built menu/);
+  assert.doesNotMatch(`${before.stderr}${after.stderr}`, /drawings built other/, "only the story's own specs");
   p.story("drawings", "built", "menu");
   gitIn(p.wt, "commit", "-q", "-am", "built");
   assert.doesNotMatch(p.shipped(), /drawings built/);
