@@ -76,7 +76,7 @@ Leaving and off:
    - All finds are one question to the user. A changed file becomes a **turn into** row with its `items`.
 
 **Part B: no command shows a secret**
-4. **A gate in `shell-gates`** refuses, in both shells and for everyone, a command that prints an env file, whose file pattern can match one, or that lists all environment values.
+4. **A gate in `shell-gates`** refuses, in both shells and for everyone, a command that names an env file, also by a pattern that can match one, unless every place that names it is a harmless use, and a command that lists all environment values.
    - Each row, what passes, the text and the known limits: `docs/specs/moving-project-env-gate.md`.
 5. **The Read tool** gets the same gate for env files, by a hook that starts only for them: `if: Read(//**/.env*)`. The form `**/.env*` is relative to the session's folder and would miss other worktrees (not measured yet: Test plan 10).
    - A new `.env` can be written with Write. An existing one is changed through the shell (`>>`, `sed -i`), and the refusal says so.
@@ -155,7 +155,7 @@ Uncovered: a test emptied, not deleted, and tests per target branch → Not incl
 General form: what a branch takes away needs a reason in the branch.
 Wins: a lost test shows at once.
 Cost: of the last 100 merges 5 deleted 22 test files, 10 with a living own import. The heartbeat: 25 tokens every 5 minutes.
-Changeability: env file names stay in `isEnvFile`, printing commands in one list.
+Changeability: env file names stay in `isEnvFile`, harmless uses in one place (`scripts/hooks/secret-words.js`).
 Loop: a deleted test opens it, a reason or its return closes it, the red check notices.
 
 ## Rollout

@@ -11,10 +11,12 @@ const PRINTING = new Set([...PATTERN_FIRST, "cat", "get-content", "gc", "type", 
 const LISTINGS = new Set(["get-childitem", "gci", "ls", "dir"]);
 const PIPE_READERS = new Set(["get-content", "gc", "cat", "type", "select-string", "sls"]);
 // harmless whatever they name: they print no content. The second set prints names, which a later stage could read
-const QUIET = new Set(["test", "[", "[[", "test-path", "touch", "rm", "remove-item", "del", "ri", "chmod", "mkdir", "set-content", "add-content", "out-file", "source", "."]);
+const QUIET = new Set(["test", "[", "[[", "test-path", "touch", "rm", "remove-item", "del", "ri", "chmod", "mkdir", "set-content", "add-content", "out-file", "source", ".", "new-item", "ni", "tee"]);
 const NAMING = new Set([...LISTINGS, "echo", "printf"]);
 const GIT_QUIET = new Set(["add", "rm", "check-ignore", "status", "ls-files", "restore", "reset"]);
-const COPIES = new Set(["cp", "copy", "cpi", "copy-item", "mv", "move", "mi", "move-item"]);
+const COPIES = new Set(["cp", "copy", "cpi", "copy-item", "mv", "move", "mi", "move-item", "ln"]);
+// git log and diff flags that print the content
+const PATCH = /^-[a-zA-Z]*[puULc]|^--(?:patch|unified|cc$|full-diff|word-diff|color-words|binary)/;
 // stages that may follow a command printing names: they read the names, never the files
 const NAME_FILTERS = new Set(["grep", "egrep", "fgrep", "rg", "wc", "sort", "head", "tail", "uniq", "cut", "tee", "less", "more", "cat"]);
 const PS_NAME_FILTERS = new Set(["select-object", "select", "measure-object", "measure", "sort-object", "sort", "format-table", "ft", "format-list", "fl", "out-string", "out-null", "where-object", "where", "findstr"]);
@@ -70,13 +72,29 @@ function filesOf(word, args) {
   return [...files, ...rest];
 }
 
+/** File patterns a tool matches itself, so their wildcard reaches the dot: `--include`, rg `-g`, find `-name` */
+function patterns(word, args) {
+  const found = [];
+  args.forEach((arg, at) => {
+    const joined = /^--(?:include|glob|iglob)=([\s\S]*)$/.exec(arg)?.[1] ?? (word === "rg" && /^-g./.test(arg) ? arg.slice(2) : undefined);
+    if (joined !== undefined) found.push(joined);
+    else if (/^--(?:include|glob|iglob)$/.test(arg) || (word === "rg" && arg === "-g")) found.push(args[at + 1] || "");
+    else if (word === "find" && /^-i?name$/.test(arg) && !/^(?:\\?!|-not)$/.test(args[at - 1] || "")) found.push(args[at + 1] || "");
+  });
+  return found.filter((one) => !one.startsWith("!"));
+}
+
 /** The words of any other command that can name a file: exclusions and `--env-file` values left out */
 function otherNames(word, args) {
   const found = [];
   const dotenv = word === "dotenv" || args.includes("dotenv");
+  // the text of a commit message or a pull request may hold a path
+  const text = (word === "git" && args.includes("commit")) || (word === "gh" && args[0] === "pr" && args[1] === "create");
   for (let at = 0; at < args.length; at++) {
     const arg = args[at];
     if (/^(?:--exclude(?:-dir|-from)?|-exclude|--env-file|--grep)$/i.test(arg) || (dotenv && arg === "-e")) at++;
+    else if (text && /^(?:-[a-z]*m|--message|--title|--body)$/.test(arg)) at++;
+    else if (text && /^--(?:message|title|body)=/.test(arg)) continue;
     else if (/^(?:\\?!|-not)$/.test(arg)) at += 2; // find: ! -name x
     else if (!/^(?:--exclude[\w-]*=|--env-file=|--grep=|!)/i.test(arg)) found.push(arg);
   }
@@ -104,6 +122,8 @@ function copiesSafely(args) {
     else if (!args[at].startsWith("-")) words.push(args[at]);
   }
   target = target ?? words.pop() ?? "";
+  // a copy into a folder keeps the name
+  if (/^\.$|[\\/]$/.test(target)) return true;
   return words.every((one) => !namesEnv(one)) || (envFile(target) && words.every((one) => envFile(one)));
 }
 
@@ -112,12 +132,17 @@ function harmless(word, args) {
   if (NAMING.has(word) || (word === "find" && !args.some((arg) => /^-(?:exec|execdir|ok|okdir)$/.test(arg)))) return "names";
   if (word === "git") {
     const sub = args[0] === "-C" ? args[2] : args[0];
+    const rest = args.slice(args.indexOf(sub) + 1);
+    if (sub === "log") return rest.some((arg) => PATCH.test(arg)) ? null : "names";
+    if (sub === "diff") return rest.some((arg) => /^--(?:stat|name-only)/.test(arg)) && !rest.some((arg) => PATCH.test(arg)) ? "names" : null;
     return GIT_QUIET.has(sub) && !args.includes("-p") ? "names" : null;
   }
+  if (/^(?:npx )?vercel env pull /.test(`${[word, ...args].join(" ")} `)) return "quiet";
   if (QUIET.has(word)) return "quiet";
   if (COPIES.has(word)) return copiesSafely(args) ? "quiet" : null;
   if (silent(word, args)) return "names";
-  return word === "cut" && cutsNames(args) ? "quiet" : null;
+  // without -s a line with no "=" is printed whole, such as the body of a private key
+  return word === "cut" && cutsNames(args) && args.some((arg) => arg === "-s" || arg === "--only-delimited") ? "quiet" : null;
 }
 
 /** A pipe stage that keeps only names or a count of the environment */
@@ -180,5 +205,5 @@ function listsEnv(args) {
   return !filters.length || filters.some((one) => envFile(one) || globs(one, true));
 }
 
-module.exports = { envFile, baseName, namesEnv, filesOf, otherNames, harmless, unwrap, allValues, listsEnv, hidden,
+module.exports = { envFile, baseName, namesEnv, filesOf, otherNames, patterns, harmless, unwrap, allValues, listsEnv, hidden,
   GREPS, SEARCHES, PATTERN_FIRST, PRINTING, LISTINGS, PIPE_READERS, NAME_FILTERS, PS_NAME_FILTERS };

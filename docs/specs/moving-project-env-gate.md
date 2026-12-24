@@ -13,13 +13,17 @@ judged part by part (`;`, `&&`, `||`); what stands after a pipe belongs to the p
 | Harmless | Example |
 |---|---|
 | The value of `--env-file`, or `-e` of `dotenv` | `node --env-file=.env app.js`, `npx dotenv -e .env.test -- jest` |
-| `ls`, `test`, `[`, `Test-Path`, `touch`, `rm`, `chmod`, `mkdir` and their aliases | `[ -f .env ]` |
-| `Set-Content`, `Add-Content`, `Out-File`; `source`, `.` | `source .env && npm start` |
+| `ls`, `test`, `[`, `Test-Path`, `touch`, `rm`, `chmod`, `mkdir`, `tee`, `New-Item` and their aliases | `[ -f .env ]` |
+| `Set-Content`, `Add-Content`, `Out-File` | `Set-Content .env 'A=1'` |
+| `source`, `.`, unless a later `echo`/`printf` with `$` or a `printenv` shows a value | `source .env && npm start` |
+| `git log` without a patch flag; `git diff` with `--stat` or `--name-only` | `git log --oneline -- .env` |
+| A path in the text of `git commit -m`, `gh pr create --title\|--body` | `git commit -m "Stop tracking app/.env"` |
+| `vercel env pull` | `vercel env pull .env.local` |
 | `git add`, `rm`, `check-ignore`, `status`, `ls-files`, `restore`, `reset` (not with `-p`) | `git restore --staged .env` |
-| `cp`, `mv`, `Copy-Item`: an env file only as the target, or everything taken is one | `cp .env.example .env` |
+| `cp`, `mv`, `ln`, `Copy-Item`: an env file only as the target, everything taken is one, or into a folder (`.`, `x/`) | `cp .env.example .env` |
 | `echo` and `printf` (`echo .env >> .gitignore`); `find` without `-exec` | `find . -name '.env*'` |
 | The filter of `jq`, a search pattern, an exclusion, a comment, heredoc text | `grep -rn ".env" src`, `rg KEY -g '!.env'` |
-| An answer without values: `grep -c`, `-l`, `-q`; `sed -i` without `p`; `cut -d= -f1` | `grep -q PORT .env` |
+| An answer without values: `grep -c`, `-l`, `-q`; `sed -i` without `p`; `cut -s -d= -f1` | `grep -q PORT .env` |
 | The target of `>` and `>>` | `echo "PORT=3000" >> .env` |
 
 A use that prints names (`ls`, `find`, `echo`, a quiet search) may only be piped into a command that reads names:
@@ -32,7 +36,7 @@ Every other use: `cat .env`, `< .env`, `git show HEAD:.env`, `base64 .env`, `tim
 
 | Also refused | Example |
 |---|---|
-| A file pattern that can match an env file (Bash: only one starting with a dot) | `cat .e*`, PowerShell `Select-String KEY *` |
+| A file pattern that can match an env file (a Bash word: only one starting with a dot; `--include`, `-g`, `--glob`, `-name`: any) | `cat .e*`, PowerShell `Select-String KEY *` |
 | An unfiltered PowerShell listing piped into a reader | `Get-ChildItem -Recurse \| Get-Content` |
 | Printing the environment, also behind `timeout`, `nice`, `docker compose exec` | `env`, `printenv`, `set`, `export -p`, `declare -p`, `Get-Item Env:*` |
 
@@ -43,11 +47,12 @@ Passes beside them: `printenv PATH`, `env | cut -d= -f1`, `env | wc -l`, `Get-Ch
 - An env file is what `isEnvFile` in `scripts/checks/secrets.js` accepts: not a name ending in `.example`, `.sample`,
   `.template` or `.dist`. It is asked with `\` turned into `/` and in lower case.
 - A word holds names after `=`, `:`, `@` and `,` too. `$(…)` is judged on its own and then counts as part of one name.
+- A command word that is an env file is refused: `[IO.File]::ReadAllText('.env')`.
 - A line `parse` calls broken is judged by the words it found. It is never refused for being broken alone.
 
 ### The refusal
 
-- A command: `Blocked: this can print the secrets in .env. Names only: cut -d= -f1 .env; is a key there: grep -q KEY .env. A folder search names its files, e.g. -Include *.js,*.md. Or read .env.example, or ask the user which names are set. If the line does not read .env, split it into two calls.`
+- A command: `Blocked: this can print the secrets in .env. Names only: cut -s -d= -f1 .env; is a key there: grep -q KEY .env. A folder search names its files, e.g. -Include *.js,*.md. Or read .env.example, or ask the user which names are set. If the line does not read .env, split it into two calls.`
 - The Read tool: the same, ending instead `To change an existing .env use the shell: >> or sed -i. A new one can be written with Write.`
 
 ### Known limits

@@ -9,10 +9,10 @@ const fs = require("node:fs");
 const { parse, commandOf } = require("./trust-guard");
 const uses = require("./secret-words");
 
-const { envFile, baseName, namesEnv, filesOf, otherNames, harmless, unwrap, allValues, listsEnv, hidden } = uses;
+const { envFile, baseName, namesEnv, filesOf, otherNames, patterns, harmless, unwrap, allValues, listsEnv, hidden } = uses;
 const { SEARCHES, PATTERN_FIRST, PRINTING, LISTINGS, PIPE_READERS, NAME_FILTERS, PS_NAME_FILTERS } = uses;
 
-const BLOCKED = "Blocked: this can print the secrets in .env. Names only: cut -d= -f1 .env; is a key there: grep -q KEY .env. A folder search names its files, e.g. -Include *.js,*.md. Or read .env.example, or ask the user which names are set.";
+const BLOCKED = "Blocked: this can print the secrets in .env. Names only: cut -s -d= -f1 .env; is a key there: grep -q KEY .env. A folder search names its files, e.g. -Include *.js,*.md. Or read .env.example, or ask the user which names are set.";
 const COMMAND = `${BLOCKED} If the line does not read .env, split it into two calls.\n`;
 const READ = `${BLOCKED} To change an existing .env use the shell: >> or sed -i. A new one can be written with Write.\n`;
 
@@ -26,6 +26,8 @@ function judge(stages, at, powershell, depth, seen) {
   const shell = words.findIndex((one, index) => index > 0 && /^(?:ba|z)?sh$|^(?:cmd|powershell|pwsh)$/.test(baseName(one)));
   if (shell > 0 && /^(?:-\w*c|\/c|-command)$/i.test(words[shell + 1] || "")) walk(words[shell + 2] || "", powershell, depth + 1, seen);
   if (!words.length) return;
+  // a command word that is itself an env file: what stood before it was a call, as in ReadAllText('.env')
+  if (envFile(words[0])) seen.refused = seen.named = true;
   let { word, args = [], inner } = commandOf(/^env$/i.test(words[0]) ? words.slice(1).filter((one) => !/^-|=/.test(one)) : words);
   if (word === "eval") inner = args.join(" ");
   if (inner !== undefined) return walk(inner, powershell || /^(?:cmd|powershell|pwsh)$/.test(baseName(words[0])), depth + 1, seen);
@@ -42,8 +44,9 @@ function judge(stages, at, powershell, depth, seen) {
   const grep = word === "git" ? args.indexOf("grep") : -1;
   if (grep >= 0) [word, args] = ["grep", args.slice(grep + 1)];
   const files = PATTERN_FIRST.has(word) ? filesOf(word, args) : otherNames(word, args);
-  if (!files.some((one) => namesEnv(one, powershell && PRINTING.has(word)))) return;
+  if (!files.some((one) => namesEnv(one, powershell && PRINTING.has(word))) && !patterns(word, args).some((one) => namesEnv(one, true))) return;
   seen.named = true;
+  if (word === "source" || word === ".") seen.sourced = true;
   const use = harmless(word, args);
   const filter = (next, index) => {
     const { word: follower } = commandOf(next.words);
@@ -87,6 +90,7 @@ function walk(command, powershell, depth, seen) {
     text = text.replace(SUBSHELL, (all, inner) => {
       const own = { named: false, refused: false, reader: seen.reader };
       walk(inner, powershell, depth + 1, own);
+      seen.sourced = seen.sourced || own.sourced;
       seen.refused = seen.refused || own.refused;
       seen.named = seen.named || own.named;
       return own.named ? ".env" : "_";
@@ -100,7 +104,8 @@ function walk(command, powershell, depth, seen) {
 function leaks(command, powershell) {
   const seen = { named: false, refused: false, reader: /(?:^|[\s({|;])(?:get-content|gc|cat|type|select-string|sls)(?=$|[\s)}|;])/i.test(command) };
   walk(command, powershell, 0, seen);
-  return seen.refused;
+  // a sourced env file is shown by a later echo of a variable or by printenv
+  return seen.refused || Boolean(seen.sourced && /\.env[\s\S]*?(?:\b(?:echo|printf)\b[^;&|\n]*\$|\bprintenv\b)/.test(command));
 }
 
 /** The gate shell-gates runs: { code, message } for a parsed input */
