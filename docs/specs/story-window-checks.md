@@ -4,6 +4,7 @@
 Feature: the story window says once what it waits for, in formatted text; the Checks page shows this PC and GitHub, red first.
 Goal: you open a story and know at once what it is, where it stands and what it needs from you; Checks shows at a glance what failed.
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@e1f3613, docs/specs/pictures/story-window-checks-part-documents.png@93d91d3, docs/specs/pictures/story-window-checks-part-checks.png@b456922, docs/specs/pictures/story-window-checks-part-story.png@779aab4 (owner confirmed)
+Built: docs/specs/pictures/story-window-checks-built-14.png@23ed5f4, docs/specs/pictures/story-window-checks-built-23.png@c91a408
 Way: long
 Shared look: `board-cards-1` to `-5` and `board-sections-*` of #965; where they differ, board-cards. No other picture is a target.
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png
@@ -152,8 +153,6 @@ Items: parts file. Reuse, and what a part stands on: tests file. Order: A, E, B,
 | G | words file |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css`; `dashboard-src/shared/controls.json` for a new control; `docs/rules/dashboard-look.md`; new `docs/changes/1186-story-window-checks.md` |
 
-**Outside the dashboard**: `scripts/lib/agent-runs.js`, `scripts/story/print.js` (part C; why: data file) and part G's.
-
 **Gone or changed**: gone `dashboard-src/story/Runs.jsx` (C); gone `DocWindow` (D); gone `scripts/dashboard/markdown.js` (D); gone `checks=all` (E)
 
 - **Old tests** a part: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 20.
@@ -235,3 +234,4 @@ Owner: recommended answers, unattended 24-12, values 3b0a6738, main b04e6aced
 - 23-12: brought to main `09ea1d06`: one list and one record a story, the kinds of an ending, a queued merge; rules and data in `story-window-checks-data.md`. The sheets are unchanged. The spec values changed, so the yes above no longer covers them: `trickster story spec-ready 1186` records a new one.
 - 24-12: tests first: 7c3ea9b8 (failing); build not started.
 - 24-12, the user: swipe and a picture window, no grey boxes, plain words in History and Details (value 17, part G, "Yes, plain lines"). Next: the critic on these changes, then the yes again.
+- 24-12: built on the branch, parts A to G. Part G left for #1190: the report order in the agent files and `rules/agent-reports.md`, and the story learn count of reports without a `for-you:` line.
