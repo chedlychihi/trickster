@@ -23,6 +23,9 @@ test("the skill drops a test only with proof: gone, or covered by a planted faul
     /remaining.{0,120}\bkeep\b.{0,160}\blane\b/i, /if not, it stays/i, /(never|no) a? ?whole suite/i);
 });
 
+test("the skill drops a row only when nothing is lost; else it stays or is merged first", { timeout: 120000 }, () => {
+  has(skill(), /drop only when .{0,10}What you lose.{0,20}nothing/i, /stays.{0,120}missing check.{0,80}remaining test first.{0,40}`merge`/i);
+});
 test("the skill asks an own yes before a test of secrets, permissions, data or money is dropped or weakened", () => {
   const near = /.{0,300}own yes.{0,300}/i.exec(skill())?.[0] || "";
   has(near, /secret/i, /permission/i, /\bdata\b/i, /money/i);
