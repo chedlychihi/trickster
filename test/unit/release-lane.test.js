@@ -10,7 +10,7 @@ const { gitIn, ROOT } = require("../helpers/project");
 const { gating, laneOf, lanesOf } = require("../helpers/merge-gate");
 const { makePlan, checkPlan } = require("../../scripts/lanes/plan");
 
-delete process.env.GITHUB_ACTIONS; // the children see this PC, also when the file runs on GitHub
+delete process.env.GITHUB_EVENT_NAME; // the children see this PC, also when the file runs on GitHub
 const T = { timeout: 240000 };
 const CONFIG = "trickster.config.json";
 const names = (plan) => plan.lanes.map((lane) => lane.name).sort();
@@ -87,8 +87,8 @@ test("check names the left-out group, and what was never green or too long for G
 
 test("on GitHub the check says nothing about never green: there are no records there", T, (t) => {
   const p = added(t);
-  process.env.GITHUB_ACTIONS = "true";
-  t.after(() => { delete process.env.GITHUB_ACTIONS; });
+  process.env.GITHUB_EVENT_NAME = "pull_request";
+  t.after(() => { delete process.env.GITHUB_EVENT_NAME; });
   assert.doesNotMatch(ok(p, check(p)), NEVER);
 });
 
