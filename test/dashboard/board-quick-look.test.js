@@ -98,3 +98,43 @@ test("part 8: when the story cannot be read it says so with 'Try again', and wha
   await page.until(() => words(look(page)).includes("Try again"), 6000, "the failed read");
   assert.match(words(look(page)), /Cart total/);
 });
+
+test("values 5: an idea, a Plan line and a Done row carry the 'Right click' sign; a finished story's look has the green mark", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const next = w.add("Next thing"), done = w.add("Finished thing"), idea = w.add("A bare idea");
+  w.patch(idea, { inbox: true });
+  w.line([next, done]);
+  w.finish(done, 5);
+  const page = await open(t, await w.server());
+  await page.until(() => page.$(`[data-idea="${idea}"]`), 6000, "the idea");
+  assert.match(words(need(page, `[data-idea="${idea}"]`)), /Right click/);
+  await section(page, "plan", `[data-list="done"] [data-line="${done}"]`);
+  assert.match(words(need(page, `[data-list="next"] [data-line="${next}"]`)), /Right click/);
+  const line = need(page, `[data-list="done"] [data-line="${done}"]`);
+  assert.match(words(line), /Right click/);
+  await section(page, "done", `[data-done-card="${done}"]`);
+  assert.match(words(need(page, `[data-done-card="${done}"]`)), /Right click/);
+  await opened(page, line.querySelector("a"));
+  assert.ok(look(page).querySelector('.qh [aria-label="Done"].ok'), "the green check mark");
+});
+
+test("value 6: in the picture window the name, count and 'Close Esc' stand on top; only a truly tall picture scrolls", { timeout: 120000 }, async (t) => {
+  const { w, one } = twoStories(t);
+  const page = await open(t, await w.server());
+  need(page, `[data-card="${one}"] img`).closest("button").click();
+  await page.until(() => live(page, "[data-picture-window] img"), 6000, "the picture window");
+  const win = () => live(page, "[data-picture-window]");
+  const all = words(win());
+  assert.match(all, /new drawing\s*1 of 2\s*Close\s*Esc/);
+  const load = (naturalWidth, naturalHeight) => {
+    const img = win().querySelector("img");
+    Object.assign(img, { naturalWidth, naturalHeight });
+    img.dispatchEvent(new page.doc.defaultView.Event("load", { bubbles: false }));
+    return page.advance(100);
+  };
+  const tall = () => win().querySelector("img").closest(".ps-slide").classList.contains("tall");
+  await load(1000, 1200);
+  assert.ok(!tall(), "a little too high: it fits, whole");
+  await load(900, 5000);
+  assert.ok(tall(), "truly tall: it scrolls");
+});
