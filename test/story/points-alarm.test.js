@@ -15,7 +15,7 @@ const alarm = (p) => p.ok("status", "--no-file").split(/\r?\n/).find((line) => l
 
 test("the check names the two stories longest unchecked; checked, there is no job and no line", T, (t) => {
   const p = project(t, [aged(1, ["Show the total"], 40), aged(2, ["Name the currency"], 30), aged(3, ["Sum the cart"], 20)]);
-  assert.equal(alarm(p), "Points: 3 not checked for 14 days, oldest #1; last check never: trickster story points 1");
+  assert.equal(alarm(p), "Points: 3 not checked for 14 days, oldest Story 1 é (#1); last check never: trickster story points 1"); // main prints a story by its name
   assert.deepEqual(job(p), [1, 2], "two a day");
   for (const id of [1, 2]) p.ok("points", String(id), "--apply", p.answers(`${id}.1 open`), "--yes", "none");
   assert.deepEqual(job(p), []);
@@ -28,7 +28,7 @@ test("the status line shows 4 days after the last check, not 3", T, (t) => {
   const p = project(t, [aged(1, ["Show the total"], 30), checked(3)]);
   assert.equal(alarm(p), "");
   seed(p, [aged(1, ["Show the total"], 30), checked(5)]);
-  assert.match(alarm(p), /^Points: 1 not checked for 14 days, oldest #1; last check \d\d-\d\d: trickster story points 1$/);
+  assert.match(alarm(p), /^Points: 1 not checked for 14 days, oldest Story 1 é \(#1\); last check \d\d-\d\d: trickster story points 1$/);
 });
 
 test("a point is due after 14 days, not 13", T, (t) => {
