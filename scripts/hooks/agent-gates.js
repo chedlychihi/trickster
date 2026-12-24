@@ -76,7 +76,8 @@ function earlierClasses(ctx, id, skip = () => false) {
   const seen = new Map();
   for (const one of Facts.readFacts(ctx.store.factsFile).facts) {
     if (one.kind !== "verdict" || !refs.includes(String(one.story)) || skip(one)) continue;
-    for (const name of classesOf([].concat(one.data?.classes || []))) if (!seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
+    // #1265 value 6: the call for a security look is no bug class: never a repeat
+    for (const name of classesOf([].concat(one.data?.classes || []))) if (!name.toLowerCase().includes(require("../ship/accept").CALL) && !seen.has(String(name).trim().toLowerCase())) seen.set(String(name).trim().toLowerCase(), String(name).trim());
   }
   return seen;
 }

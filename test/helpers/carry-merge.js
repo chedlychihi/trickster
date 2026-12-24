@@ -24,12 +24,12 @@ const CARRIED = /approval carried from [0-9a-f]{9} to [0-9a-f]{9}: clean merge o
  * `n` open PRs (feature/pr<i>, story #i) with NO approved fact; `risky` ids are on the risky route; every PR has the
  * reviewers' APPROVED verdicts at its head (card, and security for a risky one) → p.heads[i - 1] is that head H
  */
-function carrying(t, { prs = 1, risky = [], files = {}, base = {}, security = true } = {}) {
-  const p = train(t, Array.from({ length: prs }, (_, at) => ({ files: files[at + 1], story: { approved: false } })), { base });
+function carrying(t, { prs = 1, risky = [], files = {}, base = {}, security = true, uncarded = [], ...config } = {}) { // #1265: `uncarded` ids get no card verdict; the rest goes to the config
+  const p = train(t, Array.from({ length: prs }, (_, at) => ({ files: files[at + 1], story: { approved: false } })), { base, ...config });
   p.verdict = (story, role, value, sha = p.heads[story - 1]) => appendFact(path.join(p.state, "facts.jsonl"), { story: String(story), kind: "verdict", by: "hook", via: "hook", data: { role, verdict: value, sha } });
   for (let id = 1; id <= prs; id += 1) {
     if (risky.includes(id)) { riskyRoute(p, id); if (security) p.verdict(id, "security-reviewer", "APPROVED"); }
-    p.verdict(id, "card-reviewer", "APPROVED");
+    if (!uncarded.includes(id)) p.verdict(id, "card-reviewer", "APPROVED");
   }
   /** a commit on origin's main (pushed from the main checkout) */
   p.advance = (file, text) => { put(p.main, file, text); p.git("add", "-A"); p.git("commit", "-qm", `base: ${file}`); p.git("push", "-q", "origin", "main"); };

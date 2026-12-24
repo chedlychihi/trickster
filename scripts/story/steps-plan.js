@@ -157,7 +157,10 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
     case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${start("pr-shipper", `${card()} Ship stopped${why}`)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
-    case "round-due": return builder();
+    case "round-due": {
+      const called = Review.callRound(store, facts, story.head);
+      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start)}` : builder();
+    }
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
     case "run-missing": return `no run for this head on PR #${story.pr}: check GitHub Actions`;

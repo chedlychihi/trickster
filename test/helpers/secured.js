@@ -9,7 +9,8 @@ function secured(p, { branch = "feature/x", sha = p.sha, add = !p.secured } = {}
   if (add) assert.equal(p.run("story", ["add", "A change", "--kind", "other", "--branch", branch], { cwd: p.main }).status, 0);
   p.secured = true;
   routeOf(p, 1, "normal");
-  p.review("security-reviewer", { story: 1, branch, verdict: "APPROVED", sha });
+  // #1265: a start where an older approval still counts is refused without a reason
+  p.review("security-reviewer", { story: 1, branch, verdict: "APPROVED", sha, extra: "\nLook again: the test asks for a new approval" });
 }
 
 module.exports = { secured };
