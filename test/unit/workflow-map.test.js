@@ -18,7 +18,7 @@ const read = (...file) => fs.readFileSync(path.join(ROOT, ...file), "utf8").repl
 const stateWords = () => [...new Set([...read("scripts/story/status-state.js").matchAll(/\bid: "([a-z-]+)"/g)].map((hit) => hit[1]))];
 const skillNames = () => fs.readdirSync(path.join(ROOT, "skills")).filter((name) => fs.existsSync(path.join(ROOT, "skills", name, "SKILL.md")));
 const agentNames = () => fs.readdirSync(path.join(ROOT, "agents")).filter((name) => name.endsWith(".md")).map((name) => name.slice(0, -3));
-const typedSkills = () => skillNames().filter((name) => new RegExp(`types /${name}\\b`).test(read("skills", name, "SKILL.md").split("\n").slice(0, 4).join(" ")));
+const menuSkills = () => skillNames().filter((name) => !/^user-invocable: false$/m.test(read("skills", name, "SKILL.md").split("\n---")[0]));
 const has = (kind, id) => W.entries().some((one) => one.kind === kind && one.id === id);
 const covered = (kind, name) => W.entries().some((one) => one[kind] === name) || W.entries().some((one) => one.id === name && one.kind === (kind === "skill" ? "skill" : "agent") && one.part === false && one.reason);
 
@@ -95,18 +95,17 @@ test("rule workflow is the printed map, ends with the hand-out sentence, and the
   } finally { fs.rmSync(cwd, { recursive: true, force: true, maxRetries: 5 }); }
 });
 
-test("skills where and skills name every stage, mode and typed skill the map names; the phase 6 line is gone", { timeout: 60000 }, () => {
-  const where = read("skills", "where", "SKILL.md").toLowerCase(), skills = read("skills", "skills", "SKILL.md").toLowerCase();
+test("skill where names every stage, mode and menu command the map names; the phase 6 line is gone", { timeout: 60000 }, () => {
+  const where = read("skills", "where", "SKILL.md").toLowerCase();
   assert.doesNotMatch(where, /comes in phase 6|dashboard: phase 6/, "the stale dashboard line");
   const { STAGES } = require("../../scripts/story/stages");
   const mapped = new Set(W.entries().map((one) => one.skill).filter(Boolean));
-  const typed = typedSkills().filter((name) => mapped.has(name));
-  assert.ok(typed.length >= 1, "the map names a typed skill");
+  const typed = menuSkills().filter((name) => mapped.has(name));
+  assert.ok(typed.length >= 1, "the map names a menu skill");
   const absent = (text, names) => names.filter((name) => !text.includes(name.toLowerCase()));
   assert.deepEqual(absent(where, require("../../scripts/lib/config").MODES), [], "where: modes");
   assert.deepEqual(absent(where, STAGES.map((stage) => stage.label)), [], "where: stages");
-  assert.deepEqual(absent(where, typed.map((name) => `/${name}`)), [], "where: typed skills");
-  assert.deepEqual(absent(skills, typed.map((name) => `/${name}`)), [], "skills: typed skills");
+  assert.deepEqual(absent(where, typed.map((name) => `/${name}`)), [], "where: menu commands");
 });
 
 test("skill orchestrate points to trickster next after an agent ends and when the owner asks what now", { timeout: 60000 }, () => {
@@ -184,4 +183,33 @@ test("every shipped role says how it starts, and something starts it", { timeout
   const found = agentNames().flatMap((name) => roleProblems(name, { kind: STARTS[name], description: /^description:(.*)$/m.exec(read("agents", `${name}.md`))?.[1] || "",
     callers: files.filter(([, text]) => new RegExp(`trickster:${name}\\b`).test(text)).map(([file]) => file), dueRows }));
   assert.deepEqual(found, []);
+});
+
+// #1190 (docs/specs/short-menu.md value 3): each hidden skill says how it starts; `from` is the file that starts a step or
+// some skill. SKILL_STARTS: { <skill>: { kind, from } } in scripts/story/workflow-map-others.js.
+function startProblem(name, start, text) {
+  if (!["step", "some", "due", "request"].includes(start?.kind)) return `${name}: no word in SKILL_STARTS`;
+  if (!["step", "some"].includes(start.kind)) return null;
+  if (!start.from || start.from.startsWith(`skills/${name}/`)) return `${name}: no other file starts it`;
+  const names = new RegExp(`(\\bskills? \`?|trickster:|skills/)${name}(?![\\w-])`, "i");
+  return names.test(text(start.from)) ? null : `${name}: ${start.from} does not name it`;
+}
+
+test("a skill nothing starts is found: no word, its own file, a file that does not name it", { timeout: 60000 }, () => {
+  const text = () => "Then skill `sync` runs.";
+  assert.match(startProblem("sync", undefined, text), /no word/);
+  assert.match(startProblem("sync", { kind: "step", from: "skills/sync/SKILL.md" }, text), /no other file/);
+  assert.match(startProblem("codex", { kind: "some", from: "rules/x.md" }, text), /does not name it/);
+  assert.equal(startProblem("sync", { kind: "step", from: "rules/x.md" }, text), null);
+});
+
+test("every hidden skill says how it starts, and the file it names names it", { timeout: 60000 }, () => {
+  const { SKILL_STARTS } = require("../../scripts/story/workflow-map-others");
+  assert.ok(SKILL_STARTS, "scripts/story/workflow-map-others.js exports SKILL_STARTS");
+  const words = { step: ["feature-build", "ship-a-branch", "pr-format", "worktree", "reuse-first", "sync"], some: ["ci-failure", "codex", "references", "regroup", "ux-research"],
+    due: ["retro", "docs-check"], request: ["assess", "checkup", "where", "extend", "project-cleanup"] };
+  const wanted = Object.entries(words).flatMap(([kind, names]) => names.map((name) => [name, kind]));
+  assert.deepEqual(Object.fromEntries(Object.entries(SKILL_STARTS).map(([name, start]) => [name, start.kind])), Object.fromEntries(wanted));
+  assert.deepEqual(skillNames().filter((name) => !menuSkills().includes(name) && !SKILL_STARTS[name]), [], "a hidden skill without a word");
+  assert.deepEqual(wanted.map(([name]) => startProblem(name, SKILL_STARTS[name], read)).filter(Boolean), []);
 });

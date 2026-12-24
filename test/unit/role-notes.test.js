@@ -1,5 +1,5 @@
 // #1190 (docs/specs/role-quality.md value 3, journey role-notes; role-quality-data.md "Value 3"): `trickster doctor`
-// names, in one note, the roles of kind step and due with no run in the last state.retentionDays days.
+// names, in one note, the roles of kind step and due with no run in the last 14 days (state.retentionDays when shorter).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -25,10 +25,10 @@ function fixture(t, config = {}) {
   p.named = () => {
     const done = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "doctor"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 90000 });
     assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
-    const notes = done.stdout.split(/\r?\n/).filter((line) => line.startsWith("note: roles that should run"));
+    const notes = done.stdout.split(/\r?\n/).filter((line) => line.startsWith("note: should run and did not"));
     assert.ok(notes.length <= 1, done.stdout);
     if (!notes.length) return [];
-    const found = /^note: roles that should run and did not in the last 30 days: (.*)$/.exec(notes[0]);
+    const found = /^note: should run and did not in the last 14 days: (.*)$/.exec(notes[0]);
     assert.ok(found, notes[0]);
     return found[1].split(", ").sort();
   };
@@ -42,9 +42,9 @@ test("doctor names every step and due role without a run in one note, never a so
   assert.deepEqual(p.named(), ALL);
 });
 
-test("a role with a run inside retentionDays is left out of the note; an older run does not count", { timeout: 120000 }, (t) => {
+test("a role with a run inside the 14 days is left out of the note; an older run does not count", { timeout: 120000 }, (t) => {
   const p = fixture(t);
-  p.records({ runs: [run("docs-checker"), run("spec-reviewer", 29), run("retro", 31)] });
+  p.records({ runs: [run("docs-checker"), run("spec-reviewer", 13), run("retro", 15)] });
   assert.deepEqual(p.named(), ["card-reviewer (step)", "prompt-reader (due)", "retro (due)"]);
   p.records({ runs: ["card-reviewer", "docs-checker", "prompt-reader", "retro", "spec-reviewer"].map((role) => run(role)) });
   assert.deepEqual(p.named(), []);
@@ -66,6 +66,6 @@ test("no note in a clone younger than 14 days, or with no merge in those days", 
   assert.deepEqual(p.named(), [], "young");
   p.records({ merged: null });
   assert.deepEqual(p.named(), [], "no merge");
-  p.records({ merged: 31 });
-  assert.deepEqual(p.named(), [], "the merge is older than retentionDays");
+  p.records({ merged: 15 });
+  assert.deepEqual(p.named(), [], "the merge is older than 14 days");
 });

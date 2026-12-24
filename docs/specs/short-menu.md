@@ -70,3 +70,4 @@ First real run, before the release: the menu in the desktop app and in a termina
 
 ## Status
 - 24-12: written after the user's yes. Critic at 845b574f, 7 findings, all taken: 1 the two offers go, `module-review` joins `assess`; 2 no new hook, the note waits for 14 days of record; 3 14 days instead of 30; 4 `some` says what really starts it, `windows-shell` goes; 5 a typed hidden command stops, the texts that name one; 6 the old tests; 7 the counts. Next: tests.
+- 24-12: tests first of part H (failing); next: the build.
