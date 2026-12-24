@@ -43,7 +43,7 @@ Leaving and off: none: the board has no switch for this
    - Opening Checks (or a reload) opens its first row, red first, unless another one stands open. A row the user closed stays closed; nothing opens when a check leaves the list.
 3. **To do stands on top of the Idea column.**
    - One column, first in the row, in the width of a card column. Its name: "To do and ideas"; the count is both together; second line: "n next, n on hold, n new today", only what there is; each part jumps to its section.
-   - Sections in this order: Next in the plan (always at the top; a planned story on hold stands here), Not in a track, Later, On hold, New today, This week, Older. An empty section has no line. To do's stories stay cards, 5 a section, then "n more"; ideas stay lines.
+   - Sections in this order: Next in the plan (always at the top; a planned story on hold, of the first 6, stands here), Not in a track, Later, On hold, New today, This week, Older. An empty section has no line. To do's stories stay cards, 5 a section, then "n more"; ideas stay lines.
    - Every To do section has its line, also when it is the only one. More: "The joined column" in `board-follow-ups-cards.md`.
    - The stage line shows one stage for the column.
 4. **Titles are bright**, everywhere on the board: ideas of any age, stories on hold, in columns, Plan and quick look, in the text colour. A story on hold is known by its pause sign, "Waits for …" and its thinner title. Cards nobody works on have colour again: `board-follow-ups-cards.md`.

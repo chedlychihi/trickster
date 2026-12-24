@@ -43,7 +43,7 @@ A side file of `board-follow-ups.md`, values 2, 3, 4 and 7. Colour is value 4. D
 
 ## Checks rows
 
-- Keyboard: Tab reaches title, number and row; Enter or Space on the row opens it.
+- Checks and Needs you, keyboard: Tab reaches title, number and row; Enter or Space on the row opens it.
 - Order: red, running, passed; the newest first in each.
 - Head: "1 red, 3 running, 2 passed", only what there is; with passed rows alone "All green". The bar has a green piece for each passed row.
 - A passed row says "11 passed, 1 skipped" and "3 min ago", from `endedAt`, which `prs.js` now sends for it too. A pull request without checks has no row. Passed runs of this PC get none.
