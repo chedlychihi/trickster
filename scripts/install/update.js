@@ -44,6 +44,9 @@ const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
 const unnumbered = ({ version, ...rest }) => rest; // #1253: the config is never written for its number alone
 const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
+/** docs/specs/short-menu.md value 6: the copy updated from still had skill `skills`, so its menu was the long one */
+const menuNotice = (oldCopy) => (fs.existsSync(path.join(oldCopy, "skills", "skills", "SKILL.md"))
+  ? "The menu is shorter: 8 commands. The others no longer run when typed with /; ask in your own words, for example: give me a checkup." : null);
 function updateNow(root, { source, out = console.log, rename = fs.renameSync, workflow: force = false, to, auto = false } = {}) {
   if (source !== undefined) checkSource(source);
   if (to !== undefined && to !== VERSION) refuse(`--to ${to}: this plugin is trickster ${VERSION}`);
@@ -155,6 +158,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     // #294, #383: every allow rule not yet allowed; written only on the owner's yes (setup --allow). No old copy is read.
     const offer = saveSettings.unallowed;
     if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow`);
+    notices.push(menuNotice(path.join(state, "pkg", `v${from}`)));
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
     if (known < 16 && raw.prGate?.ci === "github" && !force) out("Workflow transition: run trickster update --workflow");
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from, VERSION)) out(line);
