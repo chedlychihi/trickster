@@ -71,7 +71,7 @@ function profileName(root, config, settings = settingsOf(root)) {
 /** The profile's knobs: { name, builders, heavy, priority, stories } */
 const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, ...config.work.profiles[name] }; };
 
-/** Where the builder checks: clone, profile, then pc. An unread base never enables GitHub. */
+/** Where the builder checks: clone, profile, else this PC (#1260: asked, never assumed). An unread base never enables GitHub. */
 function checksSetting({ profile, clone, ci }) {
   const set = clone || profile || "pc", from = clone ? "clone" : profile ? "profile" : "default";
   return { value: set === "github" && ci !== "github" ? "pc" : set, set, from,
@@ -82,7 +82,7 @@ function checksOf(root, config, { ci, settings = settingsOf(root) } = {}) {
   const profile = work?.builderCheckOnSet?.includes(name) || !work?.builderCheckOnSet ? work?.profiles?.[name]?.builderCheckOn : undefined;
   if (ci === undefined) { try { ci = require("./config-base").loadBaseConfig(root).prGate.ci; } catch { ci = null; } }
   const clone = work?.builderCheckOnClone?.includes(name) ? profile : settings.read("trickster.builderCheckOn"); // loadConfig alone applies the layer
-  return { ...checksSetting({ profile, clone, ci }), name };
+  return { ...checksSetting({ profile, clone, ci }), name, ci };
 }
 function setChecks(root, value, { args = ["work", "--checks", value] } = {}) {
   if (!["pc", "github", "default"].includes(value)) throw new Error("--checks: choose github, pc or default");

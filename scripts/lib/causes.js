@@ -92,6 +92,7 @@ function writeRedLanes(root, entry, reds, { err, print }) {
   for (const red of reds) {
     const failed = red.failed || [], timeout = red.reason === "timeout", files = failed.slice(0, LIST_FILES);
     sections.push(`== lane ${label(red.name)} exit ${red.code ?? null} ==`);
+    if (red.stopped) sections.push(label(red.stopped, 500)); // #1260: why the run was ended
     for (const file of files) {
       if (outputs >= OUTPUT_FILES) break;
       outputs += 1;

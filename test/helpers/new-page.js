@@ -153,9 +153,9 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
   }
   page.$ = (sel) => doc.querySelector(sel);
   page.$$ = (sel) => doc.querySelectorAll(sel);
-  /** Polls until check() is true, with a deadline; the page's own microtasks run in between */
+  /** Polls until check() is true, with a deadline in real time (a page that redraws without end makes each turn slow); the page's own microtasks run in between */
   page.until = async (check, ms = 6000, what = "the page to change") => {
-    for (let waited = 0; waited <= ms; waited += 10) { await flush(); if (check()) return; await sleep(10); }
+    for (const end = Date.now() + ms; ; await sleep(10)) { await flush(); if (check()) return; if (Date.now() >= end) break; }
     throw new Error(`gave up waiting for ${what} after ${ms} ms; page errors: ${page.errors.join(" | ") || "none"}`);
   };
   /** Moves the page's clock by ms: runs the timers that fall due, in order */

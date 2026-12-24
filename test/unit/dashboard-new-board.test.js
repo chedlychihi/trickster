@@ -1,5 +1,5 @@
 // Rules of the new Board (docs/specs/new-dashboard.md, part 3 #939: values 11, 12 and "no old text as HTML" of the Test plan's Rules): every
-// control of the table has a result; the loading look has the three strips and its empty stages as rails, never two side by side; text from
+// control of the table has a result; the loading look has the Board's form (section rows, stage line, columns); text from
 // a story never becomes an element. The page is the built file in a page without a browser (test/helpers/new-page.js); the hooks are listed in
 // test/helpers/new-board-sample.js. The controls of the Board that stand in dashboard-src/shared/controls.json are named here: a new control
 // needs its row in ARRANGE (how a page reaches it) or the test fails and says so.
@@ -51,7 +51,7 @@ const ARRANGE = {
     fs.mkdirSync(path.join(where.dir, "checks"), { recursive: true });
     fs.writeFileSync(path.join(where.dir, "checks", "5000-live.json"), JSON.stringify({ at: ago(2 * 60000), branch: "feature/a-3-search", story: 3, lanes: [{ name: "dashboard", status: "running", seconds: 0 }] }));
     const page = await board(t, await serve(t, where.main));
-    return { page, click: () => { page.$('[data-strip="checks"] summary').click(); page.$('[data-control="stop-check"]').click(); page.$("[data-dialog] [data-confirm]").click(); } };
+    return { page, click: () => { page.$('[data-strip="checks"] summary').click(); page.$('[data-check] summary').click(); page.$('[data-control="stop-check"]').click(); page.$("[data-dialog] [data-confirm]").click(); } };
   },
 };
 
@@ -83,18 +83,15 @@ test("every control of the table has a result in a page with sample data", T, as
   }
 });
 
-test("the loading look is the three strips and the columns, with each run of empty stages as one rail", T, async (t) => {
+test("the loading look is the five section rows, the stage line and the columns", T, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   const page = await openPage(t, dashboard, "/new", { hold: { "/api/state": gate } });
   await page.until(() => page.$("[data-skeleton]"), 6000, "the loading look of the Board ([data-skeleton])");
-  assert.deepEqual(page.$$("[data-skeleton-strip]").map((one) => words(one)), ["Plan", "Checks", "Agents"], "three strips, as the corrected drawing has them");
-  assert.match(words(page.$("[data-skeleton]")), /Needs you/);
-  const parts = page.$$("[data-skeleton-column], [data-skeleton-rail]").map((one) => (one.hasAttribute("data-skeleton-rail") ? "rail" : "column"));
-  assert.ok(parts.includes("rail") && parts.filter((one) => one === "column").length >= 2, `columns and a rail (${parts})`);
-  assert.equal(parts.some((one, at) => one === "rail" && parts[at + 1] === "rail"), false, `empty stages next to each other are one rail (${parts})`);
+  assert.deepEqual(page.$$("[data-skeleton-strip]").map((one) => words(one)), ["Needs you", "Checks", "Agents", "Plan", "Reports"]);
+  assert.ok(page.$("[data-skeleton] .way") && page.$$("[data-skeleton-column]").length >= 2, "the stage line and columns");
   assert.equal(page.$("[data-needs]"), null, "no real row while it loads");
   release();
   await page.until(() => page.$("[data-needs]") && !page.$("[data-skeleton]"), 6000, "the Board in place of the loading look");

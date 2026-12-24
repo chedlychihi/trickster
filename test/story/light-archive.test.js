@@ -107,8 +107,9 @@ test("an archived story keeps every text in show, log and its window, keeps its 
 
   const { serve, ask, json } = require("../helpers/dashboard-live");
   const dashboard = await serve(t, p.main);
-  const documents = json(await ask(dashboard, "/api/reports")).rows;
-  assert.equal(documents.find((one) => one.name === "alpha.md")?.story?.id, 1, "the spec still belongs to story 1");
+  lib("story", "facts.js").appendFact(lib("story", "store.js").openStore(p.main).factsFile, { story: "1", kind: "spec-agreed", by: "hook", via: "hook", data: { spec: "docs/specs/alpha.md" } }, Date.now());
+  assert.equal(json(await ask(dashboard, "/api/state/story/1")).docs.spec, "alpha.md", "the spec still belongs to story 1"); // the listing leaves specs out (#965)
+  assert.equal((await ask(dashboard, "/api/reports/spec/alpha.md")).status, 200, "and still opens");
   const window = json(await ask(dashboard, "/api/state/story/2"));
   has(JSON.stringify([window.details, window.steps, window.log]), marks(2), "in the story window");
 

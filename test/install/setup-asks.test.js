@@ -89,3 +89,24 @@ test("/trickster:settings is a skill of its own, listed, and no user text sends 
   for (const dir of ["skills", "rules", "agents", "hooks", "scripts", "bin", "docs/changes"]) walk(dir);
   assert.deepEqual(texts.filter((file) => /setup how\b/.test(read(file))), []);
 });
+
+test("#1260: where agents test is asked while nothing is set and the base checks on GitHub; the answer ends the question", { timeout: 120000 }, (t) => {
+  const github = { prGate: { ci: "github", requiredChecks: ["check (ubuntu-latest)"] } };
+  const placeOf = (p, ...set) => JSON.parse(ok(p.settings(["--ready", ...set, "--json"])));
+  const p = settingsProject(t, github);
+  for (const set of [[], ["careful"]]) {
+    const data = placeOf(p, ...set);
+    assert.equal(data.place?.question, "Where do agents test their finished work?");
+    assert.deepEqual(data.place.options.map((one) => [one.id, one.recommended]), [["github", true], ["pc", false]]);
+    assert.ok(!data.topics.some((topic) => topic.questions.some((one) => one.id === "place")), "apart from the topics");
+  }
+  assert.match(ok(p.settings(["--ready", "balanced"])), /^Nothing changes/, "no set carries a value for it");
+  assert.match(ok(p.set(["--ready", "balanced", "place=pc"])), /where agents test: not chosen -> pc: in effect/);
+  assert.equal(p.values()["work.profiles.normal.builderCheckOn"], "pc");
+  ok(p.set(["--ready", "fast"]));
+  assert.equal(p.values()["work.profiles.turbo.builderCheckOn"], "pc", "a later set keeps the answer");
+  assert.equal(placeOf(p).place, undefined);
+
+  assert.equal(placeOf(settingsProject(t, { prGate: { ci: "local" } })).place, undefined, "no GitHub checks");
+  assert.equal(placeOf(settingsProject(t, { ...github, work: { profiles: { normal: { builderCheckOn: "github" } } } })).place, undefined, "the project chose");
+});
