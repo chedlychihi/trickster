@@ -56,7 +56,7 @@ function legacyPin(spec, head, read) {
   return read(["merge-base", commit, head]);
 }
 
-function inspect(store, item, spec, git) {
+function inspect(store, item, spec, git, { readOnly = false } = {}) {
   const read = reader(store, git);
   let head = baseHead(store, read);
   const mergeBase = read(["merge-base", spec.ref, head]);
@@ -64,10 +64,10 @@ function inspect(store, item, spec, git) {
   if (!owner) return { line: null, head, mergeBase, merges: [] };
   let pin = owner.checked || owner.main || legacyPin(spec, head, read);
   if (read(["cat-file", "-e", `${pin}^{commit}`], true) === null) {
-    read(["fetch", "--no-tags", "origin"], true); // one attempt; sha9 itself is not a fetchable ref
+    if (!readOnly) read(["fetch", "--no-tags", "origin"], true); // a preview never changes refs or FETCH_HEAD
     head = baseHead(store, read);
     if (read(["cat-file", "-e", `${pin}^{commit}`], true) === null) return { head, mergeBase, pin, merges: [], unknown: true,
-      line: `#${item.id}: the spec is stale: main ${pin} is unknown after fetching: compare the whole spec (trickster story spec-ready ${item.id} --changes)` };
+      line: `#${item.id}: the spec is stale: main ${pin} is unknown${readOnly ? "" : " after fetching"}: compare the whole spec (trickster story spec-ready ${item.id} --changes)` };
   }
   if (read(["merge-base", "--is-ancestor", pin, head], true) === null) return { head, mergeBase, pin, merges: [], unknown: true,
     line: `#${item.id}: the spec is stale: main ${pin} is outside the base history: compare the whole spec (trickster story spec-ready ${item.id} --changes)` };
@@ -94,7 +94,7 @@ function inspect(store, item, spec, git) {
       if (!file.startsWith("docs/")) return byTrack || touches(named, file, rooted);
       if (!/^docs\/specs\/[^/]+\.md$/.test(file) || !id) return false;
       const text = read(["show", `${sha}:${file}`], true) ?? read(["show", `${parents.split(" ")[0]}:${file}`], true);
-      return text !== null && new RegExp(`^# .*#${id}(?!\\d)`, "m").test(text) && (byTrack || namedFiles(text).filter(allowed).some((other) => touches(named, other, rooted) || named.some((file) => touches([other], file))));
+      return text !== null && require("./spec-heading").ownersOf(text).includes(id) && (byTrack || namedFiles(text).filter(allowed).some((other) => touches(named, other, rooted) || named.some((file) => touches([other], file))));
     }).sort((a, b) => Number(named.some((one) => covers(one, b))) - Number(named.some((one) => covers(one, a))) || a.localeCompare(b));
     if (counted.length) merges.push({ sha, id, pr, subject, files: counted });
   }
@@ -102,8 +102,9 @@ function inspect(store, item, spec, git) {
   return { pin, head, mergeBase, merges, line: merges.length ? `#${item.id}: the spec is stale: ${merges.length} merges since ${owner.checkedDay || owner.day} touch its area: ${names}${merges.length > 5 ? `, +${merges.length - 5} more` : ""}: compare them (trickster story spec-ready ${item.id} --changes)` : null };
 }
 
-function scan(store, item, spec, { git = runGit } = {}) {
-  try { return inspect(store, item, spec, git); } catch (error) {
+function scan(store, item, spec, { git = runGit, strict = false, readOnly = false } = {}) {
+  if (strict) return inspect(store, item, spec, git, { readOnly });
+  try { return inspect(store, item, spec, git, { readOnly }); } catch (error) {
     process.stderr.write(`warning: #${item.id}: the stale spec check failed (${String(error.message).trim().split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor\n`);
     return { line: null, merges: [], error: true };
   }

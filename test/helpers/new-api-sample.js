@@ -99,7 +99,7 @@ async function deadPid(t) {
 }
 
 const same = (dashboard) => `http://127.0.0.1:${dashboard.address().port}`;
-const post = (dashboard, route, body, extra = {}) => live.ask(dashboard, route, { method: "POST", origin: same(dashboard), token: live.TOKEN, body, ...extra });
+const post = (dashboard, route, body, extra = {}) => live.ask(dashboard, route, { method: "POST", origin: same(dashboard), token: live.TOKEN, headers: { "sec-fetch-site": "same-origin" }, body, ...extra });
 const running = (where, id, pid, lanes = [{ name: "unit", status: "running" }, { name: "docs", status: "waiting" }]) =>
   where.record(id, { at: stamp(60000), pid, branch: "feature/a-6-search", sha: "a".repeat(7), pr: 31, story: 6, lanes });
 const stopFile = (where, id) => path.join(where.records(), `${id}.stop`);

@@ -226,9 +226,10 @@ async function main(args, cwd = process.cwd()) {
     const open = ghJson(["pr", "list", "--repo", repo, "--state", "open", "--base", base, "--json", `${PR_FIELDS},createdAt`, "--limit", "100"], { cwd: ctx.root }) || [];
     const candidates = [];
     for (const listed of open.sort((a, b) => a.number - b.number)) {
-      if (listed.isDraft) continue;
       try {
-        const pr = github ? GH.fresh(t, listed) : listed; // read once: the head `ready` judges is the head the train builds
+        const seen = require("./opens-green").forTrain({ ...ctx, config: t.gate.config }, repo, listed); // #1282
+        if (!seen) continue;
+        const pr = github ? GH.fresh(t, seen) : seen; // read once: the head `ready` judges is the head the train builds
         if (pr.isDraft) continue;
         if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
         if (github && GH.screen(t, pr) === false) continue; // before ready: drafts leave silently, with no approved fact

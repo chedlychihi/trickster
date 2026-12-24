@@ -9,8 +9,8 @@ const column = (page, id) => need(page, `[data-column="${id}"]`);
 const head = (page, id) => words(column(page, id).querySelector("[data-column-head]"));
 const many = (w, count, name = "story") => Array.from({ length: count }, (_, i) => w.add(`${name} ${i}`));
 const scrolled = (page) => page.doc.scrolledTo?.closest("[data-column]")?.getAttribute("data-column");
-/** The To do column as drawn: a group line is its words' name, a card its id */
-const drawn = (page) => column(page, "todo").querySelectorAll("[data-group], [data-card]").map((el) => (el.hasAttribute("data-card") ? Number(el.getAttribute("data-card")) : words(el).replace(/\s*\d+$/, "")));
+/** The joined column as drawn: a section line is its name, a card or an idea its id */
+const drawn = (page) => column(page, "todo").querySelectorAll(".gl, [data-card], [data-idea]").map((el) => { const id = el.getAttribute("data-card") ?? el.getAttribute("data-idea"); return id ? Number(id) : words(el).replace(/\s*\d+$/, ""); });
 const agent = (id, quiet = 0) => ({ role: "builder", job: `#${id} x`, since: ago(20), doingAt: ago(quiet), agentId: `a${id}` });
 const building = (w, name) => { const id = w.add(name); w.move(id, "building", { branch: `feature/a-${id}` }); return id; };
 const redRun = (w, id) => {
@@ -22,24 +22,42 @@ const SIGN_OFF = [{ kind: "fact", name: "signed-off" }, { kind: "stage", name: "
 test("part 7: 20 cards first, 20 more as the list's end comes into view, with no request; a shorter list draws what is left and a filter starts at 20", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const ids = many(w, 45);
+  for (const id of ids) w.move(id, "tests", { branch: `feature/t-${id}` }); // To do cuts its sections at 5 (#1271): a stage column pages
   for (const id of ids.slice(0, 25)) w.patch(id, { route: { path: "risky", why: "x" } });
   const page = await open(t, await w.server());
-  await page.until(() => column(page, "todo").querySelector("[data-list-foot]"), 6000, "the column's footer");
-  assert.equal(cards(page, "todo").length, 20);
-  assert.match(words(column(page, "todo").querySelector("[data-list-foot]")), /\d+ more/);
+  await page.until(() => column(page, "tests").querySelector("[data-list-foot]"), 6000, "the column's footer");
+  assert.equal(cards(page, "tests").length, 20);
+  assert.match(words(column(page, "tests").querySelector("[data-list-foot]")), /\d+ more/);
   const reads = () => page.requests.filter((one) => one.path.startsWith("/api/") && one.path !== "/api/events").length;
   const before = reads();
-  page.see(column(page, "todo"));
-  await page.until(() => cards(page, "todo").length === 40, 6000, "40 cards");
-  page.see(column(page, "todo"));
-  await page.until(() => cards(page, "todo").length === 45, 6000, "45 cards");
+  page.see(column(page, "tests"));
+  await page.until(() => cards(page, "tests").length === 40, 6000, "40 cards");
+  page.see(column(page, "tests"));
+  await page.until(() => cards(page, "tests").length === 45, 6000, "45 cards");
   assert.equal(reads(), before);
   need(page, '[data-filter="risky"]').click();
-  await page.until(() => cards(page, "todo").length === 20 && head(page, "todo").includes("25"), 6000, "20 of the 25 risky");
+  await page.until(() => cards(page, "tests").length === 20 && head(page, "tests").includes("25"), 6000, "20 of the 25 risky");
   need(page, '[data-filter="risky"]').click();
   for (const id of ids.slice(0, 30)) w.finish(id);
-  await page.until(() => cards(page, "todo").length === 15, 6000, "the 15 left");
-  assert.ok(!column(page, "todo").querySelector("[data-list-foot]"));
+  await page.until(() => cards(page, "tests").length === 15, 6000, "the 15 left");
+  assert.ok(!column(page, "tests").querySelector("[data-list-foot]"));
+});
+
+test("To do cuts a section of stories at 5 until opened, its footer counts the folded ones, and a project's limit stands on the first section line", { timeout: 120000 }, async (t) => {
+  const w = world(t, { config: { dashboard: { wip: { todo: 40 } } } });
+  const ids = many(w, 13);
+  w.track("Speed", ...ids);
+  const page = await open(t, await w.server());
+  await page.until(() => cards(page, "todo").length === 11, 6000, "Next's 6, never one row hidden, and 5 of Later");
+  const more = () => column(page, "todo").querySelector("[data-section-more] button");
+  assert.match(words(more()), /^2 more/);
+  assert.match(words(column(page, "todo").querySelector("[data-list-foot]")), /^2 more/);
+  assert.match(words(column(page, "todo").querySelector(".gl")), /13 of 40 to do/);
+  more().click();
+  await page.until(() => cards(page, "todo").length === 13, 6000, "all of Later");
+  assert.match(words(more()), /^Show less/);
+  more().click();
+  await page.until(() => cards(page, "todo").length === 11, 6000, "cut again");
 });
 
 test("part 7: the columns open on the last stage that moves, a waiting merge counting, once; with nothing moving at the left", { timeout: 120000 }, async (t) => {
@@ -47,8 +65,8 @@ test("part 7: the columns open on the last stage that moves, a waiting merge cou
   still.add("plain");
   building(still, "nobody on it");
   const quiet = await open(t, await still.server());
-  await quiet.until(() => quiet.$('[data-column="inbox"]'), 6000, "the idea column");
-  assert.ok([undefined, "inbox"].includes(scrolled(quiet)), `opens at the left, not on ${scrolled(quiet)}`);
+  await quiet.until(() => quiet.$('[data-column="todo"]'), 6000, "the first column");
+  assert.ok([undefined, "todo"].includes(scrolled(quiet)), `opens at the left, not on ${scrolled(quiet)}`);
 
   const w = world(t);
   const busy = building(w, "busy"), waits = w.add("waits for its merge"), other = w.add("other");
@@ -62,19 +80,23 @@ test("part 7: the columns open on the last stage that moves, a waiting merge cou
   assert.ok(!page.doc.scrolledTo, "after that only the owner moves it");
 });
 
-test("part 7: To do is grouped Next in the plan, Not in a track, Later, On hold, and a story below the line is Later", { timeout: 120000 }, async (t) => {
+test("part 7: to do and ideas are one column, sections in order, a planned story on hold under Next, the head counting each", { timeout: 120000 }, async (t) => {
   const w = world(t);
-  const [one, two, held, below, loose] = ["one", "two", "held", "below", "loose"].map((name) => w.add(name));
-  w.patch(held, { hold: { reason: "later", at: ago(1) } });
-  w.track("Speed", one, two, held, below);
+  const [one, two, held, below, loose, parked, idea] = ["one", "two", "held", "below", "loose", "parked", "an idea"].map((name) => w.add(name));
+  for (const id of [held, parked]) w.patch(id, { hold: { reason: "later", at: ago(1) } });
+  w.patch(idea, { inbox: true });
+  w.track("Speed", one, two, held, below, parked);
   w.line([one, two, held]);
   const page = await open(t, await w.server());
   await page.until(() => page.$('[data-column="todo"] [data-group]'), 6000, "the groups");
-  assert.deepEqual(drawn(page), ["Next in the plan", one, two, "Not in a track", loose, "Later", below, "On hold", held]);
-  assert.match(head(page, "todo"), /2 next in the plan, 1 on hold/);
+  await page.until(() => page.$("[data-idea]"), 6000, "the idea");
+  assert.deepEqual(drawn(page), ["Next in the plan", one, two, held, "Not in a track", loose, "Later", below, "On hold", parked, "New today", idea]);
+  assert.match(head(page, "todo"), /^To do and ideas\s*7/);
+  assert.match(head(page, "todo"), /3 next, 1 on hold, 1 new today/);
+  assert.ok(!page.$('[data-column="inbox"]'));
 });
 
-test("part 7: without a line the places run over all of To do, under 'Next'; one group alone has no group line", { timeout: 120000 }, async (t) => {
+test("part 7: without a line the places run over all of To do, under 'Next'; one section alone keeps its line", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const ids = many(w, 8);
   w.track("Speed", ...ids);
@@ -82,11 +104,11 @@ test("part 7: without a line the places run over all of To do, under 'Next'; one
   await page.until(() => page.$('[data-column="todo"] [data-group]'), 6000, "the groups");
   assert.deepEqual(drawn(page), ["Next", ...ids.slice(0, 6), "Later", ...ids.slice(6)]);
   for (const id of ids.slice(6)) w.finish(id);
-  await page.until(() => !page.$('[data-column="todo"] [data-group]'), 6000, "no line for one group");
-  assert.deepEqual(cards(page, "todo"), ids.slice(0, 6));
+  await page.until(() => cards(page, "todo").length === 6, 6000, "six left");
+  assert.deepEqual(drawn(page), ["Next", ...ids.slice(0, 6)]);
 });
 
-test("part 7: ideas stand before To do by age, newest first, without the word in front; a snoozed one is out until its day or its story moves", { timeout: 120000 }, async (t) => {
+test("part 7: ideas stand in the joined column by age, newest first, without the word in front; a snoozed one is out until its day or its story moves", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const idea = (title, days, more) => { const id = w.add(title); w.patch(id, { inbox: true, addedAt: ago(days * 1440 + 1), ...more }); return id; };
   const { plusDays, dayOf, offsetOf } = lib("story", "waits.js");
@@ -94,12 +116,12 @@ test("part 7: ideas stand before To do by age, newest first, without the word in
   const old = idea("old one", 30), week = idea("[Board] this week's", 3), fresh = idea("today's", 0);
   const sleeping = idea("sleeping", 2, { snoozeUntil: day(9) }), due = idea("due again", 9, { snoozeUntil: day(-1) }), onStory = idea("waits for a story", 20, { snoozeOn: 999 });
   const page = await open(t, await w.server());
-  const ideas = () => page.$$('[data-column="inbox"] [data-idea]').map((el) => Number(el.getAttribute("data-idea")));
+  const ideas = () => page.$$('[data-column="todo"] [data-idea]').map((el) => Number(el.getAttribute("data-idea")));
   await page.until(() => ideas().length, 6000, "the ideas");
   assert.deepEqual(ideas(), [fresh, week, due, old]);
-  assert.match(words(column(page, "inbox")), /New today.*today's.*This week.*this week's.*Older.*due again.*old one/);
-  assert.doesNotMatch(words(column(page, "inbox")), /\[Board\]|sleeping|waits for a story/);
-  assert.match(head(page, "inbox"), /1 new, 2 over a week old/);
+  assert.match(words(column(page, "todo")), /New today.*today's.*This week.*this week's.*Older.*due again.*old one/);
+  assert.doesNotMatch(words(column(page, "todo")), /\[Board\]|sleeping|waits for a story/);
+  assert.match(head(page, "todo"), /1 new today/);
   w.patch(onStory, { snoozeOn: undefined }); // what the sync does when that story moved
   await page.until(() => ideas().includes(onStory), 6000, "the woken idea");
   assert.equal(ideas().includes(sleeping), false);
@@ -160,6 +182,8 @@ test("part 7: the stage line names each stage with its count and brings its colu
   const [red, two] = ["red", "two"].map((name) => { const id = w.add(name); w.move(id, "checks", { branch: `feature/a-${id}` }); return id; });
   redRun(w, red);
   assert.ok(two);
+  w.patch(w.add("an idea"), { inbox: true });
+  w.add("to do");
   const dashboard = await w.server();
   const state = await stateOf(dashboard);
   assert.equal(state.columns[0].id, "inbox");
@@ -173,6 +197,8 @@ test("part 7: the stage line names each stage with its count and brings its colu
   assert.ok(column(page, "tests").querySelector("[data-column-head]"));
   assert.ok(column(page, "look").querySelector("[data-column-head]"));
   assert.ok(!page.$("[data-rail]"));
+  assert.match(stage("To do").getAttribute("aria-label"), /^To do, 2 stories/, "one stage for the column");
+  assert.ok(!stage("Idea"));
 });
 
 test("part 7: a project's own stage has its column, its limit and its button in the stage line", { timeout: 120000 }, async (t) => {

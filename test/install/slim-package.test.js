@@ -1,3 +1,4 @@
+// early: checks that no shipped text names a file left out of the package
 // #1172 part A (docs/specs/workflow-gaps-run-22-12.md, Test plan "Journey slim-package"): an install fetches only the package's
 // folders. The folder list is what setup and update write as `sparsePaths`; the repair of update from chat passes `--sparse`.
 // Fake `claude` only (test/helpers/fake-claude.js); temp projects with spaces and non-ASCII letters.

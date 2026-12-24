@@ -1,3 +1,4 @@
+// early: checks every documentation target
 // Split of phase4b-docs.test.js (#634, 260-line limit): phase4b-docs-targets.
 // Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster

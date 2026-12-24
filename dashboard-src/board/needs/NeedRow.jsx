@@ -47,14 +47,14 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
     : ["merge", "codex"].includes(need.kind) ? <button type="button" class="btn" data-row-button onClick={copyRow}>{copied ? "Copied" : `Copy ${need.kind === "codex" ? "collect" : "merge"}`}</button>
       : <button type="button" class="btn" data-row-button onClick={unfold}>{VERBS[need.kind]}</button>);
   return (
-    <details class="need" ref={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} onToggle={(event) => room(event.currentTarget)}>
+    <details class="need" data-glide ref={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} onToggle={(event) => room(event.currentTarget)}>
       {inWindow ? <summary>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
         <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
         {undo || <span class="act">{VERBS[need.kind]}<Icon name="right" size={14} /></span>}
       </summary>
-        : <summary tabindex="-1">
-          <StoryLine id={id} title={<span data-title title={row?.title}>{title}</span>} full={row?.title || title} lead={<span class="tile"><span class="x-m you" role="img" aria-label="Waits for you">!</span></span>}
+        : <summary tabindex={to ? "-1" : undefined} onClick={(event) => { if (to || event.target.closest?.("a,button")) return; event.preventDefault(); unfold(); }}>
+          <StoryLine own={!to} id={id} title={<span data-title title={row?.title}>{title}</span>} full={row?.title || title} lead={<span class="tile"><span class="x-m you" role="img" aria-label="Waits for you">!</span></span>}
             facts={[id != null && `#${id}`]} end={<>
               <span class="b need-what">{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <><span title={sayOf(item)}>{sayOf(item)}</span><span>{waitsFor(need.since, clock)}</span></>}</span>
               <span class="need-act">{act}</span></>} />

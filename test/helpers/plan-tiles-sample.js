@@ -76,6 +76,18 @@ function batchSample(t) {
   return { where };
 }
 
+/** `done` finished stories and `detours` that joined and finished, all since the line was set */
+function shortSample(t, { done, detours }) {
+  const where = bare(t);
+  patch(where, 2, { needs: null });
+  const first = make(where, "In from the start");
+  const joined = Array.from({ length: detours }, (_, n) => make(where, NAME("Detour", n)));
+  const rest = Array.from({ length: done }, (_, n) => make(where, NAME("Finished", n)));
+  openStretch(where, [first, ...joined], { joined: joined.map((id) => ({ id, why: "urgent", at: at(60) })) });
+  for (const id of [...joined, ...rest]) finish(where, id, { at: at(30) });
+  return { where };
+}
+
 const tile = (page, name) => page.$(`[data-list="${name}"]`);
 /** The open Plan with its Needs you tile */
 async function panel(t, where, options) {
@@ -86,4 +98,4 @@ async function panel(t, where, options) {
   await page.until(() => tile(page, "needs"), 6000, 'the list [data-list="needs"] in the open Plan');
   return { dashboard, page };
 }
-module.exports = { intoTrack, waitingSample, driftSample, batchSample, panel, LONG_ASK, NAME };
+module.exports = { intoTrack, waitingSample, driftSample, batchSample, shortSample, panel, LONG_ASK, NAME };

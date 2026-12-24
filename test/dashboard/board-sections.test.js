@@ -77,15 +77,17 @@ test("part 2: Needs you counts the rows it cuts in its footer, and never cuts a 
 });
 
 test("part 2: the reports leave out specs, count by kind, name the newest, and a subject has no number, hash or path", { timeout: 120000 }, async (t) => {
-  const w = world(t);
+  const w = world(t, { config: { devEnv: { worktreeRoot: "trees" } } });
+  put(w.main, "trees/one/session-reports/night-report-tree.md", "# Night report: from a worktree\n", 300);
+  put(w.main, "session-reports/notes.md", "# My own notes\n", 250);
   put(w.main, "docs/specs/thing.md", "# A spec\n", 1);
-  put(w.main, "session-reports/night.md", "# Night report: all merged\n", 200);
+  put(w.main, "session-reports/night-report-24.md", "# Night report: all merged\n", 200);
   put(w.main, ".trickster/handoffs/7-security-reviewer.md", "# Round 1 approved\n", 90);
   put(w.main, ".trickster/handoffs/7-builder.md", "# #965 Stopped early at 9c0e1f2a3 (scripts/dashboard/rows.js)\n", 30);
   const got = await reports(await w.server());
-  assert.deepEqual(got.rows.map((row) => row.kind), ["handoff", "review", "night"], "newest first, no spec");
-  assert.equal(got.total, 3);
-  assert.deepEqual(got.counts, { handoff: 1, review: 1, night: 1 });
+  assert.deepEqual(got.rows.map((row) => row.kind), ["handoff", "review", "night", "own", "night"], "newest first, no spec; only night-report-* is a night's, a worktree's too");
+  assert.equal(got.total, 5);
+  assert.deepEqual(got.counts, { handoff: 1, review: 1, night: 2, own: 1 });
   assert.equal(got.newest.name, "7-builder.md");
   assert.match(got.rows[0].title, /Stopped early/);
   assert.doesNotMatch(got.rows[0].title, /#965|9c0e1f2a3|rows\.js/);
@@ -180,7 +182,7 @@ test("part 6: 80 finished stories: the footer counts the cut ones, 20 rows are d
   const page = await open(t, await w.server());
   await section(page, "plan", '[data-list="done"] [data-line]');
   assert.equal(lines(page, "done").length, 20);
-  assert.match(words(need(page, '[data-list="done"] [data-list-foot]')), /^77 more/);
+  assert.match(words(need(page, '[data-list="done"] [data-list-foot]')), /^75 more/);
   const asked = () => page.requests.filter((one) => one.path.startsWith("/api/plan")).length;
   const before = asked();
   page.see(need(page, '[data-list="done"]'));
@@ -188,7 +190,7 @@ test("part 6: 80 finished stories: the footer counts the cut ones, 20 rows are d
   assert.equal(asked(), before);
 });
 
-test("part 6: Detours shows its fifth row instead of a footer, and cuts from the sixth", { timeout: 120000 }, async (t) => {
+test("part 6: Detours shows its sixth row instead of a footer, and cuts from the seventh", { timeout: 120000 }, async (t) => {
   const make = async (count) => {
     const w = world(t);
     const ids = Array.from({ length: count }, (_, i) => w.add(`detour ${i}`));
@@ -198,10 +200,10 @@ test("part 6: Detours shows its fifth row instead of a footer, and cuts from the
     await section(page, "plan", '[data-list="detours"] [data-line]');
     return page;
   };
-  const five = await make(5);
-  assert.equal(lines(five, "detours").length, 5);
-  assert.equal(five.$('[data-list="detours"] [data-list-foot]'), null);
-  assert.match(words(need(await make(6), '[data-list="detours"] [data-list-foot]')), /^2 more/);
+  const six = await make(6);
+  assert.equal(lines(six, "detours").length, 6);
+  assert.equal(six.$('[data-list="detours"] [data-list-foot]'), null);
+  assert.match(words(need(await make(7), '[data-list="detours"] [data-list-foot]')), /^2 more/);
 });
 
 test("part 6: an empty group is one sentence; without a line Next is all of To do and there is no Done and no Detours", { timeout: 120000 }, async (t) => {

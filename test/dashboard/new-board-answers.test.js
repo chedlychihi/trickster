@@ -23,6 +23,17 @@ test("two things wait: the head, the menu and the tab's title say two, each row 
   assert.equal(page.$$("[data-needs] [data-count=\"needs\"]").every((one) => words(one) === "2"), true, "the same number in the section's head");
 });
 
+test("a click in the middle of a row opens its answer; title and number are its only links, and the row takes the keyboard", { timeout: 120000 }, async (t) => {
+  const { where } = sample(t);
+  const page = await board(t, await serve(t, where.main));
+  const head = row(page, 2).querySelector("summary");
+  assert.deepEqual(head.querySelectorAll("a").map((a) => a.getAttribute("href")), ["/story/2", "/story/2"]);
+  assert.equal(words(head.querySelectorAll("a")[1]), "#2");
+  assert.notEqual(head.getAttribute("tabindex"), "-1", "Tab reaches the row");
+  head.querySelector(".need-what").click();
+  assert.equal(row(page, 2).hasAttribute("open"), true);
+});
+
 test("an answer folds the row, the count goes down on every page, nothing is sent for 8 seconds, then one write goes out", { timeout: 120000 }, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);

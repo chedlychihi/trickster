@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const S = require("./stories");
 const M = require("./management");
-const { MAX_OPEN, isLine, isFolded, noTick, openSteps, tooMany } = require("./steps");
+const { MAX_OPEN, isLine, isFolded, noTick, isOpenStep, openSteps, tooMany } = require("./steps");
 const { refused, clean, iso } = require("./text");
 
 const USAGE = {
@@ -134,7 +134,8 @@ function home(verb, rest, { store, local, cwd, caller }) {
     if (found.error) return found;
     const item = found.item;
     const step = (item.steps || []).find((one) => one.id === Number(match[2]));
-    if (!step || !isLine(step)) return refused(409, `#${item.id} has no open line ${match[2]}`);
+    if (!step || !isOpenStep(step)) return refused(409, `#${item.id} has no open step ${match[2]}`);
+    if (step.type === "question") return refused(409, `#${item.id}.${step.id} is a question: trickster story answer ${item.id}.${step.id} "<answer>"`);
     if (verb === "drop" && isFolded(step)) return refused(409, `#${item.id}.${step.id} is the wish #${step.from}: it is never dropped: trickster story reopen ${step.from} "<why>", or trickster story step move ${item.id}.${step.id} --to <story>`);
     if (away) return require("./inbox").proposal(list, item, `step ${verb} ${step.id}: ${verb === "move" ? `to ${to}` : why}`, { by: "claude", now, exit: `step-${verb}` });
     if (verb === "drop") return { status: 200, item, list: replaced(list, M.touch(ended(item, step, "dropped", { reason: why }, now), now)) };

@@ -15,7 +15,7 @@ const needsSpec = (item, extra) => !item.agreed && ["todo", "spec"].includes(ite
 
 /** The open PRs a person can merge: approved review, every check green; opts { list, repo }: a non-required generated run
  * (kindOf, required-ci-run.md A7) is left out. A display, never the gate */
-const mergeable = (prs, { list, repo } = {}) => prs.filter((pr) => !pr.isDraft && !pr.draft && pr.state === "OPEN" && pr.reviewDecision === "APPROVED"
+const mergeable = (prs, { list, repo, shipped = new Set() } = {}) => prs.filter((pr) => ((!pr.isDraft && !pr.draft) || shipped.has(pr.number)) && pr.state === "OPEN" && pr.reviewDecision === "APPROVED"
   && (pr.statusCheckRollup || []).every((check) => ok(check) || kindOf({ name: check.name, workflow: check.workflowName, link: check.detailsUrl }, list, repo) === "non-required"));
 
 /** The next stories the Away plan can take: not waiting for the user's look, spec done, no open round-cap question (#84 Part 0) */
@@ -41,7 +41,7 @@ function needsYou({ prs = [], unlinked = [], stories = [], config, now = Date.no
   const extra = extensionKinds(config);
   const open = stories.filter((item) => item.stage !== "done");
   const counts = {
-    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo }).length, spec: planned(open, extra).specs.length, triage: unlinked.length,
+    merge: mergeable(prs, { list: config?.prGate?.requiredChecks, repo, shipped: new Set(facts.filter((one) => one.kind === "shipped").map((one) => one.data?.pr)) }).length, spec: planned(open, extra).specs.length, triage: unlinked.length,
     look: open.filter((item) => item.stage === "look").length,
     step: open.reduce((total, item) => total + openProposals(item).length, 0),
     wait: waits, // the holds asked today (waits.js, #931)

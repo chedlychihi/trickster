@@ -90,7 +90,7 @@ test("/sweep leads to the Board, which holds what waited long as an idea card", 
   assert.equal(end.at, "/");
   assert.equal(end.status, 200);
   const page = await board(t, dashboard, { address: end.at });
-  await page.until(() => page.$(`[data-column="inbox"] [data-idea="${old}"]`), 6000, "the old idea's line");
+  await page.until(() => page.$(`[data-column="todo"] [data-idea="${old}"]`), 6000, "the old idea's line");
 });
 
 test("/codex leads to the Board filtered on Codex, which shows only the stories whose job waits to be collected", { timeout: 120000 }, async (t) => {

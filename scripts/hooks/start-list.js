@@ -8,11 +8,7 @@ const LISTED = ["builder", "test-writer"];
 const GATED = [...LISTED, "codex"];
 
 /** One reason as it is; several under one head line */
-const listText = (role, id, reasons) => (reasons.length < 2 ? reasons[0] : `${reasons.length} things are missing for a ${role} on #${id}:\n${reasons.map((one) => `- ${one}`).join("\n")}`);
-
-function ask(name, gate) {
-  try { return [gate()].flat().filter(Boolean); } catch (error) { return [`the ${name} gate failed: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
-}
+const { listText, ask } = require("../story/reason-list");
 
 /** The story's own gates → { reasons, held: the in-flight cap alone refuses }. A Codex job is told the first only */
 function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } = {}) {
@@ -38,7 +34,10 @@ function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } 
 function canStart(rest, { store, out, err }) {
   const option = (name) => { const at = rest.indexOf(name); return at < 0 ? undefined : rest[at + 1]; };
   const role = option("--as");
-  if (!LISTED.includes(role)) { err("Usage: trickster story can-start <id> --as builder|test-writer [--model <m>] [--effort <e>] [--stronger]"); return 1; }
+  // every role that needs a story is asked, a project's own reviewers too (#1273 value 6); Codex has its own check
+  const config = require("../lib/own-gates").configFor(store.root, store.config, role || "builder");
+  const roles = require("../lib/own-agents").gatedRoles(config).filter((one) => one !== "codex");
+  if (!roles.includes(role)) { err(`Usage: trickster story can-start <id> --as ${roles.join("|")} [--model <m>] [--effort <e>] [--stronger]`); return 1; }
   const ref = require("../story/clone").parseRef(String(rest[0] ?? "").replace(/^#/, ""));
   const found = !ref || (ref.clone && ref.clone !== store.clone()) ? { error: `A story is this clone's number, not "${rest[0] ?? ""}"` } : require("../story/stories").find(store.read(), String(ref.id));
   if (found.error) { err(found.error); return 1; }
@@ -47,7 +46,8 @@ function canStart(rest, { store, out, err }) {
   const prompt = [story.route?.path === "tiny" ? "Route: tiny" : "", rest.includes("--stronger") ? "Stronger: asked" : ""].join("\n");
   const entry = require("./agents-status-lib").entryFor(role, story, new Date(ctx.now).toISOString());
   const slots = require("./agent-slots").wouldTake(ctx, { model: option("--model"), effort: option("--effort"), prompt }, entry);
-  const reasons = [...storyReasons(ctx, role, story).reasons, ...slots.reasons];
+  const gate = ask("review", () => require("./review-gate").atStart({ ...ctx, asking: true }, { role, story, prompt })?.refused || null);
+  const reasons = [...storyReasons(ctx, role, story).reasons, ...gate, ...slots.reasons];
   if (!reasons.length) { out("can start (not checked: Away, the brief)"); return 0; }
   out(listText(role, story.id, reasons));
   return 1;

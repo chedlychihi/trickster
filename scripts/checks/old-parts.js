@@ -17,4 +17,7 @@ function shipParts(item, parts) {
   return mine.length && (mine.some((part) => !all.includes(part)) || open.some((part) => !mine.includes(part))) ? mine.join(",") : "";
 }
 
-module.exports = { list, partsOf, shipParts };
+/** The letters of a shared spec's `## Parts` table: a listed story ships them without part steps (#1273 value 5) */
+const tableParts = (text) => [...(require("../story/cards").headingSection(text, "Parts") || "").matchAll(/^\|\s*([A-Za-z])\s*\|/gm)].map((one) => one[1].toUpperCase());
+
+module.exports = { list, partsOf, shipParts, tableParts };

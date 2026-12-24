@@ -8,7 +8,7 @@ user-invocable: false
 
 Outside Light, trickster starts the ship itself: at a built head on the GitHub route, at an approved, green one on the
 local route. It opens the PR then, a feature's too; reviewers start on the shipped head. `trickster:pr-shipper` takes a
-stopped ship, a conflict or a red check. The steps below are what it does, and what you do when you start one yourself.
+stopped ship, a conflict or a red check. The steps below are what it does, and what you do when you start one yourself. On GitHub a PR opens green: it stays a draft until its pushed commit has a green GitHub check; the ship never waits for it, and reviews start on the shipped draft.
 
 1. Start from a clean, built, approved work branch carrying the story's ref (`trickster story pr-name <id>` prints
    the branch and title: `<clone>-<n>` so the other clone's watcher finds it).
@@ -27,7 +27,8 @@ stopped ship, a conflict or a red check. The steps below are what it does, and w
    runs or push: the main conversation runs each line (Claude Code's Allow prompt is the owner's approval) and ships
    again; an agent never approves, it reports the list and ends. Many lanes: the main conversation runs
    `trickster lanes --unapproved`, puts the printed list in the chat, and the owner's reply `approve lanes` (or `approved`) approves exactly that list (#972).
-4. A PR opened with plain `gh pr create` fails the merge gate because it lacks the `local checks` status.
+4. A PR opened with plain `gh pr create` fails the merge gate because it lacks the `local checks` status. Nothing takes a
+   draft out of draft around the ship: the reader of the green run does. A hotfix follows skill `hotfix`.
 5. trickster ship recorded the PR's fact (never `story fact`); its merge moves the story by itself
    (`trickster story watch`).
 6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup` (a red generated run outside `prGate.requiredChecks` never blocks). Merge only your own PR, only when its

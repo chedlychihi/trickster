@@ -8,7 +8,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const WIDE = 40, BIG = 3, BUDGET = 5000; // files past which one entry is too wide; build items past which a spec needs the entry; ms
-const { list, partsOf, shipParts } = require("./old-parts");
+const { list, partsOf, shipParts, tableParts } = require("./old-parts");
 const SIDE = /^(?:Belongs to|Replaced by) \S/m;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -195,11 +195,16 @@ function added(git, root, base) {
 function settle({ root, store, item, base, parts = "", budget = BUDGET }) {
   const wanted = ofPart(list(parts));
   const { all, open } = partsOf(item);
-  const unknown = list(parts).filter((part) => !all.includes(part));
-  if (unknown.length) return { refusals: unknown.map((part) => `--part ${part}: no part of #${item.id} has that letter`), rows: [] };
+  const refused = (specs) => {
+    const letters = [...all, ...specs.flatMap((one) => tableParts(one.text))];
+    const unknown = list(parts).filter((part) => !letters.includes(part));
+    return unknown.length ? { refusals: unknown.map((part) => `--part ${part}: no part of #${item.id} has that letter`), rows: [] } : null;
+  };
   try {
     const git = gitAt(root, Date.now() + budget);
     const specs = specsOf(store, item, git, "HEAD");
+    const no = refused(specs);
+    if (no) return no;
     const rows = specs.flatMap((one) => rowsOf(one.text, dataOf(git, "HEAD", one.key)));
     const entries = specs.flatMap((one) => entriesOf(one.text) || []).filter(wanted);
     const kept = new Set(rows.filter((row) => row.do === "keep").map((row) => row.file));

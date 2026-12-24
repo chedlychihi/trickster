@@ -25,8 +25,15 @@ function doneWhenGate(item, previous, stage) {
 }
 
 function openSteps(item) {
-  const open = (item.steps || []).filter((step) => !step.done);
-  return open.length ? `#${item.id} has ${open.length} open steps (${open.map((step) => step.id).join(", ")}): tick, move or drop each: trickster story tick ${item.id}.<step> <commit>, trickster story step move|drop ${item.id}.<step>` : null;
+  const { isOpenStep, isFolded } = require("./steps");
+  const open = (item.steps || []).filter(isOpenStep);
+  const command = (step) => {
+    const at = `${item.id}.${step.id}`;
+    if (step.type === "question") return `trickster story answer ${at} "<answer>"`;
+    if (isFolded(step)) return `trickster story step move ${at} --to <story>`;
+    return `trickster story tick ${at} <commit>, or trickster story step move|drop ${at}`;
+  };
+  return open.length ? `#${item.id} has ${open.length} open steps (${open.map((step) => step.id).join(", ")}): ${open.map(command).join("; ")}` : null;
 }
 
 /** A merge's open steps when each is a report (#276): they stay as resolved steps, their text joins the log; else the item as it is */

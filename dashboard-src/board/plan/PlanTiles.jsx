@@ -10,9 +10,8 @@ import { ago } from "../../shared/words.js";
 import { sayOf, askOf, VERBS } from "../needs/say.js";
 import { Group } from "../Group.jsx";
 import { CutList } from "../ListFoot.jsx";
-import { shownOf } from "../sizes.js";
 
-const NEEDS = 5, DETOURS = 4, DRAWN = 20;
+const DRAWN = 20;
 // the gap kinds in their order, and the words the head and a row say
 const GAPS = { "outside-batch": "below the line", "no-description": "no description" };
 const FILL = /<[^>]*>/;
@@ -33,7 +32,7 @@ function NeedLine({ item, queue }) {
 }
 
 export const NeedsList = ({ items, open, queue }) => <Group name="Needs you" list="needs" count={items.length && open} empty="Nothing waits">
-  <CutList count={items.length} rows={NEEDS}>{items.map((item) => <NeedLine key={item.need.kind + (item.need.id ?? item.need.run)} item={item} queue={queue} />)}</CutList>
+  <CutList grow count={items.length}>{items.map((item) => <NeedLine key={item.need.kind + (item.need.id ?? item.need.run)} item={item} queue={queue} />)}</CutList>
 </Group>;
 
 /** Copies, never runs. A refused copy leaves the command selectable */
@@ -57,16 +56,14 @@ function DriftLine({ need, row }) {
   </>;
 }
 
-export function DriftList({ gaps, rows }) {
+export function DriftList({ gaps }) {
   const kinds = [...Object.keys(GAPS), ...gaps.map((item) => item.need.gap)].filter((gap, at, all) => all.indexOf(gap) === at);
   const count = kinds.map((gap) => [gaps.filter((item) => item.need.gap === gap).length, gap]).filter(([n]) => n).map(([n, gap]) => `${n} ${GAPS[gap] || gap}`).join(", ");
   const sorted = kinds.flatMap((gap) => gaps.filter((item) => item.need.gap === gap));
   return <Group name="Drift" list="drift" count={gaps.length && count} empty="None">
-    <CutList count={sorted.length} rows={Math.max(2, rows)}>{sorted.map(({ need, row }) => <DriftLine key={`${need.id}-${need.gap}`} need={need} row={row} />)}</CutList>
+    <CutList grow count={sorted.length}>{sorted.map(({ need, row }) => <DriftLine key={`${need.id}-${need.gap}`} need={need} row={row} />)}</CutList>
   </Group>;
 }
-/** Drift's rows: one less than Needs you shows */
-export const driftRows = (needs) => shownOf(needs, NEEDS) - 1;
 
 const PrLink = ({ pr, url }) => <span>PR <a class="p-pr" href={url} aria-disabled={url ? undefined : "true"} title={url ? `Open PR ${pr}` : "No GitHub remote configured"}>{pr}</a></span>;
 
@@ -76,15 +73,15 @@ const FinishedLine = ({ one, fact, tip }) => <div class="prow">
 </div>;
 
 export const DetourList = ({ rows }) => <Group name="Detours" list="detours" count={rows.length} empty="None">
-  <CutList count={rows.length} rows={DETOURS}>{rows.map((one) => <FinishedLine key={one.id} one={one} fact={one.why} tip={one.why} />)}</CutList>
+  <CutList grow count={rows.length}>{rows.map((one) => <FinishedLine key={one.id} one={one} fact={one.why} tip={one.why} />)}</CutList>
 </Group>;
 
-/** Every row is here already; 20 are drawn and 20 more near the end. One row less than Detours shows, at least 3 */
-export function DoneList({ rows, total, detours, clock }) {
+/** Every row is here already; 20 are drawn and 20 more near the end */
+export function DoneList({ rows, total, clock }) {
   const [drawn, setDrawn] = useState(DRAWN);
   const some = rows.slice(0, drawn);
   return <Group name="Done in this plan" list="done" count={total > 0 && `${total} ${total === 1 ? "story" : "stories"}`} empty="Nothing finished yet">
-    <CutList watch count={some.length} total={rows.length} more={() => setDrawn(some.length + DRAWN)} rows={Math.max(3, shownOf(detours, DETOURS) - 1)}>
+    <CutList grow watch count={some.length} total={rows.length} more={() => setDrawn(some.length + DRAWN)}>
       {some.map((one) => <FinishedLine key={one.id} one={one} fact={ago(one.at, clock)} />)}
     </CutList>
   </Group>;

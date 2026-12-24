@@ -64,7 +64,7 @@ test("three things missing: the hook and can-start print the same three lines, a
   assert.equal(p.entries().filter((one) => one.signal === "brief-refused" && one.story === 1).length, 1, "the hook leaves its record");
 });
 
-test("one thing missing prints as today; with nothing missing can-start says so and the start passes; only builder and test-writer are asked", { timeout: 300000 }, (t) => {
+test("one thing missing prints as today; with nothing missing can-start says so and the start passes; every role that needs a story is asked", { timeout: 300000 }, (t) => {
   const p = world(t);
   p.set("builders", 1);
   assert.equal(p.startAgent("builder", 2).status, 0);
@@ -81,9 +81,11 @@ test("one thing missing prints as today; with nothing missing can-start says so 
   assert.equal(yes.status, 0, yes.text);
   assert.match(yes.text, YES);
   assert.equal(p.startAgent("builder", 3).status, 0);
-  const other = p.canStart(3, ["--as", "card-reviewer"]);
-  assert.notEqual(other.status, 0, other.text);
-  assert.match(other.text, /builder.*test-writer|test-writer.*builder/, "a usage error names the two roles");
+  const reviewer = p.canStart(3, ["--as", "card-reviewer"]);
+  assert.equal(reviewer.status, 0, reviewer.text);
+  assert.match(reviewer.text, YES);
+  const other = p.canStart(3, ["--as", "explore-cheap"]);
+  assert.notEqual(other.status, 0, "a role that needs no story: " + other.text);
 });
 
 test("--model, --effort and --stronger stand for what the start and its brief would say", { timeout: 300000 }, (t) => {

@@ -45,6 +45,13 @@ function unpushed(ctx, branch, head) {
   } catch { return false; }
 }
 
+/** #1273 value 7: why `head` of `branch` must be pushed first: the story's open pull request lacks it; else null */
+function pushFirst(ctx, story, branch, head) {
+  const pr = story.link?.pr;
+  if (!pr || !head || ["MERGED", "CLOSED"].includes(require("../story/view").readView(ctx.store.dir).prs?.[pr]?.state)) return null;
+  return unpushed(ctx, branch, head) ? `push first: ${head.slice(0, 9)} is not on PR #${pr} yet` : null;
+}
+
 /** #1265 value 3: why this security look changes nothing, else null */
 function counting(ctx, story, head, list, read) {
   const from = require("../ship/approval-subject").lookStands(ctx, ctx.store, story, head, list, read);
@@ -71,7 +78,10 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
     return held ? { refused: held } : null;
   }
   const head = headOf(ctx, branch);
-  if (!triggered(list) && !(head && codeAt(ctx, head, read))) return null; // not built (a Tests first commit or docs only): nothing to judge
+  if (!triggered(list) && !(head && codeAt(ctx, head, read))) { // not built (a Tests first commit or docs only): only the push is asked
+    const late = ctx.asking !== false && !/^Spec pass:/m.test(prompt) && branch === story.link?.branch && pushFirst(ctx, story, branch, head);
+    return late ? { refused: `#${story.id}: ${late}: push it, then start the ${role}` } : null;
+  }
   const { base, protected: guarded = [] } = ctx.store.config.branches || {};
   // the base, a protected branch or HEAD, however spelled (case, `refs/heads/`, `heads/`)
   const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
@@ -87,4 +97,4 @@ function atStart(ctx, { role, story, prompt, requireBuilt = false }) {
   return hold ? { refused: hold } : { head };
 }
 
-module.exports = { atStart, headOf, settle, greenAt, readMs, ghReadMs };
+module.exports = { atStart, pushFirst, headOf, settle, greenAt, readMs, ghReadMs };

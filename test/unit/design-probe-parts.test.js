@@ -14,7 +14,7 @@ const { storyProject, CLI } = require("../helpers/story-mgmt");
 const { v4Text, commitSpec, cardFile } = require("../helpers/probe-spec");
 
 const T = { timeout: 120000 };
-const NO_SPEC = (id) => new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found \\(looked for docs/specs/\\*\\.md whose first heading names [^\\n]*\\(#${id}\\), on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`);
+const NO_SPEC = (id) => new RegExp(`card refused: [^\\n]*\\(#${id}\\): no spec found \\(looked for docs/specs/\\*\\.md whose first heading (?!names )[^\\n]*\\(#${id}\\), on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`);
 
 function setup(t) {
   const p = storyProject(t, { branches: { base: "main" } }, {});
@@ -61,7 +61,7 @@ test("fail closed: a git that times out refuses a feature card with the timeout 
   const items = store.read().items;
   const timedOut = () => ({ error: Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }) });
   const line = cardRefusal(store, items.find((item) => item.id === feature), { route: "normal", git: timedOut });
-  assert.match(line, new RegExp(`card refused: #${feature}: no spec found \\(looked for docs/specs/\\*\\.md whose first heading names #${feature}, on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`));
+  assert.match(line, new RegExp(`card refused: #${feature}: no spec found \\(looked for docs/specs/\\*\\.md whose first heading (?!names )[^\\n]*#${feature}, on branch .+, then main; commit the spec on the story's branch first[^)]*\\) \\(rule design-probe\\)`));
   assert.match(line, /git timed out after 10 s/);
   assert.equal(cardRefusal(store, items.find((item) => item.id === fix), { route: "normal", git: timedOut }), null);
 });
