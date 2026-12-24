@@ -57,7 +57,7 @@ export function Story({ id, state, store, queue, onClose }) {
   const answering = ["question", "blocker", "round-cap", "look"].includes(wait?.kind);
   const tone = wait?.kind === "check" ? "bad" : wait?.need || wait?.kind === "lines" ? "you" : undefined;
   const title = data?.title || row?.title, track = record.track?.name || data?.track;
-  const history = (data?.log?.length || 0) + (data?.facts?.length || 0) + (data?.runs?.length || 0);
+  const history = (data?.history?.length || 0) + (data?.runs?.length || 0); // what the History tab lists
   const count = (name, n) => <>{name} <Label tone={n ? undefined : "muted"}>{n}</Label></>;
   const tabs = [{ id: "story", label: "Story" }, { id: "docs", label: count("Documents", data?.documents?.length || 0) }, { id: "history", label: count("History", history) }];
   return <><Window story label={`Story #${id}`} onClose={close}><article data-story-window={id}>
