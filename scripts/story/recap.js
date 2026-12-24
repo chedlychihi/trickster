@@ -1,5 +1,5 @@
 // #1010 (docs/specs/recap.md): what is new and what it does for the user. One recap line a story (`recap` on the story) and
-// the recap of the merged ones, printed by script. `<state>/recap.json` { recapAt }: what `--next` showed last.
+// the recap of the merged ones, printed by script: Markdown tables, columns in a terminal. `<state>/recap.json` { recapAt }: what `--next` showed last.
 // Tests: test/story/recap.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
@@ -8,17 +8,18 @@ const { mergedSince, sincePoint, storeLines } = require("./changes");
 
 const GROUPS = { new: "New", better: "Better", fixed: "Fixed" };
 const MOST = 12;
-const TEXT = 140;
+const NAME = 40, SENTENCE = 90;
+const COLUMNS = 80; // a terminal whose width is not known
 const DAYS = ["Sun", "Mon", "Tues", "Wednes", "Thurs", "Fri", "Satur"];
-const WRITE = 'trickster story recap <id> new|better|fixed "<what is new>" "<what it does for the user>"';
+const WRITE = 'trickster story recap <id> new|better|fixed "<name, 1 to 5 words>" "<what is new and what you get>"';
 
 const two = (n) => String(n).padStart(2, "0");
 const date = (at) => `${two(new Date(at).getDate())}-${two(new Date(at).getMonth() + 1)}`;
 
 /** Why a text is refused, else null */
-function refusal(text) {
+function refusal(text, most) {
   if (!text.trim()) return "is empty";
-  if ([...text].length > TEXT) return `is over ${TEXT} characters`;
+  if ([...text].length > most) return `is over ${most} characters`;
   if (/[\u0000-\u001f\u007f\u2028\u2029]/.test(text)) return "has a line break";
   if (/#\d|\bPR\s*#?\d/i.test(text)) return "names a story or pull request number";
   if (text.includes("\\")) return "has a backslash";
@@ -34,29 +35,61 @@ function mergedStories(store, since) {
     .sort((a, b) => b.at - a.at);
 }
 
-/** The recap's text of these entries; none: one line with the last merge */
-function text(store, entries, since, all) {
+/** A Markdown table cell: nothing breaks the row, words in backticks stay code */
+const cell = (value) => String(value).replace(/\s+/g, " ").split(/(`[^`]*`)/)
+  .map((part, at) => part.replace(at % 2 ? /\|/g : /[\\|<*]/g, "\\$&")).join("");
+
+/** `value` in lines of at most `room` characters, cut at words; a longer word is cut */
+function wrap(value, room) {
+  const lines = [];
+  let line = [];
+  for (let word of String(value).split(/\s+/).filter(Boolean).map((one) => [...one])) {
+    if (line.length && line.length + 1 + word.length > room) { lines.push(line.join("")); line = []; }
+    for (; word.length > room; word = word.slice(room)) lines.push(word.slice(0, room).join(""));
+    line = line.length ? [...line, " ", ...word] : word;
+  }
+  return [...lines, line.join("")];
+}
+
+/** Two aligned columns under each head; a long one goes on under itself */
+function columnsOf(groups, width) {
+  const left = Math.min(Math.max(...groups.flatMap(([, list]) => list.map(([name]) => [...name].length))), Math.floor(width * 0.4));
+  const room = Math.max(10, width - left - 4);
+  return groups.flatMap(([head, list]) => ["", head, ...list.flatMap(([name, gives]) => {
+    const names = wrap(name, left), texts = wrap(gives, room);
+    return Array.from({ length: Math.max(names.length, texts.length) }, (_, i) =>
+      `  ${names[i] || ""}${" ".repeat(left - [...(names[i] || "")].length)}  ${texts[i] || ""}`.trimEnd());
+  })]);
+}
+
+/** The recap of these entries, Markdown, or columns for a terminal; none: one line with the last merge */
+function text(store, entries, since, { all = false, period = "", terminal = false, columns } = {}) {
   const head = `${DAYS[new Date(since).getDay()]}day ${date(since)}`;
   if (!entries.length) {
     const last = mergedStories(store)[0];
     return `Nothing merged since ${head}${last ? `, last merge ${date(last.at)}` : ""}`;
   }
   const of = (kind) => entries.filter(({ item }) => item.recap?.kind === kind);
-  const fixes = of("fixed");
-  const groups = [...Object.entries(GROUPS).map(([kind, name]) => [name, kind === "fixed" && !all ? [] : of(kind)]),
-    ["Not described yet", entries.filter(({ item }) => !item.recap)]];
-  const lines = [`Recap since ${head}`, ""];
+  const fixes = all ? 0 : of("fixed").length;
   let room = all ? Infinity : MOST;
   let more = 0;
-  for (const [name, list] of groups) {
+  const groups = [];
+  for (const [kind, group] of [...Object.entries(GROUPS), [null, "Not described yet"]]) {
+    if (kind === "fixed" && !all) continue;
+    const list = kind ? of(kind) : entries.filter(({ item }) => !item.recap);
     const shown = list.slice(0, room);
     room -= shown.length;
     more += list.length - shown.length;
-    if (name === GROUPS.fixed && !all && fixes.length) lines.push(name, `  ${fixes.length} small fix${fixes.length > 1 ? "es" : ""} (--all shows them)`);
-    else if (shown.length) lines.push(name, ...shown.flatMap(({ item }) => (item.recap ? [`  ${item.recap.what}`, `    ${item.recap.gives}`] : [`  ${item.title}`])));
+    if (shown.length) groups.push([group, shown.map(({ item }) => (item.recap ? [item.recap.what, item.recap.gives] : [item.title, ""]))]);
   }
-  if (more) lines.push(`  and ${more} more`);
-  return lines.join("\n");
+  const rest = [fixes ? `${fixes} small fix${fixes > 1 ? "es" : ""}` : "", more ? `${more} more` : ""].filter(Boolean).join(" and ");
+  const command = ["/recap", period, "all"].filter(Boolean).join(" ");
+  if (terminal) {
+    return [`New since ${head}`, ...(groups.length ? columnsOf(groups, columns || COLUMNS) : []), ...(rest ? ["", `Also ${rest}: ${command}`] : [])].join("\n");
+  }
+  return [`**New since ${head}**`,
+    ...groups.flatMap(([group, list]) => ["", `| ${group} | What you get |`, "|---|---|", ...list.map(([name, gives]) => `| **${cell(name)}** | ${cell(gives)} |`)]),
+    ...(rest ? ["", `*Also ${rest}: \`${command}\`*`] : [])].join("\n");
 }
 
 /** The work profile's knob `recap`: nothing comes by itself */
@@ -69,11 +102,11 @@ function returnLines(store, from, cwd) {
     return merged.length ? ["Merged:", ...merged] : [];
   }
   const entries = mergedStories(store, from);
-  return entries.length ? text(store, entries, from, false).split("\n") : [];
+  return entries.length ? ["", ...text(store, entries, from).split("\n"), ""] : []; // a table ends only at a blank line
 }
 
 /** `--next`: what merged since the last one; its time moves only after a whole recap is printed (a crash shows it twice) */
-function next(store, all, out) {
+function next(store, shape, out) {
   if (onRequest(store, store.root)) { out('recap is "ask": nothing comes by itself (/recap shows it)'); return 0; }
   const file = path.join(store.dir, "recap.json");
   return withLock(store.file, () => { // two sessions at once: the second shows only what is new
@@ -81,25 +114,26 @@ function next(store, all, out) {
     const saved = readJson(file)?.recapAt;
     const since = Number.isNaN(Date.parse(saved)) ? sincePoint("24h", { now }) : saved;
     const entries = mergedStories(store, since);
-    const missing = entries.filter(({ item, at }) => !item.recap || Date.parse(item.recap.at) < at); // a later pull request needs a new line
+    const long = ({ kind, what, gives }) => kind !== "fixed" && ([...what].length > NAME || [...gives].length > SENTENCE);
+    const missing = entries.filter(({ item, at }) => !item.recap || Date.parse(item.recap.at) < at || long(item.recap)); // a later pull request needs a new line
     if (missing.length) { out(missing.map(({ item }) => WRITE.replace("<id>", item.id)).join("\n")); return 0; }
-    out(text(store, entries, since, all));
+    out(text(store, entries, since, shape));
     writeJson(file, { recapAt: new Date(now).toISOString() });
     return 0;
   });
 }
 
 /** `trickster story recap [<id> <kind> "<what>" "<gives>" | --next | --since <…>] [--all]` → exit code */
-function run(rest, { store, out, err, local }) {
+function run(rest, { store, out, err, local, terminal, columns }) {
   const fail = (line) => { err(line); return 1; };
   if (rest.length && !rest[0].startsWith("--")) {
     const [ref, kind, what = "", gives = ""] = rest;
     const id = local(ref);
     if (id.error) return fail(id.error);
     if (!Object.hasOwn(GROUPS, kind) || rest.length !== 4) return fail(`Usage: ${WRITE} (the kinds: new, better, fixed)`);
-    for (const [name, value] of [["what is new", what], ["what it does for the user", gives]]) {
-      const why = refusal(value);
-      if (why) return fail(`"${name}" ${why}: one plain sentence, without numbers or file names`);
+    for (const [name, value, most] of [["name", what, NAME], ["what is new and what you get", gives, SENTENCE]]) {
+      const why = refusal(value, most);
+      if (why) return fail(`"${name}" ${why}: plain words, without numbers or file names`);
     }
     const done = store.change((list) => {
       const found = find(list, id.id);
@@ -111,13 +145,13 @@ function run(rest, { store, out, err, local }) {
     out(`#${id.id} recap line saved`);
     return 0;
   }
-  const all = rest.includes("--all");
-  if (rest.includes("--next")) return next(store, all, out);
+  const shape = { all: rest.includes("--all"), terminal, columns };
+  if (rest.includes("--next")) return next(store, shape, out);
   const at = rest.indexOf("--since");
   const since = sincePoint(at < 0 ? "24h" : rest[at + 1], { session: require("./handoffs").readSession(store.dir), now: store.now() });
   if (!since) return fail(`trickster story recap: --since takes a date (2026-11-10), 24h, 7d or handoff, not "${rest[at + 1] ?? ""}"`);
-  out(text(store, mergedStories(store, since), since, all));
+  out(text(store, mergedStories(store, since), since, { ...shape, period: at < 0 ? "" : rest[at + 1] }));
   return 0;
 }
 
-module.exports = { run, returnLines };
+module.exports = { run, returnLines, mergedStories, cell, NAME, WRITE };

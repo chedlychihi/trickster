@@ -81,7 +81,7 @@ function textOf(row, who, story, id, card, start) {
     return story.pr ? `approved and green: merge it (trickster merge ${story.pr})` : `approved: ship it, then merge (trickster ship --story ${id})`;
   }
   if (row === "merge-refused") return who === "pr-shipper" ? `merge refused: ${story.refusalText}. ${start("pr-shipper", `${card()} PR #${story.pr} conflicts with its base`)}` : `merge refused: ${story.refusalText}`;
-  if (row === "merged") return `merged, no recap line: trickster story recap ${id} new|better|fixed "<what is new>" "<what it does for the user>"`;
+  if (row === "merged") return `merged, no recap line: ${require("./recap").WRITE.replace("<id>", id)}`;
   return `${row}: ${who === "trickster" ? "trickster does it" : who}`;
 }
 
