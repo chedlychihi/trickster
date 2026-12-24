@@ -94,13 +94,13 @@ Leaving and off:
     - Another session takes it at its start only when no watch and no agent of that session runs. The taker prints the whole queue file.
     - The line can't be written: the step still closes, the dashboard's log says why.
 13. **A part starts on its own files.** With a `## Parts` table the start check compares only the card's files.
-    - The files of every card saved on the story count at ship: a new save keeps the earlier cards' file list. With no card, or a card without files, the whole spec counts as today.
+    - The files of every card saved on the story count at ship: a new save keeps the earlier cards' file list, and that list is also the story's claim when another story starts. With no card, or a card without files, the whole spec counts as today.
     - **Still stops**: at ship and at the builder's end check, a changed file outside the saved cards that another story declares. For a spec with Parts the refusal says: add it to the card and save it again.
     - For a file that the story's own spec lists, another story's real change counts too (also undeclared), and a clean trial merge does not turn it into a warning. `planner.overlap: warn` warns as today.
 
 ## Touches
 **Files and callers**:
-- D: `scripts/story/overlap.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/data.js`, `scripts/story/steps.js`, `scripts/story/round-cap.js`, `scripts/story/watch-results.js`, `scripts/story/agents-cli.js`, `scripts/hooks/agents-status.js`, `scripts/hooks/watch-ask.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/welcome.js`; shared, so without marks: scripts/story/cards.js, scripts/story/cli.js, scripts/hooks/agent-gates.js
+- D: `scripts/story/overlap.js`, `scripts/dashboard/actions.js`, `scripts/dashboard/data.js`, `scripts/story/steps.js`, `scripts/story/round-cap.js`, `scripts/story/watch-results.js`, `scripts/story/agents-cli.js`, `scripts/hooks/agents-status.js`, `scripts/hooks/watch-ask.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/welcome.js`; shared, so without marks: scripts/story/specs.js, scripts/story/cards.js, scripts/story/cli.js, scripts/hooks/agent-gates.js
 - A: scripts/story/ (specs.js, spec-ready.js, steps-plan.js, shared-branch.js, spec-agree.js, design-probe.js, cli-cards.js, overlap.js), scripts/hooks/start-list.js
 - B: scripts/story/ (overlap.js, waits.js, links.js), scripts/ship/ (ship.js with one call, auto-ship.js), scripts/checks/ (old-parts.js, old-tests.js)
 - C: scripts/hooks/ (start-list.js, agent-gates.js, review-gate.js), scripts/story/ (steps.js, management.js, checklist.js, tracks.js, filing.js, cli.js, cli-inbox.js)
@@ -190,7 +190,7 @@ Journey answer-heard (new `test/dashboard/answer-heard.test.js`):
 12. two silent stops → a note, a line; an old question → closed
 Journey part-files (new `test/story/part-files.test.js`):
 13. another story holds part B's file → card A is saved; Refused: card B, and a ship or end check of A that changed that file; also when it is only changed there, or a trial merge is clean
-14. card A, then card B → a ship with A's files passes; no card → the whole spec counts
+14. card A, then card B → a ship with A's files passes; no card → the whole spec counts; another story's start on A's file → refused
 Commands (new `test/story/first-try-commands.test.js`): the rows of value 10; a track three ways; a brief's first line, with "PR 5" in it; `can-start` per role.
 Rules (`test/unit/specs.test.js`): the heading reader.
 
@@ -211,6 +211,7 @@ Last read: builder pass 24-12 at f2db3462, 4 points
 - 2 taken: only the last card is kept → Spec value 13, every saved card's files count.
 - 3 taken: a merge of the spec alone would end the wait → Spec value 4.
 - 4 taken: missing callers → Touches; the session's source → Spec value 12; no `server.js`, no wait for #1194.
+- 5 taken: an earlier card's file could be claimed by another story → Spec value 13.
 Owner: recommended answers, unattended 24-12, values 0d198a77, main 4e910a964
 
 ## Status
