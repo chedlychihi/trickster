@@ -68,3 +68,6 @@ Belongs to `stories-stay-true.md`.
 
 ## Test plan
 The plan of `stories-stay-true.md`, with the cases under "Tests, added" above.
+
+## Status
+See `stories-stay-true.md`, `## Status`.
