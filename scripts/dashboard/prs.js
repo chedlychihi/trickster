@@ -2,6 +2,7 @@
 const { ghAsync } = require("../lib/gh");
 const { git, repoOf } = require("../ship/context");
 const { kindOf } = require("../lib/config-ci");
+const { readMain, forgetMain } = require("./github-runs");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
 const SHOWN = 20, KEPT = 12, LINE = 500;
@@ -118,9 +119,11 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     readAt = now();
     reading = (async () => {
       const repo = githubRepo(root, { fresh: true });
-      if (!repo) { prs = null; board = undefined; return; }
-      let list; // the main checkout's list; unread: undefined, so every red shows red
-      try { list = require("../lib/config").loadConfig(root)?.prGate.requiredChecks; } catch { list = undefined; }
+      if (!repo) { prs = null; board = undefined; forgetMain(root); return; }
+      let config; // the main checkout's; unread: no required list, so every red shows red
+      try { config = require("../lib/config").loadConfig(root); } catch { config = undefined; }
+      const list = config?.prGate.requiredChecks;
+      const main = config?.branches.base ? readMain(root, repo, config.branches.base) : null; // the Done section's words for main
       const out = await ghAsync(["pr", "list", "--repo", repo, "--state", "open", "--json", "number,headRefName,isDraft,statusCheckRollup,files"], { cwd: root, timeout: 10000, maxBuffer: 1 << 24 });
       let answer = null;
       try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }
@@ -129,6 +132,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
       if (JSON.stringify(next) !== JSON.stringify(prs)) prs = next; // the same list object means nothing changed: nothing is drawn again
       if (next) await readChecks(repo, answer.map((pr) => checkRowOf(pr, { list, repo })).filter(Boolean));
       else if (!board?.failed) board = { readAt: board?.readAt ?? null, rows: board?.rows ?? [], failed: true };
+      await main;
     })().finally(() => { reading = null; });
     return reading;
   }
