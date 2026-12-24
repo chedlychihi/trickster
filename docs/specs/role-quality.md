@@ -27,6 +27,7 @@ Measured on this project: `runs.jsonl` from 01-12 (4,742 ends of runs with a rol
 - Meets a workflow gap → Spec value 5
 - Wants to know that a role is dead → Spec value 3
 - Has a spec written with the right tools and rules → Spec value 4
+- Types `/trickster:` and wants to see only what they need → Spec value 6
 
 ## User journeys
 First and daily:
@@ -74,6 +75,7 @@ Leaving and off:
    - **Trial before it ships** (**planted fault**): three briefs from finished stories, each with one false claim about the code. It must name at least two; else its text is improved and tried again.
    - One named exception to "no agent without a role": skill `assess`, whose two agents judge without our rules on purpose.
 5. **Every workflow gap gets a place at once**: `gap-place.md`, values 1 to 6.
+6. **A short menu, and skills that start by themselves**: `short-menu.md`, values 1 to 5.
 
 ## Parts
 | Part | One concern | Build items |
@@ -81,17 +83,19 @@ Leaving and off:
 | E | Every role has a caller: proof and texts; the retro's file; the due line; test and doctor's note | 4 |
 | F | The spec writer: its role file, its caller, its trial | 1 |
 | G | Every workflow gap gets a place at once: `gap-place.md` | 3 |
+| H | Eight commands in the menu, the other skills start by themselves: `short-menu.md` | 3 |
 
-Order: E, F, G.
+Order: E, H, F, G.
 
 ## Touches
 **Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
 **Part G**: new `scripts/story/gap-place.js`; `scripts/story/cli-inbox.js`, `inbox.js`, `fact-lines.js`, `cards.js`, `steps-plan.js`, `next-start.js`, `recap.js`; `scripts/hooks/agents-entry.js`, `agents-status.js`; `agents/builder.md`, `agents/card-reviewer.md`; `rules/agent-reports.md`; `skills/orchestrate/list.md`; `docs/rules/team-playbook.md`
+**Part H**: its own list in `short-menu.md`
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
-**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G)
-**Build items**: 8
+**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G); gone skill `skills` (H); changed the `/` menu (H)
+**Build items**: 11
 **Route**: risky (a role's tools, the slots)
 **In flight**: #1256 changes `agents-status.js`, `next-start.js`, `steps-plan.js`: it merges first; #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
 
@@ -138,6 +142,7 @@ Texts: `test/unit/workflow-map.test.js` (value 3, with today's three cases as fi
 Test files: `test/story/roles-due.test.js`, `test/unit/role-notes.test.js`, `test/unit/retro-gather.test.js`, `test/unit/workflow-map.test.js`, `test/docs/role-callers.test.js`
 
 ## Status
+- 24-12: part H (`short-menu.md`) added after the user's "Yes, before release"; next: its critic, then its tests.
 - 24-12: part G (`gap-place.md`) added; the user's yes in chat, 24-12: "Yes, build it".
 - 23-12: critic's findings in. Cut for the friends release: parts A to D and G went to a story of their own with `lowest-cost.md`. Next: the yes, then the proof step of part E.
 - 23-12: tests first: the branch's `Tests first:` commit, both parts, failing.
