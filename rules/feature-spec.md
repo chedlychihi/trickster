@@ -67,7 +67,7 @@ An agent that writes or changes a spec is `trickster:spec-writer`; the conversat
 <!-- template: spec v4 -->
 Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>; under it `Way:`, `States:`, `Components:` (rule `component-sheet`)
-Goal: <one sentence, the user's problem>
+Goal: <one sentence, the user's problem; the user reads it and `Feature:`: no quote, date or story number>
 Who: <who uses it, how often>
 Use case: <a fix only: the one use case the bug breaks>
 Flow:

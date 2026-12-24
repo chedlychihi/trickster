@@ -234,4 +234,4 @@ Owner: recommended answers, unattended 24-12, values 3b0a6738, main b04e6aced
 - 23-12: brought to main `09ea1d06`: one list and one record a story, the kinds of an ending, a queued merge; rules and data in `story-window-checks-data.md`. The sheets are unchanged. The spec values changed, so the yes above no longer covers them: `trickster story spec-ready 1186` records a new one.
 - 24-12: tests first: 7c3ea9b8 (failing); build not started.
 - 24-12, the user: swipe and a picture window, no grey boxes, plain words in History and Details (value 17, part G, "Yes, plain lines"). Next: the critic on these changes, then the yes again.
-- 24-12: built on the branch, parts A to G. Part G left for #1190: the report order in the agent files and `rules/agent-reports.md`, and the story learn count of reports without a `for-you:` line.
+- 24-12: built on the branch, parts A to G, on top of #1190.
