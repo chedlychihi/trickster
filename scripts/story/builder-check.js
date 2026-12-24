@@ -10,8 +10,25 @@ function builderCheckOf(root, config) {
   return { name, value: set, set };
 }
 
+/** #1260: where the end check runs ("github" | "pc" | "none") and why, as one line for settings, work, the card and the check */
+function placeOf(root, config, { here = false, all = false } = {}) {
+  const check = builderCheckOf(root, config);
+  const where = require("../lib/workflow-mode").checksOf(root, config);
+  const say = (value, why) => ({ value, check, where,
+    line: `end check: ${{ github: "on GitHub", pc: "on this PC", none: "no tests" }[value]}${why ? ` (${why})` : ""}` });
+  if (check.value === "none" && !all) return say("none", "builderCheck none");
+  if (here) return say("pc", "--here");
+  if (where.value === "github") return check.value === "related" ? say("pc", "builderCheck related") : say("github");
+  if (where.ci !== "github") return say("pc", "prGate.ci is not github");
+  if (where.from === "default") return say("pc", "not chosen: /trickster:settings asks");
+  return say("pc", where.from === "clone" ? "set to pc by this clone" : `set to pc by profile ${where.name}`);
+}
 /** #863: the card's "Before you finish" text and proof-list line for the work profile's builderCheck (read at card time) */
 function builderCheckText(root, config) {
+  return `${checkText(root, config)}\n${placeOf(root, config).line}`;
+}
+
+function checkText(root, config) {
   const { name, value, note } = builderCheckOf(root, config);
   const where = require("../lib/workflow-mode").checksOf(root, config);
   const place = where.value === "github" ? "On GitHub through a draft PR: 3 to 8 minutes, at most 9; exit 3 means run the same command again. `--here` runs on the PC once; `--all` uses GitHub's lane plan."
@@ -23,8 +40,9 @@ function builderCheckText(root, config) {
     `   Proof list: \`[x] touched lanes: not required by profile ${name}\`.`,
   ].join("\n");
   if (value === "new") return [
-    `after your last commit run \`trickster check --no-post --story <id>\`: only the test files your branch added or changed, through an approved lane runner (profile ${name}: new); then ${audit}`,
-    "   This runs on the PC; CI runs the lanes. An unapproved runner is not run, never green.",
+    `after your last commit run \`trickster check --no-post --story <id>\`: ${where.value === "github" ? "GitHub runs the draft's lanes" : "only the test files your branch added or changed, through an approved lane runner"} (profile ${name}: new); then ${audit}`,
+    where.value === "github" ? "   No test runs on this PC: it lints and audits here, then pushes, opens a draft PR and waits for GitHub (exit 3: run it again, or `--here` once)."
+      : "   This runs on the PC; CI runs the lanes. An unapproved runner is not run, never green.",
     '   A later commit needs the check again: "built" needs it green at the branch head on a clean tree.',
     "   Proof list: `[x] new tests: GREEN <sha9>`.",
   ].join("\n");
@@ -46,4 +64,4 @@ function builderCheckText(root, config) {
   ].join("\n");
 }
 
-module.exports = { builderCheckOf, builderCheckText };
+module.exports = { builderCheckOf, builderCheckText, placeOf };

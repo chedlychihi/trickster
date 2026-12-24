@@ -61,7 +61,7 @@ The project: {{brief}} Other agents work in parallel: stay inside your own workt
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then code until they pass.
 4. Before you finish: {{builderCheck}}
-   For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); with GitHub that is the only Windows run before merge. `new` runs its test files on the PC; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.
+   For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); with GitHub that is the only Windows run before merge. The `end check:` line says where `new`, `touched` and `all` run; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.
    Never the full suite or `npm test` while building: it runs once at ship.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
 6. [builder] Commit on your branch (the message ends with the co-author line you were given). Only the card's end check, when it says GitHub, may push and open its draft PR; ship merges it after review.

@@ -4,16 +4,18 @@
 // the tag's (line endings aside: #42); backs up the state and the config; saves tag v<version> in
 // <state>/pkg/v<version>/ with its SHA-256 and commit; migrates the config (the pin moves here: commit it in a PR) and
 // the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
-// editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
-// older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
-// No chore PR: the config holds a channel and a minVersion floor, never the exact
+// editing it. A failure after the backup restores it: still on the old version. Going back (`--rollback`, then update;
+// or the pin PR reverted): this older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
+// #1253: the config is written only when a setting is replaced, so its number may stay behind for good: what depends
+// on the number (notices, --auto, the transition) reads the clone's marker. No chore PR: the config holds a channel and a minVersion floor, never the exact
 // version; <state>/pkg/current.json `{ version, at, previous }`, written last, names this clone's version on every
-// channel; the PR line prints only when the config's or the settings' bytes changed (the one migration, or a `pin`).
+// channel; the PR line names exactly the committed files whose bytes changed.
 // `--auto` (session start) asks the owner instead of migrating; `--rollback` puts the previous saved copy back.
 // It names the source and the tag's commit before it changes anything, and one update runs at a time per clone.
 // Tests: test/install/update.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
+const { isDeepStrictEqual } = require("node:util");
 const { gitPaths, hashDir, verifyCopy, ownVersion, namedVersion } = require("../../hooks/pinned");
 const { CONFIG_FILE, FORMAT, validateConfig, withDefaults, isInside } = require("../lib/config");
 const { MIGRATIONS, REPAIRS } = require("../lib/migrations");
@@ -39,6 +41,7 @@ const WAIT_MS = 10000; // the daily upkeep holds the lock for moments (docs/spec
 
 const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
 
+const unnumbered = ({ version, ...rest }) => rest; // #1253: the config is never written for its number alone
 const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
 function updateNow(root, { source, out = console.log, rename = fs.renameSync, workflow: force = false, to, auto = false } = {}) {
@@ -59,7 +62,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const stateName = raw.state?.dir ?? ".trickster";
   if (!isInside(stateName)) refuse(`${CONFIG_FILE}: state.dir must be a relative folder inside the main checkout`);
   const state = path.join(where.main, stateName);
-  if (auto && (format < FORMAT || (readJson(path.join(state, MARKER), {}).format ?? 1) < FORMAT)) { // unattended: the owner migrates (spec value 9)
+  const marked = readJson(path.join(state, MARKER), {}).format; // the format this clone has: the file's may stay behind
+  const known = marked ?? format;
+  if (auto && (marked ?? 1) < FORMAT) { // unattended: the owner migrates (spec value 9); no marker: every state step would run
     out(`needs the owner: this update migrates the config or state format (to ${FORMAT}); run /trickster:update`);
     return 0;
   }
@@ -67,10 +72,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
   const pinned = ownVersion(raw, state); // the config's exact version (`pin`, or the format-13 pin), else this clone's own (current.json); none yet: nothing to compare
-  const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own: a state migrated past this version is a revert, not a move back
-  const migratedPast = own && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
-  if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --rollback. Nothing changed.`);
-  const workflow = CI.update(where.top, usable, out, { force, defer: format < 16 && !force }); // preflight every path before writes
+  const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own (goBack)
+  if (to === undefined && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --rollback. Nothing changed.`);
+  const workflow = CI.update(where.top, usable, out, { force, defer: known < 16 && !force }); // preflight every path before writes
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename, workflow: force, to, auto }); // from the restored config
   clearStaging(path.join(state, "pkg"));
   const from = pinned ?? VERSION; // a version number only: it names folders (pkg/v<from>, the backup)
@@ -91,8 +95,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   }
   const marker = readJson(path.join(state, MARKER), {});
   const saveSettings = prepareSettings(where.top, VERSION, raw.channel);
-  const committed = [configFile, path.join(where.top, SETTINGS), ...(raw.prGate?.ci === "github" ? [path.join(where.top, FLOW)] : [])];
-  const bytesOf = () => committed.map((file) => (fs.existsSync(file) ? fs.readFileSync(file, "latin1") : null)).join("\0");
+  const names = [CONFIG_FILE, SETTINGS, ...(raw.prGate?.ci === "github" || force ? [FLOW] : [])];
+  const committed = names.map((name) => path.join(where.top, name));
+  const bytesOf = () => committed.map((file) => (fs.existsSync(file) ? fs.readFileSync(file, "latin1") : null));
   const before = bytesOf(), written = ownWrites.snapshot(committed);
 
   const src = source || defaultSource();
@@ -122,7 +127,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     const notices = [];
     let next = structuredClone(raw);
     for (const step of MIGRATIONS.filter((one) => one.to > format && one.config)) {
-      notices.push(typeof step.notice === "function" ? step.notice(next) : step.notice);
+      if (step.to > known) notices.push(typeof step.notice === "function" ? step.notice(next) : step.notice); // once per clone
       next = step.config(next);
     }
     const context = { root: where.top };
@@ -140,7 +145,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     installed = true;
     writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: src });
     if (!auto) saveSettings(); // --auto changes no committed file: the owner's update writes settings, config and workflow
-    if (!auto && JSON.stringify(next) !== JSON.stringify(raw)) writeJson(configFile, next);
+    if (!auto && !isDeepStrictEqual(unnumbered(next), unnumbered(raw))) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });
     if (!auto) workflow.save();
     ownWrites.record(state, where.top, committed, written); // #1126: these bytes are the update's own, never the owner's work
@@ -151,7 +156,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     const offer = saveSettings.unallowed;
     if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow`);
     for (const notice of notices.filter(Boolean)) out(`notice: ${notice}`);
-    if (format < 16 && raw.prGate?.ci === "github" && !force) out("Workflow transition: run trickster update --workflow");
+    if (known < 16 && raw.prGate?.ci === "github" && !force) out("Workflow transition: run trickster update --workflow");
     for (const line of overrideWarnings(where.top, next, path.join(state, "pkg", `v${from}`), copy, from, VERSION)) out(line);
     prune(state, backup, FORMAT);
     fs.rmSync(aside, { recursive: true, force: true });
@@ -160,8 +165,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     try { require("./shim").refreshShim(); } catch (error) { out(`notice: the PATH shim's runner was not refreshed: ${error.message}`); }
     try { require("./rtk-hook").refreshStep(); } catch (error) { out(`notice: the copy of rtk's safety step was not refreshed: ${error.message}`); } // only when ~/.trickster/rtk.json names it
     out(`Saved trickster ${VERSION} (commit ${commit.slice(0, 12)}) in ${copy}${refreshed ? "; the git hooks run it" : ""}.`);
-    const moved = next.pin && from !== VERSION ? `The pin moved from ${from} to ${VERSION}` : `trickster ${VERSION}${next.pin ? "" : " (the last chore PR: later updates take none)"}`;
-    if (bytesOf() !== before && (next.pin || raw.channel !== "dev")) out(`${moved}: commit ${CONFIG_FILE} and .claude/settings.json${workflow.changed() ? ` and ${FLOW}` : ""} in a PR (the other clone runs update after it merges).`);
+    const moved = next.pin && from !== VERSION ? `The pin moved from ${from} to ${VERSION}` : `trickster ${VERSION}`;
+    const now = bytesOf(), changed = names.filter((_, i) => now[i] !== before[i]);
+    if (changed.length) out(`${moved}: commit ${changed.join(" and ")} in a PR (the other clone runs update after it merges).`);
     return 0;
   } catch (error) {
     workflow.restore();
@@ -175,7 +181,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     } else if (installed) fs.rmSync(copy, { recursive: true, force: true });
     if (installed) { if (record) writeJson(recordFile, record); else fs.rmSync(recordFile, { force: true }); }
     if (!backup) throw error;
-    try { restore(state, backup, configFile); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
+    try { restore(state, backup, configFile, { ownSettings: true }); } catch (failed) { refuse(`update to ${VERSION} failed: ${error.message}. ${failed.message}`); }
     finished(state);
     refuse(`update to ${VERSION} failed: ${error.message}. The backup is restored: still on ${from}.`, error);
   }

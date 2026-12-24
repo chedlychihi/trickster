@@ -25,18 +25,18 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { planOrder: "track", prepareMinutes: 180, triage: "on", cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, planSize: 3, archiveDays: 14, recap: "auto" };
+const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, archiveDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
     light: { shortLines: 150, builders: 0, heavy: 1, priority: "low", stories: 2, builderCheck: "new", specCases: "warn", specReady: "warn", staleSpecs: "warn", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     normal: { shortLines: 150, builders: 2, heavy: "heavySlots", priority: "normal", stories: 6, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
     turbo: { shortLines: 150, builders: 3, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "new", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "ask", uxFindings: { proposals: 3, rounds: 1 } },
-    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00", weeklyCap: 85 },
+    night: { shortLines: 0, builders: 2, heavy: "heavySlots", priority: "normal", stories: 8, builderCheck: "related", specCases: "block", specReady: "block", staleSpecs: "block", refinement: "never", uxFindings: { proposals: 3, rounds: 1 }, until: "12:00" },
   },
 };
 DEFAULTS.profiles.light.staleSpecs = "block"; // #1189 value 5: a stale spec is refused in Light too
-for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { builderCheckOn: "pc", codexReviews: [], wideRun: "refuse" });
+for (const name of NAMES) Object.assign(DEFAULTS.profiles[name], PLAN_DEFAULTS, { codexReviews: [], wideRun: "refuse" });
 // #910, #906: `docs: { growth, sizes, fold }` (sizes in KB); read through docsOf, so no profile table changes
 const DOC_SIZES = { spec: 15, rule: 6, skill: 6, agent: 6, doc: 15 };
 const DOC_KINDS = Object.keys(DOC_SIZES);
@@ -49,13 +49,11 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
   wideRun: { type: "enum", values: ["refuse", "allow"] }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
   shortLines: { type: "integer", min: 0 }, // #973: a text change of at most this many lines takes the short path; 0: off
-  until, weeklyCap: { type: "integer", min: 50, max: 100 }, // #1072: the night profile's end (HH:MM) and the weekly usage cap offered at its start
-  planOrder: { type: "enum", values: ["track", "gain"] }, prepareMinutes: { type: "integer", min: 0, max: 1440 }, // #855
-  triage: { type: "enum", values: ["on", "ask", "off"] }, // #713
+  until, // #1072: the night profile's end (HH:MM)
   messageLines: { type: "integer", min: 0, max: 30 }, // #339: the lines of a message to the user (rule chat-messages); 0: no limit, no reminder
+  maxMemory: { type: "integer", min: 1, max: 100 }, // #1260: the agents' test runs on this PC, percent of its memory together; 100: off
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
   quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
-  planSize: { type: "integer", min: 3, max: 5 }, // #1116: unfinished features a plan holds before it warns
   recap: { type: "enum", values: ["auto", "ask"] }, // #1010: ask: the recap only on request
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
   chatTitles, // #988: the titles line under a reply that names a story or PR bare

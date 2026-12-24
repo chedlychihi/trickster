@@ -56,5 +56,5 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    The screenshot lane comes in phase 5.
 8. **Status**: at the end of each session, update the spec's `## Status` and commit it.
 9. **Before the PR**: the docs the change made wrong; `trickster doctor --audit`; the ship check runs the full suite once.
-10. **PR only when the user says the feature is done** (skill `pr-format`); "How it was tested" = the Test plan's
+10. **PR at `built`** (trickster ships, a feature's too; skill `pr-format`); "How it was tested" = the Test plan's
     journeys and their results.

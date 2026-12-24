@@ -65,7 +65,7 @@ const ROWS = [
   ["shell failed", ["known-errors", "agents-status"], 15, 1, 0, 0, { hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_input: { command: "ls" }, error: "exit 1", ...AGENT }],
   ["SubagentStart", ["agents-status"], 15, 1, 0, 0, { hook_event_name: "SubagentStart", ...AGENT }],
   ["SubagentStop", ["agents-status"], 60, 1, 0, 0, { hook_event_name: "SubagentStop", last_assistant_message: "DONE", ...AGENT }],
-  ["Stop", ["chat-titles"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
+  ["Stop", ["chat-titles", "watch-ask"], 60, 1, 0, 0, { hook_event_name: "Stop", last_assistant_message: "#1 is done." }],
   ["PreCompact", ["checkpoint"], 15, 1, 1, 0, { hook_event_name: "PreCompact", trigger: "manual" }],
   ["user prompt", PROMPT, 15, 1, 1, 0, { hook_event_name: "UserPromptSubmit", prompt: "hello" }],
   ["SessionStart", ["welcome"], 15, 3, 5, 1, { hook_event_name: "SessionStart", source: "startup" }],

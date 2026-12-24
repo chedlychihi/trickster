@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { STATE, agent, buttons, mount, press, screen, startSession, world } from '../../test/helpers/section-kit'
+import { NIGHT, STATE, agent, buttons, mount, press, screen, startSession, world } from '../../test/helpers/section-kit'
 
 // #1197 part B (docs/specs/menu-section.md, Spec value 5 and Contract): Dashboard, GitHub, the short titles
 
@@ -98,5 +98,24 @@ test('Dashboard runs only a copy that was checked just now, never the remembered
   await press(ui, /^Dashboard$/)
   expect(w.runs.some(r => r.argv.includes('dashboard'))).toBe(false)
   expect(await screen(ui)).toMatch(/this project's trickster did not answer/)
+  await ui.unmount()
+})
+
+test('(#1258) at 80 columns the button row fits its line, also with twelve questions', { timeoutMs: 120000 }, async ($: any, on: any) => {
+  world(on, { state: { ...NIGHT, questions: 12 } })
+  await startSession($)
+  const ui = await mount($, 'terminal', 75)
+  const row = (await ui.drawn()).children[0].children[0]
+  // cells: a framed button is its label and 4, a plain one its label; a row adds its gaps
+  const wide = (node: any): number => {
+    if (node === null || node === undefined || typeof node === 'boolean') return 0
+    if (typeof node !== 'object') return [...String(node)].length
+    if (Array.isArray(node)) return node.reduce((n, one) => n + wide(one), 0)
+    if (node.type === 'Button') return String(node.props.label).length + (node.props.plain ? 0 : 4)
+    const kids = [node.children].flat(Infinity).filter(one => one !== null && one !== undefined && one !== false)
+    return wide(kids) + (node.type === 'Box' ? (node.props.gap ?? 0) * Math.max(0, kids.length - 1) : 0)
+  }
+  expect(wide(row)).toBeLessThan(72)
+  expect(await buttons(ui, /^v$/)).toHaveLength(1)
   await ui.unmount()
 })

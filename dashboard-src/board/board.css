@@ -1,20 +1,48 @@
 /* The Board's strips and bars, shared by its sections (docs/specs/pictures/new-dashboard.md, dash-1 to dash-6, dash-8, dash-11).
    Colours and sizes come by name from the page's palette (tokens.js); nothing lasts over 0.2 s. */
-/* strips */
-.strips{border-radius:var(--radius);background:var(--panel);overflow:hidden}
-.strips>.fold+.fold{border-top:1px solid var(--line)}
-.fold[data-strip]>summary b{font-weight:600}
-.fold[data-strip]>summary .lead{display:flex;align-items:center;gap:8px;color:var(--muted)}
-.said{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.said b{color:var(--text);font-weight:550}
-.soft{color:var(--muted)}
-.chev{display:flex;color:var(--muted)}
-.chev svg{transition:transform var(--t-fast)}
-.fold[open]>summary .chev svg{transform:rotate(90deg)}
-.chev[data-plain]{visibility:hidden}
-.fold[data-strip]>.fold-body{padding:6px 16px 18px 44px}
-.fold[data-strip] h3{margin:0 0 10px;font-size:var(--fs-6);font-weight:600;color:var(--muted)}
-.fold[data-strip] h3 span{margin-left:6px;font-weight:400}
+/* sections (docs/specs/pictures/board-cards.css, "Board sections") */
+.sections{display:flex;flex-direction:column;gap:8px}
+.head .sub[data-waits]{color:var(--you);font-weight:600}
+.s4{container-type:inline-size;position:relative;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden}
+.s4>summary,.s4>.sk-sum{display:grid;grid-template-columns:16px 16px 252px 360px minmax(0,1fr);column-gap:10px;align-items:center;height:56px;padding:0 16px 0 14px;list-style:none;cursor:pointer;white-space:nowrap}
+.s4>summary::-webkit-details-marker{display:none}
+.s4>summary:hover{background:var(--card)}
+.s4[data-red]:not([open]){border-color:color-mix(in srgb,var(--red) 60%,var(--line2));background:color-mix(in srgb,var(--red) 11%,var(--panel))}
+.s4[data-red]:not([open])>summary:hover{background:color-mix(in srgb,var(--red) 17%,var(--panel))}
+.s4[data-inert]>summary{cursor:default}
+.h-c,.h-i{display:grid;place-items:center;width:16px;height:16px;color:var(--muted)}
+.s4[open]>summary>.h-c svg{transform:rotate(90deg)}
+.s4[data-inert] .h-c{visibility:hidden}
+.b.h-id{grid-template-rows:22px 16px;margin-left:4px}
+.b.h-id>:first-child{font-size:15px;line-height:22px;letter-spacing:-.005em}
+.b.h-id>:nth-child(2){line-height:16px}
+.t-you{color:var(--you);font-weight:550}
+.t-bad{color:var(--red-ink);font-weight:550}
+.h-mid{grid-column:4;display:grid;align-content:center;grid-auto-rows:auto;min-width:0;margin-left:20px}
+.h-mid>span:last-child:not(.h-segs):not(.h-share){font-size:12.5px;font-weight:450;line-height:17px;color:var(--muted)}
+.h-segs,.h-share{display:flex;align-self:center;width:300px;height:4px;margin:9px 0;border-radius:2px}
+.h-segs{gap:4px}
+.h-segs i{flex:1;border-radius:2px;background:var(--blue)}
+.h-share{overflow:hidden;background:var(--line2)}
+.h-share i{min-width:4px;background:var(--blue)}
+:is(.h-segs,.h-share) i[data-tone=red]{background:var(--red)}
+:is(.h-segs,.h-share) i[data-tone=you]{background:var(--you)}
+:is(.h-segs,.h-share) i[data-tone=green]{background:var(--green)}
+.h-lead{grid-column:5;min-width:0;margin-left:40px}
+.h-lead .sline{gap:10px}
+.h-lead a{position:relative;z-index:1}
+.h-lead .sl-a::after{content:none}
+.s-body{border-top:1px solid var(--line)}
+.s-body.k-needs{padding:6px}
+.s-body.k-checks{padding:0 16px}
+@container (max-width:1000px){.s4>summary{grid-template-columns:16px 16px 180px 0 minmax(0,1fr)}.h-mid{visibility:hidden}}
+/* a section's lower edge, or the line between two halves */
+.split{position:relative;display:grid;place-items:center;height:12px;margin-top:-6px;cursor:ns-resize;touch-action:none}
+.split[aria-orientation=vertical]{width:24px;height:auto;margin:0;cursor:ew-resize}
+.split::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px}
+.split>i{width:32px;height:4px;border-radius:2px}
+.split:is(:hover,:focus-visible,[data-dragging])::before,.split:is(:hover,:focus-visible,[data-dragging])>i{background:var(--accent)}
+.split>span{position:absolute;right:12px;bottom:8px;font-size:12px;color:var(--muted);white-space:nowrap}
 .tracks{max-width:640px}
 .track{display:grid;grid-template-columns:minmax(120px,1fr) 208px 72px;gap:16px;align-items:center;height:32px}
 .track b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

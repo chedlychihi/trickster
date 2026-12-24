@@ -168,8 +168,15 @@ function run(store, { days, dry = false }) {
     const at = new Date(store.now()).toISOString();
     const rows = found.map(({ item }, n) => JSON.stringify({ id: item.id, at, ...texts[n] }));
     const [copy, file] = filesOf(store.dir);
-    append(copy, rows);
-    const places = append(file, rows);
+    // texts unchanged since their line (a story made whole by a write of another field): the mark goes back to it
+    const held = linesIn(file), sameAs = ({ value }, n) => JSON.stringify([value.details, value.log, value.steps]) === JSON.stringify([texts[n].details, texts[n].log, texts[n].steps]);
+    const places = found.map(({ item }, n) => { const old = held.get(item.id); return old && sameAs(old, n) ? { from: old.from, bytes: old.bytes } : null; });
+    const fresh = rows.filter((_, n) => !places[n]);
+    if (fresh.length) {
+      append(copy, fresh);
+      const added = append(file, fresh);
+      places.forEach((place, n) => { places[n] = place || added.shift(); });
+    }
     const made = new Map(found.map(({ item }, n) => [item.id, rowFor(item, texts[n], { at, ...places[n] })]));
     moved = made.size;
     return { status: 200, list: { ...list, items: list.items.map((item) => made.get(item.id) || item) } };

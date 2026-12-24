@@ -48,7 +48,7 @@ test("a part keeps the record's tail, reason, start, fail count and batch, and g
   assert.equal(parts.find((part) => part.name === "docs").line, "the last line here");
 });
 
-test("an agent's usual is the middle of its role's finished runs; none under 3", T, async (t) => {
+test("an agent's usual is the middle of its role's finished jobs; none under 5", T, async (t) => {
   const where = fixture(t);
   const row = (role, seconds, n) => JSON.stringify({ kind: "agent", role, story: 1, agentId: `x${n}`, at: ago((20 - n) * 60000), seconds, tokens: null, outcome: "DONE" });
   const rows = [...[10, 20, 30, 40, 50, 60, 70].map((seconds, n) => row("builder", seconds, n)), row("reviewer", 5, 8), row("reviewer", 9, 9)];

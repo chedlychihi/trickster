@@ -53,7 +53,7 @@ test("a done story a project's stage after Merge still draws stays in the state;
   const [waiting, signed] = addDone(where.store, 2);
   appendFact(where.store.factsFile, stamp({ story: refOf(signed, where.store.clone()), kind: "signed-off", by: "hook", via: "hook", data: {} }), Date.now());
   const state = await stateOf(await served(t, where));
-  assert.equal(state.placed[waiting]?.[1], "ext-sign-off", "fixture: it waits in the project's stage");
+  assert.equal(state.views[waiting]?.stage, "ext-sign-off", "fixture: it waits in the project's stage");
   assert.deepEqual([idsOf(state).includes(waiting), idsOf(state).includes(signed)], [true, false]);
 });
 
@@ -84,7 +84,7 @@ test("on the Board the names of finished stories stay: the check, the drift row;
   page.$('[data-strip="checks"] summary').click();
   assert.match(words(page.$('[data-strip="checks"]')), /Release notes/);
   openPlan(page);
-  await page.until(() => /Merged story/.test(words(page.$('[data-tile="drift"]'))), 6000, "the drift row's title");
+  await page.until(() => /Merged story/.test(words(page.$('[data-list="drift"]'))), 6000, "the drift row's title");
 });
 
 test("/api/done gives 30 rows newest first with the range's total, pages without a gap or a repeat, a story without a finish time last", { timeout: 120000 }, async (t) => {

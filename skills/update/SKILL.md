@@ -23,7 +23,7 @@ and existing ones are left byte for byte. New corrections go to their home under
    clone's version; `pin` in `trickster.config.json` when the project sets one). The target is the newest release tag
    (`git ls-remote --tags` of the plugin's repository, or the version the owner named); a project with `channel:
    "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and `trickster update` refuses a dev version in
-   a `stable` project. The config holds only `channel` and `minVersion` (the floor): no update needs a PR. A tag is
+   a `stable` project. The config holds only `channel` and `minVersion` (the floor): a PR is needed only when the update prints `commit <files> in a PR`. A tag is
    never moved. `trickster update --rollback` puts the previous saved copy back.
    - Same version as the pin and the plugin: the update re-saves this clone's pinned copy (a new clone, or a missing
      copy). Skip the plugin step: run `trickster update` and go to step 4.
@@ -58,9 +58,9 @@ and existing ones are left byte for byte. New corrections go to their home under
    - Include any newly created playbooks in the project's PR; the command names each one it creates.
    - Pass on the update's reload line only when printed (`type /reload-plugins (<area> changed)`), or its
      `no reload needed for this update` line. You cannot run slash commands for them.
-   - When the update prints `commit trickster.config.json and .claude/settings.json in a PR`, say what to commit:
-     those two files, in one PR. The other clones run /trickster:update after it merges. A dev-channel project prints
-     it once (the move to `"dev"`); later dev moves change only the clone's `current.json`.
+   - When the update prints `commit <files> in a PR`, say what to commit: exactly the files it names, in one PR. The
+     other clones run /trickster:update after it merges. No such line, nothing to commit: a new config format alone
+     writes nothing (`trickster.config.json` is written only when a setting in it is replaced).
    - When the update prints an `offer:` line, ask with the question tool (AskUserQuestion): "Allow trickster's own
      commands without a prompt?", listing every rule the line names. On yes, run the `trickster setup --allow` the
      line names (Claude Code asks the owner once more); on no, change nothing. The update itself never writes them.
