@@ -218,3 +218,4 @@ Critic: spec-reviewer 24-12 at d3e34b6f, 8 findings
 - A full table does not fit the chat → taken, Spec value 5.
 - Owner playbook without an owner → taken, homes row 4.
 - A second clean-up beside an open one → taken, Spec value 7.
+Owner: agreed 24-12, values 912fa5a4, main 7dbc0b448
