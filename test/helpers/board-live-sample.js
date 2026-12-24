@@ -68,7 +68,7 @@ function sorting(t) {
   w.finish(detour); w.finish(done); w.finish(moved); w.finish(old, 120);
   for (const id of [detour, openDetour]) w.patch(id, { joined: { at: ago(30), why: "urgent" } });
   w.patch(merged, { link: { branch: "feature/merged", pr: 70 } });
-  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED" } }, branches: { "feature/flight": { head: "a".repeat(40), ahead: 1 }, "feature/held": { head: "a".repeat(40), ahead: 1 } } });
+  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED", mergedAt: ago(20) } }, branches: { "feature/flight": { head: "a".repeat(40), ahead: 1 }, "feature/held": { head: "a".repeat(40), ahead: 1 } } });
   for (const id of [held, heldFlight]) w.patch(id, { hold: { reason: "later", at: ago(1) } });
   w.agents([agent, belowBusy].map((id) => ({ role: "builder", job: `#${id} x`, since: ago(5), doingAt: ago(0), agentId: `a${id}` })));
   return { w, ids: { agent, flight, heldFlight, detour, openDetour, done, old, merged, held, next, below, belowBusy, moved } };

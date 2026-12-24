@@ -136,10 +136,10 @@ test("part 6: each story stands in the one list its row of the sorting table say
   const got = Object.fromEntries(["now", "done", "detours", "next", "drift"].map((name) => [name, lines(page, name).sort((a, b) => a - b)]));
   assert.deepEqual(got, {
     now: [ids.agent, ids.flight, ids.belowBusy].sort((a, b) => a - b),
-    done: [ids.done, ids.moved].sort((a, b) => a - b),
+    done: [ids.done, ids.moved, ids.merged].sort((a, b) => a - b),
     detours: [ids.detour],
     next: [ids.openDetour, ids.next].sort((a, b) => a - b),
-    drift: [ids.merged],
+    drift: [],
   });
   assert.match(words(need(page, `[data-list="now"] [data-line="${ids.flight}"]`)), /Nobody on it/);
 });

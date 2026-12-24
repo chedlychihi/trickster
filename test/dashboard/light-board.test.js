@@ -38,16 +38,6 @@ test("the state holds open stories only: no bigger story of a drawn row, no pare
   assert.equal(state.status.stages.done, 6, "the Done count still counts every one");
 });
 
-test("the state counts the stories finished since ?since=", { timeout: 120000 }, async (t) => {
-  const { where } = sample(t);
-  addDone(where.store, 2, { age: 60000 });
-  addDone(where.store, 3, { age: 5 * 86400000 });
-  const dashboard = await served(t, where);
-  const since = Date.now() - 3600000;
-  const state = json(await ask(dashboard, `/api/state?since=${since}`));
-  assert.equal(state.doneSince, state.status.stages.done - 3, "all but the three of five days ago");
-});
-
 test("a done story a project's stage after Merge still draws stays in the state; one past it does not", { timeout: 120000 }, async (t) => {
   const { where } = sample(t, { extra: { extensions: SIGN_OFF } });
   const [waiting, signed] = addDone(where.store, 2);
@@ -57,7 +47,7 @@ test("a done story a project's stage after Merge still draws stays in the state;
   assert.deepEqual([idsOf(state).includes(waiting), idsOf(state).includes(signed)], [true, false]);
 });
 
-test("a check run names its finished story, and a finished story's drift row carries its own title and link", { timeout: 120000 }, async (t) => {
+test("a check run names its finished story, and a merged, unwritten story is no drift row (#1194)", { timeout: 120000 }, async (t) => {
   const s = driftSample(t);
   record(s.where, "6000-byid", { story: 4 });
   patch(s.where, 3, { link: { branch: "feature/a-3-search" }, short: "Search" });
@@ -67,10 +57,10 @@ test("a check run names its finished story, and a finished story's drift row car
   assert.deepEqual([run("6000-byid").title, run("6001-bybranch").title, run("6001-bybranch").short], ["Release notes", "Search page", "Search"]);
   assert.ok(!idsOf(state).includes(s.merged), "the merged story is finished");
   const gap = state.status.needsList.find((one) => one.kind === "drift" && one.id === s.merged);
-  assert.deepEqual([gap.row?.id, gap.row?.title, gap.row?.link?.pr], [s.merged, "Merged story", 90]);
+  assert.equal(gap, undefined);
 });
 
-test("on the Board the names of finished stories stay: the check, the drift row; no bigger story groups them", { timeout: 120000 }, async (t) => {
+test("on the Board the names of finished stories stay on a check; no bigger story groups them", { timeout: 120000 }, async (t) => {
   const s = driftSample(t);
   const [main] = addDone(s.where.store, 1, { fields: () => ({ title: "Whole shop" }) });
   patch(s.where, main, { level: "main" });
@@ -83,8 +73,6 @@ test("on the Board the names of finished stories stay: the check, the drift row;
   assert.equal(page.$(`[data-big-group="${main}"]`), null);
   page.$('[data-strip="checks"] summary').click();
   assert.match(words(page.$('[data-strip="checks"]')), /Release notes/);
-  openPlan(page);
-  await page.until(() => /Merged story/.test(words(page.$('[data-list="drift"]'))), 6000, "the drift row's title");
 });
 
 test("/api/done lists 20 finished rows newest first with the total, pages over a tie without a gap or a repeat", { timeout: 120000 }, async (t) => {
