@@ -118,7 +118,7 @@ One real run before done: the clean-up on this repository's team playbook up to 
 | `test/unit/retro-intake-hooks.test.js` | update | line 79: the reminder's new words | A |
 | `test/unit/doc-growth.test.js` | update | one new test: with `docs.homes` set, a new `.claude/rules` and `.claude/agents` file pass | A |
 | `test/install/setup-sweep.test.js` | update | the assertion of part A, `architecture ... team playbook`, becomes: row 9 names `docs/architecture.md` | C |
-| `test/docs/phase4b-docs.test.js` | update | `playbook-homes` into its `RULES` | A |
+| test/docs/phase4b-docs.test.js | update | `playbook-homes` into its `RULES` | A |
 | `test/install/takeover.test.js` | update | line 25 stays for a project without a config; one assertion for the line with a config | C |
 
 ## Status

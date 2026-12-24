@@ -7,8 +7,8 @@ Who: everyone who corrects Claude; the main conversation; the owner who says yes
 Flow:
   1. The user corrects Claude → the line goes to its home (table below) in the same turn → `Playbook: <file> now says …`.
   2. A playbook is full → session start and `trickster doctor` say so → a table of every line → the user's yes → the lines move.
-Settings: `docs.sizes.rule` (KB, default 6) and `docs.growth: "off"` of the `work.default` profile (`scripts/lib/config-work.js`, `docsOf`). No new key.
-Reuse: size and limit from `scripts/audit/doc-sizes.js:docSize` and `scripts/lib/config-work.js:docsOf`; the line beside `scripts/lib/playbooks.js:playbookStatus`; the split table of `skills/setup/SKILL.md`. `scripts/lib/switches.js:nightOn` for unattended. New: one rule file, `rules/playbook-homes.md`.
+Settings: `docs.sizes.rule` (KB, default 6) and `docs.growth: "off"` of the `work.default` profile (scripts/lib/config-work.js, `docsOf`). No new key.
+Reuse: size and limit from `scripts/audit/doc-sizes.js:docSize` and scripts/lib/config-work.js:docsOf; the line beside `scripts/lib/playbooks.js:playbookStatus`; the split table of `skills/setup/SKILL.md`. `scripts/lib/switches.js:nightOn` for unattended. New: one rule file, `rules/playbook-homes.md`.
 
 ## Root cause
 
@@ -105,7 +105,7 @@ The user's answer (note on #1298): written things in the playbook go to their co
 | `skills/docs-check/SKILL.md` | C: Spec value 25 | docs check |
 | `scripts/takeover/cli.js` | C: `NEXT` with a config | `main`, `trickster audit` |
 | `docs/onboarding.md`, `docs/specs/take-over.md` (line 46), `docs/specs/moving-project.md` (lines 68-76) | C: the way in, the new line; the last read | readers |
-| rules/playbook-loop.md | the lines of build item 2 | `skills/orchestrate/SKILL.md`, `rules/story-writing.md` (unchanged) |
+| rules/playbook-loop.md | the lines of build item 2 | `skills/orchestrate/SKILL.md`, rules/story-writing.md (unchanged) |
 | `skills/setup/SKILL.md`, `skills/update/SKILL.md` | own table replaced by a pointer; C: where `trickster audit` goes | setup, update |
 | `scripts/hooks/guided-collab.js` | the correction reminder's words | hook UserPromptSubmit |
 | `scripts/checks/doc-growth.js` | `homesOf` | `docGrowth` in the same file |
