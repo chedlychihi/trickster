@@ -63,7 +63,7 @@ test("part B: the Story tab has one large picture, then the other stories, the l
   const found = names.map((name) => sections.findIndex((el) => el.hasAttribute(name)));
   assert.ok(found.every((at) => at >= 0), `all sections: ${found}`);
   assert.deepEqual(found, [...found].sort((a, b) => a - b), "in the order of the spec");
-  assert.equal(parts(page, "[data-picture] img").length, 1, "one large picture");
+  assert.equal(parts(page, "[data-picture] img").filter((el) => !el.closest("[data-off]")).length, 1, "one large picture in view");
   const check = part(page, "[data-win-last-check]");
   assert.ok(check.querySelector('a[href="/checks?run=9000-last"], a[href="/runs/9000-last"]'), "it opens the check");
 });
@@ -180,4 +180,40 @@ test("part D: a report opened from the board is the reader without a story head;
   assert.ok(page.$("[data-reader] [data-doc-text]").textContent.includes("#999"));
   page.$("[data-reader] [data-doc-close]").click();
   await page.until(() => !page.$("[data-reader]"), 6000, "closed");
+});
+
+/** A pointer event under both spellings: a page registers one of them, the one its element knows */
+function pointer(page, el, type, clientX, timeStamp) {
+  for (const name of [type, type.replace(/^pointer(.)/, (_, c) => `Pointer${c.toUpperCase()}`)]) {
+    el.dispatchEvent(Object.assign(new page.doc.defaultView.Event(name, { bubbles: true, cancelable: true }), { clientX, button: 0, pointerId: 1, timeStamp }));
+  }
+}
+const press = (page, el, key) => el.dispatchEvent(Object.assign(new page.doc.defaultView.Event("keydown", { bubbles: true, cancelable: true }), { key }));
+
+test("part G: three pictures move by arrow keys and a swipe; a click opens the picture window, Esc closes it and the story stays", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = w.add("Three pictures");
+  for (const name of ["a", "b", "c"]) w.write(`pictures/${name}.png`, "x");
+  w.patch(id, { pictures: [["a", 60], ["b", 30], ["c", 5]].map(([name, age]) => ({ path: `${name}.png`, label: `${name} drawing`, at: ago(age) })) });
+  const page = await windowOf(t, await w.server(), id);
+  await shown(page, "[data-picture] img", "the picture");
+  const img = () => parts(page, "[data-picture] img").find((el) => !el.closest("[data-off]"));
+  const at = (n) => page.until(() => new RegExp(`${n} of 3`).test(text(page)), 6000, `picture ${n} of 3`);
+  await at(1);
+  press(page, img(), "ArrowRight");
+  await at(2);
+  const swiped = img();
+  for (let el = swiped; el?.nodeType === 1; el = el.parentNode) el.offsetWidth = 600;
+  pointer(page, swiped, "pointerdown", 500, 0);
+  pointer(page, swiped, "pointermove", 100, 100);
+  pointer(page, swiped, "pointerup", 100, 200);
+  await at(3);
+  pointer(page, img(), "pointerdown", 100, 300); // a fresh press: the swipe's end is not the click
+  img().click();
+  const over = () => page.$("[data-picture-window]");
+  await page.until(over, 6000, "the picture window");
+  assert.match(words(over()), /3 of 3/);
+  press(page, over(), "Escape");
+  await page.until(() => !over(), 6000, "the picture window closed");
+  assert.ok(page.$(`[data-story-window="${id}"]`), "the story stays open");
 });
