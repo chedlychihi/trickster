@@ -9,3 +9,8 @@ test("this repo keeps both lint settings on, once its config is at format 10 (#7
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "trickster.config.json"), "utf8"));
   if (config.version >= 10) assert.deepStrictEqual(config.lint, { maxLines: 260, specMarker: true });
 });
+
+test("this repo's test groups split by measured time: none sets a fixed number (docs/specs/even-test-groups.md, value 9)", { timeout: 20000 }, () => {
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "trickster.config.json"), "utf8"));
+  assert.deepStrictEqual(config.lanes.filter((lane) => "parts" in lane).map((lane) => lane.name), []);
+});
