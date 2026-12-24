@@ -8,7 +8,7 @@ const svg = (size, style = "", more = "") => `<svg viewBox="0 0 9 9" style="widt
 // head signs of three stacked rows, centred on one axis
 const heads = (id, sizes) => `<div id="${id}" class="${id}">${sizes.map((size) => `<details><summary>${svg(size, `margin-left:${(20 - size) / 2}px`)}Head</summary></details>`).join("")}</div>`;
 // a trailing sign far behind each row's text
-const trail = (id, lefts) => `<div id="${id}" class="rows ${id}">${lefts.map((left) => `<div class="r"><span>Name</span><span class="x" style="left:${left}px">›</span></div>`).join("")}</div>`;
+const trail = (id, lefts) => `<div id="${id}" class="${id} rows">${lefts.map((left) => `<div class="r"><span>Name</span><span class="x" style="left:${left}px">›</span></div>`).join("")}</div>`;
 const role = (id, name, size, more = "", style = "") => `<div id="${id}" class="${id}">${svg(size, style, `data-part="${name}" ${more}`)}</div>`;
 const deep = (id, size) => `<div id="${id}" class="${id}"><i><i><i>${svg(size, "", 'data-part="deep"')}</i></i></i></div>`;
 const card = `<div class="card"><div class="ku3"><div class="fs">${svg(11, "margin-left:16px")}</div></div><div class="kev">${svg(12, "margin-left:18px")}</div></div>`;
@@ -22,7 +22,7 @@ const FAULTS = page("", [
   role("p1", "pin", 16, 'data-intended="a hero pin"'), role("p2", "pin", 24, 'data-intended="a hero pin"'),
   deep("w1", 16), deep("w2", 20),
   `<div id="leg" class="leg" data-part="legend">${svg(14)}<span class="sq" style="margin-left:2.5px"></span></div>`,
-  `<div id="col" class="rows col">${[[200, 16], [200, 16], [198, 20]].map(([left, size]) => `<div class="r"><b>Name</b>${svg(size, `left:${left}px`)}</div>`).join("")}</div>`,
+  `<div id="col" class="col rows">${[[200, 16], [200, 16], [198, 20]].map(([left, size]) => `<div class="r"><b>Name</b>${svg(size, `left:${left}px`)}</div>`).join("")}</div>`,
 ].join(""));
 
 const IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect width='24' height='24'/%3E%3C/svg%3E";
@@ -31,12 +31,12 @@ const CLEAN = page("@keyframes spin{to{transform:rotate(360deg)}}", [
   heads("near", [16, 17, 16]),
   trail("one", [300, 301, 300]),
   trail("far", [300, 309, 300]),
-  `<div id="tree" class="rows tree">${[10, 26, 10].map((left) => `<div class="r">${svg(16, `left:${left}px`)}</div>`).join("")}</div>`,
+  `<div id="tree" class="tree rows">${[10, 26, 10].map((left) => `<div class="r">${svg(16, `left:${left}px`)}</div>`).join("")}</div>`,
   `<div id="other" class="other" data-part="legend">${svg(16)}<span style="display:inline-block;width:16px;margin-left:3px">New</span><br>
     <span style="margin-left:6px">•</span><br><span style="display:inline-block;width:10px;margin-left:6px">7</span>
     ${svg(16, "margin-left:3px;opacity:0")}${svg(40, "margin-left:3px")}</div>`,
   `<div id="text" class="text" data-part="note">Alpha ${svg(16, "display:inline")}<br>Alpha <span style="margin-left:4px"></span>${svg(16, "display:inline")}</div>`,
-  `<div id="spin" class="rows spin">${["", "animation:spin 1s linear -125ms infinite paused", ""].map((style) => `<div class="r">${svg(16, `left:300px;${style}`)}</div>`).join("")}</div>`,
+  `<div id="spin" class="spin rows">${["", "animation:spin 1s linear -125ms infinite paused", ""].map((style) => `<div class="r">${svg(16, `left:300px;${style}`)}</div>`).join("")}</div>`,
   role("m1", "pic", 16), `<div id="m2" class="m2"><img data-part="pic" src="${IMG}" width="24" height="24"></div>`,
   role("t1", "tag", 16), role("t2", "tag on", 20),
 ].join(""));
