@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateSteps, runSteps } = require("./browser-steps");
-const { signsExpression, headExpression } = require("./shot-align");
+const align = () => require("./shot-align"); // loaded only when a shot measures (#825: module counts)
 const { spawn } = require("node:child_process");
 
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
@@ -116,8 +116,8 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     // #1322: a clicked head is read just before its click, and again just before the next click or after the last step
     const jumps = [];
     let open;
-    const close = async () => { if (open) jumps.push({ ...open, after: await evaluate(headExpression(open.selector)) }); open = null; };
-    const beforeClick = async (selector) => { await close(); const before = await evaluate(headExpression(selector)); if (before) open = { kind: "jumps", selector, before }; };
+    const close = async () => { if (open) jumps.push({ ...open, after: await evaluate(align().headExpression(open.selector)) }); open = null; };
+    const beforeClick = async (selector) => { await close(); const before = await evaluate(align().headExpression(selector)); if (before) open = { kind: "jumps", selector, before }; };
     if (shoot) await runSteps(send, sessionId, shoot.steps, shoot.breaks ? beforeClick : undefined);
     await close();
     const { result } = await send("Runtime.evaluate", { expression: HEIGHT_JS, returnByValue: true }, sessionId);
@@ -130,7 +130,7 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
     const page = shoot.breaks ? await evaluate(`document.fonts.ready.then(${require("./shot-breaks").collect})`) : undefined;
-    const records = page && [...page, ...await evaluate(signsExpression()), ...jumps];
+    const records = page && [...page, ...await evaluate(align().signsExpression()), ...jumps];
     return { height: forced, data, records, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
