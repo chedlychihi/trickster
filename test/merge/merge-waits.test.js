@@ -59,7 +59,7 @@ test("journey merge-waits: a tick needs a commit of the story's branch, a line r
   p.ok("add", "Cart totals é", "--kind", "feature", "--branch", "feature/x");
   p.ok("set", "1", "--done-when", "the total is right");
   const rows = [["A", "Reopen"], ["B", "Children made"], ["C", "Parent stage"]];
-  const parts = { Parts: TABLE(rows), Touches: "- `src/cart.js`" };
+  const parts = { Parts: TABLE(rows), Touches: "- `src/cart.js`\n\n**Gone or changed**: none: this sample only changes the cart" };
   const draft = readySpec(p, 1, { branch: "feature/x", critique: false, parts });
   assert.equal(critic(p, draft, { id: 1, findings: 1 }).status, 0);
   readySpec(p, 1, { branch: "feature/x", at: draft.sha.slice(0, 9), owner: null, parts });

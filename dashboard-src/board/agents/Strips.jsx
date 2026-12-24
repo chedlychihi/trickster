@@ -1,35 +1,97 @@
-// The agents under the needs (docs/specs/new-dashboard.md, value 4; dash-1, dash-6, dash-8): one line that opens in place.
-// PlanStrip.jsx and ChecksStrip.jsx hold the other rows. An agent has no Stop here: no address stops one from a page, and a control without a
-// result is not there (value 11).
-import { Strip } from "../../shared/Strip.jsx";
-import { Dot } from "../../shared/Dot.jsx";
+// The Agents section (docs/specs/board-agents-checks.md, "Agents at work"; drawn in board-sections-1.html): who works, on which story,
+// for how long, what it committed; quiet ones first; a finished Codex job with its command. No Stop: no address stops an agent from a page.
+import { useState } from "preact/hooks";
 import { Icon } from "../../shared/Icon.jsx";
-import { titleOf, plural, span } from "../../shared/words.js";
+import { Button } from "../../shared/Button.jsx";
+import { WARNING } from "../../shared/Copy.jsx";
+import { StoryLine } from "../../shared/StoryLine.jsx";
+import { Section, Segments } from "../Section.jsx";
+import { useSize } from "../sizes.js";
+import { titleOf, span, quietFor } from "../../shared/words.js";
 
-export function AgentsStrip({ agents, rows, codex, ready }) {
-  const story = (agent) => rows[agent.story];
-  const jobs = codex ? `${plural(codex, "Codex job")} ready` : "";
-  if (!agents.length) return <Strip name="Agents" plain lead="Nobody is working" time={jobs || (ready ? `${plural(ready, "story", "stories")} ready to start` : undefined)} />;
-  const first = agents[0];
+const MINUTE = 60000;
+const toneOf = (role) => (/reviewer$/.test(role) ? "violet" : role === "builder" ? "blue" : role === "codex" ? "green" : "grey");
+
+/** The cards in their order: quiet first, then the finished Codex jobs, then the longest running */
+function cardsOf(meta, now) {
+  const running = [...(meta.agents || []), ...(meta.codex || []).map((job) => ({ role: "codex", story: job.story, since: job.since }))].map((agent) => {
+    return { ...agent, ran: now - Date.parse(agent.since), quiet: quietFor(agent.doingAt, meta.quietMinutes, now) };
+  }).sort((a, b) => (b.quiet !== null) - (a.quiet !== null) || b.ran - a.ran);
+  const done = (meta.codexDone || []).map((job) => ({ role: "codex", story: job.story, done: span(now - Date.parse(job.finishedAt)), files: job.files, quiet: null }));
+  return [...running.filter((one) => one.quiet !== null), ...done, ...running.filter((one) => one.quiet === null)];
+}
+
+const timeOf = (card) => {
+  if (card.done) return `done ${card.done} ago`;
+  if (card.quiet !== null) return <span class="t-quiet">quiet for {card.quiet} min</span>;
+  return card.usual ? `${Math.floor(card.ran / MINUTE)} of ~${Math.round(card.usual / 60)} min` : span(card.ran);
+};
+const Tile = ({ role }) => <span class="tile" data-role-tone={toneOf(role)}><Icon name="wrench" size={18} /></span>;
+
+/** The command that takes a finished job's work, with its own Copy above the card's link */
+function Collect({ id }) {
+  const [result, setResult] = useState("");
+  const command = `trickster codex collect ${id}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(command); setResult("Copied"); }
+    catch { setResult("The browser did not allow copying. Click the text, then press Ctrl C."); }
+  };
+  return <>
+    <div class="c-cmd" title={WARNING}><code tabindex="0">{command}</code><Button control="copy-command" label="Copy command" small onClick={copy}>{result === "Copied" ? result : "Copy"}</Button></div>
+    {result && <p class="c-said" role="status">{result === "Copied" ? WARNING : result}</p>}
+  </>;
+}
+
+function Files({ files }) {
+  const { names, total } = files, more = total - names.length;
+  return <div class="files">
+    <span>{names.slice(0, 2).join(", ")}</span>
+    {(names.length > 2 || more > 0) && <span>{names[2]}{more > 0 && ` and ${more} more`}</span>}
+  </div>;
+}
+
+function AgentCard({ card, row, now }) {
+  const id = card.story, title = row ? titleOf(row) : card.job || "No story";
+  const what = card.done ? card.files && `${card.files.total} ${card.files.total === 1 ? "file" : "files"} changed` : card.model || card.doing;
+  const steps = card.steps || [];
   return (
-    <Strip name="Agents" lead={<><Dot status="running" />{agents.length} at work</>} said={<>{story(first) ? <b title={story(first).title}>{titleOf(story(first))}</b> : null}<span class="soft">{first.role} works on it</span></>} time={jobs || undefined}>
-      <div class="agents">
-        {agents.map((agent, at) => {
-          const gone = Date.now() - Date.parse(agent.since), row = story(agent);
-          return (
-            <div class="agent" key={`${agent.role}${agent.story}${at}`}>
-              <span class="tile"><Icon name="wrench" size={18} /></span>
-              <div class="agent-t">
-                <b title={row?.title}>{row ? titleOf(row) : "No story"}</b>
-                <p><span class="role">{agent.role}</span>{agent.story != null && ` #${agent.story}`}</p>
-                {agent.usual ? <div class="bar" role="img" aria-label={`${span(gone)} of usually ${span(agent.usual * 1000)}`}><i style={{ width: `${Math.min(100, Math.round((gone / 1000 / agent.usual) * 100))}%` }} /></div> : null}
-              </div>
-              <span class="elapsed">{span(gone)}</span>
-              {agent.story != null && <a class="btn" data-small href={`/story/${agent.story}`}>Open story</a>}
-            </div>
-          );
-        })}
-      </div>
-    </Strip>
+    <div class="cag" data-agent={id ?? ""} data-line={id ?? ""} data-quiet={card.quiet !== null ? "" : undefined} data-full={card.done || steps.length ? "" : undefined}>
+      <StoryLine line={false} id={id ?? null} title={title} full={row?.title ?? title} facts={[id != null && `#${id}`, what]}
+        lead={<span class="pair"><Tile role={card.role} /><span class="b"><span class="role-name">{card.role}</span><span>{timeOf(card)}</span></span></span>} />
+      {card.done ? <div class="rest">{card.files && <Files files={card.files} />}<Collect id={id} /></div> : steps.length > 0 && <div class="rest">
+        {[...steps].reverse().map((step, at) => <div class="st" data-agent-step key={at}><span class="x-m ok" aria-hidden="true">✓</span><span title={step.text}>{step.text}</span><span>{span(now - Date.parse(step.at))} ago</span></div>)}
+      </div>}
+    </div>
+  );
+}
+
+export function AgentsStrip({ meta, rows }) {
+  const now = Date.now(), cards = cardsOf(meta, now);
+  const quiet = cards.filter((one) => one.quiet !== null).length;
+  const collect = cards.filter((one) => one.done).length;
+  const work = cards.length - quiet - collect;
+  const ran = cards.filter((one) => !one.done).map((one) => one.ran);
+  // the height in steps of one card row (80px); the lower edge shows once there is more than one row
+  const lines = Math.ceil(cards.reduce((sum, one) => sum + (one.done || one.steps?.length ? 2 : 1), 0) / 2);
+  const size = useSize("agents", 8, Math.min(2, lines), Math.min(20, lines));
+  const first = cards[0], next = meta.plan?.next;
+  const row = first && rows[first.story];
+  const lead = first
+    ? <StoryLine line={false} id={first.story ?? null} title={row ? titleOf(row) : first.job || "No story"} full={row?.title}
+      lead={first.quiet !== null ? <span class="x-m quiet" /> : <span class="h-kind" data-role-tone={toneOf(first.role)}><Icon name="wrench" size={18} /></span>}
+      facts={[first.story != null && `#${first.story}`, <span><span class="role-name">{first.role}</span>, {timeOf(first)}</span>]} />
+    : next && <StoryLine line={false} id={next.id ?? null} title={next.short} lead={<span class="x-m todo" />} facts={[next.id != null && `#${next.id}`, "next in the plan"]} />;
+  const words = [quiet > 0 && <span class="t-quiet">{quiet} quiet</span>, work > 0 ? `${work} at work` : !quiet && "Nobody at work", collect > 0 && <span class="t-you">{collect} to collect</span>].filter(Boolean);
+  const longest = ran.length > 0 && span(Math.max(...ran));
+  return (
+    <Section name="agents" title="Agents" strip inert={!cards.length}
+      answer={words.map((word, at) => <>{at > 0 && ", "}{word}</>)}
+      bar={cards.length > 0 && <Segments tones={[...Array(quiet).fill("amber"), ...Array(work).fill("work"), ...Array(collect).fill("you")]} />}
+      caption={longest ? `${ran.length > 1 ? "the longest has run" : "has run"} ${longest}` : undefined} lead={{ closed: lead }}
+      size={lines > 1 ? size : undefined} unit={80} sizeSay={`${size.value} of ${lines} rows`}>
+      {cards.length > 0 && <div class="c-scroll" style={size.value < size.max ? { maxHeight: `${size.value * 80 - 12}px` } : undefined}>
+        <div class="c-grid">{cards.map((card, at) => <AgentCard key={`${card.role}${card.story}${at}`} card={card} row={rows[card.story]} now={now} />)}</div>
+      </div>}
+    </Section>
   );
 }

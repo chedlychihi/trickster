@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # Fast tests by design: split lanes in CI, fewer git starts, and slow tests that name their cause (story #916, part 3 of #909)
 
+Replaced: value 2 (the hand-set numbers of parts) by [even-test-groups](even-test-groups.md) (#1269).
+
 Feature: CI runs a long lane in several jobs at once, trickster's most frequent git questions are asked once instead of several times, and a test file found slow comes with its likely cause and a proposed fix, in every project.
 Goal: the owner, 12-12: one more speed round on Windows (15 min), and what we learned becomes part of trickster's core. Measured 12-12, run 49016123066: the Windows run takes 47 min; merge 46.6, unit 27.6, install 14.7, story 13.8, ship 10.3.
   Who starts git in `test/ci-route-merge.test.js` (35 tests): the tests 1,251 times, trickster 3,404 times in 97 processes. 946 of those read the work mode one setting at a time, 430 fingerprint the source, 309 look up the main folder.

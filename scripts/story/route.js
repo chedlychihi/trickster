@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { filesOf, parseCard, isCode, LIGHT_EXCLUDED } = require("./cards");
 const { DEFAULTS } = require("../lib/config-router");
+const Own = require("../lib/own-agents"); // #1198: the file of every placed agent is risky
 
 const ROUTES = ["tiny", "normal", "risky"];
 const RISKY_REFUSAL = 'A risky card needs a First real run row in its "| Can fail | Test |" table: a dry run, a stale-branch test or a fresh temp project, before the first run on real state';
@@ -33,7 +34,7 @@ function matches(pattern, file) {
 function riskyList(config, root) {
   const router = config.prGate?.router;
   const project = router === false ? [] : { ...DEFAULTS, ...router }.riskyPaths;
-  return [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...project].map((one) => lightFile(root, one));
+  return [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...project, ...Own.entriesOf(config).map((one) => one.file)].map((one) => lightFile(root, one));
 }
 
 /** The first changed file (a rename's both names are in the list) that the risky list matches, else null; the router's switch does not turn it off */
@@ -49,7 +50,7 @@ function routeOf(text, config = {}, root) {
   const settings = { ...DEFAULTS, ...router };
   const named = filesOf(text);
   const files = named.map((file) => lightFile(root, file));
-  const risky = [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...settings.riskyPaths].map((one) => lightFile(root, one));
+  const risky = [...LIGHT_EXCLUDED, ...(config.runtime?.protected || []), ...DEFAULTS.riskyPaths, ...settings.riskyPaths, ...Own.entriesOf(config).map((one) => one.file)].map((one) => lightFile(root, one));
   // either way round: a File folder or glob that contains a risky path is risky too (lightPathRefusal's covers(file, one))
   const hit = files.findIndex((file) => risky.some((one) => matches(one, file) || matches(file, one)));
   if (hit >= 0) return { path: "risky", why: `risky: ${named[hit]}` };

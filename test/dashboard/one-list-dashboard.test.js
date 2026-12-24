@@ -44,9 +44,8 @@ test("Next in the plan follows the one order: a story moved first comes first, w
   const first = async () => {
     const got = await ask(dashboard, "/api/state");
     assert.equal(got.status, 200, got.body);
-    let todo;
-    JSON.parse(got.body, (key, value) => { if (key === "todo" && Array.isArray(value) && value[0]?.group) todo = value; return value; });
-    return todo?.[0];
+    const [id, record] = Object.entries(JSON.parse(got.body).views).find(([, one]) => one.place === 1) || [];
+    return record && { id: Number(id), group: record.group };
   };
   for (const id of [10, 8]) { // #10 stands in no track, #8 in the track
     p.ok("move", String(id), "first");

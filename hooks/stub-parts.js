@@ -36,6 +36,7 @@ function absorb(answer, stdout) {
   const add = (key, value) => { if (value) answer[key] = [answer[key], value].filter(Boolean).join("\n"); };
   if (out && typeof out === "object") { add("context", out.hookSpecificOutput?.additionalContext); add("systemMessage", out.systemMessage); }
   else add("context", text);
+  if (out?.decision === "block") { answer.decision = "block"; add("reason", out.reason); } // a Stop hook's block reaches the model
   return answer;
 }
 
@@ -43,7 +44,7 @@ function absorb(answer, stdout) {
 function join(list) {
   const lines = (key) => list.map((one) => one[key]).filter(Boolean).join("\n");
   const refusals = list.filter((one) => one.code === 2);
-  return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage") };
+  return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage"), ...(list.some((one) => one.decision) ? { decision: "block", reason: lines("reason") } : {}) };
 }
 
 /** false for a hook that is a program only (one hooks.json never names, or an older copy's); told from the source, since

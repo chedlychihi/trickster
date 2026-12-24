@@ -152,8 +152,8 @@ function freeLines(items, max = 5, titleOf = (item) => require("./text").shortTi
 }
 
 /** This clone's `waitDays` (its work profile; 7 when the profile cannot be read) */
-const waitDaysOf = (store) => {
-  try { return require("../lib/workflow-mode").profileOf(store.root, store.config).waitDays ?? 7; } catch { return 7; }
+const waitDaysOf = (store, settings) => {
+  try { return require("../lib/workflow-mode").profileOf(store.root, store.config, settings).waitDays ?? 7; } catch { return 7; }
 };
 
 const VALUE_FLAGS = ["--after", "--until", "--by"];

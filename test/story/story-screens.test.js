@@ -49,7 +49,7 @@ test("the story CLI stores each picture with its time, in the order they came", 
 
 // --- the built gate (Spec value 11) ----------------------------------------------------------------------------------------
 
-const report = (p) => `DONE: built é\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`;
+const report = (p) => `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`;
 const handBack = (p, message) => p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:builder", agent_id: "builder-hb", tool_input: { message } });
 /** the story as a builder hands it back: a screen file committed (`screen: false`: a text file), the tests-written fact, the green end check at the head */
 function built(p, { screen = true, testsAt = Date.now() - MINUTE } = {}) {

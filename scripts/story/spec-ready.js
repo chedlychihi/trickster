@@ -107,7 +107,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     else if (owner && !critique?.owner) problem = 'no "Owner: agreed" line (run the Q&A round)';
     else if (owner && critique.owner.hash !== valuesHash(one.text)) problem = '"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first';
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
-    const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, "") }) : { stops: [], warns: [] };
+    const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
     const stops = soft ? [] : ready.stops;
     if (problem || stops.length) { // the first spec that does not pass is the refusal, named when there are several

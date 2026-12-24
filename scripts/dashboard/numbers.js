@@ -1,14 +1,11 @@
-// Usual check/agent times and activity counts; story and run signatures cache expensive reads independently of checks.
+// Usual check/agent times and the running work; story and run signatures cache expensive reads independently of checks.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readAgentRuns } = require("../lib/agent-runs");
-const { isRunning } = require("./run-rows");
+const { isRunning, codexRunning } = require("./run-rows");
 const { failing } = require("../lib/failing-tests");
-const { pidAlive } = require("../lib/parent-watch");
 const { rowOf } = require("./rows");
 
-const DAY = 86400000;
-const CATCHERS = /^(?:card|security|isolation|spec|ux)-reviewer$/;
 const LINE_MAX = 200;
 
 /** The middle of the numbers, or undefined under `least` of them */
@@ -48,11 +45,21 @@ function checkParts(state, runs) {
   }) }));
 }
 
-/** The agents with `usual`: the middle of the last 10 finished runs of the role, none under 3 */
+/** The seconds of each finished job of a role, newest first: one agent's working stretches are one job */
+function jobSeconds(rows, role) {
+  const jobs = new Map();
+  rows.filter((row) => row.role === role && Number.isFinite(row.seconds)).forEach((row, at) => {
+    const job = row.agentId || at;
+    jobs.set(job, (jobs.get(job) || 0) + row.seconds);
+  });
+  return [...jobs.values()];
+}
+
+/** The agents with `usual`: the middle of the last 10 finished jobs of the role, none under 5 */
 function agentUsual(state, agents) {
   const rows = state.allAgentRuns || [];
   return agents.map((agent) => {
-    const usual = middle(rows.filter((row) => row.role === agent.role && Number.isFinite(row.seconds)).slice(0, 10).map((row) => row.seconds), 3);
+    const usual = middle(jobSeconds(rows, agent.role).slice(0, 10), 5);
     return usual === undefined ? agent : { ...agent, usual };
   });
 }
@@ -67,23 +74,51 @@ function allAgentRuns(dir, now) {
   return rows;
 }
 
-/** { finished, runs, caught }, each { today, days7, days30 } */
-function numbersOf(state) {
-  const windows = (times) => Object.fromEntries([["today", 1], ["days7", 7], ["days30", 30]].map(([name, days]) => [name, times.filter((at) => state.now - at <= days * DAY).length]));
-  const time = (at) => Date.parse(at);
-  const rows = allAgentRuns(state.store.dir, state.now);
-  const caught = new Map(rows.filter((row) => CATCHERS.test(row.role) && ["CHANGES", "BLOCKED"].includes(row.outcome)).map((row) => [row.agentId || `${row.at}|${row.role}|${row.story}`, time(row.at)]));
-  return { finished: windows(state.list.items.map((item) => time(item.doneAt)).filter(Number.isFinite)), runs: windows(rows.map((row) => time(row.at))), caught: windows([...caught.values()]) };
+/** The Codex jobs whose runner still lives: a killed runner leaves its job "running" (#1096) */
+
+let calls = { key: null, rows: [] }, quiet = { key: null, minutes: 10 };
+/** The shell calls, read again only when the log changed */
+function shellCalls(dir) {
+  const key = `${dir}|${stamp(path.join(dir, require("../story/call-log").FILE))}`;
+  if (calls.key !== key) calls = { key, rows: require("../story/agent-pulse").callsOf(dir) };
+  return calls.rows;
 }
 
-/** The Codex jobs whose runner still lives: a killed runner leaves its job "running" (#1096) */
-const codexRunning = (state) => (state.jobs || []).filter((job) => job.state === "running" && pidAlive(job.runnerPid)).map((job) => ({ story: job.id, since: job.startedAt }));
+/** The profile's `quietMinutes`, read again only when the config or git's settings change */
+function quietMinutes({ root, config }) {
+  const git = require("./branch-heads").commonDir(root) || "";
+  const key = [root, ...[path.join(root, "trickster.config.json"), path.join(git, "config"), path.join(git, "trickster", "settings.json")].map(stamp)].join("|");
+  if (quiet.key !== key) quiet = { key, minutes: require("../lib/workflow-mode").profileOf(root, config).quietMinutes ?? 10 };
+  return quiet.minutes;
+}
+
+/** The running agents as the Agents section draws them: `doingAt` (null: never quiet) and the branch's own commits since the start */
+function liveAgents(state) {
+  const { waitsOn } = require("../story/agent-pulse"), { commitsOf } = require("./branch-heads");
+  const log = state.agents.length ? shellCalls(state.store.dir) : [];
+  const branchOf = (role, story) => state.list.items.find((item) => item.id === story)?.link?.branch
+    || state.facts.findLast((fact) => fact.kind === "agent-started" && fact.data?.role === role && String(fact.story ?? "").replace(/^[^-]+-/, "") === String(story))?.data.branch;
+  return state.agents.map(({ role, story, job, since, doing, model, cloud, agentId, doingAt }) => {
+    const never = cloud || waitsOn(log, { agentId, doingAt, since }) !== null;
+    const branch = story == null ? null : branchOf(role, story);
+    const from = Math.floor(Date.parse(since) / 1000) * 1000; // a commit's time has whole seconds
+    const steps = branch ? commitsOf(state.root, branch, [state.config.branches.base, state.config.branches.live]).filter((one) => Date.parse(one.at) >= from) : [];
+    return { role, story, job, since, doing, doingAt: never ? null : doingAt || since, ...(model ? { model } : {}), ...(steps.length ? { steps } : {}) };
+  });
+}
+
+/** The Codex jobs finished and not collected, of stories not done */
+function codexDone(state) {
+  const done = new Set(state.list.items.filter((item) => item.stage === "done").map((item) => item.id));
+  return (state.jobs || []).filter((job) => job.state === "done" && !done.has(job.id)).map(({ id, finishedAt, files }) => ({ story: id, finishedAt,
+    ...(Array.isArray(files?.names) ? { files: { names: files.names.slice(0, 3).map(String), total: Number(files.total) || files.names.length } } : {}) }));
+}
 
 /** `data` of rows.js stateData with the new fields of value 1 and `status.needsList` */
 function newState(state, data) {
   const { needsList } = require("./needs"), { planData } = require("./status-band");
   const withRuns = { ...state, allAgentRuns: allAgentRuns(state.store.dir, state.now) };
-  // a finished story has no row on the page: its needs entry (drift's "Merged, but not done") carries what names it (#1175)
+  // a finished story has no row on the page: its needs entry (a red check of main) carries what names it (#1175)
   const done = new Map(state.list.items.filter((item) => item.stage === "done").map((item) => [item.id, item]));
   const named = (entry) => {
     const item = done.get(entry.id);
@@ -91,7 +126,7 @@ function newState(state, data) {
     const { id, title, short, link } = rowOf(item);
     return { ...entry, row: { id, title, short, link } };
   };
-  return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, data.agents), plan: planData(state), numbers: numbersOf(state), codex: codexRunning(state) };
+  return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, liveAgents(state)), quietMinutes: quietMinutes(state), codexDone: codexDone(state), plan: planData(state), codex: codexRunning(state) };
 }
 
-module.exports = { newState, checkParts, agentUsual, numbersOf, allAgentRuns, middle };
+module.exports = { newState, checkParts, agentUsual, allAgentRuns, middle };

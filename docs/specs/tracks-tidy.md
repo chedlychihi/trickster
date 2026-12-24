@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # Tracks list only open stories in the plan's order; done stories fold into a count (#1127)
 
+Replaced in part (#965): the new board replaced R6, To do's headings a track, and its board picture; see `docs/specs/board-sections.md`.
+
 Goal: a track line answers "what is left, in what order" at a glance; finished work is a number, not rows. Same on `trickster story status`, the Plan panel and the Board's To do column.
 
 Targets: `docs/specs/pictures/tracks-open-1.png@90f3c4e`, `docs/specs/pictures/tracks-open-2b.png@301aa8d`, `docs/specs/pictures/tracks-open-3.png@df2766c` (owner confirmed); confirmed 21-12. -1 is the Plan panel, open tracks expanded; -2b is the Board target (To do column with `Next in the plan`, track headings, `Other`; To do cards have no description line; a track with 0 stories left after Next has no heading; `tracks-open-2.png` is the earlier draft); -3 is the terminal track block with `Merged: N`; with their `.html` and `tracks-open.css`.

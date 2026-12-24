@@ -38,7 +38,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    `## Critique` (taken, declined with the reason, or an owner question); the owner's points join the Q&A round as one multi-select, the spec file is sent (rule `chat-messages`, point 3), then "build it / change something".
    A value added or reversed after the critique gets one more read by a new `trickster:spec-reviewer` (its findings start no further read). `trickster story spec-ready <id> --agreed` writes the `Owner:` line (rule `feature-spec`; unattended: `--unattended`, and the return report lists those points).
    **Refinement** (work-profile knob `refinement`: `always`, `ask` or `never`; default `ask`, `never` at night): work is big when the route is risky or the spec's
-   `**Build items**` line is over 3. `ask` offers it in one question that names each reader and what it looks at: a second `trickster:spec-reviewer` with the
+   `**Build items**` line is over 3. `always`: a second reader on every plan, unasked; `ask` offers it in one question that names each reader and what it looks at: a second `trickster:spec-reviewer` with the
    brief line `Pass: builder` (what a builder would guess or split) and, on a screen story, `trickster:ux-reviewer` (`ui.uxReviewer`: the targets and the picture list).
    On big work the offer comes first, marked "(Recommended)": a test-writer, builder or Codex start is refused until the spec was read with `Pass: builder` (`never` only warns).
    Every spec of the story must be ready; a side spec says `Belongs to <spec>` or `Replaced by <spec>`. Commit nothing on the branch until a started ux-reviewer stops.
@@ -56,5 +56,5 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    The screenshot lane comes in phase 5.
 8. **Status**: at the end of each session, update the spec's `## Status` and commit it.
 9. **Before the PR**: the docs the change made wrong; `trickster doctor --audit`; the ship check runs the full suite once.
-10. **PR only when the user says the feature is done** (skill `pr-format`); "How it was tested" = the Test plan's
+10. **PR at `built`** (trickster ships, a feature's too; skill `pr-format`); "How it was tested" = the Test plan's
     journeys and their results.

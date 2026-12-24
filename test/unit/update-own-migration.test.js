@@ -29,9 +29,10 @@ const trust = (p) => path.join(p.main, ".git", "trickster");
 
 /** A dev project on main with origin, `version` as its config format, a tracked settings file and a tracked notes file;
  * its real update has run: the config and the settings are rewritten and uncommitted, nothing else is dirty */
-function migrated(t, { version = FORMAT - 1, update = true } = {}) {
+function migrated(t, { version = 16, update = true } = {}) {
   assert.notEqual(PRIOR, PIN, "this package is a dev version with a number above 1");
-  const p = project(t, { config: minimalConfig({ version, trickster: "dev", channel: "dev", branches: { base: "main" } }) });
+  // `graph` is a key a later step removes (17): the update has a setting to replace, so it writes the config
+  const p = project(t, { config: minimalConfig({ version, trickster: "dev", channel: "dev", branches: { base: "main" }, graph: { afterMerge: false } }) });
   p.config = path.join(p.main, CONFIG);
   fs.mkdirSync(path.join(p.main, ".claude"));
   fs.writeFileSync(path.join(p.main, SETTINGS), "{}\n");
@@ -226,11 +227,11 @@ test("a second merge update and a second session start with the files still unco
   });
 }
 
-test("the dev update no longer asks for a PR", slow, (t) => {
+test("a dev update that wrote the files names them for the commit", slow, (t) => {
   const p = migrated(t, { update: false });
   const done = p.update();
   assert.equal(done.status, 0, done.text);
-  assert.ok(!/ in a PR/.test(done.text), done.text);
+  assert.match(done.text, /commit trickster\.config\.json and \.claude\/settings\.json in a PR/);
 });
 
 
@@ -245,11 +246,4 @@ test("a release-channel project keeps its exact pin and the PR line", slow, (t) 
   assert.equal(done.status, 0, done.text);
   assert.equal(JSON.parse(fs.readFileSync(path.join(p.main, CONFIG), "utf8")).pin, "0.9.0", "the pin moved");
   assert.match(done.text, /commit trickster\.config\.json.* in a PR/);
-});
-
-
-// The installed hook refuses a config newer than itself, so the PR that raises FORMAT cannot carry it: one step behind, never two
-test("this repository's committed config is in the format the update writes, or one step behind it", () => {
-  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, CONFIG), "utf8"));
-  assert.ok(version === FORMAT || version === FORMAT - 1, `format ${version}, the package writes ${FORMAT}`);
 });

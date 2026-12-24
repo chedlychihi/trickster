@@ -24,12 +24,12 @@ const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
 const { readReport } = require("./reports");
 const { renderMarkdown } = require("./markdown");
 const { ROUTES, rightOf } = require("./routes");
+const { loadAssets } = require("./assets");
 const { stateData } = require("./rows");
 const { newState } = require("./numbers");
 const { storyData } = require("./story-data");
 const { fileDiff } = require("./story-codex");
 
-const ASSETS = { "app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8", "rows.js": "text/javascript; charset=utf-8" };
 const REDIRECTS = { "/todo": "/", "/changes": "/", "/runs": "/checks", "/sweep": "/", "/inbox": "/", "/new/inbox": "/", "/codex": "/?f=codex" };
 const BODY_MAX = 16 * 1024;
 const POST_ROUTES = ROUTES.filter((one) => one.method === "POST").map((one) => one.path); // the table of addresses (routes.js)
@@ -70,9 +70,9 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
   // One state per change (state-cache.js); a copy per request, as the query and the PR list differ. A new PR read starts a new drawn Map.
   const cache = createStateCache({ root, now, gapMs: rebuildGapMs, build: () => readState(root, { now: now() }) });
   const read = (options) => {
-    const entry = cache.get(options), list = prs.list();
-    if (entry.prs !== list) { entry.prs = list; entry.drawn = new Map(); }
-    return Object.assign({}, entry.state, { prs: list, drawn: entry.drawn });
+    const entry = cache.get(options), list = prs.list(), prChecks = prs.checks();
+    if (entry.prs !== list || entry.prChecks !== prChecks) { entry.prs = list; entry.prChecks = prChecks; entry.drawn = new Map(); }
+    return Object.assign({}, entry.state, { prs: list, prChecks, drawn: entry.drawn });
   };
   const parts = createParts({ root, config, registry });
   const dir = stateDir(root, { config });
@@ -80,17 +80,13 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
   const codes = createCodes({ now });
   const boot = crypto.randomBytes(8).toString("hex"); // the page and the stream's id of this start: a new one tells an open page to reload
   const log = dir ? logTo({ file: path.join(dir, "logs", "dashboard.log") }) : () => {};
-  // Read once; the tag names the version, so a browser keeps its copy until another version (or another asset) answers
-  const assets = new Map(Object.keys(ASSETS).map((name) => {
-    const body = fs.readFileSync(path.join(__dirname, ...(name === "rows.js" ? [] : ["assets"]), name), "utf8"); // rows.js is read by the server and the page
-    return [name, { body, etag: `"${require("../../package.json").version}-${crypto.createHash("sha256").update(body).digest("hex").slice(0, 16)}"` }];
-  }));
+  const assets = loadAssets();
   const events = createEvents({ read, snapshot: parts.snapshot, version: versionIn, boot, tickMs, pingMs, onOpen: prs.open, onIdle: prs.idle });
 
   const send = (res, status, body, type = "application/json; charset=utf-8", headers = {}) => {
     res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "x-frame-options": "DENY",
       "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'", ...headers });
-    res.end(typeof body === "string" ? body : JSON.stringify(body));
+    res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
   const page = (res, status, title, active, body, state) => {
     const html = newPage({ title, active, body, registry, state, boot });
@@ -114,8 +110,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
   function get(req, res, route, url) {
     const [name, id, more] = route;
     if (name === "assets" && assets.has(id) && !more) {
-      const { body, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
-      return send(res, same ? 304 : 200, same ? "" : body, ASSETS[id], { "cache-control": "no-cache", etag });
+      const { body, type, etag } = assets.get(id), same = req.headers["if-none-match"] === etag;
+      return send(res, same ? 304 : 200, same ? "" : body, type, { "cache-control": "no-cache", etag });
     }
     const destination = REDIRECTS[`/${route.join("/")}`];
     if (destination) return send(res, 302, "", "text/plain", { location: destination });
@@ -127,6 +123,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     }
     if (name === "api" && id === "events" && !more) return events.subscribe(req, res);
     if (name === "api" && id === "checks" && route.length === 5 && route[3] === "log") { const piece = require("./check-log").logPiece(dir, more, route[4], url.searchParams.get("from")); return send(res, piece.status, piece.body); } // #947: no state read
+    if (name === "api" && id === "state" && url.searchParams.get("reread") === "checks") { url.searchParams.delete("reread"); return prs.refresh().then(() => get(req, res, route, url)); } // "Try again": GitHub read now
     const state = read();
     state.query = url.searchParams;
     if (name === "api" && id === "plan" && !more) {
@@ -140,7 +137,7 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
       ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
     if (!name || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all", since: Number(url.searchParams.get("since")) || 0 }))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
     if (name === "api" && (id === "done" || id === "find") && !more) return send(res, 200, require("./done")[id](state, url.searchParams)); // finished stories, on request (#1175)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);

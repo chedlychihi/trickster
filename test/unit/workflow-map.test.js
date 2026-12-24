@@ -75,7 +75,8 @@ test("map to code: every command, skill, agent, state and setting the map names 
     if (one.agent && !agentNames().includes(one.agent)) missing.push(`${one.id}: agent ${one.agent}`);
     for (const key of [...(one.settings || []), ...(one.offs || []).map((off) => off.key)]) { // the keys of `offs` too (#874 fix round)
       const found = key.replace("<profile>", "normal").split(".").reduce((node, part) => (node && typeof node === "object" ? node[part] : undefined), defaults);
-      if (found === undefined) missing.push(`${one.id}: setting ${key}`);
+      // a setting with no shipped default (builderCheckOn, #1260) is read as `trickster settings` reads it
+      if (found === undefined && require("../../scripts/lib/settings").valueOf(defaults, key.replace("<profile>", "normal")) === null) missing.push(`${one.id}: setting ${key}`);
     }
   }
   assert.deepEqual(missing, []);
@@ -136,7 +137,7 @@ test("every command of the map is accepted by the CLI with a story number; the h
   const p = simplify(t, {});
   p.seed([story(1)], {});
   p.view({});
-  const usage = read("bin", "trickster.js");
+  const usage = read("scripts", "lib", "usage.js");
   const commands = new Set(W.entries().flatMap((one) => [one.command, ...Object.values(one.byRoute || {}).map((change) => change.command)]).filter(Boolean));
   const refused = [];
   for (const command of commands) {

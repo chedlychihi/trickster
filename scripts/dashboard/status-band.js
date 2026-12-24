@@ -4,19 +4,25 @@ const { clip, MAX_TITLE } = require("../story/text");
 const named = (item) => ({ id: item.id, short: shortOf(item), title: clip(item.title, MAX_TITLE) });
 const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks never invalidate this model (#947 value 6)
 const { OF_STATE, WORK, followOf } = require("../story/plan-computed");
-const TRACK_LIMIT = 12, TILE_LIMIT = 12;
+const TRACK_LIMIT = 12;
+const ASKS = ["question", "blocker", "round cap", "look", "merge", "proposal"]; // the needs rows that wait for the owner (shared/pipeline.js, WAITS)
 const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
 /** The stretch's two tiles (#1096 value 6): what came above the line one by one and what finished since its start; newest first */
-function sessionOf(list) {
+function sessionOf(state, list) {
   const { line } = list;
   if (!line) return null;
   const { isAbove } = require("../story/one-list");
   const since = Date.parse(line.at);
-  const detours = list.items.filter((item) => item.joined && !item.inbox && (!item.resolution || ["done", "answered"].includes(item.resolution.kind)) && isAbove(list, item) && Date.parse(item.joined.at) >= since)
-    .map((item) => ({ ...named(item), why: item.joined.why, at: item.joined.at })).sort(newest);
-  const done = list.items.filter((item) => item.resolution?.kind === "done" && Date.parse(item.doneAt) > since)
-    .map((item) => ({ ...named(item), pr: item.link?.pr ?? item.resolution.pr ?? null, at: item.doneAt })).sort(newest);
-  return { detours, done };
+  const prOf = (item) => item.link?.pr ?? item.resolution.pr ?? null;
+  const detours = list.items.filter((item) => item.joined && !item.inbox && ["done", "answered"].includes(item.resolution?.kind) && isAbove(list, item) && Date.parse(item.joined.at) >= since)
+    .map((item) => ({ ...named(item), pr: prOf(item), why: item.joined.why, at: item.joined.at })).sort(newest);
+  const aside = new Set(detours.map((one) => one.id));
+  const done = list.items.filter((item) => item.resolution?.kind === "done" && !aside.has(item.id) && Date.parse(item.doneAt) > since)
+    .map((item) => ({ ...named(item), pr: prOf(item), at: item.doneAt }));
+  // merged and not written down yet: no resolution, its time is the merge's (#1194)
+  const merged = require("./finished").finishedOf(state).filter((one) => one.merged && !one.item.resolution && !aside.has(one.item.id) && one.at > since)
+    .map((one) => ({ ...named(one.item), pr: one.pr ?? null, at: new Date(one.at).toISOString() }));
+  return { detours, done: [...done, ...merged].sort(newest) };
 }
 const stageOfStory = ({ list, items, model }, id) => followOf(list, items.get(id), (one) => model.states[one]?.id).stage;
 const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || [])].slice(from, from + TRACK_LIMIT).map((row) => {
@@ -30,14 +36,41 @@ function trackStories(state, id, from = "0") {
   const kept = planOf(state), at = kept.model.tracks.findIndex((track) => track.id === id);
   return at < 0 ? null : { ...kept.plan.tracks[at], from: Number(from), stories: storiesOf(kept, kept.model.tracks[at], Number(from)) };
 }
+/** What moves without a file of the plan changing (who waits, who works), so outside the kept model: the plan's four shares, the open
+ * stories below the line, and each track's waiting and working stories */
+function countsOf(state, kept) {
+  const { list, facts, plan } = kept, { sorted, isAbove, stretchOf } = require("../story/one-list");
+  const views = require("./story-view").viewsOf(state);
+  const asked = new Set(require("./needs").needsList(state).filter((one) => ASKS.includes(one.kind)).map((one) => one.id));
+  const run = new Set([...(state.agents || []), ...require("./run-rows").codexRunning(state)].map((one) => one.story));
+  const shareOf = (item) => {
+    const record = views[item.id] || {};
+    if (run.has(item.id)) return asked.has(item.id) ? "waiting" : "working";
+    if (record.hold) return "toStart";
+    if (asked.has(item.id)) return "waiting";
+    return record.stage && !["todo", "inbox"].includes(record.stage) ? "working" : "toStart";
+  };
+  const shares = { done: 0, waiting: 0, working: 0, toStart: 0 };
+  if (list.line) for (const { item, done } of stretchOf(list, facts)) shares[done ? "done" : shareOf(item)] += 1;
+  const open = sorted(list).filter((item) => item.stage !== "done" && !item.resolution);
+  const by = new Map();
+  for (const item of open) if (item.track) {
+    const one = by.get(item.track) || by.set(item.track, { waiting: 0, working: 0 }).get(item.track), share = shareOf(item);
+    if (share !== "toStart") one[share] += 1;
+  }
+  return { shares, below: open.filter((item) => !isAbove(list, item)).length, tracks: plan.tracks.map((track) => ({ ...track, waiting: 0, working: 0, ...by.get(track.id) })) };
+}
+
 /** The row by default; the goal, steps and capped stories only for the lazy GET /api/plan (#974). */
 function planData(state, { full = false } = {}) {
-  const kept = planOf(state);
-  if (!full) return kept.plan;
-  if (kept.body) return kept.body;
+  const kept = planOf(state), counts = countsOf(state, kept);
+  if (!full) return { ...kept.plan, ...counts };
+  const merged = (body) => ({ ...body, ...counts, tracks: counts.tracks.map((track, at) => ({ ...track, stories: body.tracks[at].stories })) });
+  if (kept.body) return merged(kept.body);
   const { model, items, plan, session } = kept;
   const repo = require("./prs").githubRepo(state.store.root);
   const storyOf = (id) => items.get(id);
+  const linked = (one) => ({ ...one, ...(repo && one.pr ? { prUrl: `https://github.com/${repo}/pull/${one.pr}` } : {}) });
   const steps = stepsOf(model).map((step) => {
     const story = storyOf(step.story);
     const pr = step.pr ?? story?.link?.pr ?? story?.resolution?.pr ?? null;
@@ -50,8 +83,8 @@ function planData(state, { full = false } = {}) {
   kept.body = { ...plan, goal: model.goal.title === null ? null : { title: model.goal.title, text: kept.line?.goal || "" }, steps,
     tracks: model.tracks.map((track, at) => ({ ...plan.tracks[at], stories: storiesOf(kept, track) })),
     // `done` here is the Done tile's list; the count of done steps stays the row's
-    ...(session ? { detours: session.detours.slice(0, TILE_LIMIT), done: session.done.slice(0, TILE_LIMIT).map((one) => ({ ...one, ...(repo && one.pr ? { prUrl: `https://github.com/${repo}/pull/${one.pr}` } : {}) })) } : {}) };
-  return kept.body;
+    ...(session ? { detours: session.detours.map(linked), done: session.done.map(linked) } : {}) };
+  return merged(kept.body);
 }
 
 /** Under a line the panel has its own list, so it agrees with the header's count; goal.steps is the terminal's */
@@ -69,9 +102,9 @@ function planOf(state) {
   // with a line the one count of value 3, the terminal's (#1191)
   ...(model.count ? { done: model.count.done, all: model.count.all } : { done: goal.steps.filter((step) => step.done).length, all: goal.steps.length }),
   ...(list.line ? { startedAt: list.line.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
-  const session = sessionOf(list);
+  const session = sessionOf(state, list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });
-  const kept = { sig, plan, model, list, items, line: list.line, session };
+  const kept = { sig, plan, model, list, facts: state.facts, items, line: list.line, session };
   planKept.set(dir, kept);
   return kept;
 }

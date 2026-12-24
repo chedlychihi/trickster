@@ -52,7 +52,8 @@ test("first update of a dev project drops the exact version, follows branch main
   assert.equal(source.ref, "main", JSON.stringify(source));
   assert.equal(currentOf(p.main).version, PIN);
   assert.ok(Number.isFinite(Date.parse(currentOf(p.main).at)), "current.json says when");
-  assert.ok(!first.stdout.includes(PR_LINE), `#1126: on the dev channel no PR line, the files are the update's own\n${first.stdout}`);  const [configBefore, settingsBefore] = [bytes(config), bytes(settings)];
+  assert.ok(first.stdout.includes(PR_LINE), `both files changed: the line names them, on the dev channel too\n${first.stdout}`);
+  const [configBefore, settingsBefore] = [bytes(config), bytes(settings)];
   const pkg = devPackage(t, NEWER);
   const second = cli(pkg, p.wt, ["update", "--source", pkg]);
   assert.equal(second.status, 0, second.stdout + second.stderr);

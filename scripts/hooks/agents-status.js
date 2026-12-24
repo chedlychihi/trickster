@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent; the main conversation's gets queued fact lines) and SubagentStop: the running agents keep
-// their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
+// Hooks PreToolUse (Agent), SubagentStart, PostToolUse (inside a subagent; the main conversation's: queued fact lines) and SubagentStop: the running agents keep their own list (<state>/agents-active.json, the status line's) and their facts: a start is agent-started (with the
 // branch a job card's brief names), a SubagentStart or a tool use with no entry (a resume by message) agent-resumed,
 // a stop agent-stopped (its entry off), then the facts of the report's own lines (#313 part 3, scripts/story/fact-lines.js:
 // `fact: tests-written …`, `fact: built …`, `verdict: APPROVED sha=…`, each `via: hook`; a bad line writes a finding, no fact);
@@ -13,8 +12,7 @@
 // in-flight cap (mains.js heldBy; the capped fact is left), a gated role (agent-gates.js gatedRoles) whose brief ties to no
 // one story once the list holds a story (#707), or a builder or Codex naming none while prGate.testsFirst is set (a builder's
 // brief is `trickster story card brief`); and a builder's hand-back saying built without
-// its green end check (built-gate.js, #904). A plugin's agent `trickster:builder` is role builder.
-// Anything else never blocks: bad input or an error exits 0, a failure is a hook-failed fact. Tests: test/story/phase4-tests-first.test.js.
+// its green end check (built-gate.js, #904). A plugin's agent `trickster:builder` is role builder. Anything else never blocks: bad input or an error exits 0, a failure is a hook-failed fact. Tests: test/story/phase4-tests-first.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
@@ -28,8 +26,9 @@ const { stateDir } = require("../lib/main-checkout");
 const openStore = (root) => require("../story/store").openStore(root);
 const lines = () => require("../story/fact-lines");
 
-const BUILDS = ["builder", "codex"];
-const roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
+const tool = (input, ctx) => require("./agents-tool").tool(input, ctx);
+
+const BUILDS = ["builder", "codex"], roleOf = (name) => String(name).replace(/^[\w.-]+:/, "");
 
 const refusalCause = (ctx, reason, story = null) => { ctx.cause = { command: HOOK, reason, story }; };
 
@@ -45,14 +44,16 @@ function start(input, ctx) {
   const prompt = input.tool_input?.prompt || "";
   const since = new Date(ctx.now).toISOString();
   const gates = require("./agent-gates");
-  const gated = gates.gatedRoles(ctx.store.config).includes(role);
+  const config = require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role); // #1198: the base's own reviewers
+  const gated = gates.gatedRoles(config).includes(role);
   const notes = [];
   const say = () => { if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: notes.join("\n") } })); return 0; };
   // #1101: the profile's model, effort and number; the entry is added with the count, under one lock
   const place = (entry, id = null) => {
     const taken = require("./agent-slots").take(ctx, input.tool_input || {}, entry);
     if (!taken.why) { notes.push(...taken.notes.map((note) => `trickster: ${note}`)); return false; }
-    process.stderr.write(`Blocked: ${taken.why}\n`); refusalCause(ctx, taken.why, id);
+    const why = id ? require("./start-list").listText(role, id, taken.reasons) : taken.why; // #1208
+    process.stderr.write(`Blocked: ${why}\n`); refusalCause(ctx, why, id);
     return true;
   };
   const byDescription = () => ({ role, job: clip(input.tool_input?.description || role, 60), since, ...ctx.session });
@@ -64,7 +65,7 @@ function start(input, ctx) {
   ctx.mark("away mode");
   let list;
   try { list = ctx.store.read(); } catch (error) { if (!gated && !require("./agent-slots").tooHigh(input.tool_input?.effort)) throw error; failed(ctx, error); return unread(clip(error.message, 120)); }
-  const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(ctx.store.config).includes(role) }) : {};
+  const found = list.items.length ? gates.storyIn(prompt, list.items, { done: gates.reviewersOf(config).includes(role) }) : {};
   const story = found.story || null;
   ctx.mark("story list");
   const refuse = (why, text = why) => { process.stderr.write(`Blocked: ${text}\n`); lib.problem(ctx, null, "brief-refused", role, why); refusalCause(ctx, why); return 2; };
@@ -80,17 +81,20 @@ function start(input, ctx) {
   if (!story && gated && list.next > 1) return unread("empty, but the facts name stories");
   if (!story) return place(byDescription()) ? 2 : say();
   const gate = recover().startGates(ctx, role, story, prompt, ctx.mark);
-  if (gate.why) {
-    if (gate.held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
-    process.stderr.write(`Blocked: ${gate.why}\n`); lib.problem(ctx, story.id, "brief-refused", role, gate.why); refusalCause(ctx, gate.why, story.id);
-    return 2;
-  }
   // the brief's `Lens: <name>` line (a risky route's lens review): its verdict's lens= must equal it (agent-gates.js)
   const { branch, lens } = recover().briefFields(prompt, story.id);
-  if (place(entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) }), story.id)) return 2;
-  fact(ctx, story.id, "agent-started", { role, ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(gate.head ? { head: gate.head } : {}) });
+  const entry = entryFor(role, story, since, { ...ctx.session, ...(lens ? { lens } : {}) });
+  if (gate.why) {
+    const { why, held } = require("./start-list").refused(ctx, role, story, input.tool_input || {}, entry, gate); // #1208: all at once
+    if (held) fact(ctx, story.id, "agent-started", { role }); // the cap fact keeps the story in To do
+    process.stderr.write(`Blocked: ${why}\n`); lib.problem(ctx, story.id, "brief-refused", role, why); refusalCause(ctx, why, story.id);
+    return 2;
+  }
+  const head = require("../story/steps-start").startHead(ctx, role, story, { gate, branch, reviewer: gates.reviewersOf(config).includes(role) }); // #1256 value 6
+  if (place(entry, story.id)) return 2;
+  fact(ctx, story.id, "agent-started", { role, ...(ctx.session.session_id ? { session: ctx.session.session_id } : {}), ...(branch ? { branch } : {}), ...(lens ? { lens } : {}), ...(head ? { head } : {}) });
   ctx.mark("start recorded");
-  const seen = gates.reviewersOf(ctx.store.config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
+  const seen = gates.reviewersOf(config).includes(role) ? [...gates.earlierClasses(ctx, story.id).values()] : [];
   if (seen.length) notes.push(`Classes of #${story.id}'s earlier review rounds: ${seen.join("; ")}. Name each finding's class with trickster verdict --classes '<a>;<b>', reusing these spellings; a repeated class needs --design-fix <file or function>.`);
   return say();
 }
@@ -99,7 +103,13 @@ function begin(input, ctx) {
   if (!input.agent_id || !input.agent_type) return 0;
   let claimed = false;
   edit(ctx, (entries) => {
-    if (entries.some((entry) => entry.agentId === input.agent_id)) { claimed = true; return null; }
+    const known = entries.find((entry) => entry.agentId === input.agent_id);
+    if (known) { // a message woke it: not stopped any more, also through a long first call
+      claimed = true;
+      if (!known.stoppedAt) return null;
+      delete known.stoppedAt;
+      return entries;
+    }
     const { mine, wait } = own().find(entries, input, ctx);
     claimed = Boolean(mine || wait); // two stories wait and the brief is not on disk: no entry, no resume (#796)
     if (!mine) return null;
@@ -130,31 +140,6 @@ function handBack(input, ctx) {
   return 2;
 }
 
-function tool(input, ctx) {
-  // #1172: a hand-back's PostToolUse comes after the agent's stop: it touches no entry
-  if (!input.agent_id || !input.agent_type || input.tool_name === "SubagentHandback") return 0;
-  const background = require("../story/agent-pulse").note(ctx.store.dir, input, ctx.now); // #983: a background command's start or stop
-  let missing = false;
-  let retried = false;
-  const update = (entries) => {
-    const { mine, wait } = own().find(entries, input, ctx);
-    if (wait) return null;
-    // no entry, or one with no story whose brief is not read yet (#984)
-    if (!mine || (input.transcript_path && !jobId(mine.job) && !mine.briefed && !retried)) { missing = true; return null; }
-    own().drop(mine); // #1172: a tool use after a hand-back: the hand-back did not end the run
-    // never throttled (#983): a later tool event is what clears "waits on"
-    const args = input.tool_input || {};
-    const what = background ? "started in background" : args.command || args.file_path || args.path || args.pattern || args.description || "";
-    delete mine.askedAt;
-    Object.assign(mine, { agentId: input.agent_id, doing: require("../story/agent-pulse").runText(what ? `${input.tool_name}: ${what}` : input.tool_name), doingAt: new Date(ctx.now).toISOString() });
-    return entries;
-  };
-  // One lock in the usual case; an agent with no entry (a resume by message) gets it back, then the update
-  edit(ctx, update);
-  if (missing) { recover().resume(input, ctx); retried = true; edit(ctx, update); }
-  return 0;
-}
-
 /** One anchor per stop (#858): every review read of it ends 38 s after this line (review-reads.js `budget`) */
 function stop(input, ctx) {
   require("./review-reads").anchorAt(Date.now());
@@ -163,9 +148,10 @@ function stop(input, ctx) {
 
 function stopped(input, ctx) {
   if (!input.agent_id && !input.agent_type) return 0;
-  // The entry off first: whatever fails after it, the agent never stays on the list
-  let mine = null;
-  edit(ctx, (entries) => { mine = own().find(entries, input, ctx).mine; return mine ? entries.filter((entry) => entry !== mine) : null; });
+  let mine = null; // the entry off first: whatever fails after it, the agent never stays on the list, unless it looks finished
+  edit(ctx, (entries) => { mine = own().find(entries, input, ctx).mine; return !mine ? null : own().stillRuns(mine, input, ctx) ? entries : entries.filter((entry) => entry !== mine); });
+  // #1256 value 6: it still counts as working until its next event; a report in that message is taken in all the same
+  if (mine?.stoppedAt && !require("../story/fact-lines").linesOf(input.last_assistant_message).length && !built().saysDone(own().firstLine(input.last_assistant_message))) return 0;
   const role = mine?.role || input.agent_type;
   const found = recover().identify(mine, input, ctx, role), id = found.id;
   if (found.lens && mine) mine.lens = found.lens;
@@ -182,29 +168,31 @@ function stopped(input, ctx) {
   const agentId = input.agent_id || mine?.agentId || null;
   // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
   const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
-  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
-  fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}) });
+  const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
+  fact(ctx, id, "agent-stopped", { role, agentId, ...(lensed ? { lens } : {}), ...(["ci-fixer", "pr-shipper"].includes(role) && /^\W*DONE/.test(report || "") ? { done: true } : {}) });
   const bad = [...parsed.bad];
   // a fact or verdict line before other text counts for nothing: one finding says where they belong
   const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : lines().strayOf(input.last_assistant_message)[0]);
   if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
+  const concerns = /^\W*DONE_WITH_CONCERNS\b/.test(report || "") ? { concerns: true } : {}; // #1256 value 3: no ship until the main conversation read them
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
     const invalid = refused || (one.kind === "tests-written" ? require("../story/fact-check").factProblem(ctx, id, role, one, message).why : one.kind === "built" ? proof.why : one.kind === "critiqued" ? require("../story/spec-ready").critiqueProblem(ctx.root, one.data) : null);
-    if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data } : {}) });
+    if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data, ...concerns } : {}) });
   }
   const kept = require("./fact-refusals"), last = bad.findLast((one) => ["tests-written", "built"].includes(one.kind)); // #1001: the evidence for `story refact`, the refusal's note
   kept.keep(ctx, id, agentId, [...kept.linesOf(input.last_assistant_message).slice(-8), ...(mine?.lines || [])]);
   if (last && !mine?.handed) kept.logCause(ctx, id, agentId, last.why, false);
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!claimed && !blocked("built") && BUILDS.includes(role) && built().saysDone(report)) {
-    if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data });
+    if (proof.why) bad.push({ line: "DONE", kind: "built", why: proof.why }); else fact(ctx, id, "built", { agentId, ...handoffOf(id, ctx), ...proof.data, ...concerns });
   }
   // the reviewers' verdicts, the rounds, the round-cap question and the approval: agent-gates.js (#84 Part 0)
   const note = (text) => ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => require("../story/management").logReport(item, clip(text, 300), { by: "hook", now: ctx.now }), { now: ctx.now }));
   if (BUILDS.includes(role) && built().noPictureOf(message) && built().asked(ctx, id)) note(built().noPictureOf(message)); // #892 value 11: the reason stays in the story's log
   require("./agent-gates").judge(ctx, { fact: (...args) => fact(ctx, ...args), note, failed: (error) => failed(ctx, error) }, { id, role, agentId, report, mine, input, parsed, bad });
+  try { if (!ctx.shipAsked) require("../ship/auto-next").autoShip(ctx.root, ctx.store, id); } catch (error) { failed(ctx, error); } // #1256 value 1: at every agent end
   // the retro intake's signals (#395): the findings and the CHANGES rounds
   for (const one of bad) lib.problem(ctx, id, "fact-line", one.kind, `${one.line}: ${one.why}`);
   // the agent's own verdict command (#884) is what its stop reports as the verdict
@@ -221,7 +209,7 @@ function main(raw) {
   if (!input || typeof input !== "object") return 0;
   // A plugin's agent is named <plugin>:<agent> (the core builder is trickster:builder): its role is the agent's name
   // another plugin's agent of the same name is listed, never counted or held (#1101)
-  const other = /^(?!trickster:)[\w.-]+:/.test(input.agent_type || input.tool_input?.subagent_type || "");
+  const from = /^([\w.-]+):/.exec(input.agent_type || input.tool_input?.subagent_type || "")?.[1]; // #1198: the mark of who it is, on its entry
   if (input.agent_type) input.agent_type = roleOf(input.agent_type);
   if (input.tool_input?.subagent_type) input.tool_input.subagent_type = roleOf(input.tool_input.subagent_type);
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
@@ -239,7 +227,7 @@ function main(raw) {
   try {
     if (!loadConfig(root)) return 0; // not a trickster project
     const store = openStore(root);
-    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: { ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(other ? { other: true } : {}) },
+    ctx = { root, store, now: Number(process.env.TRICKSTER_HOOK_NOW) || Date.now(), agentsFile: path.join(store.dir, "agents-active.json"), session: { ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(from ? { from, ...(from === "trickster" ? {} : { other: true }) } : {}) },
       asking: input.hook_event_name === "PreToolUse" && input.tool_name === "Agent" }; // a new start, not a resume or recovery
   } catch { return 0; } // a bad config: doctor names it; the session is never blocked for it
   ctx.mark = recover().stepTimer(path.join(ctx.store.dir, "hook-times.jsonl"), { from: Date.now() - Math.round(process.uptime() * 1000) });

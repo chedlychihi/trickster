@@ -11,7 +11,7 @@ const { REPORTS, handBack } = require("../helpers/built-hook");
 const { onBase, patchItem } = require("../helpers/builder-profile");
 
 const texts = (p) => p.findings().map((one) => String(one.text)).join("\n");
-const line = (p, sha = p.head(), branch = "feature/x") => `DONE: built é\nProcesses left: none\nfact: built branch=${branch} commit=${sha}`;
+const line = (p, sha = p.head(), branch = "feature/x") => `DONE: built é\nNot run: none\nProcesses left: none\nfact: built branch=${branch} commit=${sha}`;
 /** a builder's start, hand-back and stop with `report` */
 function build(p, report, { branch = "feature/x" } = {}) {
   assert.equal(p.start("builder", { branch }).status, 0);
@@ -70,7 +70,7 @@ test("tiny route: a tests-written line for a made-up commit is recorded", { time
   const p = gating(t);
   patchItem(p, (item) => { item.route = { path: "tiny", by: "owner", why: "x" }; });
   assert.equal(p.start("test-writer").status, 0);
-  assert.equal(p.stop("test-writer", "DONE: tests é\nProcesses left: none\nfact: tests-written branch=feature/x commit=abc1234 failing=2").status, 0);
+  assert.equal(p.stop("test-writer", "DONE: tests é\nNot run: none\nProcesses left: none\nfact: tests-written branch=feature/x commit=abc1234 failing=2").status, 0);
   assert.equal(p.factsOf("tests-written").length, 1, texts(p));
 });
 
@@ -107,7 +107,7 @@ test("a test-writer's line for its own branch is recorded although the story is 
   const p = gating(t);
   const sha = branchOf(p, "feature/t", "A/first.test.js", "Tests first: cart (failing)");
   assert.equal(p.start("test-writer", { branch: "feature/t" }).status, 0);
-  assert.equal(p.stop("test-writer", `DONE: tests é\nProcesses left: none\nfact: tests-written branch=feature/t commit=${sha} failing=2`).status, 0);
+  assert.equal(p.stop("test-writer", `DONE: tests é\nNot run: none\nProcesses left: none\nfact: tests-written branch=feature/t commit=${sha} failing=2`).status, 0);
   assert.equal(p.factsOf("tests-written").length, 1, texts(p));
 });
 
@@ -116,7 +116,7 @@ test("a refused test-writer hand-back offers BLOCKED without the fact line", { t
   const sha = branchOf(p, "feature/t", "A/first.test.js", "Tests first: cart (failing)");
   assert.equal(p.start("test-writer", { branch: "feature/t" }).status, 0);
   const hand = p.hook({ hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_type: "trickster:test-writer", agent_id: "tw-hb",
-    tool_input: { message: `DONE: tests é\nProcesses left: none\nfact: tests-written branch=feature/t commit=${sha} failing=0` } });
+    tool_input: { message: `DONE: tests é\nNot run: none\nProcesses left: none\nfact: tests-written branch=feature/t commit=${sha} failing=0` } });
   assert.equal(hand.status, 2, hand.stderr);
   assert.match(hand.stderr, /failing=0/);
   assert.match(hand.stderr, /or report BLOCKED without the fact line/);
@@ -126,7 +126,7 @@ test("a line naming the base branch is refused, for a test-writer and a builder"
   const p = gating(t);
   for (const [role, kind, extra] of [["test-writer", "tests-written", " failing=2"], ["builder", "built", ""]]) {
     assert.equal(p.start(role, { branch: "main" }).status, 0);
-    assert.equal(p.stop(role, `DONE: x é\nProcesses left: none\nfact: ${kind} branch=main commit=${p.head()}${extra}`).status, 0);
+    assert.equal(p.stop(role, `DONE: x é\nNot run: none\nProcesses left: none\nfact: ${kind} branch=main commit=${p.head()}${extra}`).status, 0);
     assert.equal(p.factsOf(kind).length, 0);
   }
   assert.match(texts(p), /names branch main, the base, a protected branch or HEAD/);

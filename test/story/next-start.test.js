@@ -125,3 +125,25 @@ for (const away of ["night run", "Away"]) {
     below(p, p.start("builder", CARD(3)), 3);
   });
 }
+
+test("an idea is refused with today's command to take it in, and that command works", T, (t) => {
+  const p = world(t, { n: 1 });
+  p.ok("line", "after", "1");
+  p.ok("idea", "A wish é"); // #2
+  const held = p.start("builder", CARD(2));
+  assert.equal(held.status, 2, held.stderr);
+  assert.match(held.stderr, /#2 is below the line: trickster story accept 2(?! --why)/);
+  p.ok("accept", "2");
+});
+
+test("a format that shipped is no clash, also when the config's version stays behind", T, (t) => {
+  const p = world(t, { n: 2 });
+  const file = path.join(p.main, "trickster.config.json");
+  const { FORMAT } = require("../../scripts/lib/config");
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), version: FORMAT - 2 }));
+  const claims = (id) => saveCard(p.state, id, require("../helpers/card").cardFor([`own${id}.js`], { risk: [] }).replace(/rounds once/g, `adds FORMAT ${FORMAT}`));
+  claims(1); claims(2);
+  p.ok("line", "after", "2");
+  started(p, 1);
+  assert.doesNotMatch(report(p), /config FORMAT/);
+});

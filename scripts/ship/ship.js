@@ -25,12 +25,12 @@ function options(args) {
   const result = {};
   for (let at = 0; at < args.length; at += 1) {
     const key = args[at].replace(/^--/, "");
-    if (!["title", "body", "story", "base"].includes(key) || !args[at].startsWith("--") || !args[at + 1] || args[at + 1].startsWith("--"))
+    if (!["title", "body", "story", "base", "part"].includes(key) || !args[at].startsWith("--") || !args[at + 1] || args[at + 1].startsWith("--"))
       throw new Error(`unknown or incomplete ship option ${args[at]}`);
     if (Object.hasOwn(result, key)) throw new Error(`duplicate ship option --${key}`);
     result[key] = args[++at];
   }
-  if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>]');
+  if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>] [--part <letters>]');
   return result;
 }
 /** #957 value 5: the draft ran `build`; `pr` has a system it lacks: one full run through the label. An unread variable sets it too */
@@ -142,6 +142,9 @@ async function ship(ctx, opts) {
     const { blocked } = await auditChanged(ctx, gate, { dir: ctx.root, base, files: changedFiles(ctx.root, base) });
     if (blocked.length) { reason = "audit"; return stop(4, ["Audit red: doctor --audit finds new problems in files this branch changes:", ...blocked.map((one) => `- ${one.text}`)].join("\n")); }
     const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch, spec: true });
+    const old = story && require("../checks/old-tests").settle({ root: ctx.root, store, item: story, base, parts: require("../checks/old-tests").shipParts(story, opts.part) }); // #1208: before any lane or push
+    if (old?.note) console.log(old.note);
+    if (old?.refusals.length) return stop(4, ["Old tests still call what the spec removes:", ...old.refusals.map((text) => `- ${text}`), ...(old.hint ? ["A part's ship: add --part <letter>"] : [])].join("\n"));
     const words = require("../lib/ui-targets").wordsRefusal(ctx.root, { story, config: gate.config, base, head: sha }); // #973
     if (words) return stop(4, words);
     if (story && gate.config.ui) { // #1086 value 3: before any lane or push
@@ -222,7 +225,15 @@ async function ship(ctx, opts) {
     console.log(pr.url); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] }); }
+    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
+      if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
+}
+/** #1256 value 7: on the local route the approval ships and the merge follows the ship */
+function askMerge(root, story) {
+  try {
+    const store = require("../story/store").openStore(root);
+    require("./auto-next").startMerge(root, store, Number(String(story).replace(/^[a-z]-/, "")));
+  } catch (error) { console.log(`merge not started: ${error.message.split("\n")[0]}`); }
 }
 /** `ship --queue` (#375): this clone's ships waiting for a heavy slot, in the order they take it */
 async function queueText(ctx) {
