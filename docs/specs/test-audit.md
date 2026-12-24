@@ -132,8 +132,9 @@ The user's answer (note on #1300): "a test audit in the same concept as the docu
 | `scripts/story/workflow-map-others.js` | the new skill: its line and how it starts (`request`) | `test/unit/workflow-map.test.js` |
 | `skills/setup/SKILL.md` | "test audit" goes to the skill; setup files the story (Spec value 7) | setup |
 | `skills/setup/takeover.md` | step 10 files the story | take-over |
-| `skills/setup/audit.md` (from #1298) | last line names the test audit (Spec value 5) | documentation audit |
+| `skills/setup/audit.md` (from #1298) | last line names the test audit (Spec value 5); step 3: all closed files | documentation audit |
 | `docs/onboarding.md` | the way in | readers |
+| `docs/specs/right-home.md` (#1298) | values 6, 16, 18, 22, 26 as built | readers |
 | `scripts/lanes/test-offer.js` | new: Spec value 4; uses `history.js:load`, `runs.js:read`, `artifacts` `withLock`, `writeJson` | scripts/story/orchestrate.js |
 | scripts/story/orchestrate.js | prints its line beside `Line reached:` | `trickster story orchestrate` |
 
@@ -144,6 +145,7 @@ The user's answer (note on #1300): "a test audit in the same concept as the docu
 | Test file | Do | What, or into which test | Part |
 | --- | --- | --- | --- |
 | test/docs/phase4b-docs.test.js | update | `SKILLS` gets `test-audit` | A |
+| `test/docs/doc-audit.test.js` | update | closed files | A |
 | `test/unit/workflow-map.test.js` | keep | green with the new row of workflow-map-others.js | A |
 
 **Lanes**: docs, install, unit, and those scripts/story/orchestrate.js selects (not tried)
@@ -220,18 +222,18 @@ None.
 
 ## Status
 
-24-12: agreed. Tests first: the commit "Tests first: test audit (failing)". Build after #1298, #689 and #1186 are merged.
+24-12: built. Tests first: the commit "Tests first: test audit (failing)". Build after #1298, #689 and #1186 are merged.
 
 ## Critique
 
 Critic: spec-reviewer 24-12 at 518961ae, 8 findings
 
-- A drop proof a broken line or a pair of tests could pass → taken, Spec value 8.
-- Other runners cannot use `tests run` → taken, Spec value 8.
-- No offer where checks run on GitHub → taken, Spec value 4.
-- No story or review gate for the changes → taken, Spec value 12.
-- The table did not say what is lost → taken, Spec value 16.
-- Shared steps had no named home → taken, Spec value 17.
-- "Not covered" without a search, and a reader's line too thin → taken, Spec values 6, 9.
-- Missed old tests, in-flight file, noisy trigger → taken, Touches, Spec value 4.
+- A weak drop proof → taken, value 8.
+- Other runners lack `tests run` → taken, value 8.
+- No offer on GitHub checks → taken, value 4.
+- No story or review gate → taken, value 12.
+- What is lost was missing → taken, value 16.
+- Shared steps had no home → taken, value 17.
+- "Not covered" unsearched, reader's line thin → taken, values 6, 9.
+- Old tests, in-flight file, noisy trigger → taken, Touches, value 4.
 Owner: agreed 24-12, values 1c0b6333, main 701763fe2

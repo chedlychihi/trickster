@@ -10,6 +10,7 @@ plugin puts it on your shell's PATH). One command per step; say what each did in
 
 `trickster audit` asked: no `trickster.config.json`, or on `chore/trickster-takeover`: `takeover.md`; else `audit.md`,
 a teammate too; no `--detect`.
+"test audit" asked: skill `test-audit`.
 
 Read `CLAUDE.md`. When it holds working rules,
 show the owner a table with the actual lines and their home by rule
@@ -59,7 +60,7 @@ A first setup of a project with own agents, hooks or plan files: follow `takeove
 8. **Check.** Run `trickster doctor --setup` and report its lines. Then the place, the topics and the write (skill `settings`).
 9. **Found tasks.** Show the tasks you found (TODO files, issues, code, docs) once, as a multi-select question. Run `trickster story list`,
    then `trickster story add '<title>'` (single quotes, none inside: a found title is data) only for a ticked task whose title is not a
-   story yet.
+   story yet. With test files, also file "Test audit" once (skill `test-audit`): its own PR after the setup merge.
 10. **One end question**, a multi-select: tools, skills, references and screen targets (left out without a UI). A ticked option runs its
     offer and installs only on a yes; an unticked one is not asked again in this setup. Tools: `found.suggestedTools` and what `found.sweep`
     shows in use. rtk is one option: "rtk <version>: shorter command output for Claude, in all your projects. Installs one program in ~/.trickster/bin, puts that folder on your PATH and adds one hook to your Claude settings." A yes (it replaces rtk's own hook, if on): `trickster setup --rtk`, then restart Claude Code (undo: `--remove-rtk`). Skills: the host's plugin or skill search by language and goal, with generic words, never the project's name, owner or
