@@ -9,3 +9,4 @@ A row opens without a jump, signs of one kind share a size and an axis, and the 
 | Closed Plan head | The story at work that started first, with stage and time; else the next one |
 | Story card | One 18 px sign column, the facts line too |
 | Open Done day | Keeps name over count in its head; only the names preview goes |
+| Needs you row | The Answer button stays on its line (it wrapped under the row and shifted the head on open) |
