@@ -117,7 +117,7 @@ test("A3: `git reset --hard origin/main` alone passes with exactly one JSON cont
   assert.equal(chained.stdout, "", "on a refusal stderr only");
 });
 
-test("A4: no command makes shell-gates print a permissionDecision or decision (it never allows or asks for anything)", (t) => {
+test("A4: shell-gates never allows: a lone trickster change answers ask (#1317), no other command gets a decision", (t) => {
   const cwd = folder(t);
   const keys = (value) => (value && typeof value === "object" ? Object.entries(value).flatMap(([key, inner]) => [key, ...keys(inner)]) : []);
   for (const command of ["ls", "git status", "git reset --hard origin/main", "git merge --no-commit origin/main", 'echo "gh pr create --body x"']) {
@@ -129,6 +129,12 @@ test("A4: no command makes shell-gates print a permissionDecision or decision (i
     }
   }
   assert.ok(run_reset_has_output(cwd), "the prompting trap's context is kept");
+  const change = gates(cwd, bash("trickster setup --allow"));
+  assert.equal(change.status, 0, change.stderr);
+  assert.ok(change.stdout.trim(), "a change is answered");
+  const said = JSON.parse(change.stdout);
+  assert.equal(said.hookSpecificOutput.permissionDecision, "ask");
+  assert.ok(!keys(said).includes("decision"));
 });
 const run_reset_has_output = (cwd) => gates(cwd, bash("git reset --hard origin/main")).stdout.trim().length > 0;
 

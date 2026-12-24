@@ -156,7 +156,7 @@ Test files: `test/unit/ask-gate.test.js`, `test/unit/show.test.js`
 
 ## Status
 
-Written and critiqued 24-12; nothing built.
+Written and critiqued 24-12; tests first: the failing tests are on the branch; nothing built.
 
 ## Critique
 
