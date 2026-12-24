@@ -168,3 +168,4 @@ First real run: this branch's own ship. Then the next 10 pull requests: at least
 - Builder's read at 9de4cf83, 5 findings on a ship that waits for the check: 1 (branches without a story), 2 (a red draft nobody opens) and 4 (who waits) fall away, the ship no longer waits
 - Builder's read 3, what green means: taken
 - Builder's read 5, small points in A and C, threat model, old tests: taken
+Owner: recommended answers, unattended 24-12, values 72498483, main c45075bbb
