@@ -25,7 +25,7 @@
 .k-checks .chev{display:grid;place-items:center;color:var(--muted)}
 /* the lines start under the row's progress bar: 100% less the three right columns, their gaps and the row's end */
 .k-checks .pn{display:grid;grid-template-columns:calc(100% - 380px - 170px - 14px - 80px - 8px) minmax(0,1fr);align-items:start;padding:2px 0 8px}
-.k-checks .pn ul{list-style:none;margin:0;padding:0;min-width:0}
+.k-checks .pn ul{list-style:none;margin:0;padding:0;min-width:0;max-height:212px;overflow-y:auto}
 .k-checks .pn li button{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:14px;align-items:center;width:calc(100% - 24px);height:26px;margin:0 16px 0 8px;padding:0 10px 0 16px;border-radius:6px;font-size:12.5px;font-weight:450;color:var(--muted)}
 .k-checks .pn li button>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .k-checks .pn li small{font-size:12.5px;font-variant-numeric:tabular-nums}

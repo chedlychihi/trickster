@@ -12,7 +12,7 @@ import { plural } from "../../shared/words.js";
 import { PlanNow } from "./PlanNow.jsx";
 import { PlanNext } from "./PlanNext.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
-import { DetourList, DoneList, DriftList, NeedsList, driftRows } from "./PlanTiles.jsx";
+import { DetourList, DoneList, DriftList, NeedsList } from "./PlanTiles.jsx";
 import { nextRows, planDate, stagesOf } from "./plan.js";
 
 const SHARES = [["done", "green"], ["waiting", "you"], ["working", "work"], ["toStart", "todo"]];
@@ -77,20 +77,20 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
   const goal = line && body?.goal && <span class="sline" data-plan-goal><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
   const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
   const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
-  const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} />;
+  const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} wide={!next.length} />;
 
   return <Section name="plan" title="Plan" strip foldRef={fold} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>
     <div class="fold-body">
       <Pair half={half}>
         <NeedsList items={items} open={waiting} queue={queue} />
-        <DriftList gaps={drift} rows={driftRows(items.length)} />
+        <DriftList gaps={drift} />
       </Pair>
       <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /></div>}
       {Array.isArray(body?.done) && <Pair half={half}>
-        <DoneList rows={body.done} total={body.done.length} detours={body.detours.length} clock={clock} />
+        <DoneList rows={body.done} total={body.done.length} clock={clock} />
         <DetourList rows={body.detours} />
       </Pair>}
       {next.length ? <Pair half={half}>{nextList}{trackList}</Pair> : <div class="p-wide">{nextList}{trackList}</div>}

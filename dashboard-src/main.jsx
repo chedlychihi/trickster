@@ -4,6 +4,8 @@ import "./shared/base.css";
 import "./shared/frame.css";
 import "./shared/parts.css";
 import "./shared/skeleton.css";
+import "./shared/motion.css";
+import "./shared/pictures.css";
 import "./board/needs/needs.css";
 import "./board/board.css";
 import "./board/checks/checks-strip.css";

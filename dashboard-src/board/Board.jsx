@@ -17,6 +17,7 @@ import { Search, FilterRow } from "./tools/Tools.jsx";
 import { Columns } from "./columns/Columns.jsx";
 import { CardData } from "./columns/Card.jsx";
 import { QuickLook } from "./look/QuickLook.jsx";
+import { PictureWindow } from "../shared/PictureWindow.jsx";
 import { Done } from "./done/Done.jsx";
 import { Reports, DocWindow, keyOf as docKey, readKept, keep } from "./plan/Docs.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
@@ -32,6 +33,8 @@ export function Board({ state, store, queue, seen, windowId }) {
   const [route, update] = useRoute();
   const [back, setBack] = useState(false);
   const [look, setLook] = useState(null); // Quick look: { id, picture, row (a finished story, which `rows` does not hold) }; a section starts it with `onLook`
+  const [shot, setShot] = useState(null); // the picture window: { pictures, start }
+  const onPicture = (pictures, start) => setShot({ pictures, start });
   const meta = state.meta, lostBefore = useRef(false), frozen = useRef(null);
   const data = useMemo(() => {
     const rows = rowsOf(state), facts = factsOf(meta, rows);
@@ -71,11 +74,12 @@ export function Board({ state, store, queue, seen, windowId }) {
           <Done {...all} seen={seen} reports={REPORTS} />
           <Reports {...all} />
         </div>
-        <CardData.Provider value={{ meta, rows: state.rows, askOf }}>
+        <CardData.Provider value={{ meta, rows: state.rows, askOf, onPicture }}>
         <Columns columns={kept} now={state.now} frozen={frozen.current} line={Boolean(meta.plan?.startedAt)} filter={route.f} filterName={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })}
           tools={<FilterRow filter={route.f} counts={counts} onFilter={(f) => update({ f })} />} />
         </CardData.Provider>
-        <QuickLook open={look} onOpen={setLook} meta={meta} rows={state.rows} clock={state.now} askOf={askOf} />
+        <QuickLook open={look} onOpen={setLook} meta={meta} rows={state.rows} clock={state.now} askOf={askOf} onPicture={onPicture} />
+        {shot && <PictureWindow {...shot} onClose={() => setShot(null)} />}
         {back && <Toast ok text="Connected again. The page is up to date." ms={4000} onDone={() => setBack(false)} />}
       </>}
     </Frame>

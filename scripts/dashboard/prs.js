@@ -56,7 +56,7 @@ const timeOf = (text) => (Date.parse(text) > 0 ? Date.parse(text) : null); // gh
 const partState = (check) => (pending(check) ? (["IN_PROGRESS", "PENDING"].includes(String(check.status || check.state).toUpperCase()) ? "running" : "waiting")
   : !ok(check) ? "red" : String(check.conclusion).toUpperCase() === "SKIPPED" ? "skipped" : "green");
 
-/** One open PR's running or red checks for the Checks section, or null: { pr, branch, state, parts, failed, startedAt, endedAt, url } and `job`, the failed Actions job */
+/** One open PR's checks for the Checks section, red, running or all passed (null: it has none): { pr, branch, state, parts, failed, startedAt, endedAt, url } and `job`, the failed Actions job */
 function checkRowOf(pr, opts) {
   const checks = (Array.isArray(pr.statusCheckRollup) ? pr.statusCheckRollup : []).filter((check) => !nonRequired(check, opts));
   const parts = checks.map((check) => {
@@ -64,20 +64,20 @@ function checkRowOf(pr, opts) {
     return { name: String(check.name || check.context || "check"), state: partState(check), ...(from && to ? { seconds: Math.round((to - from) / 1000) } : {}),
       ...(from ? { startedAt: check.startedAt } : {}), url: linkOf(check.detailsUrl || check.targetUrl) };
   });
-  const state = parts.some((part) => part.state === "red") ? "red" : parts.some((part) => ["running", "waiting"].includes(part.state)) ? "running" : null;
-  if (!state) return null;
+  if (!parts.length) return null;
+  const state = parts.some((part) => part.state === "red") ? "red" : parts.some((part) => ["running", "waiting"].includes(part.state)) ? "running" : "green";
   // the part whose log helps: a required check is often only the verdict over the others, so another red part goes first
   const red = parts.filter((part) => part.state === "red"), failed = red.find((part) => !opts.list?.includes(part.name)) || red[0];
   const times = (key) => checks.map((check) => timeOf(check[key])).filter(Boolean);
   const started = times("startedAt"), ended = times("completedAt");
   const job = failed?.url && new RegExp(`^${GITHUB_PAGE}${opts.repo}/actions/runs/\\d+/job/(\\d+)`, "i").exec(failed.url)?.[1];
   return { pr: pr.number, branch: pr.headRefName, state, parts, failed: failed?.name, url: failed?.url || parts.find((part) => part.url)?.url,
-    startedAt: started.length ? new Date(Math.min(...started)).toISOString() : undefined, endedAt: state === "red" && ended.length ? new Date(Math.max(...ended)).toISOString() : undefined, job: job || undefined };
+    startedAt: started.length ? new Date(Math.min(...started)).toISOString() : undefined, endedAt: state !== "running" && ended.length ? new Date(Math.max(...ended)).toISOString() : undefined, job: job || undefined };
 }
 
 /**
  * The cached read; `list()` is [{ number, ci, files? }] or null (unknown); `checks()` is { readAt, failed, rows } of the
- * running and red checks, the failed lines read once a red job (absent: no GitHub; `failed`: the rows are older). `start()` reads once; `open()` (the first stream)
+ * open pull requests' checks, the failed lines read once a red job (absent: no GitHub; `failed`: the rows are older). `start()` reads once; `open()` (the first stream)
  * reads at once when the last read is over `everyMs` old and repeats every `everyMs`; `idle()` (the last stream gone) stops.
  */
 function createPrs({ root, everyMs = 60000, now = Date.now }) {

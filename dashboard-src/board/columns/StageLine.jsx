@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { plural, stageWord } from "../../shared/words.js";
 
-export const wordOf = (column) => (column.id === "inbox" ? "Idea" : stageWord(column));
+export const wordOf = stageWord;
 /** [[tone, how many]] of what moves in a column: red first, then quiet, then at work */
 export const movesOf = (column) => ["red", "quiet", "work"].map((tone) => [tone, column.rows.filter((row) => column.tones.get(row.id) === tone).length]).filter(([, n]) => n);
 export const SAID = { red: "red", quiet: "quiet", work: "at work" };
