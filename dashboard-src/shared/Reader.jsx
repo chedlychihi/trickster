@@ -31,7 +31,7 @@ export function Reader({ src, title, headed, meta = [], missing, url, onBack, on
   const { data, done, gone } = read;
   const head = data && /^\s*(?:<!--[\s\S]*?-->\s*)*#\s+(.+)\r?\n/.exec(data.text);
   const name = headed && head ? `${title}: ${head[1].trim().replace(CHIP_WORD, "")}` : title;
-  const lines = data && `${data.text.replace(/\n$/, "").split("\n").length} lines`;
+  const count = data?.text.replace(/\n$/, "").split("\n").length, lines = data && `${count} ${count === 1 ? "line" : "lines"}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(data.text); setCopied("Copied"); }
     catch { setCopied("The browser did not allow copying"); }
@@ -39,7 +39,7 @@ export function Reader({ src, title, headed, meta = [], missing, url, onBack, on
   return <div class="reader" data-reader ref={box}>
     <header class="reader-head">
       <button type="button" class="reader-back" data-doc-close aria-label="Back" title="Back" onClick={onBack}>‹</button>
-      <div><h2>{name}</h2><p>{[...meta, lines].filter(Boolean).map((one) => <span key={one}>{one}</span>)}</p></div>
+      <div><h2>{name}</h2><p>{[meta[0], lines, ...meta.slice(1)].filter(Boolean).map((one) => <span key={one}>{one}</span>)}</p></div>
       {data && <Button small onClick={copy}>{copied || "Copy text"}</Button>}
       <Button small control="close" label="Close" onClick={onClose}><Icon name="x" size={14} />Close</Button>
     </header>

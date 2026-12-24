@@ -151,7 +151,7 @@ function specRow(state, item, facts, spec) {
 /** The window's Documents tab: the spec, then the reviews, then the hand-offs, newest first */
 function storyDocuments(state, item, facts, spec) {
   const root = state.store.root, source = reportSources(root, state.config).find((one) => one.id === "handoff");
-  const files = filesOf(root, source).map((file) => ({ ...file, role: roleOf(file.name) })).filter((file) => file.role?.id === item.id);
+  const files = filesOf(root, source).map((file) => ({ ...file, role: roleOf(file.name) })).filter((file) => file.role?.id === item.id && file.role.role !== "pr-body"); // a pull request's text is no document of its own
   const rows = files.map(({ name, at, role: { role, part } }) => {
     const review = role.endsWith("reviewer");
     const verdict = review && facts.filter((fact) => fact.kind === "verdict" && String(fact.data?.role).split("/")[0] === role).sort((a, b) => String(a.ts).localeCompare(String(b.ts))).at(-1)?.data.verdict;
