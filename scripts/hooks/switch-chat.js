@@ -3,6 +3,7 @@
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:(?:\\s*,\\s*|\\s+)cap(.*))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
   [/^risky merge (on|off)$/i, (m) => ["riskyMerge", m[1]]],
+  [/^auto look (on|off)$/i, (m) => ["autoLook", m[1]]],
   [/^end the session and the night run$/i, () => ["nightRun", "off"]], // #1197: End session's words while a night is on
   [/^switch (\S+) (\S+)$/i, (m) => [m[1], m[2]]]];
 

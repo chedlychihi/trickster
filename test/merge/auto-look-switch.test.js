@@ -173,7 +173,7 @@ for (const [name, make] of [["merge --train", train], ["the GitHub train", gtrai
     switches(p);
     const run = p.train();
     assert.equal(run.status, 0, say(run));
-    assert.equal(p.states()[1], "MERGED", say(run));
+    assert.equal(p.states()[1], make === gtrain ? "CLOSED" : "MERGED", say(run)); // the GitHub train closes its members itself
     assert.match(run.stdout, LINE);
     assert.deepEqual(p.facts("look-standing").map((one) => [String(one.story), one.data.pr, one.data.sha]), [["1", 1, p.heads[0]]]);
   });

@@ -115,7 +115,7 @@ function lines(store, story, changed) {
   }).join("; ")}` : null;
 }
 /** Lows and lines asked again right before a merge: thrown */
-const stillClear = (store, story, changed) => { const why = story && [lows(store, story), lines(store, story, changed)].filter(Boolean).join("; "); if (why) throw new Error(why); };
+const stillClear = (store, story, changed, standing) => { const why = story && [lows(store, story), lines(store, story, changed), standing && require("./look-gate").turnedOff(store.root)].filter(Boolean).join("; "); if (why) throw new Error(why); }; // #1328: the switch read again
 
 /** Added to a refusal that has another reason; pending never hides a red sibling, optional checks never enter. No polling here. */
 function reds(checks, list, repo, github) {

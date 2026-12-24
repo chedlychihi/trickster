@@ -22,6 +22,9 @@ const SWITCH = {
   autoMerge: (to) => (to === "on"
     ? `Let trickster add checked and reviewed work to the main version without asking you? Risky work waits for you, unless you allowed that too.${undo("auto merge off", "type")}`
     : `Stop trickster adding work to the main version without asking? Work already added stays.${undo("auto merge on", "type")}`),
+  autoLook: (to) => (to === "on"
+    ? `Let trickster add screen work without waiting for your Look OK, when the picture check matched it to the drawing? You get the pictures afterwards.${undo("auto look off", "type")}`
+    : `Make screen work wait for your Look OK again? Work already added stays.${undo("auto look on", "type")}`),
   riskyMerge: (to, before) => `Set "add risky work without asking" to ${to}? It only does this while auto merge is on. Checks still run.${undo(`switch riskyMerge ${before}`, "type")}`,
 };
 
