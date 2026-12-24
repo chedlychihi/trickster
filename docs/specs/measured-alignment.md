@@ -111,8 +111,13 @@ The rules above as a throwaway script on the real `shot` browser path, 24-12, wi
 - `skills/orchestrate/ux-read.md`, `ux-round.md` (step 4), `ux-built.md`, `rules/component-sheet.md` (its `data-part` line): read by the ux-reviewer and the main conversation.
 - `docs/changes/1322-measured-alignment.md` (new).
 
-**Gone or changed**: changed `Breaks:` (B); it stands in the measurements file, not in the read's brief.
-**Old tests**: none to change. `test/docs/early-findings-texts.test.js` still finds `Breaks: ` in `ux-round.md`; the other text tests stay green.
+**Gone or changed**: changed `Breaks:` (Texts)
+**Old tests**:
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/docs/early-findings-texts.test.js` | keep | `Breaks: ` stays in `ux-round.md`; only the reader's brief loses it | Texts |
+
 **Lanes**: those `check` selects for these files; `trickster map touches` names no lane, so not checked here.
 **Build items**: 4.
 **In flight**: parts A and B on their own branch change `dashboard-src`, none of these files; no open PR changes them (`gh pr list`).
