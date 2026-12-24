@@ -1,93 +1,97 @@
 <!-- template: spec v4 -->
-# Release trial finds: a commit rule, and a first hour that says nothing false (#1307)
+# Release trial finds: a review before merge, a commit rule, a true first hour (#1307)
 
 Feature: trial finds
-Goal: a project with a commit rule or a PR title check can use the whole flow, and the first hour with trickster says nothing false.
-Who: a friend with their own project; every agent that commits there.
+Goal: a merge has the review its profile promises; a project with a commit rule or title check can use the whole flow; the first hour says nothing false.
+Who: a friend with their own project; every agent that works there.
 Flow:
-  1. An agent commits its failing tests → subject in the project's form, plus the body line `Tests first: <what>` → the gate counts it.
-  2. trickster commits by itself → its usual subject where the rule takes it, else `chore: <words>` with the words in the body.
-  3. `trickster ship --title "feat: x"` → PR title `feat: x (a-12)`.
-Who can do what: nothing new; `--no-verify` stays refused.
-Settings: none. Notifications: none. No question at setup.
-Reuse: `scripts/checks/feature-tests.js:testsFirst` (the one label test, read over the whole message); `scripts/story/clone.js:prTitle`, `refIn`, `titleWithoutRef`; `scripts/lib/runs.js:recordRed`. New: `scripts/lib/commit-words.js` (none exists).
+  1. `trickster merge` on a PR nobody reviewed → refused, naming `trickster next <id>`.
+  2. An agent commits its failing tests in the project's subject form, plus `Tests first: <what>` in the body → the gate counts it.
+  3. The setup PR runs its own lanes and is green.
+Who can do what: a reviewer agent approves; who built does not review. `--no-verify` stays refused.
+Settings: none new; the profile's `review` (`none`, `one`, `risky`). Notifications: none. No question at setup.
+Reuse: `scripts/ship/review-refusal.js:reviews`; `scripts/checks/feature-tests.js:testsFirst`; `scripts/story/clone.js:prTitle`, `refIn`, `titleWithoutRef`; `scripts/lib/runs.js:recordRed`. New: `scripts/lib/commit-words.js` (none exists).
+Threat model: a sloppy agent, and a PR that tries to pick the trickster version that judges it. Gap left: a project whose config lives on a branch that is not GitHub's default, while the default has none: a PR against a third branch without a config picks its own.
 
-## Root causes
-
-| Find | Cause (trial project, code) |
-| --- | --- |
-| 1 commit rule | The label `Tests first:` is read from the subject only (`scripts/checks/feature-tests.js`, `scripts/story/cards.js`, `scripts/codex/collect.js`). trickster's own subjects have one fixed form. scripts/ship/ship.js puts `a-12:` before every title. |
-| 2 template | `scripts/takeover/survey.js:fileParts`: any `.md` with an open box is a plan file. |
-| 3 notices | `scripts/install/update.js` prints a state step's notice whether or not the step changed anything; a fresh clone runs every step. |
-| 4 "failed" | scripts/lanes/check.js hands an unapproved lane to the saved cause as a red lane. |
-| 5 retro story | The first check, unapproved → `recordRed` files `red-check` → no story on the branch → scripts/story/retro-log.js makes "[Retro] Session problems" with empty details → drift "no description". Read in the trial's `stories.json` and `runs.jsonl`. |
-| 7 red setup PR | With checks on GitHub the base has no config yet: the fetch step (`scripts/install/trickster-ci-steps.yml`) and `scripts/lanes/plan-line.js` (`loadBaseConfig`) both stop. The failed plan also starts `check (windows-latest)` (`trickster-ci-parallel.template.yml`). Seen: bike-shop-trial PR 1, run 51639330499 (fetch step). |
-| 6 `.claude/rules` | Covered by #1298 part C: its audit lists and reads them, and its take-over files that audit. Its spec keeps them out of the take-over table on purpose. Left out here. |
+Causes of the finds and the ways weighed: `trial-finds-data.md`.
 
 ## Build items
 
-Part A, the commit rule (ships first):
+Order of the parts: C, A, B.
 
-1. One label test: a line starting `Tests first:` anywhere in the commit message, subject or body. Used by feature-tests (both places), `Cards.testsFirst` (its log format in scripts/story/cli-cards.js reads the whole message), and `collect.js:firstCommit`. `scripts/codex/partial.js` counts its `wip:` runs in the whole message too. The refusal texts of `fact-check.js` and `cards.js` name the body line.
-2. `scripts/lib/commit-words.js`: words in, subject and body out. Used by `spec-agree.js`, `scripts/story/shared-branch.js`, `scripts/codex/collect.js` (both commits), `scripts/install/fresh-repo.js`, `scripts/lib/traps.js`. `story spec-ready` takes `--subject "<text>"`.
-3. PR title: a conventional title gets the ref at its end. `clone.js` reads and strips both places; scripts/ship/ship.js builds it.
-4. Texts, short: rule `feature-spec` holds the form; agents/builder.md, agents/test-writer.md and the skill `pr-format` point at it.
+Part C, the review before merge (ships first):
+
+1. `review-refusal.js`: where `review` is `one` or `risky`, the card-reviewer's approval at the head is asked for every PR, except a short steering text (security-reviewer alone, as today).
+2. The same file: a PR without a story is refused there.
+3. One line "who still has to approve this head", read by the refusal, `trickster next <id>` and ship's last line; `next` says it for an open PR also without a built fact or card.
+
+Part A, the commit rule:
+
+4. One label test: a line starting `Tests first:` anywhere in the message. Used by feature-tests (both places), `Cards.testsFirst`, `collect.js:firstCommit`; `partial.js` counts `wip:` runs the same way. Log format `%x01%B%x02`, files only after `\x02`; no message: the subject. `fact-check` accepts any commit of `testsFirst(...).tests`. `Cards.testsFirst` takes the first labelled commit that touches a test file and refuses one that also touches code.
+5. `commit-words.js`. Real commits (`spec-agree.js`, `traps.js`, `fresh-repo.js`): as today, if refused once more with `chore:`. Commits no hook sees (`collect.js`, `shared-branch.js`): ask `git hook run --ignore-missing commit-msg -- <absolute temp file>` in the main checkout, never in a job's clone or stage; an unknown command counts as no hook. `Co-Authored-By` stays the last paragraph. `spec-ready` takes `--subject`.
+6. PR title with the ref at its end, for ship, auto-ship and the draft.
+7. Texts: rule `feature-spec` holds the form; agents/builder.md, agents/test-writer.md, `pr-format`, `hotfix`, skills/feature-build/SKILL.md and the refusal in `cards.js` follow.
 
 Part B, the first hour:
 
-5. An unapproved lane is no failure and no problem: not in the saved cause's failed lanes, not in `recordRed` (check and ship). A real red lane beside it still is. A new session story gets one line of details, so a real one is no drift.
-6. A template is never a plan file; a state step's notice prints only when `stories.json` changed, and step 19 loses its notice.
-7. The setup PR checks itself:
-   - The fetch step and `check --plan` use the PR's own config only when `git ls-tree <event base sha> -- trickster.config.json` succeeds and is empty.
-   - `result-windows` runs after a failed plan only outside a pull request, or when `vars.TRICKSTER_CI_SYSTEMS` names windows.
-   - The old text, with its steps, joins `ci-workflow.js:historical`, so it is still recognised as generated.
-
-| Way for find 7 | Verdict |
-| --- | --- |
-| Base without a config: read the PR's own | **picked**: only the first PR, and the workflow text stays one file |
-| Base without a config: newest tag, default config | lost: a stable tag may not read a dev project's config |
-| Base without a config: green, nothing run | lost: the first PR would check nothing |
-| Commit the workflow in a second PR | lost: one more step for a new user |
+8. An unapproved lane is no failure and no problem: not in the saved cause's failed lanes, not in `recordRed`. A new session story gets one line of details.
+9. A template is never a plan file; a state step's notice prints only when `stories.json` changed; step 19 loses its notice.
+10. The setup PR checks itself (value 13). The older workflow text joins `ci-workflow.js:historical`.
+11. First-hour commands: `first-push` pushes the base with `-u`; `settings` without a config says so in one line; `defaultBase` asks `origin/HEAD` first; one reader of `CLAUDE_CONFIG_DIR` for every `~/.claude` path.
 
 ## Use cases
 
-- A friend with a commit rule wants to agree a spec → Spec value 4
-- An agent there wants its tests-first commit to count → Spec value 1
-- A friend with a PR title check wants ship to pass it → Spec value 6
-- A friend with any other rule (ticket numbers) wants a way through → Spec value 5
-- A new user wants the audit to leave their templates alone → Spec value 7
-- A new user wants update and check to say only what is true → Spec value 8
-- A new user wants their setup PR to run the lanes and be green → Spec value 9
+- A friend wants nothing merged that nobody read → Spec value 1
+- A user with open stories wants to know what to do → Spec value 4
+- A friend with a commit rule wants the flow to work → Spec value 5
+- A friend with a title check wants ship to pass it → Spec value 9
+- A new user wants the audit to leave templates alone → Spec value 11
+- A new user wants update and check to say only what is true → Spec value 12
+- A new user wants a green setup PR → Spec value 13
 
 ## User journeys
 
 First and daily:
+- 1. a change is built 2. ship says who must approve 3. reviewer approves 4. merge → test: review
 - 1. commit rule on 2. spec agreed 3. tests committed 4. code 5. ship → test: rule
-- 1. first update 2. first check, lane not approved 3. status → test: first-hour
-- 1. setup with GitHub checks 2. setup PR 3. every lane runs on Linux, `check (ubuntu-latest)` green → test: ci
-Failure and recovery: 1. both subjects refused 2. the hook's line is shown 3. `--subject` or the agent's own subject passes → test: rule
+- 1. setup with GitHub checks 2. setup PR green → test: ci
+- 1. first update 2. first check 3. status → test: first-hour
+Failure and recovery: 1. merge refused 2. `trickster next` 3. reviewer 4. merge → test: review
 Another person or machine: 1. an old branch with `Tests first:` subjects 2. the gate still passes → test: rule
-Leaving and off: none: no rule in the project, nothing changes.
+Leaving and off: 1. profile `review: none` 2. merges as today → test: review
 
 ## Parts
 
 | Part | One concern | Build items |
 | --- | --- | --- |
+| C | a merge has the review the profile promises | 3 |
 | A | trickster's words pass a project's rule | 4 |
-| B | the first hour says nothing false | 3 |
+| B | the first hour says nothing false | 4 |
 
 ## Spec values
 
-1. The gate counts a commit whose message has a line starting `Tests first:` (any letter case), that changes a test file, before the first code commit. The files and order rules do not change.
-2. An agent writes the subject in the project's own form. Where that cannot start `Tests first:`, the second `-m` is `Tests first: <what>`.
-3. A rule that refuses that too: the agent reports BLOCKED with the hook's line. Never `--no-verify`.
-4. trickster's own commit keeps today's subject, unless the project is strict: its `commit-msg` hook refuses that subject (`git hook run commit-msg`), or it has no such hook and has a commitlint config. Then the subject is `chore: <words, lower-case start, 100 characters at most>` and the body holds the words as today.
-5. `story spec-ready <id> --agreed|--unattended --subject "<text>"` uses that subject. A refused commit leaves the spec as it was and names this flag and the hook's first line.
-6. A `--title` starting `word:` or `word(scope):` becomes `<title> (<ref>)`; any other stays `<ref>: <title>`.
-7. No plan file, in root, `docs/` or `.github/`, any letter case: `pull_request_template` and `issue_template` (with or without `.md`, `.txt`), and every file in folders of those two names.
-8. A clone without stories gets no story migration notice. An unapproved lane is "not approved yet", never "failed".
+Review before merge:
 
-9. The first PR, when the base has no config, runs every lane of its own config on the PR's systems (Linux by default) and judges them as any PR does. CI approves lanes in its throwaway clone on every PR, so an unapproved lane changes nothing there. Once the base has a config, only the base picks the version; a base config that cannot be read stays red.
+1. With `review` `one` or `risky`, a PR merges only with a reviewer's approval of exactly its newest commit, from the first time on. Card, spec or story kind make no difference. `risky` keeps the security review on top. `none` stays as today.
+2. A PR without a story is refused: a verdict needs a story.
+3. A PR of only documents or specs needs it too. In Light mode the main conversation built, so an agent reviews.
+4. Stories already open need one reviewer run; `trickster next <id>` names it. Your own accept stays a way through. Nothing gets looser.
+
+Commit rule:
+
+5. A line starting `Tests first:` anywhere in the message counts. The rules on files and order do not change.
+6. An agent writes the subject in the project's form. Refused with the body line too: it reports BLOCKED. Never `--no-verify`.
+7. trickster's own commits keep today's words; a project that refuses them gets `chore: <words>` with the words in the body. A project is strict when its `commit-msg` hook refuses, or, for commits no hook sees, when it has a commitlint config and no hook.
+8. Any other rule: `story spec-ready --subject "<text>"`.
+9. A title `type: x` with a lower-case type becomes `type: x (a-12)`; any other stays `a-12: x`. In a strict project, auto-ship and the draft use `chore: <title> (a-12)`.
+
+First hour:
+
+10. An unapproved lane is "not approved yet", never "failed".
+11. Never a plan file, in root, `docs/` or `.github/`: `pull_request_template`, `issue_template` and the folders of those names.
+12. A clone without stories gets no story notice.
+13. The setup PR uses its own config only when neither its base commit nor the default branch has one. It runs every lane on Linux. After that only the base picks the version.
+14. After `first-push`, `git pull` works. A branch without a config says so. trickster finds Claude's folder where `CLAUDE_CONFIG_DIR` puts it.
 
 ## Touches
 
@@ -97,117 +101,135 @@ Paths without code marks are also named by a running story.
 
 | File | Change | Callers |
 | --- | --- | --- |
-| `scripts/checks/feature-tests.js` | label test; commits carry the message | gate, `fact-check.js`, `tool-facts.js`, `collect.js`, `cheap-gates.js` |
-| `scripts/story/cards.js`, scripts/story/cli-cards.js | `testsFirst`, `commitsOf`, log format | `story card review` |
-| `scripts/story/fact-check.js` | refusal words | stop and hand-back hooks |
-| `scripts/codex/collect.js`, `scripts/codex/partial.js` | items 1, 2 | `trickster codex collect` |
-| `scripts/lib/commit-words.js` | new | the five in item 2 |
-| `scripts/story/spec-agree.js`, `scripts/story/shared-branch.js` | commit words; `--subject` (parsed where `--agreed` is) | `story spec-ready`, shared branch |
-| `scripts/install/fresh-repo.js`, `scripts/lib/traps.js` | commit words | setup, `traps flush` |
-| `scripts/story/clone.js`, scripts/ship/ship.js | title | ship, `restore.js`, `watcher.js`, `ship/story.js` |
-| scripts/lanes/check.js, `scripts/lib/runs.js` | item 5 | check, ship, train |
-| scripts/story/retro-log.js | `sessionStory` details | every retro recorder |
-| `scripts/takeover/survey.js` | skip templates | `trickster audit` |
-| `scripts/install/trickster-ci-steps.yml`, `trickster-ci-parallel.template.yml`, `ci-workflow.js`, `scripts/lanes/plan-line.js` | item 7 | setup, update, CI, merge gate (`ci-file.js:generatedFor`) |
-| `scripts/install/update.js`, `scripts/lib/migrations.js` | notices | `trickster update` |
-| `rules/feature-spec.md`, agents/builder.md, agents/test-writer.md, `skills/pr-format/SKILL.md` | texts | agents |
+| `scripts/ship/review-refusal.js` | items 1-3 | `merge.js:ready` (merge, `--auto`, Away), trains |
+| `scripts/story/steps-plan.js`, `scripts/story/next.js`, scripts/ship/ship.js | the same line | `trickster next`, session start, ship's end |
+| `scripts/checks/feature-tests.js`, `scripts/story/fact-check.js` | item 4 | gate, hooks, `tool-facts.js`, `collect.js` |
+| `scripts/story/cards.js`, scripts/story/cli-cards.js | `testsFirst`, `commitsOf`, log format, refusal | `story card review` |
+| `scripts/codex/collect.js`, `scripts/codex/partial.js` | items 4, 5 | `codex collect` |
+| `scripts/lib/commit-words.js` (new), `scripts/story/spec-agree.js`, `scripts/story/shared-branch.js`, `scripts/install/fresh-repo.js`, `scripts/lib/traps.js` | item 5 | spec-ready, setup, `traps flush` |
+| `scripts/story/clone.js`, scripts/ship/ship.js, `scripts/ship/auto-ship.js`, `scripts/lanes/check-github-rules.js`, scripts/story/cli.js | item 6 | ship, draft, `restore.js`, `watcher.js`, `ship/story.js` |
+| `rules/feature-spec.md`, agents/builder.md, agents/test-writer.md, `skills/pr-format/SKILL.md`, `skills/hotfix/SKILL.md`, skills/feature-build/SKILL.md | item 7 | agents |
+| scripts/lanes/check.js, `scripts/lib/runs.js`, scripts/story/retro-log.js | item 8 | check, ship, train |
+| `scripts/takeover/survey.js`, `scripts/install/update.js`, `scripts/lib/migrations.js` | item 9 | audit, update |
+| `scripts/install/trickster-ci-steps.yml`, `ci-workflow.js`, `scripts/lanes/plan-line.js` | item 10 | setup, update, CI, `ci-file.js:generatedFor` |
+| `scripts/install/first-push.js`, `scripts/lib/settings.js`, `scripts/install/repo-state.js`, `scripts/lib/claude-home.js` (new), `scripts/install/plugin-update.js`, `scripts/claude-tools.js`, `scripts/install/analyse.js` and the other readers of the variable | item 11 | first-push, settings, setup, doctor, `update --latest` |
 
-**Gone or changed**: changed `branch needs a "Tests first:" commit` (A); changed `is not Tests first:` (A); gone `the plan is the open batch of at most 3 features` (B)
+**Gone or changed**: changed `needs the card-reviewer's APPROVED at` (C); changed `branch needs a "Tests first:" commit` (A); changed `is not Tests first:` (A); gone `the plan is the open batch of at most 3 features` (B)
 
-**Old tests** (names searched; `trickster tests old` had no names to go by yet):
+**Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 | --- | --- | --- | --- |
-| `test/story/fact-recording.test.js` | update | the new refusal words, where asserted | A |
-| `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input gets the new log format only if it builds one | A |
+| `test/unit/short-path.test.js` | keep | readers rule unchanged | C |
+| `test/merge/design-gate.test.js` | update | its "words only, no verdict" merge now needs an approval or `review: none` | C |
+| `test/story/fact-recording.test.js` | update | new refusal words, where asserted | A |
+| `test/story/phase4-tests-first.test.js` | keep | | A |
+| `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input follows the log format if it builds one | A |
 
-**Lanes**: unit, story, install and those the files select; each new test file joins its area lane.
-**Build items**: 7
-**In flight**: all four rebase on whichever merges first; A is small and should not wait.
+Tests under `test/merge` and `test/ship` that merge with no verdict will turn red with part C: not counted, not tried. A test not about review gets an approval in its shared helper, never a looser rule.
+
+**Lanes**: merge, ship, unit, story, install and those the files select; each new test file joins its area lane.
+**Build items**: 11
+**In flight**:
 
 | File | Also named by |
 | --- | --- |
 | agents/builder.md | #689, #1298, #1304 |
 | agents/test-writer.md | #689, #1298 |
-| scripts/ship/ship.js, scripts/story/cli-cards.js, scripts/story/retro-log.js | #689 |
+| scripts/ship/ship.js, scripts/story/cli.js, scripts/story/cli-cards.js, scripts/story/retro-log.js, skills/feature-build/SKILL.md | #689 |
 | scripts/lanes/check.js | #1300 |
 
 ## Alternatives and non-goals
 
-| Way for find 1 | Verdict |
-| --- | --- |
-| Gate also reads `type: tests first` | lost: conventional rules only |
-| Drop the label; the recorded fact and the files decide | lost: any earlier test change would count, and Light mode records that fact itself |
-| A config key, or parsing the project's rule | lost: a question at setup, or a parser for every tool |
-| A git trailer with its own key | lost: a second word to learn and check |
-| The same words on any message line; own commits ask the project's hook | **picked**: one regular expression, any subject rule |
-
-An old workflow file keeps working: with a config on the base its fetch step reads as before, whatever its `on:` block says. The setup PR carries the new file, and a pull request runs the file of its own merge commit.
+The ways weighed: `trial-finds-data.md`.
 
 Not included:
 
-- `Version <v>` commits (only a project that publishes a plugin's dev versions) and `Merge …` subjects (commitlint skips them).
-- A rule checked only in CI and not by commitlint: agents follow values 2 and 3; trickster's own subjects stay plain.
+- #1229 (fewer reviewers when the change cannot be read; approval before GitHub is green): not settled here, stays.
+- Who may write a forced accept: unchanged.
+- `Version <v>` commits (plugin projects only) and `Merge …` subjects (commitlint skips them).
+- A commit rule checked only in CI: trickster's real commits stay plain there.
 - GitLab and other hosts' template folders.
-- A PR against a branch without a config picks its own version, as the first PR does; that merge does not reach the base.
+- A failed plan still starts `check (windows-latest)`, as today: skipping it could let a failed plan pass as skipped.
 
 ## Design probe
 
 Uncovered: a title check with its own length limit → Not included.
-General form: `commit-words.js` is the one place that decides a commit's form.
-Wins: commitlint projects work at once; later commit writers call one function.
-Cost: one hook run per own commit (not timed); no CI time.
-Changeability: a new form is one branch in `commit-words.js`.
-Loop: none: no state is opened.
+General form: one place says who must approve; `commit-words.js` decides a commit's form.
+Wins: the profile's promise holds in every project; commitlint projects work.
+Cost: one reviewer run for each PR that had none; one hook run per own commit (not timed).
+Changeability: a new reader is one line in `review-refusal.js`.
+Loop: a refused merge opens it, the verdict closes it, `trickster next` shows it until then.
 
 ## Rollout
 
-- Pin window: no config or state change, no migration. An older pinned copy does not read the body line: its gate refuses until the update.
-- The new workflow needs a tag with item 7 in `plan-line.js`: a stable-channel setup PR stays red until a stable release has it.
-- An existing project gets the new file by `trickster update --workflow`; nothing forces it.
+- Part C has no migration: from the update on, an open PR without an approval is refused, in this repository too.
+- An older pinned copy does not read the body line: its gate refuses until the update.
+- The setup PR is green only with a tag that holds item 10: a stable-channel project stays red until a stable release.
+- An existing project gets the new workflow by `trickster update --workflow`; an old file keeps working, since its base has a config.
 - Undo: revert the part's PR.
 
 ## Contract
 
 | Kind | Text |
 | --- | --- |
+| changed, merge refusal | `PR #<n>: #<id> needs the card-reviewer's APPROVED at <sha>: trickster next <id>` |
+| added, merge refusal | a PR without a story, with the `trickster story add` line of today |
 | changed, gate | a `Tests first:` line anywhere in the message counts |
 | added, flag | `story spec-ready --subject "<text>"` |
-| changed, PR title | `<title> (<ref>)` for a conventional title |
+| changed, PR title | value 9 |
 | changed, saved cause | `not approved yet: lane <names>` |
-| kept | `--grep "^Spec: …"` finds the line in the body too |
-| changed, workflow | the fetch step and the `result-windows` condition |
+| changed, workflow | the fetch step |
 | removed | the step 19 notice |
 
 ## Test plan
 
-Journey rule (`test/story/commit-rule.test.js`), in a repository whose `commit-msg` hook is a node script:
+Journey review (`test/merge/first-review.test.js`):
+  1. Review `one`, no card, no spec, no verdict → refused, naming `next`; `next` and ship name the card-reviewer.
+  2. An approval at the head merges; one at an older head is refused.
+  3. Refused: a code PR without a story; a long documents-only PR without a verdict.
+  4. `none` merges with no verdict; the owner's accept merges; a train and `--auto` refuse as merge does.
+
+Journey rule (`test/story/commit-rule.test.js`), with a `commit-msg` hook that is a node script:
   1. `spec-ready --agreed` commits; with no hook the subject is today's.
-  2. `test: x` with the body line counts for the gate, the card order and `codex collect`; without the line it does not.
-  3. Refused: both forms → the spec is unchanged, the hook's line and `--subject` are named; `--subject` passes.
-  4. An old `Tests first:` subject passes; the body line after a code commit does not.
-  5. Ship: `feat: x` → `feat: x (a-1)`; the story is read back from that title.
+  2. `test: x` with the line in a body of several lines counts for the gate, card order and collect.
+  3. Refused: both forms → spec unchanged, hook's line and `--subject` named.
+  4. An old subject passes; the line after code does not; a labelled commit with code is refused by card order; fact-check takes a later qualifying commit.
+  5. `feat: x` → `feat: x (a-1)`, read back; `Fix: x` keeps the front ref; auto-ship in a strict project.
 
 Journey first-hour (`test/story/first-hour.test.js`):
-  1. A check with an unapproved lane → no retro entry, no story, cause "not approved yet"; a red approved lane still records.
-  2. `update` with no stories → no story notice; with stories that change → the notice.
+  1. Unapproved lane → no retro story, cause "not approved yet"; a red approved lane still records.
+  2. `update` without stories → no notice.
   3. Audit: each template place is no plan file; `TODO.md` still is.
+  4. `first-push` sets the base's upstream; `settings` without a config prints one line; `origin/HEAD` beats `init.defaultBranch`; a plugin recorded under `CLAUDE_CONFIG_DIR` is found.
 
-Journey ci (`test/install/ci-route-setup.test.js`, on the workflow text as written):
-  1. Its fetch script, base without a config → reads the PR's; base with one → reads the base's; unknown base sha → fails.
-  2. `check --plan` in a repository whose base has no config → every lane; a broken base config → refused.
-  3. `result-windows` holds the new condition; the older text is still recognised and rewritten.
+Journey ci (`test/install/ci-route-setup.test.js`):
+  1. Fetch script: base and default without config → the PR's; base with one → the base's; unknown base → fails.
+  2. Refused: a side branch without a config while the default has one.
+  3. `check --plan` on such a base → every lane; the older workflow text is still recognised.
 
-Rules (unit tests, `test/unit/commit-words.test.js`): no rule; hook refuses; commitlint config without hook; 100 characters.
+Rules (unit tests, `test/unit/commit-words.test.js`): no hook; hook refuses; commitlint without hook; `git hook` unknown; `Co-Authored-By` last; 100 characters.
 
-Real runs before done: the made-up shop with its hook, from spec agreed to an opened PR; last, a new setup PR on the trial repository, green.
+Real runs before done: last, on a fresh repository with the commit hook: setup, a green setup PR, a merge refused without review, then merged.
 
-Test files: `test/story/commit-rule.test.js`, `test/story/first-hour.test.js`, `test/unit/commit-words.test.js`, `test/install/ci-route-setup.test.js`
+Test files: `test/merge/first-review.test.js`, `test/story/commit-rule.test.js`, `test/story/first-hour.test.js`, `test/unit/commit-words.test.js`, `test/install/ci-route-setup.test.js`
 
 ## Open questions
 
-None.
+1. A PR without a story (a bot, a contributor): refused, or merged as today? Recommended: refused (value 2).
+2. A PR of only documents or specs: one review too, or free? Recommended: one review (value 3).
+
+## Critique
+
+- A side branch without a config let a PR pick its version → taken, value 13, Threat model, test ci 2.
+- The new Windows condition could let a failed plan pass as skipped → taken, dropped.
+- The hook was asked in a job's clone → taken, build item 5.
+- A probe where trickster really commits → taken, build item 5: commit, then once more.
+- Fact and card order disagree with the new label → taken, build item 4, test rule 4.
+- The log format broke on a body of several lines → taken, build item 4, test rule 2.
+- A title ending in a ref was read too widely; auto-ship and draft missed → taken, value 9, Touches.
+- Texts and the fresh-repository run were missing → taken, build item 7, Test plan.
 
 ## Status
 
-24-12: drafted. Nothing built or tried; the critic has not read it.
+24-12: parts A and B read by the critic and corrected; part C new, not read. Nothing built or tried.

@@ -1,0 +1,44 @@
+<!-- template: spec -->
+# Trial finds (#1307): causes and ways
+
+The spec: `docs/specs/trial-finds.md`.
+
+## Root causes
+
+| Find | Cause (trial project, code) |
+| --- | --- |
+| 1 commit rule | The label `Tests first:` is read from the subject only (`scripts/checks/feature-tests.js`, `scripts/story/cards.js`, `scripts/codex/collect.js`). trickster's own subjects have one fixed form. scripts/ship/ship.js puts `a-12:` before every title. |
+| 2 template | `scripts/takeover/survey.js:fileParts`: any `.md` with an open box is a plan file. |
+| 3 notices | `scripts/install/update.js` prints a state step's notice whether or not the step changed anything; a fresh clone runs every step. |
+| 4 "failed" | scripts/lanes/check.js hands an unapproved lane to the saved cause as a red lane. |
+| 5 retro story | The first check, unapproved → `recordRed` files `red-check` → no story on the branch → scripts/story/retro-log.js makes "[Retro] Session problems" with empty details → drift "no description". Read in the trial's `stories.json` and `runs.jsonl`. |
+| 6 `.claude/rules` | Covered by #1298 part C: its audit lists and reads them. Left out here. |
+| 7 red setup PR | With checks on GitHub the base has no config yet: the fetch step (`scripts/install/trickster-ci-steps.yml`) and `scripts/lanes/plan-line.js` (`loadBaseConfig`) both stop. Seen: bike-shop-trial PR 1, run 51639330499 (fetch step). |
+| 8 merge without review | `scripts/ship/review-refusal.js:reviews` asks for the card-reviewer only with an older verdict (`reviewed`), a short or steering text (`readers`) or carried code. A first normal change is asked nothing. A code PR without a story passes too. Read in code; seen in the trial (story 1 merged, no verdict). |
+| 9 pull after first push | `scripts/install/first-push.js` pushes without an upstream: `git pull` on the base says there is no tracking information. |
+| 10 branch without a config | `trickster settings` prints a raw ENOENT (`scripts/lib/settings.js:teamOf`). `doctor --setup` guesses `master`: `repo-state.js:defaultBase` asks git's `init.defaultBranch`, not origin's default. |
+| 11 moved plugin not seen | `plugin-update.js`, `scripts/claude-tools.js` and `analyse.js` read `~/.claude` and ignore `CLAUDE_CONFIG_DIR`: `update --latest` ends with `FAIL no install record`. |
+
+## Ways weighed
+
+| Find 8 | Verdict |
+| --- | --- |
+| Where review is not `none`, drop the `reviewed` and `readers` condition | **picked**: one rule in the one place every merge passes |
+| Ask an `approved` fact for every merge | lost: a second rule beside the roles, and `none` needs an exception |
+| GitHub's required review | lost: a one-person project cannot approve its own PR |
+| ship starts the reviewer itself | lost: stops no merge |
+
+| Find 1 | Verdict |
+| --- | --- |
+| Gate also reads `type: tests first` | lost: conventional rules only |
+| Drop the label; fact and files decide | lost: any earlier test change would count, and Light mode records that fact itself |
+| A config key, or parsing the project's rule | lost: a question at setup, or a parser for every tool |
+| A git trailer with its own key | lost: a second word to learn and check |
+| The same words on any message line | **picked**: one regular expression, any subject rule |
+
+| Find 7 | Verdict |
+| --- | --- |
+| Base and default branch without a config: read the PR's own | **picked**: only the first PR, and the workflow text stays one file |
+| Newest tag, default config | lost: a stable tag may not read a dev project's config |
+| Green, nothing run | lost: the first PR would check nothing |
+| Commit the workflow in a second PR | lost: one more step for a new user |
