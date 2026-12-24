@@ -208,12 +208,12 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
         // #1181: a ux-reviewer that only drew owes no verdict; asked about only when the story holds a screen change
         if (earlier.length && !judged && next.stage !== "done" && (role !== "ux-reviewer" || holdsScreen(ctx, next))) next = RC.askNoVerdict(next, { role, now: ctx.now });
       } else if (result?.valid) {
-        const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha }, kind: "report" });
+        const e = logEntry(next, "report", clip(`${result.data.role}: ${result.data.verdict} sha=${result.data.sha}${report ? ` (${report})` : ""}`, 300), { by: "hook", now: ctx.now, fields: { role: result.data.role, verdict: result.data.verdict, sha: result.data.sha, plain: parsed.plain }, kind: "report" });
         if (e.error) return e;
         next = RC.closeByVerdict(e.item, { role, verdict: result.data.verdict, sha: result.data.sha, now: ctx.now });
         if (codex) for (const text of findings) { const finding = logEntry(next, "finding", clip(text, 200), { by: "codex", now: ctx.now, fields: { sha: result.data.sha } }); if (!finding.error) next = finding.item; }
       } else if (report) {
-        const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now });
+        const e = require("../story/management").logReport(next, clip(`${role}: ${report}`, 300), { by: "hook", now: ctx.now, plain: parsed.plain });
         if (!e.error) next = e.item;
       }
       if ((result || late) && !(late && !(next.steps || []).some((step) => isRoundCap(step) && step.by === "hook" && !step.done))) {

@@ -64,13 +64,13 @@ test("each stage stands in the named stages, and only a look offers its yes", { 
   }
 });
 
-test("the window shows done-when lines, steps, notes and history; markup in a title stays text", { timeout: 120000 }, async (t) => {
+test("the window shows the checklist, the note and history; markup in a title stays text", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   assert.equal(where.store.change((list) => H.lib("story", "stories.js").stepStory(list, "1", { add: "Write the sum", type: "task", serves: 1 }, { by: "you" })).status, 200);
   patch(where, 1, { note: { text: "Keep the tax apart", by: "you", at: H.ago(1000) } });
   where.store.record({ story: "1", kind: "tests-written", data: { branch: "feature/a-1-cart", commit: "a".repeat(40), failing: 2 } });
   const page = await windowOf(t, dashboard, 1);
-  assert.match(words(await shown(page, "[data-done-when]")), /x/);
+  assert.match(words(await shown(page, "[data-checklist]")), /x/);
   assert.match(words(await shown(page, '[data-step="1"]')), /Write the sum/);
   assert.match(words(part(page, "[data-win-notes]")), /Keep the tax apart/);
   await H.tab(page, "history");

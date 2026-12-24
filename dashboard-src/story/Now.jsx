@@ -9,8 +9,8 @@ import { ago, plural, titleOf, waitsFor } from "../shared/words.js";
 const ASKS = ["question", "blocker", "round cap", "look", "merge", "codex", "proposal"];
 const ANSWERED = ["question", "blocker", "round-cap", "look"];
 /** "2026-12-28…" → "28-12" */
-const dayOf = (at) => { const found = /^\d{4}-(\d\d)-(\d\d)/.exec(String(at)); return found ? `${found[2]}-${found[1]}` : ""; };
-const clockOf = (at) => (Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "");
+export const dayOf = (at) => { const found = /^\d{4}-(\d\d)-(\d\d)/.exec(String(at)); return found ? `${found[2]}-${found[1]}` : ""; };
+export const clockOf = (at) => (Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "");
 
 /** { kind, need? } of the one block, or null */
 export function waitOf({ row, record, data, meta, ended }) {

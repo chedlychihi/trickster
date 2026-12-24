@@ -8,7 +8,7 @@ const path = require("node:path");
 const H = require("../helpers/new-story-window");
 const { readView, writeView } = require("../../scripts/story/view");
 
-const { sample, serve, story, patch, fact, card, windowOf, win, part, shown, click, key, sent, type, tab, words, legacyMove, ago } = H;
+const { sample, serve, story, patch, fact, windowOf, win, part, shown, click, key, sent, type, tab, words, legacyMove, ago } = H;
 const served = async (t) => { const { where } = sample(t); return { where, dashboard: await serve(t, where.main) }; };
 const all = (page, selector) => [...(win(page)?.querySelectorAll(selector) ?? [])];
 /** Half past a minute about `ms` ago: a time two records share, never split by a minute's edge */
@@ -44,18 +44,12 @@ test("an agent is named only while one works; a question alone turns the current
   assert.match(words(await shown(both, "[data-holder]")), /Builder/);
 });
 
-test("a Done story says when it was merged, has no stage bar, and 'What changed' comes first in tab Story", { timeout: 120000 }, async (t) => {
+test("a Done story says when it was merged, has no stage bar", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   patch(where, 4, { link: { branch: "docs/a-4-notes", pr: 535 }, resolution: { kind: "done", pr: 535, by: "you", at: ago(3600000) } });
   const page = await windowOf(t, dashboard, 4);
   assert.match(words(await shown(page, '[data-win-wait="ended"]')), /#535 merged/);
   assert.equal(part(page, "[data-win-stages]"), null);
-  const changed = await shown(page, "[data-what-changed]");
-  assert.match(words(changed), /What changed/);
-  assert.match(words(changed), /535.*Merged|Merged.*535/);
-  assert.equal(all(page, "[data-what-changed], [data-done-when]")[0], changed, "first in tab Story");
-  assert.equal(part(page, "[data-done-when] input").checked, true);
-  assert.equal(all(page, "[data-done-when] label .chip").length, 0, "a row has no badge");
 });
 
 test("a question is answered from tab History, in the pinned block, with Undo there", { timeout: 120000 }, async (t) => {
@@ -84,15 +78,15 @@ test("the tabs count what they hold, move by arrow keys, and an empty one says i
   patch(where, 1, { log: [] });
   const page = await windowOf(t, dashboard, 1);
   await shown(page, "[data-tab]", "tabs");
-  assert.deepEqual(all(page, "[data-tab]").map((el) => el.getAttribute("data-tab")), ["story", "docs", "runs", "history"]);
+  assert.deepEqual(all(page, "[data-tab]").map((el) => el.getAttribute("data-tab")), ["story", "docs", "history"]);
   assert.equal(part(page, '[data-tab="story"] .chip'), null, "tab Story has no count");
-  for (const name of ["docs", "runs", "history"]) assert.equal(words(part(page, `[data-tab="${name}"] .chip`)), "0", name);
-  for (const [name, line] of [["docs", /No spec yet/], ["runs", /No runs yet/], ["history", /No history yet/]]) {
+  for (const name of ["docs", "history"]) assert.equal(words(part(page, `[data-tab="${name}"] .chip`)), "0", name);
+  for (const [name, line] of [["docs", /Nothing written yet/], ["history", /No history yet/]]) {
     key(page, part(page, `[data-tab="${selected(page)}"]`), "ArrowRight");
     await page.until(() => selected(page) === name && line.test(empties(page)), 6000, `tab ${name} with its empty line`);
   }
   key(page, part(page, '[data-tab="history"]'), "ArrowLeft");
-  await page.until(() => selected(page) === "runs", 6000, "back to Runs");
+  await page.until(() => selected(page) === "docs", 6000, "back to Documents");
 });
 
 test("tab Story keeps what it showed; saving a note from another tab opens it; Escape closes and a reopened story starts there", { timeout: 120000 }, async (t) => {
@@ -109,7 +103,6 @@ test("tab Story keeps what it showed; saving a note from another tab opens it; E
   form.querySelector("[data-submit]").click();
   await sent(page, "/api/stories/1/note");
   await page.until(() => selected(page) === "story" && /Ask about rounding/.test(words(part(page, "[data-win-notes]"))), 6000, "the note, shown in tab Story");
-  assert.match(words(win(page)), /Last check/);
   assert.match(words(part(page, ".story-head")), /security/);
   await tab(page, "history");
   key(page, win(page), "Escape");
@@ -119,22 +112,21 @@ test("tab Story keeps what it showed; saving a note from another tab opens it; E
   assert.equal(selected(page), "story");
 });
 
-test("Documents shows the spec and its text, the branch, a PR link and the job card command; markup stays text", { timeout: 120000 }, async (t) => {
+test("Documents shows the spec, which opens in the reader, the branch and a PR link; markup stays text", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   H.github(where, "shop");
   spec(where, "cart.md", "# Cart spec\n<b>bold</b> <script>alert(1)</script>\n");
-  card(where, 1);
   patch(where, 1, { title: "<b>Cart</b> <script>x()</script>", link: { branch: "feature/a-1-cart", pr: 535 } });
   fact(where, 1, "spec-agreed", { data: { spec: "docs/specs/cart.md" } });
   const page = await windowOf(t, dashboard, 1);
   await tab(page, "docs");
-  const text = await shown(page, "[data-spec-text]", "spec text");
-  await page.until(() => text.textContent.includes("<script>alert(1)</script>"), 6000, "the spec's text as written");
-  assert.match(words(part(page, '[data-doc="spec"]')), /docs\/specs\/cart\.md/);
-  assert.match(words(part(page, '[data-doc="branch"]')), /feature\/a-1-cart/);
-  assert.equal(part(page, '[data-doc="pr"] a').getAttribute("href"), "https://github.com/acme/shop/pull/535");
-  assert.match(words(part(page, '[data-doc="card"]')), /trickster story card brief 1.*Copy command/);
-  assert.equal(words(part(page, '[data-tab="docs"] .chip')), "4");
+  await click(page, '[data-doc-row][data-kind="spec"] [data-doc-open]');
+  await page.until(() => part(page, "[data-doc-text]")?.textContent.includes("<script>alert(1)</script>"), 6000, "the spec's text as written");
+  part(page, "[data-reader] [data-doc-close]").click();
+  await page.until(() => !part(page, "[data-reader]"), 6000, "back to the list");
+  assert.match(words(win(page)), /feature\/a-1-cart/);
+  assert.equal(part(page, '.story-where a').getAttribute("href"), "https://github.com/acme/shop/pull/535");
+  assert.equal(words(part(page, '[data-tab="docs"] .chip')), "1", "documents only");
   assert.equal(all(page, "script").length + all(page, "b script").length, 0);
   assert.match(part(page, "[data-win-title]").getAttribute("title"), /<script>/);
 });
@@ -145,22 +137,23 @@ test("a spec only on a branch says so; without a GitHub remote, or with a PR tha
   patch(where, 1, { link: { branch: "feature/a-1-cart", pr: 535 } });
   const page = await windowOf(t, dashboard, 1);
   await tab(page, "docs");
-  await page.until(() => /Not in this checkout yet/.test(words(win(page))), 6000, "the line for a spec that is not here");
-  assert.match(words(part(page, '[data-doc="spec"]')), /docs\/specs\/branch-only\.md/);
-  assert.match(words(part(page, '[data-doc="pr"]')), /#535/);
-  assert.equal(part(page, '[data-doc="pr"] a'), null);
+  await click(page, '[data-doc-row][data-kind="spec"] [data-doc-open]');
+  await page.until(() => /not on main yet/.test(words(win(page))), 6000, "the line for a spec that is not here");
+  assert.match(words(win(page)), /PR #535/);
+  assert.equal(part(page, '.story-where a'), null);
   const second = await served(t);
   H.github(second.where, "other");
   for (const pr of ["javascript:alert(1)", "1/../../x"]) {
     patch(second.where, 1, { link: { branch: "feature/a-1-cart", pr } });
     const bad = await windowOf(t, second.dashboard, 1);
     await tab(bad, "docs");
-    await shown(bad, '[data-doc="branch"]');
-    assert.equal(part(bad, '[data-doc="pr"] a'), null, pr);
+    await bad.until(() => /feature\/a-1-cart/.test(words(win(bad))), 6000, "where the work is");
+    assert.equal(part(bad, '.story-where a'), null, pr);
+    assert.equal(all(bad, 'a[href^="javascript:"]').length, 0, pr);
   }
 });
 
-test("History is one line of log and listed facts, newest first: at most 50 facts, one already logged only once", { timeout: 120000 }, async (t) => {
+test("History is one line of log and listed facts, newest first: all facts, one already logged only once", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
   for (let n = 200; n > 0; n -= 1) fact(where, 1, "built", { ago: 600000 + n * 60000 });
   const asked = halfPast(120000), at = asked.toISOString();
@@ -170,9 +163,10 @@ test("History is one line of log and listed facts, newest first: at most 50 fact
   patch(where, 1, { log: [{ at, by: "you", type: "note", kind: "look-asked", text: "Asked for a <b>look</b>" }] });
   const page = await windowOf(t, dashboard, 1);
   await tab(page, "history");
+  await click(page, '[data-history-switch="all"]');
   await shown(page, "[data-fact]", "fact rows");
   const rows = all(page, "[data-fact]");
-  assert.ok(rows.length <= 50 && rows.length >= 49, `${rows.length} fact rows`);
+  assert.match(words(part(page, "[data-win-history]")), /\d+ more on this day|200 times since/, "none of the 200 is cut off");
   assert.equal(rows[0].getAttribute("data-fact"), "unhold", "newest first");
   assert.match(words(rows[0]), /<script>x\(\)<\/script>/);
   assert.equal(part(page, '[data-fact="look-asked"]'), null, "the log already says it");
