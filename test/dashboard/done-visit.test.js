@@ -108,3 +108,16 @@ test("part A: a merge written down after you last looked is new, also an older o
   assert.deepEqual(body.rows.map((row) => row.id), [late, unwritten]);
   assert.equal(body.merged, 2);
 });
+
+test("part D: a new visit while a day is open by hand reads that day again", { timeout: 120000 }, async (t) => {
+  const { w, storage, dashboard } = await visit(t);
+  const old = h.merged(w, "Merged two days ago", 48 * 60);
+  const page = await h.board(t, dashboard, { storage });
+  await h.openDone(page, "[data-day] [data-done-open]");
+  page.$$(`${h.S} [data-day] [data-done-open]`).at(-1).click();
+  await page.until(() => h.rowIds(page, "[data-day]").includes(old), 6000, "the opened day");
+  h.touch(page);
+  await page.advance(31 * MIN);
+  h.touch(page);
+  await page.until(() => /None since/.test(h.headWords(page)) && h.rowIds(page, "[data-day]").includes(old), 6000, "the day in the new visit");
+});

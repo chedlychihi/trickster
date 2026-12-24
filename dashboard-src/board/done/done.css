@@ -12,11 +12,19 @@
 .done-row .sline>.b{flex:0 0 410px}
 .done-r .sline>.b>:first-child{font-weight:600}
 .done-gives{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:1;min-width:0;margin-left:18px;overflow:hidden;font-size:12.5px;line-height:18px}
+/* a long title takes two lines; the sign stays on the first, a short one keeps its row height */
+:where(.done-scroll) :is(.done-row,.done-one) .sline{align-items:flex-start;box-sizing:border-box;padding:5.5px 0}
+:where(.done-scroll) .done-one .sline{padding:4px 0}
+:where(.done-scroll) :is(.done-row,.done-one) .b>:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+.done-row .sline>.b{grid-template-rows:auto 18px}
+.done-one .sline>.b{flex-wrap:wrap}
+.done-gives{align-self:center}
+.done-scroll .done-tick{margin-top:2px}
 .done-pics{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .done-pics:hover{color:var(--text)}
 .done-one{border-top:0}
 .done-one .sline{min-height:28px}
-.done-one .sline>.b,.done-shut .sline>.b{display:flex;align-items:baseline;gap:12px}
+.done-one .sline>.b,.done-shut .sline>.b{display:flex;align-items:baseline;gap:0 12px}
 .done-one .b>:first-child{flex:0 1 auto}
 .done-one .b>:nth-child(2),.done-shut .b>:nth-child(2){flex:none}
 .done-fold{display:flex;align-items:center;gap:32px;min-height:36px}
@@ -82,5 +90,5 @@
 @container s4 (max-width:720px){.went-b{flex-basis:100%;border-left:0!important}.done-day-head,.done-fold{flex-wrap:wrap;row-gap:0}.done-day-names,.done-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names>:is(a,span),.done-names>span{display:block;margin-bottom:4px}.done-day-names i,.done-names i{display:none}}
 /* drawn: title, under it what it does; pull request over time at the right */
 @container s4 (max-width:720px){.done-row .sline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px;row-gap:0;align-content:center;padding:6px 0}.done-row .sline>.done-tick{grid-area:1/1/3}.done-row .sline>.b{display:contents}.done-row .b>:first-child{grid-area:1/2}.done-gives{grid-area:2/2;margin:0}
-.done-row .b>:nth-child(2){grid-area:1/3/3;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;font-size:0;line-height:0}.done-row .b>:nth-child(2)>*{font-size:12px;line-height:18px}
+.done-row .b>:nth-child(2){grid-area:1/3/3;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;align-self:center;font-size:0;line-height:0}.done-row .b>:nth-child(2)>*{font-size:12px;line-height:18px}
 .done-shut .sline{flex-wrap:wrap;align-content:center;row-gap:0;padding:4px 0}.done-shut .sline>.b{flex-basis:100%}.done-why{flex-basis:100%;margin:0;white-space:normal}}

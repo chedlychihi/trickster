@@ -73,8 +73,8 @@ export function Done({ meta, clock, seen, onLook, reports }) {
     observer.observe(last);
     return () => observer.disconnect();
   }, [results?.rows.length, unread > 0, days?.rows.length, unreadDays > 0]);
-  useLayoutEffect(() => { // the open day's stories
-    if (openDay && !lists[`merged&day=${openDay}`]) done.more(`merged&day=${openDay}`);
+  useLayoutEffect(() => { // the open day's stories; a new visit has read no list yet
+    if (openDay && lists && !lists[`merged&day=${openDay}`]) done.more(`merged&day=${openDay}`);
   }, [openDay, data]);
 
   const toggle = (name) => () => {
