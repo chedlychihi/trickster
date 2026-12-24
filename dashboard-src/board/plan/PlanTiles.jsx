@@ -14,7 +14,7 @@ import { shownOf } from "../sizes.js";
 
 const NEEDS = 5, DETOURS = 4, DRAWN = 20;
 // the gap kinds in their order, and the words the head and a row say
-const GAPS = { "merged-not-done": "merged, not done", "outside-batch": "below the line", "no-description": "no description" };
+const GAPS = { "outside-batch": "below the line", "no-description": "no description" };
 const FILL = /<[^>]*>/;
 
 const nameOf = (row, fallback) => ({ title: row ? titleOf(row) : fallback, full: row?.title || row?.short || fallback });
@@ -44,14 +44,14 @@ function useCopy(command) {
 }
 const Refused = ({ command }) => <div class="p-refused"><Copy text={command} line /><span class="hint">The browser did not allow copying. Click the text, then press Ctrl C.</span></div>;
 
-function DriftLine({ need, row, what }) {
+function DriftLine({ need, row }) {
   const { command, id } = need, [state, copy] = useCopy(command), pr = row?.link?.pr;
   return <>
     <div class="prow" data-gap={need.gap}>
       <StoryLine copy id={id} {...nameOf(row, `#${id}`)}
         lead={pr ? <span class="prt"><small>PR</small>{pr}</span> : <span class="p-sign"><Icon name="triangle" size={16} /></span>}
-        facts={[`#${id}`, what && (GAPS[need.gap] || need.gap), what && FILL.test(command || "") && "Replace the <…> words first"]}
-        end={what && command && <button type="button" class="p-copy" title={command} aria-label={state === "done" ? "Copied" : `Copy the fix command of #${id}`} onClick={copy}><Icon name={state === "done" ? "done" : "copy"} size={14} /></button>} />
+        facts={[`#${id}`, GAPS[need.gap] || need.gap, FILL.test(command || "") && "Replace the <…> words first"]}
+        end={command && <button type="button" class="p-copy" title={command} aria-label={state === "done" ? "Copied" : `Copy the fix command of #${id}`} onClick={copy}><Icon name={state === "done" ? "done" : "copy"} size={14} /></button>} />
     </div>
     {state === "refused" && <Refused command={command} />}
   </>;
@@ -60,15 +60,9 @@ function DriftLine({ need, row, what }) {
 export function DriftList({ gaps, rows }) {
   const kinds = [...Object.keys(GAPS), ...gaps.map((item) => item.need.gap)].filter((gap, at, all) => all.indexOf(gap) === at);
   const count = kinds.map((gap) => [gaps.filter((item) => item.need.gap === gap).length, gap]).filter(([n]) => n).map(([n, gap]) => `${n} ${GAPS[gap] || gap}`).join(", ");
-  const { command } = gaps[0]?.need || {};
-  // one button in the head only when one command fixes every row
-  const one = Boolean(command) && gaps.every((item) => item.need.gap === "merged-not-done" && item.need.command === command);
-  const [state, copy] = useCopy(command);
   const sorted = kinds.flatMap((gap) => gaps.filter((item) => item.need.gap === gap));
-  return <Group name="Drift" list="drift" count={gaps.length && count} empty="None"
-    action={one && <button type="button" class="btn" data-fix title={command} onClick={copy}><Icon name={state === "done" ? "done" : "copy"} size={13} />{state === "done" ? "Copied" : "Copy fix command"}</button>}>
-    {one && state === "refused" && <Refused command={command} />}
-    <CutList count={sorted.length} rows={Math.max(2, rows)}>{sorted.map(({ need, row }) => <DriftLine key={`${need.id}-${need.gap}`} need={need} row={row} what={!one} />)}</CutList>
+  return <Group name="Drift" list="drift" count={gaps.length && count} empty="None">
+    <CutList count={sorted.length} rows={Math.max(2, rows)}>{sorted.map(({ need, row }) => <DriftLine key={`${need.id}-${need.gap}`} need={need} row={row} />)}</CutList>
   </Group>;
 }
 /** Drift's rows: one less than Needs you shows */

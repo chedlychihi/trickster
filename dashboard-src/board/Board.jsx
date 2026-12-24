@@ -49,6 +49,12 @@ export function Board({ state, store, queue, seen, windowId }) {
 
   const kept = route.f ? columns.map((column) => ({ ...column, rows: column.rows.filter((row) => ON[route.f](row, facts)) })) : columns;
   const counts = Object.fromEntries(FILTERS.map(([id]) => [id, rows.filter((row) => row.stage !== "done" && row.stage !== "inbox" && ON[id](row, facts)).length]));
+  const openDone = () => { // the Plan's "n of m stories done"
+    const done = document.querySelector('[data-section="done"]');
+    if (done.hasAttribute("data-inert")) return;
+    done.open = true;
+    done.scrollIntoView({ block: "start" });
+  };
   const all = { meta, rows: state.rows, clock: state.now, store, queue, off, why, items, drift, open, windowId, onLook: setLook }; // every section gets all of it
   return (
     <Frame state={state} store={store} lostNote={lost ? "Answers wait until the connection is back" : undefined} title="Board"
@@ -59,7 +65,7 @@ export function Board({ state, store, queue, seen, windowId }) {
           <Needs {...all} />
           <ChecksStrip {...all} />
           <AgentsStrip {...all} />
-          <PlanStrip {...all} now={now} />
+          <PlanStrip {...all} now={now} onDone={openDone} />
           <Done {...all} seen={seen} />
           <Reports {...all} />
         </div>
