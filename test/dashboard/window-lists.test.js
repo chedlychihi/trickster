@@ -55,6 +55,18 @@ test("part C: once lines fold the open ones come first; a line ticked by hand st
   assert.ok(part(page, '[data-checklist] [data-step="6"]'), "it stays");
 });
 
+test("part C: two lines ticked one after the other both keep their Undo", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = w.add("Quick ticks");
+  w.move(id, "building", { branch: "feature/quick" });
+  w.patch(id, { steps: [1, 2].map((n) => task(n, `Open ${n}`)) });
+  const page = await windowOf(t, await w.server(), id);
+  await shown(page, "[data-checklist] [data-step]", "the checklist");
+  for (const n of [1, 2]) part(page, `[data-checklist] [data-step="${n}"] [data-control="step-tick"]`).click();
+  await page.until(() => parts(page, "[data-checklist] [data-step][data-done]").length === 2, 9000, "both done");
+  await page.until(() => parts(page, "[data-checklist] [data-undo]").length === 2, 9000, "Undo on both");
+});
+
 test("part C: a job card for part B puts its agent on that line only", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const id = w.add("Two parts");
