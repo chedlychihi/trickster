@@ -226,6 +226,7 @@ Critic: spec-reviewer 24-12 at 470b723e, 5 findings
 - "Exactly the newest commit" dropped today's carried approvals → taken, value 1, test review 2.
 - The shared line could name other reviewers than the gate → taken, build item 3, test review 5.
 - The old tests to change were not named → taken, `trial-finds-data.md`.
+Owner: agreed 24-12, values 3984adcc, main a400772fb
 
 ## Status
 
