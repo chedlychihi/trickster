@@ -144,6 +144,7 @@ function main(argv) {
   if (command === "--version") { console.log(VERSION); return 0; }
   if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(usage()); return 0; }
   if (command === "hook") return hook(rest[0]);
+  if (command === "palette") return require("../scripts/lib/palette").main(rest);
   try { require("../scripts/lib/own-temp").enter(); } catch (error) { process.stderr.write(`trickster: own temp folder not used: ${error.message}\n`); } // #920: the system's, as before
   if (process.platform !== "win32") process.stderr.write(`trickster: not tested on ${process.platform}\n`);
   if (command === "worktree") return require("../scripts/story/worktrees").main(rest); if (command === "cleanup") return require("../scripts/story/cleanup").main(rest);
