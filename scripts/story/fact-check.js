@@ -23,7 +23,7 @@ function testsProblem(ctx, { branch, commit, failing }) {
   const named = commits.find((one) => one.hash.startsWith(commit.toLowerCase()));
   // a part's tests-only commit after a sibling's code (#1121) counts too
   if (named && !tests.includes(named) && laterTests(commits, named.hash, ctx.store.config)) return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
-  if (!tests.some((one) => one.hash.startsWith(commit.toLowerCase()))) return bad(`commit ${commit.slice(0, 9)} is not a "Tests first:" commit of ${branch} before its code (the first: ${tests[0].hash.slice(0, 9)})`);
+  if (!tests.some((one) => one.hash.startsWith(commit.toLowerCase()))) return bad(`commit ${commit.slice(0, 9)} is not a Tests first: commit of ${branch} before its code (the first: ${tests[0].hash.slice(0, 9)})`);
   return failing > 0 ? {} : bad("failing=0: the tests must fail before the code exists");
 }
 

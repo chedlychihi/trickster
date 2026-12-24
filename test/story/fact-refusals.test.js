@@ -9,26 +9,26 @@ const { gating } = require("../helpers/review-gate");
 const { branchOf, report, handBack, stopOf, refusedLine, evidence, evidenceFile, queueText } = require("../helpers/fact-refusals");
 
 const texts = (p) => p.findings().map((one) => String(one.text)).join("\n");
-/** a test-writer line that is the branch's second commit: the agent can fix it */
+/** a test-writer line that names the branch's second commit, no Tests first: one: the agent can fix it */
 function secondCommit(p) {
-  const [, second] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: first (failing)"], ["A/second.test.js", "Tests first: second (failing)"]]);
+  const [, second] = branchOf(p, "feature/t", [["A/first.test.js", "Tests first: first (failing)"], ["A/second.test.js", "Add second test"]]);
   assert.equal(p.start("test-writer", { branch: "feature/t" }).status, 0);
   return report(`branch=feature/t commit=${second} failing=2`);
 }
 
-test("the hand-back refuses a test-writer's line that is not the first commit, naming the cause", { timeout: 180000 }, (t) => {
+test("the hand-back refuses a test-writer's line that names no Tests first: commit, naming the cause", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const hand = handBack(p, secondCommit(p));
   assert.equal(hand.status, 2, hand.stderr);
-  assert.match(hand.stderr, /is not the first commit/);
+  assert.match(hand.stderr, /is not a Tests first: commit/);
 });
 
 test("the third refusal for one agent goes through: exit 0, the cause as a finding and one queue line", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const message = secondCommit(p);
   assert.deepEqual([1, 2, 3].map(() => handBack(p, message).status), [2, 2, 0]);
-  assert.match(texts(p), /is not the first commit/, "the finding says why it passed");
-  assert.match(queueText(p), /is not the first commit/, "the main conversation is told");
+  assert.match(texts(p), /is not a Tests first: commit/, "the finding says why it passed");
+  assert.match(queueText(p), /is not a Tests first: commit/, "the main conversation is told");
 });
 
 test("the cap counts per agent: a second agent is refused on its first try", { timeout: 180000 }, (t) => {
