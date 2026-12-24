@@ -59,6 +59,8 @@ test("a skill run of ours leaves one line with its day and who ran it, never the
   for (const { line } of lines) { assert.ok(line.includes(day), line); assert.doesNotMatch(line, /words of the chat/); }
   assert.notEqual(lines[0].line, lines[1].line, "the chat's call and the agent's differ");
   assert.deepEqual(p.lines("humanizer"), [], "not our skill");
+  p.call("sync");
+  assert.equal(p.lines("\"sync\"").length, 1, "our skill without the prefix");
   fs.rmSync(lines[0].file);
   fs.mkdirSync(lines[0].file); // the record cannot be written
   p.call("trickster:reuse-first");

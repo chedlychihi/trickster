@@ -66,7 +66,8 @@ function gapsOf(lines) {
   const gaps = [];
   const bad = [];
   for (const line of lines) {
-    const [, ask, rest, named] = /^gap(\?)?:\s*(.*?)(?:\s*\[([^\]]*)\])?$/i.exec(line) || [];
+    const [, ask, start, atEnd, inside, tail = ""] = /^gap(\?)?:\s*(.*?)(?:\s*\[([^\]]*)\]\.?|\s+\[([^\]]*)\]\.?(\s+[^\[\]]*))?$/i.exec(line) || [];
+    const rest = start && `${start}${tail.trimEnd()}`, named = atEnd ?? inside; // text may follow the bracket
     const why = !rest ? "a gap line is `gap: <one sentence> [file, file]`" : gaps.length === 3 ? "a report holds at most 3 gap lines" : null;
     if (why) bad.push({ line, why });
     else gaps.push({ text: rest.slice(0, 300), files: String(named || "").split(",").map((one) => one.trim()).filter(Boolean), ask: Boolean(ask) });

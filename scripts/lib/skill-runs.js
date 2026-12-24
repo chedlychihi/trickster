@@ -9,7 +9,7 @@ const FILE = "skill-runs.jsonl";
 /** A Skill call's input: written when the skill is ours; never throws */
 function record(root, input, now = Number(process.env.TRICKSTER_HOOK_NOW) || Date.now()) {
   try {
-    const skill = /^trickster:([a-z][a-z0-9-]*)$/.exec(input.tool_input?.skill || "")?.[1];
+    const skill = /^(?:trickster:)?([a-z][a-z0-9-]*)$/.exec(input.tool_input?.skill || "")?.[1];
     if (!skill || !fs.existsSync(path.join(__dirname, "..", "..", "skills", skill, "SKILL.md"))) return;
     const config = require("./config").loadConfig(root);
     if (!config) return;

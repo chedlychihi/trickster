@@ -134,3 +134,25 @@ test("gap-place 6: Line reached carries the same counts", T, (t) => {
   assert.match(out, /Line reached/);
   assert.match(out, /Gaps: 2 found, 0 fixed, 0 taken by stories, 2 on the gaps list/);
 });
+
+test("gap-place 4: the same gap is not filed again while its taker is open, or for 30 days after a no", T, (t) => {
+  const { file } = require("../../scripts/story/gap-place");
+  const p = world(t, "Cart é");
+  const taken = p.gap("The cart hook misses é", "src/cart.js"), declined = p.gap("The button is grey é");
+  p.ok("put", String(taken.id), "into", "1");
+  p.ok("end", String(declined.id), "dropped", "--why", "not wanted é");
+  const store = openStore(p.main);
+  const count = () => store.read().items.filter((one) => one.gap).length;
+  const again = (now) => file(store, [{ text: "The cart hook misses é", files: [] }, { text: "The button is grey é", files: [] }], now);
+  again(Date.now());
+  assert.equal(count(), 2, "both known");
+  again(Date.now() + 31 * 86400000);
+  assert.equal(count(), 3, "the declined one comes back after 30 days; the taken one waits for its story");
+});
+
+test("gap-place 4: text after the files' bracket is allowed", T, () => {
+  const { gapsOf } = require("../../scripts/story/fact-lines");
+  const { gaps, bad } = gapsOf(["gap: The hook drops a line é [a.js, b.js].", "gap: The brief has no branch é [c.js] seen twice", "gap: It reads list[0] wrong é", "gap: [d.js]."]);
+  assert.deepEqual(gaps.map((one) => [one.text, one.files]), [["The hook drops a line é", ["a.js", "b.js"]], ["The brief has no branch é seen twice", ["c.js"]], ["It reads list[0] wrong é", []]]);
+  assert.equal(bad.length, 1, "a bracket alone is no sentence");
+});

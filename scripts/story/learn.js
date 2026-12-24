@@ -87,8 +87,9 @@ function pack(rest, { store, env, out, err, cwd }) {
   const result = { pack: hash, windows, skipped: skipped + dropped };
   fs.mkdirSync(tmpOf(store), { recursive: true });
   const packFile = path.join(tmpOf(store), `learn-${hash}.json`);
-  fs.writeFileSync(packFile, JSON.stringify(result));
+  fs.writeFileSync(packFile, JSON.stringify(result, null, 1)); // line breaks: Read cuts a very long line
   out(packFile); // #1190: the path only, the prompt-reader reads the file itself
+  err("then: trickster story learn --apply <answer file>");
   return 0;
 }
 

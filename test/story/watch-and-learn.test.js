@@ -152,6 +152,7 @@ test("story learn prints one path, the pack's file, and no message text", { time
   assert.doesNotMatch(done.stdout, /KEEPME|assistant one/);
   const [line, ...more] = done.stdout.trim().split(/\r?\n/);
   assert.deepEqual(more, [], done.stdout);
+  assert.match(done.stderr, /then: trickster story learn --apply <answer file>/); // the next step, for the conversation
   assert.deepEqual([path.basename(line)], p.packFiles(), line);
   assert.match(JSON.parse(fs.readFileSync(line, "utf8")).windows[0].prompt, /KEEPME/);
 });

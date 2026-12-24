@@ -1,6 +1,6 @@
 ---
 name: assess
-description: "Use when the owner says assess, defend and critique, or compare with: judge a part from both sides, or compare a part with another folder."
+description: "Use when the owner says assess, defend and critique, or compare with: judge a part from both sides, compare a part with another folder, or review one module."
 user-invocable: false
 ---
 

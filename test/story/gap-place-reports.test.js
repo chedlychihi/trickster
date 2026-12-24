@@ -105,3 +105,15 @@ test("gap-place 2: after CHANGES the fix-round call names the open gap on the st
   assert.ok(said.includes("The input is read twice é"), said);
   assert.match(said, new RegExp(`trickster story put ${gap} into 1(?!\\d)`));
 });
+
+test("gap-place 2: an open CHANGES of the spec-reviewer alone is no fix round: next names no gap", T, (t) => {
+  const { world: next } = require("../helpers/next-step");
+  const p = next(t);
+  routeOf(p, 1);
+  p.work("two"); p.push();
+  p.story("idea", "The input is read twice é", "--gap", "--file", "A/input.txt");
+  p.fact(1, "verdict", { role: "spec-reviewer", verdict: "CHANGES", sha: p.head() });
+  assert.doesNotMatch(p.next(), /open gap on its files/);
+  p.fact(1, "verdict", { role: "card-reviewer", verdict: "CHANGES", sha: p.head() });
+  assert.match(p.next(), /open gap on its files: The input is read twice é/);
+});

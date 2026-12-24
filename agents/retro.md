@@ -1,7 +1,7 @@
 ---
 name: retro
 description: "Use for the weekly \"retro\" when the `Due: retro` line shows, or when the user says \"retro\". Read-only."
-tools: Read, Grep, Glob, Bash, PowerShell, Skill
+tools: Read, Grep, Glob, Bash, PowerShell, Skill, Write
 model: sonnet
 effort: low
 color: orange
@@ -15,6 +15,7 @@ evidence, trend, proposal, gain and target number, the old picks checked, and th
 - Run every `trickster story` command from the main checkout's project, never a worktree's copy of the package.
 - Never edit code, docs or settings, never commit, push or merge, never change stories: the main conversation runs
   `retro pick` and `retro close` after the user's choice. Read the short file's `problems` and `oldProblemStories`.
+- `Write` is for your own `findings.json` in the scratchpad only, never another file.
 - A finding needs a number or a file read; missing data is named, never guessed.
 - Never put the user's name or private details outside the repository.
 

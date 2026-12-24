@@ -37,11 +37,12 @@ function staleVerdicts(store, item, facts) {
   });
 }
 
-/** #1190 (gap-place value 3): a fix round is due (a reviewer's latest verdict is CHANGES): the gaps the story can take */
+/** #1190 (gap-place value 3): a fix round is due (a reviewer's CHANGES is open; the spec-reviewer's is not one): the gaps the story can take */
 function fixGaps(store, item, facts) {
   if (item.stage === "done") return [];
-  const latest = new Map(facts.filter((one) => one.kind === "verdict" && String(one.story) === String(item.id)).map((one) => [one.data?.role, one.data?.verdict]));
-  return [...latest.values()].includes("CHANGES") ? require("./gap-place").takeLines(store, item) : [];
+  const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
+  const open = require("../ship/approval-carry").openChanges(facts, refs, store.root, headOf(store, item), { config: require("../lib/own-gates").configFor(store.root, store.config) });
+  return open.some((one) => String(one.data.role).split("/")[0] !== "spec-reviewer") ? require("./gap-place").takeLines(store, item) : [];
 }
 
 /** #1265 value 4: what the security-reviewer reads of the story's branch → { files, line } or null; not read on a risky route: the whole change */

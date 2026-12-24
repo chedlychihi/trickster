@@ -40,10 +40,17 @@ function takeLines(store, item) {
 
 /** A report's gaps [{ text, files, ask }] onto the gaps list, each once (the hook may run twice) → the refusals */
 function file(store, gaps, now) {
+  // as learn does: a taken gap holds while its taker is open, a declined one for 30 days
+  const known = (list, item, at = Date.now()) => {
+    const end = item.resolution;
+    if (!end) return true;
+    if (end.kind === "put into") return list.items.some((one) => one.id === end.to && one.stage !== "done");
+    return ["wont-do", "dropped"].includes(end.kind) && at - Date.parse(end.at) < 30 * 864e5;
+  };
   const refusals = [];
   for (const { text, files, ask } of gaps) {
     const done = store.change((list) => {
-      if (list.items.some((item) => item.gap && !item.resolution && (item.details === text || item.title === text))) return { status: 200, list };
+      if (list.items.some((item) => item.gap && (item.details === text || item.title === text) && known(list, item, now))) return { status: 200, list };
       return Inbox.idea(list, text, { by: "hook", gap: true, files, ask: ask ? text : undefined, now, config: store.config });
     });
     if (done.error) refusals.push(done.error);
