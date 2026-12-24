@@ -11,6 +11,10 @@ Value 17 of `story-window-checks.md`. Asked for by the user on 24-12 ("the data 
 | "Put on hold", "claude" | "Waits for the Done section" |
 | "Why: Group 2 of the dashboard leftovers, takes in the Checks page look" | "The story window says at once what a story is, where it stands and what it needs from you." |
 
+## Spec values
+
+Value 17: every section below.
+
 ## Rules
 
 1. **An agent's line for the user**: `for-you: <one sentence>` in the closing block of its report, beside the `fact:` lines, in any order.
@@ -67,10 +71,16 @@ Part A takes the boxes: `dashboard-src/shared/Head.jsx`, `dashboard-src/shared/L
 
 An agent's stop writes the line and closes it. When lines stay away, the fixed sentences show it; `trickster story learn` counts reports without a line, so the retro names the role that forgets it.
 
-## Tests (journey window-words, `test/dashboard/window-words.test.js`, and `test/story/story-fact-lines.test.js`)
+## Test plan
+
+Journey window-words, `test/dashboard/window-words.test.js`, and `test/story/story-fact-lines.test.js`.
 
 1. A report with `for-you:` between its `fact:` lines → the facts count as before, the line is kept; a hand-back with a fact, then a last message with only `for-you:` → the fact counts
 2. 141 characters, a commit, a path, `#12`, `DONE` in it → not kept, the facts still count, no finding
 3. Old entries only: a build with a remark, a paused agent, a review logged twice, a merge logged three times, a decision with "Owner 23-12, round 1:" → one plain line each; no "hook", no "claude"; the whole text after a click
 4. An agreed spec whose Feature wraps and whose Goal is a quote → the Feature alone, whole; a filed story → its text without title, "Why:" and merged blocks; the notes behind one line
 5. Three pictures in the window: swipe, arrow keys and a click → the picture window; Esc closes it and the story stays (journey window-read)
+
+## Status
+
+Not built: part G of `story-window-checks.md`.
