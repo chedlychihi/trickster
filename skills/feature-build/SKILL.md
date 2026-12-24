@@ -17,7 +17,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    offer suggestions with skill `references` before the first question tool round; offer research again for stale
    picks. The user picks in one round, recorded by the CLI; `trickster:researcher` runs in the background while the
    Q&A continues. Quote its file when it lands; cite taken patterns as `from <name>: <pattern>` in the spec's Reuse
-   line. Read the code it touches and where the same concept already exists (skill `reuse-first`);
+   line. Read the code it touches and where the same concept already exists (skill `reuse-first`; a wide search: `trickster:explore-cheap`);
    before each question, `trickster story decisions --path <path>` for the paths it changes
    (a "changed 2 times since" warning goes into the question). Then short rounds in the rule's order (goal and daily
    use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
@@ -32,7 +32,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    - Would it copy a pattern once more? Ask whether to build it on a refactor (one shared piece) or the quick way, with
      the size of each.
 2. **Branch** `feature/<name>` from a fresh `origin/<base>`, local only; save the spec with `## Test plan` and
-   `## Status` (`<!-- template: spec v4 -->` on its first line; `## Use cases` and `## User journeys` drafted before round 1; `## Design probe`, rule design-probe).
+   `## Status` (`<!-- template: spec v4 -->` on its first line; `## Use cases` and `## User journeys` drafted before round 1; `## Design probe`, rule design-probe). An agent that writes or changes the spec is `trickster:spec-writer`.
 3. **Spec review**, in the order draft, critic, Q&A: commit the draft on the branch, then the `trickster:spec-reviewer` (the critic) always runs
    on that commit: at most 8 findings, its stop records the `critiqued` fact. The critic is never part of the offer below. Each finding gets a line in
    `## Critique` (taken, declined with the reason, or an owner question); the owner's points join the Q&A round as one multi-select, the spec file is sent (rule `chat-messages`, point 3), then "build it / change something".

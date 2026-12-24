@@ -8,7 +8,7 @@ const STARTS = {
   "card-reviewer": "step", "spec-reviewer": "step",
   "docs-checker": "due", "prompt-reader": "due", retro: "due",
   "module-reviewer": "request", researcher: "request",
-  builder: "some", "ci-fixer": "some", "explore-cheap": "some", "pr-shipper": "some", "qa-runner": "some",
+  builder: "some", "spec-writer": "some", "ci-fixer": "some", "explore-cheap": "some", "pr-shipper": "some", "qa-runner": "some",
   "screens-checker": "some", "security-reviewer": "some", "test-writer": "some", tracker: "some", "ux-reviewer": "some",
 };
 
@@ -47,6 +47,7 @@ module.exports = { STARTS, OTHERS: [
   agent("retro", "the weekly retro"),
   agent("screens-checker", "takes the screen pictures of a screen story"),
   agent("security-reviewer", "an extra reviewer of a risky route, inside the review and approval steps"),
+  agent("spec-writer", "writes or changes a spec, inside the spec steps"),
   agent("tracker", "reads where the stories stand"),
   agent("ux-reviewer", "checks a screen story's pictures"),
 ] };
