@@ -2,13 +2,11 @@
 // Built only when a section asks; a heading is read once per file time and size (4 KB). The text itself opens through reports.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { reportSources, filesOf, folderOf, openChecked } = require("./reports");
+const { reportSources, filesOf, folderOf, headingOf } = require("./reports");
 const { PICTURE_NAME } = require("./actions-panel");
 const { shortOf } = require("../story/short");
 
-const PAGE = 20, HEAD = 4 * 1024;
-const headings = new Map(); // file -> { sig, title }
-const CHIP_WORD = /^(hand-?off|night report|spec|review|pictures)\s*[:,-]\s*/i;
+const PAGE = 20;
 const RECENT = 200; // the page counts what is new among these
 /** A subject has no leading story number, commit number or file path (the story stands in its own column) */
 const subjectOf = (title) => title.replace(/^#\d+\b[\s:,.-]*/, "")
@@ -17,22 +15,6 @@ const subjectOf = (title) => title.replace(/^#\d+\b[\s:,.-]*/, "")
   .replace(/\(\s*\)/g, "").replace(/\s+/g, " ").replace(/[\s,:;-]+$/, "").trim();
 // target and after screenshots, as built-gate.js and the drawings label them
 const SHOT = /^(after|target)\b|:\s*(final|target)$/i;
-
-function headingOf(file, sig) {
-  const kept = headings.get(file);
-  if (kept?.sig === sig) return kept.title;
-  let fd, title = "";
-  try {
-    fd = openChecked(path.dirname(file), file)?.fd;
-    if (fd === undefined) return ""; // swapped since the list
-    const bytes = Buffer.alloc(HEAD);
-    const head = bytes.toString("utf8", 0, fs.readSync(fd, bytes, 0, HEAD, 0));
-    title = (/^#{1,6}[ \t]+(.+)$/m.exec(head)?.[1] ?? "").trim().replace(CHIP_WORD, "").slice(0, 200);
-  } catch { return ""; } // removed during the listing
-  finally { if (fd !== undefined) fs.closeSync(fd); }
-  headings.set(file, { sig, title });
-  return title;
-}
 
 /** Every document, newest first; `story` is its id or null, `file` the path of a text document */
 function allDocuments(state) {
@@ -86,4 +68,4 @@ function listDocuments(state, query) {
     newest: all.length ? row(all[0]) : null, recent: all.slice(0, RECENT).map((one) => [`${one.dir}/${one.name}@${one.at}`, one.kind]) };
 }
 
-module.exports = { listDocuments, headingOf };
+module.exports = { listDocuments };
