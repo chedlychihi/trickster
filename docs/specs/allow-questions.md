@@ -1,6 +1,7 @@
 <!-- template: spec v4 -->
-Feature: Allow questions a new user understands
-Goal: reading a setting never asks, and a question before a change says in plain words what changes, what stays and how to undo it.
+# Allow questions (#1317)
+Feature: Allow questions for new users
+Goal: reading a setting never asks; a question before a change says plainly what changes, what stays and how to undo it.
 Who: every user; agents on every trickster command. Story #1317. Route: risky (the Allow tap is the owner's proof).
 Who can do what: reading is free for everyone; a change needs the user's Allow tap, as today.
 Created / changed: `trickster show`; one hook gate that writes the question's sentence. No settings rule is added, removed or changed.
