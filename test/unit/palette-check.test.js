@@ -122,3 +122,18 @@ test("--css gives .light the light column and reads oklch(), rgb(), hsl() and va
   for (const line of breakLines(ran.out)) assert.match(line, /^break: light: muted text on (page|surface|raised) is 2\.\d+, needs 4\.5$/);
   assert.match(lastLine(ran.out), /^breaks: 3, notes \d+, not measured 1$/);
 });
+
+test("--css reads :root:not([data-theme=light]) inside a dark @media as dark, not light", { timeout: 120000 }, (t) => {
+  const css = `:root {\n${vars(1)}\n}\n@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {\n${vars(2)}\n}\n}\n.btn-dark { --page: #000000; }\n`;
+  const ran = check(t, named(["Light", "Dark"]), css);
+  assert.equal(ran.status, 0, ran.all);
+  assert.equal(lastLine(ran.out).replace(/notes \d+, /, ""), "breaks: 0, not measured 0");
+});
+
+test("--css reads a list with :root as plain too: a partial dark block inherits the rest", { timeout: 120000 }, (t) => {
+  const css = `:root, [data-theme="light"] {\n${vars(1)}\n}\n[data-theme="dark"] { --page: #111111; }\n`;
+  const ran = check(t, named(["Light", "Dark"]), css);
+  assert.equal(ran.status, 1, ran.all);
+  assert.match(ran.out, /^break: dark: text on page is /m);
+  assert.doesNotMatch(ran.out, /^break: light:/m);
+});
