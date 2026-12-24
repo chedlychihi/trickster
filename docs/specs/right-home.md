@@ -230,4 +230,4 @@ Critic: spec-reviewer 24-12 at 6c877ebc, 6 findings
 - Two homes for the clean-up steps → taken, C1, C4.
 - `docs-check` area paragraphs unclear → taken, Spec value 25, C3.
 - Missed lines that change → taken, Gone or changed, Touches, C2.
-Owner: agreed 24-12, values 912fa5a4, main 7dbc0b448
+Owner: agreed 24-12, values c281f234, main 7dbc0b448
