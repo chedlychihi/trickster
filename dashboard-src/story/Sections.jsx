@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { githubLink } from "../shared/markdown.js";
 import { Markdown } from "../shared/Markdown.jsx";
 import { checkOf } from "../board/card-model.js";
-import { Group } from "./Group.jsx";
+import { Group, More } from "./Group.jsx";
 import { clockOf, dayOf } from "./Now.jsx";
 
 const CLOSED = 264; // px: Details closes at this height
@@ -13,8 +13,8 @@ export function Details({ text, notes }) {
   useLayoutEffect(() => { setLong(box.current?.scrollHeight > CLOSED); }, [text]);
   return <section class="story-card" data-win-details><Group title="Details" />
     <div ref={box} class={long && !open ? "story-clip" : undefined}><Markdown text={text} /></div>
-    {long && <button type="button" class="story-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all"}</button>}
-    {notes && <button type="button" class="story-more" aria-expanded={builders} onClick={() => setBuilders(!builders)}>Notes for the builders</button>}
+    {long && <More open={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all"}</More>}
+    {notes && <More open={builders} onClick={() => setBuilders(!builders)}>Notes for the builders</More>}
     {notes && builders && <Markdown text={notes} />}
   </section>;
 }

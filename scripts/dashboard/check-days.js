@@ -42,6 +42,7 @@ function triesOfGithub(state, got) {
     one.id = `gh-${run.id}`;
     one.ids.push(`gh-${run.id}`);
     one.at = run.createdAt;
+    one.title = run.title || one.title;
     one.url = link(run.url) || one.url;
     if (!run.result) { one.running = true; continue; }
     one.end = Math.max(one.end, atOf(run.updatedAt));
@@ -93,7 +94,7 @@ function rowOf(key, tries, names) {
   const { parts, since } = resultsOf(tries);
   const all = [...parts.values()], red = all.filter((part) => part.status === "red");
   const newest = tries.at(-1);
-  return { key, ...names(key, newest), at: newest.at, running: tries.some((one) => one.running), result: red.length ? "failed" : all.length ? "passed" : "stopped",
+  return { key, ...names(key, newest, tries), at: newest.at, running: tries.some((one) => one.running), result: red.length ? "failed" : all.length ? "passed" : "stopped",
     since: red.length ? since : undefined, all: all.map(({ try: one, ...part }) => part), tries };
 }
 
@@ -128,6 +129,13 @@ function oftenOf(checks) {
   return [...parts.values()].filter((part) => part.total >= OFTEN_LEAST && part.failed).sort((a, b) => b.failed / b.total - a.failed / a.total || a.name.localeCompare(b.name));
 }
 
+/** The commit main stands at: its title, and the pull request the title names ("… (#12)", "Merge pull request #12 …") */
+function commitOf(title) {
+  if (!title) return {};
+  const pr = /\(#(\d+)\)$|^Merge pull request #(\d+)\b/.exec(title);
+  return { commit: title.replace(/\s*\(#\d+\)$/, ""), ...(pr ? { pr: Number(pr[1] || pr[2]) } : {}) };
+}
+
 /** `?from=<n>`: 4 groups from the n-th */
 function checksData(state, params) {
   const got = require("./github-runs").keptRuns(state.root, state.store.dir, state.now, require("./prs").githubRepo(state.root));
@@ -144,11 +152,11 @@ function checksData(state, params) {
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(one);
   }
-  const names = (key, newest) => {
+  const names = (key, newest, tries) => {
     const item = byId.get(key);
     const pr = item?.link?.pr || newest.pr;
     return item ? { story: item.id, title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}), ...(pr ? { pr } : {}) }
-      : key === "main:github" || key === base ? { branch: base, main: true } : { branch: newest.branch || String(key), ...(pr ? { pr } : {}) };
+      : key === "main:github" || key === base ? { branch: base, main: true, ...commitOf(tries.findLast((one) => one.title)?.title) } : { branch: newest.branch || String(key), ...(pr ? { pr } : {}) };
   };
 
   // Now: main first, then every story or branch whose newest row runs, or is red where red counts
@@ -205,8 +213,8 @@ function checksData(state, params) {
     groups: ordered.slice(from, upto).map((group) => {
       const rows = [...group.rows.values()];
       const listed = rows.filter((row) => !row.inNow);
-      return { night: group.night, day: group.day, total: rows.length, passed: rows.filter((row) => row.result === "passed").length,
-        inNow: rows.length - listed.length, stories: rows.filter((row) => row.story).length,
+      return { night: group.night, day: group.day, total: rows.length, passed: listed.filter((row) => row.result === "passed").length,
+        inNow: rows.length - listed.length, redNow: rows.filter((row) => row.inNow && row.result === "failed").length, stories: rows.filter((row) => row.story).length,
         rows: listed.sort((a, b) => (b.result === "failed") - (a.result === "failed") || atOf(b.at) - atOf(a.at)) };
     }),
     older: ordered.length > upto,

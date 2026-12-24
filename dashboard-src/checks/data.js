@@ -15,8 +15,9 @@ export const dayName = (ms) => `${WEEKDAYS[new Date(ms).getDay()]} ${dayOf(ms)}`
 export const groupName = (group) => (group.night ? `Night to ${dayName(group.day)}` : dayName(group.day));
 export const durationOf = (seconds) => (seconds ? span(seconds * 1000) : "");
 
-export const nameOf = (row) => (row.story ? titleOf(row) : cutTitle(row.branch)) || "Check";
-export const fullOf = (row) => row.title || row.branch || "Check";
+const after = (title) => `Main after “${title}”`;
+export const nameOf = (row) => (row.story ? titleOf(row) : row.commit ? after(cutTitle(row.commit)) : cutTitle(row.branch)) || "Check";
+export const fullOf = (row) => row.title || (row.commit ? after(row.commit) : row.branch) || "Check";
 
 export const triedOf = (one) => (one.parts.some((part) => part.status === "red") ? "failed" : one.parts.some((part) => part.status === "green") ? "passed" : "stopped");
 /** "4 tries, 1 failed, 2 stopped"; "" for one */

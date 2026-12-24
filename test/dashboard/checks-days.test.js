@@ -223,3 +223,24 @@ test("part F: an ended story's last check is its branch's newest run on GitHub, 
   const last = H.json(await H.ask(dashboard, `/api/state/story/${made}`)).lastCheck;
   assert.deepEqual([last.state, last.done, last.all, last.failed, last.part, last.run], ["failed", 1, 2, 1, "journeys", "gh-1"]);
 });
+
+test("main's row is named by its commit's title with the pull request; Earlier names the failed, the red in Now and the stopped", { timeout: 120000 }, async (t) => {
+  const on = { headBranch: "feature/two", headSha: H.sha(9), event: "pull_request" };
+  const runs = [run(1, "failure", 5, { displayTitle: "Agent effort per profile é (#612)" }), run(2, "failure", 10, on)];
+  const prepare = (w) => {
+    building(w, "Two", "feature/two");
+    for (const [name, status] of [["bad", "red"], ["halt", "stopped"]]) w.check(name, { at: ago(8), branch: `feature/${name}`, lanes: [part("unit", status)] });
+  };
+  const { page } = await fromGithub(t, runs, { 1: lanes(1, [["unit", "failure"]]), 2: lanes(2, [["unit", "failure"]]) }, { prepare });
+  await reads(page, () => nowKeys(page).length === 2, "main and the story in Now");
+  const main = words(page.$('[data-now] [data-branch="main"]'));
+  assert.match(main, /Main after “Agent effort per profile é”/);
+  assert.match(main, /PR 612/);
+  const earlier = () => words(page.$("[data-earlier]"));
+  assert.match(earlier(), /1 failed, 1 stopped, 1 is red now, above in Now/);
+  assert.match(textOf(page, "[data-group-head]"), /1 failed, 1 stopped, 1 is red now, above in Now/);
+  page.$('[data-checks-tab="failed"]').click();
+  await page.until(() => /more ended red/.test(earlier()), 6000, "Failed");
+  assert.deepEqual(page.$$("[data-earlier] .h-segs i").map((el) => el.getAttribute("data-tone")), ["red"]);
+  assert.match(words(page.$("[data-earlier] .h-mid")), /^since /);
+});

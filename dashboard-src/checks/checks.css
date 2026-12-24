@@ -12,6 +12,16 @@
 .checks .s4:not(:has(>.s-body))>summary{cursor:default}
 .checks .s4:not(:has(>.s-body)) .h-c{visibility:hidden}
 .checks .c-ck[open]>summary .chev svg{transform:rotate(90deg)}
+/* at 1000 the header keeps no middle column, so the sum takes the free width (this page only) */
+@container (max-width:1000px){.checks .s4>summary{grid-template-columns:16px 16px minmax(0,1fr) 0 0}}
+/* the open row stands inside the section, no border on a border; its columns stay in line; Copy brings no second frame */
+.checks.k-checks .c-ck[open]{margin:8px 7px}
+.checks.k-checks .c-ck[open]>summary{padding-left:16px;padding-right:0}
+.checks.k-checks .checks-try{padding-left:17px}
+.checks.k-checks .pn li button{margin-left:1px;width:calc(100% - 17px)}
+@container (min-width:720px){.checks.k-checks .c-ck[open] .pn:not([data-alone]){grid-template-columns:calc(100% - 380px - 170px - 14px - 80px - 1px) minmax(0,1fr)}}
+@container (min-width:720px) and (max-width:1000px){.checks.k-checks .c-ck[open] .pn:not([data-alone]){grid-template-columns:calc(100% - 190px - 164px - 14px - 40px - 1px) minmax(0,1fr)}}
+.checks .story-copy{background:none;border:0}
 .checks-marks{margin-left:4px;letter-spacing:2px;font-size:9px}
 .checks-marks i{font-style:normal;color:var(--muted)}
 .checks-marks i[data-result=failed]{color:var(--red)}

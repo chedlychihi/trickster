@@ -97,10 +97,11 @@ function checkOf(state, item) {
   const open = (state.prs || []).find((one) => one.number === item.link?.pr);
   if (open) {
     if (!CI[open.ci]) return undefined;
-    const row = state.prChecks?.rows.find((one) => one.pr === open.number && one.state !== "green"); // a passed one says the same as before
-    const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, part = row?.failed || parts.find((one) => one.state === "running")?.name;
+    const row = state.prChecks?.rows.find((one) => one.pr === open.number);
+    const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, named = row?.failed || parts.find((one) => one.state === "running")?.name, part = named && require("./github-runs").laneName(named);
+    const at = row?.state === "green" ? row.endedAt : row?.startedAt;
     return { state: CI[open.ci], ...(parts.length ? { done: parts.filter((one) => ["green", "skipped"].includes(one.state)).length, all: parts.length } : {}),
-      ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(row?.startedAt ? { at: row.startedAt } : {}), ...(row?.url ? { url: row.url } : {}), from: "github" };
+      ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(at ? { at } : {}), ...(row?.url ? { url: row.url } : {}), from: "github" };
   }
   const branch = item.link?.branch, run = branch && state.checks.find((one) => one.branch === branch);
   if (!run) return undefined;

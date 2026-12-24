@@ -97,3 +97,10 @@ test("part G: an answered question, the round limit and a move into the plan eac
   assert.deepEqual(historyRows({ log }, [], () => "").map((row) => row.say).reverse(),
     ["You answered: Keep it blue", "Two rounds of fixes were not enough: accept", "Moved into the plan", "Moved out of the plan"]);
 });
+
+test("part G: no name line when the sentence already starts with the name", () => {
+  const { historyRows } = require("../../scripts/dashboard/plain-words");
+  const report = (text, extra) => ({ at: clock(1, 10, 1), type: "report", kind: "report", text, ...extra });
+  const rows = historyRows({ log: [report("card-reviewer: CHANGES: 3 findings", { verdict: "CHANGES", sha: "a".repeat(40) }), report("builder: BLOCKED: no"), report("builder: DONE: x")] }, [], () => "");
+  assert.deepEqual(rows.map((row) => row.who || ""), ["", "", "Builder"]);
+});

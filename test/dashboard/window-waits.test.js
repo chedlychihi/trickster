@@ -201,3 +201,18 @@ test("part A: the head keeps the whole title and names the stages, a project's o
   assert.ok(confirm.textContent.includes(`trickster story end ${id} dropped --why "<text>"`), confirm.textContent);
   assert.ok(!part(page, '[data-form="edit"] [data-field="parent"]'));
 });
+
+test("a GitHub check names the lane without its job's words, and a passed pull request says how many passed", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const red = building(w, "Red lane", "feature/there"), green = w.add("Passed");
+  w.patch(red, { link: { branch: "feature/there", pr: 61 } });
+  w.move(green, "merge", { branch: "feature/fine", pr: 62 });
+  github(t, w, [pr(61, "feature/there", [["lane story (ubuntu-latest)", "FAILURE"]]), pr(62, "feature/fine", [["lane unit (ubuntu-latest)", "SUCCESS"], ["lane docs (ubuntu-latest)", "SUCCESS"]])]);
+  const dashboard = await w.server();
+  await poll(async () => (await stateOf(dashboard)).views[green]?.check, "GitHub read");
+  const first = await windowOf(t, dashboard, red);
+  assert.match((await waits(first)).words, /1 of 1 failed: story/);
+  first.close();
+  const page = await windowOf(t, dashboard, green);
+  assert.match(text(page, "[data-win-last-check]"), /2 of 2 passed/);
+});

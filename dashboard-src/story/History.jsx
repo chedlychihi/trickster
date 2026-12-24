@@ -3,7 +3,7 @@
 import { useState } from "preact/hooks";
 import { Markdown } from "../shared/Markdown.jsx";
 import { span } from "../shared/words.js";
-import { Group } from "./Group.jsx";
+import { Group, More } from "./Group.jsx";
 
 const DAY = 8;
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "–");
@@ -66,7 +66,7 @@ function Day({ day, runs }) {
   const [all, setAll] = useState(false);
   return <section data-history-day><Group title={day.name} />
     {(all ? day.rows : day.rows.slice(0, DAY)).map((row, n) => <Row key={n} row={row} />)}
-    {day.rows.length > DAY && <button type="button" class="story-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `${day.rows.length - DAY} more on this day`}</button>}
+    {day.rows.length > DAY && <More open={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `${day.rows.length - DAY} more on this day`}</More>}
     {runs.length > 0 && <Runs runs={runs} />}
   </section>;
 }

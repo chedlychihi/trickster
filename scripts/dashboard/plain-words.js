@@ -53,7 +53,8 @@ function said(entry, item, titleOf) {
 function historyRows(item, facts, titleOf) {
   const rows = [...(item.log || []).map((entry) => {
     const one = said(entry, item, titleOf), more = [entry.text, entry.why, entry.subject, entry.evidence].filter(Boolean).join("\n\n");
-    return { at: entry.at, ...one, ...(more && more !== one.say ? { more } : {}) };
+    const named = one.who && one.say.toLowerCase().startsWith(one.who.toLowerCase()); // the sentence says it
+    return { at: entry.at, ...one, ...(named ? { who: "" } : {}), ...(more && more !== one.say ? { more } : {}) };
   }), ...facts.map((fact) => ({ at: fact.at, fact: fact.kind, main: HOLDS.includes(fact.kind),
     say: fact.kind === "hold" ? holdWords(item.hold, titleOf) : FACTS[fact.kind] || fact.kind, ...(fact.kind === "merged" ? { key: "merged" } : {}),
     who: ["claude", "hook", "trickster", "watcher"].includes(fact.by) ? "" : fact.by }))].sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));

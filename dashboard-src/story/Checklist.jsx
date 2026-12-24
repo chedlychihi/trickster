@@ -3,7 +3,7 @@
 import { useState } from "preact/hooks";
 import { span } from "../shared/words.js";
 import { keyOf } from "../shared/write.js";
-import { Group } from "./Group.jsx";
+import { Group, More } from "./Group.jsx";
 
 const OPEN = 6, DONE = 3;
 
@@ -38,7 +38,7 @@ export function Checklist({ row, record, data, off, send, ticked, setTicked }) {
     <Group title="Checklist" count={`${kept.filter((one) => one.done).length} of ${kept.length} done${merging ? `, the merge waits for ${record.open}` : ""}`} />
     {" "}{(data.doneWhen || []).map((text, n) => <p class="story-goal" key={n}>{text}</p>)}
     {shown.map(draw)}
-    {folds && open.length > OPEN && <button type="button" class="story-more" onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? "Show fewer" : `${open.length - OPEN} more open`}</button>}
-    {folds && done.length > DONE && <button type="button" class="story-more" onClick={() => setMoreDone(!moreDone)}>{moreDone ? "Show fewer" : `${done.length - DONE} done`}</button>}
+    {folds && open.length > OPEN && <More open={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? "Show fewer" : `${open.length - OPEN} more open`}</More>}
+    {folds && done.length > DONE && <More open={moreDone} onClick={() => setMoreDone(!moreDone)}>{moreDone ? "Show fewer" : `${done.length - DONE} done`}</More>}
   </section>;
 }
