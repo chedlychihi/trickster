@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("../helpers/project");
+const { gitIn, minimalConfig } = require("../helpers/project");
 const K = require("../helpers/takeover");
 const { listTree } = require("../helpers/takeover-tree");
 
@@ -27,13 +27,14 @@ test("audit names each part once, changes nothing and starts nothing of the proj
   assert.equal(fs.existsSync(path.join(p.dir, "ran.log")), false, "no program of the project ran");
 });
 
-test("audit without a gh sign-in names the pull request and issue rows as skipped and goes on", T, (t) => {
+test("audit without a gh sign-in names the pull request and issue rows as skipped and goes on; with a config its last line names trickster audit", T, (t) => {
   const p = K.grown(t);
   const run = p.cli(["audit"], { FAKE_GH_DOWN: "1" });
   assert.equal(run.status, 0, run.text);
   assert.match(run.text, /skipped/i);
   assert.match(run.text, /pull requests/i);
   assert.match(run.text, /api-tester/);
+  K.put(p.main, "trickster.config.json", minimalConfig()); assert.match(p.audit().stdout, /Next, in Claude Code: type trickster audit\s*$/); // set up: to the audit
 });
 
 test("--plan refuses a missing row, a row without a reason and a delete git does not hold, each by name", LONG, (t) => {
