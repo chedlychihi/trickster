@@ -101,14 +101,14 @@ const ran = (list, entry) => list.some((one) => one.kind === "agent-stopped" && 
 const told = new Set();
 
 /** Why the merge of `pr` waits for placed agents (value 6 and 7), `base`: the base's config; a `report` one that did not run is only printed */
-function refusals(root, base, store, story, pr) {
+function refusals(root, base, store, story, pr, say = console.log) {
   const head = lower(pr.headRefOid), lines = [];
   const need = asked(root, base, pr.baseRefName || base.branches.base, head);
   const { list, refs } = need.length && story ? factsOf(store, story) : { list: [], refs: [] };
   for (const entry of need) {
     if (!stops(entry)) {
       const line = `${entry.name} did not run`, key = `${pr.number} ${line}`;
-      if (!ran(list, entry) && !told.has(key)) { told.add(key); console.log(line); }
+      if (!ran(list, entry) && !told.has(key)) { told.add(key); say(line); }
     } else if (!story) {
       lines.push(`PR #${pr.number} changes files that ${entry.name} reads, and its APPROVED needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
     } else if (onBase(root, base.branches.base, entry.file) === null) {
