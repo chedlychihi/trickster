@@ -1,6 +1,6 @@
 // The open points of the list (#689, docs/specs/stories-stay-true-data.md): the one place that knows which open lines are
 // points, how long nobody checked them and what the script can tell without a reader. `story points [<id>] [--json]`
-// prints the due ones and writes nothing; `--apply` is points-apply.js. Tests: test/story/points-net.test.js.
+// prints the due ones and writes nothing; cli.js sends `--apply` to points-apply.js. Tests: test/story/points-net.test.js.
 const { openLines } = require("./steps");
 const { isPunch } = require("./list-notes");
 
@@ -50,7 +50,6 @@ function pointsOf(list, now) {
 }
 
 function run(rest, context) {
-  if (rest.includes("--apply")) return require("./points-apply").run(rest, context);
   const { store, out, err, local } = context;
   const words = rest.filter((arg) => arg !== "--json");
   if (words.length > 1 || words[0]?.startsWith("--")) { err(USAGE); return 1; }

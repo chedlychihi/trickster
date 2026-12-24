@@ -109,7 +109,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (command === "drawings") return require("./drawings").run(rest, { cwd, out, err, built: (spec) => require("./drawings-current").built(cwd, store, spec) }); // #1252
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
-  if (command === "points") return require("./points").run(rest, { store, out, err, local, caller }); // #689
+  if (command === "points") return require(rest.includes("--apply") ? "./points-apply" : "./points").run(rest, { store, out, err, local, caller }); // #689
   const cards = require("./cli-cards");
   if (cards.COMMANDS.includes(command)) return cards.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "line" || command === "move") return Line.run(command, rest, { store, out, err, local, caller });

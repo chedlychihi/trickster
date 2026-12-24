@@ -65,3 +65,6 @@ Belongs to `stories-stay-true.md`.
 - lessons-close: a session story with automatic entries only → ends; `--reason` closes; a recorded number is still there after a reload.
 - points-rules: rule `story-writing` holds the compare-before-filing text of value 5.
 - The 162 old lessons are a job, not a test: `retro gather` lists none of them at the end.
+
+## Test plan
+The plan of `stories-stay-true.md`, with the cases under "Tests, added" above.
