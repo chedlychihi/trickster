@@ -1,6 +1,7 @@
 // Journey window-lists (docs/specs/story-window-checks-tests.md, "window-lists"; values 6 and 7, #1186). Part C. Hooks:
 // test/helpers/story-window-checks.js. The `line` an agent run keeps is in test/lib/switch-part-d-log.test.js too.
 const H = require("../helpers/story-window-checks");
+const { openPage } = require("../helpers/new-page");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -53,6 +54,28 @@ test("part C: once lines fold the open ones come first; a line ticked by hand st
   part(page, '[data-checklist] [data-step="6"] [data-control="step-tick"]').click();
   await page.until(() => part(page, '[data-checklist] [data-step="6"] [data-undo]') || part(page, "[data-checklist] [data-undo]"), 9000, "Undo on the line just ticked");
   assert.ok(part(page, '[data-checklist] [data-step="6"]'), "it stays");
+});
+
+test("part C: two lines ticked one after the other both keep their Undo", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = w.add("Quick ticks");
+  w.move(id, "building", { branch: "feature/quick" });
+  w.patch(id, { steps: [1, 2].map((n) => task(n, `Open ${n}`)) });
+  // the second tick falls between the row read again and the first tick's end: the window's story is held back for that
+  const hold = {}, story = `/api/state/story/${id}`;
+  const page = await openPage(t, await w.server(), `/new?story=${id}`, { storage: keyed(), hold });
+  await shown(page, "[data-checklist] [data-step]", "the checklist");
+  const tick = (n) => part(page, `[data-checklist] [data-step="${n}"] [data-control="step-tick"]`).click();
+  let release;
+  hold[story] = new Promise((done) => { release = done; });
+  const seen = page.requests.length;
+  tick(1);
+  await page.until(() => page.requests.slice(seen).some((one) => one.path === story), 9000, "the story read again");
+  tick(2);
+  await page.until(() => page.writes().length === 2, 9000, "the second tick sent");
+  release();
+  await page.until(() => parts(page, "[data-checklist] [data-step][data-done]").length === 2, 9000, "both done");
+  await page.until(() => parts(page, "[data-checklist] [data-undo]").length === 2, 9000, "Undo on both");
 });
 
 test("part C: a job card for part B puts its agent on that line only", { timeout: 120000 }, async (t) => {

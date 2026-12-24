@@ -4,7 +4,7 @@
 Feature: the story window says once what it waits for, in formatted text; the Checks page shows this PC and GitHub, red first.
 Goal: you open a story and know at once what it is, where it stands and what it needs from you; Checks shows at a glance what failed.
 Targets: docs/specs/pictures/story-window-checks-part-top.png@d93a14c, docs/specs/pictures/story-window-checks-part-text.png@17a3c85, docs/specs/pictures/story-window-checks-part-lists.png@e1f3613, docs/specs/pictures/story-window-checks-part-documents.png@93d91d3, docs/specs/pictures/story-window-checks-part-checks.png@b456922, docs/specs/pictures/story-window-checks-part-story.png@779aab4 (owner confirmed)
-Built: docs/specs/pictures/story-window-checks-built-14.png@23ed5f4, docs/specs/pictures/story-window-checks-built-23.png@c91a408
+Built: docs/specs/pictures/story-window-checks-built-12.png@0a7eb62, docs/specs/pictures/story-window-checks-built-2.png@9bbb0d7
 Way: long
 Shared look: `board-cards-1` to `-5` and `board-sections-*` of #965; where they differ, board-cards. No other picture is a target.
 States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs/specs/pictures/story-window-checks-part-documents.png; narrow docs/specs/pictures/story-window-checks-part-top.png

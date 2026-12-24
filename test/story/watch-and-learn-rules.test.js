@@ -134,7 +134,7 @@ test("the fact: counts only, no prompt text, storyless", (t) => {
   p.round([SQ, SQ, SQ, "correction"], { tag: "a", cause: () => "SECRETCAUSE" });
   const [fact] = p.learned();
   assert.equal(fact.story, null);
-  assert.deepEqual(Object.keys(fact.data).filter((k) => k !== "first").sort(), ["counts", "filed", "pack", "refused", "windows"]);
+  assert.deepEqual(Object.keys(fact.data).filter((k) => k !== "first").sort(), ["counts", "filed", "noLine", "pack", "refused", "windows"]);
   assert.equal(count(fact.data.filed), 1);
   assert.doesNotMatch(JSON.stringify(fact), /SECRETCAUSE|unique|status-question a/);
 });

@@ -88,7 +88,7 @@ export function Checks({ state, store }) {
   const toggle = (row, group, isOpen) => {
     const id = idOf(row, group);
     if (isOpen) { setShut((list) => [...list, id]); setOpen((was) => (was === id ? null : was)); keep("run", null); return; }
-    setShut((list) => list.filter((one) => one !== id)); setOpen(id); keep("run", row.tries.at(-1).id);
+    setShut((list) => list.filter((one) => one !== id)); setOpen(id); keep("run", (row.tries.findLast((one) => one.running) || row.tries.at(-1)).id);
   };
   const rowOf = (row, group) => {
     const id = idOf(row, group), running = !group && row.tries.some((one) => one.running && one.source === "pc");
@@ -111,9 +111,14 @@ export function Checks({ state, store }) {
   const inNow = groups.reduce((sum, group) => sum + group.inNow, 0), oldest = groups.length ? dayName(groups.at(-1).day) : "";
   const failedRows = shown.reduce((sum, group) => sum + group.shown.length, 0);
   const mainRed = now.find((row) => row.main && row.since);
+  const ended = (rows, result) => rows.filter((row) => row.result === result).length;
+  // what did not pass, by name: the day's failed and stopped, then what stands in Now
+  const notPassed = (failed, stopped, inNow, redNow) => [failed ? `${failed} failed` : "", stopped ? `${stopped} stopped` : "",
+    redNow ? `${redNow} ${redNow === 1 ? "is" : "are"} red now, above in Now` : "", inNow - redNow ? `${inNow - redNow} in Now, above` : ""];
+  const listed = groups.flatMap((group) => group.rows), redNow = groups.reduce((sum, group) => sum + group.redNow, 0);
+  const summed = notPassed(ended(listed, "failed"), ended(listed, "stopped"), inNow, redNow).filter(Boolean).join(", ");
   const sumOf = (group, at) => [`${[group.stories ? plural(group.stories, "story", "stories") : "", group.total - group.stories ? plural(group.total - group.stories, "branch", "branches") : ""].filter(Boolean).join(" and ")}: ${group.passed} passed`,
-    group.total - group.passed - group.inNow > 0 ? `${group.total - group.passed - group.inNow} not passed` : "",
-    group.inNow ? `${group.inNow} in Now, above` : ""].filter(Boolean).join(", ") + (at === 0 && mainRed ? `. Main is red since ${hhmm(mainRed.since)}` : "");
+    ...notPassed(ended(group.rows, "failed"), ended(group.rows, "stopped"), group.inNow, group.redNow)].filter(Boolean).join(", ") + (at === 0 && mainRed ? `. Main is red since ${hhmm(mainRed.since)}` : "");
 
   const tools = <label class="head-search"><span class="vh">Search checks</span><input data-search placeholder="Search checks" value={query} onInput={(event) => setQuery(event.currentTarget.value)} /><kbd>/</kbd></label>;
   const sub = <><div class="checks-tabs">{["all", "failed"].map((name) => <button type="button" data-checks-tab={name} aria-pressed={tab === name} key={name} onClick={() => { setTab(name); keep("tab", name === "failed" ? name : null); }}>{name === "all" ? "All" : "Failed"}</button>)}</div>
@@ -132,7 +137,7 @@ export function Checks({ state, store }) {
         {data.often.map((part) => <div class="checks-often-row" key={part.name} data-often-part={part.name}><b>{part.name}</b><meter min="0" max={part.total} value={part.failed} aria-label={`${part.name} failures`} /><span>{part.failed} of {part.total} failed</span></div>)}
       </section> : <details class="s4" data-earlier open>
         <Head title="Earlier" sign="clock" answer={tab === "failed" ? `${failedRows} more ended red` : total ? `${passed} of ${total} passed since ${oldest}` : "Nothing yet"}
-          say={inNow ? `${inNow} in Now, above` : undefined} tones={groups.flatMap((group) => [...group.rows.map((row) => (row.result === "failed" ? "red" : "green"))])} />
+          say={tab === "failed" ? oldest && `since ${oldest}` : summed || undefined} tones={listed.filter((row) => tab !== "failed" || row.result === "failed").map((row) => (row.result === "failed" ? "red" : "green"))} />
         <div class="s-body">
           {shown.map((group, index) => {
             const key = `${group.night}${group.day}`, every = more.includes(key) || query || tab === "failed";

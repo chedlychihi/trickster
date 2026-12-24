@@ -55,7 +55,7 @@ export function Story({ id, state, store, queue, onClose }) {
   const entry = queue.get(id), look = !keyOf();
   const wait = row && data ? waitOf({ row, record, data, meta: state.meta, ended }) : null;
   const answering = ["question", "blocker", "round-cap", "look"].includes(wait?.kind);
-  const tone = wait?.kind === "check" ? "bad" : wait?.need ? "you" : undefined;
+  const tone = wait?.kind === "check" ? "bad" : wait?.need || wait?.kind === "lines" ? "you" : undefined;
   const title = data?.title || row?.title, track = record.track?.name || data?.track;
   const history = (data?.log?.length || 0) + (data?.facts?.length || 0) + (data?.runs?.length || 0);
   const count = (name, n) => <>{name} <Label tone={n ? undefined : "muted"}>{n}</Label></>;

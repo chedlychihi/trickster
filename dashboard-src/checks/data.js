@@ -15,8 +15,9 @@ export const dayName = (ms) => `${WEEKDAYS[new Date(ms).getDay()]} ${dayOf(ms)}`
 export const groupName = (group) => (group.night ? `Night to ${dayName(group.day)}` : dayName(group.day));
 export const durationOf = (seconds) => (seconds ? span(seconds * 1000) : "");
 
-export const nameOf = (row) => (row.story ? titleOf(row) : cutTitle(row.branch)) || "Check";
-export const fullOf = (row) => row.title || row.branch || "Check";
+const after = (title) => `Main after “${title}”`;
+export const nameOf = (row) => (row.story ? titleOf(row) : row.commit ? after(cutTitle(row.commit)) : cutTitle(row.branch)) || "Check";
+export const fullOf = (row) => row.title || (row.commit ? after(row.commit) : row.branch) || "Check";
 
 export const triedOf = (one) => (one.parts.some((part) => part.status === "red") ? "failed" : one.parts.some((part) => part.status === "green") ? "passed" : "stopped");
 /** "4 tries, 1 failed, 2 stopped"; "" for one */
@@ -36,7 +37,9 @@ export function progressOf(row, parts) {
   const count = (status) => parts.filter((part) => part.status === status).length;
   if (row.running) {
     const now = parts.find((part) => part.status === "running");
-    return parts.length ? `Running: ${count("green") + count("skipped")} of ${parts.length} done${now ? `, now: ${now.name}` : ""}` : "Running";
+    const own = parts.filter((part) => !part.before).length;
+    const before = [...new Set(parts.filter((part) => part.before).map((part) => partLabel(part, parts)))].join(", ");
+    return `${own ? `Running: ${count("green") + count("skipped")} of ${own} done${now ? `, now: ${now.name}` : ""}` : "Running"}${before ? `, failed before: ${before}` : ""}`;
   }
   const red = parts.filter((part) => part.status === "red");
   if (red.length) {

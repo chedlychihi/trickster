@@ -10,7 +10,7 @@ const LIMIT = 50, ALL = 100, MORE = 500, KEPT = 500, JOB_READS = 20, AT_ONCE = 5
 const FILE = "github-runs.json", LINES = 20, LINE = 200;
 const FAILED = ["failure", "timed_out", "startup_failure"], PASSED = ["success", "neutral"];
 const SYSTEMS = { windows: "Windows", ubuntu: "Linux", linux: "Linux", macos: "macOS" };
-const FIELDS = "databaseId,attempt,workflowName,event,headBranch,headSha,status,conclusion,createdAt,startedAt,updatedAt,url";
+const FIELDS = "databaseId,attempt,workflowName,event,headBranch,headSha,status,conclusion,displayTitle,createdAt,startedAt,updatedAt,url";
 const memory = new Map(); // checkout -> { repo, dir, base, failed, live, main, reading }: what the file does not hold
 // a read can end after its checkout is gone: never a throw inside the server's background read
 const keyOf = (root) => { try { return fs.realpathSync.native(root); } catch { return root; } };
@@ -49,15 +49,19 @@ function load(dir, repo) {
 /** A run of `gh run list` as it is kept; `pr`: found by commit, then by branch */
 function shapeOf(run, prs, base) {
   const one = { id: run.databaseId, attempt: run.attempt || 1, event: run.event, branch: run.headBranch, sha: run.headSha, workflow: run.workflowName,
-    createdAt: run.createdAt, startedAt: run.startedAt, updatedAt: run.updatedAt, url: run.url };
+    createdAt: run.createdAt, ...(run.displayTitle ? { title: String(run.displayTitle).slice(0, LINE) } : {}), startedAt: run.startedAt, updatedAt: run.updatedAt, url: run.url };
   const pr = prs.find((each) => each.headRefOid && each.headRefOid === run.headSha) || (!isMain(one, base) && prs.find((each) => each.headRefName === run.headBranch));
   return { ...one, ...(pr ? { pr: pr.number } : {}), conclusion: run.conclusion };
 }
 
+/** "lane unit (ubuntu-latest)" is the lane "unit"; another job keeps its name */
+const LANE = /^lane ([\w.-]+) \((\w+)-latest\)$/;
+const laneName = (name) => LANE.exec(name)?.[1] || name;
+
 /** The jobs that are parts: a lane a system; `plan` and the closing `check (…)` only when no lane job ran. A red run is never without one */
 function partsOf(jobs, red) {
   const ran = jobs.filter((job) => job.conclusion !== "skipped");
-  const laneOf = (job) => /^lane ([\w.-]+) \((\w+)-latest\)$/.exec(job.name);
+  const laneOf = (job) => LANE.exec(job.name);
   const lanes = ran.some(laneOf), closing = (job) => job.name === "plan" || /^check \(/.test(job.name);
   const part = (job) => {
     const lane = laneOf(job), system = lane?.[2] || /\((ubuntu|windows|macos)-latest\)/.exec(job.name)?.[1];
@@ -164,4 +168,4 @@ function mainOf(root, since) {
   return again && { state: "green", since: again.createdAt, ...link(again) };
 }
 
-module.exports = { readRuns, forgetMain, mainOf, keptRuns };
+module.exports = { readRuns, forgetMain, mainOf, keptRuns, laneName };
