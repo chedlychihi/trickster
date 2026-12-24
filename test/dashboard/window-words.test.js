@@ -84,3 +84,16 @@ test("part G: a filed story's description drops its title, 'Why:' and merged blo
   assert.match(text(other, "[data-win-details]"), /Keep the tax apart from the total\./);
   assert.ok(!parts(other, "summary, button").some((el) => words(el) === "Notes for the builders"), "nothing to add: no line");
 });
+
+test("part G: an answered question, the round limit and a move into the plan each have their fixed sentence", { timeout: 10000 }, () => {
+  const { historyRows } = require("../../scripts/dashboard/plain-words");
+  const entry = (minute, type, words_) => ({ at: clock(1, 10, minute), by: "you", type, kind: type === "note" ? "note" : type, source: "dashboard answer 1", text: words_ });
+  const log = [
+    entry(1, "decision", "Which colour should the line be? · You: Keep it blue"),
+    entry(2, "decision", "Round cap: #7 still CHANGES after 2 fix rounds. Open findings: a; b · You: accept"),
+    entry(3, "note", "Moved above the line: needed for the release"),
+    entry(4, "note", "Moved below the line"),
+  ];
+  assert.deepEqual(historyRows({ log }, [], () => "").map((row) => row.say).reverse(),
+    ["You answered: Keep it blue", "Two rounds of fixes were not enough: accept", "Moved into the plan", "Moved out of the plan"]);
+});

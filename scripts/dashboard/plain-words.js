@@ -21,8 +21,13 @@ function said(entry, item, titleOf) {
   const report = found && (entry.type === "report" || entry.kind === "report");
   if (entry.type === "decision") {
     const mine = ![entry.source, entry.by].some((one) => /^orchestrator/i.test(one || ""));
-    return { say: sentence(text.replace(/^Owner\b[^:]*:\s*/i, "").replace(/^round \d+\s*[:,]\s*/i, "")), who: mine ? "You decided" : "Decided", main: true, strong: mine };
+    const answer = / · (?:You|Orchestrator): ([\s\S]*)$/.exec(text)?.[1]; // an answered question (actions.js, round-cap.js)
+    const say = answer ? `${/^Round cap:/.test(text) ? "Two rounds of fixes were not enough" : mine ? "You answered" : "Answered"}: ${sentence(answer)}`
+      : sentence(text.replace(/^Owner\b[^:]*:\s*/i, "").replace(/^round \d+\s*[:,]\s*/i, ""));
+    return { say, who: mine ? "You decided" : "Decided", main: true, strong: mine };
   }
+  const moved = /^Moved (above|below) the line\b/.exec(text)?.[1];
+  if (moved) return { say: `Moved ${moved === "above" ? "into" : "out of"} the plan`, main: false };
   if (entry.type === "stage-move") return entry.to === "done" && /merge/i.test(entry.why || text) ? { say: "Merged", main: true, key: "merged" } : { say: sentence(text), main: true };
   if (HOLDS.includes(entry.type) || HOLDS.includes(entry.kind)) return { say: [entry.type, entry.kind].includes("hold") ? holdWords(item.hold, titleOf) : "Goes on", main: true };
   if (entry.kind === "merged" || /^merged\b/i.test(text)) return { say: "Merged", main: false, key: "merged" };
