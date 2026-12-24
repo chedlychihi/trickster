@@ -212,3 +212,4 @@ Owner: recommended answers, unattended 24-12, values f7e4e32a, main 4e910a964
 - 24-12: drafted, the critic read it, all 8 findings written in. The two PowerShell readers are settled: they stay.
 - Open for the user: ship and merge as their own question (value 6), a test group per target branch as an own story.
 - The builder's read is written in. Next: the user's answers, then the real run (Test plan 10) and the tests.
+- 24-12: tests first: the commit "Tests first: moving project (failing)". Not written: Test plan 10 (by hand).
