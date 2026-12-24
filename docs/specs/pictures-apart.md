@@ -76,8 +76,8 @@ Order: A, B, C, D.
 ## Touches
 **Files and callers**:
 - A: new `scripts/story/drawings.js`, `scripts/lib/shelf.js`; `scripts/lib/ui-targets.js`, `scripts/lib/git-hooks.js` and `scripts/install/update-parts.js` (the ignore line, at setup and update), `scripts/story/draft-read.js`, `scripts/story/ready-check.js`, `scripts/story/cards.js`, `scripts/story/cli-cards.js`, `scripts/story/worktrees.js`, `scripts/story/worktree-rule.js`, `scripts/story/cli.js`
-- B: new `scripts/ship/drawings.js`; scripts/ship/ship.js, scripts/checks/doctor.js
-- C: scripts/story/spec-ready.js, `scripts/lib/after-picture.js`, `scripts/story/daily.js`
+- B: new `scripts/ship/drawings.js`; `scripts/ship/ship.js`, `scripts/checks/doctor.js`
+- C: new `scripts/story/drawings-current.js`; scripts/story/spec-ready.js, `scripts/story/spec-agree.js`, `scripts/lib/after-picture.js`, `scripts/story/daily.js`
 - D: docs/specs/pictures/**, docs/pictures/**, rules/feature-spec.md, rules/component-sheet.md, agents/ux-reviewer.md, agents/builder.md, skills/orchestrate/ux-draw.md, skills/orchestrate/ux-looks.md, skills/orchestrate/ux-round.md, docs/rules/dashboard-look.md, docs/features/story-window-look-notes.md, README.md
 - Names without code marks: held by another story now; they get their marks back with the card for parts B to D
 
