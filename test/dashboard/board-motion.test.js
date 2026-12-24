@@ -34,7 +34,7 @@ async function watched(t, dashboard, options) {
   await section(page, "checks", "[data-check]");
   const row = need(page, "[data-check]");
   if (!row.hasAttribute("open")) row.querySelector("summary").click();
-  page.passed = (name) => page.untilAdvancing(() => lane(page, name).querySelector('[aria-label="Passed"]'), 40, `${name} passed`);
+  page.passed = (name) => page.untilAdvancing(() => lane(page, name).querySelector('[aria-label="Passed"]'), 400, `${name} passed`, 100);
   return page;
 }
 const see = (page, hidden) => {
@@ -121,7 +121,7 @@ test("part B: a story that reaches another stage glides there once and is marked
   const page = await open(t, await w.server());
   await page.until(() => page.$$("[data-card]").length === 2, 6000, "two cards");
   w.move(ids[0], "checks", { branch: "feature/a" });
-  await page.untilAdvancing(() => page.$(`[data-column="checks"] [data-card="${ids[0]}"]`), 40, "the card in Checks");
+  await page.untilAdvancing(() => page.$(`[data-column="checks"] [data-card="${ids[0]}"]`), 400, "the card in Checks", 100);
   assert.ok(moves(card(page, ids[0]), "place"));
   assert.ok(moves(card(page, ids[0]), "mark"));
   await page.advance(2000);
@@ -149,7 +149,7 @@ test("part B: a story finishes: its check mark appears once, and a redraw does n
   await D.openDone(page, `[data-line="${before}"]`);
   const row = () => page.$(`[data-section="done"] [data-line="${id}"]`);
   w.finish(id, 0);
-  await page.untilAdvancing(row, 90, "the finished row");
+  await page.untilAdvancing(row, 900, "the finished row", 100);
   const done = () => moves(row().closest("[data-done-card]") || row(), "done");
   assert.ok(done());
   await page.advance(2000);

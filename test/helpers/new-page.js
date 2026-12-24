@@ -173,8 +173,8 @@ async function openPage(t, dashboard, name, { port = dashboard.address().port, s
     await flush();
   };
   /** Like until, and moves the page's clock a second at a time: for what waits on the page's own timers (a browser's retry of a lost stream) */
-  page.untilAdvancing = async (check, tries = 40, what = "the page to catch up") => {
-    for (let i = 0; i < tries && !check(); i += 1) { await page.advance(1000); await page.until(() => true); await sleep(25); }
+  page.untilAdvancing = async (check, tries = 40, what = "the page to catch up", step = 1000) => {
+    for (let i = 0; i < tries && !check(); i += 1) { await page.advance(step); await page.until(() => true); await sleep(25); }
     if (!check()) throw new Error(`gave up waiting for ${what}; page errors: ${page.errors.join(" | ") || "none"}`);
   };
   /** True when a change since `doc.log` was cleared touched this node or anything under it */
