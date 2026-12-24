@@ -30,3 +30,16 @@ A side file of `board-follow-ups.md`, value 4. Drawn in `pictures/board-follow-u
 - Every colour has its word or sign beside it; the edge repeats the column's name or the place.
 - Grey on purpose: numbers, times, track names, "No track", steps not done, "security", pull request numbers, a To do card without a place, idea lines.
 - Contrast on `--card`: edges 5.71 to 9.17, signs 5.71 or more, words 7.6 or more. No text or sign moves, only a word with a new sign starts 18 px later.
+
+## Where the two sheets differ from the text
+
+The text counts:
+
+| Sheet, section | It draws | Built |
+|---|---|---|
+| 1, section 3, "On hold" | 2 cards and "3 more" | up to 5 cards, then "n more" (value 3) |
+| 2, sections 5 and 6 | grey flags, a grey edge and pause sign | the colours of this file |
+| 2, last picture of a card | no arrow forward | the arrow stays, dimmed (`board-follow-ups-motion.md`, rule 9) |
+| 2, picture window | two frame widths | one frame size for all pictures of a story (rule 9) |
+| 2, the settled "Spec review" | a grey circle | the grey page of the legend (value 7) |
+| 2, a report | a window over the board | as today; the window in the middle is for pictures only (rule 8) |
