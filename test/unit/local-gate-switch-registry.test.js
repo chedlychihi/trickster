@@ -74,7 +74,7 @@ test("the table refuses a row named after a gate that is not switchable (secret 
 test("an extension cannot add a row: the config check refuses a switch kind and the table has no other source", () => {
   const { SWITCHES } = switches();
   const { validateConfig } = require("../../scripts/lib/config");
-  assert.deepEqual(SWITCHES.map((one) => one.name).filter((name) => !["localGate", "approvalCarry", "behindOk", "dashboardStart", "autoMerge", "nightRun"].includes(name)), [], "the table has localGate, approvalCarry, behindOk, dashboardStart, autoMerge and nightRun only");
+  assert.deepEqual(SWITCHES.map((one) => one.name).sort(), ["approvalCarry", "autoMerge", "behindOk", "dashboardStart", "localGate", "nightRun", "riskyMerge"], "the table has these switches only");
   assert.notEqual(validateConfig({ version: 9, trickster: "1.0.0", extensions: [{ kind: "switch", name: "mine" }] }).join("\n"), "");
 });
 

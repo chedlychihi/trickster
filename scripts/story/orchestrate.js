@@ -122,7 +122,8 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
     try {
-      const approved = new Set(of(["approved"]).map((one) => one.id));
+      const { lookCalled } = require("../ship/accept"), all = Facts.readFacts(store.factsFile).facts; // #1265: a later call ends the approval
+      const approved = new Set(of(["approved"]).map((one) => one.id).filter((id) => !lookCalled(all, [String(id), require("./clone").refOf(id, store.clone())], store.root)));
       const prs = (ghJson(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,state,isDraft,reviewDecision,statusCheckRollup"], { env, cwd, timeout: 8000 }) || [])
         .map((pr) => ({ ...pr, reviewDecision: shipped.some((one) => one.number === pr.number && approved.has(one.id)) ? "APPROVED" : pr.reviewDecision }));
       const waiting = require("./needs-you").mergeable(prs, { list: store.config.prGate?.requiredChecks, repo: require("../dashboard/prs").githubRepo(cwd) }).map((pr) => pr.number);

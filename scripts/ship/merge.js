@@ -86,7 +86,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   // the profile is worked out here once (#677 P5): the base's definitions over the PR's own diff
   let files = null, unread = null;
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
-  const profile = profileAt(ctx, { config: gate.config, story, files });
+  const profile = profileAt(ctx, { config: gate.config, story, files, settings: require("./settings-diff").sinceFork(ctx.root, remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid)) });
   if (show) console.log(lineOf(profile, gate.config.prGate.prRuns));
   const problems = [], collect = (run) => { try { run(); } catch (error) { problems.push(error.message); } };
   let checks = { checks: [] }, added = [];
