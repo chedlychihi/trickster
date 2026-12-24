@@ -21,7 +21,7 @@ test("an own agent's CHANGES is open only while the base has its stop entry", { 
 
 const HEAD = "b".repeat(40), OLD = "a".repeat(40);
 const verdict = (role, value, sha) => ({ story: "1", kind: "verdict", by: "hook", via: "hook", data: { role, verdict: value, sha } });
-const later = (kind, via) => ({ story: "1", kind, by: "owner", via, data: {} });
+const later = (kind, via) => ({ story: "1", kind, by: "owner", via, data: { sha: HEAD } }); // #1307: an accept names its commit
 const open = (...rest) => openChanges([verdict("card-reviewer", "CHANGES", OLD), ...rest], ["1"], __dirname, HEAD);
 
 test("a card-reviewer CHANGES is released by a forced accept", () => {
