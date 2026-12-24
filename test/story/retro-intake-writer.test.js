@@ -115,11 +115,11 @@ test("the same key on another story has its own entry; another subject on the sa
 
 test("after a retro closes an entry, the same key opens a new entry with count 1", (t) => {
   const p = intake(t);
-  p.problem(1, "red-check", "docs");
-  p.problem(1, "red-check", "docs");
+  p.problem(1, "correction", "docs");
+  p.problem(1, "correction", "docs");
   p.ok("retro", "close", "--report", p.report());
   assert.ok(p.entries()[0].closed, "closed by the retro");
-  p.problem(1, "red-check", "docs");
+  p.problem(1, "correction", "docs");
   const entries = p.entries();
   assert.equal(entries.length, 2);
   assert.deepEqual(entries.map((entry) => [entry.count, Boolean(entry.closed)]), [[2, true], [1, false]]);

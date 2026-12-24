@@ -25,6 +25,18 @@ function safe(text, max = CLIP) {
 const pad = (n) => String(n).padStart(2, "0");
 const stamp = (time) => { const d = new Date(time); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const openEntry = (entry, problem) => entry.type === "retro" && !entry.closed && entry.signal === problem.signal && entry.subject === problem.subject;
+/** #689 value 7: only a lesson (a `correction`) needs closing; every other signal is a record the retro counts */
+const isLesson = (entry) => entry.type === "retro" && entry.signal === "correction";
+
+/** The log with every lesson numbered: a recorded `n` stays, older ones are counted in log order */
+function numbered(log = []) {
+  let last = 0;
+  return log.map((entry) => {
+    if (!isLesson(entry)) return entry;
+    last = Math.max(entry.n || last + 1, last);
+    return entry.n ? entry : { ...entry, n: last };
+  });
+}
 
 /** The story of the session (a hand-off to the next): the open one whose `session` is the latest hand-off's time, made when none */
 function sessionStory(list, store, now) {
@@ -52,14 +64,17 @@ function put(list, store, problem, now) {
   const key = { signal: problem.signal, subject };
   const at = iso(now);
   const found = (target.log || []).findIndex((entry) => openEntry(entry, key));
-  const old = (target.log || [])[found];
-  const apply = (item) => {
-    if (!old) return M.logEntry(item, "retro", safe(problem.cause) || problem.signal, { by: problem.by || "claude", now, fields: { ...key, evidence, count: 1, lastAt: at } });
+  const old = numbered(target.log)[found];
+  const n = problem.signal !== "correction" ? null : old?.n ?? Math.max(0, ...numbered(target.log).map((entry) => entry.n || 0)) + 1;
+  const apply = (whole) => {
+    const item = { ...whole, log: numbered(whole.log) };
+    if (!old) return M.logEntry(item, "retro", safe(problem.cause) || problem.signal, { by: problem.by || "claude", now, fields: { ...key, evidence, count: 1, lastAt: at, ...(n ? { n } : {}) } });
     const same = old.by === (problem.by || "claude");
     const log = item.log.map((entry, index) => (index === found ? { ...entry, count: (entry.count || 1) + 1, lastAt: at, ...(same ? { evidence } : {}) } : entry));
     return { item: M.touch({ ...item, log }, now) };
   };
-  return S.withItem(list, target.id, apply, { now });
+  const done = S.withItem(list, target.id, apply, { now });
+  return n && !done.error ? { ...done, lesson: `${target.id}.r${n}` } : done;
 }
 
 /** A failed recording: one stderr line, the rest of the run skipped (run.failed); the caller's exit code and output stay as they were */
@@ -77,16 +92,19 @@ function recordProblems(store, problems, { lockMs, run = {} } = {}) {
   if (run.failed || !problems.length) return { ok: true };
   const fail = (why) => giveUp(run, why);
   try {
+    let lessons = [];
     const done = store.change((list) => {
       const now = store.now();
+      lessons = [];
       for (const problem of problems) {
         const next = put(list, store, problem, now);
         if (next.error) return next;
         list = next.list;
+        if (next.lesson) lessons.push(next.lesson);
       }
       return { status: 200, list };
     }, lockMs ? { lockMs } : {});
-    return done?.error ? fail(done.error) : { ok: true };
+    return done?.error ? fail(done.error) : { ok: true, lessons };
   } catch (error) { return fail(error.message); }
 }
 
@@ -102,9 +120,43 @@ function forced(store, fact) {
   recordProblems(store, [{ story: fact.story, signal: "forced-fact", subject, cause: `forced: ${subject}`, evidence: `${fact.data?.reason || "no reason"} (by ${fact.by || "claude"})`, by: "story" }]);
 }
 
-/** The retro's gathered problems: every open entry, the most repeated first */
+/** The records of the period (`inPeriod` of an entry's lastAt), counted per signal and subject */
+function automaticCounts(items, inPeriod) {
+  const entries = items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro" && !isLesson(entry) && inPeriod(entry.lastAt || entry.at)));
+  const counts = new Map();
+  for (const { signal, subject, count } of entries) {
+    const key = JSON.stringify([signal, subject]);
+    counts.set(key, { signal, subject, count: (counts.get(key)?.count || 0) + (count || 1) });
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count);
+}
+
+/** A ship that changes a playbook, a rule or the traps names its story's open lessons with the closing command */
+function shipLines(item, files, config) {
+  const books = [config.playbook?.team, config.playbook?.owner];
+  if (!item || !files.some((file) => books.includes(file) || /^(?:docs\/)?rules\//.test(file))) return [];
+  return numbered(item.log).filter((entry) => isLesson(entry) && !entry.closed)
+    .map((entry) => `Open lesson ${item.id}.r${entry.n} (${entry.subject}): trickster story retro close ${item.id}.r${entry.n} --home "<file or #story>"`);
+}
+
+/** `retro close <id>.r<n>`: the lesson closed with its home or a reason (`how`) */
+function closeLesson(store, id, n, how) {
+  return store.change((list) => {
+    const found = S.find(list, id);
+    if (found.error) return found;
+    const now = store.now();
+    const log = numbered(found.item.log);
+    const at = log.findIndex((entry) => isLesson(entry) && entry.n === n && !entry.closed);
+    if (at < 0) return { status: 404, error: `#${found.item.id} has no open lesson ${found.item.id}.r${n}` };
+    log[at] = { ...log[at], closed: { at: iso(now), by: "claude", ...how } };
+    const item = M.touch({ ...found.item, log }, now);
+    return { status: 200, item, list: { ...list, items: list.items.map((one) => (one.id === item.id ? item : one)) } };
+  });
+}
+
+/** The retro's gathered problems: every open lesson, the most repeated first */
 function openProblems(items) {
-  return items.flatMap((item) => (item.log || []).filter((entry) => entry.type === "retro" && !entry.closed)
+  return items.flatMap((item) => (item.log || []).filter((entry) => isLesson(entry) && !entry.closed)
     .map((entry) => ({ story: item.id, signal: entry.signal, subject: entry.subject, cause: entry.text, evidence: entry.evidence, count: entry.count || 1, at: entry.at, lastAt: entry.lastAt || entry.at })))
     .sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt));
 }
@@ -145,7 +197,7 @@ function close(store, report) {
     }) })) };
     for (const item of list.items.filter((one) => "session" in one && one.stage !== "done" && one.title.startsWith(TITLE))) {
       const entries = (item.log || []).filter((entry) => entry.type === "retro");
-      if (!entries.length || entries.some((entry) => !entry.closed) || (item.steps || []).some((step) => !step.done)) continue;
+      if (!entries.length || entries.some((entry) => isLesson(entry) && !entry.closed) || (item.steps || []).some((step) => !step.done)) continue;
       const moved = S.doneStory(list, item.id, { by: "claude", now });
       if (moved.error) continue;
       const noted = S.withItem(moved.list, item.id, (one) => M.logEntry(one, "note", `closed by retro ${date}`, { by: "claude", now }), { now });
@@ -157,4 +209,4 @@ function close(store, report) {
   return done.error ? done : { closed, left: wanted.length - closed };
 }
 
-module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, problemGroups, oldProblemStories, close };
+module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, problemGroups, oldProblemStories, close, automaticCounts, shipLines, closeLesson };
