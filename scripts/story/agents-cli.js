@@ -61,7 +61,7 @@ async function main(args) {
         require("./steps-merge").readBase(store);
         try {
           require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id));
-          reasons = results.reasonsOf(store, results.openOf(store, session));
+          reasons = [...results.reasonsOf(store, results.openOf(store, session)), ...require("../ship/opens-green").readSaved(store)]; // #1282: waiting drafts are named
         } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);

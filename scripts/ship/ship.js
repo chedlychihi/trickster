@@ -33,22 +33,9 @@ function options(args) {
   if (!result.title || !result.body) throw new Error('ship --title "<title>" --body <file> [--story <id>] [--base <branch>] [--part <letters>]');
   return result;
 }
-/** #957 value 5: the draft ran `build`; `pr` has a system it lacks: one full run through the label. An unread variable sets it too */
-function fullRun(ctx, repo, pr, gate, base) {
-  const CS = require("../lib/ci-systems");
-  if (CS.older(ctx.root, base)) return;
-  try {
-    const variable = CS.readVariable(ctx.root, repo);
-    const of = (check) => CS.systemsFor({ config: gate.config, variable, check }).systems;
-    if (of("pr").every((one) => of("build").includes(one))) return;
-  } catch (error) { console.log(`${error.message}: asking for a full run`); }
-  require("./full-check").label(ctx, repo, pr);
-  console.log("full check: label trickster-full-check set, a full run starts");
-}
-
 async function ship(ctx, opts) {
   const started = Date.now();
-  let code = 1, sha = source(ctx.root).sha, lanes = [], reason;
+  let code = 1, sha = source(ctx.root).sha, lanes = [], reason, shippedPr, draft, opensGreen;
   let said = "", held = false;
   const stop = (exit, line) => { code = exit; said = line; console.error(line); return exit; };
   // The In flight band's steps: sync, then the check's lanes, then push and PR, written into the
@@ -135,7 +122,8 @@ async function ship(ctx, opts) {
     const profile = require("./profile-gate").printAt(ctx, { base, story: opts.story, files: () => changedFiles(ctx.root, base) }); // #677 P9
     // The merge gate's inputs: the base's config, a head lane credited only when approved. No base config (the install PR): its own
     let gate;
-    try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config }; }
+    try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config, install: true }; }
+    opensGreen = gate.config.prGate.ci === "github" && !gate.install && base === gate.config.branches.base;
     const row = readRuns(path.join(ctx.state, "runs.jsonl")).some((one) => one.kind === "check" && one.status === "green" && one.sha === sha && one.branch === ctx.branch && !one.dirty);
     if (!row) { // #1002: no green end check at this head: the cheap known reds stop the ship first
       const mech = require("../checks/mechanical").step(ctx.root, changedFiles(ctx.root, base));
@@ -158,6 +146,10 @@ async function ship(ctx, opts) {
     }
     let checked;
     try {
+      if (!row) {
+        const early = await require("../checks/early-tests").run(ctx, { base });
+        if (early.length) return stop(4, early.join("\n"));
+      }
       if (github) {
         checked = { code: cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base }) ? 0 : 1, lanes: [] };
       } else {
@@ -176,7 +168,7 @@ async function ship(ctx, opts) {
     try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
     // Match our branch in this repository even while GitHub reports a stale head SHA after the push.
     const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
-      "--json", "number,url,headRefName,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })
+      "--json", "number,url,headRefName,headRefOid,state,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })
       .find((one) => one.headRefName === ctx.branch && !one.isCrossRepository);
     const open = reopened && find();
     const other = open && takenBy((link) => link.pr === open.number);
@@ -187,30 +179,39 @@ async function ship(ctx, opts) {
     let pr = find();
     const ref = story && refOf(story.id, store.clone());
     const title = ref && !opts.title.startsWith(`${ref}:`) ? `${ref}: ${opts.title}` : opts.title;
+    let created = false; // a draft this ship makes has its title and body already
     if (!pr) {
       try {
-        gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile], { cwd: ctx.root });
+        const create = (more) => gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile, ...more], { cwd: ctx.root });
+        try { create(opensGreen ? ["--draft"] : []); }
+        catch (error) { if (!/draft pull requests are not supported/i.test(error.message)) throw error; create([]); } // such a repository opens at once
+        created = true;
       } catch (error) { if (!/already exists/i.test(error.message)) throw error; }
       pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
-    if (pr.isDraft) {
+    if (pr.isDraft && !created) {
       try { gh(["pr", "edit", String(pr.number), "--repo", repo, "--title", title, "--body-file", bodyFile], { cwd: ctx.root }); }
       catch (error) { return stop(1, `Draft PR edit failed: ${error.message}; ship again`); }
     }
     try { if (github) require("./proof").label(ctx, repo, pr, profile); }
     catch (error) { return stop(1, `PR label edit failed: ${error.message}; ship again`); }
     if (pr.isDraft) {
-      try { gh(["pr", "ready", String(pr.number), "--repo", repo], { cwd: ctx.root }); }
-      catch (error) { return stop(1, `Draft PR ready failed: ${error.message}; ship again`); }
+      if (opensGreen) {
+        try { require("./opens-green").fullRun(ctx, repo, pr, gate, base); }
+        catch (error) { return stop(1, `full check label failed: ${error.message}; trickster merge asks for the run again`); }
+        pr = require("./opens-green").open({ ...ctx, config: gate.config }, repo, { ...pr, headRefOid: sha }, { store, shipping: true });
+      } else {
+        try { gh(["pr", "ready", String(pr.number), "--repo", repo], { cwd: ctx.root }); pr.isDraft = false; }
+        catch (error) { return stop(1, `Draft PR ready failed: ${error.message}; ship again`); }
+        try { if (github) require("./opens-green").fullRun(ctx, repo, pr, gate, base); }
+        catch (error) { return stop(1, `full check label failed: ${error.message}; trickster merge asks for the run again`); }
+      }
     }
+    shippedPr = pr.number; draft = Boolean(pr.isDraft);
     // Seen open before the facts: the link rule lets a reopened story take only an observed open PR (#1180)
     const View = require("../story/view"), view = View.readView(store.dir);
-    View.writeView(store.dir, { ...view, prs: { ...view.prs, [pr.number]: { state: "OPEN", branch: ctx.branch } } });
-    if (pr.isDraft) {
-      try { if (github) fullRun(ctx, repo, pr, gate, base); }
-      catch (error) { return stop(1, `full check label failed: ${error.message}; trickster merge asks for the run again`); }
-    }
+    View.writeView(store.dir, { ...view, prs: { ...view.prs, [pr.number]: { state: "OPEN", branch: ctx.branch, draft: Boolean(pr.isDraft) } } });
     if (!github) post(ctx, sha);
     let kinds = {}; // the BASE's list sorts the checks (A7); unread (an install PR, base not fetched): today's text, no mark
     try { kinds = { repo, list: baseGate(ctx.root, base).config.prGate.requiredChecks }; } catch { kinds = {}; } // the merge decides
@@ -225,10 +226,10 @@ async function ship(ctx, opts) {
     }
     step("PR", "green");
     require("./drawings").shipDrawings(ctx.root, base); // #1252: last, as a slow hook of the project may take minutes; never stops the ship
-    console.log(pr.url); code = 0; return code;
+    console.log(pr.url); if (pr.isDraft && opensGreen) console.log("draft until its check is green"); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); if (!held) appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
+    ctx.recordWrite?.(); if (!held) appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, extra: opensGreen && shippedPr ? { pr: shippedPr, draft } : {}, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
       if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
 }
 /** #1256 value 7: on the local route the approval ships and the merge follows the ship */

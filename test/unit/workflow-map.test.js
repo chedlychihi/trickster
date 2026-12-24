@@ -1,3 +1,4 @@
+// early: checks the whole workflow map
 // #874 (docs/specs/workflow-map.md values 1, 5-8, Test plan "Rules"): the map and trickster's real parts agree both ways, rule
 // `workflow` is the printed map, the two skills name what the map names. The entry shape is in the header of
 // test/story/workflow-map.test.js. Every list is read from the code or the folders, never copied here:

@@ -113,6 +113,7 @@ function readRun(store, one, quietMinutes) {
   else if (checks.some((check) => check.cancelled)) state = "none";
   else if (checks.length && !checks.some((check) => check.bucket === "pending") && required.every((name) => checks.some((check) => check.name === name))) state = "green";
   else if (!checks.length && store.now() - Date.parse(one.shippedAt) > (quietMinutes || 10) * 60000) state = "none";
+  if (state === "green") require("../ship/opens-green").onGreen(store, repo, one);
   save(store.dir, one.id, { pr: one.pr, head: one.head, state, failing, at: new Date(store.now()).toISOString() });
   return state;
 }
