@@ -81,3 +81,29 @@ test("Stop says nothing while a watch of the session runs", T, async (t) => {
   assert.equal(watch.child.exitCode, null, "the watch lives while a run is open");
   assert.equal(stop(p).stdout.trim(), "");
 });
+
+test("a run that was red and is run again is read again at the same head", T, async (t) => {
+  const p = world(t);
+  shipped(p, "fail");
+  assert.match((await p.watching().done).output, /run red/);
+  p.pull([p.check("pass")]);
+  const again = await p.watching().done;
+  assert.equal(again.code, 0, again.output);
+  assert.match(again.output, /"A change" \(#1\).*run green/);
+});
+
+test("a watch that ended at one result: Stop asks again for what is still open", T, async (t) => {
+  const p = world(t);
+  shipped(p, "pending");
+  p.add("Second", "--branch", "feature/y");
+  p.idle({ id: 2 });
+  p.fact(2, "built", { branch: "feature/y", commit: p.head() });
+  p.queued({ id: "live", pid: process.pid, branch: "feature/y" });
+  assert.match(stop(p).stdout, /watch --session s1/);
+  const watch = p.watching();
+  await until(() => reads(p) > 0 || watch.child.exitCode !== null);
+  p.row({ kind: "ship", story: "2", branch: "feature/y", sha: p.head(), status: "red", reason: "Light check red" });
+  p.queued({ id: "other", pid: process.pid, branch: "feature/z" });
+  assert.equal((await watch.done).code, 0);
+  assert.match(stop(p).stdout, asked);
+});

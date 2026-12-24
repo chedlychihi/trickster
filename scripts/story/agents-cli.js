@@ -41,13 +41,14 @@ async function main(args) {
   const shipping = new Set();
   let looked = 0, open = [];
   try {
+    results.mark(marker); // before the first read: Stop must not ask for a second watch while this one reads
     for (;;) {
       const now = Date.now();
       if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
       const store = require("./store").openStore(root);
       if (now - looked >= every) { // #1256 value 1: the watch asks for the ships too
         looked = now;
-        for (const one of results.openOf(store, session)) if (one.kind === "run") results.readRun(store, one, quietMinutes);
+        for (const one of results.openOf(store, session)) if (results.unsettled(one)) results.readRun(store, one, quietMinutes);
         require("./steps-merge").readBase(store);
         try { require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
@@ -60,7 +61,7 @@ async function main(args) {
         console.log([...said, ...require("./steps-plan").callLines(store, session)].join("\n"));
         return 0;
       }
-      const waiting = open.some((one) => one.kind === "ship" || one.kind === "run" || one.kind === "base");
+      const waiting = open.some((one) => one.kind === "ship" || one.kind === "base" || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);
       if (!quietMinutes && !waiting) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
       if (!running.length && !waiting) return 2;
@@ -73,10 +74,13 @@ async function main(args) {
         console.log(quiet.map((one) => one.line).join("\n"));
         return 0;
       }
-      results.mark(marker);
+      results.mark(marker); // again each round: a marker another watch removed comes back
       await sleep(Math.min(POLL_MS, every));
     }
-  } finally { results.unmark(marker); }
+  } finally {
+    results.unmark(marker);
+    results.forget(dir, "asked", session); // the watch is over: Stop asks again for what is still open
+  }
 }
 
 module.exports = { main };

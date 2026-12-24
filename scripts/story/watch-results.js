@@ -22,6 +22,10 @@ const fresh = (dir, list, session, keys) => edit(dir, (data) => {
   return added;
 });
 
+const forget = (dir, list, session) => edit(dir, (data) => { delete data[list]?.[session || "-"]; });
+/** A run with no green answer: a red one, or none, can be run again at the same head and is read while the story is open */
+const unsettled = (one) => one.kind === "run" || (one.kind === "ran" && one.state !== "green");
+
 // a watch that runs: a file with its pid, so Stop does not ask for a second one
 const markerOf = (dir, session) => path.join(dir, `watch-${/^[\w-]+$/.test(session || "") ? session : "all"}.json`);
 const mark = (file) => writeJson(file, { pid: process.pid });
@@ -90,4 +94,4 @@ function lineOf(one) {
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { openOf, readRun, lineOf, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { openOf, readRun, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
