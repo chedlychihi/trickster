@@ -124,7 +124,7 @@ test("--css gives .light the light column and reads oklch(), rgb(), hsl() and va
 });
 
 test("--css reads :root:not([data-theme=light]) inside a dark @media as dark, not light", { timeout: 120000 }, (t) => {
-  const css = `:root {\n${vars(1)}\n}\n@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {\n${vars(2)}\n}\n}\n.btn-dark { --page: #000000; }\n`;
+  const css = `:root {\n${vars(1)}\n}\n@media (prefers-color-scheme: dark) {\n:root:not([data-theme="light"]) {\n${vars(2)}\n}\n}\n.btn-dark { --page: #ffffff; }\n`;
   const ran = check(t, named(["Light", "Dark"]), css);
   assert.equal(ran.status, 0, ran.all);
   assert.equal(lastLine(ran.out).replace(/notes \d+, /, ""), "breaks: 0, not measured 0");
