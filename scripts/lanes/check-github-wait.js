@@ -11,7 +11,7 @@ function times() {
 
 /** Show the log as data; test names are extracted from all lines before clipping the displayed output. */
 function failed(ctx, repo, entries, required, timeout) {
-  const logs = new Set();
+  const logs = new Set(), red = [];
   for (const one of entries.filter((entry) => entry.bucket === "fail" || (entry.bucket === "skipping" && required.includes(entry.name)))) {
     console.error(`Failed job: ${clip(one.name, 1)} ${clip(one.link, 1)}`);
     const [, id, job] = /\/runs\/(\d+)(?:\/job\/(\d+))?/.exec(one.link) || [];
@@ -21,11 +21,21 @@ function failed(ctx, repo, entries, required, timeout) {
     try {
       const log = gh(["run", "view", id, "--repo", repo, ...(job ? ["--job", job] : []), "--log-failed"], { cwd: ctx.root, timeout: timeout() });
       const clean = clip(log, Infinity);
-      const names = clean.split("\n").map((line) => /(?:not ok \d+ -|✖)\s+(.+)/.exec(line)?.[1]).filter(Boolean);
-      for (const name of new Set(names)) console.error(`Failing test: ${name}`);
+      let file;
+      for (const line of clean.split("\n")) {
+        const location = /test at (.+?\.test\.[cm]?js)(?::\d+){0,2}(?:\s|$)/.exec(line);
+        if (location) file = location[1].replace(/\\/g, "/");
+        const name = /(?:not ok \d+ -|✖)\s+(.+)/.exec(line)?.[1]?.replace(/\s+\([\d.]+m?s\)$/, "");
+        if (!name) continue;
+        const prior = red.find((row) => row.test === name && (!row.file || row.file === file));
+        if (prior) { if (file) prior.file = file; continue; }
+        red.push({ lane: clip(one.name, 1), test: name, ...(file ? { file } : {}) });
+        console.error(`Failing test: ${name}`);
+      }
       console.error(clip(log));
     } catch (error) { console.error(`Log not read: ${clip(error.message, 1)}`); }
   }
+  return red;
 }
 
 async function wait(ctx, { repo, pr, sha, required }) {
@@ -53,7 +63,7 @@ async function wait(ctx, { repo, pr, sha, required }) {
       const headAfter = head();
       const readVerdict = judge({ sha, repo, required, checks, headBefore, headAfter });
       if (["unread", "moved", "cancelled"].includes(readVerdict.state)) return done(3, readVerdict.state, result.error || `GitHub check ${readVerdict.state}`);
-      if (readVerdict.state === "red") { failed(ctx, repo, checks, required, timeout); return readVerdict; }
+      if (readVerdict.state === "red") return { ...readVerdict, red: failed(ctx, repo, checks, required, timeout) };
       if (checks) {
         const heads = new Map(), current = [];
         // Once the required jobs pass, unrelated jobs cannot hold up their proof.

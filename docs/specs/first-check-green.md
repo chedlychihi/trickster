@@ -59,7 +59,7 @@ Leaving and off:
    - Once per commit: the ship after a green end check does not repeat it, they run again after a base merge that changed any file.
    - A project without marked files: no line, nothing runs.
 2. **A mark makes a test early**: a comment in its first 5 lines that starts with `early:` and says why (`// early: reads every skill`). For a test that reads the project itself.
-   - The first marks: `budgets`, `lane-folders`, `workflow-map`, `docs-neutral`, `lanes-fixture-cleanup`, `helper-reach`, `git-starts-rules` (all `test/unit/`), `phase4b-docs`, `phase4b-docs-targets`, `phase1-neutral`, `fewer-tokens` (`test/docs/`), `story-outside-writers` (`test/lib/`).
+   - The first marks: `budgets`, `lane-folders`, `workflow-map`, `docs-neutral`, `lanes-fixture-cleanup`, `helper-reach`, `git-starts-rules` (all `test/unit/`), `phase4b-docs`, `phase4b-docs-targets`, `phase1-neutral`, `fewer-tokens` (`test/docs/`), `story-outside-writers` (`test/lib/`), `slim-package` (`test/install/`).
    - All together stay under 30 s on a quiet PC, measured when a mark is added; `update-own-migration` (130 s) stays with its group.
 
 **Part B: a pull request opens green**
@@ -92,7 +92,7 @@ Leaving and off:
 
 ## Touches
 **Files and callers**:
-- A: new `scripts/checks/early-tests.js`; `scripts/lanes/end-check.js`; `scripts/ship/ship.js`; one comment line in the 12 files of value 2
+- A: new `scripts/checks/early-tests.js`; `scripts/lanes/end-check.js`; `scripts/ship/ship.js`; one comment line in the 13 files of value 2
 - B: `scripts/ship/ship.js`, `scripts/ship/merge.js`; new `scripts/ship/opens-green.js`; scripts/story/watch-results.js, scripts/story/orchestrate.js, scripts/story/needs-you.js
 - C: new `scripts/story/first-try.js`; `scripts/lanes/check-github.js`, `scripts/lanes/check-github-wait.js`; scripts/story/recap.js, scripts/story/retro-lenses.js
 - D: `rules/test-quality.md`, skills/ship-a-branch/SKILL.md, skills/ci-failure/SKILL.md
@@ -140,7 +140,7 @@ Changeability: The mark stands in each test; the limits in one file.
 - No setting, no migration. Nothing changes in a project until a test carries the mark; `/trickster:setup` does not add marks.
 
 ## Contract
-- New mark `early:` in a test file. New lines: `early: …` of the end check and the ship, `Right at the first check: …` of the recap. New fields `partsOpen` and `red` in the rows of the GitHub check. New finding of the retro.
+- New mark `early:` in a test file. New lines: `early: …` of the end check and the ship, `Right at the first check: …` of the recap. GitHub check rows add `partsOpen`, an `answer` only for an answered run, and `red` with test names and files when logged. New finding of the retro.
 
 ## Test plan
 Journey early-tests (`test/unit/early-tests.test.js`):
@@ -156,6 +156,7 @@ First real run: this branch's own ship. Then the next 10 pull requests: at least
 ## Status
 - 24-12: written after the user's yes; critic at e997a31a, 8 findings; the ship's hole found after it by measuring the opened pull requests. Next: the builder's read, tests.
 - 24-12: tests first: e847ceb62
+- 24-12: implemented in the existing branch; local test execution is blocked by the clone's unapproved runner. The branch's real ship and the following ten PRs remain the rollout check.
 
 ## Critique
 - 1 the 5 s limit drops the best tests: taken, 30 s together, any changed file
