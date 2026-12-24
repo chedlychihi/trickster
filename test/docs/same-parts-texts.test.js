@@ -35,3 +35,20 @@ test("ux-round.md Away: the looks are made and the pick waits", () => {
   const away = /^## Away[^\n]*\n([\s\S]*?)(?=^## )/m.exec(read("skills/orchestrate/ux-round.md"))[1];
   assert.match(away, /looks[^\n]*pick[^\n]*wait/i);
 });
+
+// #1322 (docs/specs/measured-alignment.md): the reader's order, so no measurement anchors the first look.
+test("ux-read.md: the draft read goes picture alone, then the measurements file, then the code", { timeout: 120000 }, () => {
+  const text = read("skills/orchestrate/ux-read.md");
+  assert.match(text, /picture alone[^\n]*measurements file[^\n]*code/i);
+  assert.doesNotMatch(text, /brief has no `Breaks:` line/);
+});
+
+test("ux-round.md step 4: the printed lines go into a measurements file for the read", { timeout: 120000 }, () => {
+  assert.match(read("skills/orchestrate/ux-round.md"), /^4\. [^\n]*measurements file/m);
+});
+
+test("ux-built.md: the picture is read before the lines of --breaks, and a row that opens runs with --steps", { timeout: 120000 }, () => {
+  const text = read("skills/orchestrate/ux-built.md");
+  assert.match(text, /picture[^\n]*before[^\n]*lines[^\n]*--breaks|lines of `--breaks`[^\n]*after[^\n]*picture/i);
+  assert.match(text, /open[^\n]*--steps/i);
+});

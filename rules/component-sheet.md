@@ -61,7 +61,7 @@ one table a part.
 | Used in | every place that uses this part (`trickster map uses`, plus the drawing) |
 
 - One example world for all sheets: the same names, times and counts. `Way: long`: `## Content` ends with one table, case | example | sheet, written before the first sheet; a case that cannot happen says why instead of a sheet. `Way: short`: no table; one line under the sheet names the cases the change touches.
-- A drawing's page marks each use of a part with `data-part="<name>"`, a state after the name (`row selected`): `trickster shot --breaks` notes two of one name and state that differ.
+- A drawing's page marks each use of a part with `data-part="<name>"`, a state after the name (`row selected`): `trickster shot --breaks` notes two of one name and state that differ. A sign (icon) carries `data-part="<role>"`: another size under one name is a break.
 - A shared part is judged in every place of "Used in": the change fits there too, or it becomes a named variant with
   its reason.
 - A later story that uses a part unchanged lists its old picture; only a change draws it again.
