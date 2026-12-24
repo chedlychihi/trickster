@@ -219,7 +219,7 @@ None.
 
 ## Status
 
-24-12: critique written in; not agreed. Next: the Q&A.
+24-12: agreed. Tests first: the commit "Tests first: test audit (failing)". Build after #1298, #689 and #1186 are merged.
 
 ## Critique
 
