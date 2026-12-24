@@ -28,6 +28,9 @@ function resolve(known, from, spec) {
     .find((one) => known.has(one)) || null;
 }
 
+/** The project files a test of this text imports, in `known` */
+const imported = (text, file, known) => require("../lanes/import-map").scan(text).requires.map((spec) => resolve(known, file, spec)).filter(Boolean);
+
 /** What `file` tested at `fork`: { living: own imports still there (their present names), unclear } */
 function tested(root, fork, file, { config, known, now }) {
   if (!/\.[cm]?[jt]sx?$/.test(file)) return { living: [], unclear: true };
@@ -41,7 +44,7 @@ function tested(root, fork, file, { config, known, now }) {
     else if (!isTestFile(found, config)) own.push(found);
   }
   const living = [...new Set(own.map(now).filter(Boolean))];
-  return { living, unclear: !living.length && (!own.length || unresolved || opaque || STARTS.test(text)) };
+  return { living, unclear: !living.length && (!own.length || unresolved || opaque || (/child_process/.test(text) && STARTS.test(text))) };
 }
 
 /** The reasons the branch gives: commit lines `Test dropped: <file or folder/**>: <reason>` and the specs' drop and merge rows */
@@ -61,20 +64,28 @@ function reasons(root, fork, head, specs, heads, config) {
 function deletedTests(root, { base, config, head = "HEAD", specs = [] }) {
   const fork = require("../lanes/plan").mergeBase(root, base, head);
   const fields = git(root, "diff", "--name-status", "-M", "-z", fork, head, "--").split("\0").filter(Boolean);
-  const gone = [], moved = new Map(), changed = [];
+  const gone = [], moved = new Map(), changed = [], edited = [];
   for (let at = 0; at < fields.length;) {
     const status = fields[at++], file = fields[at++];
     const to = /^[RC]/.test(status) ? fields[at++] : null;
     if (status === "D" || (to && isTest(file, config) && !isTest(to, config))) gone.push(file);
     if (to) moved.set(file, to);
+    if (to && status !== "R100" && isTest(file, config) && isTest(to, config)) edited.push([file, to]);
     if (status !== "D") changed.push(to || file);
   }
   const deleted = gone.filter((file) => isTest(file, config));
-  if (!deleted.length) return [];
+  if (!deleted.length && !edited.length) return [];
   const list = (ref) => new Set(git(root, "ls-tree", "-r", "--name-only", "-z", ref).split("\0").filter(Boolean));
   const known = list(fork), heads = list(head);
   const now = (file) => { const name = moved.get(file) || file; return heads.has(name) ? name : null; };
+  // git calls a deleted test beside a new one of the same shape a rename: it is one when the new file imports none of the old one's modules
+  for (const [from, to] of edited) {
+    const { living } = tested(root, fork, from, { config, known, now });
+    const still = imported(show(root, head, to), to, heads);
+    if (living.length && !living.some((one) => still.includes(one))) deleted.push(from);
+  }
   const texts = [...specs, ...changed.filter((file) => /^docs\/specs\/.+\.md$/.test(file)).map((file) => show(root, head, file))];
+  if (!deleted.length) return [];
   const given = reasons(root, fork, head, texts, heads, config);
   return deleted.flatMap((file) => {
     const { living, unclear } = tested(root, fork, file, { config, known, now });
@@ -104,7 +115,8 @@ function gate(root, { base, config, store, story }) {
 }
 
 /** The lines of `story card review` */
-function reviewLines(root, { base, branch, config, store }) {
+function reviewLines(root, { base: ref, branch, config, store }) {
+  const base = ref.replace(/^origin\//, ""); // the merge base takes a branch name and looks for its remote itself
   const story = store.read().items.find((one) => one.link?.branch === branch);
   const found = deletedTests(root, { base, config, head: branch, specs: storySpecs(root, store, story, branch) });
   if (!found.length) return [];

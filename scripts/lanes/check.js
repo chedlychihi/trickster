@@ -91,7 +91,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (isEndCheck(opts) && !(await staticGreen(ctx, opts))) { reason = "static checks"; return { code, sha: before.sha, lanes: names }; } // #904
     const configLanes = configChanges(ctx.root, base, ctx.config);
     const plan = checkPlan(ctx.config, files, { ...opts, configLanes, baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)) }); reachLines(plan).forEach((line) => console.log(line));
-    require("./heartbeat").releaseNotes(ctx, [...(plan.leftOut || []), ...(plan.fullOnly || [])]).forEach((line) => console.log(line));
+    // on GitHub there are no records of earlier runs
+    if (!process.env.GITHUB_ACTIONS) require("./heartbeat").releaseNotes(ctx, [...(plan.leftOut || []), ...(plan.fullOnly || [])]).forEach((line) => console.log(line));
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     left = leaveOut(ctx, opts, plan, unapproved); // #904: GitHub CI runs these
     if (unapproved.length && !left.length) {

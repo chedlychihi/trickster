@@ -5,55 +5,50 @@ Side file of `docs/specs/moving-project.md`, Spec values 4 and 5.
 
 ## Spec values
 
+**One rule**: a command that names an env file is refused, unless every place that names it is a harmless use. A line is
+judged part by part (`;`, `&&`, `||`); what stands after a pipe belongs to the part before it.
+
+### Harmless uses
+
+| Harmless | Example |
+|---|---|
+| The value of `--env-file`, or `-e` of `dotenv` | `node --env-file=.env app.js`, `npx dotenv -e .env.test -- jest` |
+| `ls`, `test`, `[`, `Test-Path`, `touch`, `rm`, `chmod`, `mkdir` and their aliases | `[ -f .env ]` |
+| `Set-Content`, `Add-Content`, `Out-File`; `source`, `.` | `source .env && npm start` |
+| `git add`, `rm`, `check-ignore`, `status`, `ls-files`, `restore`, `reset` (not with `-p`) | `git restore --staged .env` |
+| `cp`, `mv`, `Copy-Item`: an env file only as the target, or everything taken is one | `cp .env.example .env` |
+| `echo` and `printf` (`echo .env >> .gitignore`); `find` without `-exec` | `find . -name '.env*'` |
+| The filter of `jq`, a search pattern, an exclusion, a comment, heredoc text | `grep -rn ".env" src`, `rg KEY -g '!.env'` |
+| An answer without values: `grep -c`, `-l`, `-q`; `sed -i` without `p`; `cut -d= -f1` | `grep -q PORT .env` |
+| The target of `>` and `>>` | `echo "PORT=3000" >> .env` |
+
+A use that prints names (`ls`, `find`, `echo`, a quiet search) may only be piped into a command that reads names:
+`ls .env* | xargs cat` is refused.
+
 ### Refused
 
-**One rule**: a line that names an env file, also as a pattern, is refused when a reader stands anywhere on it (after `|`,
-`;`, `&&`, inside `{ }`, `( )`, `do`, after `xargs` and `-exec`).
+Every other use: `cat .env`, `< .env`, `git show HEAD:.env`, `base64 .env`, `timeout 5 cat .env`,
+`KEY=$(grep ^KEY .env)`, `export $(… .env …)`, `cp .env notes.txt`, `cat .env | wc -l`.
 
-| Refused | Shell | Example |
-|---|---|---|
-| A reader and an env file on one line | both | `cat .env`, `cat < .env`, `find . -name '.env*' \| xargs cat`, `for f in .env*; do cat "$f"; done` |
-| A reader's file pattern that can match an env file | both | PowerShell `Select-String KEY *`; Bash `cat .env*`, `grep -r KEY . --include=.env` |
-| A listing without a filter, or with one that can match an env file, piped into `Get-Content`, `Select-String` or their aliases | PowerShell only | `Get-ChildItem -Recurse \| Get-Content` |
-| `env` or `printenv` without a command or a name, also piped or redirected | both | `env`, `printenv \| sort`, `env 2>&1 \| head` |
-| `Get-ChildItem Env:` or `Env:*`, also piped | PowerShell | `Get-ChildItem Env: \| Out-String` |
-
-- Readers: `cat`, `Get-Content`, `head`, `tail`, `less`, `more`, `grep`, `rg`, `Select-String`, `findstr`, `sed`, `awk`,
-  `diff`, `nl`, `tac`, `bat`, their aliases; Bash `sort`; `rtk read`; `cut` without `-d= -f1`.
-- A pattern of a reader in Bash, and of any other command, counts only when it starts with a dot.
-- The rule also refuses a line whose env file and reader have nothing to do with each other
-  (`cp .env.example .env && cat README.md`, `source .env; npm start | tail`): split it into two calls.
-
-### Passes
-
-| Passes | Example |
+| Also refused | Example |
 |---|---|
-| Files that are no env file | `*.js`, a name ending in `.example`, `.sample`, `.template` or `.dist` |
-| Names or a count at any later stage, or output dropped | `env \| wc -l`, `(Get-Content .env).Count`, `cat .env > /dev/null` |
-| A PowerShell search of one named file, of names or of the listing's text | `Get-ChildItem src\a.js \| Get-Content`, `-Name \| Select-String` |
-| The name as a search pattern | `grep -rn ".env" src` |
-| An answer without values | `grep -c`, `grep -l`, `grep -q` on `.env` |
-| One value by its name | `printenv PATH`, `$env:PATH`, `Get-ChildItem Env:PATH` |
-| Names only | `env \| cut -d= -f1`, `Get-ChildItem Env: \| Select-Object Name` |
-| A command with values set for it | `env NAME=x command` |
-| An env file only as the target of `>` or `>>` | `echo "PORT=3000" >> .env` |
-| `sed -i` without `-n` or a `p` command | `sed -i "s/3000/4000/" .env` |
-| Copying | `cp .env.example .env` |
-| Text of a heredoc | a document that mentions `cat .env` |
-| An env file only in an exclusion | `grep -r KEY . --exclude=.env`, `rg KEY -g '!.env'` |
+| A file pattern that can match an env file (Bash: only one starting with a dot) | `cat .e*`, PowerShell `Select-String KEY *` |
+| An unfiltered PowerShell listing piped into a reader | `Get-ChildItem -Recurse \| Get-Content` |
+| Printing the environment, also behind `timeout`, `nice`, `docker compose exec` | `env`, `printenv`, `set`, `export -p`, `declare -p`, `Get-Item Env:*` |
+
+Passes beside them: `printenv PATH`, `env | cut -d= -f1`, `env | wc -l`, `Get-ChildItem Env: | Select-Object Name`.
 
 ### How a command is read
 
-- An env file is what `isEnvFile` in `scripts/checks/secrets.js` accepts. It is asked with `\` turned into `/` and in lower case.
-- `env` alone is read from the stage's words before `commandOf`, which would drop it as a wrapper.
-- A printing command inside `( )`, `{ }`, `$( )` or after `$x =` is judged too. A Bash assignment, `KEY=$(grep ^KEY .env)`, also with backticks, `local` or `export`, passes: it prints nothing.
-- Comments are dropped first. A digit before `>` is no word: `2>/dev/null` hides errors, not values.
+- An env file is what `isEnvFile` in `scripts/checks/secrets.js` accepts: not a name ending in `.example`, `.sample`,
+  `.template` or `.dist`. It is asked with `\` turned into `/` and in lower case.
+- A word holds names after `=`, `:`, `@` and `,` too. `$(…)` is judged on its own and then counts as part of one name.
 - A line `parse` calls broken is judged by the words it found. It is never refused for being broken alone.
 
 ### The refusal
 
-- A command: `Blocked: this can print the secrets in .env. Names only: cut -d= -f1 .env; is a key there: grep -q KEY .env. A folder search names its files, e.g. -Include *.js,*.md. Or read .env.example, or ask the user which names are set.`
-- The Read tool: the same, then `To change an existing .env use the shell: >> or sed -i. A new one can be written with Write.`
+- A command: `Blocked: this can print the secrets in .env. Names only: cut -d= -f1 .env; is a key there: grep -q KEY .env. A folder search names its files, e.g. -Include *.js,*.md. Or read .env.example, or ask the user which names are set. If the line does not read .env, split it into two calls.`
+- The Read tool: the same, ending instead `To change an existing .env use the shell: >> or sed -i. A new one can be written with Write.`
 
 ### Known limits
 
@@ -68,3 +63,4 @@ Items 5, 6, 7 and 10 of `docs/specs/moving-project.md`.
 
 - 24-12: written from the builder's read; not built.
 - 24-12: built; the early read's finds written in (one rule for a named env file and a reader).
+- 24-12: fix round: the list of readers is replaced by the list of harmless uses (both reviews found more readers).

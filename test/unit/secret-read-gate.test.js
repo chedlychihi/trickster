@@ -47,7 +47,7 @@ const REFUSED = [
     "Get-ChildItem Env:*", "gci env:", "ls Env:", "Get-Item Env:*", "gi env:*", "Get-ChildItem Env: | Out-String"),
 ];
 const PASSES = [
-  ...both("cat package.json", "cat .env.example", "cat .env.sample", "cat .env.local.example", "node --env-file=.env --test 2>&1 | tail",
+  ...both("cat package.json", "cat .env.example", "cat .env.sample", "cat .env.local.example", "node --env-file=.env app.js 2>&1 | tail",
     "docker compose --env-file .env logs | tail", "npx dotenv -e .env.test -- jest", "ls -la .env; cat package.json", "rm .env", "touch .env",
     "chmod 600 .env", "mkdir .env", "git add .env", "git rm --cached .env", "git check-ignore -v .env", "git status .env", "git ls-files .env",
     "git restore --staged .env", "git reset HEAD .env", "cp .env.example .env", "cp .env .env.bak", "mv .env.local .env", "cat settings.json | jq .env",
