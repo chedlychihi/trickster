@@ -117,7 +117,7 @@ test("after a retro closes an entry, the same key opens a new entry with count 1
   const p = intake(t);
   p.problem(1, "correction", "docs");
   p.problem(1, "correction", "docs");
-  p.ok("retro", "close", "--report", p.report());
+  p.ok("retro", "close", "--report", p.report(undefined, ["1.r1"]));
   assert.ok(p.entries()[0].closed, "closed by the retro");
   p.problem(1, "correction", "docs");
   const entries = p.entries();

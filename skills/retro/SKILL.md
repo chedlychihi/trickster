@@ -16,7 +16,7 @@ edits code, docs or settings, pushes, or runs a check that changes anything.
 writes two files and the role reads only the short one (`To read:`, the 20 most frequent problem groups). The whole one holds: the lifecycle (minutes per stage, stalled stories), the parallelism (ready stories waiting, concurrent
 `trickster:builder` agents), the delivery (merges per day, lead time, change failures, work in progress), the user's waits, reopened
 stories and the `Playbook:` rule fixes (fewer each week = the playbook works). Also read the file's `problems` (the open
-lessons; in the short one, grouped by signal and subject: a finding cites one as `<signal> <subject> x<count> (#<id>)`),
+lessons; in the short one, grouped by signal and subject: a finding cites one as `<signal> <subject> x<count> (#<id>)` and, when it gives a home, its lesson ids `<id>.r<n>`),
 `automatic` (every other record of the period, counted per signal and subject) and
 `oldProblemStories` (old "[Retro] Session problems <date>" stories with their open steps), the agent traps (`trickster rule rule:agent-traps`), the last retro's file, `trickster
 doctor --audit`.
@@ -41,8 +41,8 @@ Rank by what it costs now (minutes, failures a week), not by effort. Each findin
 3. One multi-select question with the 5 (the recommended ones pre-listed), one line each.
 4. `trickster story retro pick --report <file> --ids f1,f3`: each pick becomes a story; a behaviour change goes
    through the usual flow (spec, tests, PR).
-5. `trickster story retro close --report <file>` (the main conversation only): closes the lessons the report
-   covered; one that repeated after the gather stays open. One lesson that got its home: `retro close <id>.r<n> --home
+5. `trickster story retro close --report <file>` (the main conversation only): closes only the lessons a finding
+   cites by id; one that repeated after the gather stays open. One lesson that got its home: `retro close <id>.r<n> --home
    "<file or #story>"` or `--reason "<text>"`.
 
 The agent `trickster:retro` (read-only) does steps 1 to 3.2 (gather, the five findings, report, page); the main

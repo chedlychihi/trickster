@@ -98,7 +98,10 @@ function closeLesson(store, id, n, given, { out, fail }) {
   if (!value || value.startsWith("--") || value.length > 200 || (given.home && given.reason)) return fail(`trickster story retro close ${id}.r${n} needs --home "<file or #story>" or --reason "<text>" (at most 200 characters)`);
   if (key === "home") {
     const list = store.read(), story = /^#(\d+)$/.exec(value);
-    if (story && !list.items.some((item) => item.id === Number(story[1]))) return fail(`--home: no story ${value}`);
+    const home = story && list.items.find((item) => item.id === Number(story[1]));
+    if (story && !home) return fail(`--home: no story ${value}`);
+    if (story && home.id === Number(id)) return fail(`--home: ${value} is the lesson's own story`);
+    if (["wont-do", "dropped"].includes(home?.resolution?.kind)) return fail(`--home: ${value} was dropped`);
     if (!story && !committed(store, list.items.find((item) => item.id === Number(id)), value.replace(/\\/g, "/"))) return fail(`--home: ${value} is not committed on the base or the story's branch`);
   }
   const done = require("./retro-log").closeLesson(store, id, n, { [key]: value });
@@ -147,6 +150,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       const toRead = path.join(dir, "to-read.json");
       writeJson(toRead, { ...gathered, problems: intake.problemGroups(gathered.problems) });
       out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}, ${gathered.problems.length} open problems`);
+      if (gathered.problems.length) out(`Open lessons: ${gathered.problems.map((one) => one.lesson).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" ")}`);
       out(`To read: ${toRead}`);
       out(`expired: ${findingIdeas.expired}, promoted: ${findingIdeas.promoted}`);
       return 0;
@@ -217,7 +221,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       if (!report?.date) return fail("No report file (--report)");
       const done = require("./retro-log").close(store, report);
       if (done.error) return fail(done.error);
-      out(`Retro ${report.date}: ${done.closed} problems closed, ${done.left} left open (repeated after the gather)`);
+      out(`Retro ${report.date}: ${done.closed} problems closed, ${done.left} left open (not cited by a finding, or repeated after the gather)`);
       return 0;
     }
     default: return fail("Usage: trickster story retro gather | report --findings <file> | page --report <file> | pick --report <file> --ids f1,f3 | log [<id>] --signal <s> --subject <s> --cause <text> --evidence <text> | close --report <file>");

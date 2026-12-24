@@ -33,17 +33,19 @@ const answersItself = ({ mark, keeper, ref, step }) => Boolean(mark) && step.fro
 /** `pointsDays` of this clone's work profile: a point is due after that many days unchecked; 0: off */
 const everyOf = (store, settings) => require("../lib/workflow-mode").profileOf(store.root, store.config, settings).pointsDays ?? DAYS;
 
-/** Why the story's work does not start yet (value 2), else null. A story in work (a test or a build fact as young) starts */
+/** Why the story's work does not start yet (value 2), else null. A story in work (an open pull request, or a test or a build fact as young) starts */
 function pointsRefusal(store, item) {
   const every = everyOf(store);
   if (!every) return null;
   const list = store.read(), now = store.now();
   const refs = [String(item.id), require("./clone").refOf(item.id, store.clone())];
+  const pr = item.link?.pr; // a fix round on an open pull request is never refused
+  if (pr && !["MERGED", "CLOSED"].includes(list.view?.prs?.[pr]?.state) && !list.facts.some((fact) => fact.kind === "merged" && fact.data?.pr === pr)) return null;
   if (list.facts.some((fact) => ["tests-written", "built"].includes(fact.kind) && refs.includes(String(fact.story)) && now - Date.parse(fact.ts) < every * DAY)) return null;
   const due = pointsOf(list, now, every).filter((point) => point.item.id === item.id && point.due);
   if (!due.length) return null;
   const age = Math.max(...due.map((point) => point.days ?? every));
-  return `${due.length} point${due.length === 1 ? " of" : "s of"} #${item.id} ${due.length === 1 ? "was" : "were"} not checked for ${age} days: trickster story points ${item.id}`;
+  return `${due.length} point${due.length === 1 ? " of" : "s of"} #${item.id} ${due.length === 1 ? "was" : "were"} not checked for ${age} days: trickster story points ${item.id} (then apply the answers: skill orchestrate, list: Old points)`;
 }
 
 /** The due points, the longest unchecked first */

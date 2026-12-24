@@ -99,3 +99,20 @@ test("--json gives no mark to the copy that stays and to a folded wish: the read
   const marks = JSON.parse(p.ok("points", "1", "--json")).map((point) => [point.ref, point.mark]);
   assert.deepEqual(marks, [["1.1", "twice"], ["1.2", null], ["1.3", null]]);
 });
+
+const refusal = (p, id) => require("../../scripts/story/points").pointsRefusal(require("../../scripts/story/store").openStore(p.wt), p.item(id));
+
+test("a story with an open pull request is in work, a closed one is not; the refusal names the next step", T, (t) => {
+  const p = project(t, [aged(1, ["Show the total"], 27, { link: { pr: 5, branch: "feature/a" } }), aged(2, ["Name the currency"])]);
+  assert.equal(refusal(p, 1), null);
+  assert.match(refusal(p, 2), /story points 2 \(then apply the answers: skill orchestrate, list: Old points\)/);
+  fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: new Date().toISOString(), prs: { 5: { state: "CLOSED", branch: "feature/a" } }, branches: {} }));
+  assert.match(refusal(p, 1), /story points 1/);
+});
+
+test("only marked points: an empty answers file with --yes none drops them", T, (t) => {
+  const p = project(t, [aged(1, ["Build, review, ship."])]);
+  applied(p, 1, [], "--yes", "none");
+  assert.equal(p.stepOf(1, 1).done, true);
+  assert.equal(refusal(p, 1), null);
+});

@@ -77,7 +77,7 @@ function showText(item, { full = false, list, card = "" } = {}) {
 }
 
 /** Every log entry of a story (decision, report, later, moved-in, note), whole */
-const entries = (item) => (item.log || []).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"}): ${entry.text ?? ""}`);
+const entries = (item) => require("./retro-log").numbered(item.log).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"})${entry.n ? ` ${item.id}.r${entry.n}` : ""}: ${entry.text ?? ""}`);
 
 /** A story's stage log (when each stage began, by whom), then every log entry */
 const logText = (item) => [`#${item.id} ${item.title}`, ...(item.archived ? ["  archived text not found"] : []), ...(item.history || []).map((entry) => `  ${day(entry.at)}  ${entry.from ? `${stageLabel(entry.from)} → ` : ""}${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");

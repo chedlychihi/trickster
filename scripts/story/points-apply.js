@@ -5,6 +5,7 @@ const S = require("./stories");
 const M = require("./management");
 const { pointsOf, everyOf, answersItself, USAGE } = require("./points");
 const { ended, git } = require("./checklist");
+const { openLines } = require("./steps");
 const { openProposals } = require("./needs-you");
 const { isTestFile } = require("../checks/feature-tests");
 const { clean, clip, iso, refused } = require("./text");
@@ -110,6 +111,8 @@ function written(item, final, { ticked, unattended, now }) {
       }
     }
   }
+  // with no line left the story itself is the point: it was just looked at
+  if (!openLines(next).length) next = { ...next, checkedAt: iso(now) };
   return { item: next, said };
 }
 

@@ -20,7 +20,7 @@ proposal a reason. Away: proposals only.
 ## Old points
 
 A start, `card save`, `Points due on #<id>` or the status `Points:` line names `trickster story points <id>`.
-1. No due point: no agent. Else a detached worktree at `origin/<base>`, one `trickster:explore-cheap` run in it with the
+1. No due point: no agent. Only marked points: apply an empty file, `--yes none`. Else a detached worktree at `origin/<base>`, one `trickster:explore-cheap` run in it with the
    printed points (marked ones left out; over 25: two runs). Save its lines as one file; remove the worktree.
 2. `story points <id> --apply <file>` shows point and quoted code; then `--yes <n,…>` for what is really built (`--yes
    none`: none). Failed twice: `--apply --unread`.

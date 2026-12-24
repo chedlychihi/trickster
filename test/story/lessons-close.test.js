@@ -78,3 +78,39 @@ test("a ship that changes a playbook prints the story's open lessons with the cl
   assert.match(run.stdout, /trickster story retro close 1\.r1 --home/);
   assert.match(run.stdout, /ask first/);
 });
+
+const finished = { doneAt: ago(20), resolution: { kind: "done", by: "claude", at: ago(20) } };
+
+test("the lesson ids are listed by gather and show --full; close --report closes only the lessons a finding cites", T, (t) => {
+  const p = intake(t);
+  p.problem(1, "correction", "ask first");
+  p.problem(1, "correction", "say less");
+  const bare = p.report("2026-12-01");
+  assert.deepEqual(p.gathered().problems.map((one) => one.lesson).sort(), ["1.r1", "1.r2"]);
+  assert.match(p.ok("retro", "gather"), /Open lessons: [^\n]*1\.r2/);
+  assert.match(fs.readFileSync(path.join(p.state, "retros", "to-read.json"), "utf8"), /1\.r2/);
+  assert.match(p.ok("show", "1", "--full"), /1\.r2: cause of say less/);
+  assert.match(p.ok("retro", "close", "--report", bare), /: 0 problems closed, 2 left open/);
+  assert.match(p.ok("retro", "close", "--report", p.report("2026-12-02", ["lesson 1.r2"])), /: 1 problems closed, 1 left open/);
+  assert.deepEqual(p.entries().map((one) => Boolean(one.closed)), [false, true]);
+});
+
+test("an archived story keeps its lesson numbers and counts a repeat", T, (t) => {
+  const closed = { ...entry("correction", "ask first"), n: 1, closed: { at: ago(21), by: "claude" } };
+  const p = seed(intake(t), [aged(1, [], 25, { ...finished, log: [closed, entry("red-check", "docs")] })]);
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "cleanup"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env } });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.ok(p.item(1).archived);
+  p.problem(1, "red-check", "docs");
+  assert.match(p.problem(1, "correction", "say less").stdout, /1\.r2(?!\d)/);
+  const shown = p.ok("show", "1", "--full");
+  assert.equal(shown.match(/cause of docs/g).length, 1, shown);
+});
+
+test("a lesson's home is never its own story or a dropped one", T, (t) => {
+  const dropped = { doneAt: ago(2), resolution: { kind: "wont-do", by: "you", at: ago(2) } };
+  const p = seed(intake(t), [aged(1, [], 25, { log: [entry("correction", "ask first")] }), aged(2, [], 25, dropped), aged(3, [])]);
+  refusedSaying(p.run("retro", "close", "1.r1", "--home", "#1"), /own story/);
+  refusedSaying(p.run("retro", "close", "1.r1", "--home", "#2"), /dropped/);
+  p.ok("retro", "close", "1.r1", "--home", "#3");
+});

@@ -175,3 +175,4 @@ Owner: agreed 24-12, values 879075e8, main 7d4a58a4c
 - 24-12: part A built (card rows 1 to 3). Open: History in `story show`, parts B and C.
 - 24-12: early read: the script marks narrowed (value 1); the owner is asked for this change.
 - 24-12: History in `story show`, parts B and C built (card rows 1 to 7). Open: the end check, the 162 old lessons (a job, value 7).
+- 24-12: early read of B and C, seven finds taken. 172 open lessons on 99 stories today.

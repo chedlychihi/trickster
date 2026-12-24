@@ -63,9 +63,10 @@ function put(list, store, problem, now) {
   const subject = safe(problem.subject, 120);
   const key = { signal: problem.signal, subject };
   const at = iso(now);
-  const found = (target.log || []).findIndex((entry) => openEntry(entry, key));
-  const old = numbered(target.log)[found];
-  const n = problem.signal !== "correction" ? null : old?.n ?? Math.max(0, ...numbered(target.log).map((entry) => entry.n || 0)) + 1;
+  const stored = S.find(list, target.id).item?.log ?? target.log; // an archived row keeps no log: numbers and repeats are in the archive
+  const found = (stored || []).findIndex((entry) => openEntry(entry, key));
+  const old = numbered(stored)[found];
+  const n = problem.signal !== "correction" ? null : old?.n ?? Math.max(0, ...numbered(stored).map((entry) => entry.n || 0)) + 1;
   const apply = (whole) => {
     const item = { ...whole, log: numbered(whole.log) };
     if (!old) return M.logEntry(item, "retro", safe(problem.cause) || problem.signal, { by: problem.by || "claude", now, fields: { ...key, evidence, count: 1, lastAt: at, ...(n ? { n } : {}) } });
@@ -156,8 +157,8 @@ function closeLesson(store, id, n, how) {
 
 /** The retro's gathered problems: every open lesson, the most repeated first */
 function openProblems(items) {
-  return items.flatMap((item) => (item.log || []).filter((entry) => isLesson(entry) && !entry.closed)
-    .map((entry) => ({ story: item.id, signal: entry.signal, subject: entry.subject, cause: entry.text, evidence: entry.evidence, count: entry.count || 1, at: entry.at, lastAt: entry.lastAt || entry.at })))
+  return items.flatMap((item) => numbered(item.log).filter((entry) => isLesson(entry) && !entry.closed)
+    .map((entry) => ({ story: item.id, lesson: `${item.id}.r${entry.n}`,signal: entry.signal, subject: entry.subject, cause: entry.text, evidence: entry.evidence, count: entry.count || 1, at: entry.at, lastAt: entry.lastAt || entry.at })))
     .sort((a, b) => b.count - a.count || Date.parse(b.lastAt) - Date.parse(a.lastAt));
 }
 
@@ -165,11 +166,12 @@ function openProblems(items) {
  * evidence and lastAt are the newest entry's, `stories` the first 5 */
 function problemGroups(problems, most = 20) {
   const groups = new Map();
-  for (const { signal, subject, count, story, lastAt, cause, evidence } of problems) {
+  for (const { signal, subject, count, story, lesson, lastAt, cause, evidence } of problems) {
     const key = JSON.stringify([signal, subject]);
-    const group = groups.get(key) || { signal, subject, count: 0, stories: new Set(), lastAt, cause, evidence };
+    const group = groups.get(key) || { signal, subject, count: 0, stories: new Set(), lessons: [], lastAt, cause, evidence };
     group.count += count;
     group.stories.add(story);
+    group.lessons.push(lesson);
     if (Date.parse(lastAt) > Date.parse(group.lastAt)) Object.assign(group, { lastAt, cause, evidence });
     groups.set(key, group);
   }
@@ -181,16 +183,17 @@ function problemGroups(problems, most = 20) {
 const oldProblemStories = (items) => items.filter((item) => item.title.startsWith(TITLE) && item.stage !== "done" && !(item.log || []).some((entry) => entry.type === "retro"))
   .map((item) => ({ id: item.id, title: item.title, openSteps: (item.steps || []).filter((step) => !step.done).length }));
 
-/** `retro close`: each report entry whose count and lastAt still equal the gathered ones is closed; the emptied session stories go to done → { closed, left } or a refusal */
+/** `retro close`: a lesson a finding cites, its count and lastAt still the gathered ones, is closed; the emptied session stories go to done → { closed, left } or a refusal */
 function close(store, report) {
   const date = report.date;
   const wanted = report.problems || [];
+  const cited = new Set(JSON.stringify(report.findings || []).match(/\b\d+\.r\d+\b/g)); // #689 value 7: a lesson closes with its home
   let closed = 0;
   const done = store.change((list) => {
     const now = store.now();
     const facts = [];
-    list = { ...list, items: list.items.map((item) => ({ ...item, log: (item.log || []).map((entry) => {
-      const hit = entry.type === "retro" && !entry.closed && wanted.some((one) => Number(one.story) === item.id && one.signal === entry.signal && one.subject === entry.subject
+    list = { ...list, items: list.items.map((item) => ({ ...item, log: numbered(item.log).map((entry) => {
+      const hit = isLesson(entry) && !entry.closed && cited.has(`${item.id}.r${entry.n}`) && wanted.some((one) => Number(one.story) === item.id && one.signal === entry.signal && one.subject === entry.subject
         && one.count === (entry.count || 1) && one.lastAt === (entry.lastAt || entry.at));
       if (hit) closed += 1;
       return hit ? { ...entry, closed: { at: iso(now), by: `retro ${date}` } } : entry;
@@ -209,4 +212,4 @@ function close(store, report) {
   return done.error ? done : { closed, left: wanted.length - closed };
 }
 
-module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, problemGroups, oldProblemStories, close, automaticCounts, shipLines, closeLesson };
+module.exports = { SIGNALS, TITLE, safe, recordProblems, giveUp, HOOK_LOCK_MS, storyOf, forced, openProblems, problemGroups, oldProblemStories, close, automaticCounts, shipLines, closeLesson, numbered };

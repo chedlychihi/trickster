@@ -42,7 +42,7 @@ Belongs to `stories-stay-true.md`.
 - `gather`: `problems` holds open `correction` entries only. New `automatic`: a count per signal and subject, of entries whose `lastAt` is in the period.
 - A session story ends when it has no open `correction` and no open line; its automatic entries do not hold it.
 - The number is a field `n` on the entry, the next free one in its story, only for `correction`; `log-types.js` lets it through. Old ones get theirs in the first write that touches the story; until then `points` and `close` count them in log order.
-- `story retro close <id>.r<n> --home "<file or #story>"` or `--reason "<text>"` (at most 200 characters). The file must be on the base or the branch, the story in the list. `close --report` stays.
+- `story retro close <id>.r<n> --home "<file or #story>"` or `--reason "<text>"` (at most 200 characters). The file must be on the base or the branch, the story in the list. `close --report` closes only the lessons a finding of the report cites (value 7); the rest stay open and are counted.
 - "A playbook, a rule or the traps": `playbook.team`, `playbook.owner`, `rules/**`, `docs/rules/**`.
 
 ### Rollout
