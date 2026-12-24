@@ -76,6 +76,7 @@ test("a Built: line that lists nothing removes nothing, and the upkeep says so",
 
 test("a confirmed drawing that was redrawn stays refused when a Built: line stands there; only a missing one reads Built:", { timeout: 120000 }, (t) => {
   const p = scene(t, tpls);
+  p.spec();
   const saved = p.keep("ready-1", [["a.png", png("a")], ["real.png", png("real")]]);
   const text = p.text(1, saved["a.png"], { built: saved["real.png"] });
   draw(p.wt, "a.png", png("redrawn"));

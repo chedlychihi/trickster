@@ -113,11 +113,21 @@ function targetEntries(specText) {
   });
 }
 
+/** The line `drawings built` writes: it starts with a picture and its fingerprint, so prose ("Built: tests pass.") never is one */
+const BUILT = /^Built:[ \t]*`?docs\/specs\/pictures\/[^\s,;`]+\.(?:png|jpe?g|gif|webp)`?@[a-f0-9]{7}[^\r\n]*(?:\r?\n[ \t]+[^\r\n]+)*/mi;
+
+/** The shelf entries `<sha7>-<name>` the Built: line lists as replaced, or null: it lists none */
+function builtReplaces(specText) {
+  const list = /\(#\d+, replaces ([^\r\n]*)\)/.exec(BUILT.exec(specText)?.[0] ?? "")?.[1];
+  return list === undefined ? null : new Set(list.split(", "));
+}
+
 /** The `<picture>@<sha7>` pieces of a `Targets:`, `Components:` or `Built:` line, confirmed or not: [{ file, sha }] */
 function linePieces(specText, name) {
-  const line = new RegExp(`^${name}:([^\\n]*(?:\\n[ \\t]+[^\\n]+)*)`, "m").exec(specText.replace(/\r\n?/g, "\n"));
+  const text = specText.replace(/\r\n?/g, "\n");
+  const line = name === "Built" ? BUILT.exec(text)?.[0].slice(name.length + 1) : new RegExp(`^${name}:([^\\n]*(?:\\n[ \\t]+[^\\n]+)*)`, "m").exec(text)?.[1];
   let first;
-  return [...(line?.[1].replace(/`/g, "") ?? "").matchAll(/([^\s;,]+\.(?:png|jpe?g|gif|webp))@([a-f0-9]{7})/gi)].map(([, written, sha]) => {
+  return [...(line?.replace(/`/g, "") ?? "").matchAll(/([^\s;,]+\.(?:png|jpe?g|gif|webp))@([a-f0-9]{7})/gi)].map(([, written, sha]) => {
     let file = written.replace(/\\/g, "/");
     if (/^-\d+\.png$/.test(file) && first) file = first.replace(/-\d+\.png$/i, file); // `-2.png` follows the first one's name
     first ??= file;
@@ -138,11 +148,12 @@ function readTargets(specText, root, { spec, story, fetch = false } = {}) {
   if (entries === undefined) return readWords(specText) ? { pictures: [], words: true } : { reason: "no Targets line" }; // #973: words only
   if (!entries) return { reason: "no owner-confirmed Targets line" };
   const own = read(entries);
-  return own.reason && built.length ? read(built) : own;
+  return own.gone && built.length ? read(built) : own; // a redrawn or refused picture is never covered by Built:
 }
 
 function picturesOf(entries, root, { spec, fetch }) {
   const pictures = [];
+  let missing = null;
   for (const { picture, sha: confirmed } of entries) {
     if (!picture) return { reason: "no confirmed pictures in Targets line" };
     try {
@@ -153,10 +164,15 @@ function picturesOf(entries, root, { spec, fetch }) {
       if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error("outside root");
       const hash = (...flags) => execFileSync("git", ["hash-object", ...flags, file], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim().slice(0, 7);
       if (hash() !== confirmed && hash("--no-filters") !== confirmed) return { reason: `${picture} changed since confirmed` };
-    } catch { return { reason: `${picture} missing` }; }
+    } catch {
+      const inside = !path.isAbsolute(picture) && !path.relative(path.resolve(root), path.resolve(root, picture)).startsWith("..");
+      if (!inside || fs.existsSync(path.resolve(root, picture))) return { reason: `${picture} missing` };
+      missing ??= { reason: `${picture} missing`, gone: true }; // the others are still looked at: one of them may be redrawn
+      continue;
+    }
     pictures.push(picture);
   }
-  return { pictures };
+  return missing ?? { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, heads, wordsRefusal, wordsStory, otherStorys };
+module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, builtReplaces, BUILT, heads, wordsRefusal, wordsStory, otherStorys };

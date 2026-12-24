@@ -15,10 +15,6 @@ const { UI, scene, page, onMain } = require("../helpers/drawings-current-scene")
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const empty = (root) => fs.rmSync(path.join(root, ...PICS.split("/")), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-/** `replaces`: the shelf entries the Built: line lists (default: the Targets' one); false: a line without a list */
-const head = (targets, built, replaces = entry(targets)) => [HEAD_LINE, `Targets: ${targets} (owner confirmed)`,
-  ...(built ? [`Built: ${built} (#1${replaces ? `, replaces ${replaces}` : ""})`] : []),
-  `States: full ${targets.split("@")[0]}; empty none: never empty; narrow none: one column`].join("\n");
 
 /** A card with one screen file whose Spec row names ready-1 → its path */
 const screenCard = (p, branch) => {
@@ -151,7 +147,7 @@ test("a redesign of a built screen keeps its new drawing at the upkeep", { timeo
   onMain(p, p.text(1, saved["b.png"], { built, replaces: entry(saved["a.png"]), owner: "agreed" }));
   fs.writeFileSync(path.join(p.state, "cleanup-ran.json"), JSON.stringify({ at: "2026-01-01T00:00:00.000Z" }));
   ok(p.cli(["watch", "--once"]));
-  assert.deepEqual(shelf(p.wt, "ready-1"), entries(built, saved["b.png"], saved["a.png"]), "the new drawing stays");
+  assert.deepEqual(shelf(p.wt, "ready-1"), entries(built, saved["b.png"]), "the new drawing stays, the listed one goes");
 });
 
 test("a redesign without a yes that reaches main in one squash commit with the Built: line keeps its drawing", { timeout: 180000 }, (t) => {

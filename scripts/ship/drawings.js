@@ -5,14 +5,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const Shelf = require("../lib/shelf");
 const Drawings = require("../story/drawings");
+const Bounded = require("../lib/git-bounded");
 const { changedFiles } = require("../lanes/plan");
-const { linePieces } = require("../lib/ui-targets");
+const { builtReplaces } = require("../lib/ui-targets");
 
 const { PICS, PREFIX } = Shelf;
 const SEEN = "refs/trickster/drawings-seen/";
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/i;
 const many = (count) => `${count} spec${count === 1 ? "" : "s"}`;
-const late = (done) => done.error?.code === "ETIMEDOUT";
+const late = (done) => done.error?.code === "ETIMEDOUT" || done.status === Bounded.CUT;
+const LIMITS = { push: 120000 };
 const firstLine = (done) => String(done.stderr || done.error?.message || "").trim().split(/\r?\n/)[0];
 
 /** A drawing the spec names that lies only in the folder, with its page and style sheet, put on the shelf → failure lines */
@@ -40,26 +42,6 @@ function saveForgotten(root, spec) {
 
 const has = (root, commit) => Shelf.run(root, ["cat-file", "-e", commit]).status === 0;
 
-const drawn = (of) => ["Targets", "Components"].flatMap((name) => linePieces(of, name));
-
-/**
- * The drawings the Built: line of `file` replaced, of those named now: the ones the line itself lists (`drawings built` writes
- * them, so a redesign squashed into one commit with the line is not among them). A line without a list: those already named
- * in the commit of `ref` that wrote it. null: not known (a clone without history)
- */
-function superseded(root, ref, file, text) {
-  const line = /^Built:.*$/m.exec(text.replace(/\r\n?/g, "\n"))?.[0].trim();
-  if (!line) return [];
-  const listed = /\(#\d+, for ([a-f0-9 ]+)\)/.exec(line)?.[1].split(" ");
-  if (listed) return drawn(text).filter((one) => listed.includes(one.sha));
-  if (Shelf.run(root, ["rev-parse", "--is-shallow-repository"]).stdout.trim() !== "false") return null;
-  const then = Shelf.run(root, ["log", "--format=%H", `-S${line}`, ref, "--", file]).stdout.split(/\r?\n/).filter(Boolean)
-    .map((commit) => Shelf.run(root, ["show", `${commit}:${file}`]).stdout).find((old) => old.includes(line));
-  if (!then) return null;
-  const before = new Set(drawn(then).map((one) => one.sha));
-  return drawn(text).filter((one) => before.has(one.sha));
-}
-
 /**
  * The shelf entries `<sha7>-<name>` the committed spec `name` names: HEAD's for a spec this branch changes, else that of the
  * newest commit of HEAD and origin that touched it → { named, kept: those a removal never takes }
@@ -70,7 +52,7 @@ function namedIn(root, name, ofHead) {
   const file = commit && Shelf.run(root, ["ls-tree", "-z", "--name-only", commit, "--", "docs/specs/"]).stdout.split("\0")
     .find((one) => SPEC_FILE.test(one) && Shelf.specName(one) === name);
   const text = file ? Shelf.run(root, ["show", `${commit}:${file}`]).stdout : "";
-  const named = pieces(Drawings.named(text)), gone = pieces((file && superseded(root, commit, file, text)) || []);
+  const named = pieces(Drawings.named(text)), gone = builtReplaces(text) ?? new Set();
   return { named, kept: new Set([...named].filter((one) => !gone.has(one))) };
 }
 
@@ -135,8 +117,8 @@ function attempt(root, names, whole) {
   }
   if (!plan.length) return { left, why, slow };
   // the lease holds the push to the version just read; the project's own pre-push hook runs, and one refused shelf stops no other
-  const pushed = Shelf.run(root, ["push", "--porcelain", "origin", ...plan.map((one) => `--force-with-lease=${one.ref}:${one.theirs}`),
-    ...plan.map((one) => `${one.next}:${one.ref}`)], { timeout: 120000 });
+  const pushed = Bounded.run(root, ["push", "--porcelain", "origin", ...plan.map((one) => `--force-with-lease=${one.ref}:${one.theirs}`),
+    ...plan.map((one) => `${one.next}:${one.ref}`)], LIMITS.push);
   const sent = new Set(String(pushed.stdout).split(/\r?\n/).map((row) => /^[ +*=]\t[^\t]*:([^\t]+)\t/.exec(row)?.[1]));
   for (const one of plan) {
     if (sent.has(one.ref)) settle(root, one);
@@ -196,4 +178,4 @@ function notes(root) {
   return lines;
 }
 
-module.exports = { shipDrawings, sendWaiting, send, pull, superseded, waiting, join, notes };
+module.exports = { shipDrawings, sendWaiting, send, pull, LIMITS, waiting, join, notes };

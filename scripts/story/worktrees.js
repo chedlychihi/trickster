@@ -8,7 +8,7 @@ const { remoteBase } = require("../lib/branches");
 const { isInside } = require("../lib/config");
 const { openStore } = require("./store");
 const { parseRef, refOf, slug } = require("./clone");
-const { judge, local, net, statusOf } = require("./worktree-rule");
+const { judge, local, net, statusOf, unsavedDrawings } = require("./worktree-rule");
 const { removeFolder } = require("./worktree-do");
 
 const MAX_PATH = 180; // as trickster doctor warns today: 60 stay for the project's own files
@@ -75,6 +75,8 @@ const went = (ignored) => (ignored ? `: ${ignored} ignored file${ignored === 1 ?
 
 /** The one way out for a detached copy, `remove --review` and `trickster cleanup`: hand-offs moved, then removed → { moved, ignored } */
 function dropFolder(ctx, main, folder, handoffs = handoffsIn(ctx, main)) {
+  const unsaved = unsavedDrawings(folder); // #1252: git deletes an ignored file without a word, and `status` does not show it
+  if (unsaved.length) throw new Error(`${norm(folder)} stays: a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   const moved = takeHandoffs(main, folder, handoffs);
   try {
     const { ignored } = statusOf(folder);

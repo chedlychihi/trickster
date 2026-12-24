@@ -113,7 +113,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   const before = fs.readFileSync(file, "utf8");
   const eol = before.includes("\r\n") ? "\r\n" : "\n";
   const after = mode === "still-right" ? before.replace(/(^Owner:[^\r\n]*)(?:\r?\nChecked:[^\r\n]*)?/m, (_, line) => `${line}${eol}${owner}`)
-    : require("./drawings-current").withoutOldScreen(worktree, key, withOwner(before, owner, header)); // #1252
+    : require("./drawings-current").withoutOldScreen(withOwner(before, owner, header)); // #1252
   if (after !== before) {
     fs.writeFileSync(file, after);
     const committed = git(worktree, ["commit", "-q", "-m", `Spec: ${mode} on ${key} (#${item.id})`, "--", key]);

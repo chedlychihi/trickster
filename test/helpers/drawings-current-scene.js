@@ -7,6 +7,11 @@ const { draw, ok, save, entry } = require("./drawings");
 
 const UI = { screenshotLane: { command: "node screens.js", url: "http://localhost:1" }, uxReviewer: false, files: ["src/**/*.html"] };
 const HEAD_LINE = "Not included: a dashboard view";
+/** `replaces`: the shelf entries the Built: line lists (default: the Targets' one); false: a line without a list */
+const head = (targets, built, replaces = entry(targets)) => [HEAD_LINE, `Targets: ${targets} (owner confirmed)`,
+  ...(built ? [`Built: ${built} (#1${replaces ? `, replaces ${replaces}` : ""})`] : []),
+  `States: full ${targets.split("@")[0]}; empty none: never empty; narrow none: one column`].join("\n");
+
 /** Story #1 on feature/x; p.spec(targets, { built, owner }) commits docs/specs/ready-1.md there */
 function scene(t, tpls, items = [idea(1, { kind: "feature", link: { branch: "feature/x" } })], config = {}) {
   const p = inbox(t, items, { config: { branches: { base: "main" }, ...config }, template: tpls });
