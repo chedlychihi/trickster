@@ -10,7 +10,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 - Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
 - Board: six sections that open in place (Needs you, Checks, Agents, Plan, Done, Reports) at a set, draggable height, then a
   stage line over the columns (To do and ideas in one, its sections cut at 5 cards, then one a stage; 20, then 20 more). A card's edge is its stage, or the plan in To do; a fill means work or wrong. A card leads
-  with what moves; waiting for the owner is a small "!". Space opens Quick look. A story stands in one list of the Plan.
+  with what moves; waiting for the owner is a small "!". Right click: Quick look. A story stands in one list of the Plan.
   Card, Plan, stage line and Quick look read one record a story and leave out what it does not hold.
 - Checks: `dashboard-src/checks/` (redo: #1018).
 - Story: a window over the page (redo: #1020).
@@ -47,13 +47,9 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Story line | title over `#id · facts`; the title's link covers the line (`own`, a row that opens in place: only title and number link); no icon tile or count chip in a section header | lists of stories | `shared/StoryLine.jsx` |
 | Needs row | question with its answer in place | something waits on the owner | `board/needs/NeedRow.jsx` |
 | Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
-| Short list | 5 rows, "n more" grows it to 12, then "Show less"; a list with a height handle keeps "Back to top" | a list without a handle | `board/ListFoot.jsx` (`grow`) |
-| Track row | chevron, name, segments, "n open"; the open line stays on top; stories in one column; cut between two tracks, order held under pointer or focus | progress of a group | `board/plan/PlanTracks.jsx` |
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
-| Done rows | result, how it went, day | Done | `board/done/` |
-| Stage line | eight stages with counts; the part in view can be dragged | over the columns | `board/columns/StageLine.jsx` |
-| Card, column head, slim stage, idea line | 3 px left edge in the tone, 8 px corners; steps at most 10 pieces; an idea is a line, no card | the columns | `board/columns/` |
-| Quick look | dialog beside the card, not modal | a look at a card | `board/look/QuickLook.jsx` |
+| Quick look | dialog beside card or line, not modal | a look at a story | `board/look/QuickLook.jsx` |
+| Board lists, cards, pictures, movement | `dashboard-look-board.md` | | |
 | Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 
