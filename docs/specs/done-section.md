@@ -106,9 +106,9 @@ One builder after the other, one branch, one pull request. After part A the new 
 
 | Part | Files |
 |---|---|
-| A | `dashboard-src/board/Board.jsx`, `dashboard-src/board/done/Done.jsx`, `dashboard-src/board/done/done.css`, new `dashboard-src/board/done/words.js`, `dashboard-src/shared/Frame.jsx` (`jump` goes); new `scripts/dashboard/finished.js`, `scripts/dashboard/new/state.js` (`doneHead` beside `views`); new `dashboard-src/board/done/Rows.jsx`, `dashboard-src/board/done/use-done.js`, `dashboard-src/board/look/QuickLook.jsx` (starts on a given picture), `scripts/dashboard/done.js` |
+| A | `dashboard-src/board/Board.jsx`, `dashboard-src/board/done/Done.jsx`, `dashboard-src/board/done/done.css`, new `dashboard-src/board/done/words.js`, `dashboard-src/shared/Frame.jsx` (`jump` goes); new `scripts/dashboard/finished.js`, `scripts/dashboard/new/state.js` (`doneHead` beside `views`); new `dashboard-src/board/done/Rows.jsx`, `dashboard-src/board/done/use-done.js`, `dashboard-src/board/look/QuickLook.jsx` (starts on a given picture), `scripts/dashboard/done.js`, `dashboard-src/shared/parts.css` |
 | B | new `dashboard-src/board/done/Days.jsx`; `done.js`, `use-done.js` again |
-| C | new `dashboard-src/board/done/Went.jsx`, new `scripts/dashboard/github-runs.js`, `scripts/dashboard/prs.js` (starts its read), `scripts/dashboard/reports.js`; `done.js` again |
+| C | new `dashboard-src/board/done/Went.jsx`, new `scripts/dashboard/github-runs.js`, `scripts/dashboard/prs.js` (starts its read), `scripts/dashboard/reports.js`; `done.js` again; an export line each in `dashboard-src/board/plan/Docs.jsx` and `scripts/dashboard/documents.js` |
 | D | `dashboard-src/board/seen.js`, `dashboard-src/shared/store.js`, `dashboard-src/main.jsx` |
 | E | `dashboard-src/board/plan/PlanStrip.jsx`, `scripts/dashboard/needs.js`, `scripts/dashboard/status-band.js` (the Plan's list takes a merged story), `scripts/dashboard/numbers.js` (only Done read `numbersOf`), `scripts/dashboard/rows.js`, `scripts/dashboard/server.js` (same line) |
 | E, docs | `docs/rules/dashboard-look.md`, `docs/rules/taste.md`, new `docs/changes/1194-done-section.md`; a line each: `docs/specs/keep-light.md` (value 3), `docs/specs/new-dashboard.md` (value 5), `docs/specs/board-look.md` ("Order"), `docs/specs/board-lists.md` ("merged, but not done") |
