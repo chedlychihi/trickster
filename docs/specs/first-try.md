@@ -2,7 +2,7 @@
 # Planned work starts at the first try (#1273)
 
 Feature: a refusal says everything at once and early; allowed work starts without tricks; an answered question is closed and heard.
-Targets: none (texts only; a needs row shows one question, not two run together).
+Targets: none (no screen change; the needs row gets one question's text).
 Goal: planned work starts at the first try.
 Who: the main conversation of any project. Notifications and settings: none new.
 Source: feedback issue 648, points 8, 9, 10, 12 to 16; ideas #1263, #1267; "Late refusals" of #1268; two stuck questions.
@@ -22,7 +22,7 @@ Not included:
 | A command drops words it does not know and says it worked | 15 |
 
 ## Use cases
-- Starts three stories that share one spec → Spec value 1
+- Starts three stories of one spec → Spec value 1
 - Wants every reason a card is refused → Spec value 2
 - Wants them before writing the card → Spec value 3
 - Fixes gaps of an unmerged branch in a story of its own → Spec value 4
@@ -92,7 +92,7 @@ Leaving and off:
 
     - An idea is refused when it is one word in `a` to `z` and `-`.
 11. **An answer closes its question**, wherever it is given.
-    - The dashboard shows a story's first open question and closes that step as `story answer` does. The next one then takes the row. A "needs you" text without a step is cleared as today.
+    - The server sends the dashboard a story's first open question only; its answer closes that step as `story answer` does. The next one follows. A "needs you" text without a step is cleared as today.
     - **"No verdict" is settled by the main conversation**: `trickster story step drop <id>.<n> --why "<text>"`, by day or unattended. Recorded under its own name, never as the user's answer. The next silent stop asks again.
     - Round cap, design questions and questions asked for the user stay the user's, also when a hook wrote them.
     - **Still stops**: a subagent; no reason; a dropped "No verdict" is no approval, the merge still wants the review.
@@ -107,7 +107,7 @@ Leaving and off:
 - A: `scripts/story/specs.js`, `scripts/story/spec-ready.js`, `scripts/story/steps-plan.js`, `scripts/story/shared-branch.js`, `scripts/story/spec-agree.js`, `scripts/story/design-probe.js`, `scripts/story/cli-cards.js`, `scripts/story/overlap.js`, `scripts/hooks/start-list.js`
 - B: `scripts/story/overlap.js`, `scripts/ship/ship.js` (256 lines: one call), `scripts/ship/auto-ship.js`, `scripts/checks/old-parts.js`, `scripts/checks/old-tests.js`
 - C: `scripts/hooks/start-list.js`, `scripts/hooks/agent-gates.js`, `scripts/hooks/review-gate.js`, `scripts/story/steps.js`, `scripts/story/management.js`, `scripts/story/checklist.js`, `scripts/story/tracks.js`, `scripts/story/filing.js`, `scripts/story/cli.js`, `scripts/story/cli-inbox.js`
-- D: `scripts/dashboard/actions.js`, `scripts/story/round-cap.js`, `scripts/story/checklist.js`, `scripts/story/watch-results.js`, `scripts/story/agents-cli.js`, `scripts/hooks/watch-ask.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/welcome.js`, `dashboard-src/board/needs/say.js`, `scripts/dashboard/assets/app.js`
+- D: `scripts/dashboard/actions.js`, `scripts/story/round-cap.js`, `scripts/story/checklist.js`, `scripts/story/watch-results.js`, `scripts/story/agents-cli.js`, `scripts/hooks/watch-ask.js`, `scripts/hooks/agents-status-recover.js`, `scripts/hooks/welcome.js`, `scripts/dashboard/data.js`
 
 **Texts**: `skills/orchestrate/job-card.md`, `skills/orchestrate/notice.md`, `rules/feature-spec.md`, new `docs/changes/1273-first-try.md`
 **Gone or changed**: changed `first heading names` (A); changed `can-start` (C); changed `has no open line` (C); changed `No active track` (C)
@@ -117,6 +117,7 @@ Leaving and off:
 |---|---|---|---|
 | `test/unit/design-probe-parts.test.js` | update | new words of "no spec found" | A |
 | `test/story/start-list.test.js` | update | only two roles are asked | C |
+| `test/docs/phase4b-docs.test.js` | keep | a list of command names | C |
 | `test/dashboard/new-actions.test.js` | keep | a text without a step | D |
 | `test/story/hook-questions.test.js` | keep | a verdict closes "No verdict" | D |
 
@@ -124,8 +125,7 @@ Leaving and off:
 **In flight**:
 - Pictures apart (#1252), being built: `cli-cards.js`, `cli.js`, `spec-ready.js`, `ship.js`. It merges before A.
 - Risk follows the change (#1265), being built: `agent-gates.js`, `review-gate.js`. It merges before C.
-- Done section (#1194), in review: `scripts/dashboard/assets/app.js`. It merges before D.
-- On hold, after this one: Stay true (#689) and Every role gets used (#1190).
+- D waits for nobody. On hold, after this one: Stay true (#689) and Every role gets used (#1190).
 
 ## Parts
 | Part | One concern | Build items |
@@ -157,7 +157,7 @@ Relies on it: Yes: every card, start, ship and closing.
 Uncovered: Ship and merge still name some reasons late → Not included, they stay in #1268.
 General form: One reader a question, one list a moment, one step an answer; a new gate adds a row.
 Wins: Six refusals become one, before the card is written. An answer given at night is used at night.
-Cost: No new agent; a session with an open question keeps one background watch that reads local files.
+Cost: No new agent; an open question keeps one background watch that reads local files.
 Changeability: Who owns, the list's order and "open" each stand in one place.
 Loop: The four lines under Parts name what opens, closes and notices.
 
