@@ -132,3 +132,12 @@ test("old state on the first day fires nothing: only the live story ships and is
   assert.match(said, /"A change" \(#1\)/);
   assert.doesNotMatch(said, /(Done long ago|Merged, no recap|On hold)"? \(#\d\).*(Start|recap)/);
 });
+
+test("a dirty worktree at the builder's end is a call line, not only a log line", T, async (t) => {
+  const p = world(t);
+  p.work("two"); p.handoff();
+  fs.writeFileSync(path.join(p.wt, "A", "input.txt"), "dirty");
+  p.builds();
+  await p.settle();
+  assert.match(p.next(), /"A change" \(#1\).*uncommitted changes/);
+});

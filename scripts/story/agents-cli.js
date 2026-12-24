@@ -53,7 +53,7 @@ async function main(args) {
         try { require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);
-      open.filter((one) => one.kind === "ship").forEach((one) => shipping.add(one.id));
+      open.filter((one) => one.kind === "ship" || one.kind === "due").forEach((one) => shipping.add(one.id));
       const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "base" && one.red) || (one.kind === "shipped" && shipping.has(one.id)));
       const news = ended.length ? results.fresh(dir, "told", session, ended.map((one) => one.key)) : [];
       if (news.length) {
@@ -61,7 +61,7 @@ async function main(args) {
         console.log([...said, ...require("./steps-plan").callLines(store, session)].join("\n"));
         return 0;
       }
-      const waiting = open.some((one) => one.kind === "ship" || one.kind === "base" || results.unsettled(one));
+      const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);
       if (!quietMinutes && !waiting) { process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return 3; }
       if (!running.length && !waiting) return 2;

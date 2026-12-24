@@ -107,3 +107,14 @@ test("a watch that ended at one result: Stop asks again for what is still open",
   assert.equal((await watch.done).code, 0);
   assert.match(stop(p).stdout, asked);
 });
+
+test("a built head with no ship (one that died without a row): Stop asks and the watch starts it again", T, async (t) => {
+  const p = world(t);
+  p.work("two"); p.handoff(); p.idle();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  assert.match(stop(p).stdout, /trickster agents --watch --session s1/);
+  const watch = p.watching();
+  await until(() => p.rows().length > 0 || watch.child.exitCode !== null);
+  try { assert.equal(p.rows().length, 1); } finally { watch.child.kill(); }
+  await watch.done;
+});

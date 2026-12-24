@@ -184,9 +184,9 @@ function callLines(store, session, options) {
     for (const step of steps.filter((one) => one.item.id === id)) {
       const { row, who } = step;
       // trickster runs it itself; a reviewer that works, or a run not yet ended, holds the call
-      if (who === "trickster" && row === "built" && !skips(options, id)) { // no ship will start by itself: the call says by hand
+      if (who === "trickster" && ["built", "approved"].includes(row) && !skips(options, id)) { // no ship will start now: the call says why
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
-        if (why?.includes("ship it by hand")) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`);
+        if (why && !(story.running.length && why.includes("still working"))) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`); // that agent's end asks again
       }
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
       let text = textOf(store, step, facts, session);

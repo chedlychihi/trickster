@@ -33,7 +33,7 @@ const unmark = (file) => { if (readJson(file, {}, { warn: () => {} }).pid === pr
 const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
 
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
- * kind "ship" (in the queue), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
+ * kind "ship" (in the queue), "due" (waits for its ship), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
  * "shipped" (green, nothing on GitHub to wait for), "ran" (the run ended) */
 function openOf(store, session) {
   const { root, config } = store;
@@ -44,6 +44,7 @@ function openOf(store, session) {
   const list = store.read(), clone = store.clone(), contains = containsIn(root);
   const byId = factsBy(list, clone), tip = tipOf(root, contains);
   const base = require("./steps-merge").openBase(store, session);
+  const shipping = require("../lib/workflow-mode").profileOf(root, config).builders !== 0; // Light starts no ship
   return [...(base ? [base] : []), ...list.items.flatMap((item) => {
     if (item.stage === "done") return [];
     const facts = byId.get(item.id) || [];
@@ -53,11 +54,16 @@ function openOf(store, session) {
     const built = facts.findLast((fact) => fact.kind === "built");
     const branch = built?.data?.branch || item.link?.branch;
     const one = { id: item.id, title: item.title, pr: snap.pr };
+    const waiting = () => { // a head with no ship row and none queued: counted, so the watch asks again for one that died
+      const Steps = require("./steps-ship"), due = Steps.triggerOf(store, item, facts);
+      if (!due || due.concerns || Steps.openPart(item) || !shipping || shipsOf(item.id, due.fact, due.branch, due.head, runs, contains).done) return [];
+      return Steps.startsAt(item, due.head) >= 2 ? [{ ...one, kind: "red", key: `red:${item.id}:gave-up:${due.head}`, reason: "the ship died twice" }] : [{ ...one, kind: "due", key: `due:${item.id}:${due.head}` }];
+    };
     const queued = branch && queue.find((entry) => entry.branch === branch);
     if (queued) return [{ ...one, kind: "ship", key: `ship:${queued.id}` }];
-    if (!built || !snap.ship) return [];
+    if (!built || !snap.ship) return waiting();
     const last = shipsOf(item.id, firstOf(facts, built), branch, snap.built.head, runs, contains).last;
-    if (snap.ship.head !== snap.built.head) return [];
+    if (snap.ship.head !== snap.built.head) return waiting();
     if (last.status !== "green") return [{ ...one, kind: "red", key: `red:${item.id}:${last.at}`, reason: last.reason }];
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
     const answer = seen[item.id];
