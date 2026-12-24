@@ -40,6 +40,7 @@ function base(p) {
   p.git("add", "src/value.js");
   p.git("commit", "-q", "-m", "totals");
   bareRemote(p);
+  p.git("push", "-q", "origin", "HEAD:dev"); // the project's base
   return p.git("rev-parse", "HEAD").trim();
 }
 
