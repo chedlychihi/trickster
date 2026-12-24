@@ -155,6 +155,7 @@ First real run: this branch's own ship. Then the next 10 pull requests: at least
 
 ## Status
 - 24-12: written after the user's yes; critic at e997a31a, 8 findings; the ship's hole found after it by measuring the opened pull requests. Next: the builder's read, tests.
+- 24-12: tests first: e847ceb62
 
 ## Critique
 - 1 the 5 s limit drops the best tests: taken, 30 s together, any changed file
