@@ -4,7 +4,7 @@
 // The retro agent reads the gathered file and writes the findings; nothing here edits code.
 //   trickster story retro gather [--since YYYY-MM-DD] | report --findings <file> [--date YYYY-MM-DD]
 //   trickster story retro page --report <file> [--out <file.html>] | pick --report <file> --ids f1,f3
-// Files in <state>/retros/ (the last 12 reports kept). Tests: test/story/phase3-stories.test.js.
+// Files in <state>/retros/ (the last 12 reports kept; gathered.json whole, to-read.json the role's short one). Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readJson, writeJson } = require("../lib/artifacts");
@@ -101,7 +101,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
         since, gatheredAt: new Date(now).toISOString(),
         lifecycle: lenses.gatherLifecycle(list.items, { since }),
         parallelism: lenses.gatherParallelism({ stories: list.items, facts, since, now, clone: store.clone() }),
-        delivery: lenses.gatherDelivery({ prs, stories: list.items, facts, since, now, live: store.config.branches.live }),
+        delivery: lenses.gatherDelivery({ prs, stories: list.items, facts, since, now, live: store.config.branches.live, base: store.config.branches.base }),
         forced: require("./check-invariants").forcedFacts(facts.filter((one) => lenses.inPeriod(one.ts, since)), store.clone()),
         stories: { needsYou: list.items.filter((item) => item.needs && item.stage !== "done").map((item) => item.id), reopened: list.items.filter((item) => item.reopened > 0).map((item) => item.id),
           playbookFixes: list.items.flatMap((item) => (item.log || []).filter((entry) => entry.kind === "decision" && /^Playbook:/.test(entry.text) && lenses.inPeriod(entry.at, since)).map((entry) => ({ id: item.id, text: entry.text }))) },
@@ -118,7 +118,11 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       Object.assign(gathered.numbers, findingIdeas);
       const file = option("--out") || path.join(dir, "gathered.json");
       writeJson(file, gathered);
+      // #1190: the retro role's file: the same content, the problems grouped, short enough to read
+      const toRead = path.join(dir, "to-read.json");
+      writeJson(toRead, { ...gathered, problems: intake.problemGroups(gathered.problems) });
       out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}, ${gathered.problems.length} open problems`);
+      out(`To read: ${toRead}`);
       out(`expired: ${findingIdeas.expired}, promoted: ${findingIdeas.promoted}`);
       return 0;
     }
