@@ -144,6 +144,7 @@ Critic: spec-reviewer 24-12 at 5a7ca0ab, 5 findings, all taken
 - 3: short names and fixed words for each state (value 4)
 - 4: the two texts get their new meaning, an example and their places; the period stays in the hint (values 1 and 2)
 - 5: an older project copy gets today's message (value 4, Touches)
+Owner: agreed 24-12, values 8650f503, main 73ae0c63f
 
 ## Status
 - 24-12: the user agreed to the recap's form and asked for the same at the Night status button. Critic done, all taken. Next: tests, build.
