@@ -90,7 +90,7 @@ Order: E, F, G.
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
 **Old tests**: `test/helpers/legacy-phase3-3.js` (the Sunday story), `test/helpers/learn.js`, `test/story/watch-and-learn.test.js`, `test/story/status.test.js`, `test/unit/agents-per-profile.test.js`, `test/unit/agent-effort.test.js`, `test/unit/budgets.test.js`, `test/docs/retro-intake-parity.test.js`
 **Lanes**: story, unit, docs
-**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea` (G); changed `story recap` (G)
+**Gone or changed**: gone `story retro due` (E); changed `story learn` (E); changed `story idea --gap` (G); changed `story recap` (G)
 **Build items**: 8
 **Route**: risky (a role's tools, the slots)
 **In flight**: #1256 changes `agents-status.js`, `next-start.js`, `steps-plan.js`: it merges first; #1198 adds its own note for a project's agents and changes `agent-slots.js`: it merges first
