@@ -13,7 +13,7 @@ Settings: none new; the profile's `review` (`none`, `one`, `risky`). Notificatio
 Reuse: `scripts/ship/review-refusal.js:reviews`; `scripts/checks/feature-tests.js:testsFirst`; `scripts/story/clone.js:prTitle`, `refIn`, `titleWithoutRef`; `scripts/lib/runs.js:recordRed`. New: `scripts/lib/commit-words.js` (none exists).
 Threat model: a sloppy agent, and a PR that tries to pick the trickster version that judges it. Gap left: a project whose config lives on a branch that is not GitHub's default, while the default has none: a PR against a third branch without a config picks its own.
 
-Causes, ways weighed, old tests: `trial-finds-data.md`.
+Causes, ways weighed, files, old tests: `trial-finds-data.md`.
 
 ## Build items
 
@@ -28,17 +28,17 @@ Part C, the review before merge (ships first):
 
 Part A, the commit rule:
 
-5. One label test: a line starting `Tests first:` anywhere in the message. Used by feature-tests (both places), `Cards.testsFirst`, `collect.js:firstCommit`; `partial.js` counts `wip:` runs the same way. Log format `%x01%B%x02`, files only after `\x02`; no message: the subject. `fact-check` accepts any commit of `testsFirst(...).tests`. `Cards.testsFirst` takes the first labelled commit that touches a test file and refuses one that also touches code.
-6. `commit-words.js`. Real commits (`spec-agree.js`, `traps.js`, `fresh-repo.js`): as today, if refused once more with `chore:`. Commits no hook sees (`collect.js`, `shared-branch.js`): ask `git hook run --ignore-missing commit-msg -- <absolute temp file>` in the main checkout, never in a job's clone or stage; an unknown command counts as no hook. `Co-Authored-By` stays the last paragraph. `spec-ready` takes `--subject`.
-7. PR title with the ref at its end, for ship, auto-ship and the draft.
+5. One label test: a line starting `Tests first:` anywhere in the message. Used by feature-tests (both places), `Cards.testsFirst`, `collect.js:firstCommit`; `partial.js` counts `wip:` runs the same way. Log format `%x01%B%x02`, files only after `\x02`; no message: the subject. `fact-check` accepts any commit of `testsFirst(...).tests`. `Cards.testsFirst` takes the first labelled commit that touches a test file and refuses one that also touches code, judged by `feature-tests.js:isCodeFile(file, config)` as the gate (`cli-cards.js` passes the config).
+6. `commit-words.js`. Real commits (`spec-agree.js`, `traps.js`, `fresh-repo.js`): as today, if refused once more with `chore:`. Commits no hook sees (`collect.js`, `shared-branch.js`): ask `git hook run --ignore-missing commit-msg -- <absolute temp file>` in the main checkout, never in a job's clone or stage; an unknown command counts as no hook. `Co-Authored-By` stays the last paragraph. `spec-ready` takes `--subject`; today's words are then the body's first line. Both forms refused: commit the `chore:` one and print the hook's first line, so a collected job is never lost. A commitlint config is `commitlint.config.*`, `.commitlintrc*` or a `commitlint` key in `package.json`, at the top.
+7. PR title as value 9, for ship, auto-ship and the draft.
 8. Texts: rule `feature-spec` holds the form; agents/builder.md, agents/test-writer.md, `pr-format`, `hotfix`, skills/feature-build/SKILL.md and the refusal in `cards.js` follow.
 
 Part B, the first hour:
 
-9. An unapproved lane is no failure and no problem: not in the saved cause's failed lanes, not in `recordRed`. A new session story gets one line of details.
+9. An unapproved lane is no failure and no problem: not in the saved cause's failed lanes, and `appendRun` calls no `recordRed` when the reason is `unapproved`, in check and ship; the row keeps `red` with that reason, exit 1. `ctx.cause.reason` is value 10's line, its red list empty. A new session story's details: "Problems of one session that belong to no story; the retro closes them."
 10. A template is never a plan file; a state step's notice prints only when `stories.json` changed; step 19 loses its notice.
-11. The setup PR checks itself (value 13). The older workflow text joins `ci-workflow.js:historical`.
-12. First-hour commands: `first-push` pushes the base with `-u`; `settings` without a config says so in one line; `defaultBase` asks `origin/HEAD` first; one reader of `CLAUDE_CONFIG_DIR` for every `~/.claude` path.
+11. The setup PR checks itself (value 13). The old steps file stays as `trickster-ci-steps-1307.yml`; `historical` renders its five templates and today's parallel one with it, today's last; only `generate` uses the new steps.
+12. First-hour commands: `first-push` pushes the base with `-u`; `settings` without a config says so in one line; `defaultBase` asks `origin/HEAD` first; `claudeHome({ env, home })` = `CLAUDE_CONFIG_DIR`, else `<home>/.claude`, replaces the path in `plugin-update.js` (both places), `claude-tools.js`, `analyse.js:installedTools` and `checks/setup.js:41` (`rtk.js` and `rtk-step.js` keep their second, home read); the main conversation gets through `audit --stories` (`takeover/plan.js:144` asks a call log that never holds audit calls), an agent does not.
 
 ## Use cases
 
@@ -82,9 +82,9 @@ Commit rule:
 
 5. A line starting `Tests first:` anywhere in the message counts. The rules on files and order do not change.
 6. An agent writes the subject in the project's form. Refused with the body line too: it reports BLOCKED. Never `--no-verify`.
-7. trickster's own commits keep today's words; a project that refuses them gets `chore: <words>` with the words in the body. A project is strict when its `commit-msg` hook refuses, or, for commits no hook sees, when it has a commitlint config and no hook.
+7. trickster's own commits keep today's words; a project that refuses them gets `chore: <words>`, first letter lower case, header cut at 100 characters; the body keeps the words unchanged, wrapped at 100. A project is strict when its `commit-msg` hook refuses, or, for commits no hook sees, when it has a commitlint config and no hook.
 8. Any other rule: `story spec-ready --subject "<text>"`.
-9. A title `type: x` or `type(scope): x` with a lower-case type gets ` (a-12)` at its end; any other stays `a-12: x`. In a strict project (value 7, the same function), auto-ship and the draft use `chore: <title> (a-12)`.
+9. A title `type: x` or `type(scope): x` with a lower-case type gets ` (a-12)` at its end; any other stays `a-12: x`. The draft of a `type:` title gets the same end; in a strict project (value 7, the same function) auto-ship and the draft use `chore: <title> (a-12)`, cut as in value 7; any other draft keeps `#a-12: x (draft)`, the two others have no `(draft)`.
 
 First hour:
 
@@ -98,35 +98,13 @@ First hour:
 
 Paths without code marks are also named by a running story.
 
-**Files and callers**:
-
-| File | Change | Callers |
-| --- | --- | --- |
-| `scripts/ship/review-refusal.js`, `scripts/ship/accept.js` | items 1-4 | `merge.js:ready` (merge, `--auto`, Away), trains |
-| `scripts/story/steps-plan.js`, `scripts/story/next.js`, scripts/ship/ship.js | the same line | `trickster next`, session start, ship's end |
-| `scripts/checks/feature-tests.js`, `scripts/story/fact-check.js` | item 5 | gate, hooks, `tool-facts.js`, `collect.js` |
-| `scripts/story/cards.js`, scripts/story/cli-cards.js | `testsFirst`, `commitsOf`, log format, refusal | `story card review` |
-| `scripts/codex/collect.js`, `scripts/codex/partial.js` | items 5, 6 | `codex collect` |
-| `scripts/lib/commit-words.js` (new), `scripts/story/spec-agree.js`, `scripts/story/shared-branch.js`, `scripts/install/fresh-repo.js`, `scripts/lib/traps.js` | item 6 | spec-ready, setup, `traps flush` |
-| `scripts/story/clone.js`, scripts/ship/ship.js, `scripts/ship/auto-ship.js`, `scripts/lanes/check-github-rules.js`, scripts/story/cli.js | item 7 | ship, draft, `restore.js`, `watcher.js`, `ship/story.js` |
-| `rules/feature-spec.md`, agents/builder.md, agents/test-writer.md, `skills/pr-format/SKILL.md`, `skills/hotfix/SKILL.md`, skills/feature-build/SKILL.md | item 8 | agents |
-| scripts/lanes/check.js, `scripts/lib/runs.js`, scripts/story/retro-log.js | item 9 | check, ship, train |
-| `scripts/takeover/survey.js`, `scripts/install/update.js`, `scripts/lib/migrations.js` | item 10 | audit, update |
-| `scripts/install/trickster-ci-steps.yml`, `ci-workflow.js`, `scripts/lanes/plan-line.js` | item 11 | setup, update, CI, `ci-file.js:generatedFor` |
-| `scripts/install/first-push.js`, `scripts/lib/settings.js`, `scripts/install/repo-state.js`, `scripts/lib/claude-home.js` (new), `scripts/install/plugin-update.js`, `scripts/claude-tools.js`, `scripts/install/analyse.js`, `scripts/checks/setup.js` (line 41) and the other readers of the variable | item 12 | first-push, settings, setup, doctor, `update --latest` |
+**Files and callers**: `trial-finds-data.md`.
 
 **Gone or changed**: changed `needs the card-reviewer's APPROVED at` (C); changed `branch needs a "Tests first:" commit` (A); changed `is not Tests first:` (A); gone `the plan is the open batch of at most 3 features` (B)
 
 **Lanes**: merge, ship, unit, story, install and those the files select; each new test file joins its area lane.
 **Build items**: 12
-**In flight**:
-
-| File | Also named by |
-| --- | --- |
-| agents/builder.md | #689, #1298, #1304 |
-| agents/test-writer.md | #689, #1298 |
-| scripts/ship/ship.js, scripts/story/cli.js, scripts/story/cli-cards.js, scripts/story/retro-log.js, skills/feature-build/SKILL.md | #689 |
-| scripts/lanes/check.js | #1300 |
+**In flight**: #689, #1298, #1300, #1304 (`trial-finds-data.md`).
 
 ## Alternatives and non-goals
 
@@ -168,6 +146,7 @@ Loop: a refused merge opens it, the verdict closes it, `trickster next` shows it
 | changed, gate | a `Tests first:` line anywhere in the message counts |
 | added, flag | `story spec-ready --subject "<text>"` |
 | changed, saved cause | `not approved yet: lane <names>` |
+| added, `settings` | `no trickster.config.json on this branch: switch to <base>, or run /trickster:setup` |
 | changed, workflow | the fetch step |
 
 ## Test plan
@@ -184,13 +163,13 @@ Journey rule (`test/story/commit-rule.test.js`), with a `commit-msg` hook that i
   2. `test: x` with the line in a body of several lines counts for the gate, card order and collect.
   3. Refused: both forms → spec unchanged, hook's line and `--subject` named.
   4. An old subject passes; the line after code does not; a labelled commit with code is refused by card order; fact-check takes a later qualifying commit.
-  5. `feat: x` → `feat: x (a-1)`, read back; `Fix: x` keeps the front ref; auto-ship in a strict project.
+  5. `feat: x` → `feat: x (a-1)`, read back; `type:` draft; `Fix: x` keeps the front ref; auto-ship in a strict project.
 
 Journey first-hour (`test/story/first-hour.test.js`):
   1. Unapproved lane → no retro story, cause "not approved yet"; a red approved lane still records.
   2. `update` without stories → no notice.
   3. Audit: each template place is no plan file; `TODO.md` still is.
-  4. `first-push` sets the base's upstream; `settings` without a config prints one line; `origin/HEAD` beats `init.defaultBranch`; a plugin recorded under `CLAUDE_CONFIG_DIR` is found.
+  4. `first-push` sets the base's upstream; `settings` without a config prints one line; `origin/HEAD` beats `init.defaultBranch`; a plugin recorded under `CLAUDE_CONFIG_DIR` is found; `audit --stories` passes for the main conversation, not for an agent.
 
 Journey ci (`test/install/ci-route-setup.test.js`):
   1. Fetch script: base and default without config → the PR's; base with one → the base's; unknown base → fails.
@@ -227,6 +206,15 @@ Critic: spec-reviewer 24-12 at 470b723e, 5 findings
 - The shared line could name other reviewers than the gate → taken, build item 3, test review 5.
 - The old tests to change were not named → taken, `trial-finds-data.md`.
 Owner: agreed 24-12, values 3984adcc, main a400772fb
+
+Critic: spec-reviewer 24-12 at 189a55cb, 6 findings
+
+- The `chore:` words and the title forms were not exact → taken, values 7 and 9 (user's yes).
+- New steps would make older workflow files unknown → taken, build item 11.
+- The card order judged code differently from the gate → taken, build item 5.
+- Refusal, commitlint, `--subject` and draft cases were open → taken, build items 6 and 7, value 9 (user's yes).
+- `unapproved` still reached the retro through ship → taken, build item 9.
+- The one reader's places and the settings line were open → taken, build item 12, Contract.
 
 ## Status
 

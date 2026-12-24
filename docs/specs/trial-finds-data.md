@@ -43,6 +43,32 @@ Belongs to `trial-finds.md`.
 | Green, nothing run | lost: the first PR would check nothing |
 | Commit the workflow in a second PR | lost: one more step for a new user |
 
+## Files and callers
+
+| File | Change | Callers |
+| --- | --- | --- |
+| `scripts/ship/review-refusal.js`, `scripts/ship/accept.js` | items 1-4 | `merge.js:ready` (merge, `--auto`, Away), trains |
+| `scripts/story/steps-plan.js`, `scripts/story/next.js`, scripts/ship/ship.js | the same line | `trickster next`, session start, ship's end |
+| `scripts/checks/feature-tests.js`, `scripts/story/fact-check.js` | item 5 | gate, hooks, `tool-facts.js`, `collect.js` |
+| `scripts/story/cards.js`, scripts/story/cli-cards.js | `testsFirst`, `commitsOf`, log format, refusal | `story card review` |
+| `scripts/codex/collect.js`, `scripts/codex/partial.js` | items 5, 6 | `codex collect` |
+| `scripts/lib/commit-words.js` (new), `scripts/story/spec-agree.js`, `scripts/story/shared-branch.js`, `scripts/install/fresh-repo.js`, `scripts/lib/traps.js` | item 6 | spec-ready, setup, `traps flush` |
+| `scripts/story/clone.js`, scripts/ship/ship.js, `scripts/ship/auto-ship.js`, `scripts/lanes/check-github-rules.js`, scripts/story/cli.js | item 7 | ship, draft, `restore.js`, `watcher.js`, `ship/story.js` |
+| `rules/feature-spec.md`, agents/builder.md, agents/test-writer.md, `skills/pr-format/SKILL.md`, `skills/hotfix/SKILL.md`, skills/feature-build/SKILL.md | item 8 | agents |
+| scripts/lanes/check.js, `scripts/lib/runs.js`, scripts/story/retro-log.js | item 9 | check, ship, train |
+| `scripts/takeover/survey.js`, `scripts/install/update.js`, `scripts/lib/migrations.js` | item 10 | audit, update |
+| `scripts/install/trickster-ci-steps.yml`, `trickster-ci-steps-1307.yml` (new), `scripts/install/ci-workflow.js`, `scripts/ship/ci-workflow.js`, `scripts/lanes/plan-line.js` | item 11 | setup, update, CI, `ci-file.js:generatedFor` |
+| `scripts/install/first-push.js`, `scripts/lib/settings.js`, `scripts/install/repo-state.js`, `scripts/lib/claude-home.js` (new), `scripts/install/plugin-update.js`, `scripts/claude-tools.js`, `scripts/install/analyse.js`, `scripts/checks/setup.js` (line 41) `scripts/takeover/plan.js` | item 12 | first-push, settings, setup, doctor, `update --latest` |
+
+## In flight
+
+| File | Also named by |
+| --- | --- |
+| agents/builder.md | #689, #1298, #1304 |
+| agents/test-writer.md | #689, #1298 |
+| scripts/ship/ship.js, scripts/story/cli.js, scripts/story/cli-cards.js, scripts/story/retro-log.js, skills/feature-build/SKILL.md | #689 |
+| scripts/lanes/check.js | #1300 |
+
 ## Old tests
 
 | Test file | Do | What, or into which test | Part |
@@ -53,6 +79,8 @@ Belongs to `trial-finds.md`.
 | `test/merge/design-gate.test.js` | update | its "words only, no verdict" merge now needs an approval or `review: none` | C |
 | `test/story/fact-recording.test.js` | update | new refusal words, where asserted | A |
 | `test/story/phase4-tests-first.test.js` | keep | | A |
+| `test/unit/check-github.test.js` | update | the draft's title, value 9 | A |
+| `test/unit/check-github.test.js` | update | its Part B assertions | B |
 | `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input follows the log format if it builds one | A |
 
 Before the build, the merge and ship lanes run once on GitHub with the new rule; the red ones are listed here.
