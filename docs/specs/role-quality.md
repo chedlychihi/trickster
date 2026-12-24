@@ -191,4 +191,4 @@ Critic, part G: spec-reviewer 24-12 at 3c687829, 8 findings, all taken
 - G7: the simpler shape taken, with the fix round kept → value 3.
 - G8: window, counts and files of the last line → value 5, Touches.
 Critic, part H: spec-reviewer 24-12 at 845b574f, 7 findings, all taken → `short-menu.md`, Status
-Owner: agreed 24-12, values 413fc275, main 9a98e5dd7
+Owner: recommended answers, unattended 24-12, values ba783e3f, main c45075bbb
