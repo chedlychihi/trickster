@@ -21,7 +21,8 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
   failures; for a UI, a UX round (rough looks beside 3-5 references of the same use case) and a quality-of-life
   round. The spec review's picks come in the last round. Options: 2-4, the recommended first "(Recommended)", one
   sentence each on what it changes.
-- **Anything users see**: a drawing shown with that round's questions, saved as `docs/specs/pictures/<spec>-N.png`;
+- **Anything users see**: a drawing shown with that round's questions, at `docs/specs/pictures/<spec>-N.png`, then
+  saved with `trickster story drawings save <spec> <file>…` (never committed; the line takes the piece it prints);
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
   `trickster:ux-reviewer` before the spec is final: section sheets, at
   `docs/specs/pictures/<spec>-N.png`, plus `ui.reference`'s screen when set; way: `orchestrate/ux-draw`. The owner says what is off in Q&A. Never ship a mock-up as product code.
