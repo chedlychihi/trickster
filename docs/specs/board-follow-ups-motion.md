@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Motion on the dashboard (value 9 of the board follow-ups, #1271)
+# Motion on the dashboard (value 9 of the board follow-ups)
 
 Concept: motion design with micro-interactions. One small set for the whole dashboard, each movement says what changed.
 The user, 24-12: "it lacks a bit of extra touches like smooth dynamics, light animations"; "Yes, before release"; on the page to try: "ok for the motions", a story opens the panel at the right, the window in the middle is for pictures only, pictures need a carousel motion.
