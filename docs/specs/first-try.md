@@ -104,7 +104,7 @@ Leaving and off:
 - A: scripts/story/ (specs.js, spec-ready.js, steps-plan.js, shared-branch.js, spec-agree.js, design-probe.js, cli-cards.js, overlap.js), scripts/hooks/start-list.js
 - B: scripts/story/ (overlap.js, waits.js, links.js), scripts/ship/ (ship.js with one call, auto-ship.js), scripts/checks/ (old-parts.js, old-tests.js)
 - C: scripts/hooks/ (start-list.js, agent-gates.js, review-gate.js), scripts/story/ (steps.js, management.js, checklist.js, tracks.js, filing.js, cli.js, cli-inbox.js)
-- A, B, C get their code marks when value 13 is live.
+- Changed by A, B, C and shared with a story in progress: `scripts/story/cli-inbox.js` (C), `rules/feature-spec.md` (A), `scripts/ship/ship.js` (B, one call)
 
 **Texts**: skills/orchestrate/job-card.md, skills/orchestrate/notice.md, rules/feature-spec.md, new `docs/changes/1273-first-try.md`
 **Gone or changed**: changed `first heading names` (A); changed `can-start` (C); changed `has no open line` (C); changed `No active track` (C)
