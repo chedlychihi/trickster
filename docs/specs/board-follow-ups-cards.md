@@ -74,3 +74,15 @@ The text counts:
 | 2, picture window | two frame widths | one frame size for all pictures of a story (value 6) |
 | 2, the settled "Spec review" | a grey circle | the grey page of the legend (value 7) |
 | 2, a report | a window over the board | as today; the window in the middle is for pictures only (rule 8) |
+
+## Spec values
+
+Values 3, 4, 2 and 7 of `board-follow-ups.md`: the sections above are their detail.
+
+## Test plan
+
+The journeys of `board-follow-ups.md`, "Test plan".
+
+## Status
+
+With `board-follow-ups.md`.

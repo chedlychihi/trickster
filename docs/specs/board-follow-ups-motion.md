@@ -4,6 +4,10 @@
 Concept: motion design with micro-interactions. One small set for the whole dashboard, each movement says what changed.
 The user, 24-12: "it lacks a bit of extra touches like smooth dynamics, light animations"; "Yes, before release"; on the page to try: "ok for the motions", a story opens the panel at the right, the window in the middle is for pictures only, pictures need a carousel motion.
 
+## Spec values
+
+Value 9 of `board-follow-ups.md`: the set and the rules below.
+
 ## The set
 
 | Name | When | What moves | Time |
@@ -41,7 +45,10 @@ Limits: nothing over 200 ms except Mark, which changes no place and no size. Not
 - Old test: `test/unit/dashboard-new-look.test.js`, update (the limit and its exception), part D.
 - Part D builds the helper, the sheet, the switch and the shared parts, with test 3 and the first case of test 4 on a check. Each later part connects its own places and adds its tests: A tracks, rows and checks (test 1), B columns and cards (tests 2, 4), C quick look and pictures (tests 5, 6).
 
-## Tests (journey board-motion, new `test/dashboard/board-motion.test.js`)
+## Test plan
+
+Journey board-motion, new `test/dashboard/board-motion.test.js`.
+
 
 1. Open a track, close it half way → it ends closed, the click counted at once
 2. A story reaches Review → its card stands there, moved once and is marked; seven at once → no glide; ten redraws with the same stories read no card's position
@@ -53,3 +60,7 @@ Limits: nothing over 200 ms except Mark, which changes no place and no size. Not
 ## Before the look is agreed
 
 A page the user can try (a picture cannot show movement): each row of the set with a button that plays it, on real board sections.
+
+## Status
+
+With `board-follow-ups.md`.
