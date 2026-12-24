@@ -52,4 +52,9 @@ test("an opened row of each state of a run says what it is, keeps the red it kno
     if (Boolean(content().querySelector('[data-control="stop-check"]')) !== stop) wrong.push(`${name}: Stop ${stop ? "is missing" : "is shown"}`);
   }
   assert.deepEqual(wrong, []);
+  // #1305: the failed part's button says where it leads, and a running row names what failed
+  row("ghRed").querySelector("[data-row-toggle]").click();
+  await poll(() => row("ghRed").querySelector("[data-row-open]"), 6000);
+  assert.match(words(row("ghRed").querySelector("[data-row-open]")), /Open on GitHub.*Open the failed run/);
+  assert.match(words(row("pcRed")), /of 2 done, failed: unit, now: docs/);
 });

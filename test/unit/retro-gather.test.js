@@ -18,7 +18,7 @@ function seed(p) {
   const items = Array.from({ length: 8 }, (_, n) => ({ ...list.items[0], id: n + 1, title: `Story ${n + 1} é`, log: [] }));
   for (let n = 0; n < 1296; n++) {
     const g = n % 40;
-    items[Math.floor(n / 40) % 8].log.push({ at: at(n), by: "hook", type: "retro", signal: "red-check", subject: `subject ${g}`, text: `cause ${n}`, evidence: `evidence ${n}`, count: g + 1, lastAt: at(n) });
+    items[Math.floor(n / 40) % 8].log.push({ at: at(n), by: "hook", type: "retro", signal: "correction", subject: `subject ${g}`, text: `cause ${n}`, evidence: `evidence ${n}`, count: g + 1, lastAt: at(n) });
   }
   fs.writeFileSync(file, JSON.stringify({ ...list, next: 9, items }));
 }
@@ -37,15 +37,15 @@ test("gather also writes to-read.json: the 20 groups with the highest summed cou
     const mine = Array.from({ length: 1296 }, (_, n) => n).filter((n) => n % 40 === g);
     return { g, newest: mine.at(-1), count: mine.length * (g + 1) };
   }).sort((a, b) => b.count - a.count).slice(0, 20);
-  assert.deepEqual(small.problems.map((one) => [one.signal, one.subject, one.count]), groups.map((one) => ["red-check", `subject ${one.g}`, one.count]));
+  assert.deepEqual(small.problems.map((one) => [one.signal, one.subject, one.count]), groups.map((one) => ["correction", `subject ${one.g}`, one.count]));
   for (const [i, problem] of small.problems.entries()) {
     const { newest } = groups[i];
-    assert.deepEqual(Object.keys(problem).sort(), ["cause", "count", "evidence", "lastAt", "signal", "stories", "subject"]);
+    assert.deepEqual(Object.keys(problem).sort(), ["cause", "count", "evidence", "lastAt", "lessons", "signal", "stories", "subject"]);
     assert.deepEqual([problem.lastAt, problem.cause, problem.evidence], [at(newest), `cause ${newest}`, `evidence ${newest}`]);
     assert.equal(new Set(problem.stories.map(Number)).size, 5, "the first 5 of its 8 stories");
   }
   const findings = path.join(p.dir, "findings.json");
-  const finding = (n) => ({ id: `f${n}`, title: `Finding ${n}`, evidence: ["a number"], proposal: `Do ${n}`, metric: "problems" });
+  const finding = (n) => ({ id: `f${n}`, title: `Finding ${n}`, evidence: n === 1 ? full.problems.map((one) => one.lesson) : ["a number"], proposal: `Do ${n}`, metric: "problems" });
   const sections = Object.fromEntries(["lifecycle", "parallelism", "kept", "missing", "inconsistencies"].map((name) => [name, [{ line: "none found" }]]));
   fs.writeFileSync(findings, JSON.stringify({ findings: [1, 2, 3, 4, 5].map(finding), sections, numbers: {} }));
   p.ok("retro", "report", "--findings", findings, "--date", "2026-12-01");

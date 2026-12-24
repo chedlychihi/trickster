@@ -22,6 +22,7 @@ its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended,
 
 ## During the batch
 
+- `Points due on #<id>` (`story orchestrate`, two stories a day): a job like any other (`list.md`, "Old points").
 - The main chat stays open for new ideas: never dropped; an idea or wish first gets its Q&A
   (`idea.md`).
 - Taste: the user picks other than the recommended, or says "change something": a dated line in `docs/rules/taste.md`.

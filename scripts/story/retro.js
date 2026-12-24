@@ -7,6 +7,7 @@
 // Files in <state>/retros/ (the last 12 reports kept; gathered.json whole, to-read.json the role's short one). Tests: test/story/phase3-stories.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { ghJson } = require("../lib/gh");
 const lenses = require("./retro-lenses");
@@ -83,6 +84,32 @@ ${SECTIONS.map(section).join("\n")}
 const retrosIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort() : []);
 const localDay = (time) => { const day = new Date(time); return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`; };
 
+/** Is `file` on the base, the story's branch or the checkout's own head? */
+function committed(store, item, file) {
+  const { mainCheckout } = require("../lib/main-checkout");
+  const base = store.config.branches.base, branch = item?.link?.branch;
+  const refs = ["HEAD", base, `origin/${base}`, ...(branch ? [branch, `origin/${branch}`] : [])];
+  return [store.root, mainCheckout(store.root)].some((cwd) => refs.some((ref) => spawnSync("git", ["cat-file", "-e", `${ref}:${file}`], { cwd, windowsHide: true, timeout: 60000 }).status === 0));
+}
+
+/** `retro close <id>.r<n> --home "<file or #story>" | --reason "<text>"` */
+function closeLesson(store, id, n, given, { out, fail }) {
+  const [key, value] = Object.entries(given).find(([, text]) => text) || [];
+  if (!value || value.startsWith("--") || value.length > 200 || (given.home && given.reason)) return fail(`trickster story retro close ${id}.r${n} needs --home "<file or #story>" or --reason "<text>" (at most 200 characters)`);
+  if (key === "home") {
+    const list = store.read(), story = /^#(\d+)$/.exec(value);
+    const home = story && list.items.find((item) => item.id === Number(story[1]));
+    if (story && !home) return fail(`--home: no story ${value}`);
+    if (story && home.id === Number(id)) return fail(`--home: ${value} is the lesson's own story`);
+    if (["wont-do", "dropped"].includes(home?.resolution?.kind)) return fail(`--home: ${value} was dropped`);
+    if (!story && !committed(store, list.items.find((item) => item.id === Number(id)), value.replace(/\\/g, "/"))) return fail(`--home: ${value} is not committed on the base or the story's branch`);
+  }
+  const done = require("./retro-log").closeLesson(store, id, n, { [key]: value });
+  if (done.error) return fail(done.error);
+  out(`Lesson ${id}.r${n} closed: ${value}`);
+  return 0;
+}
+
 function run(args, store, { env = process.env, out = console.log, err = console.error, caller = () => env.TRICKSTER_AGENT } = {}) {
   const option = (name) => { const at = args.indexOf(name); return at < 0 ? undefined : args[at + 1]; };
   const dir = path.join(store.dir, "retros");
@@ -112,6 +139,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
         medianTotal: lifecycle.medianTotal, reopened: gathered.stories.reopened.length, playbookFixes: gathered.stories.playbookFixes.length };
       const intake = require("./retro-log");
       gathered.problems = intake.openProblems(list.items);
+      gathered.automatic = intake.automaticCounts(list.items, (at) => lenses.inPeriod(at, since));
       gathered.oldProblemStories = intake.oldProblemStories(list.items);
       Object.assign(gathered.numbers, { problems: gathered.problems.length, problemRepeats: gathered.problems.reduce((sum, one) => sum + one.count, 0) });
       const findingIdeas = require("./findings").counts(facts, since, now);
@@ -122,6 +150,7 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       const toRead = path.join(dir, "to-read.json");
       writeJson(toRead, { ...gathered, problems: intake.problemGroups(gathered.problems) });
       out(`Gathered since ${since}: ${lifecycle.merged.length} stories done, ${delivery.merged} merged PRs -> ${file}, ${gathered.problems.length} open problems`);
+      if (gathered.problems.length) out(`Open lessons: ${gathered.problems.map((one) => one.lesson).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" ")}`);
       out(`To read: ${toRead}`);
       out(`expired: ${findingIdeas.expired}, promoted: ${findingIdeas.promoted}`);
       return 0;
@@ -181,16 +210,18 @@ function run(args, store, { env = process.env, out = console.log, err = console.
       const by = agent || "claude";
       const done = recordProblems(store, [{ story: args[1] && !args[1].startsWith("--") ? args[1] : null, signal, subject: option("--subject"), cause: option("--cause") || signal, evidence: option("--evidence"), by }]);
       if (done.error) return 1;
-      out(`Retro entry recorded: ${signal} ${option("--subject")}`);
+      out(`Retro entry recorded: ${signal} ${option("--subject")}${done.lessons?.length ? ` (lesson ${done.lessons.join(", ")})` : ""}`);
       return 0;
     }
     case "close": {
       if (caller()) return fail("trickster story retro close: only the main conversation closes problems (a subagent never does)");
+      const lesson = /^#?(\d+)\.r(\d+)$/.exec(args[1] || "");
+      if (lesson) return closeLesson(store, lesson[1], Number(lesson[2]), { home: option("--home"), reason: option("--reason") }, { out, fail });
       const report = readJson(option("--report") || "", null);
       if (!report?.date) return fail("No report file (--report)");
       const done = require("./retro-log").close(store, report);
       if (done.error) return fail(done.error);
-      out(`Retro ${report.date}: ${done.closed} problems closed, ${done.left} left open (repeated after the gather)`);
+      out(`Retro ${report.date}: ${done.closed} problems closed, ${done.left} left open (not cited by a finding, or repeated after the gather)`);
       return 0;
     }
     default: return fail("Usage: trickster story retro gather | report --findings <file> | page --report <file> | pick --report <file> --ids f1,f3 | log [<id>] --signal <s> --subject <s> --cause <text> --evidence <text> | close --report <file>");
