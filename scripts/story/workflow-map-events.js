@@ -44,14 +44,15 @@ const ROWS = [
 ];
 const LIGHT = ["test-writer", "builder", "pr-shipper", "ci-fixer"]; // builders 0: these, and the ship, are the main conversation's
 
-/** The open rows of one story → [{ row, who, waits? }] */
+/** The open rows of one story → [{ row, who, waits? }]; after the approval a lens row comes last: approved wins */
 function rowsOf(story) {
+  const lens = (one) => Number(Boolean(one.missing) && story.review === "APPROVED");
   return ROWS.flatMap(([row, next]) => {
     let who = next(story);
     if (!who) return [];
     if (story.builders === 0 && (LIGHT.includes(who) || (who === "trickster" && !shipDone(story)))) who = "main";
     return [{ row, who, ...(story.reviewers && (row === "built" || row === "shipped") && who.endsWith("-reviewer") ? { missing: due(story) } : {}), ...(row === "approved" && story.waitingOnUser ? { waits: story.waitingOnUser } : {}) }];
-  });
+  }).sort((a, b) => lens(a) - lens(b));
 }
 
 module.exports = { rowsOf };

@@ -109,5 +109,6 @@ test("a lens that never started is still named after the approval, and holds up 
   const state = { ci: "local", built, review: "APPROVED", reviewers: ["card-reviewer", "security-reviewer", "card-reviewer/performance"], agents: [{ role: "card-reviewer", head: H }] };
   assert.deepEqual(found(rowsOf, state, "built")?.missing, ["card-reviewer/performance"]);
   assert.equal(found(rowsOf, state, "approved")?.who, "trickster");
+  assert.equal(rowsOf({ ...base, ...state })[0].row, "approved", "the overdue line reads the first row");
   assert.equal(found(rowsOf, { ...state, review: "CHANGES" }, "built"), undefined);
 });
