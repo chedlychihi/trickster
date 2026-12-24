@@ -3,7 +3,7 @@
 Every new feature or behaviour change starts with a short spec the user approves **before any code**; a bug
 fix gets a short spec and one Q&A round.
 
-The spec is built **with the user in a Q&A session** (question tool), never a wall of text; the template is Claude's checklist.
+The spec is built **with the user in a Q&A session** (question tool), never a wall of text.
 
 ## Q&A rules
 
@@ -45,10 +45,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 2. **Critic and checklist** (below) on the spec: the critic always runs, the refinement readers are an offer (skill `feature-build` step 3); risky routes keep
    the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
-   **first commit** ("Tests first: <feature> (failing)"). They fail because the feature is missing, never a typo.
-   Form: that line stands as the subject. A project whose commit rule asks another form gets a subject in its form and a
-   body line "Tests first: <what>"; the gate counts the line anywhere in the message. Refused with the body line too:
-   report BLOCKED, never `--no-verify`.
+   **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
    On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
    The hook records its last report line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
    In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
