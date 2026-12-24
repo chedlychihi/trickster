@@ -31,7 +31,7 @@ function headOf(head, base, now) {
   return { answer, bar: bar ? <Segments tones={tones} /> : null, caption: bar ? words : undefined, lead: { closed: story } };
 }
 
-/** How many story and day rows lie under the view, how far it is scrolled, its whole height and where its last whole row ends; 0 without a layout */
+/** How many stories and days lie under the view (a folded line counts the stories it holds), how far it is scrolled, its whole height and where its last whole row ends; 0 without a layout */
 function measure(box, high) {
   const view = { below: 0, days: 0, top: box.scrollTop || 0, full: box.scrollHeight || 0, cut: 0 };
   if (!box.getBoundingClientRect || !box.clientHeight) return view;
@@ -39,7 +39,7 @@ function measure(box, high) {
   for (const row of box.querySelectorAll(".done-r,.gl")) {
     const at = row.getBoundingClientRect(), bottom = Math.ceil(at.bottom - from);
     if (bottom <= high) view.cut = Math.max(view.cut, bottom);
-    if (row.matches(".done-r") && at.top - from >= view.top + box.clientHeight - 1) view[row.matches(".done-day-head") ? "days" : "below"] += 1;
+    if (row.matches(".done-r") && at.top - from >= view.top + box.clientHeight - 1) view[row.matches(".done-day-head") ? "days" : "below"] += Number(row.dataset.count ?? 1);
   }
   return view;
 }
@@ -88,7 +88,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
     look();
     done.release();
   };
-  const stories = Math.max(view.below, unread), below = stories || view.days + unreadDays; // the footer names what comes first below
+  const stories = view.below + unread, below = stories || view.days + unreadDays; // the footer names what comes first below
   const onward = () => {
     const el = box.current;
     if (below > 0) { onward20(); el.scrollTop = (el.scrollTop || 0) + (el.clientHeight || 0); } else el.scrollTop = 0;
