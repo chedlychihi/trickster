@@ -51,10 +51,10 @@ function readsFor(store, item) {
 /** #1256: the open calls of this session, then each agent that stopped without a report; never breaks `next` */
 function openLines(store) {
   try {
-    require("../ship/opens-green").readSaved(store, require("./watch-results").read(store.dir).stories);
+    const drafts = require("../ship/opens-green").readSaved(store).map((one) => one.line);
     const quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes;
     const now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
-    return [...require("./steps-plan").callLines(store, process.env.CLAUDE_CODE_SESSION_ID || ""), ...require("./agent-pulse").goneLines(store.dir, now, quiet)];
+    return [...drafts, ...require("./steps-plan").callLines(store, process.env.CLAUDE_CODE_SESSION_ID || ""), ...require("./agent-pulse").goneLines(store.dir, now, quiet)];
   } catch (error) { return [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
 }
 

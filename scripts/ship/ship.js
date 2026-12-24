@@ -35,7 +35,7 @@ function options(args) {
 }
 async function ship(ctx, opts) {
   const started = Date.now();
-  let code = 1, sha = source(ctx.root).sha, lanes = [], reason, shippedPr, draft;
+  let code = 1, sha = source(ctx.root).sha, lanes = [], reason, shippedPr, draft, opensGreen;
   let said = "";
   const stop = (exit, line) => { code = exit; said = line; console.error(line); return exit; };
   // The In flight band's steps: sync, then the check's lanes, then push and PR, written into the
@@ -121,7 +121,7 @@ async function ship(ctx, opts) {
     // The merge gate's inputs: the base's config, a head lane credited only when approved. No base config (the install PR): its own
     let gate;
     try { gate = baseGate(ctx.root, base, { fetch: false }); } catch { gate = { config: ctx.config, install: true }; }
-    const opensGreen = gate.config.prGate.ci === "github" && !gate.install && base === gate.config.branches.base;
+    opensGreen = gate.config.prGate.ci === "github" && !gate.install && base === gate.config.branches.base;
     const row = readRuns(path.join(ctx.state, "runs.jsonl")).some((one) => one.kind === "check" && one.status === "green" && one.sha === sha && one.branch === ctx.branch && !one.dirty);
     if (!row) { // #1002: no green end check at this head: the cheap known reds stop the ship first
       const mech = require("../checks/mechanical").step(ctx.root, changedFiles(ctx.root, base));
@@ -180,7 +180,9 @@ async function ship(ctx, opts) {
     let created = false; // a draft this ship makes has its title and body already
     if (!pr) {
       try {
-        gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile, ...(opensGreen ? ["--draft"] : [])], { cwd: ctx.root });
+        const create = (more) => gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--title", title, "--body-file", bodyFile, ...more], { cwd: ctx.root });
+        try { create(opensGreen ? ["--draft"] : []); }
+        catch (error) { if (!/draft pull requests are not supported/i.test(error.message)) throw error; create([]); } // such a repository opens at once
         created = true;
       } catch (error) { if (!/already exists/i.test(error.message)) throw error; }
       pr = find();
@@ -225,7 +227,7 @@ async function ship(ctx, opts) {
     console.log(pr.url); if (pr.isDraft && opensGreen) console.log("draft until its check is green"); code = 0; return code;
   } finally {
     for (const one of steps) if (["running", "waiting"].includes(one.status)) one.status = one.status === "running" ? "red" : "skipped";
-    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, extra: draft ? { pr: shippedPr, draft } : {}, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
+    ctx.recordWrite?.(); appendRun(ctx, "ship", { sha, lanes, status: code === 0 ? "green" : "red", reason, started, story: opts.story, extra: opensGreen && shippedPr ? { pr: shippedPr, draft } : {}, red: [{ lane: ctx.redLanes?.[0] || "ship", text: said.split("\n")[0].trim() }] });
       if (code === 0 && opts.story) askMerge(ctx.root, opts.story); }
 }
 /** #1256 value 7: on the local route the approval ships and the merge follows the ship */

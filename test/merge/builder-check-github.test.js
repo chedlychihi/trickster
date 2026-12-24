@@ -251,9 +251,10 @@ test("a token in a failing test's name is stored scrubbed", { timeout: 240000 },
   const p = onGithub(t);
   const token = "ghp_" + "a1B2".repeat(9);
   p.checks([run(NAMES[0], "fail", { link: "https://github.com/acme/shop/actions/runs/7/job/9" }), run(NAMES[1])]);
-  put(p.dir, "github.json.log", `not ok 3 - refuses ${token}\n`);
+  put(p.dir, "github.json.log", `not ok 3 - refuses ${token}\nnot ok 4 - keeps this name\n`);
   const red = p.check();
   assert.equal(red.status, 1, red.out);
-  assert.match(JSON.stringify(rows(p).at(-1).red), /refuses/);
+  assert.match(JSON.stringify(rows(p).at(-1).red), /keeps this name/);
+  assert.ok(!red.out.includes(token), "no token shown");
   assert.ok(!fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").includes(token), "no token in the run log");
 });

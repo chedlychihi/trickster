@@ -80,7 +80,8 @@ async function githubCheck(ctx, opts, inSlot) {
   if (!opts.all && value === "new") return inSlot(() => profileCheck(ctx, opts, value));
   if (!opts.all && value === "none") return profileCheck(ctx, opts, value);
   if (value === "related" && where.value === "github" && !opts.here) {
-    if (!(await staticGreen(ctx, opts))) return 1; // #1282: the early tests run also here
+    const red = await require("../checks/early-tests").run(ctx, { base: opts.base || ctx.config.branches.base }); // #1282: they run also here
+    if (red.length) { console.error(red.join("\n")); return 1; }
     console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
   }
   return null;

@@ -20,7 +20,7 @@ function failed(ctx, repo, entries, required, timeout) {
     logs.add(key);
     try {
       const log = gh(["run", "view", id, "--repo", repo, ...(job ? ["--job", job] : []), "--log-failed"], { cwd: ctx.root, timeout: timeout() });
-      const clean = clip(log, Infinity);
+      const clean = clip(require("../checks/secrets").scrub(log), Infinity); // test names are stored: no token stays in them
       let file;
       for (const line of clean.split("\n")) {
         const location = /test at (.+?\.test\.[cm]?js)(?::\d+){0,2}(?:\s|$)/.exec(line);
@@ -32,7 +32,7 @@ function failed(ctx, repo, entries, required, timeout) {
         red.push({ lane: clip(one.name, 1), test: name, ...(file ? { file } : {}) });
         console.error(`Failing test: ${name}`);
       }
-      console.error(clip(log));
+      console.error(clip(clean));
     } catch (error) { console.error(`Log not read: ${clip(error.message, 1)}`); }
   }
   return red;

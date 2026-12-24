@@ -37,7 +37,7 @@ async function attempt(ctx, root, files) {
 async function baseFailures(ctx, base, files) {
   const sha = git(ctx.root, "rev-parse", require("./feature-tests").baseRef(ctx.root, base));
   const cached = saved(ctx, "early-base", sha, files);
-  if (cached) return cached.failures;
+  if (cached && cached.status !== "stopped") return cached.failures; // an unfinished base run is no answer
   const started = Date.now();
   let red = [], status = "stopped";
   try {
@@ -68,7 +68,7 @@ async function run(ctx, { base = ctx.config.branches.base, files = changedFiles(
   const tests = marked(ctx.root);
   if (!tests.length) return [];
   const before = source(ctx.root), cached = !before.dirty && saved(ctx, "early", before.sha, tests);
-  if (cached) return show(cached);
+  if (cached && cached.status !== "red") return show(cached); // a red runs again: the environment may be fixed
   const started = Date.now(), result = await attempt(ctx, ctx.root, tests);
   if (result.reason === "unapproved") return show({ status: "stopped" });
   const row = { status: unfinished(result) ? "stopped" : result.status, failures: [] };

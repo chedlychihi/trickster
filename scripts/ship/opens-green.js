@@ -24,20 +24,27 @@ function fullRun(ctx, repo, pr, gate, base) {
 }
 
 function openHead(ctx, pr) {
-  if (pr.isDraft && (ctx.config.prGate.ci !== "github" || !shipped(ctx, pr))) throw new Error(`PR ${pr.number} is a draft: ship it first`);
+  if (pr.isDraft && (ctx.config.prGate.ci !== "github" || !waits(ctx, pr))) throw new Error(`PR ${pr.number} is a draft: ship it first`);
   if (pr.state !== "OPEN") throw new Error(`PR #${pr.number} is ${pr.state}; merge needs an open PR`);
   if (!/^[a-f0-9]{40}$/i.test(pr.headRefOid)) throw new Error("PR has no valid head sha");
 }
 
-/** A builder's unshipped draft still gets the original merge refusal. A link alone is no shipped fact. */
-function shipped(ctx, pr, store = storeOf(ctx)) {
-  if (train(pr)) return false;
-  if (read(path.join(store.dir, "runs.jsonl")).some((row) => row.kind === "ship" && row.status === "green" && row.pr === pr.number
-    && (!pr.headRefName || row.branch === pr.headRefName))) return true;
-  const { facts } = require("../story/facts").readFacts(store.factsFile);
-  const ids = new Set(store.read().items.filter((one) => one.link?.pr === pr.number && (!pr.headRefName || one.link?.branch === pr.headRefName)).map((one) => one.id));
-  return facts.some((fact) => fact.kind === "shipped" && fact.data?.pr === pr.number
-    && (!pr.headRefName || fact.data?.branch === pr.headRefName) && ids.has(require("../story/sync").localIdOf(fact, store.clone())));
+const runs = (store) => read(path.join(store.dir, "runs.jsonl"));
+
+/** The one rule (spec value 3): a draft waits for its check only when its PR's last green ship row says `draft` and no
+ *  later `opened` row follows. A builder's draft and one a person put back stay as they are. → those rows, by PR number */
+function waitingDrafts(rows) {
+  const waiting = new Map();
+  for (const row of rows) {
+    if (row.kind === "opened" || (row.kind === "ship" && row.status === "green" && !row.draft)) waiting.delete(row.pr);
+    else if (row.kind === "ship" && row.status === "green") waiting.set(row.pr, row);
+  }
+  return waiting;
+}
+
+function waits(ctx, pr, store = storeOf(ctx)) {
+  const row = !train(pr) && waitingDrafts(runs(store)).get(pr.number);
+  return Boolean(row) && (!pr.headRefName || row.branch === pr.headRefName);
 }
 
 /** A local green never proves this. A GitHub row (a part counts) or every required run at this exact head does. */
@@ -61,7 +68,7 @@ function green(ctx, repo, pr, required, store) {
 /** Returns the PR, still draft on red, stale or unread proof. Opening failures never change the ship's exit code. */
 function open(ctx, repo, pr, { store = storeOf(ctx), shipping = false, required } = {}) {
   if (ctx.config.prGate.ci !== "github" || train(pr)) return pr;
-  if (!shipping && !shipped(ctx, pr, store)) return pr;
+  if (!shipping && !runs(store).some((row) => row.kind === "ship" && row.draft && row.pr === pr.number)) return pr; // never a shipped draft: GitHub is not asked
   const observed = (current) => {
     appendRun({ ...ctx, state: store.dir, branch: current.headRefName }, "opened", { sha: current.headRefOid, status: "green", started: Date.now(), extra: { pr: current.number } });
     return current;
@@ -74,6 +81,7 @@ function open(ctx, repo, pr, { store = storeOf(ctx), shipping = false, required 
       if (current.state !== "OPEN") return observed(current); // closed or merged: nothing waits to open
       if (train(current) || (current.baseRefName && current.baseRefName !== ctx.config.branches.base)) return current;
       if (!current.isDraft) return observed(current);
+      if (!shipping && !waits(ctx, current, store)) return current;
       if (pr.headRefOid && current.headRefOid !== pr.headRefOid) return current;
       if (!/^[a-f0-9]{40}$/i.test(current.headRefOid)) return current;
       if (!green(ctx, repo, current, required, store)) return current;
@@ -90,21 +98,34 @@ function open(ctx, repo, pr, { store = storeOf(ctx), shipping = false, required 
   }
 }
 
-/** `next` opens what still waits: a shipped draft of an open story, not opened and not read red at that head */
-function readSaved(store, answers = {}) {
-  if (store.config.prGate.ci !== "github") return;
-  const rows = read(path.join(store.dir, "runs.jsonl")), opened = new Set(rows.filter((one) => one.kind === "opened").map((one) => one.pr));
+/** The train: a waiting draft with a green check is opened first; still one: said; any other draft is left silently → PR or null */
+function forTrain(ctx, repo, listed) {
+  if (!listed.isDraft) return listed;
+  if (!waits(ctx, listed)) return null;
+  const pr = open(ctx, repo, listed);
+  if (!pr.isDraft) return pr;
+  console.log(`PR #${listed.number} left the train: draft until its check is green`);
+  return null;
+}
+
+/** `next` and the watch: each waiting draft of an open story is opened when its shipped head is green, else named
+ *  → [{ key, line }]. open() compares that head, so a later push that was no ship is never opened */
+function readSaved(store) {
+  if (store.config.prGate.ci !== "github") return [];
   const active = new Set(store.read().items.filter((one) => one.stage !== "done").map((one) => one.link?.pr));
-  const red = new Set(Object.values(answers).filter((one) => one.state === "red").map((one) => `${one.pr} ${one.head}`));
-  const last = new Map(rows.filter((one) => one.kind === "ship" && one.status === "green" && one.pr).map((one) => [one.pr, one]));
-  const waiting = [...last.values()].filter((one) => one.draft && active.has(one.pr) && !opened.has(one.pr) && !red.has(`${one.pr} ${one.sha}`));
+  const waiting = [...waitingDrafts(runs(store)).values()].filter((row) => active.has(row.pr));
   const repo = waiting.length && require("./context").originRepo(store.root);
-  if (!repo) return;
+  if (!repo) return [];
   const ctx = { root: store.root, config: store.config, store };
-  for (const one of waiting) open(ctx, repo, { number: one.pr, headRefOid: one.sha }, { store });
+  return waiting.flatMap((row) => {
+    const got = open(ctx, repo, { number: row.pr, headRefName: row.branch, headRefOid: row.sha, isDraft: true }, { store });
+    if (!got.isDraft || (got.state && got.state !== "OPEN")) return [];
+    const why = got.headRefOid === row.sha ? "until its check is green" : "and its branch moved since the ship: ship again";
+    return [{ key: `draft:${row.pr}:${got.headRefOid}`, line: `PR ${row.pr} is a draft ${why}` }];
+  });
 }
 
 /** The watch's one call: a run read green opens its shipped draft; open() checks the head and the proof itself */
 const onGreen = (store, repo, one) => { open({ root: store.root, config: store.config }, repo, { number: one.pr, headRefOid: one.head }, { store }); };
 
-module.exports = { open, shipped, readSaved, fullRun, openHead, onGreen };
+module.exports = { open, forTrain, readSaved, fullRun, openHead, onGreen };

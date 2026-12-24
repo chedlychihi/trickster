@@ -194,12 +194,13 @@ async function main(args, cwd = process.cwd(), cause) {
     // a publishing dev project: the version commit on the PR's branch, certified, is the head that merges
     const { head, version, carried } = built || (dev ? await devHead(ctx, gate, repo, pr, checks, { wait }) : { head: pr.headRefOid });
     const required = gate.config.prGate.requiredChecks;
+    let demanded = required;
     if (github && gate.proof === "ci") {
       const current = { ...pr, headRefOid: head };
       // publish already waited for a new version head (not on the fallback); a rerun with the version already present waits here again.
       if (wait && (route.fallback || head === pr.headRefOid)) {
         // fallback: only the required runs this PR has (seen before the gate or now) are demanded, from any workflow
-        const demanded = route.fallback ? CI.requiredFor(gate, { checks: [...(checks.checks || []), ...(require("./pr-checks").readChecks(ctx, repo, pr.number).checks || [])] }, true) : required;
+        demanded = route.fallback ? CI.requiredFor(gate, { checks: [...(checks.checks || []), ...(require("./pr-checks").readChecks(ctx, repo, pr.number).checks || [])] }, true) : required;
         await waitChecks(ctx, repo, current, demanded, { minutes: gate.config.prGate.ciWaitMinutes, list: required, fallback: route.fallback });
         if (route.fallback) { // the local gate's verdict holds for that base only
           git(ctx.root, "fetch", "--quiet", "origin", `+refs/heads/${base}:${remoteBase(base)}`);
@@ -215,7 +216,7 @@ async function main(args, cwd = process.cwd(), cause) {
     require("./proof").mark(ctx, pr.number, gate.proof, gate.proofSha || head);
     if (auto) require("./auto-merge").mayMerge(ctx, gate, { ...pr, headRefOid: head }, got); // #978: the night run may have lapsed during the CI wait; #756: at the head certified (the merge's own Version commit moves it), a head someone else moved still refuses
     if (pr.isDraft) {
-      Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, { ...pr, headRefOid: head }, { required: gate.config.prGate.requiredChecks }));
+      Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, { ...pr, headRefOid: head }, { required: route.fallback ? demanded : gate.config.prGate.requiredChecks }));
       if (pr.isDraft) throw new Error(`PR ${pr.number}: draft until its check is green; run merge again`);
     }
     mergePr(ctx, repo, pr, head, got); CI.recordMerge(ctx, repo, pr); // #866
