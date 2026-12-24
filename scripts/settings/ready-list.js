@@ -21,6 +21,7 @@ function shown(question, values) {
   const one = [...new Set(values)].join(" / ");
   if (question.id === "pace") return values.join(" / ");
   if (question.id === "stop") return one === "off" ? one : `${one}%`;
+  if (question.id === "place") return one || "not chosen";
   if (question.id === "short") return one === "0" ? "off" : `${one} lines`;
   return one;
 }
@@ -49,7 +50,7 @@ function changes(context, request, { now, view, night }, before, after) {
   rows.push(...others);
   const own = Object.keys(request.answers).filter((id) => request.answers[id] !== "project").map((id) => context.questions.find((one) => one.id === id).label);
   const head = `After this: ${request.set ? SETS[request.set].label : night ? "night" : view}${own.length ? `, with your own ${own.join(" and ")}` : ""}`;
-  const same = asked(context).length - new Set(rows.filter((row) => row.question && !row.question.hidden).map((row) => row.question.id)).size;
+  const same = context.questions.filter((one) => one.topic).length - new Set(rows.filter((row) => row.question?.topic).map((row) => row.question.id)).size;
   const values = ({ entries }) => Object.fromEntries(Object.entries(entries).map(([key, entry]) => [key, entry?.value])); // not the time of writing
   return { head, rows, tail: `${same} ${same === 1 ? "answer stays as it is" : "answers stay as they are"}`,
     unchanged: !rows.length && isDeepStrictEqual(values(before), values(after)) };
