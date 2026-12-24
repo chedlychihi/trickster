@@ -48,7 +48,7 @@ function triesOfGithub(state, got) {
     one.seconds = Math.max(0, Math.round((one.end - atOf(one.at)) / 1000));
     if (run.result === "green") one.flows.push(run.workflow);
     for (const part of run.parts) {
-      const optional = part.system && kindOf({ name: part.job, workflow: run.workflow, link: part.url }, required, got.repo) === "non-required";
+      const optional = part.system && kindOf({ name: part.jobName, workflow: run.workflow, link: part.url }, required, got.repo) === "non-required";
       one.parts.push({ name: part.name, system: part.system, status: part.result, seconds: part.seconds, url: link(part.url) || one.url, flow: run.workflow,
         ...(part.lines?.length ? { got: { test: part.test, lines: part.lines } } : {}), ...(optional ? { optional: true } : {}) });
     }
@@ -130,16 +130,17 @@ function oftenOf(checks) {
 
 /** `?from=<n>`: 4 groups from the n-th */
 function checksData(state, params) {
-  const got = require("./github-runs").keptRuns(state.root, state.store.dir, state.now);
+  const got = require("./github-runs").keptRuns(state.root, state.store.dir, state.now, require("./prs").githubRepo(state.root));
   const base = state.config.branches.base;
   const items = state.list.items, byId = new Map(items.map((item) => [item.id, item]));
   const itemOf = (one) => byId.get(one.story) || items.find((item) => (one.pr && item.link?.pr === one.pr) || (one.branch && one.branch !== base && item.link?.branch === one.branch));
-  const openPrs = new Set((state.prChecks?.rows || []).map((row) => row.branch));
+  const openPrs = new Set((state.prChecks?.rows || []).flatMap((row) => [row.branch, row.pr]));
 
   const byKey = new Map();
   for (const one of [...triesOfPc(state), ...triesOfGithub(state, got)].sort((a, b) => atOf(a.at) - atOf(b.at))) {
     const item = one.main ? undefined : itemOf(one);
-    const key = one.main ? "main:github" : item ? item.id : one.branch || (one.kind === "train" ? "train" : one.id);
+    // a pull request from a fork's branch named like main stands under its pull request
+    const key = one.main ? "main:github" : item ? item.id : one.source === "github" && one.branch === base ? `#${one.pr || one.branch}` : one.branch || (one.kind === "train" ? "train" : one.id);
     if (!byKey.has(key)) byKey.set(key, []);
     byKey.get(key).push(one);
   }
@@ -147,7 +148,7 @@ function checksData(state, params) {
     const item = byId.get(key);
     const pr = item?.link?.pr || newest.pr;
     return item ? { story: item.id, title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}), ...(pr ? { pr } : {}) }
-      : { branch: key === "main:github" ? base : String(key), ...(pr && key !== "main:github" ? { pr } : {}) };
+      : key === "main:github" || key === base ? { branch: base, main: true } : { branch: newest.branch || String(key), ...(pr ? { pr } : {}) };
   };
 
   // Now: main first, then every story or branch whose newest row runs, or is red where red counts
@@ -161,7 +162,7 @@ function checksData(state, params) {
   const counts = (key) => {
     const item = byId.get(key);
     if (item) return item.stage !== "done" || openPrs.has(item.link?.branch);
-    return key === base || openPrs.has(key);
+    return key === base || openPrs.has(key) || (String(key).startsWith("#") && openPrs.has(Number(String(key).slice(1))));
   };
   const now = [], clusters = [];
   const mainTries = [...(byKey.get("main:github") || []), ...(byKey.get(base) || [])].sort((a, b) => atOf(a.at) - atOf(b.at));
@@ -209,6 +210,7 @@ function checksData(state, params) {
         rows: listed.sort((a, b) => (b.result === "failed") - (a.result === "failed") || atOf(b.at) - atOf(a.at)) };
     }),
     older: ordered.length > upto,
+    any: Boolean(state.checks.length || got.runs.length),
     often: oftenOf(state.checks),
     ...(main ? { main } : {}),
     ...(got.repo ? { github: { readAt: got.readAt, failed: got.failed, holes: got.holes } } : {}),

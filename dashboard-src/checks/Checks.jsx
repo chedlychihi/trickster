@@ -101,15 +101,15 @@ export function Checks({ state, store }) {
   const red = now.filter((row) => row.result === "failed").length, running = now.filter((row) => row.running).length;
   const github = data?.github, unread = Boolean(github) && (github.failed || !github.readAt || data.main?.state === "unread");
   const answer = now.length ? <>{red ? <span class="t-bad">{red} red</span> : "None red"}, {running ? `${running} running` : "none running"}</>
-    : unread ? "GitHub not read" : !groups.length ? "No checks yet" : <span data-all-green>All green</span>;
-  const mains = now.filter((row) => row.branch === "main" && !row.story).length;
+    : unread ? "GitHub not read" : !data?.any ? "No checks yet" : <span data-all-green>All green</span>;
+  const mains = now.filter((row) => row.main).length;
   const who = [mains ? "main" : "", now.filter((row) => row.story).length ? plural(now.filter((row) => row.story).length, "story", "stories") : "",
     now.length - mains - now.filter((row) => row.story).length ? plural(now.length - mains - now.filter((row) => row.story).length, "branch", "branches") : ""].filter(Boolean).join(" and ");
 
   const total = groups.reduce((sum, group) => sum + group.total, 0), passed = groups.reduce((sum, group) => sum + group.passed, 0);
   const inNow = groups.reduce((sum, group) => sum + group.inNow, 0), oldest = groups.length ? dayName(groups.at(-1).day) : "";
   const failedRows = shown.reduce((sum, group) => sum + group.shown.length, 0);
-  const mainRed = now.find((row) => row.branch === "main" && !row.story && row.since);
+  const mainRed = now.find((row) => row.main && row.since);
   const sumOf = (group, at) => [`${[group.stories ? plural(group.stories, "story", "stories") : "", group.total - group.stories ? plural(group.total - group.stories, "branch", "branches") : ""].filter(Boolean).join(" and ")}: ${group.passed} passed`,
     group.total - group.passed - group.inNow > 0 ? `${group.total - group.passed - group.inNow} not passed` : "",
     group.inNow ? `${group.inNow} in Now, above` : ""].filter(Boolean).join(", ") + (at === 0 && mainRed ? `. Main is red since ${hhmm(mainRed.since)}` : "");
@@ -123,7 +123,7 @@ export function Checks({ state, store }) {
     {!data ? <div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div> : <div class="checks k-checks" data-checks>
       {note(github)}
       <details class="s4" data-now open>
-        <Head title="Now" sign="activity" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !groups.length ? [] : ["green"]} />
+        <Head title="Now" sign="activity" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !data.any ? [] : ["green"]} />
         {now.length > 0 && <div class="s-body">{now.map((row) => rowOf(row, null))}</div>}
       </details>
       {often ? <section class="s4 checks-often" data-often-list>

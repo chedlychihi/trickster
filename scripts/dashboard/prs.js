@@ -2,7 +2,8 @@
 const { ghAsync } = require("../lib/gh");
 const { git, repoOf } = require("../ship/context");
 const { kindOf } = require("../lib/config-ci");
-const { readMain, forgetMain } = require("./github-runs");
+const { readRuns, forgetMain } = require("./github-runs");
+const { stateDir } = require("../lib/main-checkout");
 
 const GITHUB = /^(?:https?:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com(?::\d+)?\/)/i;
 const SHOWN = 20, KEPT = 12, LINE = 500;
@@ -84,12 +85,20 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
   let prs = null, reading = null, readAt = null, timer = null, board, knowsEscapes = true;
   const logs = new Map(); // "<pr> <job>" -> the failed lines; a read that failed is asked again at the next poll
   const unread = new Set(); // the reads that failed: shown as such until one succeeds
+  // one read a red job, shared with the kept runs; a failed one is forgotten and asked again
+  // shortcut: an entry stays for the server's life, one per red job
+  const jobs = new Map();
 
   async function logOf(repo, job) {
     const read = (more) => ghAsync(["run", "view", "--job", job, "--log-failed", "--repo", repo, ...more], { cwd: root, timeout: 30000, maxBuffer: 1 << 24 });
     let out = knowsEscapes ? await read(["--allow-escape-sequences"]) : null;
     if (out === null) { out = await read([]); if (out !== null) knowsEscapes = false; } // this gh does not know the flag
     return out === null ? null : linesOf(out, { github: true });
+  }
+
+  function jobLines(repo, job) {
+    if (!jobs.has(job)) jobs.set(job, logOf(repo, job).then((lines) => { if (!lines) jobs.delete(job); return lines; }));
+    return jobs.get(job);
   }
 
   /** The new rows, or the kept object when nothing but the read's time changed: a new object means "draw again" */
@@ -108,7 +117,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     for (const key of [...logs.keys(), ...unread]) if (!rows.some((row) => keyOfRow(row) === key)) { logs.delete(key); unread.delete(key); }
     publish(withLines());
     for (const row of rows.filter((one) => one.job && !logs.has(keyOfRow(one)))) {
-      const lines = await logOf(repo, row.job);
+      const lines = await jobLines(repo, row.job);
       if (lines) { logs.set(keyOfRow(row), lines); unread.delete(keyOfRow(row)); } else unread.add(keyOfRow(row));
       publish(withLines());
     }
@@ -123,16 +132,18 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
       let config; // the main checkout's; unread: no required list, so every red shows red
       try { config = require("../lib/config").loadConfig(root); } catch { config = undefined; }
       const list = config?.prGate.requiredChecks;
-      const main = config?.branches.base ? readMain(root, repo, config.branches.base) : null; // the Done section's words for main
-      const out = await ghAsync(["pr", "list", "--repo", repo, "--state", "open", "--json", "number,headRefName,isDraft,statusCheckRollup,files"], { cwd: root, timeout: 10000, maxBuffer: 1 << 24 });
-      let answer = null;
-      try { answer = out === null ? null : JSON.parse(out); } catch { /* Not gh's JSON: unknown. */ }
+      const asked = ghAsync(["pr", "list", "--repo", repo, "--state", "open", "--json", "number,headRefName,headRefOid,isDraft,statusCheckRollup,files"], { cwd: root, timeout: 10000, maxBuffer: 1 << 24 })
+        .then((out) => { try { return out === null ? null : JSON.parse(out); } catch { return null; } }); // not gh's JSON: unknown
+      const dir = config?.branches.base ? stateDir(root, { config }) : null;
+      // the finished runs of all branches, for the Checks page and the Done section's words for main
+      const runs = dir ? readRuns(root, repo, { base: config.branches.base, dir, prs: asked, linesOf: (job) => jobLines(repo, job), retentionDays: config.state?.retentionDays ?? 30, now }) : null;
+      const answer = await asked;
       const next = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }),
         ...(pr.isDraft ? { draft: true, branch: pr.headRefName } : {}), ...(Array.isArray(pr.files) ? { files: pr.files.map((file) => file.path) } : {}) })) : null;
       if (JSON.stringify(next) !== JSON.stringify(prs)) prs = next; // the same list object means nothing changed: nothing is drawn again
       if (next) await readChecks(repo, answer.map((pr) => checkRowOf(pr, { list, repo })).filter(Boolean));
       else if (!board?.failed) board = { readAt: board?.readAt ?? null, rows: board?.rows ?? [], failed: true };
-      await main;
+      await runs;
     })().finally(() => { reading = null; });
     return reading;
   }

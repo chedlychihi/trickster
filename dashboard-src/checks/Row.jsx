@@ -106,7 +106,7 @@ export function Row({ row, now, open, toggle, state, store, chosenRun }) {
   const marks = row.tries.filter((each) => !each.running);
   const text = progressOf({ ...row, running: Boolean(running) }, parts);
   const facts = [
-    row.story ? `#${row.story}` : row.branch === "main" ? undefined : "no story",
+    row.story ? `#${row.story}` : row.main ? undefined : "no story",
     now && row.result === "failed" && row.since ? `red since ${hhmm(row.since)}` : undefined,
     row.pr ? `PR ${row.pr}` : undefined,
     row.older ? "older commit" : undefined,
