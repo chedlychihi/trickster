@@ -4,14 +4,14 @@ Goal: the orchestrator finds its way by comments, so a stale or sloppy one (comm
 Who: whoever changes code (builder, test-writer, main conversation, Codex); the card reviewer, at every review.
 Flow:
   1. A writer changes code → corrects its comments in the same commit.
-  2. The card reviewer reads the comments beside the changed lines → a wrong one is a finding, an unneeded one a low.
+  2. The card reviewer reads the comments beside the changed lines → a wrong one is a finding.
 Who can do what: a project replaces the rule with its own override of `no-shortcuts`.
-Created / changed: text in the files under Touches, one appended section for Codex.
+Created / changed: text in the files under Touches.
 Ends / cleanup: nothing to clean.
 Settings: none
 Notifications: none
-Reuse: `rules/no-shortcuts.md` (the home); `scripts/story/card-rules.js:cloudRules` (one `## ` section cut from a file, here for Codex); the review buckets.
-Not included: old comments (audit after the release, #1303); a script; the text of trickster:ci-fixer (the review reads its fix).
+Reuse: `rules/no-shortcuts.md` (the home); the writing line in `skills/codex/codex-prompt-rules.md` and its test; the review buckets.
+Not included: old comments (audit after the release, #1303); a script.
 Open questions: none
 
 ## Use cases
@@ -39,52 +39,56 @@ Leaving and off: none: a rule in text, a project override replaces it
 | # | File | Text |
 |---|---|---|
 | 1 | `rules/no-shortcuts.md` | new `## Comments` section (below); "Read by" also names Codex |
-| 2 | `scripts/story/card-rules.js` | a Codex job's rules end with that section; an override without it adds nothing |
-| 3 | agents/card-reviewer.md | joined to step 3's line, within 40 lines and 6 KB (below) |
+| 2 | `skills/codex/codex-prompt-rules.md`, skills/feature-build/SKILL.md | Codex: one line in its own words. Line 10: building yourself, read the rule before the first line of code; shorten there, the file is near its limit |
+| 3 | agents/card-reviewer.md | one short clause in step 3, within 40 lines and 6 KB |
 
-Item 1, the section:
+The section, for writers:
 - Values 1 and 2, with the example. Bad: `// loops over all orders`. Good: `// Oldest first: the bank refuses a newer refund before an older one.`
 - A story number stands only beside the reason, never in its place.
-- These stay as written: the project's comment style, doc comments (JSDoc), licence heads, lint and type directives, `early:` and `trickster:` marks, `shortcut:` notes.
+- Value 1 does not judge the project's own comment style, a file's opening line that says what it is for, doc comments, licence heads, lint and type directives, `early:`, `trickster:` and `shortcut:` notes.
+- Value 2 holds for all of them: one your change makes wrong is corrected.
 - Never rewrite comments of code you do not change.
 
-Item 3, the reviewer (Codex reviews read the same text):
+The section, for the reviewer:
 
-| Kept cheap | How |
+| Case | Result |
 |---|---|
 | Scope | only comments beside changed lines; no extra search or run |
-| Wrong against the new code | finding, `file:line` and the true text |
-| Unneeded, added or changed by the diff | one low for all places, never CHANGES alone |
-| Wording, length, style | not reported |
+| Wrong against the new code | a fault met in natural use, in a file the story changes: finding in the one batch, `file:line` and the true text |
+| Found after that batch | a low, unless the fix made it wrong |
+| Unneeded, wording, length, style | not reported |
+
+trickster:ci-fixer reads the rule through skill `ci-failure`, so its text stays.
 
 ## Touches
 **Files and callers**
-- `rules/no-shortcuts.md`: read by the builder, test-writer and card reviewer texts; `scripts/codex/review.js` pins it.
-- `scripts/story/card-rules.js`, `rules()`: called by `scripts/codex/jobs.js` and `scripts/story/cli-cards.js`.
+- `rules/no-shortcuts.md`: read by the builder, test-writer and card reviewer texts and skill `ci-failure`; `scripts/codex/review.js` pins it.
+- `skills/codex/codex-prompt-rules.md`: `scripts/story/card-rules.js` puts it into each Codex job.
+- skills/feature-build/SKILL.md: the main conversation.
 - agents/card-reviewer.md: `scripts/codex/review.js` pins it.
 
-**Gone or changed**: changed `Codex job rules` (one section more); (Comments)
+**Gone or changed**: changed `Codex job rules` (one line more); (Comments)
 
 **Old tests**: none to change; test/docs/card-texts.test.js and test/docs/fewer-tokens.test.js stay green.
 **Lanes**: the docs lane, plus the lanes the files select.
 **Build items**: 3
-**In flight**: #1298, #689 and #1186 hold agents/card-reviewer.md, agents/builder.md or skills/orchestrate/job-card.md; all three merge first. This story edits only the first.
+**In flight**: #1298, #689 and #1186 hold agents/card-reviewer.md, agents/builder.md, skills/orchestrate/job-card.md or skills/feature-build/SKILL.md; all three merge first.
 
 ## Alternatives and non-goals
 | Choice | Options (chosen first) | Why |
 |---|---|---|
 | Home | no-shortcuts; job-card.md; a new rule file | writers on Claude already read it; job-card.md is full; a new file needs new pointers |
-| Codex | append the section; a second copy in the Codex rules | a build job reads no rule file today; a copy drifts |
-| Script | none now; warn on a gone path in changed files; block in the check | measured: 640 names, about 1 wrong (story job card, not re-run); it cannot see a wrong reason |
+| Codex | own line in its rules; code that appends the section | no code; a project that overrides `no-shortcuts` changes that line too |
+| Script | none now; warn on a gone path; block in the check | measured: 640 names, about 1 wrong (story job card, not re-run); it cannot see a wrong reason |
 
 The header comments in trickster's own code (7,745 comment lines, 28 over 200 characters; not re-counted) are not touched here.
 
 ## Design probe
 Uncovered: a comment far from the change that made it wrong: follow-up #1303.
-General form: one rule section, read by every writer and reviewer.
+General form: one rule section; Codex jobs carry a short line of it.
 Wins: new comments are trustworthy now; the audit has a yardstick.
 Cost: a few lines of reading per review; no run, no script.
-Changeability: the `## Comments` section.
+Changeability: the `## Comments` section, and the Codex line.
 Loop: none: a standing rule, checked at every review
 
 ## Rollout
@@ -95,10 +99,18 @@ Changed: the text of a Codex job's rules. No flag, key or output line changes.
 
 ## Test plan
 Journey comments rule (`test/docs/comments-stay-true.test.js`, added to its lane):
-  1. The section holds both values, the example and the kept kinds.
-  2. A Codex job's rules hold the section; an override without it adds nothing and does not fail.
-  3. The reviewer text names the finding and the low, within 40 lines and 6 KB.
+  1. The section holds both values, the example, the kinds not judged and the reviewer cases.
+  2. The Codex rules and the feature-build line name comments and the rule.
+  3. The reviewer clause names a wrong comment, within 40 lines and 6 KB.
 Test files: `test/docs/comments-stay-true.test.js`
 
+## Critique
+Critic: spec-reviewer 24-12 at 3a502d27, 5 findings
+- Kept kinds were exempt from correction too → taken, value 1 does not judge them, value 2 holds.
+- A low for an unneeded comment invites nit hunting → taken, not reported.
+- A wrong comment had no place in the buckets → taken, one batch, then a low; no new bucket.
+- Code to feed Codex is not needed → taken, one line in its rules.
+- The main conversation in Light mode never met the rule → taken, feature-build line 10.
+
 ## Status
-- Done: spec drafted. Next: critic, owner's yes, build after #1298, #689, #1186. Open: none.
+- Done: spec drafted, critique taken. Next: owner's yes, build after #1298, #689, #1186. Open: none.
