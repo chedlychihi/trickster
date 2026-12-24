@@ -69,7 +69,7 @@ trickster:ci-fixer reads the rule through skill `ci-failure`, so its text stays.
 - skills/feature-build/SKILL.md: the main conversation.
 - agents/card-reviewer.md: `scripts/codex/review.js` pins it.
 
-**Gone or changed**: changed `Codex job rules` (one line more); (Comments)
+**Gone or changed**: none: only lines are added, no text or command goes
 
 **Old tests**: none to change; test/docs/card-texts.test.js and test/docs/fewer-tokens.test.js stay green.
 **Lanes**: the docs lane, plus the lanes the files select.
