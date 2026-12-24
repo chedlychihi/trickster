@@ -23,8 +23,6 @@
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
 - Stop every process and background task you started (servers, watchers, test runs) before reporting.
 - State "Processes left: none" in the hand-off, or list each kept PID and why.
-- Beside the `fact:` lines, `for-you: <one sentence>` says in the user's words what they have now or what is wrong: at most
-  140 characters, no commit, path, `#n`, backticks or status word (else it is not kept). The story's History shows it.
 
 ## Status words
 
