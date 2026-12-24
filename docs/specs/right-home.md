@@ -9,7 +9,6 @@ Flow:
   2. A playbook is full → session start and `trickster doctor` say so → a table of every line → the user's yes → the lines move.
 Settings: `docs.sizes.rule` (KB, default 6) and `docs.growth: "off"` of the `work.default` profile (`scripts/lib/config-work.js`, `docsOf`). No new key.
 Reuse: size and limit from `scripts/audit/doc-sizes.js:docSize` and `scripts/lib/config-work.js:docsOf`; the line beside `scripts/lib/playbooks.js:playbookStatus`; the split table of `skills/setup/SKILL.md`. `scripts/lib/switches.js:nightOn` for unattended. New: one rule file, `rules/playbook-homes.md`.
-Not included: see Alternatives and non-goals.
 
 ## Root cause
 
@@ -27,7 +26,7 @@ The table of nine homes, its sort order and sources: `right-home-data.md`.
 
 1. `rules/playbook-homes.md` (new, under 6 KB): the table above and the clean-up steps (Spec values 4-12).
 2. One table only: lines 6-8, 12, 20, 23, 24, 26, 27 and 35-38 of rules/playbook-loop.md agree with it and point at it; line 27 names the table instead of `trickster traps add` for a project. `skills/setup/SKILL.md` and `skills/update/SKILL.md` drop their own tables and point at it. `scripts/hooks/guided-collab.js` says "put the line in its home (rule playbook-homes)".
-3. Area rules reach the agents: "Read each `.claude/rules/*.md` whose `paths:` match a file of the job" in agents/builder.md, test-writer.md, `card-reviewer.md`, `ci-fixer.md` and skills/orchestrate/job-card.md. In `builder.md` and `job-card.md` it is an exception to "other docs only when the card names them".
+3. Area rules reach the agents: "Read `.claude/rules/*.md` whose `paths:` match" joins an existing line, never a new one, in agents/builder.md, test-writer.md, `card-reviewer.md`, `ci-fixer.md`; in skills/orchestrate/job-card.md once, in the intro of "Rules for this job", for builder and Codex. There the sentence "Visual-only fixes commit target values …" goes (rule `feature-spec` holds it), so the file stays under 6144 bytes with CRLF.
 4. The full-playbook line: one function in `scripts/lib/playbooks.js`, printed by `scripts/hooks/welcome.js` and `scripts/checks/doctor.js`.
 5. `scripts/checks/doc-growth.js` `homesOf` always accepts `.claude/rules` and `.claude/agents`, also when `docs.homes` is set. Nothing else in that check changes.
 
@@ -90,7 +89,7 @@ The user's answer (note on #1298): written things in the playbook go to their co
 22. A line that runs a program from outside, sends data out, loosens a check or review, or speaks to the agent is never in "move all": word for word in chat, default "stays", its own yes.
 23. It compares with trickster's own rules. Against a safety gate: a delete row; a no keeps it, "the gate still refuses it". Against another core rule: the user picks trickster's rule or an override.
 24. The take-over files the story "Documentation audit after the take-over"; the audit's PR closes it.
-25. `docs-check` only reports double rules and area paragraphs, "for the documentation audit".
+25. `docs-check` only reports double rules, "for the documentation audit". An area paragraph: a working rule is only reported so; a description of one area goes to its module note, as today; a description of the whole system goes to `docs/architecture.md`.
 26. Private memory: only when the user asks for the audit; only the folder the session names, else one line says it is skipped; the main conversation only; rows reworded without names, dates or numbers, shown in chat, never stored in `doc-audit.json`; memory is only read.
 27. Another plugin's text in the session that contradicts a rule here: both are named, nothing in the plugin changes. The audit never claims "no contradictions".
 
@@ -103,9 +102,9 @@ The user's answer (note on #1298): written things in the playbook go to their co
 | `rules/playbook-homes.md` | new; C: row 9, row 8, the clean-up points at `skill:setup/audit` | `trickster rule rule:playbook-homes` |
 | `skills/setup/audit.md` | new (C) | setup, take-over, the full line |
 | `skills/setup/takeover.md` | C: step 10 files the audit story; line 27 names rule `playbook-homes` | take-over |
-| `skills/docs-check/SKILL.md` | C: only reports the two finds | docs check |
+| `skills/docs-check/SKILL.md` | C: Spec value 25 | docs check |
 | `scripts/takeover/cli.js` | C: `NEXT` with a config | `main`, `trickster audit` |
-| `docs/onboarding.md`, `docs/specs/moving-project.md` (line 68) | C: the way in; the last read | readers |
+| `docs/onboarding.md`, `docs/specs/take-over.md` (line 46), `docs/specs/moving-project.md` (lines 68-76) | C: the way in, the new line; the last read | readers |
 | rules/playbook-loop.md | the lines of build item 2 | `skills/orchestrate/SKILL.md`, `rules/story-writing.md` (unchanged) |
 | `skills/setup/SKILL.md`, `skills/update/SKILL.md` | own table replaced by a pointer; C: where `trickster audit` goes | setup, update |
 | `scripts/hooks/guided-collab.js` | the correction reminder's words | hook UserPromptSubmit |
@@ -115,7 +114,7 @@ The user's answer (note on #1298): written things in the playbook go to their co
 | `scripts/hooks/welcome.js` | prints its lines | hook SessionStart |
 | `scripts/checks/doctor.js` | `playbookNotes` adds them | `trickster doctor` |
 
-**Gone or changed**: gone `a rule said twice merged into its one home` (C); gone `A paragraph about one area` (C); changed `Nothing was changed. Next, in Claude Code: /trickster:setup` (C); gone `Then a last read of the old docs` (C); changed `Owner correction? In this turn fix the playbook line it ran on` (A); gone `| stays | CLAUDE.md | Project facts and hard rules |` (A)
+**Gone or changed**: changed `A first setup of a project with own agents, hooks or plan files, or` (C); gone `Visual-only fixes commit target values as a test source` (A); gone `a rule said twice merged into its one home` (C); gone `A paragraph about one area` (C); changed `Nothing was changed. Next, in Claude Code: /trickster:setup` (C); gone `Then a last read of the old docs` (C); changed `Owner correction? In this turn fix the playbook line it ran on` (A); gone `| stays | CLAUDE.md | Project facts and hard rules |` (A)
 
 **Old tests**:
 
@@ -125,13 +124,13 @@ In `right-home-data.md`, parts A and C.
 
 **Build items**: 9
 
-**In flight**: this story starts after both are merged. Their files stand unmarked.
+**In flight**: this story starts after both are merged.
 
 - #689 (PR 658) changes rules/playbook-loop.md, docs/rules/team-playbook.md, agents/builder.md, agents/test-writer.md, orchestrate skill files.
 - #1186 (PR 657) changes agents/builder.md, agents/test-writer.md.
 - #1174 (rewrite of the texts) lands after this story.
 
-Border: #982 (on hold) brings a finding's lesson to the next job on those files; this story only places a rule line.
+Border: #982 (on hold) delivers lessons to jobs; this story only places a line.
 
 ## Alternatives and non-goals
 
@@ -149,7 +148,7 @@ Left out:
 ## Design probe
 
 Uncovered: a line moved into `.claude/` may stop on a permission prompt (not tried) → Spec value 8. Reviewers do not read the team playbook today → area lines reach the card reviewer by build item 3.
-General form: one table of homes for corrections, setup and clean-up; #982 can reuse its area row.
+General form: one table of homes; #982 can reuse it.
 Wins: corrections stop piling up at once; a playbook every session reads gets shorter.
 Cost: one line per full playbook per session; one question per clean-up; no CI time added.
 Changeability: a new home is one row of `rules/playbook-homes.md`.
@@ -196,7 +195,7 @@ None.
 
 ## Status
 
-24-12: parts A and B agreed, failing tests at 65272603. Part C critiqued at 9f05d57e, not agreed. Next: a new yes.
+24-12: A and B: failing tests at 65272603. C: not agreed yet.
 tests first: the branch's `Tests first:` commit.
 
 ## Critique
@@ -222,4 +221,13 @@ Critic: spec-reviewer 24-12 at 9f05d57e, 8 findings
 - `docs-check` would sort the same lines → taken, Spec value 25.
 - A full playbook must not read all docs → taken, Spec values 13, 14.
 - Left-out rows came back; #1174 order → taken, Spec value 19, In flight.
+
+Critic: spec-reviewer 24-12 at 6c877ebc, 6 findings
+
+- No room for a new line in two agents and the job card → taken, build item 3.
+- `phase4b-docs` lists the rules → taken, Old tests.
+- The architecture assertion follows row 9 → taken, Old tests.
+- Two homes for the clean-up steps → taken, C1, C4.
+- `docs-check` area paragraphs unclear → taken, Spec value 25, C3.
+- Missed lines that change → taken, Gone or changed, Touches, C2.
 Owner: agreed 24-12, values 912fa5a4, main 7dbc0b448

@@ -53,7 +53,7 @@ Sources, read 24-12:
 | Full playbook | the line of part B → `rule:playbook-homes` → `audit.md`, that playbook only |
 | Take-over | step 10's "last read of the old docs" becomes the story of Spec value 24, run as its own PR after the merge |
 
-Borders: `docs-check` asks whether docs are still true (system descriptions still go to the module note); this asks whether a rule is in its place. `trickster doctor --audit` checks sizes and templates and moves nothing.
+Borders: `docs-check` asks whether docs are still true (Spec value 25); this asks whether a rule is in its place. `trickster doctor --audit` checks sizes and templates and moves nothing.
 
 ## The steps of `skills/setup/audit.md`
 
@@ -69,17 +69,17 @@ Borders: `docs-check` asks whether docs are still true (system descriptions stil
 6. Memory (Spec value 26), only when the user asked: the session's folder. Most such rows belong in the owner playbook.
 7. Other plugins (Spec value 27): only texts the session already shows, never their folders. Choices: leave it, switch the plugin off themselves, or one owner-playbook line saying which side wins.
 8. Contradictions first: one question each, up to 4 a round. Then risky lines (Spec value 22), each its own yes.
-9. The numbered table with its counts, the question and the branch: Spec values 5 to 9, 11, 21.
+9. The counts of Spec value 21, then the clean-up of rule `playbook-homes` (it alone holds Spec values 4 to 12; `audit.md` repeats none).
 10. `.trickster-baselines/doc-audit.json`: `{ "left": ["<line>"], "unread": ["<file>"] }`, same commit. A no, "keep all" and "both stay" go to `left`; an entry whose line is nowhere any more is dropped. Memory rows are never written there, so they may come again.
 
 ## Build items of part C
 
 | # | What |
 | --- | --- |
-| C1 | `skills/setup/audit.md` (new, under 6 KB): the steps above |
-| C2 | The ways in: `SKILL.md`, `takeover.md` steps 10 and line 27, `scripts/takeover/cli.js` `NEXT`, `docs/onboarding.md` lines 24-29, `docs/specs/moving-project.md` line 68 |
-| C3 | `skills/docs-check/SKILL.md`: only reports double rules and area paragraphs |
-| C4 | `rules/playbook-homes.md`: row 9, row 8 says "a working rule", a full playbook runs `audit.md` |
+| C1 | `skills/setup/audit.md` (new, under 6 KB): listing, reading, comparing, counts and `doc-audit.json` of the steps above, then "the clean-up of rule `playbook-homes`" |
+| C2 | The ways in: `SKILL.md`, `takeover.md` steps 10 and line 27, `scripts/takeover/cli.js` `NEXT`, `docs/onboarding.md` lines 24-29, `docs/specs/take-over.md` line 46, `docs/specs/moving-project.md` lines 68-76 |
+| C3 | `skills/docs-check/SKILL.md`: double rules and a working rule about one area are only reported; a description of one area goes to its module note; of the whole system to `docs/architecture.md` |
+| C4 | `rules/playbook-homes.md`: row 9, row 8 says "a working rule", a full playbook runs `audit.md` on that playbook; the clean-up steps stay here |
 
 ## Test plan
 
@@ -117,7 +117,8 @@ One real run before done: the clean-up on this repository's team playbook up to 
 | `test/install/playbooks.test.js` | update | the setup and update table tests (also line 183) and the CLAUDE.md sentence follow the one table | A |
 | `test/unit/retro-intake-hooks.test.js` | update | line 79: the reminder's new words | A |
 | `test/unit/doc-growth.test.js` | update | one new test: with `docs.homes` set, a new `.claude/rules` and `.claude/agents` file pass | A |
-| `test/install/setup-sweep.test.js` | update | the assertion of part A, `architecture ... team playbook`, becomes `architecture ... docs/architecture.md` (row 9) | C |
+| `test/install/setup-sweep.test.js` | update | the assertion of part A, `architecture ... team playbook`, becomes: row 9 names `docs/architecture.md` | C |
+| `test/docs/phase4b-docs.test.js` | update | `playbook-homes` into its `RULES` | A |
 | `test/install/takeover.test.js` | update | line 25 stays for a project without a config; one assertion for the line with a config | C |
 
 ## Status
