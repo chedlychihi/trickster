@@ -113,6 +113,7 @@ Critic: spec-reviewer 24-12 at 3a502d27, 5 findings
 - A wrong comment had no place in the buckets → taken, one batch, then a low; no new bucket.
 - Code to feed Codex is not needed → taken, one line in its rules.
 - The main conversation in Light mode never met the rule → taken, feature-build line 10.
+Owner: agreed 24-12, values 70682ba4, main 7dbc0b448
 
 ## Status
 - Done: spec drafted, critique taken. Next: owner's yes, build after #1298, #689, #1186. Open: none.
