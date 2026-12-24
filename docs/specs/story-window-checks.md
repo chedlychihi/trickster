@@ -10,7 +10,7 @@ States: full docs/specs/pictures/story-window-checks-part-checks.png; empty docs
 Components: variant top docs/specs/pictures/story-window-checks-part-top.png@d93a14c (the Now card, says once what the story waits for); new text docs/specs/pictures/story-window-checks-part-text.png@17a3c85 (nearest the reader of a document: a whole window, not a part of the Story tab); variant lists docs/specs/pictures/story-window-checks-part-lists.png@e1f3613 (checklist and history of today's window, open lines first, days as heads); variant documents docs/specs/pictures/story-window-checks-part-documents.png@93d91d3 (today's documents and reader, one list with where the work is); variant checks docs/specs/pictures/story-window-checks-part-checks.png@b456922 (the board's check row and lines view, with days and GitHub's runs); variant story docs/specs/pictures/story-window-checks-part-story.png@779aab4 (today's groups of the Story tab: pictures, last check, Codex change, note)
 Threat model: a sloppy agent, never a hostile one: data file.
 Who: the user, many times a day. Settings, notifications: none.
-Built after the Done section (#1194) and the board follow-ups (#1271: picture window, strip).
+Built after the board follow-ups (#1271: picture window, strip).
 
 | File | Holds |
 |---|---|
@@ -19,7 +19,7 @@ Built after the Done section (#1194) and the board follow-ups (#1271: picture wi
 | `story-window-checks-words.md` | value 17: what gets written for the user |
 | `story-window-checks-tests.md` | "tests file": test steps, reuse, what a part stands on, a finished story's spec |
 
-Not included: a light look; making the report (#844); the recap line in the window (Done shows it, #1194); any new write from the page.
+Not included: a light look; making the report (#844); any new write from the page.
 
 ## Screen brief
 
@@ -140,7 +140,6 @@ Items: parts file. Reuse, and what a part stands on: tests file. Order: A, E, B,
 
 ## Touches
 
-Read at main `09ea1d06`; again once #1194 and #1271 are merged.
 
 | Part | Files |
 |---|---|
@@ -155,14 +154,16 @@ Read at main `09ea1d06`; again once #1194 and #1271 are merged.
 
 **Outside the dashboard**: `scripts/lib/agent-runs.js`, `scripts/story/print.js` (part C; why: data file) and part G's.
 
-- **Old tests**: parts file. **Lanes**: dashboard; C also lib, story. **Build items**: 20.
-- **In flight**: #1194 (its report link opens the reader), #1271.
+- **Gone or changed**: gone `dashboard-src/story/Runs.jsx` (C); gone `DocWindow` (D); gone `scripts/dashboard/markdown.js` (D); gone `checks=all` (E); changed `/api/state/story/` (A)
+- **Lanes**: dashboard; C also lib, story. **Build items**: 20.
+- **In flight**: #1271.
 
 ## Alternatives and non-goals
 
-Rejected: tests file; also reading GitHub when the page opens (it waits, and shows nothing offline).
+Rejected: tests file.
 
 ## Design probe
+Loop: a report writes the plain line, a GitHub result closes its row; `trickster story learn` counts missing lines, a run without a result stays under Now
 Uncovered: other forges; CI history before the first read → Not included
 General form: one "what waits" list and one record a story for board and window; one text node; a check is a try with parts.
 Wins: red is never hidden; documents read in place; Checks no longer loads every record.
@@ -231,8 +232,5 @@ Owner: agreed 23-12, values 258d52dc, main 2a57f4e5c
 - 23-12: the 8 findings of the critic and the 4 of the second drawing read are taken. After the user's yes, corrections changed four sheets (lists, documents, checks, story); the user said yes to those four too. Nothing is built.
 - 23-12, the user: only these six sheets and the board's are targets; the parts in the order of what reaches the screen.
 - 23-12: brought to main `09ea1d06`: one list and one record a story, the kinds of an ending, a queued merge; rules and data in `story-window-checks-data.md`. The sheets are unchanged. The spec values changed, so the yes above no longer covers them: `trickster story spec-ready 1186` records a new one.
-- 23-12: the critic's eight findings at `38b38724` are in; read against the board's spec at `88b7ec35` and Done's at `c3323fcb`.
-- 23-12: a red of this PC leaves Now with the next commit, as on the board (value 12); test checks-days 4b.
-- Next: the yes, then tests, after #965 and #1194 have merged.
 - 24-12: tests first: 7c3ea9b8 (failing); build not started.
 - 24-12, the user: swipe and a picture window, no grey boxes, plain words in History and Details (value 17, part G, "Yes, plain lines"). Next: the critic on these changes, then the yes again.
