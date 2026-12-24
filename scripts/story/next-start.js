@@ -69,7 +69,8 @@ function reachedText(list, { store, config, facts, clone, unattended, now, above
   const named = (item) => `#${item.id} (${titleOf(item)})`;
   // #1192 value 6: every open workflow gap is named, before the stories
   const open = list.items.filter((item) => item.gap && !item.resolution && item.stage !== "done");
-  const gaps = open.length ? ` Open workflow gaps: ${open.map(named).join(", ")}.` : "";
+  const counted = require("./gap-place").countsLine(store);
+  const gaps = `${open.length ? ` Open workflow gaps: ${open.map(named).join(", ")}.` : ""}${counted ? ` ${counted}.` : ""}`;
   const rest = sorted(list).filter((item) => item.stage !== "done" && !merged.has(item.id));
   if (unattended) {
     const specs = rest.filter((item) => needsSpec(item, extra)).slice(0, 3);

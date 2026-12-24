@@ -1,6 +1,8 @@
 // #1190 part G (docs/specs/gap-place.md values 1, 2 and 4): every workflow gap gets a place at once: it is on the gaps
 // list (an idea marked `gap`) and the line says which story takes it along. A story is named only when its spec's Touches
 // or its card names one of the gap's files word for word. Tests: test/story/gap-place*.test.js.
+const path = require("node:path");
+const { readJson } = require("../lib/artifacts");
 const Inbox = require("./inbox");
 const { aboveLine } = require("./one-list");
 const { isOpen } = require("./planner");
@@ -58,4 +60,23 @@ function file(store, gaps, now) {
   return refusals;
 }
 
-module.exports = { storyOf, lineFor, file, takeLines };
+/** Value 3: the taken gaps not yet ticked, for the builder's brief */
+function takenLines(store, item) {
+  const gaps = new Map(store.read().items.filter((one) => one.gap).map((one) => [one.id, one]));
+  return (item.steps || []).filter((step) => !step.done && gaps.has(step.from)).map((step) => `Taken gap, line ${item.id}.${step.id}: ${gaps.get(step.from).title}`);
+}
+
+/** Value 5: the gaps filed since `since` (else the last recap) in one line, "" without one */
+function countsLine(store, since = readJson(path.join(store.dir, "recap.json"), null)?.recapAt) {
+  const { items } = store.read(), from = Date.parse(since) || 0;
+  const gaps = items.filter((one) => one.gap && Date.parse(one.addedAt) > from);
+  if (!gaps.length) return "";
+  const merged = new Set(readFacts(store.factsFile).facts.filter((one) => one.kind === "merged").map((one) => Number(String(one.story).replace(/^[a-z]-/, ""))));
+  // value 5: its line ticked, or the story that took it merged (the line stays there when the merge reopens the gap)
+  const fixed = (gap) => items.some((host) => host.steps?.some((step) => step.from === gap.id && (step.done || merged.has(host.id))))
+    || merged.has(gap.id) || gap.resolution?.kind === "done";
+  const count = (test) => gaps.filter(test).length;
+  return `Gaps: ${gaps.length} found, ${count(fixed)} fixed, ${count((gap) => gap.resolution?.kind === "put into" && !fixed(gap))} taken by stories, ${count((gap) => !gap.resolution && !fixed(gap))} on the gaps list`;
+}
+
+module.exports = { storyOf, lineFor, file, takeLines, takenLines, countsLine };

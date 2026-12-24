@@ -103,6 +103,7 @@ test("gap-place 2: after CHANGES the fix-round call names the open gap on the st
   p.doctor();
   const said = p.next();
   assert.ok(said.includes("The input is read twice é"), said);
+  assert.match(said.split("\n").find((line) => line.includes("Fix round on #1")) || "", /story put \d+ into 1(?!\d)/, "the fix-round message names it");
   assert.match(said, new RegExp(`trickster story put ${gap} into 1(?!\\d)`));
 });
 

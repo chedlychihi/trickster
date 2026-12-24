@@ -42,6 +42,7 @@ showed and ask the user (the design may be wrong), never a 4th guess.
 
 ## 4. Fix and push
 
+- Outside the Light work mode a red PR is fixed by `trickster:ci-fixer`, not by the main conversation.
 - Only a branch you may push (your own PR's); `gh pr view <n> --json state` right before the push.
 - `git fetch origin`; merge `origin/<base>` when behind; fix; rerun the failing file, then the affected ones.
 - Commit, check and `trickster ship` again; a PR opens green, so a red one stays a draft until its repaired commit is green. Never open it by hand around the ship, except through skill `hotfix`.

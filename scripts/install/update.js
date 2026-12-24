@@ -44,7 +44,7 @@ const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
 const unnumbered = ({ version, ...rest }) => rest; // #1253: the config is never written for its number alone
 const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
-/** docs/specs/short-menu.md value 6: the copy updated from still had skill `skills`, so its menu was the long one */
+/** docs/specs/short-menu.md value 6: the copy updated from still had the skills-list skill, so its menu was the long one */
 const menuNotice = (oldCopy) => (fs.existsSync(path.join(oldCopy, "skills", "skills", "SKILL.md"))
   ? "The menu is shorter: 8 commands. The others no longer run when typed with /; ask in your own words, for example: give me a checkup." : null);
 function updateNow(root, { source, out = console.log, rename = fs.renameSync, workflow: force = false, to, auto = false } = {}) {

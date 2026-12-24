@@ -15,7 +15,7 @@ const LINES = [
   "I ask the spec questions first (a few short rounds, three rough looks for a new screen), then write the Test plan.",
   "Tests come first, then the code, then the local check; the PR is opened from here.",
   "A PR merges only when its local check is green (and, for a screen, after your Look OK).",
-  "Type sync to refresh my rules from the base branch; /where says where everything lives.",
+  "Ask me to sync to refresh my rules from the base branch, or ask where things live.",
 ];
 const TOUR_OFFER = 'Then offer, once: "New here? Type tour for a 5-step tour of how we work."';
 const lower = (name) => String(name).trim().toLowerCase();
