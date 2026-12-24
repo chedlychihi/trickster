@@ -1,8 +1,7 @@
 // Feature-tests gate: a branch changing code has its tests written first and changed too.
-const { needsTests, testsWrittenOf } = require("../story/cards");
+const { needsTests, testsWrittenOf, labelled } = require("../story/cards");
 const { slash, under, matches, git, gitWith, names, couldNot } = require("./files");
 const { remoteBase } = require("../lib/branches");
-const { labelled } = require("../lib/commit-words");
 
 /** Test-side, never code: a top-level test/ or tests/ file (fixtures, helpers) or a test source; never under .claude/ or a runtime path */
 const isTestFile = (file, config = {}) => {

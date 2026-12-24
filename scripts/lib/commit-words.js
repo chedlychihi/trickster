@@ -6,9 +6,6 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const MAX = 100;
-/** The tests-first label: a line of the commit message, the subject or any body line */
-const labelled = (message) => /^Tests first:/im.test(String(message));
-
 const wrap = (text) => String(text).split("\n").map((line) => line.replace(new RegExp(`(?=.{${MAX + 1}})(.{1,${MAX}}) +`, "g"), "$1\n")).join("\n");
 const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 const plain = ({ subject, body, trailer }) => [subject, body, trailer].filter(Boolean).join("\n\n");
@@ -58,4 +55,4 @@ function unseen(root, parts, { git = call } = {}) {
   return { message, strict: true, refused: first === null ? "" : ask(root, message, git) };
 }
 
-module.exports = { labelled, plain, chore, real, unseen };
+module.exports = { plain, chore, real, unseen };

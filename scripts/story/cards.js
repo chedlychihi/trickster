@@ -9,7 +9,6 @@ const fs = require("node:fs");
 const { readJson, writeJson } = require("../lib/artifacts");
 const Facts = require("./facts");
 const { refOf } = require("./clone");
-const { labelled } = require("../lib/commit-words");
 // Loaded when a card is written, not by every gate reader (the module budget)
 const rules = (...args) => require("./card-rules").rules(...args);
 const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
@@ -222,6 +221,9 @@ function formatReview(result) {
   ].join("\n");
 }
 
+/** The tests-first label: a line of the commit message, the subject or any body line */
+const labelled = (message) => /^Tests first:/im.test(String(message));
+
 /** The commits of `git log --reverse --name-only --format=%x01%B%x02`: [{ subject, message, files }] */
 const commitsOf = (text) => lf(text).split("\x01").slice(1).map((chunk) => {
   const [message, files = ""] = chunk.split("\x02");
@@ -245,4 +247,4 @@ function testsFirst(commits, config = {}) {
   return { ok: false, problem: late === first ? `"${late.subject}" is the "Tests first:" commit and changes code` : `"${late.subject}" changes code before the "Tests first:" commit` };
 }
 
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

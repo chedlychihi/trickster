@@ -13,7 +13,7 @@ const Status = require("../ship/status");
 const Cards = require("../story/cards");
 const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { couldNot } = require("../checks/files");
-const { labelled, unseen } = require("../lib/commit-words");
+const { unseen } = require("../lib/commit-words");
 const { context, readJob, saveJob, record } = require("./jobs");
 const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward } = require("./tree");
 const { acquireHeavy } = require("../lib/heavy-slot");
@@ -45,7 +45,7 @@ function firstCommit(root, store, sha, base) {
   let full;
   try {
     git(root, ["merge-base", "--is-ancestor", sha, base]);
-    if (!labelled(git(root, ["log", "-1", "--format=%B", sha]))) return false;
+    if (!Cards.labelled(git(root, ["log", "-1", "--format=%B", sha]))) return false;
     full = git(root, ["rev-parse", `${sha}^{commit}`]).trim();
   } catch { return false; }
   const own = branchCommits(root, store, base);
