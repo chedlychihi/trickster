@@ -37,18 +37,16 @@ test("a call shown to a session is shown again at its next session start", T, (t
   assert.match(p.welcome("s1"), CALL);
 });
 
-test("a second reviewer start at the same head is refused; a new head or an end with no result starts", T, (t) => {
+test("a second reviewer start is refused only while the first works; after its result it starts, the call is not shown again", T, (t) => {
   const p = world(t, { ci: "local" });
   built(p);
   const dead = p.agent("card-reviewer");
   assert.equal(dead.start().status, 0);
+  assert.equal(p.agent("card-reviewer").start().status, 2, "the first still works");
   dead.stop("I ran out of time");
-  p.review("card-reviewer", { verdict: "APPROVED", sha: p.head() }); // the start after an end with no result is taken
-  const again = p.agent("card-reviewer").start();
-  assert.equal(again.status, 2, "a second start at this head");
-  assert.match(again.stderr, /head|already/i);
-  p.work("three");
-  assert.equal(p.agent("card-reviewer").start().status, 0);
+  p.review("card-reviewer", { verdict: "APPROVED", sha: p.head() });
+  assert.doesNotMatch(p.next(), /Start trickster:card-reviewer/);
+  assert.equal(p.agent("card-reviewer").start().status, 0, "after its result at this head");
 });
 
 test("a resumed reviewer is not a second start", T, (t) => {

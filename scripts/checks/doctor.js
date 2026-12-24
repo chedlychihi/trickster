@@ -52,7 +52,9 @@ function switchNotes(root) {
 function workNotes(root, config) {
   const lines = [];
   try { const profile = require("../lib/workflow-mode").profileOf(root, config); lines.push(`work: profile ${profile.name}, messageLines ${profile.messageLines}`, ...require("../lib/settings").notes(root)); } catch { lines.length = 0; /* a note only */ }
-  try { lines.push(...require("../story/steps-plan").doctorLines(require("../story/store").openStore(root, { config }))); } catch (error) { lines.push(`note: next steps not read: ${String(error.message).split("\n")[0]}`); }
+  let store;
+  try { store = require("../story/store").openStore(root, { config }); store.read(); } catch { return lines; } // the issue intake's note names an unreadable store
+  try { lines.push(...require("../story/steps-plan").doctorLines(store)); } catch (error) { lines.push(`note: next steps not read: ${String(error.message).split("\n")[0]}`); }
   return lines;
 }
 

@@ -15,7 +15,7 @@ test("built calls the reviewer and ships nothing; approved on green ships once",
   await p.settle();
   assert.equal(p.rows().length, 0, "no ship before the approval");
   assert.match(p.next(), /"A change" \(#1\).*Start trickster:card-reviewer/);
-  approve(p); p.idle(); // a second agent end asks again; a second reviewer start at this head is refused (value 6)
+  approve(p); approve(p);
   await p.settle();
   assert.equal(p.rows().length, 1);
   assert.equal(p.created().length, 1);

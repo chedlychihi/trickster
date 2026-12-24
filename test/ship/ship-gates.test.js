@@ -9,7 +9,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { gating, laneOf } = require("../helpers/merge-gate");
 const { until, log, read, put } = require("../helpers/ship");
-const { templateSet, gitIn } = require("../helpers/project");
+const { templateSet } = require("../helpers/project");
 const { approving } = require("../helpers/review-hook");
 
 const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality finding literal-delay
@@ -138,8 +138,7 @@ test("auto-ship: two APPROVEDs in a row start one ship; the second sees the firs
   const queue = path.join(p.trust, "ship-queue.json");
   assert.ok(fs.existsSync(queue) && read(queue).items.some((item) => item.branch === "feature/x"), "the first APPROVED reserved the branch");
   p.watch();
-  // the reviewer's next end asks again (a second reviewer start at this head is refused, #1256 value 6)
-  assert.equal(p.hook({ hook_event_name: "SubagentStop", agent_type: "trickster:card-reviewer", agent_id: "r1", last_assistant_message: `APPROVED: spec and quality\nProcesses left: none\nverdict: APPROVED sha=${gitIn(p.wt, "rev-parse", "HEAD").trim()}` }).status, 0);
+  assert.equal(p.approve().status, 0);
   p.watch();
   const notes = p.notes();
   assert.equal(notes.filter((text) => /started/i.test(text)).length, 1, notes.join("\n"));

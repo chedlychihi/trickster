@@ -10,7 +10,7 @@ const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
-const { resultAt, startHead } = require("./steps-start");
+const { resultAt } = require("./steps-start");
 const Review = require("./steps-review");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
@@ -257,4 +257,4 @@ function doctorLines(store) {
   return overdueLines(store, { unread });
 }
 
-module.exports = { callLines, overdueLines, doctorLines, startHead, stepsOf };
+module.exports = { callLines, overdueLines, doctorLines, stepsOf };

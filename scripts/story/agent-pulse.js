@@ -57,6 +57,12 @@ function stoppedWith(dir, agentId, now) {
 }
 /** An entry that stopped with a command listed counts as working for `quietMinutes` (0: 10), then as gone */
 const gone = (entry, now, quietMinutes) => Boolean(entry.stoppedAt) && minutes(entry.stoppedAt, now) >= (quietMinutes || 10);
+/** `gone` by the profile's quietMinutes, read (a git call) only for an entry that stopped */
+const goneBy = (root, config) => {
+  let quiet;
+  return (entry, now) => Boolean(entry.stoppedAt) && gone(entry, now, quiet ??= require("../lib/workflow-mode").profileOf(root, config).quietMinutes);
+};
+
 /** One line per gone agent of the running list */
 function goneLines(dir, now, quietMinutes) {
   const entries = readJson(path.join(dir, "agents-active.json"), [], { warn: () => {} });
@@ -93,4 +99,4 @@ function markAsked(file, same, now) {
   });
 }
 
-module.exports = { note, stoppedWith, gone, goneLines, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };
+module.exports = { note, stoppedWith, gone, goneBy, goneLines, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };
