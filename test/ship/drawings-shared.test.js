@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { ROOT, gitIn, tryGit, templateSet, project, bareRemote } = require("../helpers/project");
+const { ROOT, gitIn, tryGit, templateSet, bareRemote } = require("../helpers/project");
 const { shipping, put } = require("../helpers/ship");
 const { seed } = require("../helpers/lanes");
 const { specText } = require("../helpers/spec-ready");
@@ -191,7 +191,7 @@ test("ship's question for the After picture names `drawings built` until the spe
 });
 
 test("the README's plain git line fetches every shelf in a clone without trickster", { timeout: 120000 }, (t) => {
-  const p = project(t);
+  const p = tpls.copy(t);
   const remote = bareRemote(p);
   const commit = p.git("commit-tree", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "-m", "shelf").trim();
   p.git("push", "-q", "origin", `${commit}:refs/trickster/drawings/menu`, `${commit}:refs/trickster/drawings/other`);
