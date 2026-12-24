@@ -83,14 +83,14 @@ test("every control of the table has a result in a page with sample data", T, as
   }
 });
 
-test("the loading look is the five section rows, the stage line and the columns", T, async (t) => {
+test("the loading look is the six section rows, the stage line and the columns", T, async (t) => {
   const { where } = sample(t);
   const dashboard = await serve(t, where.main);
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   const page = await openPage(t, dashboard, "/new", { hold: { "/api/state": gate } });
   await page.until(() => page.$("[data-skeleton]"), 6000, "the loading look of the Board ([data-skeleton])");
-  assert.deepEqual(page.$$("[data-skeleton-strip]").map((one) => words(one)), ["Needs you", "Checks", "Agents", "Plan", "Reports"]);
+  assert.deepEqual(page.$$("[data-skeleton-strip]").map((one) => words(one)), ["Needs you", "Checks", "Agents", "Plan", "Done", "Reports"]);
   assert.ok(page.$("[data-skeleton] .way") && page.$$("[data-skeleton-column]").length >= 2, "the stage line and columns");
   assert.equal(page.$("[data-needs]"), null, "no real row while it loads");
   release();
@@ -105,12 +105,11 @@ test("text from a story, an agent or an answer never becomes an element anywhere
   patch(where, 4, { title: EVIL, doneAt: ago(60000) });
   const page = await board(t, await serve(t, where.main));
   for (const strip of ["plan", "checks", "agents"]) page.$(`[data-strip="${strip}"] summary`).click();
-  page.$('[data-done-range="7d"]').click();
   await seeDone(page); // the finished rows come when Done is seen (#1175)
   type(page, page.$("input[data-search]"), "img");
   answerQuestion(page, 2, EVIL);
   await page.advance(1000);
-  assert.ok(page.$$("[data-card]").length > 0 && page.$$("[data-done-item]").length > 0, "the Board is drawn");
+  assert.ok(page.$$("[data-card]").length > 0 && page.$$('[data-section="done"] [data-line="4"]').length > 0, "the Board is drawn");
   assert.deepEqual(page.$$("img, iframe, [onload], [onerror]"), [], "no element was made from the text");
   assert.match(words(page.$('[data-card="1"] [data-card-title]')), /<img src=x onerror=alert\(1\)>/, "it stands there as the words it is");
   assert.deepEqual(page.errors, []);

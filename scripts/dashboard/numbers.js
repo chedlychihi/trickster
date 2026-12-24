@@ -1,4 +1,4 @@
-// Usual check/agent times and activity counts; story and run signatures cache expensive reads independently of checks.
+// Usual check/agent times and the running work; story and run signatures cache expensive reads independently of checks.
 const fs = require("node:fs");
 const path = require("node:path");
 const { readAgentRuns } = require("../lib/agent-runs");
@@ -6,8 +6,6 @@ const { isRunning, codexRunning } = require("./run-rows");
 const { failing } = require("../lib/failing-tests");
 const { rowOf } = require("./rows");
 
-const DAY = 86400000;
-const CATCHERS = /^(?:card|security|isolation|spec|ux)-reviewer$/;
 const LINE_MAX = 200;
 
 /** The middle of the numbers, or undefined under `least` of them */
@@ -76,15 +74,6 @@ function allAgentRuns(dir, now) {
   return rows;
 }
 
-/** { finished, runs, caught }, each { today, days7, days30 } */
-function numbersOf(state) {
-  const windows = (times) => Object.fromEntries([["today", 1], ["days7", 7], ["days30", 30]].map(([name, days]) => [name, times.filter((at) => state.now - at <= days * DAY).length]));
-  const time = (at) => Date.parse(at);
-  const rows = allAgentRuns(state.store.dir, state.now);
-  const caught = new Map(rows.filter((row) => CATCHERS.test(row.role) && ["CHANGES", "BLOCKED"].includes(row.outcome)).map((row) => [row.agentId || `${row.at}|${row.role}|${row.story}`, time(row.at)]));
-  return { finished: windows(state.list.items.map((item) => time(item.doneAt)).filter(Number.isFinite)), runs: windows(rows.map((row) => time(row.at))), caught: windows([...caught.values()]) };
-}
-
 /** The Codex jobs whose runner still lives: a killed runner leaves its job "running" (#1096) */
 
 let calls = { key: null, rows: [] }, quiet = { key: null, minutes: 10 };
@@ -129,7 +118,7 @@ function codexDone(state) {
 function newState(state, data) {
   const { needsList } = require("./needs"), { planData } = require("./status-band");
   const withRuns = { ...state, allAgentRuns: allAgentRuns(state.store.dir, state.now) };
-  // a finished story has no row on the page: its needs entry (drift's "Merged, but not done") carries what names it (#1175)
+  // a finished story has no row on the page: its needs entry (a red check of main) carries what names it (#1175)
   const done = new Map(state.list.items.filter((item) => item.stage === "done").map((item) => [item.id, item]));
   const named = (entry) => {
     const item = done.get(entry.id);
@@ -137,7 +126,7 @@ function newState(state, data) {
     const { id, title, short, link } = rowOf(item);
     return { ...entry, row: { id, title, short, link } };
   };
-  return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, liveAgents(state)), quietMinutes: quietMinutes(state), codexDone: codexDone(state), plan: planData(state), numbers: numbersOf(state), codex: codexRunning(state) };
+  return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, liveAgents(state)), quietMinutes: quietMinutes(state), codexDone: codexDone(state), plan: planData(state), codex: codexRunning(state) };
 }
 
-module.exports = { newState, checkParts, agentUsual, numbersOf, allAgentRuns, middle };
+module.exports = { newState, checkParts, agentUsual, allAgentRuns, middle };

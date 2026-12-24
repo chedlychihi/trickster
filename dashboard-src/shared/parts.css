@@ -90,6 +90,9 @@
 .sl-a:focus-visible{outline:0}
 .sline button{position:relative;z-index:1}
 .copy-n{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;color:var(--muted);opacity:0}
+/* it takes no room: it lies over the line's end while it shows, so the title never moves (#1194) */
+.sline>.copy-n{margin-left:-38px}
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .copy-n{background:var(--card-h)}
 .copy-n:hover{background:var(--line2);color:var(--text)}
 :is(.prow,.now-row,.kid):is(:hover,:focus-within) .copy-n{opacity:1}
 .h-kind{display:grid;place-items:center;flex:none;width:20px;height:20px;color:var(--muted)}

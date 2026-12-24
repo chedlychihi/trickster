@@ -13,7 +13,7 @@ const CONTROL = "input,textarea,select,button,summary,[contenteditable]";
 const FIELD = "input,textarea,select,[contenteditable]";
 const DAY = 86400000, GAP = 12;
 const CARD = "[data-card],[data-idea]"; // an idea's line opens it too
-const cardEl = (id) => document.querySelector(`[data-card="${id}"],[data-idea="${id}"]`);
+const cardEl = (id) => document.querySelector(`[data-card="${id}"],[data-idea="${id}"],[data-done-card="${id}"]`);
 const idOf = (el) => el?.getAttribute("data-card") ?? el?.getAttribute("data-idea") ?? null;
 
 /** The keys and clicks that open, move and close it; `open` and `onOpen` are Board's */
@@ -51,7 +51,7 @@ function useKeys(open, onOpen, full, setFull, box) {
       if (event.key === " ") { take(); close(); return; }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         take();
-        onOpen({ id: open.id, picture: open.picture + (event.key === "ArrowLeft" ? -1 : 1) });
+        onOpen({ ...open, picture: open.picture + (event.key === "ArrowLeft" ? -1 : 1) });
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         const card = cardEl(open.id), cards = [...(card?.closest("[data-column]")?.querySelectorAll(CARD) || [])];
         const next = cards[cards.indexOf(card) + (event.key === "ArrowUp" ? -1 : 1)];
@@ -137,9 +137,10 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const [full, setFull] = useState(false), [style, setStyle] = useState(null), box = useRef(null);
   const [broken, setBroken] = useState(""); // the picture that could not be read
   const close = useKeys(open, onOpen, full, setFull, box);
-  const row = open ? rows[open.id] : null;
+  const row = open ? open.row || rows[open.id] : null;
   const story = useStory(row ? row.id : null, row?.updatedAt);
-  const pictures = row ? picturesOf(row) : [];
+  // a finished story's "After" pictures come with its story, newest first
+  const pictures = !row ? [] : picturesOf(row.finished ? { pictures: (story.data?.row?.pictures || []).filter((one) => String(one.label ?? "").startsWith("After")) } : row);
   const at = pictures.length ? Math.max(0, Math.min(open.picture || 0, pictures.length - 1)) : 0;
   const slim = !pictures.length;
   useLayoutEffect(() => {
@@ -156,7 +157,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
     return () => { off(); sized.disconnect(); };
   }, [row?.id, full, slim]);
   // an arrow past either end leaves the picture where it is
-  useLayoutEffect(() => { if (open && (!row || open.picture !== at)) onOpen(row ? { id: open.id, picture: at } : null); }, [open?.picture, pictures.length, Boolean(row)]);
+  useLayoutEffect(() => { if (open && (!row || open.picture !== at)) onOpen(row ? { ...open, picture: at } : null); }, [open?.picture, pictures.length, Boolean(row)]);
   if (!row) return null;
   const record = meta.views?.[row.id] || {}, column = stageOfRow(meta, row), idea = column === "inbox";
   const title = idea ? bare(row.title) : row.short || row.title; // whole; the style cuts it
@@ -165,7 +166,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
   const ideas = Object.values(rows).filter((one) => stageOfRow(meta, one) === "inbox" && Number(one.from) === row.id);
   const picture = pictures[at];
   const work = workersOf(meta, row.id).length > 0;
-  const move = (by) => onOpen({ id: row.id, picture: at + by });
+  const move = (by) => onOpen({ ...open, picture: at + by });
   const bar = picture && <div class="qn"><span><b>{picture.name}</b></span>
     <button type="button" class="act big" onClick={() => setFull(!full)}><Icon name="expand" size={13} />{full ? "Back" : "Full size"}</button>
     <span>{at + 1} of {pictures.length}</span>
@@ -191,7 +192,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf }) {
           <Rest story={story} record={record} column={column} ideas={ideas} now={clock} work={work} />
         </div>
       </div>}
-      <div class="qf"><span><kbd>Space</kbd>closes</span>{pictures.length > 1 && <span><kbd>←</kbd><kbd>→</kbd>pictures</span>}<span><kbd>↑</kbd><kbd>↓</kbd>cards</span>
+      <div class="qf"><span><kbd>Space</kbd>closes</span>{pictures.length > 1 && <span><kbd>←</kbd><kbd>→</kbd>pictures</span>}{!row.finished && <span><kbd>↑</kbd><kbd>↓</kbd>cards</span>}
         <a class="act" data-look-open href={`/story/${row.id}`} onClick={() => queueMicrotask(() => onOpen(null))}>Open story <kbd>Enter</kbd></a>
       </div>
     </div>
