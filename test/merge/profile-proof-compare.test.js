@@ -3,26 +3,10 @@
 // (so a repo not yet moved is not "hand-edited"); the HEAD must equal the new text. Fake gh, the fixtures of test/merge/ci-route-merge.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const { ROOT } = require("../helpers/project");
 const { hosted, refused, merged } = require("../helpers/ci-hosted");
-const { FLOW, beforeTimes } = require("../helpers/ci-flow");
+const { FLOW, beforeTimes, oldWorkflow } = require("../helpers/ci-flow");
 const { secured } = require("../helpers/secured");
 
-const INSTALL = path.join(ROOT, "scripts", "install");
-const read = (name) => fs.readFileSync(path.join(INSTALL, name), "utf8").replace(/\r\n/g, "\n");
-
-/** a template file filled the way generate() fills it (the steps, the owner, the limits), so a frozen text needs no generator */
-function filled(name) {
-  assert.ok(fs.existsSync(path.join(INSTALL, name)), `${name} exists`);
-  const { OWNER } = require("../../hooks/pinned");
-  const { limitsOf } = require("../../scripts/install/ci-workflow");
-  const { linux, windows } = limitsOf();
-  const steps = read("trickster-ci-steps.yml").split("__OWNER__").join(OWNER);
-  return read(name).split("__STEPS__\n").join(steps).replace("__LINUX__", String(linux)).replace("__WINDOWS__", String(windows))
-    .replace("__LIMIT__", `\${{ matrix.os == 'windows-latest' && ${windows} || ${linux} }}`);
-}
 /** the text the generator writes now: it must be the one fixed text, with the run-time shape switch */
 function generated() {
   const { generate, limitsOf } = require("../../scripts/install/ci-workflow");
@@ -30,8 +14,8 @@ function generated() {
   assert.match(text, /TRICKSTER_SERIAL/, "generate() returns the one text with the TRICKSTER_SERIAL switch");
   return text;
 }
-const OLD = { "the one-job text": () => filled("trickster-ci.template.yml"), "the frozen #705 parallel text": () => filled("trickster-ci-parallel-705.template.yml"),
-  "the text without the token in the plan step of main": () => beforeTimes(generated()) };
+const OLD = { "the one-job text": () => oldWorkflow("trickster-ci.template.yml"), "the frozen #705 parallel text": () => oldWorkflow("trickster-ci-parallel-705.template.yml"),
+  "the text without the token in the plan step of main": () => beforeTimes(oldWorkflow("trickster-ci-parallel.template.yml")) };
 
 test("14: a PR that changes the workflow to anything but the new text is refused, even to the one-job text of today's files", { timeout: 240000 }, (t) => {
   const p = hosted(t, { base: { [FLOW]: generated() }, files: { [FLOW]: OLD["the one-job text"]() } });

@@ -47,7 +47,7 @@ test("both plan steps have the token, and the text of before stays accepted", ()
   const steps = flow.split(/^      - name: /m).filter((step) => /check --plan/.test(step));
   assert.equal(steps.length, 2);
   for (const step of steps) assert.match(step, /\n          GH_TOKEN: \$\{\{ github\.token \}\}\n/, step.split("\n")[0]);
-  assert.ok(historical(limitsOf()).includes(flows.beforeTimes(flow)));
+  assert.ok(historical(limitsOf()).includes(flows.beforeTimes(flows.oldWorkflow("trickster-ci-parallel.template.yml"))));
 });
 
 test("update --workflow rewrites the text of before with the token", { timeout: 240000 }, (t) => {
@@ -55,7 +55,7 @@ test("update --workflow rewrites the text of before with the token", { timeout: 
   const made = flows.setup(p);
   assert.equal(made.status, 0, made.text);
   const fresh = fs.readFileSync(p.flow, "utf8");
-  fs.writeFileSync(p.flow, flows.beforeTimes(fresh));
+  fs.writeFileSync(p.flow, flows.beforeTimes(flows.oldWorkflow("trickster-ci-parallel.template.yml")));
   const done = flows.cli(p.main, ["update", "--workflow"]);
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.equal(fs.readFileSync(p.flow, "utf8"), fresh);
