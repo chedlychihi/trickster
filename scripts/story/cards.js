@@ -175,7 +175,7 @@ function targetComparison(text, root, config, story) {
   if (!sources.length) sources.push({ spec: "(no spec path in card)", text: "" });
   const compare = [];
   for (const source of sources) {
-    let { reason, words } = readTargets(source.text, root);
+    let { reason, words } = readTargets(source.text, root, { spec: /\.md$/.test(source.spec) ? source.spec : undefined, story, fetch: true });
     if (words && otherStorys(root, config.branches.base, source.spec, source.text, story)) reason = `its Words: line is unproven (the spec is on the base and is not #${story}'s)`;
     if (reason) return { reason: `screen change without an owner-confirmed target picture: ${source.spec}: ${reason}; files: ${screenFiles.join(", ")}` };
     if (!words) compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
