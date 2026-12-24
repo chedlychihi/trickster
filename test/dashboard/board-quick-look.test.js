@@ -150,3 +150,16 @@ test("values 5: a finished story's look names its track", { timeout: 120000 }, a
   await opened(page, need(page, `[data-list="done"] [data-line="${done}"] a`));
   await page.until(() => words(look(page)).includes("First project ready"), 6000, "the track's name");
 });
+
+test("value 6: the picture window's arrow keys still work after a click on the picture", { timeout: 120000 }, async (t) => {
+  const { w, one } = twoStories(t);
+  const page = await open(t, await w.server());
+  need(page, `[data-card="${one}"] img`).closest("button").click();
+  await page.until(() => live(page, "[data-picture-window] img"), 6000, "the picture window");
+  const win = () => live(page, "[data-picture-window]");
+  // a click focuses the nearest element that can take the focus
+  let at = win().querySelector("img");
+  while (!at.hasAttribute("tabindex")) at = at.parentNode;
+  press(page, at, "ArrowRight");
+  await page.until(() => /2 of 2/.test(words(win())), 6000, "the next picture");
+});

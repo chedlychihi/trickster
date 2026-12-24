@@ -195,3 +195,18 @@ test("part C: the quick look's big picture opens the picture window, and Esc clo
   await page.until(() => !live(page, "[data-picture-window]"), 6000, "closed");
   assert.ok(page.$("[data-look]"), "the quick look stays");
 });
+
+test("part B: one card leaving the top of a long column glides; the ones it only shifts do not", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const ids = Array.from({ length: 9 }, (_, i) => w.add(`story ${i}`));
+  for (const id of ids) w.move(id, "building", { branch: `feature/b${id}` });
+  layout(t);
+  const page = await open(t, await w.server());
+  const column = () => page.$$('[data-column="building"] [data-card]').map((el) => Number(el.getAttribute("data-card")));
+  await page.until(() => column().length === 9, 6000, "nine cards");
+  const [top, ...rest] = column();
+  w.move(top, "checks", { branch: `feature/b${top}` });
+  await page.untilAdvancing(() => page.$(`[data-column="checks"] [data-card="${top}"]`), 400, "the card in Checks", 100);
+  assert.ok(moves(card(page, top), "place"), "the mover glides");
+  assert.deepEqual(rest.filter((id) => moves(card(page, id), "place")), []);
+});
