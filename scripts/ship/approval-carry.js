@@ -19,7 +19,7 @@ const { gitWith } = require("./context");
 
 const SHA = /^[0-9a-f]{40}$/;
 const MAX_CHAIN = 32;
-const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js", "scripts/ship/approval-subject.js"]; // #1142: the files that judge a PR's approval
+const GATE_FILES = ["scripts/ship/approval-carry.js", "scripts/ship/merge-gate.js", "scripts/story/route.js", "scripts/ship/accept.js", "scripts/checks/short-path.js", "scripts/ship/review-refusal.js", "scripts/lib/own-agents.js", "scripts/lib/own-gates.js", "scripts/ship/approval-subject.js", "scripts/ship/settings-diff.js"]; // #1142: the files that judge a PR's approval
 // a stalled fetch ends itself inside the 8 s bound (spawnSync kills git, not always its git-remote-https child)
 const FETCH = ["-c", "http.lowSpeedLimit=1", "-c", "http.lowSpeedTime=6", "fetch", "--quiet", "origin"];
 
@@ -95,7 +95,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
         if (!ancestor(root, parents[1], tip)) no("2b", `${cur.slice(0, 9)} merges ${parents[1].slice(0, 9)}, which is not in ${base}`);
         merges.push([cur, ...parents]);
       } else if (parents.length !== 1) no("2b", `${cur.slice(0, 9)} is not on the approved first-parent chain`);
-      else if (versionParent(root, cur) !== parents[0]) edited = true;
+      else if (versionParent(root, cur, gitWith(msOf)) !== parents[0]) edited = true;
       cur = parents[0];
     }
     // 2c: git's own merge of the two parents, clean, is the merge's tree
@@ -112,7 +112,7 @@ function carryOf(ctx, { root = ctx?.root, config = ctx?.config || {}, base, head
     let moved = wide;
     if (role === "security" && delta.length) {
       // #1265 value 1: an approval that never covered the build is asked again for every file
-      const asks = Subject.covered(root, config, [...before.keys()]) ? Subject.asker(root, config, [from, head], delta, gitWith(msOf)) : () => true;
+      const asks = Subject.asksSince(root, config, { from, head, tip }, [...before.keys()], delta, gitWith(msOf));
       moved = delta.find(asks) ?? (wide !== undefined && alone?.() ? wide : undefined);
     }
     if (moved !== undefined) no(edited ? "2b" : "2d", `${moved} changed since ${from.slice(0, 9)}`);

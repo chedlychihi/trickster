@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { filesOf, parseCard, isCode, LIGHT_EXCLUDED } = require("./cards");
 const { DEFAULTS, HARMLESS } = require("../lib/config-router");
+const { callOnly } = require("../ship/accept"); // #1265 value 6: the call is no fix round
 const Own = require("../lib/own-agents"); // #1198: the file of every placed agent is risky
 
 const ROUTES = ["tiny", "normal", "risky"];
@@ -47,11 +48,12 @@ function lifted(name, file) {
 }
 
 /** The first changed file (a rename's both names are in the list) that the risky list matches, else null; the router's switch does not
- * turn it off. `card`: a card only names files, so the settings file's core entry is lifted: the merge judges the real change */
-function riskyHit(files, config = {}, root, { card = false } = {}) {
+ * turn it off. `settings`: the settings file's core entry is lifted: its change is ordinary (ship/settings-diff.js), or a card only
+ * names it and the merge judges the real change */
+function riskyHit(files, config = {}, root, { settings = false } = {}) {
   const { core, own } = riskyList(config);
   return files.find((name) => {
-    const file = lightFile(root, name), off = [...lifted(name, file), ...(card ? ["trickster.config.json"] : [])];
+    const file = lightFile(root, name), off = [...lifted(name, file), ...(settings && name === "trickster.config.json" ? [name] : [])];
     return [...core.filter((one) => !off.includes(one)), ...own].map((one) => lightFile(root, one)).some((one) => matches(one, file) || matches(file, one));
   }) ?? null;
 }
@@ -64,7 +66,7 @@ function routeOf(text, config = {}, root) {
   const named = filesOf(text);
   const files = named.map((file) => lightFile(root, file));
   // either way round: a File folder or glob that contains a risky path is risky too (lightPathRefusal's covers(file, one))
-  const hit = riskyHit(named, config, root, { card: true });
+  const hit = riskyHit(named, config, root, { settings: true });
   if (hit !== null) return { path: "risky", why: `risky: ${hit}` };
   if (!files.length || files.some((file) => /(^|\/)(claude|agents)\.md$/.test(file))) return { path: "normal", why: "normal" };
   if (files.every((file) => settings.tinyPaths.some((one) => matches(lightFile(root, one), file)))) return { path: "tiny", why: "tiny: docs only" };
@@ -137,7 +139,7 @@ function rounds(facts = [], steps = [], log = []) {
   const list = [];
   for (const fact of facts) {
     const when = at(fact.ts);
-    if (fact.kind !== "verdict" || fact.via === "forced" || !(reset.strict ? when > reset.from : when >= reset.from)) continue;
+    if (fact.kind !== "verdict" || fact.via === "forced" || callOnly(fact) || !(reset.strict ? when > reset.from : when >= reset.from)) continue;
     const said = effective(fact);
     const round = fact.data.sha === "unknown" ? null : list.find((one) => one.sha === fact.data.sha);
     if (round) round.said.push(said); else list.push({ sha: fact.data.sha, said: [said] });

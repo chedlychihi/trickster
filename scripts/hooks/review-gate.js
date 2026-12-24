@@ -45,15 +45,10 @@ function unpushed(ctx, branch, head) {
   } catch { return false; }
 }
 
-/** #1265 value 3: why this security look changes nothing, else null (not readable in time, an open CHANGES that waits for it) */
+/** #1265 value 3: why this security look changes nothing, else null */
 function counting(ctx, story, head, list, read) {
-  try {
-    const at = require("../ship/approval-subject").countsAt(ctx, ctx.store, story, "security", head, read);
-    if (!at.from) return null;
-    const refs = [String(story.id), require("../story/clone").refOf(story.id, ctx.store.clone())];
-    const waits = require("../ship/accept").openChanges(list, refs, ctx.root, head).some((one) => /^(security|isolation)-reviewer(\/|$)/.test(one.data.role));
-    return waits ? null : `#${story.id}: security-reviewer approved at ${at.from.slice(0, 9)}: still counts at ${head.slice(0, 9)}; to look all the same, add a line "Look again: <why>" to the brief`;
-  } catch { return null; }
+  const from = require("../ship/approval-subject").lookStands(ctx, ctx.store, story, head, list, read);
+  return from && `#${story.id}: security-reviewer approved at ${from.slice(0, 9)}: still counts at ${head.slice(0, 9)}; to look all the same, add a line "Look again: <why>" to the brief`;
 }
 
 /** The start of a reviewer: null (not gated or nothing to judge), { head } (allowed on that head) or { refused } (the refusal text) */

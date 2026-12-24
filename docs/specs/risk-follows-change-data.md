@@ -16,6 +16,18 @@ Data file of the spec `risk-follows-change.md`.
 | 7 | D | The settings change, asked by every caller with two commits | each caller asks from fork to head; an ordinary change lifts only the core's own entry for `trickster.config.json`, the name stays in the list, so `runtime.protected` and a project's `riskyPaths` still hit it. The stay asks from the approved commit to the head with main's own change since then taken out first; when the two cannot be told apart: risky. A `testGlob` that is one text counts as a list of one. A caller with names only: risky. `FORBIDDEN` stays as it is: the exception sits in `mayMerge` alone; the train still leaves such a pull request out; `behindOk` still wants the merge-in |
 | 8 | D | `riskyMerge`: the switch, its chat words, `mayMerge` | not `awayOk`; both stops of the night (ship-blocker, main conversation) hold by day |
 
+## Spec values
+
+| What | How it stays apart |
+|---|---|
+| `switches.json` | written only by the switch command or the user's chat words, under its lock |
+| `facts.jsonl` | read only; the call is a field of the verdict fact |
+| `refs/trickster-merge/*`, `refs/remotes/origin/*` | `next` and the start ask with `local: true`: no fetch, no ref written; only the merge fetches |
+| A checkout's files | both sides of a settings change come from `git show <commit>:<file>`, a mode from `ls-tree`, never from the folder |
+| An older pinned copy beside this one | an unknown switch reads as off |
+
+Tests: one temporary repository each, in a folder with spaces and non-ASCII letters; no real home, no global git setting, no real `gh` or `codex`; no port.
+
 ## Test plan
 
 The forms a sloppy agent meets; the number is the spec value the case belongs to.
@@ -43,18 +55,6 @@ The forms a sloppy agent meets; the number is the spec value the case belongs to
 | 7 | the head moves between the two `mayMerge` calls | read again at the new head |
 | 8 | `riskyMerge` on, `autoMerge` off; asked by an agent, single and train; a ship-blocker's fix; Away on; turned off during the wait for GitHub; a workflow or permission file | nothing merges |
 | 8 | an agent sets the switch, by command or by chat words inside a longer message | refused |
-
-## Spec values
-
-| What | How it stays apart |
-|---|---|
-| `switches.json` | written only by the switch command or the user's chat words, under its lock |
-| `facts.jsonl` | read only; the call is a field of the verdict fact |
-| `refs/trickster-merge/*`, `refs/remotes/origin/*` | `next` and the start ask with `local: true`: no fetch, no ref written; only the merge fetches |
-| A checkout's files | both sides of a settings change come from `git show <commit>:<file>`, a mode from `ls-tree`, never from the folder |
-| An older pinned copy beside this one | an unknown switch reads as off |
-
-Tests: one temporary repository each, in a folder with spaces and non-ASCII letters; no real home, no global git setting, no real `gh` or `codex`; no port.
 
 ## Status
 - 23-12: written from the builder's read and the security look. Read again as its builder at f8830bc0, 5 wordings, all in the table above. Next: failing tests.

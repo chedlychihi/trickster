@@ -85,11 +85,11 @@ function main(args, cwd = process.cwd(), { out = console.log, err = console.erro
   const clone = require("../lib/workflow-mode").settingsOf(store.root); // one git read for the whole call
   const profile = require("../lib/workflow-mode").profileName(store.root, store.config, clone);
   const Switches = require("../lib/switches");
-  const switchOn = Switches.get(store.root, "autoMerge").value === "on", night = Switches.nightOn(store.root); // #978: else the owner's yes is needed to merge
+  const switchOn = Switches.get(store.root, "autoMerge").value === "on", riskyOk = Switches.nightOn(store.root) || Switches.get(store.root, "riskyMerge").value === "on"; // #978, #1265: else the owner's yes is needed to merge
   const stories = items.map((item) => {
     const state = model.states[item.id] || { id: "unknown", text: "state unknown" };
     const own = (store.config.extensions || []).find((one) => one.kind === "stage" && `ext-${slug(one.name)}` === item.stage);
-    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (night || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
+    const story = { id: item.id, title: oneLine(item.title, 60), state, route: item.route?.path, asks: Boolean(item.needs), pr: item.link?.pr, autoMerge: switchOn && (riskyOk || item.route?.path !== "risky"), round: state.id === "building" ? rounds(item.id) : 0 };
     const lines = linesFor(story, { config: store.config, profile, used, stage: state.id === "stage" ? { name: oneLine(own?.name ?? item.stage, 40), line: own?.line && oneLine(own.line, 120) } : undefined });
     const stale = staleVerdicts(store, item, facts);
     lines.push(...stale);

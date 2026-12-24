@@ -1,7 +1,7 @@
 // `trickster merge <pr> --auto` and `merge --train --auto` (#978): the one answer to "may this PR merge itself
 // now". It needs the owner's autoMerge switch on; a PR that changes the config, a workflow or the
-// permission rules (away-merge.js FORBIDDEN) is the owner's; a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
-// night run (the nightRun switch, which lapses by itself). It only adds refusals: the approved fact and every other gate still run.
+// permission rules (away-merge.js FORBIDDEN) is the owner's (#1265 value 7: an ordinary settings change is not, outside Away and a train); a risky PR (the story's route, or the profile's risky review) waits by day and merges in a
+// night run (the nightRun switch, which lapses by itself) or, by day outside Away, with the riskyMerge switch (value 8). It only adds refusals: the approved fact and every other gate still run.
 // A plain `merge <pr>` never calls it. Tests: test/merge/auto-merge-switch.test.js.
 const Switches = require("../lib/switches");
 
@@ -11,20 +11,25 @@ function enabled(ctx) {
   if (Switches.get(ctx.root, "autoMerge").value !== "on") throw new Error(`--auto merges nothing: autoMerge is off (${line}); the owner turns it on with trickster switch autoMerge on`);
 }
 
-/** Throws when this PR waits for the owner: it changes the config or a workflow (or its diff is unread), by day and by night; or it is risky and no night run is on (`got` is what `ready` returned) */
-function mayMerge(ctx, gate, pr, got) {
+/** Throws when this PR waits for the owner: it changes the config or a workflow (or its diff is unread), by day and by night; or it is risky and neither a night run nor riskyMerge lets it (`got` is what `ready` returned) */
+function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
   enabled(ctx); // #1256: asked again at every ask, the owner may turn the switch off while a merge waits
   let files;
   try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so --auto leaves it for the owner (${String(error.message).split("\n")[0]})`); }
-  const bad = files.filter(require("./away-merge").FORBIDDEN);
+  const AM = require("./away-merge"), SD = require("./settings-diff");
+  let bad = files.filter(AM.FORBIDDEN);
+  // #1265 value 7: the one exception to FORBIDDEN sits here
+  if (!train && !AM.away(ctx) && bad.includes(SD.FILE) && require("../story/route").riskyHit([SD.FILE], gate.config, ctx.root, { settings: true }) === null
+    && SD.sinceFork(ctx.root, require("../lib/branches").remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid))) bad = bad.filter((file) => file !== SD.FILE);
   if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge ${pr.number}`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";
-  const AM = require("./away-merge");
-  const blocker = Switches.nightOn(ctx.root) && AM.blockerFix(ctx, pr);
-  if (blocker) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${blocker}): during a night run its merge waits for the owner`); // #934 R8
-  const asked = risky && Switches.nightOn(ctx.root) && AM.agent(ctx);
-  if (asked) throw new Error(`PR #${pr.number} is risky, asked by ${asked}: a night run merges it for the main conversation only; ask from the main conversation: trickster merge ${pr.number} --auto`); // #934 R6
-  if (risky && !Switches.nightOn(ctx.root)) throw new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}); trickster merge ${pr.number} merges it with the owner's yes`);
+  const night = Switches.nightOn(ctx.root);
+  const day = !night && Switches.get(ctx.root, "riskyMerge").value === "on" && !AM.away(ctx); // #1265 value 8
+  const blocker = (night || (risky && day)) && AM.blockerFix(ctx, pr);
+  if (blocker) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${blocker}): ${night ? "during a night run " : ""}its merge waits for the owner`); // #934 R8
+  const asked = risky && (night || day) && AM.agent(ctx);
+  if (asked) throw new Error(`PR #${pr.number} is risky, asked by ${asked}: ${night ? "a night run" : "riskyMerge"} merges it for the main conversation only; ask from the main conversation: trickster merge ${pr.number} --auto`); // #934 R6
+  if (risky && !night && !day) throw new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}; ${Switches.switchLine(ctx.root, "riskyMerge")}); trickster merge ${pr.number} merges it with the owner's yes`);
 }
 
 module.exports = { enabled, mayMerge };

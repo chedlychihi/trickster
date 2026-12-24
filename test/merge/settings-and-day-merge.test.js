@@ -98,7 +98,8 @@ test("value 7: every other settings change is risky (guard)", T, (t) => {
   assert.equal(broken.carried(broken.head(text())).carried, false, "unreadable on the approved side");
 });
 
-const testGlobbed = () => lanesOf().map((lane) => (lane.name === "A" ? { ...lane, testGlob: ["A/**/*.test.js"] } : lane));
+// the fixture lanes are no `node --test` runners, which a testGlob needs: lane A names its test files in its command
+const testGlobbed = () => lanesOf().map((lane) => (lane.name === "A" ? { ...lane, command: `${lane.command} "A/**/*.test.js"` } : lane));
 const RISKY_GOT = { story: { route: { path: "risky" } }, profile: { knobs: { review: "risky" } } };
 const NORMAL_GOT = { story: { route: { path: "normal" } }, profile: { knobs: { review: "normal" } } };
 

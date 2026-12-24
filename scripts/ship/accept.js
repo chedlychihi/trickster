@@ -21,6 +21,12 @@ const latestAccept = (list, refs) => {
 };
 const CALL = "needs-security-look";
 const CALLED = `a card-reviewer called for a security look (${CALL})`;
+/** #1265 value 6: a card-reviewer's CHANGES whose only class is the call: no fix round */
+const callOnly = (fact) => {
+  const classes = [].concat(fact.data?.classes || []);
+  return fact.data?.verdict === "CHANGES" && String(fact.data.role).split("/")[0] === "card-reviewer" && classes.length > 0
+    && classes.every((one) => String(one).trim().toLowerCase() === CALL);
+};
 /** #1265 value 6: is a card-reviewer's call (a lens's too) unanswered: only a security APPROVED recorded after it, at its commit or a later one, answers */
 function lookCalled(list, refs, root) {
   const mine = list.filter((one) => one.kind === "verdict" && refs.includes(String(one.story)));
@@ -58,4 +64,4 @@ function openChanges(list, refs, root, head, opts) {
   }));
 }
 
-module.exports = { holds, latestAccept, forcedAccept, openChanges, lookCalled, CALLED, CALL };
+module.exports = { holds, latestAccept, forcedAccept, openChanges, lookCalled, callOnly, CALLED, CALL };

@@ -97,7 +97,8 @@ function read(root, store, branch) {
   const facts = { steering: files.some(steers), text: !links.length && files.every((file) => isText(file, config)) };
   const answer = (name, why) => ({ path: name, why, ...facts });
 
-  const risky = riskyHit(files, config, root);
+  const SD = require("../ship/settings-diff"); // #1265 value 7
+  const risky = riskyHit(files, config, root, { settings: files.includes(SD.FILE) && SD.sinceFork(root, fork, branch) });
   if (risky) return answer("risky", `${risky} is on the risky list`);
   if (links.length) return answer("normal", `${links[0]} is a link, submodule or executable file`);
   const { VERSION_FILES } = require("../lib/source"); // a version file is named last: another file says more

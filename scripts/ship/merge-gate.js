@@ -51,25 +51,25 @@ function baseBaselines(root, base) {
 }
 
 /** Do `files` of `a` and `b` (commits) differ in no field but `version` (plain files, valid JSON)? Missing files or invalid JSON: false */
-function versionOnly(root, a, b, files) {
+function versionOnly(root, a, b, files, run = git) {
   try {
     const withoutVersion = (ref, file) => {
-      const json = JSON.parse(git(root, "show", `${ref}:${file}`));
+      const json = JSON.parse(run(root, "show", `${ref}:${file}`));
       delete json.version;
       return json;
     };
-    const plain = (ref, file) => git(root, "ls-tree", ref, "--", file).startsWith("100644 "); // a link with the same text is not a version file
+    const plain = (ref, file) => run(root, "ls-tree", ref, "--", file).startsWith("100644 "); // a link with the same text is not a version file
     return files.every((file) => plain(a, file) && plain(b, file) && isDeepStrictEqual(withoutVersion(a, file), withoutVersion(b, file)));
   } catch { return false; } // missing files or invalid JSON never carry a parent's results
 }
 
 /** The single parent of `sha` when only version fields change in parsed version files, else null */
-function versionParent(root, sha) {
-  const [, parent, other] = git(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
+function versionParent(root, sha, run = git) {
+  const [, parent, other] = run(root, "rev-list", "--parents", "-n", "1", sha).split(" ");
   if (!parent || other) return null;
-  const files = git(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
+  const files = run(root, "diff", "--name-only", "--no-renames", "-z", parent, sha).split("\0").filter(Boolean);
   if (!files.length || !files.every((file) => VERSION_FILES.includes(file))) return null;
-  return versionOnly(root, parent, sha, files) ? parent : null;
+  return versionOnly(root, parent, sha, files, run) ? parent : null;
 }
 
 const isBehind = (root, base, sha) => { try { git(root, "merge-base", "--is-ancestor", remoteBase(base), sha); return false; } catch { return true; } };
