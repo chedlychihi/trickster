@@ -74,9 +74,10 @@ function columnsOf(groups, width) {
 /** The recap of these entries, Markdown, or columns for a terminal; none: one line with the last merge */
 function text(store, entries, since, { all = false, period = "", terminal = false, columns } = {}) {
   const head = `${DAYS[new Date(since).getDay()]}day ${date(since)}`;
+  const rate = require("./first-try").line(store), tail = rate ? ["", rate] : [];
   if (!entries.length) {
     const last = mergedStories(store)[0];
-    return `Nothing merged since ${head}${last ? `, last merge ${date(last.at)}` : ""}`;
+    return [`Nothing merged since ${head}${last ? `, last merge ${date(last.at)}` : ""}`, ...tail].join("\n");
   }
   const of = (kind) => entries.filter(({ item }) => item.recap?.kind === kind);
   const fixes = all ? 0 : of("fixed").length;
@@ -94,11 +95,11 @@ function text(store, entries, since, { all = false, period = "", terminal = fals
   const rest = [fixes ? `${fixes} small fix${fixes > 1 ? "es" : ""}` : "", more ? `${more} more` : ""].filter(Boolean).join(" and ");
   const command = ["/recap", period, "all"].filter(Boolean).join(" ");
   if (terminal) {
-    return [`New since ${head}`, ...(groups.length ? columnsOf(groups, columns || COLUMNS) : []), ...(rest ? ["", `Also ${rest}: ${command}`] : [])].join("\n");
+    return [`New since ${head}`, ...(groups.length ? columnsOf(groups, columns || COLUMNS) : []), ...(rest ? ["", `Also ${rest}: ${command}`] : []), ...tail].join("\n");
   }
   return [`**New since ${head}**`,
     ...groups.flatMap(([group, list]) => ["", `| ${group} | What you get |`, "|---|---|", ...list.map(([name, gives]) => `| **${cell(name)}** | ${cell(gives)} |`)]),
-    ...(rest ? ["", `*Also ${rest}: \`${command}\`*`] : [])].join("\n");
+    ...(rest ? ["", `*Also ${rest}: \`${command}\`*`] : []), ...tail].join("\n");
 }
 
 /** The work profile's knob `recap`: nothing comes by itself */

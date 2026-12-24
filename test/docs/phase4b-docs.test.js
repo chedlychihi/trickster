@@ -1,3 +1,4 @@
+// early: reads every agent, skill and rule
 // Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
 // command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
@@ -174,6 +175,12 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
+});
+
+test("first check green (#1282): whole-project tests carry `early:`, and a pull request opens green, never by hand around the ship", () => {
+  assert.match(read("rules", "test-quality.md"), /`early:`/);
+  assert.match(read("skills", "ship-a-branch", "SKILL.md"), /opens green|draft until [^.]*green/i);
+  assert.match(read("skills", "ci-failure", "SKILL.md"), /`early:`/);
 });
 
 module.exports = { mechanical };

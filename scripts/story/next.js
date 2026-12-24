@@ -1,6 +1,6 @@
 // `trickster next [<ref>] [--json]` (value 2): where a story is, what comes next, who does it, the exact command and what is
-// the owner's, from the workflow map and what is recorded. Reads only (the story list, the facts, view.json, check files): it starts nothing and asks GitHub
-// nothing. Without a ref: one line for each story in flight. Tests: test/story/workflow-map.test.js.
+// the owner's, from the workflow map and what is recorded. A saved green answer also retries opening its shipped draft.
+// Without a ref: one line for each story in flight. Tests: test/story/workflow-map.test.js.
 const { openStore } = require("./store");
 const { parseRef } = require("./clone");
 const { oneLine } = require("./text");
@@ -51,9 +51,10 @@ function readsFor(store, item) {
 /** #1256: the open calls of this session, then each agent that stopped without a report; never breaks `next` */
 function openLines(store) {
   try {
+    const drafts = require("../ship/opens-green").readSaved(store).map((one) => one.line);
     const quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes;
     const now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
-    return [...require("./steps-plan").callLines(store, process.env.CLAUDE_CODE_SESSION_ID || ""), ...require("./agent-pulse").goneLines(store.dir, now, quiet)];
+    return [...drafts, ...require("./steps-plan").callLines(store, process.env.CLAUDE_CODE_SESSION_ID || ""), ...require("./agent-pulse").goneLines(store.dir, now, quiet)];
   } catch (error) { return [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
 }
 

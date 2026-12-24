@@ -7,11 +7,14 @@ const { entry, fire, withCopy } = require("../helpers/fast-hooks");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
 const { ALLOW } = require("../../scripts/install/plugin-settings");
 
-/** One command through every shell gate, as the hook runs them: { code, text } */
+// This gate alone: git-flags counts its time budget from module load, so late commands of this one process would be refused by it
+const ONLY = GATES.filter((one) => one.name === "secret-read");
+
+/** One command through the secret-read gate, as the hook runs it: { code, text } */
 function gate(tool, command, extra = {}) {
   let text = "";
   const code = runGates({ hook_event_name: "PreToolUse", tool_name: tool, tool_input: { command }, cwd: process.cwd(), ...extra },
-    GATES, { err: (line) => { text += line; }, out: () => {} });
+    ONLY, { err: (line) => { text += line; }, out: () => {} });
   return { code, text };
 }
 const refused = (tool, command, extra) => { const one = gate(tool, command, extra); return one.code === 2 && /secrets/i.test(one.text); };
