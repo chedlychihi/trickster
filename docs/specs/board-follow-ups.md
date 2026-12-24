@@ -188,3 +188,4 @@ Owner: agreed 24-12, values e97fc7a4, main e52dbb994
 ## Status
 - 24-12: written from the user's notes and answers of the same night (To do keeps its groups; all titles bright; before the release). Then: "Yes, build them", with three changes: opened green rows list their checks, Next in the plan stands on top, cards get their colour back.
 - The user's words, 24-12: "why are these not showing 5 and then expand on show more and still scrollable", "users click in middle and the story open, he expects the checks expanded", "merge todo on top of idea", "stories not worked on look all text grey", "instead of space use right click on hover, and in the plan panel over stories", "we should scroll the thumbnail, clicking on the image opens it in a modal, not the story", "reports look all with plain colors too", "the tracks section should move dynamically better, rn it's a bit sloppy".
+- 24-12: tests first: 05d7b20b
