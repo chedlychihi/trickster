@@ -8,7 +8,7 @@ const TRACK_LIMIT = 12;
 const ASKS = ["question", "blocker", "round cap", "look", "merge", "proposal"]; // the needs rows that wait for the owner (shared/pipeline.js, WAITS)
 const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
 /** The stretch's two tiles (#1096 value 6): what came above the line one by one and what finished since its start; newest first */
-function sessionOf(list) {
+function sessionOf(state, list) {
   const { line } = list;
   if (!line) return null;
   const { isAbove } = require("../story/one-list");
@@ -18,8 +18,11 @@ function sessionOf(list) {
     .map((item) => ({ ...named(item), pr: prOf(item), why: item.joined.why, at: item.joined.at })).sort(newest);
   const aside = new Set(detours.map((one) => one.id));
   const done = list.items.filter((item) => item.resolution?.kind === "done" && !aside.has(item.id) && Date.parse(item.doneAt) > since)
-    .map((item) => ({ ...named(item), pr: prOf(item), at: item.doneAt })).sort(newest);
-  return { detours, done };
+    .map((item) => ({ ...named(item), pr: prOf(item), at: item.doneAt }));
+  // merged and not written down yet: no resolution, its time is the merge's (#1194)
+  const merged = require("./finished").finishedOf(state).filter((one) => one.merged && !one.item.resolution && !aside.has(one.item.id) && one.at > since)
+    .map((one) => ({ ...named(one.item), pr: one.pr ?? null, at: new Date(one.at).toISOString() }));
+  return { detours, done: [...done, ...merged].sort(newest) };
 }
 const stageOfStory = ({ list, items, model }, id) => followOf(list, items.get(id), (one) => model.states[one]?.id).stage;
 const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || [])].slice(from, from + TRACK_LIMIT).map((row) => {
@@ -99,7 +102,7 @@ function planOf(state) {
   // with a line the one count of value 3, the terminal's (#1191)
   ...(model.count ? { done: model.count.done, all: model.count.all } : { done: goal.steps.filter((step) => step.done).length, all: goal.steps.length }),
   ...(list.line ? { startedAt: list.line.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
-  const session = sessionOf(list);
+  const session = sessionOf(state, list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });
   const kept = { sig, plan, model, list, facts: state.facts, items, line: list.line, session };
   planKept.set(dir, kept);

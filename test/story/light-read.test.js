@@ -42,7 +42,7 @@ const served = async (t, p) => {
 
 test("an archived story's Edit gives the old details back for Undo, and its row keeps the first sentence and the step count", { timeout: 120000 }, async (t) => {
   const p = fixture(t, [story(1)]);
-  const listed = await (await served(t, p))("/api/done?since=0");
+  const listed = await (await served(t, p))("/api/find?q=1"); // a finished story's row (#1194: the section's rows carry no first sentence)
   assert.match(listed.rows[0].about, /DETAILS-1 first sentence/);
   assert.deepEqual(listed.rows[0].progress, { done: 1, all: 1 });
   const edited = lib("dashboard", "actions-panel.js").panelAction(p.store(), ["api", "stories", "1", "edit"], { fields: { details: "NEW-DETAILS" }, expect: p.row(1).updatedAt }, Date.now());

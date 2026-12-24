@@ -22,3 +22,5 @@ instead of what` (`over what` against a recommendation); a taste seen twice beco
 - 01-12 · Dashboard look · the mock's picks are in `docs/rules/dashboard-look.md`, added to `web-design` · instead of replacing it
 - 08-12 · Dashboard Board · labels have 4 px corners, not pills; story cards keep a coloured left edge · over the mock
 - 22-12 · Dashboard Board · a story card has no kind or risk icon; the risk is one word, only where there is one · over the icons of 08-12
+- 23-12 · Dashboard Done · the section right under the Plan · instead of under all columns
+- 23-12 · Dashboard Done · the Plan keeps "Done in this plan" and "Detours" beside the Done section · instead of one list of finished stories

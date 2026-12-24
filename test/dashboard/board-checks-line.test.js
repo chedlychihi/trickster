@@ -9,6 +9,9 @@ const ids = (page) => rows(page).map((el) => Number(links(el)[0]?.getAttribute("
 const green = (w, name, branch, more = {}) => w.check(name, { branch, at: ago(0), ...more });
 const openRow = (el) => (el.querySelector("summary") ?? el).click();
 const outside = (page, start) => page.$$("a").filter((a) => String(a.getAttribute("href")).startsWith(start));
+// done-section.md value 8: the same poll also reads main's runs (`gh run list`); a log read is `run view --log-failed`
+const logReads = (gh) => gh.calls().filter((args) => args.includes("--log-failed"));
+const mainReads = (gh) => gh.calls().filter((args) => args[0] === "run" && args[1] === "list");
 
 test("part 3: red stands first until a newer run of the branch starts; a red branch of no open story is left out, however many runs came after", { timeout: 120000 }, async (t) => {
   const w = world(t);
@@ -73,7 +76,8 @@ test("part 3: GitHub's running and red checks join the list by PR or branch, a f
   w.add("something changes");
   await stateOf(dashboard);
   await stateOf(dashboard);
-  assert.equal(gh.calls().filter((args) => args[0] === "run").length, 1, "one read a red check");
+  assert.equal(logReads(gh).length, 1, "one read a red check");
+  assert.equal(mainReads(gh).length, 1, "one read of main's runs, none on a redraw");
   assert.ok(gh.calls().find((args) => args[0] === "pr")?.join(" ").includes("files"), "the changed files come in the same read");
 });
 
@@ -130,7 +134,7 @@ test("part 3: of two red parts the one outside the required checks is named, rea
   const of = (number) => rows.find((one) => one.pr === number);
   assert.deepEqual([of(61).failed, of(62).failed], ["unit", "all green"]);
   assert.ok(of(61).url.endsWith("/job/611"), of(61).url);
-  assert.deepEqual(gh.calls().filter((args) => args[0] === "run").map((args) => args[args.indexOf("--job") + 1]).sort(), ["611", "620"]);
+  assert.deepEqual(logReads(gh).map((args) => args[args.indexOf("--job") + 1]).sort(), ["611", "620"]);
   const page = await open(t, dashboard);
   await section(page, "checks", "[data-check]");
   openRow(rowOf(page, `${CHECKS} [data-check]`, both));

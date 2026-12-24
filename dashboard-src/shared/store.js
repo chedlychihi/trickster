@@ -1,7 +1,7 @@
 // What the pages share and none draws (docs/specs/new-dashboard.md, values 10 and 12; from the trial of #929): reading /api/state and
 // /api/events, the skipped number, the restarted server, the state's age and the lost connection. The rules are the page's own rows.js
 // (window.tricksterRows). A store with get() and subscribe(fn), which calls fn at once and returns the way to stop. The store only reads;
-// a page writes through write.js. `meta` is the rest of /api/state (the needs list, the plan, the checks, the agents, the numbers, the
+// a page writes through write.js. `meta` is the rest of /api/state (the needs list, the plan, the checks, the agents, the
 // columns): it is read again soon after a message that can change it (a story that asks, looks or leaves; a change of the parts).
 const MINUTE = 60000;
 const TRY_EVERY = 5000; // while the connection is lost the page asks for the state again this often
@@ -9,7 +9,6 @@ const rules = () => globalThis.tricksterRows;
 const asks = (was, row) => (was?.needs ?? null) !== (row.needs ?? null) || was?.stage !== row.stage; // a change the needs list may follow
 
 export function createStore({ checks = false, since = 0 } = {}) {
-  const asked = [checks && "checks=all", since && `since=${since}`].filter(Boolean).join("&"); // since: the server counts the stories finished since the last visit
   let state = { ready: false, boot: null, seq: 0, rows: {}, meta: {}, age: "", lastAt: null, retryIn: 0, now: Date.now() };
   const subs = new Set();
   const set = (patch) => { state = { ...state, ...patch }; for (const fn of subs) fn(state); };
@@ -18,6 +17,7 @@ export function createStore({ checks = false, since = 0 } = {}) {
 
   // the whole state again: the first read, a skipped number, another start of the server, a minute, a try while lost
   async function run() {
+    const asked = [checks && "checks=all", since && `since=${since}`].filter(Boolean).join("&"); // since: you last looked, for the Done head
     try {
       const answer = await fetch(asked ? `/api/state?${asked}` : "/api/state");
       if (!answer.ok) throw new Error(String(answer.status));
@@ -79,6 +79,8 @@ export function createStore({ checks = false, since = 0 } = {}) {
     subscribe(fn) { subs.add(fn); fn(state); return () => subs.delete(fn); },
     retry: load, // "Try now": one more read of the state, whatever the clock says
     reload,
+    /** A new visit: the state is read again as of `next` */
+    visit(next) { since = next; return reload(); },
     start() {
       const source = new EventSource("/api/events");
       source.addEventListener("hello", listen("hello"));

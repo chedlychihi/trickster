@@ -82,7 +82,7 @@ function needsList(state) {
     const story = state.list.items.find((item) => item.id === id);
     rows.push({ kind: "check", ...(id != null ? { id, updatedAt: story?.updatedAt } : {}), ...known(run.at), run: run.id, command: `trickster check${run.branch && run.branch !== "main" ? "" : " --all"}` });
   }
-  for (const gap of drift) { // a new idea has no track yet: it waits in To do, not in Needs you (#1021)
+  for (const gap of drift.filter((one) => one.gap !== "merged-not-done")) { // that one stands in Done (#1194). A new idea has no track yet: it waits in To do, not in Needs you (#1021)
     const item = state.list.items.find((one) => one.id === gap.id);
     // no track is no gap (#1192): the page's "stories without a home" row is made from these two
     if (item.stage !== "inbox" && !["no-track", "general"].includes(gap.gap)) add("drift", item, { command: gap.command, gap: gap.gap });

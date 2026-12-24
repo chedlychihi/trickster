@@ -110,3 +110,5 @@
 @container (max-width:719px){.now-row{grid-template-columns:minmax(0,1fr) 164px}.now-row>.now-stage{display:none}}
 .doc-empty{text-align:center;padding:24px 8px}
 .doc-empty p{color:var(--muted);margin:4px 0 0}
+.plan-done{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.plan-done:hover{text-decoration:underline;text-underline-offset:3px}

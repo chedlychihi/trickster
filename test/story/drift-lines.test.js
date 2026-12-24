@@ -72,8 +72,8 @@ test("drift: with no line the whole list is the plan: work anywhere has no below
 test("drift: the dashboard's Needs-you strip and the status text read one source: the same ids and the same fix commands; no track is no gap on the dashboard (#1192)", { timeout: 180000 }, (t) => {
   const p = gaps(t), lines = driftOf(p.text());
   const rows = needsList(readState(p.main)).filter((row) => row.kind === "drift");
-  assert.deepEqual(rows.map((row) => row.id).sort(), [3, 5], "no track and General are no gap there; the foreign story is on neither");
-  assert.equal(needsList(readState(p.main)).filter((row) => row.id === 5).length, 1, "merged, not done is listed once: the drift row replaces needs.js's merge row");
+  assert.deepEqual(rows.map((row) => row.id).sort(), [3], "no track and General are no gap there, merged, not done stands in Done (#1194); the foreign story is on neither");
+  assert.equal(needsList(readState(p.main)).filter((row) => row.id === 5).length, 0, "merged, not done is no drift row and no merge row");
   for (const row of rows) {
     const found = lineOf(lines, row.id);
     assert.equal(found.length, 1);
