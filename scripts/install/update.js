@@ -141,7 +141,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     const errors = validateConfig(next);
     if (errors.length) refuse(`the migrated ${CONFIG_FILE} is not valid: ${errors.join("; ")}`);
     for (const { file } of playbooks(where.top, withDefaults(next), { create: true })) out(`Created ${file}: commit this project's playbook`);
-    for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { const made = step.state(state, backup); const line = step.report ? made : step.notice; if (typeof line === "string" && !notices.includes(line)) notices.push(line); }
+    const stored = () => { try { return fs.readFileSync(require("../story/store").listFile(state), "utf8"); } catch { return null; } };
+    for (const step of MIGRATIONS.filter((one) => one.to > (marker.format ?? 1) && one.state)) { const was = stored(), made = step.state(state, backup); const line = step.report ? made : stored() !== was ? step.notice : null;if (typeof line === "string" && !notices.includes(line)) notices.push(line); }
     for (const step of REPAIRS.filter((one) => one.state)) { const notice = step.state(state); if (notice) notices.push(notice); }
     if (fs.existsSync(copy)) rename(copy, aside);
     rename(staging, copy);

@@ -1,6 +1,9 @@
 // #1181 (docs/specs/design-polish.md, Spec value 2): `trickster shot --breaks`. The page measures (`collect`, run in the browser),
 // a plain function judges (`judge`). A record is one thing the page found: { kind, path, text, w, h, intended? } plus the kind's facts.
+// The alignment finds (#1322) are in shot-align.js.
 // Page text is data only: cleaned and cut to 40 characters. Tests: test/unit/shot-breaks.test.js.
+
+const { alignLines } = require("./shot-align");
 
 const clean = (text, max) => [...String(text ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
 
@@ -47,7 +50,8 @@ function judge(records, { known = [] } = {}) {
     if (record.intended) line += ` (intended: ${clean(record.intended, 80)})`;
     lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   }
-  for (const line of changedParts(records)) lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
+  const align = alignLines(records, clean); // sign size wins over changed part
+  for (const line of [...align.lines, ...changedParts(records.filter((r) => !align.roles.has([r.part, r.state].filter(Boolean).join(" "))))]) lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   return [...lines, `breaks: ${[...lines].filter((line) => line.startsWith("break: ")).length}`];
 }
 

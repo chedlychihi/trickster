@@ -29,7 +29,7 @@ function loadBaseConfig(root) {
     if (!git(root, "ls-tree", ref, "--", CONFIG_FILE)) { without ??= ref; continue; }
     return parseConfig(git(root, "show", `${ref}:${CONFIG_FILE}`), `${ref}:${CONFIG_FILE}`);
   }
-  if (without) throw new Error(`${without} has no ${CONFIG_FILE}; profiles need the base config`);
+  if (without) throw Object.assign(new Error(`${without} has no ${CONFIG_FILE}; profiles need the base config`), { noConfig: true });
   // An unborn install has no base commit yet; only its base/live checkout can supply the initial config.
   if (!hasOrigin && branches.includes(git(main, "symbolic-ref", "--short", "HEAD"))) return local;
   throw new Error(`cannot read the base config (${remote || local.branches.base}); fetch the base before choosing a profile`);

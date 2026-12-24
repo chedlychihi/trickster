@@ -67,7 +67,9 @@ test("Go row: an import is a folder path; func, type and const with their commen
 
 test("on this repository `esc` and `copyTree` are in the list of shared parts", T, () => {
   const { ask } = require(path.join(ROOT, "scripts", "map", "answers.js"));
-  const lines = ask(ROOT, ["parts", "scripts"], { budgetMs: 120000 }).lines; // the whole list is cut at 400 lines
-  assert.ok(lines.some((line) => /^\d+ scripts\/dashboard\/html\.js:\d+ esc\b/.test(line)), "esc");
+  const lines = ask(ROOT, ["parts"], { budgetMs: 120000 }).lines;
+  // esc has few users and the whole list stops at 400 lines: asked in its folder, where it still needs 3 to count as shared
+  const folder = ask(ROOT, ["parts", "scripts/dashboard"], { budgetMs: 120000 }).lines;
+  assert.ok(folder.some((line) => /^([3-9]|\d\d+) scripts\/dashboard\/html\.js:\d+ esc\b/.test(line)), "esc");
   assert.ok(lines.some((line) => /^\d+ scripts\/lib\/artifacts\.js:\d+ copyTree\b/.test(line)), "copyTree");
 });

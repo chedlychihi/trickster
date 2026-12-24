@@ -45,13 +45,15 @@ function asRead(dir, list, seen, now) {
   return Object.defineProperties({ ...list, items: own }, { view: { value: view, enumerable: false }, facts: { value: seen.facts, enumerable: false } }); // facts: what this answer read, for a caller that needs them too
 }
 
+const listFile = (dir) => path.join(dir, "stories.json");
+
 function openStore(root, { now = Waits.clock(), config, importing = false } = {}) {
   const settings = config || loadConfig(root) || withDefaults({});
   const dir = stateDir(root, { config: settings });
   if (!dir) throw new Error(`not in a git checkout: ${root}`);
   const importer = settings.extensions.find((extension) => extension.kind === "importer");
   if (importer && !importing && !["import.json", "facts.jsonl"].some((name) => fs.existsSync(path.join(dir, name)))) throw new Error(`This clone has not imported: run trickster import --from ${importer.name}`);
-  const file = path.join(dir, "stories.json");
+  const file = listFile(dir);
   const factsFile = Facts.factsFileOf(dir);
   const clone = () => cloneIdOf(dir);
   const kinds = extensionKinds(settings);
@@ -247,4 +249,4 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
   return api;
 }
 
-module.exports = { openStore, asRead };
+module.exports = { openStore, asRead, listFile };
