@@ -56,7 +56,7 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   const card = Cards.readCard(store.dir, item.id);
   const lacks = card && card.for !== "builder" ? Cards.check(card.text, store.config, { for: card.for }).missing : null;
   if (!lacks || lacks.length) throw new Error(`A complete Codex or either job card is required${lacks ? `: save it again (missing ${lacks.join(", ")})` : ""}`);
-  const gate = require("../story/round-cap").startRefusal(item) || Cards.batchRefusal(store, item) || Cards.gateRefusal(store, item, { for: "codex" });
+  const gate = require("../story/round-cap").startRefusal(item) || Cards.batchRefusal(store, item) || require("../story/points").pointsRefusal(store, item) || Cards.gateRefusal(store, item, { for: "codex" });
   if (gate) throw new Error(gate);
   const never = require("./kinds").refusal(item.id, card.text, store.config, root);
   if (never) throw new Error(never);

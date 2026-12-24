@@ -58,7 +58,8 @@ test("due points refuse the starts and card save until answered; a fix round and
   twoAtOnce([p.main, p.wt], "test-writer");
   const card = path.join(p.dir, "card é.md");
   fs.writeFileSync(card, JOB_CARD);
-  const message = /Blocked: 2 points of #1 were not checked for 27 days: trickster story points 1(?!\d)/;
+  // main prints a story by its name: "Story 1 é (#1)"
+  const message = /Blocked: 2 points of (?:Story 1 é \(#1\)|#1) were not checked for 27 days: trickster story points 1(?!\d)/;
   for (const role of ["spec-reviewer", "test-writer", "builder"]) {
     const done = p.start(role, CARD(1));
     assert.equal(done.status, 2, `${role} started over unchecked points: ${done.stdout}${done.stderr}`);

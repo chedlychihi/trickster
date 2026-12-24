@@ -3,7 +3,7 @@
 // Without --yes nothing is written. Tests: test/story/points-net.test.js.
 const S = require("./stories");
 const M = require("./management");
-const { pointsOf, answersItself, USAGE } = require("./points");
+const { pointsOf, everyOf, answersItself, USAGE } = require("./points");
 const { ended, git } = require("./checklist");
 const { openProposals } = require("./needs-you");
 const { isTestFile } = require("../checks/feature-tests");
@@ -58,10 +58,10 @@ function marked(point) {
 }
 
 /** Each point of story `id` with its answer, checked against the list as it is now: { item, final } or a refusal */
-function planned(list, id, answers, now) {
+function planned(list, id, answers, now, every) {
   const found = S.find(list, id);
   if (found.error) return found;
-  const all = pointsOf(list, now);
+  const all = pointsOf(list, now, every);
   const mine = all.filter((point) => point.item.id === found.item.id);
   const gone = [...answers.keys()].find((ref) => !mine.some((point) => point.ref === ref));
   if (gone) return refused(409, `${gone} is no open point of #${found.item.id} (ended since the read?): nothing written`);
@@ -121,7 +121,7 @@ function unread(id, { store, out, err }) {
   const done = store.change((list) => {
     const found = S.find(list, id);
     if (found.error) return found;
-    const due = pointsOf(list, now).filter((point) => point.item.id === found.item.id && point.due);
+    const due = pointsOf(list, now, everyOf(store)).filter((point) => point.item.id === found.item.id && point.due);
     if (!due.length) return refused(409, `#${found.item.id} has no due point`);
     const numbers = new Set(due.map((point) => point.n)), at = iso(now);
     const item = { ...found.item, ...(numbers.has(0) ? { checkedAt: at } : {}), steps: found.item.steps.map((step) => (numbers.has(step.id) ? { ...step, checkedAt: at } : step)) };
@@ -146,10 +146,10 @@ function run(rest, { store, out, err, local, caller }) {
 
   const read = answersOf(store, file);
   if (read.error) return fail(`${read.error}: nothing written`);
-  const unattended = require("./next-start").unattendedOf(store);
+  const unattended = require("./next-start").unattendedOf(store), every = everyOf(store);
   const ticked = new Set(yes && yes !== "none" ? yes.split(",").map(Number) : []);
   const check = (list) => {
-    const plan = planned(list, target.id, read.answers, store.now());
+    const plan = planned(list, target.id, read.answers, store.now(), every);
     if (plan.error) return plan;
     const unknown = [...ticked].find((n) => !plan.final.some((one) => one.point.n === n && one.answer.verb === "built"));
     return unknown === undefined ? plan : refused(409, `--yes ${unknown}: no \`built\` answer for that point: nothing written`);
