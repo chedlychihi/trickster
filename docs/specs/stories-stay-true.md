@@ -167,7 +167,7 @@ Critic on the changed spec, 24-12, 4 findings, all taken
 - 2: the kept copy of a `twice` and a folded wish need an answer, `--json` gives them no mark: taken
 - 3: a point asking only for a test or spec that is there is answered `old`: taken
 - 4: `points-marks.test.js` is in the Test plan: taken
-Owner: agreed 23-12, values c975391b, main ae7293d90
+Owner: agreed 24-12, values 879075e8, main 7d4a58a4c
 
 ## Status
 - 23-12: critic done. Next: the question round. Built after #1192 and #1208 are merged.
