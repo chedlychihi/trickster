@@ -10,11 +10,11 @@ const { sources } = require("../helpers/new-sources");
 const TREE = {
   board: ["Board.jsx", "data.js", "route.js", "seen.js", "board.css"],
   "board/needs": ["Needs.jsx", "NeedRow.jsx", "needs.css"],
-  "board/plan": ["PlanStrip.jsx", "PlanNow.jsx", "PlanSteps.jsx", "PlanTracks.jsx", "Docs.jsx", "plan.js", "plan.css"],
+  "board/plan": ["PlanStrip.jsx", "PlanNow.jsx", "PlanNext.jsx", "PlanTracks.jsx", "Docs.jsx", "plan.js", "plan.css"],
   "board/checks": ["ChecksStrip.jsx", "checks-strip.css"],
   "board/agents": ["Strips.jsx", "agents.css"],
   "board/tools": ["Tools.jsx", "tools.css"],
-  "board/columns": ["Columns.jsx", "Card.jsx", "groups.js", "columns.css"],
+  "board/columns": ["Columns.jsx", "Card.jsx", "StageLine.jsx", "Ideas.jsx", "columns.css", "card.css"],
   "board/done": ["Done.jsx", "done.css"],
   checks: ["Checks.jsx", "checks.css"],
   inbox: ["Idea.jsx", "idea.css"],
@@ -28,6 +28,7 @@ const LINKS = [ // the links between sections that exist today and stay (Spec va
   "shared/menu.js -> checks/data.js",
   "board/checks/ChecksStrip.jsx -> checks/data.js",
   "story/Story.jsx -> board/needs/NeedRow.jsx",
+  "board/plan/PlanTiles.jsx -> board/needs/say.js", // the Needs-you texts, one place for both (#965, board-sections "Touches")
 ];
 
 /** every relative import of the sources, sheets' @import too: { from, to } as names under dashboard-src/ */
@@ -59,7 +60,7 @@ test("every sheet is imported once, only by main.jsx, shared sheets first", { ti
   assert.ok(needs >= 0 && needs < windows, "board/needs/needs stands before shared/story-parts");
 });
 
-test("a section imports only its own folder, the Board's own files and shared/, but for four listed links", { timeout: 120000 }, () => {
+test("a section imports only its own folder, the Board's own files and shared/, but for five listed links", { timeout: 120000 }, () => {
   const made = { from: "board/done/Done.jsx", to: "board/columns/Card.jsx" }; // a fifth link nobody listed
   assert.deepEqual(crossings([made]).filter((link) => !LINKS.includes(link)), [`${made.from} -> ${made.to}`], "a new link between sections is named");
   assert.deepEqual(crossings(imports()).filter((link) => !LINKS.includes(link)), [], "imports between sections that are not listed");

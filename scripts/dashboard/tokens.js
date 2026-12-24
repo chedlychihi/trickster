@@ -3,7 +3,7 @@ const { STAGE_MARKS } = require("./stages");
 
 const TOKENS = Object.freeze({
   bg: "#0f1011", panel: "#151617", card: "#1b1c1e", "card-h": "#222326", line: "#26272a", line2: "#2e3034",
-  text: "#e6e6e8", muted: "#8a8f98", faint: "#5c616b",
+  text: "#e6e6e8", muted: "#a9aeb8", faint: "#5c616b",
   accent: "#7b8cff", you: "#f2994a", green: "#4cb782", red: "#eb5757", amber: "#f2c94c", blue: "#5e9bf5", violet: "#a78bfa",
   "green-soft": "#13261c", "green-line": "#1f4a30", "green-ink": "#a7e3c4",
   "yellow-soft": "#2a2412", "yellow-line": "#5b4b19", "yellow-ink": "#f5dc8f",

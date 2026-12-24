@@ -62,7 +62,7 @@ test("an open Plan reads again quietly when its row changes, and not when nothin
   let blanked = false;
   await page.untilAdvancing(() => {
     blanked ||= !page.$("[data-plan-goal]");
-    return /Renamed step/.test(words(page.$("[data-plan-steps]")));
+    return /Renamed step/.test(words(page.$('[data-list="now"]'))) && reads(page) === 2 && !page.pending();
   }, 90, "the step's new title in the open Plan");
   assert.ok(!blanked, "no skeleton on the way");
   assert.equal(reads(page), 2);
@@ -117,7 +117,7 @@ test("with 800 stories the Plan read stays short and fast, needs no key and foll
 
 const docReads = (page) => page.requests.filter((one) => /^\/api\/reports(\?|$)/.test(one.path)).length;
 
-test("the document lists are not read before the Plan opens, then at most once a section, with their own skeleton", { timeout: 120000 }, async (t) => {
+test("the documents are read with the page for the Reports header, not again when the Plan opens, with their own skeleton", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   let release;
   const held = new Promise((resolve) => { release = resolve; });
@@ -125,13 +125,13 @@ test("the document lists are not read before the Plan opens, then at most once a
   assert.ok(!JSON.stringify(await stateOf(dashboard)).includes("picture check next"), "no document list in the state read");
   const page = await openPage(t, dashboard, "/new", { storage: keyed(), hold: { "/api/reports": held } });
   await page.until(() => page.$("[data-needs]"), 6000, "the Board");
-  assert.equal(docReads(page), 0);
+  assert.equal(docReads(page), 1, "the Reports section (#965)");
   openPlan(page);
   await page.until(() => page.$("[data-plan-goal]") && page.$("[data-docs-skeleton]"), 6000, "the Plan's body beside the documents' skeleton");
   release();
-  await page.until(() => page.$('[data-docs="all"] [data-doc]') && page.$('[data-docs="latest"] [data-doc]'), 6000, "the documents");
+  await page.until(() => page.$('[data-docs="all"] [data-doc]'), 6000, "the documents");
   assert.equal(page.$("[data-docs-skeleton]"), null, "the skeleton goes");
-  assert.ok(docReads(page) <= 2, `${docReads(page)} reads for Latest and All reports`);
+  assert.equal(docReads(page), 1, "the Plan reads no documents (#965)");
 });
 
 test("a failed document read says so for the documents alone, and Try again loads them", { timeout: 120000 }, async (t) => {
@@ -142,12 +142,12 @@ test("a failed document read says so for the documents alone, and Try again load
   const page = await openPage(t, await serve(t, s.where.main), "/new", { storage: keyed(), hold });
   await page.until(() => page.$("[data-needs]"), 6000, "the Board");
   openPlan(page);
-  await page.until(() => page.$('[data-docs="latest"] [data-retry]') && page.$("[data-plan-goal]"), 6000, "the documents' failure line beside the Plan's body");
-  assert.match(words(page.$('[data-docs="latest"]')), /Could not load the documents ?· ?Try again/);
+  await page.until(() => page.$('[data-docs="all"] [data-retry]') && page.$("[data-plan-goal]"), 6000, "the documents' failure line beside the Plan's body");
+  assert.match(words(page.$('[data-docs="all"]')), /Could not load the documents ?· ?Try again/);
   drawn(page);
   delete hold["/api/reports"];
-  page.$('[data-docs="latest"] [data-retry]').click();
-  await page.until(() => page.$('[data-docs="latest"] [data-doc]'), 6000, "the documents after Try again");
+  page.$('[data-docs="all"] [data-retry]').click();
+  await page.until(() => page.$('[data-docs="all"] [data-doc]'), 6000, "the documents after Try again");
 });
 
 test("with 800 stories and 500 documents a document read holds 20 rows and reads only their headings, once", { timeout: 120000 }, async (t) => {

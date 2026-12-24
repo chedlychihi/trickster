@@ -71,15 +71,15 @@ test("a track of only done stories shows the bar and nothing left, no rows and n
   assert.equal(page.$('[data-track="finished"] [data-track-more]'), null);
 });
 
-test("paging at 12 counts open stories: 4 merged and 15 open say Show 3 more, then all 15 and no button", { timeout: 120000 }, async (t) => {
+test("paging counts open stories: 4 merged and 15 open show 3 and say 12 more, then all 15 and no button", { timeout: 120000 }, async (t) => {
   const s = project(t), page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await page.until(() => page.$('[data-track="long"] [data-track-toggle]'), 6000, "the track");
   assert.match(words(page.$('[data-track="long"] [data-track-toggle]')), /15 open/);
   page.$('[data-track="long"] [data-track-toggle]').click();
   await page.until(() => trackRows(page, "long").length, 6000, "the first stories");
-  assert.equal(trackRows(page, "long").length, 12);
-  assert.match(words(page.$('[data-track="long"] [data-track-more]')), /Show 3 more/);
+  assert.equal(trackRows(page, "long").length, 3);
+  assert.match(words(page.$('[data-track="long"] [data-track-more]')), /12 more in Long/);
   page.$('[data-track="long"] [data-track-more]').click();
   await page.until(() => !page.$('[data-track="long"] [data-track-more]'), 6000, "the last stories");
   assert.deepEqual(trackRows(page, "long").map((el) => Number(el.getAttribute("data-track-story"))), s.long.slice(4), "only open stories, in order, none twice");

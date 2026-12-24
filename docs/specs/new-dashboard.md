@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # The new dashboard (story #404, parts #405, #939, #940, #941, #942, #943)
 
+Replaced in part (#965): the new board replaced values 5, 8 and 10; see `docs/specs/board-sections.md`.
+
 Feature: the dashboard, built new in Preact after the agreed drawing: the Board with what needs the owner on top, one story window, the Inbox, the Checks with a live log.
 Targets: docs/specs/pictures/dash-1.png@262be7b, -2.png@d7c8dd0, -3.png@0186360, -4.png@7363be4, -5.png@4824253, -6.png@52f045f, -7.png@2479152, -8.png@7c5107f, -9.png@138d735, -10.png@037ce97, -11.png@efa571a, -12.png@9fa14d7, -13.png@85a9c78, -14.png@a4c0a03, -15.png@b8615be, -16.png@3583a2b, -17.png@11172a6, -18.png@e691a06, -19.png@33c434d, -20.png@7b7bb3d, -21.png@9d33e76, -22.png@a6b0791, -23.png@aa287c1, -24.png@31e6c9a, -25.png@f50db00, -26.png@3f82eea, -27.png@10bd918, -28.png@d2b2443, -29.png@a449523 (owner confirmed)
 Goal: the owner, 14-12: "make the whole dashboard smooth, professional and complete"; "yes build these, with Preact"; the card keeps "the labels, the graphics and the short description".

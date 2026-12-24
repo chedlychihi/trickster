@@ -33,3 +33,4 @@ kbd{font:var(--fs-6) var(--mono);border:1px solid var(--line2);border-radius:var
 
 /* A page that fills the frame (Checks). */
 .flush-frame>.main{padding:0;gap:0;overflow:hidden}
+.head .btn{white-space:nowrap}

@@ -6,14 +6,14 @@
 //              [data-reason] the words of a refusal; [data-count="needs"] a number (the menu's item, the section's head); [data-sub] the head's sentence;
 //              document.title holds the number; [data-why] the one line that says why the controls are off; [data-jump] "n finished since you left"
 //   strips     [data-strip="plan|checks|agents"] a <details> each, its summary says its state; [data-track] a plan track; [data-lane] a part of the running check
-//   board      [data-columns] > [data-column="<stage>"] (head [data-column-head], cards [data-card="<id>"] with [data-card-title], [data-card-about],
-//              [data-card-labels]; the card is or holds an <a href="/story/<id>">) | [data-rail] with data-stages="spec tests" and an aria-label
+//   board      [data-columns] > [data-column="<stage>"] (head [data-column-head], cards [data-card="<id>"] with [data-card-title], [data-card-agent],
+//              [data-card-steps], [data-card-place]; the card is or holds an <a href="/story/<id>">) | [data-rail] with data-stages="spec tests" and an aria-label
 //   tools      input[data-search] (the address holds q), [data-search-results] > [data-result="<id>"], [data-filter="needs|failed|risky"] (the address holds f)
 //              a round-cap row's four answers: [data-control="round-cap"][data-answer="more|accept|split|drop"]
 //   done       [data-done] > [data-done-range="since|7d|all"] (aria-pressed), [data-day] groups of [data-done-item="<id>"] with [data-done-title],
 //              [data-done-sum] the line of numbers; the browser keeps when the owner last looked (per project) for "since you left"
 //   dialog     [data-dialog] with [data-confirm] and [data-cancel] (a question before a stop)
-//   loading    [data-skeleton] > [data-skeleton-strip] (its name), [data-skeleton-column], [data-skeleton-rail]
+//   loading    [data-skeleton] > [data-skeleton-strip] (its name), [data-skeleton-column]
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
@@ -43,7 +43,7 @@ function sample(t, options = {}) {
 /** A page of the sample, with the key (or none), opened and drawn: waits for the Board's own section */
 async function board(t, dashboard, { key = true, storage, address = "/new" } = {}) {
   const page = await openPage(t, dashboard, address, { storage: storage ?? (key ? keyed() : new Map()) });
-  await page.until(() => page.$("[data-needs]"), 6000, "the Board's [data-needs] section (the Board is not built yet)");
+  await page.until(() => page.$("[data-columns]"), 6000, "the Board"); // the Needs you section stands only when something waits (#965)
   return page;
 }
 const row = (page, id) => page.$(`[data-need="${id}"]`);
