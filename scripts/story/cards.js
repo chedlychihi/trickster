@@ -242,4 +242,4 @@ function testsFirst(commits) {
 }
 
 
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

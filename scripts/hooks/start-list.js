@@ -8,11 +8,7 @@ const LISTED = ["builder", "test-writer"];
 const GATED = [...LISTED, "codex"];
 
 /** One reason as it is; several under one head line */
-const listText = (role, id, reasons) => (reasons.length < 2 ? reasons[0] : `${reasons.length} things are missing for a ${role} on #${id}:\n${reasons.map((one) => `- ${one}`).join("\n")}`);
-
-function ask(name, gate) {
-  try { return [gate()].flat().filter(Boolean); } catch (error) { return [`the ${name} gate failed: ${String(error.message).split("\n")[0].slice(0, 160)}`]; }
-}
+const { listText, ask } = require("../story/reason-list");
 
 /** The story's own gates → { reasons, held: the in-flight cap alone refuses }. A Codex job is told the first only */
 function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } = {}) {

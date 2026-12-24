@@ -85,20 +85,25 @@ function startCheck(store, id, files, options) {
   const planner = store.config?.planner || {};
   const { mine, hits } = scan(store, id, files, options);
   const result = decide(store, id, files, mine, hits, planner);
-  const own = store.read().items.find((item) => item.id === id);
-  if (!result.refuse.length && own?.freed) store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => { const { freed, ...rest } = item; return item.id === id ? rest : item; }) } })); // its card saved or its brief printed: the mark goes, its branch claims again
+  if (!result.refuse.length && !options?.readOnly) started(store, id);
   return result;
+}
+
+/** Clear the freed mark only after the whole card validation passed, under the start lock. */
+function started(store, id) {
+  const own = store.read().items.find((item) => item.id === id);
+  if (own?.freed) return store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => { const { freed, ...rest } = item; return item.id === id ? rest : item; }) } }));
 }
 
 function decide(store, id, files, mine, hits, planner) {
   const broad = mine.filter(wide);
-  if (broad.length) return { refuse: broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`), warn: [] };
-  if (!mine.length && planner.requireTouches !== false) return { refuse: [`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`], warn: [] };
+  const refuse = broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`);
+  if (!mine.length && planner.requireTouches !== false) refuse.push(`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`);
   const offer = planner.groupSmall !== false;
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
   const folded = offer ? unique(hits.map((hit) => hit.other)).map((other) => `or fold #${id} into #${other}: trickster story put ${id} into ${other}`) : [];
-  if (planner.overlap === "warn") return { refuse: [], warn: [...lines.map((line) => `Warning: ${line}`), ...folded] };
-  return { refuse: [...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
+  if (planner.overlap === "warn") return { refuse, warn: [...lines.map((line) => `Warning: ${line}`), ...folded] };
+  return { refuse: [...refuse, ...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
 }
 
 /** Does HEAD of `tree` merge cleanly with `branch`, local and origin's where both are there? Neither: no */
@@ -146,4 +151,4 @@ function undeclaredChanges(store, id, changed, options) {
   return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }
 
-module.exports = { changedOn, scan, startCheck, undeclaredChanges, mainChanged };
+module.exports = { changedOn, scan, startCheck, started, undeclaredChanges, mainChanged };

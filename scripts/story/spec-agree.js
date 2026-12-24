@@ -100,7 +100,9 @@ function run(rest, { store, env, out, err, local, caller }) {
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
   const Parts = require("./spec-parts");
   // #1164: a Parts table's rows are steps
-  const parts = mode === "still-right" ? { created: [], removed: [], quiet: true } : Parts.steps(store, item, done.spec);
+  const others = require("./specs").ownersOf(text).filter((id) => id !== item.id);
+  const shared = store.read().items.some((one) => others.includes(one.id) && !one.resolution && one.stage !== "done");
+  const parts = mode === "still-right" || shared ? { created: [], removed: [], quiet: true } : Parts.steps(store, item, done.spec);
   if (parts.error) return fail(parts.error);
   const hash = valuesHash(text);
   const day = dayOf(store.now());

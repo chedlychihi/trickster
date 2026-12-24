@@ -34,7 +34,7 @@ function readWords(specText) {
   return pairs.every((pair) => pair && /\p{L}/u.test(pair[1]) && /\p{L}/u.test(pair[2])) ? pairs.map((pair) => [pair[1], pair[2]]) : null;
 }
 
-const heads = (text, story) => new RegExp(`#${story}(?!\\d)`).test(/^# .*$/m.exec(text)?.[0] || "");
+const heads = (text, story) => require("../story/spec-heading").ownersOf(text).includes(Number(story));
 
 /** A spec the merge's words proof would not read: on the base exactly as it is, and its heading does not name this story */
 function otherStorys(root, base, spec, text, story) {
