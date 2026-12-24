@@ -97,10 +97,8 @@ Refusals and races, added to the spec's journeys:
 | `test/ship/ship-gates.test.js` | update | linked is not done; missing file is looked up | A |
 | `test/ship/risky-approval.test.js`, `test/helpers/{review-hook,guardrails}.js` | update | the approval ships on the local route only | A |
 | `test/story/story-facts-by-check.test.js`, `test/story/fact-refact-author.test.js`, `test/codex/codex-collect-lanes.test.js` | update | `built` asks for the ship; Light: a call | A |
-| `test/story/agent-pulse.test.js` | update | ends on a result (A); a row names its agent (B) | A, B |
 | `test/docs/{switch-part-f,gaps-23-12-texts}.test.js`, `test/unit/workflow-self-fixes.test.js` | update | pr-shipper is for a stopped ship | A |
 | `test/story/agents-per-profile.test.js` | update | pr-shipper and ci-fixer per story | B |
-| `test/unit/workflow-map.test.js`, `test/story/workflow-map.test.js`, `test/story/next-start.test.js` | update | the event rows; `next` prints calls; several starts | B |
 
 ## Build order
 - **Step 1, one builder**: the table, `openSteps` with the closed-story filter, the ship row with its story (`scripts/lib/runs.js`).
