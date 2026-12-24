@@ -25,7 +25,7 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, 
     if (!strict && (found?.path === "short" || found?.steering)) lines.push(`PR #${pr.number} changes text that needs a reader, and a reader needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
     if (strict) lines.push(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
     if (profile.knobs.review !== "none" && !lines.length) {
-      // #1307 value 2: this project's own work branch needs a story; a fork, contributor or bot is the person's plain merge
+      // #1307 value 2: this project's own work branch needs a story; a fork, contributor or automation is the person's plain merge
       if (!pr.isCrossRepository && (gate.config.branches.prefixes || []).some((one) => pr.headRefName.startsWith(`${one}/`))) lines.push(`PR #${pr.number}: nobody reviewed this, and a review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the card-reviewer`);
       else if (!approved) console.log(`PR #${pr.number}: nobody reviewed this`);
     }
