@@ -20,7 +20,7 @@ const titles = (p) => gapsOf(p).map((item) => item.title).sort();
 const findings = (p, id = 1) => (openStore(p.main).read().items.find((item) => item.id === id).log || []).filter((entry) => entry.type === "finding");
 
 /** a builder's report on story #1: the gap lines, "Processes left", the fact line last */
-const built = (p, ...gaps) => [`DONE: built é`, ...gaps, "Processes left: none",
+const built = (p, ...gaps) => [`DONE: built é`, ...gaps, "Not run: none", "Processes left: none",
   `fact: built branch=${gitIn(p.wt, "rev-parse", "--abbrev-ref", "HEAD").trim()} commit=${p.head()}`].join("\n");
 const TWO = ["gap: The hook drops a line é [scripts/a.js, scripts/b.js]", "gap: The brief has no branch é"];
 
