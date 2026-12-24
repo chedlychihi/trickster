@@ -59,6 +59,10 @@ recorded in `broken[]` with a story, put into a lane, or explained in the pull r
 9. `trickster audit --stories` (Claude Code asks the user; never a subagent).
 10. The rows in this order, one commit a kind: rules, agents, hooks, plan, checks. A row that turns out wrong becomes
     keep, named in the pull request. Anything beyond the table is a new question.
+    Then a last read of the old docs: `trickster:explore-cheap` reads each kept rule file, skill and command beside
+    trickster's rules. Deprecated or doubled by a core rule: the line goes. Wrong place: it moves to the team playbook.
+    Contradiction: the user chooses; a line against a safety gate goes. All finds are one question to the user; a
+    changed file becomes a **turn into** row with its `items`.
 11. `trickster audit --check` until it exits 0: each `open:` line is work left. Stopped halfway: it names the rest.
 12. The pull request's text is what `--check` prints: the table, its lines and the way back. The user merges it on
     GitHub. Setup steps 10 and 11 come after the merge.

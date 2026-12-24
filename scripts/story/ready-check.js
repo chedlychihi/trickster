@@ -86,7 +86,7 @@ function check(store, { text, parts, touches, branch, ref, file, fetch = false }
   if (!files.length) return { stops, warns };
   const { refusal } = require("../lanes/approval");
   const trust = require("../lib/main-checkout").trustDir(store.root);
-  const unapproved = require("../lanes/plan").makePlan(config, files).lanes.filter((lane) => refusal(trust, lane.command, config.env?.pass, store.root, lane.testGlob) !== null);
+  const unapproved = require("../lanes/plan").makePlan(config, files, { baseConfig: config }).lanes.filter((lane) => refusal(trust, lane.command, config.env?.pass, store.root, lane.testGlob) !== null);
   if (unapproved.length) warns.push(`lanes not approved in this clone: ${unapproved.map((lane) => lane.name).join(", ")}`);
   const kind = require("../codex/kinds").kindOf(files, config, store.root);
   if (kind.never) warns.push(`Codex will not take this ${kind.kind} job (${kind.setting})`);

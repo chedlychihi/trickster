@@ -12,10 +12,10 @@ const { git } = require("./context");
 const { remoteBase } = require("../lib/branches");
 const Status = require("./status");
 const { withBase } = require("../lanes/base-worktree");
-const { allLanes, makePlan, mergeBase, matches } = require("../lanes/plan");
+const { allLanes, makePlan, fullOnly, mergeBase, matches } = require("../lanes/plan");
 const { cacheFor, runCachedLane } = require("../lanes/cache");
 const { isApproved, refusal } = require("../lanes/approval");
-const { unapprovedText, configChanges } = require("../lanes/unapproved");
+const { unapprovedText, configChanges, configAtBase } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
 const { lintFile, linesOnBase } = require("../checks/cheap-gates");
 const { specCasesOf } = require("../lib/config-work");
@@ -169,10 +169,12 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       const expand = (lane) => require("../lanes/globs").expandLane(dir, lane);
       const reach = require("../lanes/helper-reach").helperReach(dir, allLanes(config)); // #710: the tree judged is the tree scanned
       const planOf = (changed, head) => {
-        const plan = makePlan(config, changed, { all: every, reach, configLanes: configChanges(root, base, undefined, head) });
-        const empty = plan.empty || !plan.lanes.length;
-        return { ...plan, lanes: (empty ? allLanes(config) : plan.lanes).map(expand),
-          forced: empty ? allLanes(config).map((lane) => lane.name) : plan.forced };
+        const baseConfig = configAtBase(root, base, head);
+        const plan = makePlan(config, changed, { all: every, reach, baseConfig, configLanes: configChanges(root, base, undefined, head) });
+        const empty = plan.empty || !plan.lanes.length, out = empty ? fullOnly(config, baseConfig) : new Set(); // #1274
+        const rest = allLanes(config).filter((lane) => !out.has(lane.name));
+        return { ...plan, lanes: (empty ? rest : plan.lanes).map(expand), forced: empty ? rest.map((lane) => lane.name) : plan.forced,
+          leftOut: [...new Set([...(plan.leftOut || []), ...out])] };
       };
       const parts = froms.map((from) => ({ from, files: filesOf(from) })).map((one) => ({ ...one, lanes: planOf(one.files, one.from).lanes, tip: isBehind(root, base, one.from) ? null : dir })); // a behind head is judged by its diff (#375)
       const files = parts.length ? [...new Set(parts.flatMap((one) => one.files))] : filesOf(sha);

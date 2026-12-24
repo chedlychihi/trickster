@@ -101,4 +101,4 @@ function refusal(command) {
   return judge(call.replace(/\\\r?\n/g, " ")) ? WHY(named(call)) : null;
 }
 
-module.exports = { refusal };
+module.exports = { refusal, parse, commandOf };

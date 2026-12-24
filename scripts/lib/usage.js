@@ -4,6 +4,7 @@ const VERSION = require("../../package.json").version;
 const USAGE = `trickster ${VERSION}
   setup --detect | --answers <file>   what /trickster:setup runs: --detect prints what it proposes (writes nothing);
                                       --answers writes trickster.config.json, .gitignore, the plugin pin and the clone letter;
+                                      --ship ask|free makes \`ship\` and \`merge\` ask you first, or no longer;
                                       --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it;
                                       --statusline [--replace] shows the running agents in Claude Code's status line;
                                       --rtk installs rtk and its hook in your home folder (on your yes), --remove-rtk undoes it
