@@ -50,7 +50,7 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
     catch (error) { return stop(1, `Push refused: ${error.message}`); }
     testsHere(ctx, base);
     try {
-      const profile = require("../lib/profile").profileAt(ctx, { config: gate.config, story, files: changedFiles(ctx.root, base) });
+      const profile = require("../lib/profile").profileAt(ctx, { config: gate.config, story, files: changedFiles(ctx.root, base), settings: require("../ship/settings-diff").ofWork(ctx.root, base) });
       console.log(require("../ship/profile-gate").lineOf(profile));
       const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
         "--json", "number,url,headRefName,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })

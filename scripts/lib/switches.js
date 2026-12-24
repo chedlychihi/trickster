@@ -36,6 +36,11 @@ const SWITCHES = [{
   line: (value) => `auto merge: ${value}`,
   looser: "the session merges a green, approved PR by itself with trickster merge <pr> --auto; a risky PR still waits by day",
 }, {
+  name: "riskyMerge", type: "onoff", default: "off", owner: true,
+  reader: ["scripts/ship/auto-merge.js"],
+  line: (value) => `risky merge: ${value}`,
+  looser: "with auto merge on, --auto also merges a green, approved risky PR by day, never in Away",
+}, {
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value, entry) => `night run: ${value === "off" ? "off" : `until ${value}${isNightCap(entry?.cap) ? `, night cap ${entry.cap}%` : ""}`}`, // #1003

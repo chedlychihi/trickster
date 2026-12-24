@@ -18,7 +18,7 @@ function printAt(ctx, { base, story: id, files }) {
   try { config = baseGate(ctx.root, base || loadBaseConfig(ctx.root).branches.base, { timeout: 5000 }).config; } catch { config = null; /* unread base: strict from the code's defaults */ }
   try { list = files(); } catch { list = null; /* unread diff: strict */ }
   const { story } = linkedStory(ctx.root, ctx.config, { id, branch: ctx.branch });
-  const profile = profileAt(ctx, { config, story, files: list });
+  const profile = profileAt(ctx, { config, story, files: list, settings: require("./settings-diff").ofWork(ctx.root, base || config?.branches.base) });
   // shortcut: the config's systems of `pr`, not GitHub's variable (this line is printed offline too); `trickster profile` reads it
   console.log(lineOf(profile, config?.prGate.ci === "github" ? systemsFor({ config, check: "pr" }).systems : null));
   return { ...profile, github: config?.prGate.ci === "github" };
