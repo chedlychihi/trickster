@@ -21,8 +21,6 @@ const { createEvents } = require("./events");
 const { action, askHold } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
-const { readReport } = require("./reports");
-const { renderMarkdown } = require("./markdown");
 const { ROUTES, rightOf } = require("./routes");
 const { loadAssets } = require("./assets");
 const { stateData } = require("./rows");
@@ -149,11 +147,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
       return send(res, body ? 200 : 404, body || { error: "Not found" });
     }
     if (name === "api" && id === "reports" && route.length === 4) {
-      const report = readReport(root, state.config, more, route[3]);
-      if (report.status !== 200 || url.searchParams.has("file")) return send(res, 404, { error: "Not found" });
-      const { name: title, at, size, text, truncated } = report;
-      // `?text`: the Plan's read-only window shows the file as written (dash-31)
-      return send(res, 200, { name: title, at, size, ...(url.searchParams.has("text") ? { text } : { html: renderMarkdown(text) }), truncated });
+      const body = require("./documents").readDocument(state, more, route[3], url.searchParams);
+      return send(res, body ? 200 : 404, body || { error: "Not found" });
     }
     if (name === "api" && id === "pictures" && route.length === 3) {
       const found = pictureFile(state.store, more);
