@@ -13,7 +13,7 @@ const { openStore } = require("../../scripts/story/store");
 const FAKE_GH = path.join(ROOT, "test", "helpers", "fake-gh.js");
 const AT = "2026-11-20T10:00:00.000Z";
 const item = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", needs: null, agent: null, link: null, steps: [], nextStep: 1,
-  order: id, by: "you", addedAt: AT, updatedAt: AT, touchedAt: AT, doneAt: null, closedBy: null, level: "story", stageLog: [{ stage: fields.stage || "todo", at: AT, by: "you" }], log: [], ...fields });
+  order: id, by: "you", addedAt: AT, updatedAt: AT, touchedAt: AT, checkedAt: new Date().toISOString(), doneAt: null, closedBy: null, level: "story", stageLog: [{ stage: fields.stage || "todo", at: AT, by: "you" }], log: [], ...fields });
 const steps = (texts) => texts.map((text, at) => ({ id: at + 1, text, type: "task", done: false, at: AT, addedAt: AT, serves: 1 }));
 const pr = (number, state, branch) => ({ number, state, title: `PR ${number}`, headRefName: branch, baseRefName: "main", ...(state === "MERGED" ? { mergedAt: AT, closedAt: AT } : {}) });
 const main = (id, title, doneWhen = ["The totals add up"]) => item(id, title, { level: "main", mainState: "active", doneWhen });

@@ -27,7 +27,7 @@ function partsOf(row, one) {
   if (!one.running || one.source !== "github") return own;
   return [...own, ...row.all.filter((part) => part.status === "red" && !own.some((each) => id(each) === id(part))).map((part) => ({ ...part, before: true }))];
 }
-const OnGitHub = ({ url }) => url && <a class="btn" data-small href={url} target="_blank" rel="noreferrer">Open on GitHub</a>;
+const OnGitHub = ({ url, says = "Open on GitHub" }) => url && <a class="btn" data-small href={url} target="_blank" rel="noreferrer">{says}</a>;
 
 function LogWindow({ one, place, name, choose, onClose }) {
   const log = useLog(one.id, place, true);
@@ -41,7 +41,7 @@ function Said({ one, part, all, full, stop }) {
   const lines = running ? part.tail : red ? part.got?.lines : undefined;
   const copy = async () => { try { await navigator.clipboard.writeText(lines.join("\n")); setCopied("Copied"); } catch { setCopied("Not copied"); } };
   const url = part.url || one.url;
-  const open = pc ? <Button control="full-log" small onClick={() => full(part.place)} /> : <OnGitHub url={url} />;
+  const open = pc ? <Button control="full-log" small onClick={() => full(part.place)} /> : <OnGitHub url={url} says={part.before ? "Open the failed run" : undefined} />;
   if (!running && !lines?.length) {
     const why = red ? reasonOf(part) : { say: part.status === "green" ? "passed." : part.status === "waiting" ? "waits to run." : "did not run." };
     return <div class="checks-said">

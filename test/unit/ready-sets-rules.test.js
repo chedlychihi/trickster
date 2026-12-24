@@ -33,7 +33,7 @@ const SILENT = [ // [why no question, knobs]
   ["needs trickster words; Careful sets it to 0", ["shortLines"]],
   ["asked once, on its own, while nothing is set (test/install/setup-asks.test.js)", ["builderCheckOn"]],
   ["minor", ["waitDays", "chatTitles"]],
-  ["technical", ["partItems", "quietMinutes", "lessonMin", "archiveDays", "handoffDir"]],
+  ["technical", ["partItems", "quietMinutes", "lessonMin", "archiveDays", "pointsDays", "handoffDir"]],
   ["old, or removed after #1192", ["until"]],
 ];
 const silent = new Set(SILENT.flatMap(([, knobs]) => knobs));

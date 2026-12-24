@@ -15,7 +15,7 @@ const USAGE = {
   move: "Usage: trickster story step move <id>.<n> --to <story>|track",
   drop: 'Usage: trickster story step drop <id>.<n> --why "<text>" (at most 200 characters)',
 };
-const git = (root, ...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 60000 });
+const git = (root, ...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
 
 /** The refusal while a merge of `host`'s PR runs (merge.js's lock): a line added now would be merged over */
 function merging(root, host) {
@@ -91,7 +91,7 @@ function toStory(list, item, step, to, { now, root }) {
   if (busy) return refused(409, busy);
   if (!isFolded(step) && openSteps(host.steps || []) >= MAX_OPEN) return refused(409, tooMany(host.id));
   const id = host.nextStep || Math.max(0, ...(host.steps || []).map((one) => one.id)) + 1;
-  const { serves, commit, ...line } = step;
+  const { serves, commit, unclear, ...line } = step; // a moved line is a new point: its question goes (#689)
   const lines = host.doneWhen?.length || 0;
   const moved = { ...line, id, ...(serves && lines ? { serves: Math.min(serves, lines) } : {}) };
   const source = list.items.find((one) => one.id === step.from && one.resolution?.kind === "put into");
@@ -153,4 +153,4 @@ function run(command, rest, context) {
   return 0;
 }
 
-module.exports = { run, merging };
+module.exports = { run, merging, ended, git };

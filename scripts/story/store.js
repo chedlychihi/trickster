@@ -69,7 +69,8 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     return { ...list, next: Math.max(list.next, ...ids.map((id) => id + 1)) };
   };
   const observed = (list, seen = look()) => asRead(dir, list, seen, now);
-  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, specsPr, back, ...item }) => item) });
+  const answered = (item) => { if (item.unclear && require("./steps").openLines(item).length) delete item.unclear; return item; }; // a story's own question goes when it gets lines (#689)
+  const bare = (list) => ({ ...list, items: list.items.map(({ stage, history, agentAt, readyAt, closedBy, legacyStage, agreed, leaf, specOwn, specsPr, back, ...item }) => answered(item)) });
   // a damaged list names the command that gets it back (#1189)
   const raw = () => {
     try { return readState(file, null); } catch (error) {

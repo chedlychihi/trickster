@@ -36,6 +36,8 @@ test("part G: old entries become one plain line each, without 'hook' or 'claude'
   const history = () => text(page, "[data-win-history]");
   const rows = () => parts(page, "[data-win-history] [data-entry]");
   assert.doesNotMatch(history(), /Waiting on the GitHub check/, "a paused agent is no main point");
+  const listed = /main points of (\d+)/.exec(history())?.[1]; // #1305: the tab counts what its list shows
+  assert.equal(/\d+/.exec(words(part(page, '[data-tab="history"]')))?.[0], listed, "the History tab and the list's total");
   part(page, '[data-history-switch="all"]').click();
   await page.until(() => /Waiting on the GitHub check/.test(history()), 6000, "everything");
   const count = (pattern) => rows().filter((el) => pattern.test(words(el))).length;

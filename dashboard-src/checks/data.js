@@ -39,7 +39,8 @@ export function progressOf(row, parts) {
     const now = parts.find((part) => part.status === "running");
     const own = parts.filter((part) => !part.before).length;
     const before = [...new Set(parts.filter((part) => part.before).map((part) => partLabel(part, parts)))].join(", ");
-    return `${own ? `Running: ${count("green") + count("skipped")} of ${own} done${now ? `, now: ${now.name}` : ""}` : "Running"}${before ? `, failed before: ${before}` : ""}`;
+    const failed = [...new Set(parts.filter((part) => !part.before && part.status === "red").map((part) => partLabel(part, parts)))].join(", ");
+    return `${own ? `Running: ${count("green") + count("skipped")} of ${own} done${failed ? `, failed: ${failed}` : ""}${now ? `, now: ${now.name}` : ""}` : "Running"}${before ? `, failed before: ${before}` : ""}`;
   }
   const red = parts.filter((part) => part.status === "red");
   if (red.length) {

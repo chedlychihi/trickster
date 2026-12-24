@@ -244,3 +244,14 @@ test("main's row is named by its commit's title with the pull request; Earlier n
   assert.deepEqual(page.$$("[data-earlier] .h-segs i").map((el) => el.getAttribute("data-tone")), ["red"]);
   assert.match(words(page.$("[data-earlier] .h-mid")), /^since /);
 });
+
+test("Earlier names the red and the running ones in Now in one phrase (#1305)", { timeout: 120000 }, async (t) => {
+  const on = { headBranch: "feature/two", headSha: H.sha(9), event: "pull_request" };
+  const prepare = (w) => {
+    building(w, "Two", "feature/two");
+    w.check("go", { at: ago(2), branch: "feature/go", lanes: [part("unit", "running", { startedAt: ago(1) })], pid: process.pid });
+  };
+  const { page } = await fromGithub(t, [run(2, "failure", 10, on)], { 2: lanes(2, [["unit", "failure"]]) }, { prepare });
+  await reads(page, () => nowKeys(page).length === 2, "the red story and the running branch in Now");
+  assert.match(words(page.$("[data-earlier]")), /1 red and 1 running, above in Now/);
+});
