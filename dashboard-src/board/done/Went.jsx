@@ -1,5 +1,5 @@
-// "How it went", the first line of the open Done section (docs/specs/done-section-look.md, part 2): the night report, what was started
-// and is not finished, and main. Each block opens its own thing; one with nothing to say is not there. Every text is a string of the page.
+// "How it went" (docs/specs/done-section-look.md, part 2): what was started and is not finished at the top of the left half, main at
+// the top of the right one (board-hotfix.md, value 5); the night report heads the left list. Every text is a string of the page.
 import { useState } from "preact/hooks";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
@@ -9,7 +9,7 @@ import { timeWords } from "./words.js";
 
 const short = (at, now) => timeWords(Date.parse(at), now).replace(/^today, /, "");
 
-function Report({ report, clock, reports }) {
+export function Report({ report, clock, reports }) {
   const [doc, setDoc] = useState(null);
   const open = () => { reports.read(report); setDoc({ ...report, kind: "night" }); };
   return <div class="went-b" data-went-report>
@@ -56,12 +56,11 @@ function Main({ main, since, clock }) {
   </div>;
 }
 
-export function Went({ data, meta, clock, reports }) {
-  const { report, main, open = [], since } = data;
-  if (!report && !main && !open.length) return null;
+export function Went({ data, meta, clock }) {
+  const { main, open = [], since } = data;
+  if (!main && !open.length) return null;
   return <div class="done-went">
-    {report && <Report report={report} clock={clock} reports={reports} />}
-    {open.length > 0 && <Unfinished rows={open} meta={meta} />}
-    {main && <Main main={main} since={since} clock={clock} />}
+    <div class="went-left">{open.length > 0 && <Unfinished rows={open} meta={meta} />}</div>
+    <div class="went-right">{main && <Main main={main} since={since} clock={clock} />}</div>
   </div>;
 }

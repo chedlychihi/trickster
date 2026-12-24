@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { keepFold } from "../../shared/keep.js";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { HeadSign, Section } from "../Section.jsx";
-import { Splitter } from "../Splitter.jsx";
+import { Splitter, halfUnit } from "../Splitter.jsx";
 import { useRows, useSize, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
@@ -16,12 +16,11 @@ import { DetourList, DoneList, DriftList, NeedsList } from "./PlanTiles.jsx";
 import { nextRows, planDate, stagesOf } from "./plan.js";
 
 const SHARES = [["done", "green"], ["waiting", "you"], ["working", "work"], ["toStart", "todo"]];
-const unit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100; // px for one percent of the pair
 
 /** Two halves with the line that drags between them; `half` is the left one's share */
 function Pair({ half, children: [left, right] }) {
   return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }}>
-    {left}<Splitter vertical size={half} step={2} unit={unit} label="Width of the two halves" />{right}
+    {left}<Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />{right}
   </div>;
 }
 

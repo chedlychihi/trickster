@@ -5,7 +5,7 @@ import { Icon } from "../shared/Icon.jsx";
 import { shownOf } from "./sizes.js";
 
 /** The board's one footer: what lies below the view, at the end the way back */
-export const Foot = ({ below, of, end = "Back to top", onClick }) => <div class="lf" data-list-foot><button type="button" class={below > 0 || end === "Back to top" ? "lfb" : "lfb up"} onClick={onClick}><i><Icon name="right" size={14} /></i>{below > 0 ? `${below} more${of ? ` ${of}` : ""}` : end}</button></div>;
+export const Foot = ({ below, say, end = "Back to top", onClick }) => <div class="lf" data-list-foot><button type="button" class={below > 0 || say || end === "Back to top" ? "lfb" : "lfb up"} onClick={onClick}><i><Icon name="right" size={14} /></i>{say || (below > 0 ? `${below} more` : end)}</button></div>;
 
 /** A list without a height handle (board-follow-ups.md, value 1): the rows it starts with, and the most "n more" makes it */
 const SHORT = 5, LONG = 12;
