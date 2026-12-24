@@ -45,6 +45,9 @@ A first setup of a project with own agents, hooks or plan files, or `trickster a
      `core.hooksPath` without this yes.
    - when `allow` is not empty: "Allow trickster's own commands without a prompt?", listing every rule of `allow`. A yes sets `extras.allow`
      to true in the answers; a no leaves it out (nothing is allowed). Nothing is written before the owner's OK.
+   - its own question, on a first setup: "May trickster open and merge pull requests without asking you each time?" Yes (as today) or No.
+     Say with it: "No" stops a night run at its first pull request, and does not stop what auto merge starts by itself. On No, after step 4
+     run `trickster setup --ship ask`.
 4. **Write.** Save the confirmed answers as JSON in your scratchpad (the `answers` shape from step 1). Run
    `trickster setup --answers <file>` (on a re-run Claude Code asks the owner first: every `trickster setup` has an ask rule, and a subagent never runs it). On a first
    setup with GitHub CI, write without `extras.ci` and `extras.profile` (the workflow is one fixed file and needs no pinned copy). It writes: the
