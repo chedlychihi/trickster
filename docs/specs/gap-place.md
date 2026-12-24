@@ -61,3 +61,4 @@ Journey gap-place (`test/story/gap-place.test.js`):
 ## Status
 - 24-12: the user's yes to the idea and to this story as its home, in a question round. Written again after the critic; waits for the user's yes to this text.
 - Critic 24-12 at 3c687829, 8 findings: 1, 2 and 7 led to the new shape (a story takes gaps only at a builder's start, instead of lines pushed into a running build); 3 `put` and `reopen` instead of new steps; 4 hand-back field and place in the report; 5 no `scan`, only files named word for word; 6 the `gap?:` mark; 8 window, source and files of the last line.
+- 24-12: tests first: 82ccc2e4 (part G).
