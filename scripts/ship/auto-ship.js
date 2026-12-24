@@ -65,6 +65,8 @@ function decide(root, store, id, except, dry = false) {
   if (Steps.openPart(story)) return `auto-ship: ${branch} skipped: a part of the story is still open (${command})`;
   const why = busy(store, id, worktree, branch, command, except); // except: the reviewer whose own verdict command asks (still running)
   if (why) return `auto-ship: ${branch} skipped: ${why}`;
+  const cli = require("./start-cli").startCli(mainCheckout(root) || root, store.dir);
+  if (!cli) return `auto-ship: ${branch} skipped: no verified pinned copy to ship with; ship it by hand (${command})`;
   if (dry) return null; // asked only why it would not start
   let outcome = "running";
   // Checked and reserved under the queue's lock: a second ask before the ship's own start sees the reservation
@@ -75,7 +77,7 @@ function decide(root, store, id, except, dry = false) {
     let child;
     try {
       // TRICKSTER_AUTO_SHIP_EXEC: the tests' seam for a spawn that fails
-      child = spawn(process.env.TRICKSTER_AUTO_SHIP_EXEC || process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "ship", "--title", story.title || `Story ${id}`,
+      child = spawn(process.env.TRICKSTER_AUTO_SHIP_EXEC || process.execPath, [cli, "ship", "--title", story.title || `Story ${id}`,
         "--body", body, "--story", String(id)], { cwd: worktree, env: require("../lib/own-temp").putBack({ ...process.env }), detached: true, stdio: ["ignore", log, log], windowsHide: true, shell: false });
       child.on("error", () => {}); // a failed spawn has no pid (below); its error event must not crash the hook
       child.unref();

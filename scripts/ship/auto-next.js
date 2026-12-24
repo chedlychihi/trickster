@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
 const Ship = require("./auto-ship");
+const { startCli } = require("./start-cli");
 const { change, logOf } = require("../story/steps-merge");
 const { factsBy } = require("../story/open-steps");
 
@@ -15,12 +16,14 @@ function startMerge(root, store, id) {
   const story = step?.story;
   if (!step || step.who !== "trickster" || step.waits || !story.pr || story.ship?.head !== story.built.head || story.ship.status !== "green") return;
   const main = require("../lib/main-checkout").mainCheckout(root) || root;
+  const cli = startCli(main, store.dir);
+  if (!cli) return;
   change(store.dir, (state) => {
     if (state.starts?.[id]?.head === story.head) return;
     const log = fs.openSync(logOf(store.dir, id), "w");
     try {
       const env = require("../lib/own-temp").putBack({ ...process.env, TRICKSTER_AGENT: "auto-merge" });
-      const child = spawn(process.execPath, [path.join(__dirname, "..", "..", "bin", "trickster.js"), "merge", String(story.pr), "--auto"], { cwd: main, env, detached: true, stdio: ["ignore", log, log], windowsHide: true });
+      const child = spawn(process.execPath, [cli, "merge", String(story.pr), "--auto"], { cwd: main, env, detached: true, stdio: ["ignore", log, log], windowsHide: true });
       child.on("error", () => {}); // no pid: the call says so
       child.unref();
       state.starts = { ...state.starts, [id]: { head: story.head, pid: child.pid || 0 } };

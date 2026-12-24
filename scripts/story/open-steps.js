@@ -73,7 +73,7 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   const profile = Mode.profileOf(root, config, settings);
   const all = {
     ci: config.prGate.ci, builders: profile.builders,
-    autoMerge: require("../lib/switches").get(root, "autoMerge").value === "on",
+    autoMerge: require("../lib/switches").get(root, "autoMerge").value === "on" && require("../ship/start-cli").startCli(require("../lib/main-checkout").mainCheckout(root) || root, store.dir) !== null, // no CLI to start it: the merge is a call
     unattended: Mode.currentMode(root, config, store.now(), settings) === "Away" || profile.name === "night",
   };
   const contains = containsIn(root);
