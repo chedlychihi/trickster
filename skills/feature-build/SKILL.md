@@ -7,7 +7,7 @@ user-invocable: false
 # Feature build (spec first, tests first)
 
 The rules are rule `feature-spec` (`trickster rule rule:feature-spec`); this is the order to apply them. Before
-skipping a step or writing code yourself, read rule `no-shortcuts` (excuses, comments); end with its proof list.
+skipping a step or coding yourself, read rule `no-shortcuts` (excuses, comments); end with its proofs.
 
 An idea of the owner that joins a story (`story log … --idea`) goes back to its spec, same turn: test of worth and the four states in `list.md`, only after the yes to its play-back (`idea.md`).
 
