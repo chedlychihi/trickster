@@ -6,6 +6,7 @@ const path = require("node:path");
 
 const hhmm = (at) => `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 const undo = (what, how = "tell Claude") => ` Undo: ${how} "${what}".`;
+const same = (value) => `It is already ${value}, so that does not change.`; // a call that names the value in force
 const Switches = () => require("./switches");
 const WM = () => require("./workflow-mode");
 const configOf = (root) => { const C = require("./config"); return (root && C.loadConfig(root)) || C.withDefaults({}); };
@@ -47,7 +48,8 @@ function work(args, root) {
       said.push(`Let agents test their finished work ${PLACE[to]}? The checks before a merge stay where they are.${extra}${undo(`let agents test ${PLACE[now.set]}`)}`);
     } else if (WM().PROFILES.includes(arg.toLowerCase())) {
       const before = WM().profileName(root, config);
-      said.push(`Change the work speed from ${before} to ${arg.toLowerCase()}? This sets how much runs at once, how plans are checked and which tests run while building. The required tests and reviews before a merge stay.${undo(`work speed ${before}`)}`);
+      const to = arg.toLowerCase(), stays = "This sets how much runs at once, how plans are checked and which tests run while building. The required tests and reviews before a merge stay.";
+      said.push(to === before ? `Change the work speed? ${same(before)} ${stays}` : `Change the work speed from ${before} to ${to}? ${stays}${undo(`work speed ${before}`)}`);
     } else return null;
   }
   return said.join(" ") || null;
@@ -55,7 +57,7 @@ function work(args, root) {
 
 function profile(args, root) {
   if (args[0] === "--ci") {
-    return args.length < 2 ? null : `Change which systems GitHub tests on, for everyone in this project (${args.slice(1).join(", ")})? Code stays.${undo("set the GitHub systems back to what they were before")}`;
+    return args.length < 2 ? null : `Change which systems GitHub tests on, for everyone in this project (${args.slice(1).join(", ")})? Code stays.`; // the earlier systems are GitHub's to say, so no undo names them
   }
   let name, story = null, clear = false;
   const knobs = [];
@@ -74,23 +76,28 @@ function profile(args, root) {
   const state = Profile.readState(trustDir(root), stateDir(root, { config: configOf(root) }), () => {});
   const id = story === null ? null : Number(story);
   const now = Profile.current(table.default, state, id, () => {}).name;
+  const task = id === null ? "" : `for task ${id}`, said = []; // one sentence for each part of the call
+  if (name || (clear && !knobs.length)) {
+    const cleared = id === null ? { ...state, clone: undefined } : { ...state, stories: { ...state.stories, [id]: undefined } };
+    const to = name || Profile.current(table.default, cleared, id, () => {}).name;
+    const what = `Change how strictly work is checked, ${task || "in this copy of the project"}`;
+    const drops = clear ? " It also drops your own proof and parallel-run choices." : "";
+    said.push(to === now ? `${what}? ${same(now)}${drops} Your code stays.` : `${what}, from ${now} to ${to}?${drops} Your code stays.${undo(`check profile ${now}`)}`);
+  }
   if (knobs.length) {
     const held = Profile.overridesOf(state, id), onOff = (value) => (value ? "on" : "off");
     const words = knobs.map(({ key, to }) => `${key === "proof" ? "proof" : "parallel runs"}: ${to ?? "the profile's own"}`);
     const before = knobs.map(({ key }) => (key === "proof" ? `proof ${held.proof ?? table[now].proof}` : `parallel runs ${onOff(held.parallel ?? table[now].ci.parallel)}`));
-    return `Change how tests prove a change on this PC (${words.join(", ")})? Your code stays.${undo(`set it back to ${before.join(", ")}`)}`;
+    said.push(`Change how tests prove a change on this PC${task && ` ${task}`} (${words.join(", ")})? Your code stays.${undo(`set it back to ${before.join(", ")}`)}`);
   }
-  if (!name && !clear) return null;
-  const cleared = id === null ? { ...state, clone: undefined } : { ...state, stories: { ...state.stories, [id]: undefined } };
-  const to = name || Profile.current(table.default, cleared, id, () => {}).name;
-  return `Change how strictly work is checked, ${id === null ? "in this copy of the project" : `for task ${id}`}, from ${now} to ${to}? Your code stays.${undo(`check profile ${now}`)}`;
+  return said.join(" ") || null;
 }
 
 /** `set --ready`: the rows of the change list `settings --ready` prints */
 function ready(words, root) {
   const lines = [];
   require("../settings/ready").run(root, words, { write: false, out: (line) => lines.push(line) });
-  const rows = lines.slice(1, -1).map((row) => row.replace(" -> ", " to ").replace(/: (?=.* to )/, " "));
+  const rows = lines.slice(1, -1).map((row) => row.replace(/: ([^:]*) -> /, " from $1 to "));
   return rows.length ? `Change these settings, only in this copy of the project: ${rows.join(", ")}? The team's settings stay.${undo("set them back")}` : null;
 }
 
@@ -109,6 +116,7 @@ function cloneSetting(verb, args, root) {
   const before = shownValue(Settings.valueOf(config, found.key));
   const to = shownValue(clear ? Settings.valueOf(Settings.teamOf(root).config, found.key) : Settings.parseValue(raw)) ?? (clear ? "the project's own" : "empty");
   const label = require("../settings/ready-table").QUESTIONS.find((one) => one.knobs.some((knob) => found.key === knob || found.key.endsWith(`.${knob}`)))?.label || key;
+  if (before === to) return `Change ${label}, only in this copy of the project? ${same(before)} The team's settings stay.`;
   return `Change ${label}${before === null ? "" : ` from ${before}`} to ${to}, only in this copy of the project? The team's settings stay.${before === null ? "" : undo(`set it back to ${before}`)}`;
 }
 
@@ -125,7 +133,7 @@ const pc = (what, undoing, tail) => `${what}? ${tail}${undo(undoing)}`;
 const SETUP = {
   "--answers": ([file], root, cwd) => {
     let answers;
-    try { answers = JSON.parse(fs.readFileSync(path.resolve(cwd, file), "utf8").replace(/^\uFEFF/, "")); } catch { throw Object.assign(new Error(`Cannot read ${file}`), { refuse: true }); }
+    try { answers = JSON.parse(fs.readFileSync(path.resolve(cwd, require("../hooks/own-paths").typed(file)), "utf8").replace(/^\uFEFF/, "")); } catch { throw Object.assign(new Error(`Cannot read ${file}`), { refuse: true }); }
     const repo = answers?.repo || {}, create = ["private", "public"].includes(repo.create) ? repo.create : null;
     const parts = ["It writes its settings, CLAUDE.md and workflow files", answers?.extras?.allow === true && "lets Claude run trickster, tests and everyday git steps without asking",
       repo.init && "starts git here", repo.commit && "makes a first commit", create && `creates a ${create} project on GitHub`].filter(Boolean);
@@ -156,13 +164,15 @@ const ROWS = {
   set: (args, root) => cloneSetting("set", args, root),
   unset: (args, root) => cloneSetting("unset", args, root),
   approve,
-  setup: ([flag, ...rest], root, cwd) => (Object.hasOwn(SETUP, flag || "") ? SETUP[flag](rest, root, cwd) : null),
+  // a second flag is a call setup refuses or ignores: no sentence may stand for only part of it
+  setup: ([flag, ...rest], root, cwd) => (Object.hasOwn(SETUP, flag || "") && !rest.some((one) => one.startsWith("--") && !(flag === "--statusline" && one === "--replace"))
+    ? SETUP[flag](rest, root, cwd) : null),
   "first-push": () => "Upload this project's main version to GitHub for the first time? Your files stay. This has no undo here.",
   audit: (args) => (args.includes("--stories") ? `Add the proposed tasks to trickster's to-do list? Your code stays.${undo("remove those tasks")}` : null),
   ship: () => `Send this work to GitHub for review? The main version stays.${undo("close the pull request")}`,
   merge: (args) => {
-    const pr = args.find((one) => /^\d+$/.test(one));
-    const what = args.includes("--train") ? "every ready pull request" : pr ? `pull request ${pr}` : null;
+    const pr = args.find((one) => /^\d+$/.test(one)), max = args.includes("--max") && args[args.indexOf("--max") + 1];
+    const what = args.includes("--train") ? (max ? `up to ${max} ready pull requests` : "every ready pull request") : pr ? `pull request ${pr}` : null;
     return what ? `Add ${what} to the project's main version?${undo("revert it")}` : null;
   },
 };

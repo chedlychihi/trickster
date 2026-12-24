@@ -156,7 +156,10 @@ Test files: `test/unit/ask-gate.test.js`, `test/unit/show.test.js`
 
 ## Status
 
-Written and critiqued 24-12; tests first: the failing tests are on the branch; nothing built.
+Built 24-12, with one review fix round; the real run in the desktop app is not done. Where the build differs from the table:
+- A value that stays says `It is already <value>, so that does not change.` and offers no undo.
+- `profile --clear` adds that it drops the proof and parallel-run choices; the `--ci` sentence has no undo clause.
+- A call that changes several things gets one sentence for each.
 
 ## Critique
 

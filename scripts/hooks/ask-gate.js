@@ -56,7 +56,8 @@ function read(line, powershell, depth = 0, found = { calls: [], count: 0, folder
 }
 
 /** Is the whole line this one call: no second command, pipe, redirection, substitution or bracket outside quotes */
-const alone = (line, found) => found.count === 1 && found.calls[0].direct && !/[;&|<>(){}`$\r\n]/.test(line.trim().replace(/'[^']*'|"[^"]*"/g, ""));
+const alone = (line, found, powershell) => found.count === 1 && found.calls[0].direct
+  && !/[;&|<>(){}`$\r\n]/.test(line.trim().replace(powershell ? /^&/ : "", "").replace(/'[^']*'|"[^"]*"/g, ""));
 
 /** Does the checkout's own settings ask before this verb in this shell (`setup --ship ask`)? Unreadable: no */
 function shipAsks(root, tool, verb) {
@@ -75,6 +76,7 @@ function kindOf({ args: [verb, ...args], node }, { root, tool }) {
   if (!require("../lib/asks").VERBS.includes(verb) || (verb === "audit" && !args.includes("--stories"))) return null;
   if ((verb === "ship" || verb === "merge") && !shipAsks(root, tool, verb)) return null;
   if (args.includes("--help") || args.includes("-h")) return "help";
+  if (verb === "ship" && args[0] === "--queue") return null; // prints the queue only
   if (verb === "switch" && args.length < 2) return "read";
   if (verb === "work" && !args.length) return "read";
   if (verb === "profile" && (!args.length || (args.length === 2 && args[0] === "--story"))) return "read";
@@ -108,7 +110,8 @@ function gate(input) {
     if (kind === "read") return refuse(`Reading never asks: run trickster ${verb === "settings" ? "settings" : verb === "setup" ? "show --detect" : "show"}`);
     if (kind === "help") return refuse("Reading never asks: run trickster --help");
     if (kind === "all") return refuse("Approve one command at a time: trickster approve <lane>");
-    if (!alone(line, found)) return refuse(found.folder ? `Go to ${found.folder} first, as its own command. Then run alone: ${call.typed}` : `Run it alone: ${call.typed}`);
+    const powershell = tool === "PowerShell", typed = powershell && /^['"]/.test(call.typed) ? `& ${call.typed}` : call.typed; // a quoted program needs its & there
+    if (!alone(line, found, powershell)) return refuse(found.folder ? `Go to ${found.folder} first, as its own command. Then run alone: ${typed}` : `Run it alone: ${typed}`);
     const wait = !WAY_OUT.has(call.args.join(" ")) && held(root);
     if (wait) return refuse(wait);
     let description;

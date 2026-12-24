@@ -103,12 +103,13 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
   const p = repo(t);
   assert.equal(asked(p.main, "trickster profile strict"), 'Change how strictly work is checked, in this copy of the project, from standard to strict? Your code stays. Undo: tell Claude "check profile standard".');
   assert.match(asked(p.main, "trickster profile quick --story 5"), /checked, for task 5, from standard to quick\?/);
-  assert.match(asked(p.main, "trickster profile --clear"), /, in this copy of the project, from standard to standard\?/);
+  assert.match(asked(p.main, "trickster profile --clear"), /, in this copy of the project\? It is already standard/);
   assert.match(asked(p.main, "trickster profile --proof local"), /^Change how tests prove a change on this PC \(.+\)\? Your code stays\. Undo: tell Claude "set it back to .+"\.$/);
   assert.match(asked(p.main, "trickster profile --ci-parallel off"), /^Change how tests prove a change on this PC \(.+\)\?/);
-  assert.match(asked(p.main, "trickster profile --ci linux"), /^Change which systems GitHub tests on, for everyone in this project \(.+\)\? Code stays\. Undo: tell Claude "set the GitHub systems back to .+"\.$/);
-  for (const command of ["trickster set work.builderCheckOn github", "trickster set --unset work.builderCheckOn", "trickster unset work.builderCheckOn"]) {
-    assert.match(asked(p.main, command), /^Change .+, only in this copy of the project\? The team's settings stay\. Undo: tell Claude "set it back to .+"\.$|^Change [^?]+, only in this copy of the project\? The team's settings stay\.$/, command);
+  assert.match(asked(p.main, "trickster profile --ci linux"), /^Change which systems GitHub tests on, for everyone in this project \(.+\)\? Code stays\.$/);
+  assert.match(asked(p.main, "trickster set work.builderCheckOn github"), /^Change .+ from pc to github, only in this copy of the project\? The team's settings stay\. Undo: tell Claude "set it back to pc"\.$/);
+  for (const command of ["trickster set --unset work.builderCheckOn", "trickster unset work.builderCheckOn"]) {
+    assert.match(asked(p.main, command), /^Change .+, only in this copy of the project\? It is already pc, so that does not change\. The team's settings stay\.$/, command);
   }
   assert.match(asked(p.main, "trickster set --ready build=opus"), /^Change these settings, only in this copy of the project: .*model that writes the code.+ to .+\? The team's settings stay\. Undo: tell Claude "set them back"\.$/);
   assert.equal(asked(p.main, "trickster set --reset"), 'Remove every setting made with "trickster set" in this copy of the project? This has no undo.');
