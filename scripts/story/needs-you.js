@@ -111,10 +111,10 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   });
   return [
     ...left,
-    ...unclear,
     ...open.filter((item) => item.needs).map((item) => line("needs", item, clean(item.needs, 100))),
     ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved").map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
     ...open.filter((item) => item.stage === "look").map((item) => line("look", item, "your look")),
+    ...unclear,
     ...open.filter((item) => proposals(item)).map((item) => line("proposals", item, `${proposals(item)} proposal${proposals(item) === 1 ? "" : "s"}`)),
   ];
 }

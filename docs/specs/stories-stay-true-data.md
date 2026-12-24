@@ -8,14 +8,14 @@ Belongs to `stories-stay-true.md`.
 ### Which points (value 1)
 - Open story: not done, no resolution, no idea. Left out: punch lists (`isPunch`) and "[Retro] Session problems" stories.
 - The story itself is point `0`: `<id>.0`. Its `checkedAt` and question are kept on the story, those of a line on the step.
-- `twice`: same words after lower case and single spaces, in any open story. `ended`: the line starts with `Depends on`, names exactly one `#n`, and #n is done.
-- `points` prints a marked point with its mark. The reader does not get it. A mark is its answer (`twice`; `old plan` and `ended` are `old`), so the file may leave it out; a line in the file wins.
+- `twice`: same words after lower case and single spaces, in the same story; in another story only a hint. `ended`: the line is nothing but `Depends on #n` (closing punctuation allowed) and #n is done. `old plan`: only the bare plan line.
+- `points` prints a marked point with its mark. The reader does not get it. A mark is its answer (`twice`; `old plan` and `ended` are `old`), so the file may leave it out; a line in the file wins. The copy of a `twice` that stays (a folded wish, else the last) and a folded wish need a line.
 - The test for #84 uses a fixed copy of its old lines, not the live story.
 
 ### The answers file (values 2, 3)
 - The main conversation makes the folder (a detached worktree at `origin/<base>`), gives the reader the points, saves its answer as the file and removes the folder.
 - One line a point: `<id>.<n> built <file>: "<one line of code>"`, `<id>.<n> twice <id>.<n>`, `<id>.<n> old <reason>`, `<id>.<n> open`, `<id>.<n> unclear <question>`. Over 25 points: two reads, one file.
-- The quote is one line of at least 10 characters, compared without outer spaces, in `git show origin/<base>:<file>`. The commit is that line's `git blame` at the base; found more than once: the first.
+- The quote is one line of at least 10 characters, compared without outer spaces, in `git show origin/<base>:<file>`. The commit is that line's `git blame` at the base; found more than once: the first. The base is fetched first; a failed fetch, a file under `docs/specs/` or a test file: `built` is refused.
 - Without `--yes`: prints, writes nothing. `--yes 2,5` ticks those; `--yes none` ticks nothing. Both save all other answers.
 - `<id>.0 built` with a yes writes nothing but the check and prints `trickster story end <id> answered --why "<text>"`.
 - A point that ended since the read: refused, nothing written.

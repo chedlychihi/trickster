@@ -44,7 +44,7 @@ Leaving and off:
 ## Spec values
 1. **One place that knows the points.** New `scripts/story/points.js`: the points, their age (`checkedAt`, else `addedAt`; neither: due), what is due.
    - `trickster story points [<id>] [--json]` prints the due ones; it writes nothing.
-   - The script marks what needs no reader: `twice` (same words as another point), `old plan` (`Spec:`, `Tests first:`, `Build, review, ship`), `ended` (`Depends on #n`, and #n is done).
+   - The script marks what needs no reader: `twice` (same words as another point of the same story), `old plan` (only the bare line `Spec: <path>`, `Tests first: <commit or files>` or `Build, review, ship`), `ended` (nothing but `Depends on #n`, and #n is done). The same words in another story are only a hint: the reader answers.
 2. **Checked before work starts.** A point is due when nobody checked it for `pointsDays` days.
    - The first start of a story's work (spec-reviewer, test-writer, builder, Codex) and `card save` are refused while it has due points: `Blocked: 11 points of #84 were not checked for 27 days: trickster story points 84`.
    - Never refused: a fix round of a story in work, and the recovery of a start that was lost (else a finished builder's facts are not recorded).
@@ -52,7 +52,7 @@ Leaving and off:
 
    | Answer | What happens |
    |---|---|
-   | `built <file>: "<the code>"` | the quoted code must stand in that file on the base, else refused; ticked after the yes of value 3 |
+   | `built <file>: "<the code>"` | the quoted code must stand in that file on the fetched base, never `docs/specs/` or a test file, else refused; ticked after the yes of value 3 |
    | `twice <id>.<n>` | dropped, naming the one that stays; the last copy is never dropped |
    | `old <reason>` | dropped with the reason; unattended: a proposal, never a drop |
    | `open` | stays |
@@ -139,7 +139,7 @@ Journey points-net (`test/story/points-net.test.js`):
   1. A copy of #84's points → the script marks 9/12, 1, 2, 3; `points` writes nothing. A story without lines → one point, the story itself.
   2. Due points → spec-reviewer, test-writer, builder, Codex and `card save` refused; answers applied → they start. A fix round and a recovered start → not refused, facts recorded.
   3. `built` with code that is not on the base, a missing answer, both copies `twice` → refused, nothing changed. Without `--yes` → nothing ticked.
-  4. An agent applies → refused. Night run and Away → `old` is a proposal, `twice` is written.
+  4. An agent applies → refused. Night run and Away → `old` is a proposal (one per point), `twice` is written.
   5. A `from #x` line answered `old` → refused. `unclear` → in Needs you, the start goes on. `--unread` → open, logged, the start goes on.
 Journey points-alarm (`test/story/points-alarm.test.js`):
   1. The daily upkeep names the 2 oldest; done → no line; skipped 3 days → the line with number, oldest, last check and command.
@@ -166,3 +166,4 @@ Owner: agreed 23-12, values c975391b, main ae7293d90
 - 23-12: critic done. Next: the question round. Built after #1192 and #1208 are merged.
 - 23-12: tests first: the branch first test commit (points-net, points-alarm, lessons-close, points-rules).
 - 24-12: part A built (card rows 1 to 3). Open: History in `story show`, parts B and C.
+- 24-12: early read: the script marks narrowed (value 1); the owner is asked for this change.

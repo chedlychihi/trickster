@@ -7,20 +7,27 @@ const { isPunch } = require("./list-notes");
 const DAY = 86400000;
 const DAYS = 14; // part B: the work profile's `pointsDays`
 const PART = /^Part [^\s:]+:/;
-const OLD_PLAN = /^(?:Spec:|Tests first:|Build, review, ship)/i;
+// a mark answers for a reader, so it takes only a line that says nothing else (`Spec: <path>`, `Tests first: <commit or files>`)
+const FILE = "`?(?:[^\\s,`]+/[^\\s,`]+|[^\\s,`]+\\.[a-z]\\w*)`?";
+const PROOF = `(?:${FILE}|[0-9a-f]{7,40})`;
+const OLD_PLAN = new RegExp(`^(?:Spec:\\s*${FILE}|Tests first:\\s*${PROOF}(?:(?:,\\s*|\\s+(?:and\\s+)?)${PROOF})*|Build, review, ship)[.!]?\\s*$`, "i");
+const DEPENDS = /^Depends on #(\d+)\s*[.,;:!]*$/i;
 const USAGE = "Usage: trickster story points [<id>] [--json] | points <id> --apply <file> [--yes <n,…>|none] | points <id> --apply --unread";
 
 const isOpenStory = (item) => item.stage !== "done" && !item.resolution && !item.inbox && !isPunch(item)
   && !item.title.startsWith(require("./retro-log").TITLE);
 const same = (text) => String(text).toLowerCase().replace(/\s+/g, " ").trim();
 
-/** The one story a `Depends on` line names, when it is done: its number, else null */
+/** The story of a bare `Depends on #n` line, when it is done: its number, else null */
 function endedBy(list, text) {
-  const named = [...new Set([...text.matchAll(/#(\d+)/g)].map((hit) => Number(hit[1])))];
-  return /^Depends on\b/i.test(text) && named.length === 1 && list.items.some((item) => item.id === named[0] && item.stage === "done") ? named[0] : null;
+  const id = Number(DEPENDS.exec(text.trim())?.[1]);
+  return list.items.some((item) => item.id === id && item.stage === "done") ? id : null;
 }
 
-/** Every point of the open stories: { item, n, step, ref, text, days, due, mark, keeper, ended }; n 0 and no step: the story itself */
+/** What `points` says behind a point's text */
+const hint = ({ mark, keeper, ref, also }) => (mark ? `  [${mark}${mark === "twice" && keeper === ref ? ": this one stays, answer it" : ""}]` : also ? `  [same words as ${also}: answer it]` : "");
+
+/** Every point of the open stories: { item, n, step, ref, text, days, due, mark, keeper, also, ended }; n 0 and no step: the story itself */
 function pointsOf(list, now) {
   const all = [];
   for (const item of list.items.filter(isOpenStory)) {
@@ -33,18 +40,20 @@ function pointsOf(list, now) {
       all.push({ item, n, step, ref: `${item.id}.${n}`, text: step ? step.text : item.title, days, due: days === null || days >= DAYS });
     }
   }
-  // of equal lines one stays: a folded wish (never dropped), else the newest story's last
+  // of a story's equal lines one stays: a folded wish (never dropped), else the last. Another story's is only a hint
   const keeper = new Map(), count = new Map();
+  const group = (point) => `${point.item.id}\n${same(point.text)}`;
   const wish = (point) => (point.step.from === undefined ? 0 : 1);
   for (const point of all.filter((one) => one.step).sort((a, b) => wish(a) - wish(b) || a.item.id - b.item.id || a.n - b.n)) {
-    const key = same(point.text);
+    const key = group(point);
     keeper.set(key, point.ref);
     count.set(key, (count.get(key) || 0) + 1);
   }
   for (const point of all.filter((one) => one.step)) {
-    const key = same(point.text), ended = endedBy(list, point.text);
+    const key = group(point), ended = endedBy(list, point.text);
     const mark = OLD_PLAN.test(point.text) ? "old plan" : ended ? "ended" : count.get(key) > 1 ? "twice" : null;
-    Object.assign(point, { mark, ended, keeper: keeper.get(key) });
+    const also = all.find((one) => one.step && one.item !== point.item && same(one.text) === same(point.text))?.ref;
+    Object.assign(point, { mark, ended, also, keeper: keeper.get(key) });
   }
   return all;
 }
@@ -56,8 +65,8 @@ function run(rest, context) {
   const target = words.length ? local(words[0]) : {};
   if (target.error) { err(target.error); return 1; }
   const due = pointsOf(store.read(), store.now()).filter((point) => point.due && (!target.id || point.item.id === Number(target.id)));
-  if (rest.includes("--json")) out(JSON.stringify(due.map(({ ref, text, days, mark }) => ({ ref, text, days, mark: mark || null }))));
-  else out(due.length ? due.map((point) => `${point.ref}  ${point.text.replace(/\s+/g, " ")}${point.mark ? `  [${point.mark}${point.mark === "twice" && point.keeper === point.ref ? ": this one stays, answer it" : ""}]` : ""}`).join("\n") : "No point is due");
+  if (rest.includes("--json")) out(JSON.stringify(due.map(({ ref, text, days, mark, also }) => ({ ref, text, days, mark: mark || null, also: also || null }))));
+  else out(due.length ? due.map((point) => `${point.ref}  ${point.text.replace(/\s+/g, " ")}${hint(point)}`).join("\n") : "No point is due");
   return 0;
 }
 

@@ -5,6 +5,8 @@ const S = require("./stories");
 const M = require("./management");
 const { pointsOf, USAGE } = require("./points");
 const { ended, git } = require("./checklist");
+const { openProposals } = require("./needs-you");
+const { isTestFile } = require("../checks/feature-tests");
 const { clean, clip, iso, refused } = require("./text");
 
 const LINE = /^#?(\d+\.\d+)\s+(built|twice|old|open|unclear)(?:\s+(.*))?$/;
@@ -12,6 +14,8 @@ const LINE = /^#?(\d+\.\d+)\s+(built|twice|old|open|unclear)(?:\s+(.*))?$/;
 /** The base's commit that holds the quoted line, else why not */
 function quoted(store, file, quote) {
   const base = `origin/${store.config.branches.base}`;
+  // a spec or a test says what should be, never that it is built
+  if (/^docs\/specs\//i.test(file) || isTestFile(file, store.config)) return { error: `${file} is a spec or a test file: no proof of built` };
   if (quote.length < 10) return { error: "the quoted code is under 10 characters" };
   const shown = git(store.root, "show", `${base}:${file}`);
   const at = shown.status === 0 ? shown.stdout.split(/\r?\n/).findIndex((line) => line.trim() === quote) : -1;
@@ -24,7 +28,8 @@ function quoted(store, file, quote) {
 function answersOf(store, path) {
   let text;
   try { text = require("node:fs").readFileSync(path, "utf8"); } catch (error) { return { error: `${path} could not be read: ${error.message}` }; }
-  const answers = new Map();
+  const answers = new Map(), base = store.config.branches.base;
+  let fetched = false;
   for (const line of text.split(/\r?\n/).map((one) => one.trim()).filter(Boolean)) {
     const [, ref, verb, rest = ""] = LINE.exec(line) || [];
     if (!ref || answers.has(ref) || (verb !== "open" && !rest.trim())) return { error: `${ref && answers.has(ref) ? "answered twice" : "not an answer"}: ${line}` };
@@ -32,9 +37,13 @@ function answersOf(store, path) {
     if (verb === "built") {
       const match = /^(.+?):\s*"(.*)"$/.exec(rest.trim());
       if (!match) return { error: `${ref}: built <file>: "<one line of code>"` };
-      const found = quoted(store, match[1], match[2].trim());
+      // once: the quote is judged against the base as it is now, never an older copy
+      if (!fetched && git(store.root, "fetch", "--quiet", "origin", base).status !== 0) return { error: `${ref}: git fetch origin ${base} failed, so no \`built\` answer is taken` };
+      fetched = true;
+      const file = require("node:path").posix.normalize(match[1].replace(/\\/g, "/"));
+      const found = quoted(store, file, match[2].trim());
       if (found.error) return { error: `${ref}: ${found.error}` };
-      Object.assign(answer, { file: match[1], quote: match[2].trim(), commit: found.commit });
+      Object.assign(answer, { file, quote: match[2].trim(), commit: found.commit });
     }
     if (verb === "twice") answer.value = rest.trim().replace(/^#/, "");
     answers.set(ref, answer);
@@ -65,7 +74,7 @@ function planned(list, id, answers, now) {
     if (point.step?.from !== undefined && ["old", "twice"].includes(answer.verb)) return refused(409, `${point.ref} is the wish #${point.step.from}: only built, open or unclear: nothing written`);
     if (answer.verb === "twice" && (dropped.has(answer.value) || !all.some((one) => one.ref === answer.value))) return refused(409, `${point.ref} twice ${answer.value}: the copy that stays must be an open point, not dropped too: nothing written`);
   }
-  return { item: found.item, final };
+  return { item: found.item, final, all };
 }
 
 /** The story with every answer written; `ticked`: the numbers of the `built` points the main conversation named */
@@ -89,7 +98,8 @@ function written(item, final, { ticked, unattended, now }) {
       const reason = clip(verb === "old" ? value : `twice ${value}`, 200);
       // the story itself, and an `old` nobody watches, are only ever proposed
       if (!point.step || (verb === "old" && unattended)) {
-        const text = point.step ? `step drop ${n}: ${reason}` : `end #${item.id}: ${reason}`;
+        const head = point.step ? `step drop ${n}:` : `end #${item.id}:`, text = `${head} ${reason}`;
+        if (openProposals(next).some((entry) => entry.text.startsWith(head))) { said.push(`${point.ref} is proposed already`); continue; }
         const done = proposal({ items: [next] }, next, text, { by: "claude", now, exit: point.step ? "step-drop" : "end" });
         if (done.error) return done;
         next = done.item;
@@ -149,7 +159,9 @@ function run(rest, { store, out, err, local, caller }) {
     const plan = check(store.read());
     if (plan.error) return fail(plan.error);
     for (const { point, answer } of plan.final) {
-      out(answer.verb === "built" ? `${point.ref}  ${point.text}\n    ${answer.file} (${answer.commit.slice(0, 9)}): ${answer.quote}` : `${point.ref}  ${answer.verb}${answer.value ? ` ${answer.value}` : ""}`);
+      const kept = answer.verb === "twice" ? `: ${plan.all.find((one) => one.ref === answer.value).text}` : "";
+      const said = answer.verb === "built" ? `${answer.file} (${answer.commit.slice(0, 9)}): ${answer.quote}` : `${answer.verb}${answer.value ? ` ${answer.value}` : ""}${kept}`;
+      out(`${point.ref}  ${point.text}\n    ${said}`);
     }
     out("Nothing written: run it again with --yes <n,…> naming the built points to tick, or --yes none");
     return 0;

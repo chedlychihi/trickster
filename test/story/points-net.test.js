@@ -38,7 +38,7 @@ const away = (p) => {
 };
 
 /** A made-up copy of an old story's lines: 1-3 are the old plan, 9 and 12 say the same */
-const OLD = ["Spec: the totals é", "Tests first: the totals", "Build, review, ship", "Show the total in the cart", "Keep the cart after a reload",
+const OLD = ["Spec: docs/specs/totals-é.md", "Tests first: test/totals.test.js", "Build, review, ship", "Show the total in the cart", "Keep the cart after a reload",
   "Name the currency", "Refuse a negative amount", "Round to two places", "Warn when the cart is full", "Log every refund", "Sort the lines by name", "warn   when the CART is full"];
 
 test("points prints each due point with the script's marks, a story without lines as its own point, and writes nothing", T, (t) => {
@@ -113,7 +113,7 @@ test("apply refuses code that is not on the base, a missing answer and two copie
 });
 
 test("--yes ticks only the named built points with the base commit; marks need no line; a story is never ended by built", T, (t) => {
-  const p = project(t, [aged(1, ["Show the total", "Sum the cart", "Spec: the totals"]), aged(2, [])]);
+  const p = project(t, [aged(1, ["Show the total", "Sum the cart", "Spec: docs/specs/totals.md"]), aged(2, [])]);
   const commit = base(p);
   p.applied(1, p.answers(`1.1 built src/value.js: "${CODE}"`, `1.2 built src/value.js: "${CODE}"`), "--yes", "1");
   assert.deepEqual([p.stepOf(1, 1).done, p.stepOf(1, 1).commit], [true, commit]);

@@ -15,7 +15,7 @@ const USAGE = {
   move: "Usage: trickster story step move <id>.<n> --to <story>|track",
   drop: 'Usage: trickster story step drop <id>.<n> --why "<text>" (at most 200 characters)',
 };
-const git = (root, ...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 60000 });
+const git = (root, ...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
 
 /** The refusal while a merge of `host`'s PR runs (merge.js's lock): a line added now would be merged over */
 function merging(root, host) {

@@ -13,7 +13,7 @@ const T = { timeout: 120000 };
 test("Part lines of an agreed story, ideas, ended stories and session stories are no points; ended needs its one story done", T, (t) => {
   const done = { doneAt: ago(1), resolution: { kind: "done", by: "you", at: ago(1) } };
   const p = seed(world(t), [
-    aged(1, ["Part A: the list", "Part 1: the check", "Depends on #5 é", "Depends on #6", "Depends on #5 and #7"], 27, { agreed: { at: ago(27) } }),
+    aged(1, ["Part A: the list", "Part 1: the check", "Depends on #5.", "Depends on #6", "Depends on #5 and #7"], 27, { agreed: { at: ago(27) } }),
     aged(2, ["An idea's line"], 27, { inbox: true }),
     aged(3, ["A done line"], 27, done),
     aged(4, ["A problem"], 27, { title: "[Retro] Session problems 2026-01-01 10:00" }),
