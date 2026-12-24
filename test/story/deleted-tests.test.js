@@ -108,3 +108,26 @@ test("card review prints each such file, what is still there, the cleaned reason
   assert.match(out, /test\/cart\.test\.js[\s\S]*src\/cart\.js[\s\S]*the basket journey covers it/);
   assert.match(out, /Judge each reason against the code; one that is not true is blocking\./);
 });
+
+test("a renamed test that lost its module counts as deleted; a regex exec starts no command", T, (t) => {
+  const p = scene(t);
+  red(p.gate({ remove: ["test/cart.test.js"], files: { "test/stock.test.js": body(own("src/old")) } }), /test\/cart\.test\.js: src\/cart\.js is still there/);
+  const wt = (...args) => gitIn(p.wt, ...args);
+  put(p.main, "test/exec.test.js", body(own("src/old"), 'const found = /a/.exec("a");'));
+  gitIn(p.main, "add", "-A");
+  gitIn(p.main, "commit", "-qm", "a test with a regex");
+  wt("reset", "-q", "--hard", "main");
+  green(p.gate({ remove: ["test/exec.test.js", "test/old.test.js", "src/old.js"] }));
+});
+
+test("card review reads --base origin/main as main", T, (t) => {
+  const p = scene(t);
+  p.change({ remove: ["test/cart.test.js"] });
+  gitIn(p.wt, "update-ref", "refs/remotes/origin/main", "main");
+  const card = path.join(p.dir, "card.md"), stat = path.join(p.dir, "stat.txt");
+  fs.writeFileSync(card, "| # | Change | File | Test |\n|---|---|---|---|\n| 1 | Drop the cart test | `test/cart.test.js` | `test/cart.test.js` |\n");
+  fs.writeFileSync(stat, " test/cart.test.js | 4 ----\n 1 file changed, 4 deletions(-)\n");
+  const run = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "story", "card", "review", card, stat, "--base", "origin/main", "--branch", "feature/x"],
+    { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  assert.match(`${run.stdout}${run.stderr}`, /src\/cart\.js is still there/);
+});

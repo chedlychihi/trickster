@@ -10,6 +10,7 @@ const { gitIn, ROOT } = require("../helpers/project");
 const { gating, laneOf, lanesOf } = require("../helpers/merge-gate");
 const { makePlan, checkPlan } = require("../../scripts/lanes/plan");
 
+delete process.env.GITHUB_ACTIONS; // the children see this PC, also when the file runs on GitHub
 const T = { timeout: 240000 };
 const CONFIG = "trickster.config.json";
 const names = (plan) => plan.lanes.map((lane) => lane.name).sort();
@@ -82,6 +83,13 @@ test("check names the left-out group, and what was never green or too long for G
   assert.doesNotMatch(after, NEVER, "green with this command");
   p.release(`${command("release.js")} again`);
   assert.match(ok(p, check(p)), NEVER, "green only with an older command");
+});
+
+test("on GitHub the check says nothing about never green: there are no records there", T, (t) => {
+  const p = added(t);
+  process.env.GITHUB_ACTIONS = "true";
+  t.after(() => { delete process.env.GITHUB_ACTIONS; });
+  assert.doesNotMatch(ok(p, check(p)), NEVER);
 });
 
 test("check --all says never green before it starts, and runs the group", T, (t) => {
