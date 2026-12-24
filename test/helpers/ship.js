@@ -5,7 +5,9 @@ const { ROOT, bareRemote, gitIn } = require("./project");
 const { fixture, seed, put, read } = require("./lanes");
 
 function shipping(t, extra = {}) {
-  const p = fixture(t, extra);
+  // #1307: no review unless a test asks (prGate.profiles.standard.review): these tests are about something else
+  const profiles = { ...extra.prGate?.profiles, standard: { review: "none", ...extra.prGate?.profiles?.standard } };
+  const p = fixture(t, { ...extra, prGate: { ...extra.prGate, profiles } });
   p.remote = bareRemote(p);
   // origin reads as GitHub's acme/shop (the --repo of every gh call) while git reaches the bare repository through
   // insteadOf; a second remote must never be the one gh talks to.
