@@ -47,7 +47,7 @@ function logEntry(item, type, text, { by = "claude", now, fields = {}, cli = fal
 }
 
 /** A tool's report on the log: `report` with the agent's role and verdict when its text names them, else a `note` */
-const logReport = (item, text, options) => logEntry(item, reportFields(text) ? "report" : "note", text, { ...options, fields: reportFields(text) || {}, kind: "report" });
+const logReport = (item, text, options) => logEntry(item, reportFields(text) ? "report" : "note", text, { ...options, fields: { ...reportFields(text), plain: options?.plain }, kind: "report" });
 
 const resolution = (kind, fields, by, now) => ({ kind, ...Object.fromEntries(["to", "pr", "reason", "until"].filter((key) => fields[key] !== undefined).map((key) => [key, fields[key]])), by, at: iso(now) });
 const reports = (notes, by, at) => notes.flatMap((text) => String(text).match(/[\s\S]{1,2000}/g) || []).filter((text) => text.trim()).map((text) => reportEntry(text, by, at));

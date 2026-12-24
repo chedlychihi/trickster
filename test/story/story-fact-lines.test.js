@@ -93,9 +93,16 @@ test("the hand-back carries its for-you line to the stop; a last message with on
   const p = setup(t);
   const line = testsLine(p, "feature/a-1-cart");
   startAgent(p, "test-writer");
-  const done = hook(p, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", agent_id: "test-writer-1", agent_type: "trickster:test-writer", tool_input: { message: `DONE: 3 tests\nNot run: none\n${line}\nfor-you: The tests are written` } });
+  // the hand-back counts only when its delivery can be read in the agent's transcript
+  const before = process.env.CLAUDE_CONFIG_DIR, config = path.join(p.main, "claude config é");
+  process.env.CLAUDE_CONFIG_DIR = config;
+  t.after(() => { if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = before; });
+  const own = path.join(config, "projects", "a folder é", "agent-test-writer-1.jsonl");
+  fs.mkdirSync(path.dirname(own), { recursive: true });
+  fs.writeFileSync(own, `${JSON.stringify({ message: { content: [{ type: "tool_result", tool_use_id: "call-1", content: "delivered" }] } })}\n`);
+  const done = hook(p, { hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_use_id: "call-1", agent_id: "test-writer-1", agent_type: "trickster:test-writer", tool_input: { message: `DONE: 3 tests\nNot run: none\n${line}\nfor-you: The tests are written` } });
   assert.equal(done.status, 0, done.stderr);
-  stopAgent(p, "test-writer", "for-you: Something else");
+  hook(p, { hook_event_name: "SubagentStop", agent_type: "trickster:test-writer", agent_id: "test-writer-1", agent_transcript_path: own, last_assistant_message: "for-you: Something else" });
   assert.equal(written(p).length, 1);
   assert.deepEqual(kept(p).map((one) => one?.plain), ["The tests are written", "The tests are written"]);
 });
@@ -103,7 +110,7 @@ test("the hand-back carries its for-you line to the stop; a last message with on
 test("a for-you line over 140 characters or with a commit, a path, '#12' or a status word is not kept; the facts count, no finding", { timeout: 120000 }, (t) => {
   const p = setup(t);
   const line = testsLine(p, "feature/a-1-cart");
-  const say = (words) => stopAgent(p, "test-writer", `DONE: 3 tests\n\n${line}\nfor-you: ${words}`);
+  const say = (words) => { startAgent(p, "test-writer"); return stopAgent(p, "test-writer", `DONE: 3 tests\n\n${line}\nfor-you: ${words}`); };
   const longest = "a".repeat(140);
   say(longest);
   assert.equal(kept(p)[1].plain, longest, "140 characters are kept");

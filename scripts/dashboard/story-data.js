@@ -2,7 +2,8 @@
 const { readCard } = require("../story/cards");
 const { allAgentRuns } = require("./numbers");
 const { codexOf } = require("./story-codex");
-const { storyDocuments } = require("./documents");
+const { storyDocuments, specText } = require("./documents");
+const { historyRows, aboutSpec, filed } = require("./plain-words");
 const { lifeOf, factsOf } = require("./story-life");
 const { githubRepo } = require("./prs");
 const { rowOf } = require("./rows");
@@ -38,7 +39,7 @@ function runsOf(state, item, job) {
     if (seen.has(id) || runningIds.has(id)) continue;
     seen.add(id);
     const t = row.tokens, input = count(t?.input), cache = count(t?.cacheWrite);
-    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output), ...(row.line ? { line: row.line } : {}) });
+    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), ...(row.plain ? { plain: row.plain } : {}), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output), ...(row.line ? { line: row.line } : {}) });
   }
   for (const agent of running) {
     rows.push({ role: agent.role, at: agent.since, seconds: elapsed(agent.since, state.now), outcome: "running", read: null, written: null });
@@ -83,6 +84,12 @@ function othersOf(state, item) {
   return { own: blocks.filter((block) => !MERGED.test(block)).join("\n\n"), others: [...others.values()] };
 }
 
+/** The description in plain words, and the whole text where it says more (value 17) */
+function describe(state, item, own, spec) {
+  const about = item.about || (spec && aboutSpec(specText(state, item, spec))) || filed(own, item.title);
+  return { own: about, ...(item.details && item.details.trim() !== about && own.trim() !== about ? { notes: item.details } : {}) };
+}
+
 /** A finished story has no record: the newest kept check of its branch that ran to an end */
 function lastCheckOf(state, item) {
   const branch = item.link?.branch;
@@ -114,11 +121,12 @@ function storyData(state, item) {
   item = state.store.whole(item); // a long-done story's texts come back from the archive (#1175)
   const facts = factsOf(state, item);
   const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
-  const docs = docsOf(state, item, facts);
+  const docs = docsOf(state, item, facts), others = othersOf(state, item), listed = historyOf(item, facts);
+  const titleOf = (id) => state.list.items.find((one) => one.id === id)?.title;
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
-    lines: linesOf(state, item, codexOf(job)), ...othersOf(state, item), lastCheck: lastCheckOf(state, item),
-    docs, documents: storyDocuments(state, item, facts, docs.spec), facts: historyOf(item, facts), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
+    lines: linesOf(state, item, codexOf(job)), ...others, ...describe(state, item, others.own, docs.spec), lastCheck: lastCheckOf(state, item),
+    docs, documents: storyDocuments(state, item, facts, docs.spec), facts: listed, history: historyRows(item, listed, titleOf), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

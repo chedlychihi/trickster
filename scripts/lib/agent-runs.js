@@ -81,13 +81,13 @@ function readRows(file) {
 }
 
 /** Appends the agent's row; `input` is the SubagentStop payload, `mine` the agents list entry (or null) */
-function appendAgentRun({ state, config }, { input, mine, story, report, now = Date.now(), env = process.env }) {
+function appendAgentRun({ state, config }, { input, mine, story, report, plain, now = Date.now(), env = process.env }) {
   const file = path.join(state, "runs.jsonl");
   const since = Date.parse(mine?.since);
   const row = { kind: "agent", role: roleOk(mine?.role || input.agent_type), story: Number.isSafeInteger(story) && story > 0 ? story : null,
     agentId: typeof input.agent_id === "string" ? input.agent_id.replace(/[^\w.-]/g, "").slice(0, 60) : null,
     at: new Date(now).toISOString(), seconds: Number.isFinite(since) && since <= now ? Math.round((now - since) / 1000) : null,
-    tokens: tokensOf(input.agent_transcript_path, env), outcome: outcomeOf(report), line: firstLine(report) };
+    tokens: tokensOf(input.agent_transcript_path, env), outcome: outcomeOf(report), line: firstLine(report), ...(plain ? { plain } : {}) };
   withLock(file, () => writeText(file, [...retainRuns(readRows(file), { ...(config?.state || {}), now }), row].map((one) => `${JSON.stringify(one)}\n`).join("")), { timeoutMs: 3000 });
   return row;
 }

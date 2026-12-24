@@ -162,4 +162,10 @@ function storyDocuments(state, item, facts, spec) {
   return [...specRow(state, item, facts, spec), ...rows.filter((row) => row.kind === "review"), ...rows.filter((row) => row.kind === "handoff")];
 }
 
-module.exports = { listDocuments, readDocument, storyDocuments };
+/** The text of the story's spec, from its branch, else this checkout; unreadable: "" */
+function specText(state, item, name) {
+  const found = onBranch(state.store.root, branchOf(item), name);
+  return found ? found.bytes.toString("utf8") : readReport(state.store.root, state.config, "spec", name).text || "";
+}
+
+module.exports = { listDocuments, readDocument, storyDocuments, specText };

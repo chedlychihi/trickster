@@ -7,12 +7,14 @@ import { clockOf, dayOf } from "./Now.jsx";
 
 const CLOSED = 264; // px: Details closes at this height
 
-export function Details({ text }) {
-  const box = useRef(null), [long, setLong] = useState(false), [open, setOpen] = useState(false);
+export function Details({ text, notes }) {
+  const box = useRef(null), [long, setLong] = useState(false), [open, setOpen] = useState(false), [builders, setBuilders] = useState(false);
   useLayoutEffect(() => { setLong(box.current?.scrollHeight > CLOSED); }, [text]);
   return <section class="story-card" data-win-details><Group title="Details" />
     <div ref={box} class={long && !open ? "story-clip" : undefined}><Markdown text={text} /></div>
     {long && <button type="button" class="story-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show all"}</button>}
+    {notes && <button type="button" class="story-more" aria-expanded={builders} onClick={() => setBuilders(!builders)}>Notes for the builders</button>}
+    {notes && builders && <Markdown text={notes} />}
   </section>;
 }
 

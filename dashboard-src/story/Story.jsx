@@ -84,7 +84,7 @@ export function Story({ id, state, store, queue, onClose }) {
       {row && data && tab === "story" && <>
         <div class="story-panel">
           {data.textMissing && <p class="hint" data-text-missing>{data.textMissing}</p>}
-          {data.own && <Details text={data.own} />}
+          {data.own && <Details text={data.own} notes={data.notes} />}
           <Pictures pictures={row.pictures} onOpen={setViewer} />
           <Others list={data.others} />
           <Checklist row={row} record={record} data={data} off={off} send={send} ticked={ticked} setTicked={setTicked} />
@@ -94,7 +94,7 @@ export function Story({ id, state, store, queue, onClose }) {
         </div>
       </>}
       {row && data && tab === "docs" && <Docs documents={data.documents} docs={data.docs} merged={ended && data.resolution?.kind === "done"} onOpen={setReading} />}
-      {row && data && tab === "history" && <History log={data.log} facts={data.facts} runs={data.runs} />}
+      {row && data && tab === "history" && <History rows={data.history} runs={data.runs} />}
     </div>
     {row && data && row.stage !== "done" && (look ? <footer class="story-foot story-look" data-why>{LOOK}</footer>
       : <Actions row={row} data={data} queue={queue} off={off} send={send} open={action} setOpen={chooseAction} closeForm={closeForm} onSaved={() => setTab("story")} onDirty={setDirty} draftHint={draftHint} />)}

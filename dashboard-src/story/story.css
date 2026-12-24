@@ -223,3 +223,6 @@ button.story-entry>div{color:var(--muted)}
 .story-docrow i{font-style:normal;color:var(--muted)}
 .story-where{display:flex;align-items:center;gap:12px;padding:4px 0}
 .story-where code{font:12px var(--mono)}
+
+.story-say{padding:0;text-align:left;color:inherit;font:inherit}
+.story-say:hover{text-decoration:underline}
