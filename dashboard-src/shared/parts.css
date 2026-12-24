@@ -116,7 +116,9 @@
 .ki{position:relative}
 .ki>.rc{position:absolute;top:5px;right:8px}
 .ki:hover>.rc{display:inline-flex}
-.ki:hover>em{visibility:hidden}
+.ki:hover>em{display:none}
+.ki:not(.new):hover>.kt2{margin-right:84px}
+.ki.new>.rc{top:auto;bottom:7px} /* on the number's line: the title keeps its width */
 /* a Plan title ends before the sign */
-:is(.prow,.now-row,.kid):is(:hover,:focus-within) .sline:has(>.rc-at)>.b{padding-right:92px}
-:is(.prow,.now-row,.kid):is(:hover,:focus-within) .sline:has(>.copy-n)>.b{padding-right:120px}
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .sline:has(>.rc-at)>.b{padding-right:104px}
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .sline:has(>.copy-n)>.b{padding-right:132px}

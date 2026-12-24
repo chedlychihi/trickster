@@ -57,4 +57,5 @@
 .kq .qp{border-right:0;border-bottom:1px solid var(--line)}
 .kq .qp>.ps{flex:none;height:220px}
 .kq .qs{overflow:visible}
+.kq .qf{gap:8px}
 }
