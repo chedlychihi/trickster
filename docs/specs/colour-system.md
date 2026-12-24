@@ -122,9 +122,9 @@ Leaving and off:
 
 ## Touches
 **Files and callers**:
-- A: new `scripts/lib/palette.js`, new `scripts/lib/palette-css.js`; one line in `bin/trickster.js` and in `scripts/lib/usage.js`
+- A: new `scripts/lib/palette.js`, new `scripts/lib/palette-css.js`; one line in `bin/trickster.js` and in scripts/lib/usage.js
 - B: new `rules/colour-system.md`; `rules/screen-look.md`, `rules/web-design.md`, skills/orchestrate/ux-draw.md, skills/orchestrate/ux-looks.md, skills/orchestrate/ux-round.md (the table of runs), `skills/orchestrate/ux-built.md`, agents/ux-reviewer.md
-- C: new `rules/motion-system.md`, `scripts/lib/browser.js`, `test/unit/picture-steps-shot.test.js`, a line in `scripts/lib/usage.js`; the same texts as B, after it
+- C: new `rules/motion-system.md`, `scripts/lib/browser.js`, `test/unit/picture-steps-shot.test.js`, a line in scripts/lib/usage.js; the same texts as B, after it
 - D: `scripts/lib/shot-breaks.js`, `test/unit/shot-breaks.test.js`, `rules/colour-system.md` and the same texts, after B; shares them with C, the second merges main
 - Names without code marks: held by "Pictures apart" (#1252) now
 
@@ -135,10 +135,10 @@ Leaving and off:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/docs/ui-rules.test.js` | update | the new concept in the design way | B |
-| `test/docs/draft-way-texts.test.js` | update | the new run and its place | B |
+| test/docs/draft-way-texts.test.js | update | the new run and its place | B |
 
 **Lanes**: unit, docs. **Build items**: 7. **Route**: normal (reads files and prints; no hook, no process start).
-**In flight**: part B starts after "Pictures apart" (#1252) is merged; part A shares only `scripts/lib/usage.js` with "A moving project" (#1274): the second merges main.
+**In flight**: part B starts after "Pictures apart" (#1252) is merged; part A shares only scripts/lib/usage.js with "A moving project" (#1274): the second merges main.
 
 ## Parts
 | Part | One concern | Build items |
