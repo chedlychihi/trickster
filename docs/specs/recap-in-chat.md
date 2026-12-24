@@ -80,7 +80,7 @@ Leaving and off:
 ## Touches
 **Files and callers**: `scripts/story/recap.js` (called by `scripts/story/cli-more.js` and, for the Away return, `scripts/story/orchestrate.js`), `scripts/story/cli-status.js`, new `scripts/story/night-status.js`, `scripts/hooks/menu-section.js`, `hooks/band/ask.tsx`; the new flag in `scripts/lib/usage.js` and the head comments of `scripts/story/cli.js` and `scripts/story/cli-status.js`.
 **Texts**: `skills/recap/SKILL.md`, `docs/specs/recap.md`, `docs/specs/menu-section.md`, new `docs/changes/1270-recap-in-chat.md`.
-**Gone or changed**: changed `trickster story recap` (A); changed `trickster story status` (A)
+**Gone or changed**: changed `trickster story recap` (A)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
@@ -124,7 +124,7 @@ Changeability: The limits and the counts are named at the top of their file.
 | Changed | Shape |
 |---|---|
 | `trickster story recap <id> <kind> "<name>" "<what you get>"` | 40 and 90 characters at most |
-| `trickster story status --night` | new flag, Markdown, exit 0 |
+| `--night` on the story status command | new flag, Markdown, exit 0 |
 
 ## Test plan
 Journey recap (`test/story/recap.test.js`, updated):
