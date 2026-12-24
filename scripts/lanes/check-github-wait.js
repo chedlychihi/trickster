@@ -1,7 +1,7 @@
 // The builder's bounded GitHub wait. PR heads bracket every checks read; each run is verified at the pushed SHA.
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, runHead, isRun } = require("../ship/pr-checks");
-const { judge, latest, clip } = require("./check-github-rules");
+const { judge, latest, clip, AGAIN } = require("./check-github-rules");
 
 function times() {
   let given; try { given = JSON.parse(process.env.TRICKSTER_CHECK_GITHUB_TIMES); } catch { given = {}; }
@@ -41,7 +41,7 @@ async function wait(ctx, { repo, pr, sha, required }) {
   const head = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", pr.headRefName,
     "--json", "number,headRefOid,isCrossRepository", "--limit", "100"], { cwd: ctx.root, timeout: timeout() })
     .find((one) => one.number === pr.number && !one.isCrossRepository)?.headRefOid;
-  const done = (code, state, message) => { if (message) console.error(clip(`${message}${code === 3 ? "; run the same command again" : ""}`)); return { code, state }; };
+  const done = (code, state, message) => { if (message) console.error(clip(`${message}${code === 3 ? `; ${AGAIN}` : ""}`)); return { code, state }; };
   for (;;) {
     try {
       const headBefore = head();

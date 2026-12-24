@@ -30,7 +30,7 @@ const greenAtHead = (p) => rows(p).some((row) => row.status === "green" && Strin
 /** story #1 on feature/x: it changes B/only.txt and test/changed.test.js and adds test/added.test.js (in no lane command) */
 function building(t, builderCheck, { ci = "github", approved = true, command = UNIT, added = counted("added") } = {}) {
   const p = parallel(t, { template: templates, prGate: { ci, requiredChecks: NAMES }, fallbackLane: "unit",
-    lanes: [{ name: "unit", command, files: ["test/**", "B/**"] }], work: { profiles: { normal: { builderCheck } } } });
+    lanes: [{ name: "unit", command, files: ["test/**", "B/**"] }], work: { profiles: { normal: { builderCheck, builderCheckOn: "pc" } } } });
   p.story({ files: ["B/only.txt", "test/changed.test.js", "test/added.test.js"], branch: "feature/x", tree: false });
   p.land({ "test/kept.test.js": counted("kept"), "test/changed.test.js": counted("changed"), "run.js": "for (const f of require('node:fs').readdirSync('test')) require('./test/' + f);\n" });
   p.git("merge", "-q", "--ff-only", "landing");

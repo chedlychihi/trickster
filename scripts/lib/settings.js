@@ -107,6 +107,7 @@ function valueOf(config, key) {
     const kinds = require("../codex/kinds");
     return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
   }
+  if (knob === "builderCheckOn") return "pc"; // #1260: not set is this PC
   if (knob === "lessonMin") return 2;
   if (knob === "handoffDir") return ".trickster/handoffs";
   if (knob.startsWith("docs")) return get({ docs: Work.docsOf({ default: name, profiles: config.work.profiles }) }, knob);
@@ -144,4 +145,4 @@ function notes(root) {
   } catch { return []; } // advisory: an invalid team config is reported by the normal config reader
 }
 
-module.exports = { parseValue, resolve, apply, change, teamOf, inspect, details, lines, notes, readState: Store.readState };
+module.exports = { parseValue, valueOf, resolve, apply, change, teamOf, inspect, details, lines, notes, readState: Store.readState };
