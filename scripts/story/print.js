@@ -5,6 +5,7 @@
 const { statesOf, stageLabel, kindLabel } = require("./stages");
 const { waitsFor } = require("./links");
 const { clip } = require("./text");
+const { isOpenStep } = require("./steps");
 
 const pad = (n) => String(n).padStart(2, "0");
 const day = (value) => { if (!value) return "?"; const d = new Date(value); return `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -40,6 +41,14 @@ function listText(list, { file, all = false, config } = {}) {
 /** #1192: the job card's title names the parts its agent builds ("parts B and D") */
 const cardParts = (card) => /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card ?? "").split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
 
+/** What became of an ended line: its commit, else its reason or where it went */
+function became(step, text) {
+  const { kind, reason, to } = step.resolution || {};
+  if (step.commit) return ` · ${step.commit.slice(0, 9)}`;
+  if (!kind || kind === "done") return "";
+  return ` · ${kind}${to ? ` to ${to === "track" ? "the track" : `#${to}`}` : ""}${reason ? `: ${text(reason)}` : ""}`;
+}
+
 /** One story printed whole but for its long texts (full: as stored) */
 function showText(item, { full = false, list, card = "" } = {}) {
   if (require("./list-notes").isPunch(item)) return require("./list-notes").showText(item); // a punch list shows its notes, no card (#917)
@@ -56,10 +65,13 @@ function showText(item, { full = false, list, card = "" } = {}) {
   if (item.details) lines.push(`  details: ${text(item.details)}`);
   for (const [at, line] of (item.doneWhen || []).entries()) lines.push(`  Done when ${at + 1}: ${line}`);
   const named = cardParts(card);
-  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}${item.agent && !step.done && named.includes(/^Part ([^\s:]+):/.exec(step.text)?.[1]) ? ` · ${item.agent} on it` : ""}`);
+  const stepLine = (step) => `  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}${item.agent && !step.done && named.includes(/^Part ([^\s:]+):/.exec(step.text)?.[1]) ? ` · ${item.agent} on it` : ""}`;
+  for (const step of item.steps.filter(isOpenStep)) lines.push(stepLine(step));
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => (picture.label ? `${picture.label}: ${picture.path}` : picture.path)).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
+  const past = item.steps.filter((step) => !isOpenStep(step)); // #689 value 8: what is ended is history, with its proof
+  if (past.length) lines.push("  History:", ...past.map((step) => `${stepLine(step)}${became(step, text)}`));
   if (full) lines.push(...entries(item));
   return lines.join("\n");
 }
