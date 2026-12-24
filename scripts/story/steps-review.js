@@ -16,14 +16,15 @@ function stands(store, item, facts, head) {
 /** → { needed: the approval waits for these; called: those a call names }. The route's reviewers: card-reviewer, on a
  * risky route the security-reviewer, on a screen change it has not passed the ux-reviewer, named alone until the picture
  * check has a verdict. A risky route's lens reviews (skill orchestrate) are named too, no approval waits for them */
-function reviewersFor(store, item, story, facts, head) {
+function reviewersFor(store, item, story, facts, head, named = false) {
   const { root, config } = store, base = config.branches.base, Gate = require("../ship/design-gate"), risky = story.route === "risky";
   const screen = Gate.on(root, config) && Gate.screenAt(root, config, base, head, 10000) && !Gate.exempt(root, item, facts, base, head);
   const results = screen ? Gate.results(root, config, facts, base, head, 10000) : [];
   const ux = screen && results.at(-1)?.data.verdict !== "APPROVED";
   const security = (risky || lookCalled(facts, refsOf(facts), root)) && !stands(store, item, facts, head); // #1265 values 2, 6
   // #1307: the merge's own reader names whoever else this head's diff owes (a risky file, a steering text)
-  const owes = head ? require("../ship/review-refusal").owed(root, store, item, head)?.roles || [] : [];
+  // only for one named story: a list of steps (session start) has no time for a diff per story
+  const owes = named && head ? require("../ship/review-refusal").owed(root, store, item, head)?.roles || [] : [];
   const needed = [...new Set(["card-reviewer", ...(security || owes.includes("security-reviewer") ? ["security-reviewer"] : []), ...(ux ? ["ux-reviewer"] : [])])];
   const lenses = risky ? ["card-reviewer/windows-process", "card-reviewer/performance"] : [];
   return { needed, called: ux && !results.length ? ["ux-reviewer"] : [...needed, ...lenses] };

@@ -76,7 +76,7 @@ Review before merge:
 1. With `review` `one` or `risky`, a PR merges only with a reviewer's approval of its newest commit, or carried to it as today (clean base merge, version commit, changelog), from the first time on. Card, spec or story kind make no difference. `risky` keeps the security review on top. `none` stays as today.
 2. A PR without a story, where `review` is not `none`, from this repository on a `branches.prefixes` branch, is refused. Any other without a story (fork, contributor, automation) merges by your plain `merge`, never `--auto`, and prints "nobody reviewed this".
 3. A PR of only documents or specs needs it too. In Light mode the main conversation built, so an agent reviews.
-4. Stories already open need one reviewer run; `trickster next <id>` names it. Your own accept stays a way through for one commit: `trickster story fact <id> approved --data '{"sha":"<commit>"}' --force "<why>"`. Nothing gets looser.
+4. Stories already open need one reviewer run; `trickster next <id>` names it. Your own accept stays a way through for one commit: `trickster story fact <id> approved --data '{"sha":"<commit>"}' --force "<why>"`. The short sha a refusal prints names the commit too; the full one is stored. Nothing gets looser.
 
 Commit rule:
 

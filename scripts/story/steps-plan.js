@@ -49,7 +49,7 @@ function specOf(store, list, item, facts, sources) {
 }
 
 /** openSteps' `more` for parts B and C */
-function planMore(store, list, { sources = new Map(), seen = {}, unread = new Set() } = {}) {
+function planMore(store, list, { sources = new Map(), seen = {}, unread = new Set(), named = false } = {}) {
   const Results = require("./watch-results");
   const saved = { ...Results.read(store.dir).stories, ...seen };
   const unattended = require("./next-start").unattendedOf(store);
@@ -69,7 +69,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
-    const { needed, called } = Review.reviewersFor(store, item, story, facts, head), review = Review.reviewOf(store, facts, head, needed, running);
+    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, facts, head, needed, running);
     more.reviewers = called;
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
@@ -90,7 +90,7 @@ function stepsOf(store, { budgetMs = null, unread, only } = {}) {
   const whole = store.read(), list = only ? { ...whole, facts: whole.facts, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
   const specs = (only ? [] : list.items).filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
   const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, shared: true, budgetMs }) : new Map();
-  const ship = shipMore(store), plan = planMore(store, list, { sources, unread });
+  const ship = shipMore(store), plan = planMore(store, list, { sources, unread, named: Boolean(only) });
   const stories = new Map();
   let steps = openSteps(store, { list, more: (item, story, facts) => {
     const own = ship(item, story, facts);

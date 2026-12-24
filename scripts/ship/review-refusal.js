@@ -10,7 +10,7 @@ const { openLines } = require("../story/steps");
 const { clip } = require("../story/text");
 
 /** Preserve the strict gate's remedies, but name every missing reviewer in one refusal. */
-function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, owes = new Set()) {
+function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, owes = new Set(), say) {
   const lines = [], head = String(pr.headRefOid).toLowerCase(), sha = head.slice(0, 7);
   const strict = (profile.knobs.review === "risky" && (story || profile.source === "forced")) || story?.route?.path === "risky";
   const touches = unread ? `diff not read (${unread})` : profile.file ? `touches ${profile.file} (strict)` : `is strict (${profile.why})`;
@@ -20,13 +20,18 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, 
   const found = unread ? null : Short.pathOf(ctx.root, at, head);
   const readers = Short.readersOf(found, story);
   if (found?.why.startsWith("diff not read")) lines.push(`PR #${pr.number}: ${found.why}: run merge again`);
-  lines.push(...require("../lib/own-gates").refusals(ctx.root, gate.config, store, story, pr)); // #1198: in every check profile
+  lines.push(...require("../lib/own-gates").refusals(ctx.root, gate.config, store, story, pr, say)); // #1198: in every check profile
   if (!story) {
-    if (!strict && (found?.path === "short" || found?.steering)) lines.push(`PR #${pr.number} changes text that needs a reader, and a reader needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
+    const work = !pr.isCrossRepository && (gate.config.branches.prefixes || []).some((one) => pr.headRefName.startsWith(`${one}/`));
+    const reviewed = profile.knobs.review !== "none";
+    // #1307 value 2: an outsider's documents go by the plain merge; a steering text still asks a reader
+    if (!strict && (found?.steering || (found?.path === "short" && (work || !reviewed)))) lines.push(`PR #${pr.number} changes text that needs a reader, and a reader needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}`);
     if (strict) lines.push(`PR #${pr.number} ${touches}: its security review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the security-reviewer`);
-    if (profile.knobs.review !== "none" && !lines.length) {
+    if (reviewed && !lines.length) {
       // #1307 value 2: this project's own work branch needs a story; a fork, contributor or automation is the person's plain merge
-      if (!pr.isCrossRepository && (gate.config.branches.prefixes || []).some((one) => pr.headRefName.startsWith(`${one}/`))) lines.push(`PR #${pr.number}: nobody reviewed this, and a review needs a story. Run trickster story add "<title>", then trickster story set <id> --branch ${pr.headRefName}, then the card-reviewer`);
+      // the title may be another person's text in a command to paste: only characters no shell reads
+      const title = String(pr.title || "").replace(/[^\p{L}\p{N} .,:_#/-]+/gu, " ").replace(/\s+/g, " ").trim() || pr.headRefName;
+      if (work) lines.push(`PR #${pr.number}: nobody reviewed this, and a review needs a story. Run trickster story add "${title}" --branch ${pr.headRefName}, then trickster next with the number it prints`);
       else if (!approved) console.log(`PR #${pr.number}: nobody reviewed this`);
     }
     return lines;
@@ -73,7 +78,7 @@ function owed(root, store, story, head) {
     const profile = require("../lib/profile").profileAt(ctx, { config: gate.config, story, files, settings: require("./settings-diff").sinceFork(root, remoteBase(base), head) });
     const carry = AC.atGate(ctx, gate, store, story, pr, { local: true, quiet: true, unread: Boolean(unread) });
     const roles = new Set();
-    reviews(ctx, gate, store, story, pr, profile, unread, carry, false, roles);
+    reviews(ctx, gate, store, story, pr, profile, unread, carry, false, roles, () => {}); // silent: `next --json` and hooks own stdout
     return roles.size ? { sha: String(head).slice(0, 7), roles: [...roles].sort() } : null;
   } catch { return null; }
 }

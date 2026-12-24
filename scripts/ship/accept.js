@@ -10,7 +10,6 @@ const ancestorOf = (root, a, b) => spawnSync("git", ["merge-base", "--is-ancesto
 function holds(root, config, sha, head, pr) {
   const from = String(sha).toLowerCase(), to = String(head).toLowerCase();
   if (from === to) return SHA.test(from);
-  if (/^[0-9a-f]{7,39}$/.test(from) && to.startsWith(from)) return true; // #1307: the short name a refusal prints
   if (get(root, "approvalCarry").value !== "on") return false;
   return require("./approval-carry").carryOf(null, { root, config, base: pr?.baseRefName || config?.branches?.base || "main", headSha: to, pr, role: "card", verdictShas: { card: from }, local: !pr?.number, onlyBase: true }).carried;
 }
