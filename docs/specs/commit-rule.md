@@ -110,7 +110,12 @@ Read twice as part of #1307; every finding on part A is taken there.
 
 Critic: spec-reviewer 24-12 at 189a55cb, 6 findings
 
-- The findings on items 5 to 8 → taken, `trial-finds.md`.
+- The `chore:` words and the title forms were not exact → taken, values 7 and 9 (user's yes).
+- New steps would make older workflow files unknown → taken, build item 11.
+- The card order judged code differently from the gate → taken, build item 5.
+- Refusal, commitlint, `--subject` and draft cases were open → taken, build items 6 and 7, value 9 (user's yes).
+- `unapproved` still reached the retro through ship → taken, build item 9.
+- The one reader's places and the settings line were open → taken, build item 12, Contract.
 
 ## Status
 
