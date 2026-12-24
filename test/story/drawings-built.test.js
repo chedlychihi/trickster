@@ -86,3 +86,13 @@ test("a confirmed drawing that was redrawn stays refused when a Built: line stan
   const outside = text.replace(`Targets: ${saved["a.png"]}`, "Targets: ../out.png@abcdef1");
   assert.ok(readTargets(outside, p.wt, { story: 1 }).reason, "a path outside stays refused");
 });
+
+test("what a Built: line names stays, also when its own list names it", { timeout: 180000 }, (t) => {
+  const p = scene(t, tpls, [doneStory()]);
+  p.spec();
+  const saved = p.keep("ready-1", [["a.png", png("a")], ["real.png", png("real")]]);
+  bareRemote(p);
+  onMain(p, p.text(1, saved["a.png"], { built: saved["real.png"], replaces: `${entry(saved["real.png"])}, ${entry(saved["a.png"])}`, owner: "agreed" }));
+  upkeep(p);
+  assert.deepEqual(shelf(p.wt, "ready-1"), entries(saved["real.png"]));
+});
