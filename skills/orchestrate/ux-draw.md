@@ -18,6 +18,7 @@ Problems, research, looks, sections. No full page is drawn, for every kind of sc
 
 - **self-review**: before the hand-in, is rule `screen-drafting` answered, and the lenses Task, Look and Real content ("The four lenses" in `ux-read.md`)? All are answered; written is each "no" and what was done about it, at most 10 lines in the hand-in. Never a second drawing round. Better fit stays the critic's.
 - **colour system**: are new colours proven and checked, not made up? Rule `colour-system` says when the run `Palettes:` happens and what it draws.
+- Motion is chosen as rule `motion-system` says: its offer joins the offers question; the brief of `Sections:` then says `Motion: yes`.
 - **content inventory**: what do today's screen and its data show, part by part? Listed before drawing; what the draft leaves out stands in the sheet's "Given up" row with its reason.
 - **interaction pattern**: is there a known feature (resizable panels, saved views, a command palette) that fits the user's own words?
   - Offered in the round of step 1: one question with several choices, at most 3, "none of these" is a full answer; none fits: no question.

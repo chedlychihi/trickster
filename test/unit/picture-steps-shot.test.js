@@ -113,6 +113,14 @@ test("shot --steps: a click on a missing element exits 1 naming the step, writes
   assert.deepEqual(fs.readdirSync(tmp), []);
 });
 
+test("shot --still: a run that fails leaves no old picture to be taken for the new one", (t) => {
+  const { work, env } = setup(t, { elements: "missing" });
+  fs.writeFileSync(path.join(work, "board.png"), PNG);
+  const run = shot(work, env, [URL, "board.png", "--still", "--steps", stepsFile(work, [{ click: "[data-x]" }])]);
+  assert.equal(run.status, 1, run.stdout);
+  assert.equal(fs.existsSync(path.join(work, "board.png")), false);
+});
+
 test("shot --steps: a selector the browser refuses exits 1 as an invalid selector", (t) => {
   const { work, env } = setup(t, { elements: "invalid" });
   const selector = '[x="a"]");alert(1)//';

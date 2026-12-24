@@ -65,7 +65,7 @@ text**, **many items** and **0 / 1 / many** (the words follow the count). Each i
 compared with its brief and section sheets before anyone sees it.
 
 **Accessibility**: contrast WCAG AA; a visible focus ring; every action by keyboard; colour never alone; targets at
-least 32 px. **Motion**: about 200 ms in, 140 ms out, no bounce; none with `prefers-reduced-motion`.
+least 32 px. **Motion**: the project's set (rule `motion-system`). No set yet: what already moves stays, a new part that must move takes the quiet times; none with `prefers-reduced-motion`.
 
 ## Screenshots
 
