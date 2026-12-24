@@ -143,3 +143,23 @@ test("ship opens the pull request before it sends the drawings", { timeout: 3000
   p.shipped();
   assert.match(fs.readFileSync(snap, "utf8"), /"pr","create"/);
 });
+
+test("a pre-push hook over the limit is ended with its whole tree, and the send says so", { timeout: 300000 }, (t) => {
+  const p = scene(t, tpls);
+  p.spec("menu", 1);
+  const first = p.keep(p.wt, "menu", [["a.png", png("a")]])["a.png"];
+  p.spec("menu", 1, [first]);
+  const slash = (file) => file.replace(/\\/g, "/");
+  const beat = path.join(p.dir, "beat é.txt"), script = path.join(p.dir, "beat é.js");
+  // ends itself after 60 s, so a failing run leaves nothing behind
+  fs.writeFileSync(script, `const fs = require("node:fs"); setInterval(() => fs.appendFileSync(${JSON.stringify(beat)}, "."), 100); setTimeout(() => process.exit(), 60000);\n`);
+  const hook = path.join(p.main, ".git", "hooks", "pre-push");
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  fs.writeFileSync(hook, `#!/bin/sh\ncase "$(cat)" in *refs/trickster/drawings/*) "${slash(process.execPath)}" "${slash(script)}" ;; esac\n`, { mode: 0o755 });
+  const limit = Send.LIMITS.push;
+  Send.LIMITS.push = 8000;
+  try { assert.match(sendFrom(p), /only on this computer/); } finally { Send.LIMITS.push = limit; }
+  const length = fs.statSync(beat).size;
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);
+  assert.equal(fs.statSync(beat).size, length, "nothing of the hook still runs");
+});
