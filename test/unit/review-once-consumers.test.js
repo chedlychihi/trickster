@@ -13,7 +13,8 @@ const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 function project(t, file) {
-  const p = train(t, [{ story: { approved: false } }], { template: tpls });
+  // #1265: a security approval stays over ordinary files only where the branch holds a risky one
+  const p = train(t, [{ files: { "A/pr1.txt": "change 1\n", "app/hooks/g.txt": "g\n" }, story: { approved: false } }], { template: tpls });
   routeOf(p, 1, "risky");
   for (const role of ["card-reviewer", "security-reviewer"]) p.fact(1, "verdict", "hook", { role, verdict: "APPROVED", sha: p.heads[0] });
   gitIn(p.wt, "checkout", "-q", "feature/pr1");

@@ -39,6 +39,8 @@ function rest(json) {
 function ordinary(root, from, to, git) {
   const [a, b] = [from, to].map((rev) => read(root, rev, git));
   if (!isDeepStrictEqual(a.version, b.version) && !(b.version > a.version)) return false;
+  // the same content in other bytes (white space, say) is neither of the two ordinary moves
+  if (isDeepStrictEqual(a, b)) return git(root, "rev-parse", `${from}:${FILE}`) === git(root, "rev-parse", `${to}:${FILE}`);
   if (rest(a) !== rest(b)) return false; // so both have the same lanes, in the same order
   return (b.lanes || []).every((lane, at) => {
     const old = a.lanes[at];

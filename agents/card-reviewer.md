@@ -27,9 +27,7 @@ never trust "done" alone.
 3. Two verdicts: **spec** (exactly the card, including targets) and **quality** (bugs, missing tests of a branch, files past 800 lines,
    needless lines, copied helpers, untested data-write or permission paths). On the tiny route, count
    `git diff --numstat origin/<base>...<branch>` outside test files: over the brief's `Route: tiny (at most <n> lines)` is the
-   finding `route up: normal: <m> lines`; the main conversation re-routes and the next round runs the normal chain.
-
-The security-reviewer reads only the files `trickster next <id>` lists for it, and its approval stays while no such file changes: you read every change. One that could loosen a check (a helper a gate calls) calls the look again: `--classes needs-security-look` on your verdict, also on APPROVED.
+   finding `route up: normal: <m> lines`; the main conversation re-routes and the next round runs the normal chain. The security-reviewer reads only the files `trickster next <id>` lists for it, and its approval stays while no such file changes: you read every change. One that could loosen a check (a helper a gate calls) calls the look again: `--classes needs-security-look` on your verdict, also on APPROVED.
 
 On the tiny route, review the whole branch against the spec once at the end, never between owner rounds.
 Fix rounds: at most 2, findings word for word to the same builder, each re-reviewed on `git diff <last reviewed
