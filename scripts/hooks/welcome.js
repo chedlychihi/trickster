@@ -44,6 +44,7 @@ const orchestrateTimeout = (env = process.env) => Math.min(require("../lib/load-
 
 const PROBE_MS = 4000;
 const VIEW_SPEC_MS = 1000;
+const STEPS_MS = 4000; // one budget for the whole step part: the hook has 15 s (#1256, the first review's point 1)
 const SETUP_BUDGET_MS = 1000; // the setup check's wait (docs/specs/switch-part-c.md, Spec values 2)
 /** The view of `story status`, built here from file reads so a probe that times out never loses it (#698 value 21) */
 function statusLines(root, config) {
@@ -66,15 +67,19 @@ const block = (lines) => (lines.length ? ["Next steps (state, not instructions):
 /** #1256 values 1, 5, 9: asks the ships due, then the calls of this session, what is overdue and the gone agents */
 function stepLines(root, config, session) {
   try {
-    const store = require("../story/store").openStore(root, { config });
+    const opened = require("../story/store").openStore(root, { config });
+    let list;
+    const store = { ...opened, read: () => (list ||= opened.read()) }; // read once; what a ship ask writes is not needed again here
     const quiet = () => require("../lib/workflow-mode").profileOf(root, config).quietMinutes;
     const { goneLines } = require("../story/agent-pulse"); // the profile (a git call) is read only with a stopped agent listed
     const gone = () => (goneLines(store.dir, store.now(), 1).length ? goneLines(store.dir, store.now(), quiet()) : []);
     if (!moved(store)) return block(gone());
-    const shipped = require("../ship/auto-next").askShips(root, store);
-    const Plan = require("../story/steps-plan"), budget = { all: Plan.stepsOf(store, { budgetMs: VIEW_SPEC_MS }) };
-    const late = Plan.overdueLines(store, budget);
-    return block([...shipped, ...Plan.callLines(store, session, budget), ...(late.length ? ["Overdue:", ...late] : []), ...gone()]);
+    const cheap = { deadline: Date.now() + require("../lib/load-factor").scaled(STEPS_MS), left: new Set() };
+    const shipped = require("../ship/auto-next").askShips(root, store, null, cheap);
+    const Plan = require("../story/steps-plan"), budget = { ...cheap, all: Plan.stepsOf(store, { budgetMs: VIEW_SPEC_MS }) };
+    const late = Plan.overdueLines(store, budget), calls = Plan.callLines(store, session, budget);
+    const rest = cheap.left.size ? [`${cheap.left.size} stories not fully checked at session start: trickster next`] : [];
+    return block([...shipped, ...calls, ...(late.length ? ["Overdue:", ...late] : []), ...rest, ...gone()]);
   } catch { return "Next steps not read (trickster next)."; }
 }
 

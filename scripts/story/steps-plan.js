@@ -93,9 +93,9 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
 }
 
 /** → { list, steps: openSteps' rows with every key }; `budgetMs`: the spec reads' time limit */
-function stepsOf(store, { budgetMs = null, unread } = {}) {
-  const list = store.read();
-  const specs = list.items.filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
+function stepsOf(store, { budgetMs = null, unread, only } = {}) {
+  const whole = store.read(), list = only ? { ...whole, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
+  const specs = (only ? [] : list.items).filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
   const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, budgetMs }) : new Map();
   const ship = shipMore(store), plan = planMore(store, list, { sources, unread });
   const stories = new Map();
@@ -105,7 +105,7 @@ function stepsOf(store, { budgetMs = null, unread } = {}) {
     stories.set(item.id, { item, story: { ...story, ...more }, facts });
     return more;
   } });
-  Merge.addMerged(store, list, steps, stories);
+  if (!only) Merge.addMerged(store, list, steps, stories);
   // value 8: only the first n of startsOf get their builder's call; the others say why
   const ready = new Set(steps.filter((one) => one.row === "card-saved").map((one) => one.item.id));
   if (ready.size) {
@@ -172,6 +172,13 @@ function textOf(store, { item, story, row, who }, facts, session) {
   }
 }
 
+/** Session start: no `can-start` (git per story in flight) and no line past `deadline`; what is left out goes into `left` */
+const skips = (options, id, role) => {
+  const out = (options?.deadline && Date.now() > options.deadline) || (options?.left && require("../hooks/start-list").LISTED.includes(role));
+  if (out) options.left?.add(id);
+  return Boolean(out);
+};
+
 /** The call lines `session` sees: `"Title" (#id): …`; a red base first */
 function callLines(store, session, options) {
   const { steps, stories } = options?.all || stepsOf(store, options); // `all`: one stepsOf for both
@@ -184,13 +191,14 @@ function callLines(store, session, options) {
     for (const step of steps.filter((one) => one.item.id === id)) {
       const { row, who } = step;
       // trickster runs it itself; a reviewer that works, or a run not yet ended, holds the call
-      if (who === "trickster" && row === "built") { // no ship will start by itself: the call says by hand
+      if (who === "trickster" && row === "built" && !skips(options, id)) { // no ship will start by itself: the call says by hand
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
         if (why?.includes("ship it by hand")) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`);
       }
       if ((who === "trickster" && !step.waits) || story.running.some((one) => one.role === who)) continue;
       let text = textOf(store, step, facts, session);
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
+      if (next && !step.waits && skips(options, id, next)) continue;
       const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;
       if (why) {
         const label = row.replace("-", " ");
@@ -220,6 +228,7 @@ function overdueLines(store, options) {
     if (!step || !LATE[step.row] || step.who === "owner" || step.waits || age === null || age < quietOf(store) || story.running.length) continue;
     const { row, who } = step;
     if (row === "approved" && Merge.running(store, id, story.head)) continue;
+    if (skips(options, id, who)) continue;
     const agent = !["trickster", "main"].includes(who);
     if (agent && waitsFor(store, item, who)) continue;
     const said = row === "built" && who === "trickster" ? require("../ship/auto-ship").whyNot(store.root, store, id) : null;

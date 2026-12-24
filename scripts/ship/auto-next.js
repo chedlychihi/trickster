@@ -5,14 +5,13 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const Ship = require("./auto-ship");
 const { change, logOf } = require("../story/steps-merge");
-const { localIdOf } = require("../story/sync");
+const { factsBy } = require("../story/open-steps");
 
 /** Starts `merge <pr> --auto` for story `id` when its approved row is trickster's and green (value 7), once per head */
 function startMerge(root, store, id) {
   if (require("../lib/switches").get(root, "autoMerge").value !== "on") return;
-  const clone = store.clone();
-  if (!store.read().facts.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED" && localIdOf(fact, clone) === id)) return;
-  const step = require("../story/steps-plan").stepsOf(store).steps.find((one) => one.item.id === id && one.row === "approved");
+  if (!factsBy(store.read(), store.clone()).get(id)?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return;
+  const step = require("../story/steps-plan").stepsOf(store, { only: id }).steps.find((one) => one.item.id === id && one.row === "approved");
   const story = step?.story;
   if (!step || step.who !== "trickster" || step.waits || !story.pr || story.ship?.head !== story.head || story.ship.status !== "green") return;
   const main = require("../lib/main-checkout").mainCheckout(root) || root;
@@ -34,7 +33,13 @@ function autoShip(root, store, id, except = null) {
   return Ship.autoShip(root, store, id, except);
 }
 
-/** Every story asked (the session start), or those of `ids` (the watch) → the new log lines */
-const askShips = (root, store, ids) => store.read().items.filter((item) => item.stage !== "done" && (!ids || ids.includes(item.id))).flatMap((item) => autoShip(root, store, item.id) || []);
+/** Every story asked, or those of `ids` (the watch) → the new log lines. The session start passes `deadline` and `left`:
+ * ships only (no merge start there), and a story its time does not reach goes into `left` */
+function askShips(root, store, ids, { deadline, left } = {}) {
+  return store.read().items.filter((item) => item.stage !== "done" && (!ids || ids.includes(item.id))).flatMap((item) => {
+    if (deadline && Date.now() > deadline) { left?.add(item.id); return []; }
+    return (deadline ? Ship.autoShip(root, store, item.id) : autoShip(root, store, item.id)) || [];
+  });
+}
 
 module.exports = { autoShip, askShips, startMerge };

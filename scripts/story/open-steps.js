@@ -25,6 +25,20 @@ const containsIn = (root) => (head, sha) => {
   try { execFileSync("git", ["merge-base", "--is-ancestor", head, sha], { cwd: root, windowsHide: true, timeout: 20000, stdio: "ignore" }); return true; } catch { return false; } // not an ancestor, or not in this clone
 };
 
+const grouped = new WeakMap();
+/** local story id → its facts, in the log's order; grouped once per read of the store (22,000 facts a story was 40 passes) */
+function factsBy(list, clone) {
+  let byId = grouped.get(list.facts);
+  if (byId) return byId;
+  grouped.set(list.facts, (byId = new Map()));
+  for (const fact of list.facts) {
+    const id = localIdOf(fact, clone);
+    if (!byId.has(id)) byId.set(id, []);
+    byId.get(id).push(fact);
+  }
+  return byId;
+}
+
 /** The story's own keys { route, head?, built?, ship?, pr? }, or null for a closed story. `facts`: this story's, in the
  * log's order; `runs`: the run log; `contains(head, sha)`: the commit `sha` is or contains `head` */
 function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
@@ -55,13 +69,7 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   };
   const contains = containsIn(root);
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl"));
-  const clone = store.clone();
-  const byId = new Map();
-  for (const fact of list.facts) {
-    const id = localIdOf(fact, clone);
-    if (!byId.has(id)) byId.set(id, []);
-    byId.get(id).push(fact);
-  }
+  const byId = factsBy(list, store.clone());
   return list.items.flatMap((item) => {
     const facts = byId.get(item.id) || [];
     const own = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains });
@@ -72,4 +80,4 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   });
 }
 
-module.exports = { openSteps, snapshotOf, shipsOf, containsIn, firstOf };
+module.exports = { openSteps, snapshotOf, shipsOf, containsIn, firstOf, factsBy };

@@ -88,3 +88,14 @@ test("a builder call with no free place says what it waits for (needs can-start,
   p.fact(1, "spec-agreed", { branch: "feature/x", commit: p.head(), spec: "docs/specs/a.md", values: "00000000" }, 30);
   assert.match(p.next(), /"A change" \(#1\).*waits for/);
 });
+
+test("session start runs no start check: a builder's call is left to next, and one line says so", T, (t) => {
+  const p = world(t, { ci: "local" });
+  const card = require("node:path").join(p.dir, "card.md");
+  require("node:fs").writeFileSync(card, require("../helpers/card").smallCard({ files: ["A/input.txt"] }));
+  p.story("card", "save", "1", card);
+  const said = p.welcome("s1");
+  assert.doesNotMatch(said, /Start trickster:builder|waits for/);
+  assert.match(said, /1 stories not fully checked at session start: trickster next/);
+  assert.match(p.next("s1"), /"A change" \(#1\).*builder/);
+});

@@ -43,9 +43,7 @@ function decide(root, store, id, except, dry = false) {
   const list = store.read();
   const story = list.items.find((one) => one.id === id);
   if (!story) return null;
-  const { localIdOf } = require("../story/sync");
-  const clone = store.clone();
-  const facts = list.facts.filter((fact) => localIdOf(fact, clone) === id);
+  const facts = require("../story/open-steps").factsBy(list, store.clone()).get(id) || [];
   const Steps = require("../story/steps-ship");
   const due = Steps.triggerOf(store, story, facts);
   if (!due || require("../lib/workflow-mode").profileOf(root, store.config).builders === 0) return null;

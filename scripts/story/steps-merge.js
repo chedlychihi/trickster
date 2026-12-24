@@ -46,11 +46,11 @@ const running = (store, id, head) => { const one = read(store.dir).starts?.[id];
 /** The "merged, no recap line" rows: merges after the start mark → [{ item, story, facts, row, who }] */
 function mergedRows(store, list) {
   if (require("../lib/workflow-mode").profileOf(store.root, store.config).recap === "ask") return []; // nothing comes by itself
-  const since = Date.parse(sinceMark(store)), clone = store.clone();
+  const since = Date.parse(sinceMark(store)), byId = require("./open-steps").factsBy(list, store.clone());
   const { rowsOf } = require("./workflow-map-events");
   return list.items.flatMap((item) => {
     if (item.inbox || item.kind === "retro") return [];
-    const facts = list.facts.filter((fact) => localIdOf(fact, clone) === item.id);
+    const facts = byId.get(item.id) || [];
     const merge = facts.findLast((fact) => fact.kind === "merged");
     if (!merge || Date.parse(merge.ts) < since || store.now() - Date.parse(merge.ts) > store.config.state.retentionDays * 86400000) return [];
     const story = { merged: { recap: Date.parse(item.recap?.at) >= Date.parse(merge.data?.at || merge.ts), retro: false }, running: [] };
