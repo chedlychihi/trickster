@@ -50,7 +50,8 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
 | Quick look | dialog beside card or line, not modal | a look at a story | `board/look/QuickLook.jsx` |
 | Board lists, cards, pictures, movement | `dashboard-look-board.md` | | |
-| Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
+| Stage bar | every stage named, the step now in its tone, the agents beside it | where a story is, in its window | `story/Stage.jsx` |
+| Wait block | one block: a sign, who or what it waits for, its answer or command | what a story waits for, in its window | `story/Now.jsx` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 
 Patterns: a page is bordered panels, each with a section header; long bodies scroll inside their panel; rows are two

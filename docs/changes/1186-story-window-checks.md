@@ -1,0 +1,1 @@
+The story window starts with the whole title, the stages by name with the agents at work, and one block for what the story waits for, answered or copied in place; grey chips are gone, the head stays on top and the actions at the bottom (#1186, part A). The Checks page, the story text, lists and documents (parts B to G) are not in this change.
