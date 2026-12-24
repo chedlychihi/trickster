@@ -92,3 +92,10 @@ test("a story's own question goes when the story gets lines", T, (t) => {
   p.ok("step", "add", "1", "task", "Ask the user é", "--serves", "1");
   assert.equal(p.item(1).unclear, undefined);
 });
+
+test("--json gives no mark to the copy that stays and to a folded wish: the reader answers them", T, (t) => {
+  const source = aged(9, [], 27, { doneAt: ago(1), resolution: { kind: "put into", to: 1, by: "you", at: ago(1) } });
+  const p = project(t, [aged(1, [step(1, "Name the currency"), step(2, "Name the currency"), step(3, "Build, review, ship", 27, { from: 9 })]), source]);
+  const marks = JSON.parse(p.ok("points", "1", "--json")).map((point) => [point.ref, point.mark]);
+  assert.deepEqual(marks, [["1.1", "twice"], ["1.2", null], ["1.3", null]]);
+});

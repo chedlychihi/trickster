@@ -193,3 +193,12 @@ test("show lists open points first and ended ones under History with commit or r
   assert.ok(history.includes("Sum the cart") && history.includes("the cart is gone"), shown);
   assert.doesNotMatch(p.ok("points"), /(^|\D)3\.\d/m);
 });
+
+test("in Away a twice naming another story's point is only a proposal", T, (t) => {
+  const p = project(t, [aged(1, ["Show the total"]), aged(2, ["Display the total"])]);
+  away(p);
+  p.applied(1, p.answers("1.1 twice 2.1"), "--yes", "none");
+  const line = p.stepOf(1, 1);
+  assert.deepEqual([line.done, line.resolution ?? null, Boolean(line.checkedAt)], [false, null, true]);
+  assert.ok((p.item(1).log || []).some((entry) => entry.type === "proposal" && entry.text.includes("twice 2.1")), JSON.stringify(p.item(1).log));
+});
