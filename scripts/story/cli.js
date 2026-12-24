@@ -105,7 +105,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   if (["tick", "untick"].includes(command) || (command === "step" && ["move", "drop"].includes(rest[0]))) return require("./checklist").run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "add" && rest.includes("--from-track")) return require("./track-todo").take(option("--from-track"), { store, out, err, caller });
   if (command === "refact") return require("./refact").run(rest, { store, env, out, err, local, caller, cwd }); // #1001
-  if (command === "drawings") return require("./drawings").run(rest, { store, cwd, out, err }); // #1252
+  if (command === "drawings") return require("./drawings").run(rest, { cwd, out, err, built: (spec) => require("./drawings-current").built(cwd, store, spec) }); // #1252
   if (command === "look-shown") return require("./look-shown").run(rest, { store, out, err, local, caller, cwd });
   if (command === "short") return require("./short").run(rest, { store, out, err, by });
   const cards = require("./cli-cards");

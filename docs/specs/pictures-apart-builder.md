@@ -50,12 +50,12 @@ Belongs to `pictures-apart.md`. "Tried" = run in a scratch repository.
 - Doctor: add the notes inside `switchNotes` (`doctor.js:46`); `bin/trickster.js` is at 260 lines.
 
 ## At the yes, `built`, upkeep (part C)
-- The yes joins with the server BEFORE it tidies (`send`, or `join` with the seen ref), else it tidies a shelf that lacks what others added.
+- The yes does NOT join with the server (part C, `scripts/story/drawings-current.js`): a join brings in what a teammate saved since, unnamed, and the yes would remove it for everyone. The upkeep joins (`pull`) before it removes a drawing.
 - `Shelf.write` changes this clone only; the next send carries the removal. Never delete a shelf ref, never set `drawings-seen` by hand.
 - A removal reaches the server only while the spec does not name the entry: commit the spec's lines first.
 - Upkeep tidy goes before `sendWaiting` in `daily.js`.
 - Still open from part A: `spec-ready <id>` fetches only once `spec-ready.js` passes `fetch: true` to `check()` in `ready-check.js`; `resolveSpec` does not exist.
-- Red until C: `drawings-current`; in `drawings-shared` the yes and the After question (the README line is D). The send's own tests: `test/ship/drawings-send.test.js`.
+- Red until D: the README line in `drawings-shared`. The send's own tests: `test/ship/drawings-send.test.js`.
 - Tidy after the fact is recorded (`spec-agree.js:125`), for `--agreed` and `--unattended`; a failure never undoes the yes. Two versions of a page: keep the folder's, else both.
 - `built`: the story is the one of the checked-out branch; `(#84)` is its number, no pull request exists yet. Newest `After:` picture per label, name `<spec>-built-<n>.<type>`. A second run replaces the line and the old files.
 - It writes the line under `Targets:`, outside `## Spec values` (else the yes is void, `spec-ready.js:37`), and says "commit the spec".
@@ -64,6 +64,11 @@ Belongs to `pictures-apart.md`. "Tried" = run in a scratch repository.
 - It takes only what that spec's `Targets:` and `Components:` name, with their pages; a newer draft stays. Before the marker (`daily.js:72`), in its own try. Removing follows `cleanup`; sending does not.
 
 - Two rules that keep more than value 4 and 5 say: a style sheet stays while a kept page names it (`tracks-open.css` has no picture of its name). The own story reads `Built:` when its drawing is gone, so a reopened story still has a picture. One case each in drawings-current.
+
+## Built in part C (what D must know)
+- With a `Built:` line on a spec, the send no longer holds its `Targets:` pictures against a removal (`namedIn` gives `kept`), else a removed drawing comes back.
+- Ship asks for `drawings built <spec>` on a screen change whose changed spec has confirmed `Targets:` and no `Built:` line, for a story with an After picture. Part D changes many specs: check it is not asked there.
+- D's texts name `drawings built` (`builder.md`) and the README's plain git line.
 
 ## Order and old tests
 - `git rm` is the last commit; `phase4b-docs-targets.test.js:101` changes before it. Update this clone right after the merge: the older version reads every removed picture as missing.

@@ -108,7 +108,7 @@ function restoreStory(store, item, folder, { err = console.error } = {}) {
   } catch (error) { err(`drawings of #${item.id} not fetched: ${error.message.split("\n")[0]}`); }
 }
 
-function run(rest, { store, cwd, out, err }) {
+function run(rest, { cwd, out, err, built }) {
   const [sub, target, ...files] = rest;
   try {
     if (sub === "save" && target && files.length) { for (const piece of save(cwd, target, files)) out(piece); return 0; }
@@ -119,8 +119,7 @@ function run(rest, { store, cwd, out, err }) {
       else for (const line of getSpec(root, target, textOf(root, specFile(root, target)), { fetch: true })) out(line);
       return 0;
     }
-    if (sub === "built" && target && !files.length) { for (const line of require("./drawings-current").built(cwd, store, target)) out(line); return 0; }
-    if (sub === "built" && target && !files.length) { for (const line of require("./drawings-current").built(cwd, store, target)) out(line); return 0; }
+    if (sub === "built" && target && !files.length) { for (const line of built(target)) out(line); return 0; }
     err(USAGE);
     return 1;
   } catch (error) { err(`trickster story drawings: ${error.message}`); return 1; }
