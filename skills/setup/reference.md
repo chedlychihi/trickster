@@ -14,6 +14,13 @@
 - `allow`: trickster's own allow rules not yet in `.claude/settings.json` (its CLI, `npm test`, the git flow,
   read-only helpers; never an arbitrary-code pattern).
 
+## The question
+
+On a first setup no hook writes the question yet: give the `setup --answers` call this `description`, leaving out the parts the
+answers do not hold: "Set up trickster in this project? It writes its settings, CLAUDE.md and workflow files, lets Claude run
+trickster, tests and everyday git steps without asking, starts git here, makes a first commit, creates a <private|public> project
+on GitHub. Undo: tell Claude 'undo the trickster setup'; the GitHub project stays until you delete it."
+
 ## What `setup --answers` writes
 
 - `trickster.config.json`

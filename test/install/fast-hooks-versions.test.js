@@ -24,6 +24,25 @@ test("an older copy's refusals and contexts arrive joined", { timeout: 120000 },
   assert.match(said(plain).context, /git merge origin/);
 });
 
+test("an older copy's ask arrives beside another hook's context; a refusal wins over it (#1317)", { timeout: 120000 }, (t) => {
+  const updatedInput = { command: "x", description: "Change it?" };
+  const prints = (out) => `process.stdout.write(${JSON.stringify(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", ...out } }))});\n`;
+  const p = withCopy(project(t), { change: (copy) => {
+    fs.rmSync(path.join(copy, "scripts", "hooks", "run.js"));
+    fs.writeFileSync(path.join(copy, "scripts", "hooks", "fact-guard.js"), `if (require("node:fs").readFileSync(0, "utf8").includes("refuse me")) process.exitCode = 2;\nelse ${prints({ additionalContext: "a note" })}`);
+    fs.writeFileSync(path.join(copy, "scripts", "hooks", "shell-gates.js"), prints({ permissionDecision: "ask", updatedInput }));
+  } });
+  const run = fire(p.main, BEFORE, shell("x"));
+  assert.equal(run.status, 0, run.stderr);
+  const said = JSON.parse(run.stdout).hookSpecificOutput;
+  assert.equal(said.additionalContext, "a note");
+  assert.equal(said.permissionDecision, "ask");
+  assert.deepEqual(said.updatedInput, updatedInput);
+  const no = fire(p.main, BEFORE, shell("refuse me"));
+  assert.equal(no.status, 2, no.stdout);
+  assert.doesNotMatch(no.stdout, /permissionDecision/);
+});
+
 test("a status hook the older copy lacks is skipped and the next one runs", { timeout: 120000 }, (t) => {
   const p = older(t, ["known-errors"]);
   const file = path.join(p.main, ".trickster", "agents-active.json");
