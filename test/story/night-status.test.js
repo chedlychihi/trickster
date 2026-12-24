@@ -67,7 +67,7 @@ test("night status: what merged on your standing yes since the night began, with
   const p = night(t, [linked(1, "Board"), linked(2, "Older")]);
   const standing = (id, hours) => p.fact(id, "look-standing", { pr: id, sha: "a".repeat(40), pictures: ["After: Board 1440"] }, hours);
   standing(1, 0.2); standing(2, 30);
-  assert.deepEqual(section(p.table(), "Your standing yes"), ["#1 Board: After: Board 1440"]);
+  assert.deepEqual(section(p.table(), "Your standing yes"), ["Board (#1): After: Board 1440"]); // story status prints a story as title (#id)
 });
 
 test("night status: merged since the start, newest first, three named then +n, older merges left out", { timeout: 120000 }, (t) => {

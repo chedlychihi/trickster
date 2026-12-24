@@ -176,31 +176,19 @@ Test files: `test/merge/look-ok-stale-merge.test.js`, `test/merge/auto-look-swit
 
 ## Critique
 
-Critic: spec-reviewer 25-12 at 1a4a1e10, 8 findings
+Critic: spec-reviewer 25-12 at d1e180d3, 6 findings (first read: 1a4a1e10, 8)
 
-- An open design proposal holds nothing, also not the card review → taken, Spec value 8, 9
-- Only a `look-asked` newer than the switch still asks; the texts that order `look-shown` → taken, Spec value 3, 9
-- `ux-reviewer` named when its approval does not count; a fresh `After:` picture, checked to exist → taken, Spec value 3, 5, 8
-- `train-github.js:land`; the switch read again → taken, Spec value 7
-- Drawing equals the agreed one; threat model line → taken, Spec value 6, Alternatives (threat model)
-- `story status --night`, recap mark, dashboard lists → taken, Spec value 9
-- No wait on #1317; #1322 in flight → taken, Touches
-- Contextual tips → owner: yes (25-12) → taken, Spec value 13
+| Read | Findings, all taken | Spec value |
+|---|---|---|
+| spec-reviewer 25-12 at 1a4a1e10, 8 | design proposals hold nothing; only a newer ask asks; ux-reviewer and After picture; `land`; same drawing; night row and marks; in-flight stories; tips | 3, 5-9, 13 |
+| spec-reviewer 25-12 at d1e180d3, 6 | needs line without a PR; `lookRefusal` result; `ui.files` unset; drawing specs; when the two sentences show; tip texts | 6, 7, 10-13 |
 
 Owner additions (25-12): tips (13), early Look OK (10), risky words (11), profile undo (12).
-
-Critic: spec-reviewer 25-12 at d1e180d3, 6 findings
-
-- Needs line without a PR; `gh` unreadable is not "no PR" → taken, Spec value 10
-- What `lookRefusal` returns, where the switch is read again and the fact written; full files → taken, Spec value 7
-- `ui.files` unset → taken, Spec value 10
-- Which specs carry the drawing → taken, Spec value 6
-- When the risky words and the profile undo sentence show → taken, Spec value 11, 12
-- Tip sentences, who prints and records them → Spec value 13; threat model line → taken, Alternatives
 Owner: recommended answers, unattended 25-12, values 71461add, main 9e9a59351
 
 ## Status
 
-- Done: spec revised after both critic reads; origin/main merged; tests first: this branch's `Tests first: auto look` commit.
-- Next: part 1.
+- Done: all four parts (waits; switch and gate; while on; tips), each with its tests.
+- Next: review and merge; then the first real run in a project with screens (`auto look on`, one screen story to its merge).
+- Differs: the night row prints as `<title> (#<id>): <labels>` (the CLI's way of writing a story, value 9).
 - Open: none.

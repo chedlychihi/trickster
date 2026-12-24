@@ -37,11 +37,11 @@ function moved(head, pr, { root, config, base }) {
 }
 
 /** Value 4: `sha` is the PR head, or only clean base merges and version commits lie between (approvalCarry off: version commits) */
-function isHead(sha, pr, { root, config, base }) {
+function isHead(sha, pr, { root, config, base, local }) {
   const from = String(sha).toLowerCase(), head = String(pr.headRefOid).toLowerCase();
   if (from === head) return true;
   if (Switches.get(root, "approvalCarry").value === "on") {
-    return require("./approval-carry").carryOf(null, { root, config, base, headSha: head, pr, role: "card", verdictShas: { card: from }, onlyBase: true }).carried;
+    return require("./approval-carry").carryOf(null, { root, config, base, headSha: head, pr, role: "card", verdictShas: { card: from }, onlyBase: true, local }).carried;
   }
   const { versionParent } = require("./merge-gate");
   for (let at = head, steps = 0; at && steps < 32; steps += 1) if ((at = versionParent(root, at)) === from) return true;
@@ -130,4 +130,4 @@ function lookRefusal(store, story, pr, where) {
   return refused(`#${story.id}: the look is old (${old ? "a screen file changed after the pictures were shown" : "the pictures were shown again after it"}): the pictures must be shown and answered again (${lookWay(story, store)})`);
 }
 
-module.exports = { lookRefusal, lookWay, turnedOff, recordStanding };
+module.exports = { lookRefusal, lookWay, isHead, turnedOff, recordStanding };

@@ -14,6 +14,7 @@ function declaresNone(root, head, files, git) {
 function answers(ctx, story, facts, results) {
   const { root, store } = ctx, WM = require("../lib/workflow-mode");
   if (require("../story/round-cap").unattendedSince(root, store.config) !== null || WM.profileOf(root, store.config).name === "night") return null;
+  if (require("../lib/switches").get(root, "autoLook").value === "on") return null; // #1328 value 8
   const asked = (store.read().items.find((one) => one.id === story.id)?.steps || []).filter((step) => step.type === "question" && /^Design, /.test(step.text));
   if (asked.some((step) => !step.done)) return `#${story.id}: an open design question: ask the user, then the reviewers`;
   const checked = Date.parse(results.at(-1).ts);

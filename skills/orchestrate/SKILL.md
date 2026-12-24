@@ -32,7 +32,7 @@ The same call prints the view, what waits under "Needs you:", and "Then Away for
 with specs done). Say both, then **one** question (question tool):
 "Do the block now / later / skip". The same offer comes when the user says they are leaving (the hook adds it), unless they only ask
 about Away. The block, one question-tool round each, in this order, nothing skipped silently: (a) merges: every green,
-reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK, (a) and (b) by skill `questions`; (c) the
+reviewed PR in one multi-select; (b) the `later` log entries (proposals waiting for you) and each UI story's Look OK (none under `autoLook`, skill `ship-a-branch`), (a) and (b) by skill `questions`; (c) the
 sweep (`list.md`, "The sweep"): ideas to take in, stories to end and the path in one round; (d) spec and re-spec Q&A for every story the Away plan
 needs. Then one question: "Night run until <clock> / Away for 1 h / 3 h / 5 h" (the config's `modes.awayLengths`; the clock time
 defaults to `modes.morning`). A night is offered as its question round, not a finished plan; both: `modes.md`. Only a whole-message "back", "stop away" or "normal mode" ends Away (any other message keeps it): at return (or when its time ran out) show the `story status --since …` the hook names and what it adds,

@@ -15,7 +15,7 @@ Every mode has three usage limits, each on its own (`notice.md` "Slots"):
 
 At the night cap or weekly stop no new job starts; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached".
 Each profile's knobs (`work.profiles.<name>`: `builders`, `heavy`, `priority`, `stories`, `uxFindings`, `agents`, `recap`) are config rows (`trickster settings`).
-Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night").
+Away or a night run: the UX round waits for no answer: breaks and `small` proposals are built, `big` ones drawn for the return report (`ux-round.md` "Away and night"). Under `autoLook` an approved screen merges with no Look and the return report carries its pictures (skill `ship-a-branch`).
 
 - **Light** (`light`): no builder agent (you build; one Codex job beside you), one heavy job, 2 stories in flight, agents' own work at low priority (never a check, ship
   or merge lane). A tiny-route card: failing-test commit, fix commit, one review.

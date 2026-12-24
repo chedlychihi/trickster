@@ -118,6 +118,15 @@ function waiting(store, list) {
   return [...needs, ...(Tracks.readPlan(store.dir).needs || []).map((note) => oneLine(note.text, 60))];
 }
 
+/** #1328 value 9: what merged on the owner's standing yes since the night began, with its pictures */
+function standingSince(store, list, since) {
+  const { localIdOf } = require("./sync");
+  return require("./facts").readFacts(store.factsFile).facts.filter((fact) => fact.kind === "look-standing" && Date.parse(fact.ts) >= since).flatMap((fact) => {
+    const item = list.items.find((one) => one.id === localIdOf(fact, store.clone()));
+    return item ? [`#${item.id} ${nameOf(item)}: ${(fact.data?.pictures || []).join(", ")}`] : [];
+  });
+}
+
 function run({ store, out }, build) {
   if (!nightOn(store.root)) { out("No night run is on"); return 0; }
   const night = get(store.root, "nightRun").entry;
@@ -125,8 +134,10 @@ function run({ store, out }, build) {
   const list = store.read();
   const agents = agentStories(store);
   const merged = mergedStories(store, new Date(since).toISOString()).map(({ item }) => nameOf(item));
+  const standing = standingSince(store, list, since);
   const rows = [
     ["Merged", [merged.length ? `${merged.length}: ${merged.slice(0, 3).join(", ")}${merged.length > 3 ? ` +${merged.length - 3}` : ""}` : "nothing"]],
+    ...(standing.length ? [["Your standing yes", standing]] : []),
     ["In work", some(inWork(store, list, agents, build), 5)],
     ["Failed", failed(store, list, agents, since)],
     ["Waits for you", some(waiting(store, list), 3)],
