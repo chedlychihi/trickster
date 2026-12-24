@@ -151,7 +151,7 @@ function stopped(input, ctx) {
   let mine = null; // the entry off first: whatever fails after it, the agent never stays on the list, unless it looks finished
   edit(ctx, (entries) => { mine = own().find(entries, input, ctx).mine; return !mine ? null : own().stillRuns(mine, input, ctx) ? entries : entries.filter((entry) => entry !== mine); });
   // #1256 value 6: it still counts as working until its next event; a report in that message is taken in all the same
-  if (mine?.stoppedAt && !require("../story/fact-lines").linesOf(input.last_assistant_message).length && !built().saysDone(own().firstLine(input.last_assistant_message))) return 0;
+  if (mine?.stoppedAt && !require("../story/fact-lines").factLines(input.last_assistant_message).length && !built().saysDone(own().firstLine(input.last_assistant_message))) return 0;
   const role = mine?.role || input.agent_type;
   const found = recover().identify(mine, input, ctx, role), id = found.id;
   if (found.lens && mine) mine.lens = found.lens;
@@ -163,7 +163,7 @@ function stopped(input, ctx) {
   // read before this stop's own row: that write drops a cut-off line
   const message = [...(mine?.lines || []), input.last_assistant_message].join("\n"), proof = claimed ? require("../story/fact-check").factProblem(ctx, id, role, claimed, message) : built().saysDone(report) ? built().proofOf(ctx, { id, role, message }) : {};
   // the run log (switch part D): one row per agent's end; a failure is a hook-failed fact, never a failed stop
-  try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, now: ctx.now }); } catch (error) { failed(ctx, error); }
+  try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, plain: parsed.plain, now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) { recover().tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
   const agentId = input.agent_id || mine?.agentId || null;
   // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief

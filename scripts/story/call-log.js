@@ -19,7 +19,7 @@ const claimed = new Set();
 // The number: how many words after the verb name its target, compared by position (the verbs with a form of their own below ignore it)
 const VERBS = { add: 0, idea: 0, "main add": 0, log: 1, fact: 2, refact: 1, set: 1, undo: 1, restore: 1, reopen: 1, "spec-ready": 1, answer: 1,
   triage: 2, track: 1, move: 1, line: 1, low: 0, notes: 0, "batch (?:set|add|remove|order|done|clear)": 0, "card brief": 0, "sweep apply": 0,
-  put: 3, end: 2, accept: 1, tick: 1, untick: 2, step: 2, hold: 1, resume: 1, "look-shown": 1, retro: 1, orchestrate: 0 };
+  put: 3, end: 2, accept: 1, tick: 1, untick: 2, step: 2, hold: 1, resume: 1, "look-shown": 1, retro: 1, orchestrate: 0, points: 1, watch: 0 };
 const VERB = `(?:story\\s+(?:${Object.keys(VERBS).join("|").replace(/ /g, "\\s+")})|traps\\s+flush|codex\\s+review)\\b`;
 const CLI = "(?<=\\btrickster(?:\\.(?:exe|cmd|ps1|js))?\\s+)";
 const STORY = new RegExp(`\\b${VERB}.*|${CLI}(?:work|set|unset|switch|profile|lanes\\s+--unapproved)\\b.*|${CLI}merge\\b(?:(?!\\s#)[^)}])*`, "gi");

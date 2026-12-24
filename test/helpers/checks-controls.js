@@ -12,8 +12,11 @@ async function ready(t) {
   const lanes = [{ name: "docs", status: "red", seconds: 4, batch: 0, output: LOG }, { name: "unit", status: "green", seconds: 40, batch: 0 }];
   fs.writeFileSync(path.join(dir, "5000-failed.json"), JSON.stringify({ at: ago(2 * 3600000), story: 2, branch: "feature/a-2-docs", lanes }));
   fs.writeFileSync(path.join(dir, "5000-failed.0.log"), LOG);
+  // ten runs of one part: only then does "Fails most" name it
+  for (let n = 0; n < 10; n += 1) fs.writeFileSync(path.join(dir, `4000-often-${n}.json`), JSON.stringify({ at: ago(9 * 3600000), branch: "feature/often", lanes: [{ name: "lib", status: n ? "green" : "red", seconds: 1 }] }));
   const page = await openPage(t, await serve(t, where.main), "/new/checks", { storage: keyed() });
-  await page.until(() => page.$("[data-checks]") && page.$("[data-run-detail]"), 6000, "the Checks page with a run open");
+  await page.until(() => page.$('[data-story="2"] [data-row-toggle]'), 6000, "the Checks page with the failed row");
+  page.$('[data-story="2"] [data-row-toggle]').click();
   return page;
 }
 async function inLog(t, control) {
@@ -39,6 +42,6 @@ module.exports = {
   async "prev-failure"(t) { const one = await inLog(t, "prev-failure"); return { ...one, result: current(one.page) }; },
   async "fail-often"(t) {
     const page = await ready(t);
-    return { page, click: () => page.$('[data-control="fail-often"]').click(), result: () => !!page.$("[data-often]") };
+    return { page, click: () => page.$('[data-control="fail-often"]').click(), result: () => !!page.$("[data-often-part]") };
   },
 };

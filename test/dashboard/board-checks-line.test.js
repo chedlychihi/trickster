@@ -11,7 +11,7 @@ const openRow = (el) => { if (!el.hasAttribute("open")) el.querySelector("summar
 const outside = (page, start) => page.$$("a").filter((a) => String(a.getAttribute("href")).startsWith(start));
 // done-section.md value 8: the same poll also reads main's runs (`gh run list`); a log read is `run view --log-failed`
 const logReads = (gh) => gh.calls().filter((args) => args.includes("--log-failed"));
-const mainReads = (gh) => gh.calls().filter((args) => args[0] === "run" && args[1] === "list");
+const mainReads = (gh) => gh.calls().filter((args) => args[0] === "run" && args[1] === "list" && args.includes("--branch")); // one a round
 
 test("part 3: red stands first until a newer run of the branch starts; a red branch of no open story is left out, however many runs came after", { timeout: 120000 }, async (t) => {
   const w = world(t);

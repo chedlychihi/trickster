@@ -117,17 +117,17 @@ class DocumentFragment extends Node {
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
 }
 
-/** One compound selector (tag#id.class[attr][attr="v"]) against an element; a list with "," and a descendant with a space */
+/** One compound selector (tag#id.class[attr][attr="v"][attr^="v"]) against an element; a list with "," and a descendant with a space */
 function matches(el, selector) {
   return selector.split(",").some((one) => {
     const parts = one.trim().replace(/\s*>\s*/g, " > ").split(/\s+(?![^\[]*\])/); // a ">" stands between two compounds: the parent, not any ancestor
     const compound = (node, text) => {
-      const re = /([a-zA-Z][\w-]*|\*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]/g;
+      const re = /([a-zA-Z][\w-]*|\*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:(\^?)=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]/g;
       for (const m of text.matchAll(re)) {
         if (m[1] && m[1] !== "*" && node.localName !== m[1].toLowerCase()) return false;
         if (m[2] && node.getAttribute("id") !== m[2]) return false;
         if (m[3] && !node.classList.contains(m[3])) return false;
-        if (m[4]) { const v = node.getAttribute(m[4]); const want = m[5] ?? m[6] ?? m[7]; if (v === null || (want !== undefined && v !== want)) return false; }
+        if (m[4]) { const v = node.getAttribute(m[4]); const want = m[6] ?? m[7] ?? m[8]; if (v === null || (want !== undefined && !(m[5] ? v.startsWith(want) : v === want))) return false; }
       }
       return true;
     };

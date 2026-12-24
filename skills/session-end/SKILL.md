@@ -18,7 +18,8 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    step, and its open to-dos as steps (`trickster story step add <id> task "<verb …>"`). Notes and decisions use `story log`.
    Each open step is ticked with its commit (`story tick <id>.<n> <commit>`), moved (`story step move <id>.<n> --to <story>`)
    or dropped on the user's yes (`story step drop <id>.<n> --why "<text>"`). Old ideas in the Inbox wait for the next
-   session's sweep; nothing closes on its own.
+   session's sweep. No story closes on its own; a lesson that got its home today is closed
+   (`story retro close <id>.r<n> --home "<file or #story>"`).
 3. **Next ranked.** The list's order is the plan: what was agreed stands above the line (`trickster story line`); a story
    wanted next goes there with `trickster story move <id> first`. Only the user's yes moves the line.
 4. **Cleanup.** The session's problems are already on their stories (retro log entries: a red check, a forced fact,

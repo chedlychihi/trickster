@@ -35,7 +35,8 @@ const SPEC_250 = "# Fix spec: the ghost branch (story #250)\n\nTouches: `scripts
 /** A job card whose File column is the given paths */
 const cardText = (...files) => smallCard({ files });
 
-const story = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", size: "M", order: id, addedAt: "2026-11-20T09:00:00.000Z", touchedAt: "2026-11-20T09:00:00.000Z", ...fields });
+// checked today: an older open story has points due and its card save is refused (#689)
+const story = (id, title, fields = {}) => ({ id, title, details: "", kind: "feature", stage: "todo", size: "M", order: id, addedAt: "2026-11-20T09:00:00.000Z", touchedAt: "2026-11-20T09:00:00.000Z", checkedAt: new Date().toISOString(), ...fields });
 
 /** The project with the spec's branches, specs and stories; p.read(file) the bytes of a state file, p.snapshot() what a read-only run must not change */
 function specProject(t, planner = undefined) {

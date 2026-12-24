@@ -173,6 +173,26 @@ test("done-when-from-spec (guard): a typed Done when is never changed", T, (t) =
   assert.deepEqual(p.item(1).doneWhen, ["typed by hand é"]);
 });
 
+test("about-from-spec: the yes keeps the spec's Feature and Goal as the story's about, the newer spec's after a second yes", T, (t) => {
+  const p = open(t);
+  agreedSpec(p, "Feature: a cart that\nkeeps its items é.\nGoal: nothing is lost.", TWO);
+  ran(p.agreed(1, "--agreed"));
+  assert.equal(p.item(1).about, "A cart that keeps its items é. Nothing is lost.");
+  const file = p.spec(1, p.wt);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("Goal: nothing is lost.", "Goal: nothing gets lost."));
+  p.git("-C", p.wt, "commit", "-qam", "newer goal");
+  ran(p.agreed(1, "--agreed"));
+  assert.equal(p.item(1).about, "A cart that keeps its items é. Nothing gets lost.");
+});
+
+test("about-from-spec (guard): an about set by hand stays after the yes", T, (t) => {
+  const p = open(t);
+  ran(p.cli(["set", "1", "--about", "typed by hand é"]));
+  agreedSpec(p, "Feature: from the spec.\nGoal: kept.", TWO);
+  ran(p.agreed(1, "--agreed"));
+  assert.equal(p.item(1).about, "typed by hand é");
+});
+
 test("done-when-from-spec: a Done when of 121 characters is refused and nothing is written", T, (t) => {
   const p = open(t);
   agreedSpec(p, `Done when: ${"é".repeat(121)}`);

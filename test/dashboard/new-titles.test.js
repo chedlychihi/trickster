@@ -56,8 +56,8 @@ async function screens(t, dashboard) {
   const win = await windowOf(t, dashboard, 6);
   found.window = win.$("[data-story-window] [data-title]");
   const checks = await openPage(t, dashboard, "/checks", { storage: keyed() });
-  await checks.until(() => checks.$("[data-checks]") && checks.$('[data-run="6000-long"]'), 6000, "the Checks page with the run");
-  found.run = checks.$('[data-run="6000-long"] [data-title]');
+  await checks.until(() => checks.$("[data-checks]") && checks.$('[data-story="6"] .sl-a'), 6000, "the Checks page with the run");
+  found.run = checks.$('[data-story="6"] .sl-a');
   return found;
 }
 const FULL = { card: LONG, need: LONG, done: LONG_DONE, idea: LONG_IDEA, window: LONG, run: LONG };
@@ -65,7 +65,7 @@ const FULL = { card: LONG, need: LONG, done: LONG_DONE, idea: LONG_IDEA, window:
 test("a story with a short title shows it on the card, the needs row, the Done list, an idea's card, the story window and the Checks list", { timeout: 120000 }, async (t) => {
   const { dashboard } = await project(t, { short: true });
   const found = await screens(t, dashboard);
-  const expected = { card: SHORT[6], need: SHORT[6], done: SHORT[7], idea: SHORT[8], window: SHORT[6], run: SHORT[6] };
+  const expected = { card: SHORT[6], need: SHORT[6], done: SHORT[7], idea: SHORT[8], window: LONG, run: SHORT[6] }; // the window heads with the whole title (#1186)
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
     assert.equal(words(el), expected[screen], `${screen}: the short title, never the technical sentence`);
@@ -91,7 +91,7 @@ test("a story with no short title shows its title cut at a word, and the full ti
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    const want = ["card", "done", "idea"].includes(screen) ? FULL[screen] : cutTitle(FULL[screen]); // a card, an idea line and a Done row hold it whole, the style cuts it
+    const want = ["card", "done", "idea", "window"].includes(screen) ? FULL[screen] : cutTitle(FULL[screen]); // a card, an idea line, a Done row and the window hold it whole, the style cuts it
     assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }
@@ -116,7 +116,7 @@ test("after the short title is set, the same screens show it instead of the cut"
   for (const [id, text] of Object.entries(SHORT)) patch(where, Number(id), { short: text });
   const after = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(after)) {
-    const want = { card: SHORT[6], need: SHORT[6], done: SHORT[7], idea: SHORT[8], window: SHORT[6], run: SHORT[6] }[screen];
+    const want = { card: SHORT[6], need: SHORT[6], done: SHORT[7], idea: SHORT[8], window: LONG, run: SHORT[6] }[screen];
     assert.equal(words(el), want, `${screen}: the short title after the fill`);
   }
 });

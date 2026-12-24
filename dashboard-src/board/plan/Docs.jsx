@@ -1,6 +1,6 @@
-// The Reports section (#965) and one document read-only (#980). Every text is drawn as a string, never as markup.
+// The Reports section (#965, #980); a row opens in the one reader (shared/Reader.jsx). Every text is drawn as page nodes, never as markup.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Window } from "../../shared/Window.jsx";
+import { ReportWindow } from "../../shared/Reader.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { planDate } from "./plan.js";
 import { Section, Segments } from "../Section.jsx";
@@ -11,7 +11,6 @@ import { plural } from "../../shared/words.js";
 import { namedOf } from "../report-names.js";
 
 const NAMED = { handoff: "hand-off", night: "night report", review: "review", own: "report" };
-const KINDS = { handoff: "Hand-off", night: "Night report", review: "Review", own: "Report" };
 
 /** One read per url (null: none); `retry` asks again, `more` appends the next page, one read at a time; `again` after it failed */
 function useDocs(url) {
@@ -39,8 +38,6 @@ function useDocs(url) {
   return { ...(state.url === url ? state : {}), loading: Boolean(url) && state.url !== url, retry: () => setTurn(turn + 1), more, again };
 }
 
-const Chip = ({ kind }) => <span class="doc-chip" data-kind={kind}>{KINDS[kind]}</span>;
-const When = ({ at }) => { const date = planDate(at); return <span class="doc-date" data-doc-date title={date?.exact}>{date?.relative}</span>; };
 /** The skeleton or the failure line of a section, else null */
 function waiting(docs, bars = 3) {
   if (docs.loading) return <div class="plan-skeleton doc-skeleton" data-docs-skeleton role="status" aria-label="Loading the documents">{Array.from({ length: bars }, (_, n) => <i key={n} />)}</div>;
@@ -95,7 +92,7 @@ function newOnes(recent) {
   return new Map(recent.filter(([key]) => !read.has(key) && key.slice(key.lastIndexOf("@") + 1) > oldest));
 }
 
-export { DocWindow, keyOf, readKept, keep }; // the Done section opens a night report and marks it read (Board.jsx hands them on)
+export { keyOf, readKept, keep }; // the Done section opens a night report and marks it read (Board.jsx hands them on)
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const two = (n) => String(n).padStart(2, "0");
 /** "Sunday 20-12" */
@@ -121,30 +118,6 @@ export function Reports({ meta }) {
     bar={news.size ? <Segments tones={[...Array.from({ length: news.size }, () => "new"), ...Array.from({ length: read }, () => "read")]} /> : null}
     caption={toRead ? `to read: ${toRead}` : undefined} lead={{ closed: lead }} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${total} rows`} onOpen={(shown) => { if (shown && docs.data) docs.retry(); }}>
     <AllReports docs={docs} size={size} open={open} news={news} />
-    {doc && <DocWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
+    {doc && <ReportWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}
   </Section>;
-}
-
-const WindowHead = ({ title, note, onClose, children }) => <div class="doc-window-head"><div><h2>{title}</h2><p>{children}</p></div><div class="doc-window-side">{note}<button type="button" class="doc-esc" data-doc-close aria-label="Close" onClick={onClose}><kbd>Esc</kbd></button></div></div>;
-const Foot = ({ onClose, children }) => <div class="doc-window-foot"><span>{children}</span><button type="button" class="btn" data-doc-close onClick={onClose}>Close</button></div>;
-
-/** The leading "+" or "-" of a line in its own span; every part is a text node */
-const marked = (text) => text.split(/^([+-])(?= )/m).map((part, n) => (n % 2 ? <span key={n} class="doc-mark" data-mark={part}>{part}</span> : part));
-
-function DocWindow({ doc, onClose }) {
-  const [read, set] = useState({});
-  useLayoutEffect(() => {
-    let stale = false;
-    fetch(`/api/reports/${doc.dir}/${encodeURIComponent(doc.name)}?text`).then((answer) => { if (!answer.ok) throw new Error(answer.status === 404 ? "Not found: the file is gone or moved" : "Could not load the document"); return answer.json(); })
-      .then((data) => { if (!stale) set({ data }); }, (error) => { if (!stale) set({ error: error.message }); });
-    return () => { stale = true; };
-  }, []);
-  const { data, error } = read;
-  return <Window label={doc.title} onClose={onClose} doc>
-    <WindowHead title={doc.title} note="Read only" onClose={onClose}><Chip kind={doc.kind} /><span>{doc.path}</span><When at={doc.at} /></WindowHead>
-    <div class="doc-window-body">
-      {error ? <p class="plan-error" role="alert">{error}</p> : data ? <pre data-doc-text tabindex="0">{marked(data.text)}</pre> : <div class="plan-skeleton" role="status" aria-label="Loading the document"><i /><i /><i /></div>}
-    </div>
-    <Foot onClose={onClose}>{data ? `Text only, nothing in it runs. ${(data.size / 1024).toFixed(1)} KB${data.truncated ? ", cut at 200 KB" : ""}` : "Text only, nothing in it runs."}</Foot>
-  </Window>;
 }

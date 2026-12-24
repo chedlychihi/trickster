@@ -68,7 +68,7 @@ function night(t) {
   for (const title of ["Chore one", "Chore two"]) assert.equal(p.cli("story", "add", title, "--kind", "chore").status, 0);
   const file = path.join(p.main, ".trickster", "stories.json");
   const list = JSON.parse(fs.readFileSync(file, "utf8"));
-  Object.assign(list.items.find((one) => one.id === 1), { doneWhen: ["it works"], steps: PARTS, nextStep: 4 });
+  Object.assign(list.items.find((one) => one.id === 1), { doneWhen: ["it works"], steps: PARTS.map((one) => ({ ...one, addedAt: new Date().toISOString() })), nextStep: 4 }); // today: older points refuse card save (#689)
   fs.writeFileSync(file, JSON.stringify(list, null, 2));
   p.save = (items) => {
     const card = path.join(p.dir, `card-${items}.md`);
