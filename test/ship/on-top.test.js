@@ -147,3 +147,32 @@ test("--part takes a letter of the shared spec's Parts table and judges only its
   assert.doesNotMatch(own, /still calls "oldAlpha"/);
   assert.match(ship("Z"), /--part Z: no part of #1 has that letter/);
 });
+
+test("a second hold that would drop the mark is refused, and the ship still waits", { timeout: 240000 }, (t) => {
+  const p = onTop(t);
+  assert.equal(p.cli("hold", "2", "later", "--after", "1").status, 0);
+  for (const args of [["--after", "PR 9"], ["--ask"]]) {
+    const held = p.cli("hold", "2", "other", ...args);
+    assert.equal(held.status, 1, p.say(held));
+    assert.match(held.stderr, /#1\)? is not merged: the wait stays/);
+  }
+  assert.match(p.say(p.ship()), WAITS);
+});
+
+test("the wait is found when both branches merged main: two shared commits, one of them main's", { timeout: 240000 }, (t) => {
+  const p = onTop(t);
+  p.land({ "other.txt": "main moved\n" });
+  p.git("fetch", "-q", "origin");
+  for (const tree of [p.trees[1], p.wt]) gitIn(tree, "merge", "-q", "--no-edit", "origin/main");
+  assert.match(p.say(p.ship()), WAITS);
+  assert.equal(p.pushed(), false);
+});
+
+test("two stories on one branch: the saved commit hides none of the branch's own commits from tests-first", { timeout: 120000 }, (t) => {
+  const p = lower(t);
+  const { branchCommits } = require("../../scripts/checks/feature-tests");
+  const commit = gitIn(p.main, "rev-parse", LOWER).trim();
+  const items = [{ id: 1, link: { branch: LOWER } }, { id: 2, link: { branch: LOWER }, after: [{ id: 1, commit }] }];
+  const seen = branchCommits(p.main, { config: { branches: { base: "main" } }, read: () => ({ items }) }, LOWER);
+  assert.deepEqual(seen.map((one) => one.hash), [commit]);
+});

@@ -97,6 +97,7 @@ function run(rest, { store, env, out, err, local, caller }) {
   const unread = mode === "still-right" ? null : require("./draft-read").refusal(store, item, done.spec);
   if (unread) return fail(unread);
   const file = path.join(worktree, ...key.split("/"));
+  if (!fs.existsSync(file)) return fail(`#${item.id}: ${key} is not on ${branch}; ${done.spec.ref.replace(/^refs\/remotes\//, "")} holds it: merge it into ${branch}, or give the yes on a story of that branch`);
   if (git(worktree, ["status", "--porcelain", "--", key]).stdout.trim()) return fail(`#${item.id}: ${key} has other uncommitted changes in ${worktree}: commit or undo them first, then run this command again`);
   const Parts = require("./spec-parts");
   // #1164: a Parts table's rows are steps

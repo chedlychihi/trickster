@@ -101,3 +101,24 @@ test("route, Codex and card-row refusals are collected; wrong calls answer alone
   assert.match(wrong.stderr, /--for is one of/);
   assert.doesNotMatch(wrong.stderr, /things are missing|no spec found|tests-written/);
 });
+
+test("card save fetches the drawings after the start lock is released", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  p.story({ branch: "feature/a-3-one", tree: false });
+  const seen = path.join(p.dir, "lock seen é"), preload = path.join(p.dir, "watch drawings é.js");
+  fs.writeFileSync(preload, `const Module = require("node:module"), fs = require("node:fs"), path = require("node:path");
+const load = Module._load;
+Module._load = function (request, ...rest) {
+  const loaded = load.call(this, request, ...rest);
+  if (request === "./drawings" && !loaded.watched) {
+    const restore = loaded.watched = loaded.restoreStory;
+    loaded.restoreStory = (store, ...args) => { fs.writeFileSync(${JSON.stringify(seen)}, String(fs.existsSync(path.join(store.dir, "story-start.lock")))); return restore(store, ...args); };
+  }
+  return loaded;
+};
+`);
+  p.env.NODE_OPTIONS = `--require ${JSON.stringify(preload.replace(/\\/g, "/"))}`;
+  const run = p.run("story", ["card", "save", "3", p.card("good", smallCard({ files: ["src/b.js"] }))]);
+  assert.equal(run.status, 0, p.say(run));
+  assert.equal(fs.readFileSync(seen, "utf8"), "false");
+});

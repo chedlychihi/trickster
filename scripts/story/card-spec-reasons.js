@@ -5,6 +5,8 @@ const { ask } = require("./reason-list");
 function reasons(store, item, { route, err, readOnly }) {
   if (route === "tiny" || !require("./cards").needsTests(item, store.config)) return [];
   const sources = Ready.findSpecs(store, item);
+  // a side spec is not judged: out before each file is asked alone, else it answers "no spec found"
+  sources.specs = new Map([...sources.specs].filter(([, one]) => !Ready.SIDE.test(one.text)));
   const grandfather = [...sources.specs.values()].every((one) => !Ready.critiqueOf(one.text));
   const check = (selected) => {
     const { line, stale, warnings = [] } = Ready.assess(store, item, { route, sources: selected, strict: true, grandfather, readOnly });

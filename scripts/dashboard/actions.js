@@ -33,8 +33,8 @@ function answer(store, id, body, now, opts = {}) {
     if (!item.needs) return refused(409, `#${id} has no question for you`);
     const at = new Date(Math.max(now, (Date.parse(item.updatedAt) || 0) + 1)).toISOString();
     // a round-cap question: the same ruling as `trickster story answer` (one of the four answers, its effects), as the owner at the page
-    const asked = cap.openOf(item);
-    const step = asked || require("../story/steps").shownQuestion(item);
+    const { shownQuestion, isRoundCap } = require("../story/steps");
+    const step = shownQuestion(item), asked = step && isRoundCap(step) ? step : null; // the cap only when it is the question shown
     if (step) said = { id, step, text };
     if (asked) return cap.answer(list, id, asked.id, body.text, { now: Date.parse(at), source: `owner (dashboard ${at})`, config: store.config, kinds: store.kinds });
     let closed = { ...item, needs: null }; // a text without a step is cleared

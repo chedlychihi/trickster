@@ -234,3 +234,11 @@ test("ownersOf: every story listed side by side owns the spec; a mention further
   assert.deepEqual(owners("(story #5)"), [5]);
   assert.deepEqual(owners("(#355, a part of #342)"), [355]);
 });
+
+test("ownersOf: the list in the heading's last parenthesis owns, not a number in the title", T, () => {
+  const { ownersOf } = require("../../scripts/story/specs");
+  assert.deepEqual(ownersOf("# Feature spec: the #846 security review (#872)\n"), [872]);
+  assert.deepEqual(ownersOf("# Feature spec: the #846 security review (#846, #872)\n"), [846, 872]);
+  assert.deepEqual(ownersOf("# Feature spec: x (story #355, a part of #342) (draft)\n"), [355]);
+  assert.deepEqual(ownersOf("# Feature spec: x #12 and #13\n"), [12, 13]);
+});

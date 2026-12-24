@@ -105,3 +105,23 @@ test("two unready shared specs both appear in a card refusal", { timeout: 120000
   assert.match(run.stderr, /ready-1\.md[^\n]*no "Owner: agreed" line/);
   assert.match(run.stderr, /second\.md[^\n]*no critique/);
 });
+
+test("the yes for a listed story whose own branch lacks the spec is refused, naming the branch that holds it", { timeout: 120000 }, (t) => {
+  const p = three(t);
+  shared(p, { owner: null });
+  p.git("branch", "feature/2-own", "main");
+  p.ok("set", "2", "--branch", "feature/2-own");
+  p.git("worktree", "add", "-q", path.join(p.dir, "own é"), "feature/2-own");
+  const run = p.run("spec-ready", "2", "--agreed");
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /docs\/specs\/ready-1\.md is not on feature\/2-own; feature\/1-ready holds it/);
+  assert.doesNotMatch(run.stderr, /ENOENT/);
+});
+
+test("a side spec that lists the story does not hold its card", { timeout: 120000 }, (t) => {
+  const p = three(t);
+  shared(p);
+  readySpec(p, 1, { file: "side.md", text: "# Feature spec: the data (#1, #2 and #3)\n\nBelongs to docs/specs/ready-1.md.\n" });
+  const run = p.save(2);
+  assert.equal(run.status, 0, run.stderr);
+});

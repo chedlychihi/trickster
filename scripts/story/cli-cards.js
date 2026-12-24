@@ -58,8 +58,6 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         if (reasons.length) return fail(CardList.listText("job card", id, reasons));
         if (rest.includes("--check")) { out("the card can be saved"); return 0; }
         const { route, who: forWho } = checked;
-        // #1252: restore only after validation; --check never restores or fetches a drawing.
-        require("./drawings").restoreStory(store, found.item, require("./ready-check").worktreeOf(store.root, found.item.link?.branch) || store.root, { err });
         const items = Route.buildItems(text), big = items > Route.NIGHT_ITEMS && !require("./spec-parts").partSteps(found.item).length; // #438 Fix 9c: the mark rides on the route, which each save replaces
         const { tooBig: _, ...plain } = route;
         const stored = store.change((list) => withItem(list, id, (item) => { const { freed, ...own } = item; return { item: { ...own, route: big ? { ...plain, tooBig: true } : plain, storyBranchRule: Branch.ruleOf(store, item, text) } }; }, { now: store.now() }));
@@ -78,7 +76,11 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         if (!Cards.parseCard(text).know?.Probe && hasSpecStage(found.item.kind, extensionKinds(store.config))) err(`note: #${id}'s card has no Probe row (rule design-probe)`);
         return 0;
       };
-      return rest.includes("--check") ? save() : withLock(path.join(store.dir, "story-start"), save);
+      if (rest.includes("--check")) return save();
+      const code = withLock(path.join(store.dir, "story-start"), save);
+      // #1252: restore only after a save; outside the lock, as it fetches from the remote
+      if (code === 0) require("./drawings").restoreStory(store, found.item, require("./ready-check").worktreeOf(store.root, found.item.link?.branch) || store.root, { err });
+      return code;
     }
     case "show": {
       const found = storyOf();

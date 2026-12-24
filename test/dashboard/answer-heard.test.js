@@ -195,3 +195,12 @@ test("when the line cannot be written the step still closes and the dashboard's 
   assert.equal(p.item().steps.find((step) => step.type === "question").done, true);
   assert.match(fs.readFileSync(path.join(p.dir, "logs", "dashboard.log"), "utf8"), /the answer to #10 step \d+ was not queued for its session: \S/);
 });
+
+test("an answer goes to the question shown, not to a round cap whose line is gone", T, async (t) => {
+  const p = await asked(t);
+  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id !== 10 ? one
+    : { ...one, steps: [...one.steps, { id: 99, type: "question", text: "Round cap: #10 has had 3 rounds", by: "hook", done: false }] })) } }));
+  await p.answer("blue");
+  assert.equal(p.item().steps.find((step) => step.id === p.ids[0]).answer, "blue");
+  assert.ok(!p.item().steps.find((step) => step.id === 99).done);
+});

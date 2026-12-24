@@ -226,6 +226,8 @@ function run(command, rest, { store, env = process.env, out, err, local, caller 
     }
     const held = Boolean(old.hold && !old.resolution);
     const fields = { ...(held ? {} : { stage: "hold" }), ...(!stillTrue && (held || entries.length) ? { after: entries.length ? entries.map((entry) => (entry.id !== undefined ? String(entry.id) : `PR ${entry.pr}`)) : ["none"] } : {}) };
+    const stays = fields.after && require("./on-top").kept(store, old.id, entries.map((entry) => entry.id)); // #1273: as `set --after`
+    if (stays) return { status: 400, error: stays };
     const result = S.setStory(list, target.id, fields, { ...opts, why: hold.reason });
     if (!result.item) return result;
     const item = { ...result.item, hold };

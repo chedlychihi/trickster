@@ -43,6 +43,7 @@ Leaving and off:
 1. **One reader says who owns a spec**: every story its first heading lists **side by side**.
    - `(#12, #13 and #14)`: all three. Between numbers only spaces, commas, `and`, `&`, `+`, `/`, `story`, `stories`.
    - `(#355, a part of #342)`: only #355; #342 can't start on its yes.
+   - The list is in the last `(#…)`: `the #846 review (#872)` is #872's.
    - One critique and one yes count for all. While another listed story is open, the yes adds no `Part` steps.
    - Only a mention: `docs/specs/cart.md only mentions #13: list it in the heading, "(#12, #13)"`.
    - Read on the story's own branch, else on another listed story's, else on the base. Only the first copy found counts, with its yes.
@@ -59,6 +60,7 @@ Leaving and off:
    - The wait ends when #12 is Done and has a recorded merge of its work after the mark. A merge of specs only, of one part, or from before the mark does not count.
    - Waiting is no failure: no red ship row, no counted start.
    - `--after none` is refused while the branch holds that commit and #12 is not merged, also when #12 was dropped.
+   - A `hold` dropping the mark is refused too.
    - **Still stops**: mark or commit alone; any third story; `planner.overlap: warn` does not lift the wait.
 5. **A listed story ships its own part**: `--part <letter>` also takes a letter of the shared spec's `## Parts` table.
    - **Still stops**: an unknown letter; old calls of that part.
@@ -215,5 +217,6 @@ Last read: builder pass 24-12 at f2db3462, 4 points
 Owner: recommended answers, unattended 24-12, values 6a19d0b2, main 4354b2d86
 
 ## Status
-- 24-12: drafted at main 4e910a96. The critic's 8 findings and the last read's 4 points are in. Next: the user's yes.
-- 24-12: tests first: 6498efd2 (37 failing).
+- 24-12: drafted at 4e910a96, all findings in, yes given.
+- 24-12: PR #656 review fixes. Values 1, 4 changed: ask the yes again.
+- 24-12: tests first 6498efd2.

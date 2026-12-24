@@ -21,10 +21,9 @@ function proof(store, item, other, { git = runGit } = {}) {
   if (entry.commit) return holds(run, entry.commit, mine) ? entry.commit : null;
   const theirs = refOf(run, other.link?.branch);
   if (!theirs) return null;
-  const shared = run("merge-base", mine, theirs);
-  const commit = shared.status === 0 ? String(shared.stdout).trim() : "";
+  const shared = run("merge-base", "--all", mine, theirs); // both merged the base: several, the base's among them
   const base = store.config?.branches?.base || "main", tip = refOf(run, remoteBase(base).replace(/^refs\/remotes\//, "")) || base;
-  return commit && !holds(run, commit, tip) ? commit : null;
+  return (shared.status === 0 ? String(shared.stdout).split(/\s+/) : []).find((commit) => commit && !holds(run, commit, tip)) || null;
 }
 
 const pair = (store, a, b, options) => Boolean(proof(store, a, b, options) || proof(store, b, a, options));
