@@ -83,8 +83,13 @@ Belongs to `trial-finds.md`.
 | `test/unit/check-github.test.js` | update | the draft's title, value 9 | A |
 | `test/unit/check-github.test.js` | update | its Part B assertions | B |
 | `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input follows the log format if it builds one | A |
+| `test/helpers/ship.js` | update | the fixture's config sets `review: "none"` unless a test asks; `merge-gate.js` inherits it | C |
+| `test/helpers/secured.js` | update | a risky change records the card-reviewer's approval beside the security-reviewer's | C |
+| `test/helpers/import.js` | update | `review: "none"`: the test is about the import | C |
+| `test/unit/review-approval-head.test.js` | update | the strict PR records the card approval too; the forced accept names its commit | C |
+| `test/unit/approval-carry-verdicts.test.js`, `test/unit/approval-open-changes.test.js` | update | the forced accept names its commit (item 4) | C |
 
-Before the build, the merge and ship lanes run once on GitHub with the new rule; the red ones are listed here.
+Run on GitHub with the new rule (24-12): the merge, ship, unit and story lanes; every red came from the fixtures and accepts above.
 
 ## Spec values
 

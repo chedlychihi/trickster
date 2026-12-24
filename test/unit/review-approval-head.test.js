@@ -56,6 +56,7 @@ test("#730 `merge <pr>` still merges after", { timeout: 300000 }, async (t) => {
 function strict(t) {
   const { p, sha } = versioned(t, { file: "A/zone/x.txt", extra: { prGate: { router: { riskyPaths: ["A/zone/**"] } } } });
   said(p, 1, sha, "APPROVED", "security-reviewer");
+  said(p, 1, sha); // #1307: the card-reviewer reads a risky change too
   return { p, sha };
 }
 
