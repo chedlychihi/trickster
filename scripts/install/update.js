@@ -4,8 +4,8 @@
 // the tag's (line endings aside: #42); backs up the state and the config; saves tag v<version> in
 // <state>/pkg/v<version>/ with its SHA-256 and commit; migrates the config (the pin moves here: commit it in a PR) and
 // the state; refreshes <state>/githooks/plugin.json and pinned.js; warns per override whose core file changed, never
-// editing it. A failure after the backup restores it: still on the old version. Going back (the pin PR reverted): this
-// older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
+// editing it. A failure after the backup restores it: still on the old version. Going back (`--rollback`, then update;
+// or the pin PR reverted): this older version finds the state migrated past what it reads and restores the backup it left. No config command runs.
 // #1253: the config is written only when a setting is replaced, so its number may stay behind for good: what depends
 // on the number (notices, --auto, the transition) reads the clone's marker. No chore PR: the config holds a channel and a minVersion floor, never the exact
 // version; <state>/pkg/current.json `{ version, at, previous }`, written last, names this clone's version on every
@@ -71,9 +71,8 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const usable = withDefaults(repaired.config); // a refused path counts as its default; both update paths save the reset
   playbooks(where.top, usable); // an unsafe default is refused before recovery, staging or config writes
   const pinned = ownVersion(raw, state); // the config's exact version (`pin`, or the format-13 pin), else this clone's own (current.json); none yet: nothing to compare
-  const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own: a state migrated past this version is a revert, not a move back
-  const migratedPast = own && (readJson(path.join(state, MARKER), {}).format ?? 1) > FORMAT; // goBack restores the backup this version left (dev only): a revert, not a move back
-  if (to === undefined && !migratedPast && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --rollback. Nothing changed.`);
+  const own = !raw.pin && (raw.channel === "dev" || !namedVersion(raw)); // the version is the clone's own (goBack)
+  if (to === undefined && pinned && older(VERSION, pinned)) refuse(`refused: this plugin is trickster ${VERSION}, older than this clone's pin ${pinned}: a plain update never moves the pin back. Reload the plugin or run /trickster:update. To go back on purpose: trickster update --rollback. Nothing changed.`);
   const workflow = CI.update(where.top, usable, out, { force, defer: known < 16 && !force }); // preflight every path before writes
   if (recoverRunning(state, configFile, out)) return updateNow(root, { source, out, rename, workflow: force, to, auto }); // from the restored config
   clearStaging(path.join(state, "pkg"));

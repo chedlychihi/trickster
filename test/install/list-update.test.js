@@ -189,7 +189,6 @@ test("journey list-update: after a new story and two more updates the older vers
   const older = olderCopy(p);
   const src = sourceRepo(t);
   const [before, oldPlan] = p.saved();
-  const config = fs.readFileSync(p.config, "utf8");
 
   updated(p, src);
   assert.equal(p.list().version, 5);
@@ -198,8 +197,10 @@ test("journey list-update: after a new story and two more updates the older vers
   updated(p, src);
   updated(p, src);
 
-  fs.writeFileSync(p.config, config); // the config PR of the update, reverted
-  const back = run(older, p, ["update"]);
+  const newer = p.saved(), refused = run(older, p, ["update"]); // the file's number is behind: the clone's marker still stops it (#1253)
+  assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+  assert.match(refused.stderr, /never moves the pin back/); assert.deepEqual(p.saved(), newer, "nothing moved");
+  assert.equal(run(ROOT, p, ["update", "--rollback"]).status, 0); const back = run(older, p, ["update"]);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.deepEqual(p.saved(), [before, oldPlan], "the old list, batch and tracks are back");
   const backups = fs.readdirSync(p.file("backups"));
