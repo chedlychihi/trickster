@@ -154,6 +154,7 @@ Critic: spec-reviewer 24-12 at 25aff1fe, 8 findings, all taken
 - 6: the 20 is cited and counts over all runs of an account (value 1)
 - 7: reading stops after 30 seconds (value 3, test 4)
 - 8: a part above the number of files is refused (value 4, test 6)
+Owner: agreed 24-12, values 4625b16d, main 9a98e5dd7
 
 ## Status
 - 24-12: drafted at 9a98e5dd, reworked after the critic. Not tried: any code, the token on a fork's pull request, the fake GitHub's filter by event. That the 20 counts per account comes from a GitHub community answer, not from its limits page. Next: the open question and the user's yes.
