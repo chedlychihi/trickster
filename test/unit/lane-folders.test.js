@@ -66,6 +66,7 @@ const MADE_UP = {
   "test/ship/red-evidence-writers.test.js": ["test/a.test.js"],
   "test/unit/affected-check.test.js": ["test/lib/a.test.js"],
   "test/unit/approval-subjects.test.js": ["test/unit/plain.test.js"],
+  "test/unit/early-tests.test.js": ["test/unit/notes.test.js", "test/unit/ok.test.js", "test/unit/hang.test.js"],
   "test/unit/import-map.test.js": ["test/lib/a.test.js", "test/lib/b.test.js", "test/lib/d.test.js", "test/lib/e.test.js"],
   "test/unit/lanes-2.test.js": ["test/a.test.js"],
   "test/unit/spec-use-cases.test.js": ["test/unit/x.test.js"],

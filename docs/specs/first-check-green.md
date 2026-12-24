@@ -156,6 +156,7 @@ First real run: this branch's own ship. Then the next 10 pull requests: at least
 ## Status
 - 24-12: written after the user's yes; critic at e997a31a, 8 findings; the ship's hole found after it by measuring the opened pull requests. Next: the builder's read, tests.
 - 24-12: tests first: e847ceb62
+- 24-12: built: Codex, then taken over by a builder; `slim-package` added as the 13th mark (13 together: 20 s); `docs/checks.md` left as is, it is over its size limit
 - 24-12: implemented in the existing branch; local test execution is blocked by the clone's unapproved runner. The branch's real ship and the following ten PRs remain the rollout check.
 
 ## Critique
