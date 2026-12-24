@@ -36,17 +36,18 @@ First and daily:
 Failure and recovery:
 - 1. The file holds a replaced key 2. the update writes the file once and names it for the commit. → test: update-keeps-file
 Another person or machine:
-- 1. A teammate or an open chat still runs the version before 2. it reads the same file and goes on. → test: update-keeps-file
+- 1. A teammate who has not updated, or a chat still open in this clone, runs the version before 2. it reads the same file and goes on; its plain update is refused and moves nothing back. → test: update-keeps-file
 Leaving and off:
-- 1. The user goes back to the version before with `--rollback` 2. the file is untouched; the marker decides, as today. → test: update-keeps-file
+- 1. The user goes back to the version before with `--rollback`, the only way back 2. the file is untouched; the marker decides, as today. → test: update-keeps-file
 
 ## Spec values
 1. **The update converts the file as today, then compares: does anything but `version` differ?** No: the file is not written, every byte stays, the number too.
 2. **Yes: it writes the file whole with the newest number, once**, and names it for the commit. That covers a replaced key, a repaired value, a moved `pin` and the old exact version (`trickster`). So no old key ever stays in the file, and a hook or program that reads it raw stays right.
-3. **What came from the file's number now comes from the clone's marker** (missing: the file's number), since the file's may stay behind for good:
+3. **What came from the file's number now comes from the clone's marker** (missing: the file's number; for `--auto` the oldest format, since every state step would run), since the file's may stay behind for good:
    - a step's notice is printed once per clone, not at every update; the same for the "Workflow transition" line and its deferral;
-   - `--auto` stops when the marker is older than the newest format, no longer because the file is.
-4. **`trickster extend place`** writes an entry only format 24 knows: it raises an older number to 24. Then an older version answers "config format newer than this package knows", not "unknown entry". Setup writes the newest number, as today.
+   - `--auto` stops when the marker is older than the newest format, no longer because the file is;
+   - a plain update from an older plugin is refused by the clone's marker (its version); going back takes `--rollback`, then update.
+4. **`trickster extend place`** writes an entry only format 24 knows: it raises an older number to 24. Then an older version answers "config format newer than this package knows", not "unknown entry". `place`, and a setup that rewrites the file, run the steps below the new number first. Setup with unchanged answers writes nothing, whatever the number.
 5. **The texts**: the line after an update names exactly the files whose bytes changed, also in a dev project, and is missing when none did. `skills/update/SKILL.md` follows. `CLAUDE.md` keeps "a change to the config or state format adds a step with its test" and drops the rest of that line; it also says that feedback from projects is read when the line is reached (the user's answer of 23-12).
 
 ## Touches
@@ -99,9 +100,9 @@ Journey update-keeps-file (`test/install/update-keeps-file.test.js`):
   1. A project at format 23 with current guard rules updates → same bytes, `git status` clean, no commit line; a second update prints no notice again.
   2. The version before reads that file and a hook runs → works.
   3. One case each: a file with `graph` (step 17), with a list lane (step 8), a stable file with the old exact version → written whole with the newest number, the line names only the files that changed; then a hook runs → not refused.
-  4. `--auto` with the marker at the newest format and the file behind → updates; with the marker behind → stops as today.
-  5. `--rollback` → the file untouched.
-Rules (`test/story/extend-place.test.js`): an entry placed into a file at 23 → 24; into one at 25 → 25.
+  4. `--auto` with the marker at the newest format and the file behind → updates; with the marker behind, missing or unreadable → stops.
+  5. `--rollback` → the file untouched. A plain update by the older version → refused, nothing moved; after `--rollback` it restores the older state (`test/install/list-update.test.js`).
+Rules (`test/story/extend-place.test.js`): an entry placed into a file at 23 → 24; into one at 25 → 25; into one at 14 or 16 → converted, then 24. Setup (`test/install/setup.test.js`): unchanged answers keep the bytes; a rewrite converts an older file.
 First real run: `trickster update` on a made-up project at format 23, before the merge.
 
 ## Critique
@@ -119,3 +120,4 @@ Owner: agreed 24-12, values cda700d0, main 8d61025c0
 ## Status
 - 24-12: rewritten after the critic, from the user's "this is a recurrent problem" and "Yes, fix the root". Next: the user's yes to the values.
 - 24-12: tests first, failing: `test/install/update-keeps-file.test.js`, `extend-place` and the old tests of the table. Next: build.
+- 24-12: security round, three findings and setup's rewrite; decided by the main conversation as the recommended fix (value 3, value 4).
