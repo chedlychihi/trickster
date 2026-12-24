@@ -53,7 +53,7 @@ Everything else, ask in your own words ("give me a checkup", "where is the dashb
 - **Round**: related stories on one branch and one PR.
 - **Job card**: the brief `trickster:builder` gets; refused without the story's `tests-written` fact.
 - **Batch**: the stories a session works on, with its goal.
-- **Work profile and away**: light, normal, turbo or night, and away off or on until a time (`trickster work`).
+- **Work profile and away**: light, normal, turbo or night, and away off or on until a time (`trickster show`, which never asks).
 - **Override**: the project's own file in place of a core agent, skill or rule (never a safety gate).
 - **Lane**: one test command trickster may run, with the files that trigger it.
 - **Pinned copy**: the saved, SHA-checked copy of trickster in `.trickster/pkg/` that the hooks run.
