@@ -225,7 +225,7 @@ Critic: spec-reviewer 24-12 at e2d5769f (values 3, 5, 15, 17), 8 findings, all t
 - 7: the hand-back keeps the line, the files and old tests of part G (rule 1, "Build items")
 - 8: Esc closes only the picture; which boxes go, in part A (values 3 and 5)
 
-Owner: agreed 23-12, values 258d52dc, main 2a57f4e5c
+Owner: recommended answers, unattended 24-12, values 3b0a6738, main b04e6aced
 
 ## Status
 
