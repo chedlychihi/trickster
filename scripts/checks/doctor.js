@@ -42,10 +42,21 @@ function mapNotes(root, config) {
   return [...notes, ...require("../lib/own-gates").doctorNotes(root, config)];
 }
 
+/** #1274: each `files: []` group without a green run here of its present command, and one too long for GitHub */
+function releaseNotes(root) {
+  try {
+    const config = loadConfig(root);
+    if (!config) return [];
+    const state = require("../lib/main-checkout").stateDir(root, { config });
+    const { fullOnly } = require("../lanes/plan");
+    return require("../lanes/heartbeat").releaseNotes({ config, state }, [...fullOnly(config, config)]);
+  } catch (error) { return [`note: release groups not read: ${String(error.message).split("\n")[0]}`]; }
+}
+
 /** doctor's switch lines (and the lost worktrees, #919): each switch's line once, a warning per switch left off its default over 24 h, and a problem for a table that fails its own audit */
 function switchNotes(root) {
   const Switches = require("../lib/switches");
-  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root), ...require("../ship/drawings").notes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
+  return [...Switches.SWITCHES.map((row) => Switches.switchLine(root, row.name)), ...Switches.notes(root), ...Switches.auditTable(Switches.SWITCHES).map((problem) => `problem: ${problem}`), ...require("../hooks/lost-worktree").notes(root), ...require("../ship/drawings").notes(root), ...releaseNotes(root)]; // #919: worktrees that lost their .git file (doctor's own caller stays as it is)
 }
 
 /** The active profile's message limit (#339, rule chat-messages) and the overdue next steps (#1256 value 9) */

@@ -48,6 +48,8 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
     }
   }
   if (hits.length) { hits.forEach((hit) => console.error(hitLine(hit))); return false; }
+  // #1274: asked only with a file gone, so a check that deletes nothing starts no more git
+  if (files.some((file) => !fs.existsSync(path.join(root, file))) && !require("./deleted-tests").gate(root, { base: wide, config, store, story })) return false;
   const churn = require("./rule-churn").ruleChurn(ctx, { base, story });
   if (churn) { console.error(churn); return false; }
   const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
