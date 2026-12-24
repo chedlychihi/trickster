@@ -209,3 +209,17 @@ test("part F: a red Windows part beside green Ubuntu ones is named; a red part o
   gh.set([first, next], jobs);
   await reads(page, () => !nowKeys(page).includes("main"), "main no longer red");
 });
+
+test("part F: an ended story's last check is its branch's newest run on GitHub, over an older one of this PC", { timeout: 120000 }, async (t) => {
+  const on = { headBranch: "feature/s1", event: "pull_request" };
+  const ended = (w) => {
+    const id = story(w, "Ended");
+    tried(w, "pc", id, ago(60), [part("unit", "green")]);
+    w.patch(id, { stage: "done", doneAt: ago(2), resolution: { kind: "done", merged: true, pr: 71, by: "you", at: ago(2) } });
+    return id;
+  };
+  const { w, dashboard, page, made } = await fromGithub(t, [run(1, "failure", 5, on)], { 1: lanes(1, [["unit", "success"], ["journeys", "failure"]]) }, { prepare: ended });
+  await reads(page, () => H.kept(w)?.runs.length, "the run kept");
+  const last = H.json(await H.ask(dashboard, `/api/state/story/${made}`)).lastCheck;
+  assert.deepEqual([last.state, last.done, last.all, last.failed, last.part, last.run], ["failed", 1, 2, 1, "journeys", "gh-1"]);
+});

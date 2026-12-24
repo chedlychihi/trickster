@@ -32,7 +32,7 @@ export const Others = ({ list = [] }) => list.length > 0 && <section class="stor
 export function LastCheck({ check }) {
   if (!check) return null;
   const passed = check.state === "passed", red = check.state === "failed", github = check.from === "github";
-  const to = github ? check.url?.startsWith("https://github.com/") && check.url : check.run && `/checks?run=${encodeURIComponent(check.run)}`;
+  const to = check.run ? `/checks?run=${encodeURIComponent(check.run)}` : check.url?.startsWith("https://github.com/") && check.url;
   const words = passed ? (check.all ? `${check.done} of ${check.all} passed` : "Passed") : checkOf({ check }).lines[0];
   const when = [github ? "GitHub" : "on this PC", dayOf(check.at), clockOf(check.at)].filter(Boolean).join(", ");
   return <section class="story-card" data-win-last-check><Group title="Last check" />

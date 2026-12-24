@@ -90,15 +90,19 @@ function describe(state, item, own, spec) {
   return { own: about, ...(item.details && item.details.trim() !== about && own.trim() !== about ? { notes: item.details } : {}) };
 }
 
-/** A finished story has no record: the newest kept check of its branch that ran to an end */
+/** A finished story has no record: the newest kept try of its branch that ran to an end, this PC's or GitHub's */
 function lastCheckOf(state, item) {
-  const branch = item.link?.branch;
-  if (item.stage !== "done" || !branch) return undefined;
-  const run = state.checks.find((one) => one.branch === branch && ["passed", "failed"].includes(resultOf(one, state.now)));
+  const { branch, pr } = item.link || {};
+  if (item.stage !== "done" || !(branch || pr)) return undefined;
+  const got = require("./github-runs").keptRuns(state.root, state.store.dir, state.now, githubRepo(state.root));
+  const hub = require("./check-days").triesOfGithub(state, got).filter((one) => !one.main && ((branch && one.branch === branch) || (pr && one.pr === pr)))
+    .filter((one) => one.parts.some((part) => part.status === "green" || part.status === "red")).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  let run = branch && state.checks.find((one) => one.branch === branch && ["passed", "failed"].includes(resultOf(one, state.now)));
+  if (hub && (!run || Date.parse(hub.at) > Date.parse(run.at))) run = { id: hub.id, at: hub.at, lanes: hub.parts, from: "github" };
   if (!run) return undefined;
   const failed = run.lanes.filter((lane) => lane.status === "red");
-  return { state: resultOf(run, state.now), done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length,
-    ...(failed.length ? { failed: failed.length, part: failed[0].name } : {}), at: run.at, run: run.id, from: "pc" };
+  return { state: run.from ? (failed.length ? "failed" : "passed") : resultOf(run, state.now), done: run.lanes.filter((lane) => ["green", "skipped"].includes(lane.status)).length, all: run.lanes.length,
+    ...(failed.length ? { failed: failed.length, part: failed[0].name } : {}), at: run.at, run: run.id, from: run.from || "pc" };
 }
 
 /** The checklist of the window (value 6): the task lines, moved ones kept; a line in work names its agent when the job card names its part */

@@ -217,4 +217,4 @@ function checksData(state, params) {
   };
 }
 
-module.exports = { checksData, resultsOf, groupOf };
+module.exports = { checksData, resultsOf, groupOf, triesOfGithub };
