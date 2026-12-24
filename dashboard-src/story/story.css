@@ -75,17 +75,8 @@
 /* Story #1020: one head line, pinned cards, tabs, cards with one header shape; only the tab body scrolls. */
 .story-card .story-h,.story-action h3.story-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px}
 .story-card>:last-child{margin-bottom:0}
-.story-doc{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.story-doc>span{color:var(--muted)}
-.story-doc code{font:12px var(--mono)}
-.story-doc .story-copy{margin:0}
-.story-spec{margin:0;max-height:45vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .story-answer .need-in textarea{height:44px;min-height:0;resize:none}
-.story-doc .story-copy{display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0}
-.story-doc .story-copy>pre{flex:1;min-width:0;padding:0}
-.story-doc .story-copy>div{border:0;padding:0}
 .story-panel .story-card,.story-panel>.fold{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
-.story-doc .lk{color:var(--blue)}
 /* #1186 part A: the window's top as drawn. Sections are lines, not boxes: 20px to the signs, 50px to all text, 16px right. */
 .story-pinned{flex:none;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
 .story-head{display:flex;align-items:flex-start;gap:10px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--line)}
@@ -222,3 +213,13 @@ button.story-entry>div{color:var(--muted)}
 .stage-line{flex-direction:column;align-items:stretch;gap:10px}
 .workers{margin:0;width:auto}
 }
+/* Documents (value 8) */
+.story-docrow>button{display:flex;align-items:center;gap:10px;width:calc(100% + 38px);margin-left:-30px;padding:5px 8px 5px 0;border-radius:6px;text-align:left}
+.story-docrow>button:hover{background:var(--card)}
+.story-docrow .ico{flex:none;width:20px;color:var(--muted)}
+.story-docrow span,.story-where>span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.story-docrow b,.story-where b{font-weight:400}
+.story-docrow small,.story-where small{font-size:12px;color:var(--muted)}
+.story-docrow i{font-style:normal;color:var(--muted)}
+.story-where{display:flex;align-items:center;gap:12px;padding:4px 0}
+.story-where code{font:12px var(--mono)}

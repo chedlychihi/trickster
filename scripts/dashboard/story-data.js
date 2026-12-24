@@ -2,6 +2,7 @@
 const { readCard } = require("../story/cards");
 const { allAgentRuns } = require("./numbers");
 const { codexOf } = require("./story-codex");
+const { storyDocuments } = require("./documents");
 const { lifeOf, factsOf } = require("./story-life");
 const { githubRepo } = require("./prs");
 const { rowOf } = require("./rows");
@@ -113,10 +114,11 @@ function storyData(state, item) {
   item = state.store.whole(item); // a long-done story's texts come back from the archive (#1175)
   const facts = factsOf(state, item);
   const job = state.jobs.find((one) => one.id === item.id && Number.isFinite(Date.parse(one.startedAt)));
+  const docs = docsOf(state, item, facts);
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
     lines: linesOf(state, item, codexOf(job)), ...othersOf(state, item), lastCheck: lastCheckOf(state, item),
-    docs: docsOf(state, item, facts), facts: historyOf(item, facts), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
+    docs, documents: storyDocuments(state, item, facts, docs.spec), facts: historyOf(item, facts), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

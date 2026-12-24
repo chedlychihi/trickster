@@ -13,7 +13,8 @@ import { Codex } from "./Codex.jsx";
 import { Pictures, shotsOf } from "./Pictures.jsx";
 import { PictureWindow } from "../shared/PictureWindow.jsx";
 import { Details, Others, LastCheck, Note } from "./Sections.jsx";
-import { Docs, docRows } from "./Docs.jsx";
+import { Docs } from "./Docs.jsx";
+import { Reader } from "../shared/Reader.jsx";
 import { Tabs } from "../shared/Tabs.jsx";
 import { Actions } from "./Actions.jsx";
 import { Checklist } from "./Checklist.jsx";
@@ -24,6 +25,7 @@ export function Story({ id, state, store, queue, onClose }) {
   const [action, setAction] = useState("");
   const [tab, setTab] = useState("story");
   const [viewer, setViewer] = useState(null);
+  const [reading, setReading] = useState(null); // the document in the reader, over the window
   const [ticked, setTicked] = useState([]); // lines ticked here keep their place and Undo until the window closes
   const [dirty, setDirty] = useState(false), [draftHint, setDraftHint] = useState("");
   const chooseAction = (next) => { if (!dirty) { setAction(next); setDraftHint(""); } };
@@ -40,7 +42,7 @@ export function Story({ id, state, store, queue, onClose }) {
       if (active.current && n === request.current) { setData(body); setError(""); }
     } catch (reason) { if (active.current && n === request.current) setError(reason.message); }
   };
-  useLayoutEffect(() => { setTab("story"); setViewer(null); setTicked([]); }, [id]);
+  useLayoutEffect(() => { setTab("story"); setViewer(null); setReading(null); setTicked([]); }, [id]);
   useLayoutEffect(() => { active.current = true; load(); return () => { active.current = false; }; }, [id, state.rows[id]?.updatedAt, state.seq, state.meta]);
   const send = async (verb, fields) => {
     if (off) return;
@@ -57,7 +59,7 @@ export function Story({ id, state, store, queue, onClose }) {
   const title = data?.title || row?.title, track = record.track?.name || data?.track;
   const history = (data?.log?.length || 0) + (data?.facts?.length || 0) + (data?.runs?.length || 0);
   const count = (name, n) => <>{name} <Label tone={n ? undefined : "muted"}>{n}</Label></>;
-  const tabs = [{ id: "story", label: "Story" }, { id: "docs", label: count("Documents", docRows(data?.docs)) }, { id: "history", label: count("History", history) }];
+  const tabs = [{ id: "story", label: "Story" }, { id: "docs", label: count("Documents", data?.documents?.length || 0) }, { id: "history", label: count("History", history) }];
   return <><Window story label={`Story #${id}`} onClose={close}><article data-story-window={id}>
     <div class="story-pinned" data-pinned>
     <header class="story-head">
@@ -91,11 +93,14 @@ export function Story({ id, state, store, queue, onClose }) {
           <Note note={data.note} />
         </div>
       </>}
-      {row && data && tab === "docs" && <Docs id={id} docs={data.docs} />}
+      {row && data && tab === "docs" && <Docs documents={data.documents} docs={data.docs} merged={ended && data.resolution?.kind === "done"} onOpen={setReading} />}
       {row && data && tab === "history" && <History log={data.log} facts={data.facts} runs={data.runs} />}
     </div>
     {row && data && row.stage !== "done" && (look ? <footer class="story-foot story-look" data-why>{LOOK}</footer>
       : <Actions row={row} data={data} queue={queue} off={off} send={send} open={action} setOpen={chooseAction} closeForm={closeForm} onSaved={() => setTab("story")} onDirty={setDirty} draftHint={draftHint} />)}
+    {reading && <Reader key={`${reading.dir}/${reading.name}`} src={`/api/reports/${reading.dir}/${encodeURIComponent(reading.name)}?text${reading.kind === "spec" ? `&story=${id}` : ""}`}
+      title={reading.title} headed={reading.kind === "spec"} meta={[`#${id}`, reading.state && reading.kind !== "handoff" && reading.state]}
+      missing={reading.kind === "spec" ? "This spec is not on main yet." : undefined} url={reading.url} onBack={() => setReading(null)} onClose={close} />}
   </article></Window>
   {viewer !== null && <PictureWindow pictures={shotsOf(row?.pictures)} start={viewer} onClose={() => setViewer(null)} />}</>;
 }
