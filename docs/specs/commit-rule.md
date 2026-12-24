@@ -116,6 +116,7 @@ Critic: spec-reviewer 24-12 at 189a55cb, 6 findings
 - Refusal, commitlint, `--subject` and draft cases were open → taken, build items 6 and 7, value 9 (user's yes).
 - `unapproved` still reached the retro through ship → taken, build item 9.
 - The one reader's places and the settings line were open → taken, build item 12, Contract.
+Owner: recommended answers, unattended 24-12, values f9f7af40, main 511bb21ec
 
 ## Status
 
