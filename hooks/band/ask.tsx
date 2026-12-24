@@ -75,11 +75,12 @@ async function yes($: any, mine: Open, redraw: Redraw) {
 
 /** Night status: one press, sent at once; the message box is not touched */
 export async function nightStatus($: any) {
-  const { night, nightSince } = menu.state ?? {}
+  const { night, nightSince, nightTable } = menu.state ?? {}
   if (!night || asking.status) return
   asking.status = true
   try {
-    const text = `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
+    const text = nightTable ? 'Night status: run "trickster story status --night" and answer with its output as it is, nothing else. Change nothing.'
+      : `Night status, change nothing: run "trickster story status --no-file --since ${nightSince}". Answer in at most 6 short lines: on until ${night}, on since, merged, being built, failed, waits for me.`
     await $.prompt.submit({ text, asUser: true, consent: 'Pressed "Night status"' })
   } catch { /* nothing was sent; the button stays */ } finally { asking.status = false }
 }

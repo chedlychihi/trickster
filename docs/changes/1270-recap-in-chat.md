@@ -1,0 +1,1 @@
+- The recap and the Night status button answer with a short table that reads at one look, also on a phone; a recap line is now a short name and one sentence (#1270).
