@@ -245,7 +245,7 @@ test("the setup skill ends its offers in one multi-select of tools, skills, refe
 
 test("the setup skill moves a long architecture text to docs/architecture.md and leaves one line pointing there", () => {
   says(/docs\/architecture\.md/, /one line point/i, /append/i);
-  assert.match(fs.readFileSync(path.join(ROOT, "rules", "playbook-homes.md"), "utf8"), /^\|.*architecture.*team playbook/im);
+  assert.match(fs.readFileSync(path.join(ROOT, "rules", "playbook-homes.md"), "utf8"), /^\|\s*9\s*\|.*docs\/architecture\.md/m);
 });
 
 test("the setup skill installs Playwright and its browser at the repository root and ignores node_modules/", () => {
