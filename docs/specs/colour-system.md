@@ -183,4 +183,4 @@ Critic: spec-reviewer 24-12 at 17a69381, 8 findings, all taken
 Owner: recommended answers, unattended 24-12, values 92c67198, main e52dbb994
 
 ## Status
-Critic's findings in, 24-12; next: the yes by the play-back, then tests.
+Critic's findings in, 24-12; tests first: 2a7f35c6; next: part A's build.
