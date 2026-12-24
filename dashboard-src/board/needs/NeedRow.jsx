@@ -47,7 +47,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
     : ["merge", "codex"].includes(need.kind) ? <button type="button" class="btn" data-row-button onClick={copyRow}>{copied ? "Copied" : `Copy ${need.kind === "codex" ? "collect" : "merge"}`}</button>
       : <button type="button" class="btn" data-row-button onClick={unfold}>{VERBS[need.kind]}</button>);
   return (
-    <details class="need row-box" data-glide ref={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} onToggle={(event) => room(event.currentTarget)}>
+    <details class="need row-line" data-glide ref={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} onToggle={(event) => room(event.currentTarget)}>
       {inWindow ? <summary>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
         <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>

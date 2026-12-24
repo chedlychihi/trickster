@@ -4,7 +4,7 @@
 .k-done .lf{padding-left:23px}
 .done-tick{margin:0}
 .done-r{box-sizing:border-box;position:relative;padding-left:23px;border-top:1px solid var(--line)}
-.gl+.done-r,.gl+[data-done-result]>.done-r,.done-scroll>[data-done-group]:first-child>.done-r:first-child,.done-none,.done-closed>.done-r:first-child{border-top-color:transparent}
+.gl+.done-r,.gl+[data-done-result]>.done-r,.done-scroll>[data-done-group]:first-child>.done-r:first-child,.done-none,:not(.done-day)>.done-closed>.done-r:first-child{border-top-color:transparent}
 .done-r:has(.sline):hover{background:var(--card-h)}
 .done-r .sline{min-height:49px}
 /* the 440 px of the story column count the tick and its gap (30 px), as drawn */
@@ -78,9 +78,8 @@
 .done-day-names i{font-style:normal}
 .done-day-names a{color:inherit}
 .done-day-names a:hover{color:var(--text);text-decoration:underline}
-.done-day[data-open]>.done-r{border-top-color:transparent}
 .done-day[data-open] .done-one .b>:first-child{font-weight:500}
-.gl+.done-day>.done-r{border-top-color:transparent}
+.gl+.done-day>.done-day-head{border-top-color:transparent}
 /* the reason starts where the results' text does: a closed line is indented 30 px more */
 @container s4 (max-width:1100px){.done-row .sline>.b{flex-basis:40%}.done-shut .sline>.b{flex-basis:calc(40% + 12px)}}
 /* a narrow section: results, and the two names of the small fixes, stand under each other */

@@ -14,13 +14,7 @@
 .checks .c-ck[open]>summary .chev svg{transform:rotate(90deg)}
 /* at 1000 the header keeps no middle column, so the sum takes the free width (this page only) */
 @container (max-width:1000px){.checks .s4>summary{grid-template-columns:16px 16px minmax(0,1fr) 0 0}}
-/* a row's box stands inside the section, closed and open, no border on a border; its columns stay in line; Copy brings no second frame */
-.checks.k-checks .c-ck{margin:0 7px}
-.checks.k-checks .c-ck>summary{padding-left:17px;padding-right:1px}
-.checks.k-checks .checks-try{padding-left:17px}
-.checks.k-checks .pn li button{margin-left:1px;width:calc(100% - 17px)}
-@container (min-width:720px){.checks.k-checks .c-ck[open] .pn:not([data-alone]){grid-template-columns:calc(100% - 380px - 170px - 14px - 80px - 1px) minmax(0,1fr)}}
-@container (min-width:720px) and (max-width:1000px){.checks.k-checks .c-ck[open] .pn:not([data-alone]){grid-template-columns:calc(100% - 190px - 164px - 14px - 40px - 1px) minmax(0,1fr)}}
+/* Copy brings no second frame; what stands under a row starts on its text edge */
 .checks .story-copy{background:none;border:0;border-radius:0}
 .checks-marks{margin-left:4px;letter-spacing:2px;font-size:9px}
 .checks-marks i{font-style:normal;color:var(--muted)}
@@ -36,15 +30,15 @@
 .checks-most{margin:0 16px 0 24px;padding:4px 0 6px;border-top:1px solid var(--line)}
 .checks-most .btn{border:0;background:none;color:var(--muted);gap:4px}
 .checks-most b{color:var(--text);margin:0 2px}
-.checks-try{display:flex;align-items:center;gap:8px;padding:2px 16px 6px 24px;font-size:12.5px;color:var(--muted)}
+.checks-try{display:flex;align-items:center;gap:8px;padding:2px 16px 6px 54px;font-size:12.5px;color:var(--muted)}
 .checks-try span{margin-right:8px}
-.k-checks .pn[data-alone]{grid-template-columns:minmax(0,1fr);padding-left:48px}
+.k-checks .pn[data-alone]{grid-template-columns:minmax(0,1fr);padding-left:54px}
 .k-checks .pn li button.checks-rest{color:var(--muted)}
 .checks-said{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0 8px 0 0;padding:4px 0}
 .checks-said p{margin:0}
 .checks-said .story-copy{width:100%;max-width:520px;margin:0}
-.checks-open>.why,.checks-open>.err{margin:0 24px 8px}
-.checks-open>.checks-said{padding:4px 17px 8px}
+.checks-open>.why,.checks-open>.err{margin:0 24px 8px 54px}
+.checks-open>.checks-said{padding:4px 17px 8px 54px}
 .checks-often{padding:0 16px 8px}
 .checks-often-row{display:grid;grid-template-columns:minmax(0,1fr) 320px 140px;gap:16px;align-items:center;height:36px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .checks-often-row span{color:var(--muted);text-align:right}

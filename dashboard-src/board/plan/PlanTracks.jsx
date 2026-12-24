@@ -13,7 +13,7 @@ import { useMoves, useOpen } from "../../shared/motion.js";
 import { shownOf } from "../sizes.js";
 import { segmentsOf, stagesOf } from "./plan.js";
 
-const SHOWN = 3, ROW = 51, KID = 28, OPEN = 59, MOST = 12, TWO = 786; // px a closed row, a story's line, an open track without its lines
+const SHOWN = 3, ROW = 51, KID = 28, OPEN = 52, MOST = 12, TWO = 786; // px a closed row, a story's line, an open track without its lines
 const DRAWN = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"]; // the page's sprite holds these signs
 const rankOf = (track) => (track.waiting ? 0 : track.working ? 1 : 2);
 
@@ -52,7 +52,7 @@ function Track({ track, open, toggle, meta, names, drawn }) {
     } catch { if (request.current === n) setStatus("failed"); }
   };
   const said = track.waiting ? `${plural(track.waiting, "waits", "wait")} for you` : track.working ? `${track.working} at work` : "";
-  return <div class="plan-track row-box" ref={box} data-track={String(track.id)} data-open={open ? "" : undefined}>
+  return <div class="plan-track row-line" ref={box} data-track={String(track.id)} data-open={open ? "" : undefined}>
     <button class="plan-track-toggle" type="button" data-track-toggle aria-expanded={open} onClick={toggle} title={track.direction}>
       <span class="p-sign" data-tone={track.waiting ? "you" : track.working ? "work" : undefined}><Icon name="flag" size={18} /></span>
       <span class="b"><span title={track.name}>{track.name}</span><Bar segments={segmentsOf(track.done, track.all, track.work, 10)} label={`${track.name}: ${track.done} of ${track.all} done`} /></span>

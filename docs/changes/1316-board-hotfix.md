@@ -4,7 +4,7 @@ A row opens without a jump, signs of one kind share a size and an axis, and the 
 
 | Change | Result |
 |---|---|
-| One rule `.row-box` (tracks, checks on Board and Checks page, Needs you, Done's days) | Closed and open box are the same; only fill and line change |
+| One rule `.row-line` (tracks, checks on Board and Checks page, Needs you, Done's days) | An open row has no box; its content follows as rows and the head does not move |
 | `HeadSign` | Every section head's right sign is 18 px in a 20 px box |
 | Closed Plan head | The story at work that started first, with stage and time; else the next one |
 | Story card | One 18 px sign column, the facts line too |

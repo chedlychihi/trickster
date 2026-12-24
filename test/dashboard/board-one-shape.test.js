@@ -1,4 +1,4 @@
-// Board hotfix #1316 (docs/specs/board-hotfix.md, part A): one box for a row that opens, one head sign, the closed Plan head, the card's
+// Board hotfix #1316 (docs/specs/board-hotfix.md, part A): no box on a row that opens, one head sign, the closed Plan head, the card's
 // sign column. The boxes themselves are measured by hand on a running page; here the rules and the page's elements.
 const { world, open, section, ago, building, line, running, words } = require("../helpers/board-live-sample");
 const test = require("node:test");
@@ -12,16 +12,15 @@ const css = fs.readdirSync(SRC, { recursive: true }).filter((name) => name.endsW
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selectors, body]) => ({ selectors: selectors.split(/,(?![^()]*\))/).map((one) => one.trim()), body }));
 const declared = (selector) => rules.filter((rule) => rule.selectors.includes(selector)).map((rule) => rule.body).join(";");
 
-test("no rule gives an open row, or its head line, its own margin, radius, padding or border width", { timeout: 120000 }, () => {
-  const openRow = /(\.plan-track|\.c-ck|\.done-day|\.need|\.row-box)(:is\(\[open\],\[data-open\]\)|\[(data-)?open\])(\s*>\s*(summary|\.plan-track-toggle|\.done-r|:first-child))?$/;
-  const own = rules.flatMap((rule) => (/(^|;)\s*(margin|padding|border-radius|border(-(top|left|right|bottom))?(-width)?)\s*:/.test(rule.body)
-    ? rule.selectors.filter((one) => openRow.test(one)) : []));
-  assert.deepEqual(own, []);
-  assert.match(declared(".row-box:is([open],[data-open])"), /background:var\(--card\).*outline-color:var\(--line2\)/);
-  assert.match(declared(".row-box"), /border-radius:8px.*outline:1px solid transparent/);
+test("an open row has no box: no rule gives it a border, fill, radius, shadow or its own spacing", { timeout: 120000 }, () => {
+  const openRow = /(\.plan-track|\.c-ck|\.done-day|\.need|\.row-line)\[(data-)?open\](\s*>\s*(summary|\.plan-track-toggle|\.done-r|\*|:first-child))?$/;
+  const box = /(^|;)\s*(margin|padding|background|box-shadow|outline|border)[a-z-]*\s*:/;
+  assert.deepEqual(rules.flatMap((rule) => (box.test(rule.body) ? rule.selectors.filter((one) => openRow.test(one)) : [])), []);
+  assert.deepEqual(rules.filter((rule) => rule.selectors.some((one) => /^\.row-line[^ >]*$/.test(one)) && box.test(rule.body)), []);
+  assert.match(declared(".row-line>*"), /border-top:1px solid var\(--line\)/);
 });
 
-test("Needs you, Checks and the Checks page draw their rows as the one box", { timeout: 120000 }, async (t) => {
+test("Needs you, Checks and the Checks page draw their rows with the shared line", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const asks = w.add("Which way?");
   w.patch(asks, { needs: "Left or right?" });
@@ -30,8 +29,8 @@ test("Needs you, Checks and the Checks page draw their rows as the one box", { t
   const page = await open(t, dashboard);
   await section(page, "needs", "[data-need]");
   await section(page, "checks", "[data-check]");
-  for (const sel of ["[data-need]", "[data-check]"]) assert.ok(page.$(sel).classList.contains("row-box"), sel);
-  for (const file of ["board/plan/PlanTracks.jsx", "board/done/Days.jsx", "checks/Row.jsx"]) assert.match(fs.readFileSync(path.join(SRC, file), "utf8"), /row-box/, file);
+  for (const sel of ["[data-need]", "[data-check]"]) assert.ok(page.$(sel).classList.contains("row-line"), sel);
+  for (const file of ["board/plan/PlanTracks.jsx", "board/done/Days.jsx", "checks/Row.jsx"]) assert.match(fs.readFileSync(path.join(SRC, file), "utf8"), /row-line/, file);
 });
 
 test("every section head draws its sign through the one head sign, 18 px in 20 px", { timeout: 120000 }, async (t) => {

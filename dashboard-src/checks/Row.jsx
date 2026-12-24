@@ -126,7 +126,7 @@ export function Row({ row, now, open, toggle, state, store, chosenRun }) {
   ];
   const mark = { "data-story": row.story, "data-branch": row.story ? undefined : row.branch, "data-result": result, ...(now ? { "data-now-row": "" } : { "data-check-row": "" }) };
   const time = running ? `since ${hhmm(one.at)}` : [hhmm(one.at), now ? durationOf(one.seconds) : ""].filter(Boolean).join(" · ");
-  return <details {...mark} data-glide class="c-ck row-box" open={open}>
+  return <details {...mark} data-glide class="c-ck row-line" open={open}>
     <summary data-row-toggle onClick={(event) => { if (event.target.closest?.("a")) return; event.preventDefault(); toggle(); }}>
       <StoryLine own line={false} id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={result === "failed" ? "red" : undefined}><Mark state={result} /></span>} facts={facts} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{parts.map((part, at) => <i key={at} data-tone={TONE[part.status]} />)}</span><span class={result === "failed" ? "t-bad" : undefined} title={text}>{text}</span></span>

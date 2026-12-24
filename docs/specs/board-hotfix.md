@@ -16,7 +16,7 @@ Touches: `dashboard-src/board/**`, `dashboard-src/checks/checks.css`, `dashboard
 
 ## Spec values
 
-1. A row that opens has one box, closed and open: same left and right edge, same 8 px radius, no margin that comes or goes, and nothing in its head line moves by a pixel. Open changes colour only (fill `--card`, line `--line2`) while its content grows, both in the open motion's time. It holds for tracks, checks (Board and Checks page), Needs you and Done's days, from one shared rule. The line between two rows stays; it is not drawn along an open row's box.
+1. An open row has no box: no border, fill, radius or shadow. Its head line stays exactly where it is (only its arrow turns), with the closed row's edges. What belongs to it follows as plain rows of the list, with the same line between rows, and slides open in the open motion's time; after the last one comes that line, then the next row. The head's title stays bold; the content starts on the head's text edge or keeps its sign on the shared sign axis, in today's quiet type. Hover may tint a single row. It holds for tracks, checks (Board and Checks page), Needs you and Done's days (owner 24-12).
 2. The sign at the right of a section head is 18 px, centred in a 20 px box, on one vertical axis in all six heads and on the head's middle line. The signs at the left keep their 16 px.
 3. The closed Plan head uses its right side: the story being built that started first, with its stage and since when; nobody at work: the next one in the plan, as today. Only a plan with neither leaves it empty.
 4. In a story's card every sign at the left (spec, tests, agent, check, pause, steps, arrow, a part's box) is centred on one vertical axis in one 18 px column, on the middle of its text's first line; all texts start at one edge.
@@ -24,7 +24,7 @@ Touches: `dashboard-src/board/**`, `dashboard-src/checks/checks.css`, `dashboard
 ## Test plan
 
 Test files: `test/dashboard/board-one-shape.test.js`
-1. No style rule gives an open row its own margin, radius, padding or border width; the four lists take the shared rule.
+1. No style rule gives an open row a border, fill, radius, shadow or its own spacing; the four lists take the shared line.
 2. Every section head draws its sign through one part with one size.
 3. Plan head: a story at work, none at work but one to do, neither.
 4. A card's facts line stands in the sign column.

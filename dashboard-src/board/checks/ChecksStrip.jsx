@@ -99,7 +99,7 @@ function Panel({ row, off, stop, reread, onHeight }) {
 function Row({ row, open, toggle, off, stop, reread, onHeight }) {
   const text = progressOf(row), seen = useRef(false);
   if (open) seen.current = true; // the panel stays for the way closed
-  return <details data-glide class="c-ck row-box" data-check={row.key} open={open}>
+  return <details data-glide class="c-ck row-line" data-check={row.key} open={open}>
     <summary onClick={(event) => { if (event.target.closest?.("a")) return; event.preventDefault(); toggle(); }}>
       <StoryLine own id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={row.state}><Mark state={row.state} /></span>} facts={[row.story && `#${row.story}`]} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{row.parts.map((part, at) => <i key={at} data-tone={TONE[part.state]} />)}</span><span class={row.state === "red" ? "t-bad" : undefined}>{text}</span></span>
