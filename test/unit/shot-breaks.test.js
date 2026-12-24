@@ -134,7 +134,7 @@ test("shot --breaks names a declared font whose file is missing, not a loaded on
 
 // #1322 (docs/specs/measured-alignment.md, journeys sign-finds and jumps-open): the real CLI on a real browser, one run a page.
 const { pathToFileURL } = require("node:url");
-const { FAULTS, CLEAN, JUMPS, CLICKS } = require("../helpers/align-pages");
+const { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY } = require("../helpers/align-pages");
 const REAL = { skip: findBrowser(process.env) ? false : NO_BROWSER, timeout: 120000 };
 
 let work;
@@ -241,4 +241,20 @@ test("jumps open: a step whose selector has no element stops with its error and 
 test("shot --breaks on a page that did not load says not checked and prints no find", REAL, async () => {
   const run = await shoot("gone-page", null);
   assert.deepEqual(run.lines, ["breaks: not checked"], run.stdout + run.stderr);
+});
+
+test("shot --breaks measures beside a scroll-driven bar and a 60 s toast, with a clicked head too", REAL, async () => {
+  const run = await shoot("endless", ENDLESS, { steps: [{ click: "#e1>summary" }] });
+  assert.deepEqual(run.lines, ["breaks: 0"], run.stdout + run.stderr);
+});
+// the shot's own 60 s is the limit: a walk that grows with the square of the rows does not answer in it
+test("sign finds: a page of 8000 list rows gets its breaks", REAL, async () => {
+  const run = await shoot("many", MANY);
+  assert.equal(run.lines.length, 2, run.stdout + run.stderr);
+  assert.match(run.lines[0], /^break: sign size .*\(16\.0px, 20\.0px at /);
+});
+test("an intended pair with a larger gap leaves the real break under the same parent", { timeout: 60000 }, () => {
+  const pair = (gap, intended) => ({ kind: "sign size", level: "break", gap, values: [16, 16 + gap], paths: [["div#a", "svg"], ["div#b", "svg"]], text: "", intended });
+  const lines = judge([pair(2), pair(8, "a hero sign")]);
+  assert.match(lines[0], /^break: sign size /, lines.join(" | "));
 });

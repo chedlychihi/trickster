@@ -50,7 +50,7 @@ const JUMPS = page(`#r1[open]>summary,#r7[open]>summary{padding-left:18px}
 #r3[open]>summary{outline:2px solid red}
 #g4:has(#r5[open]) #r4{margin-left:8px}
 #r8[open]>summary{padding-left:10.5px}
-@keyframes slide{from{margin-left:30px}}#r6[open]{animation:slide 3s}`, [
+@keyframes slide{from{margin-left:30px}}#r6[open]{animation:slide 1s}`, [
   rows("g1", row("r1"), row("x1")),
   rows("g2", row("r2"), row("x2")),
   rows("g3", row("r3"), row("x3")),
@@ -63,4 +63,13 @@ const JUMPS = page(`#r1[open]>summary,#r7[open]>summary{padding-left:18px}
 ].join(""));
 const CLICKS = ["#r1>summary", "#r2>summary", "#r3>summary", "#r4>summary", "#r5>summary", "#a2>summary", "#r7>summary", "#r8>summary", "#gone", "#r6>summary"].map((click) => ({ click }));
 
-module.exports = { FAULTS, CLEAN, JUMPS, CLICKS };
+/** Animations nothing should wait for: one driven by scrolling never ends, a toast ends after a minute */
+const ENDLESS = page(`@keyframes grow{to{width:100px}}.bar,.toast{height:4px;width:1px;background:#000}
+.bar{animation:grow linear;animation-timeline:scroll()}.toast{animation:grow 60s}`,
+  '<div class="bar"></div><div class="toast"></div><details id="e1"><summary>Row</summary><p style="height:3000px">Body</p></details>');
+
+/** 8000 list rows, one sign larger than the others on the same axis */
+const MANY = page("li{display:flex;gap:8px;height:20px}", `<ul>${Array.from({ length: 8000 }, (_, at) =>
+  `<li>${at === 5000 ? svg(20, "margin:0 -2px") : svg(16)}<span>Name</span><a>open</a></li>`).join("")}</ul>`);
+
+module.exports = { FAULTS, CLEAN, JUMPS, CLICKS, ENDLESS, MANY };
