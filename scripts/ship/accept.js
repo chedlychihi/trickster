@@ -11,7 +11,7 @@ function holds(root, config, sha, head, pr) {
   const from = String(sha).toLowerCase(), to = String(head).toLowerCase();
   if (from === to) return SHA.test(from);
   if (get(root, "approvalCarry").value !== "on") return false;
-  return require("./approval-carry").carryOf(null, { root, config, base: pr?.baseRefName || config?.branches?.base || "main", headSha: to, pr, role: "card", verdictShas: { card: from }, local: !pr, onlyBase: true }).carried;
+  return require("./approval-carry").carryOf(null, { root, config, base: pr?.baseRefName || config?.branches?.base || "main", headSha: to, pr, role: "card", verdictShas: { card: from }, local: !pr?.number, onlyBase: true }).carried;
 }
 
 /** The latest forced accept (round cap or split); a later merge of the story ends it: it was given for that PR (#1180) */
@@ -37,8 +37,8 @@ function lookCalled(list, refs, root) {
     }));
 }
 
-/** Whether a forced approval stands at `head`: the owner's always, the orchestrator's only where `holds` says */
-const stands = (one, root, head, { config, pr } = {}) => one.by !== "orchestrator" || holds(root, config, one.data?.sha, head, pr);
+/** #1307: a forced approval, the owner's too, stands at `head` only where `holds` says; without a commit never */
+const stands = (one, root, head, { config, pr } = {}) => holds(root, config, one.data?.sha, head, pr);
 const forcedAccept = (list, refs, root, head, opts) => { const one = latestAccept(list, refs); return Boolean(one) && stands(one, root, head, opts); };
 
 /**
