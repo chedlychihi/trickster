@@ -33,7 +33,7 @@ const unmark = (file) => { if (readJson(file, {}, { warn: () => {} }).pid === pr
 const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
 
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
- * kind "ship" (in the queue), "due" (waits for its ship), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
+ * kind "ship" (in the queue), "due" (waits for its ship), "held" (never shipped by itself), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
  * "shipped" (green, nothing on GitHub to wait for), "ran" (the run ended) */
 function openOf(store, session) {
   const { root, config } = store;
@@ -56,7 +56,8 @@ function openOf(store, session) {
     const one = { id: item.id, title: item.title, pr: snap.pr };
     const waiting = () => { // a head with no ship row and none queued: counted, so the watch asks again for one that died
       const Steps = require("./steps-ship"), due = Steps.triggerOf(store, item, facts);
-      if (!due || due.concerns || Steps.openPart(item) || !(ships ??= require("../lib/workflow-mode").profileOf(root, config).builders !== 0) || shipsOf(item.id, due.fact, due.branch, due.head, runs, contains).done) return [];
+      if (!due || !(ships ??= require("../lib/workflow-mode").profileOf(root, config).builders !== 0) || shipsOf(item.id, due.fact, due.branch, due.head, runs, contains).done) return [];
+      if (due.concerns || Steps.openPart(item)) return [{ ...one, kind: "held", key: `held:${item.id}:${due.head}` }]; // never shipped by itself: no watch waits for it
       return Steps.startsAt(item, due.head) >= 2 ? [{ ...one, kind: "red", key: `red:${item.id}:gave-up:${due.head}`, reason: "the ship died twice" }] : [{ ...one, kind: "due", key: `due:${item.id}:${due.head}` }];
     };
     const queued = branch && queue.find((entry) => entry.branch === branch);
@@ -94,10 +95,17 @@ function readRun(store, one, quietMinutes) {
   return state;
 }
 
+/** Why each story that waits for its ship is not shipped now → [{ key, line }]; a working agent's end asks again */
+const reasonsOf = (store, open) => open.filter((one) => one.kind === "due" || one.kind === "held").flatMap((one) => {
+  const why = require("../ship/auto-ship").whyNot(store.root, store, one.id);
+  if (!why || why.includes("still working")) return [];
+  return [{ key: `why:${one.key}:${why}`, line: `"${require("./text").oneLine(one.title)}" (#${one.id}): main conversation: ${why.replace("auto-ship: ", "")}` }];
+});
+
 /** One line of a result */
 function lineOf(one) {
   const what = { red: `ship stopped${one.reason ? `: ${one.reason}` : ""}`, shipped: "shipped", ran: one.state === "none" ? "no run comes" : `run ${one.state}` }[one.kind];
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { openOf, readRun, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };

@@ -119,14 +119,20 @@ test("a built head with no ship (one that died without a row): Stop asks and the
   await watch.done;
 });
 
-test("a running watch says a skipped ship and ends", T, async (t) => {
+test("a watch says why a built head is not shipped, though the builder's end already logged it; once a session", T, async (t) => {
   const p = world(t);
-  p.work("two"); p.handoff(); p.idle();
+  p.work("two"); p.handoff();
   require("node:fs").writeFileSync(require("node:path").join(p.wt, "A", "input.txt"), "dirty");
-  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.builds();
+  assert.ok((p.item().log || []).some((one) => /uncommitted/.test(one.text)), "the builder's end asked first");
   const watch = p.watching();
   await until(() => watch.child.exitCode !== null);
   const done = await watch.done;
   assert.equal(done.code, 0, done.output);
-  assert.match(done.output, /uncommitted changes/);
+  assert.equal(done.output.match(/uncommitted changes/g)?.length, 1, done.output);
+  const again = p.watching();
+  await new Promise((resolve) => setTimeout(resolve, 4000));
+  assert.equal(again.child.exitCode, null, "the same reason is not news twice");
+  again.child.kill();
+  await again.done;
 });
