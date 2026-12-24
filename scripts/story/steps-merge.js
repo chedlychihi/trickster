@@ -155,4 +155,4 @@ function baseLines(store, session) {
   return { first: required.length ? [line(required, "")] : [], last: optional.length ? [line(optional, " (not required: holds nothing)")] : [] };
 }
 
-module.exports = { noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };
+module.exports = { sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };

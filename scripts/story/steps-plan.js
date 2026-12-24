@@ -42,7 +42,7 @@ function specOf(store, list, item, facts, sources) {
   });
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
   return {
-    file: open.key, critiqued: open.critiqued, findings: open.findings, answered: open.answered, buildItems: open.items, agreed: open.agreed,
+    file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, buildItems: open.items, agreed: open.agreed,
     readAsBuilder: !Ready.readRefusal(store, item), aboveLine: isAbove(list, item),
   };
 }
@@ -84,6 +84,21 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
   };
 }
 
+const BEFORE_BUILD = ["spec-committed", "spec-critiqued", "spec-unread", "spec-answered", "spec-ready", "tests-written", "card-saved"];
+/** A row before the build counts from a day before the start mark (value 8's, set on the first run): a board's forgotten
+ * stories are no calls. Its age: the story's newest fact, else or for a spec also its file's last commit */
+function recent(store, stories) {
+  let cut = null;
+  return ({ item, row }) => {
+    if (!BEFORE_BUILD.includes(row)) return true;
+    cut ??= Date.parse(Merge.sinceMark(store)) - 86400000;
+    const { facts, story } = stories.get(item.id), at = Date.parse(sinceOf(facts));
+    if (!at || at >= cut) return true;
+    const { ref, file } = story.spec || {};
+    return Boolean(ref) && Date.parse(spawnSync("git", ["log", "-1", "--format=%cI", ref, "--", file], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout.trim()) >= cut;
+  };
+}
+
 /** → { list, steps: openSteps' rows with every key }; `budgetMs`: the spec reads' time limit */
 function stepsOf(store, { budgetMs = null, unread, only } = {}) {
   const whole = store.read(), list = only ? { ...whole, facts: whole.facts, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
@@ -91,13 +106,14 @@ function stepsOf(store, { budgetMs = null, unread, only } = {}) {
   const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, budgetMs }) : new Map();
   const ship = shipMore(store), plan = planMore(store, list, { sources, unread });
   const stories = new Map();
-  const steps = openSteps(store, { list, more: (item, story, facts) => {
+  let steps = openSteps(store, { list, more: (item, story, facts) => {
     const own = ship(item, story, facts);
     const more = { ...own, ...plan(item, { ...story, ...own }, facts) };
     stories.set(item.id, { item, story: { ...story, ...more }, facts });
     return more;
   } });
   if (!only) Merge.addMerged(store, list, steps, stories);
+  steps = steps.filter(recent(store, stories));
   // value 8: only the first n of startsOf get their builder's call; the others say why
   const ready = new Set(steps.filter((one) => one.row === "card-saved").map((one) => one.item.id));
   if (ready.size) {

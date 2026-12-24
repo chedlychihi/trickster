@@ -53,3 +53,12 @@ test("a run that never comes is one line; GitHub not reached says `runs not read
   assert.match(down, /runs not read/);
   assert.doesNotMatch(down, /A change: .*no run/i);
 });
+
+test("a step before the build from long before the start mark is no call and no overdue line", T, (t) => {
+  const p = world(t);
+  p.fact(1, "tests-written", { branch: "feature/x", commit: p.head() }, 30000);
+  assert.doesNotMatch(p.next(), /tests written/);
+  assert.doesNotMatch(p.doctor(), /A change: tests written/);
+  p.fact(1, "tests-written", { branch: "feature/x", commit: p.head() }, 40);
+  assert.match(p.next(), /"A change" \(#1\).*tests written/);
+});
