@@ -114,6 +114,7 @@ test("dev update that migrates the config prints the one workflow command and le
   fs.writeFileSync(p.config, minimalConfig({ trickster: "dev", channel: "dev", branches: { base: "main" }, prGate: GITHUB }));
   put(p.flow, old(A));
   p.git("add", "-A"); p.git("commit", "-qm", "an old config format");
+  fs.rmSync(path.join(p.main, ".trickster", "format.json")); // a clone that has not had this format: the line prints once per clone (#1253)
   const before = bytes(p.flow);
   const done = p.update();
   assert.equal(done.status, 0, done.text);
