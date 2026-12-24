@@ -32,10 +32,10 @@ test("a card opens the window over the Board and writes its address; that addres
 test("a Done line and a waiting row's 'Open story' open the same window", { timeout: 120000 }, async (t) => {
   const { dashboard } = await served(t);
   const page = await H.board(t, dashboard);
-  page.$('[data-done-range="all"]')?.click();
   await seeDone(page); // the finished rows come when Done is seen (#1175)
-  await page.until(() => page.$('[data-done-item="4"]'), 6000, "the Done line of #4");
-  page.$('[data-done-item="4"]').click();
+  const line = '[data-section="done"] [data-line="4"] a';
+  await page.until(() => page.$(line), 6000, "the Done line of #4");
+  page.$(line).click();
   await page.until(() => win(page)?.getAttribute("data-story-window") === "4", 6000, "the window of #4");
   await click(page, '[data-control="close"]');
   await page.until(() => !win(page));

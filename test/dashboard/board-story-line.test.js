@@ -54,14 +54,15 @@ test("part 6: every line of the Plan's lists links its story once", { timeout: 1
   const w = world(t);
   const busy = building(w, "Now story", "feature/now"), next = w.add("Next story"), done = w.add("Done story"), side = w.add("Detour story"), bare = w.add("Merged story");
   line(w, [busy, next, done, side, bare]);
+  w.patch(next, { details: "" }); // Drift's row
   w.finish(done);
   w.finish(side);
   w.patch(side, { joined: { at: ago(30), why: "urgent" } });
   w.patch(bare, { link: { branch: "feature/merged", pr: 70 } });
-  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED" } }, branches: { "feature/now": { head: "a".repeat(40), ahead: 1 } } });
+  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED", mergedAt: ago(20) } }, branches: { "feature/now": { head: "a".repeat(40), ahead: 1 } } });
   const page = await open(t, await w.server());
   await section(page, "plan", `[data-list="done"] [data-line="${done}"]`);
-  for (const [list, id] of [["now", busy], ["next", next], ["done", done], ["detours", side], ["drift", bare]]) oneLink(page, `[data-list="${list}"]`, id);
+  for (const [list, id] of [["now", busy], ["next", next], ["done", done], ["detours", side], ["done", bare], ["drift", next]]) oneLink(page, `[data-list="${list}"]`, id);
   const copy = need(page, '[data-list="drift"]').querySelectorAll("button");
   assert.ok(copy.length, "Drift has its copy button");
   assert.ok(copy.every((one) => !one.closest("a")));
@@ -85,16 +86,17 @@ test("part 6: a story line of the Plan's lists has a named button that copies th
   const asks = w.add("Which way?"), busy = building(w, "Now story", "feature/now"), next = w.add("Next story"), done = w.add("Done story"), side = w.add("Detour story"), gap = w.add("Merged story");
   w.patch(asks, { needs: "Left or right?" });
   line(w, [asks, busy, next, done, side, gap]);
+  w.patch(next, { details: "" }); // Drift's row
   w.finish(done);
   w.finish(side);
   w.patch(side, { joined: { at: ago(30), why: "urgent" } });
   w.patch(gap, { link: { branch: "feature/merged", pr: 70 } });
-  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED" } }, branches: { "feature/now": { head: "a".repeat(40), ahead: 1 } } });
+  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED", mergedAt: ago(20) } }, branches: { "feature/now": { head: "a".repeat(40), ahead: 1 } } });
   const copied = [];
   const page = await openPage(t, await w.server(), "/new", { clipboard: { writeText: async (text) => { copied.push(text); } } });
   await page.until(() => page.$("[data-columns]"), 6000, "the Board");
   await section(page, "plan", '[data-list="done"] [data-line]');
-  for (const [list, id] of [["needs", asks], ["drift", gap], ["now", busy], ["next", next], ["done", done], ["detours", side]]) {
+  for (const [list, id] of [["needs", asks], ["drift", next], ["done", gap], ["now", busy], ["next", next], ["done", done], ["detours", side]]) {
     const button = need(page, `[data-list="${list}"] [aria-label="Copy story number #${id}"]`);
     assert.equal(button.localName, "button");
     assert.equal(button.closest("a"), null, `${list}: not inside the link`);

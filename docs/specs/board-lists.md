@@ -36,7 +36,7 @@ Every section below, up to the Test plan.
 | an agent or a Codex job works on, or whose stage is past To do and that is not on hold | Now (nobody on it: "Nobody on it") |
 | is finished and is a detour ("Detours") | Detours |
 | is done since the line was set | Done |
-| is merged, but not done | Drift only |
+| is merged, not yet written down | Done section; "Done in this plan" |
 | is on hold | its column only |
 | has a place (`board-record.md`, "Place") | Next, in To do's order |
 | is below the line and not started | its column only, group "Later" |
@@ -90,7 +90,7 @@ A detour is a story that came above the line on its own, after the line was set 
 
 | Thing on the board | Opens | Closes | Not closed: who notices |
 |---|---|---|---|
-| Story in a column | `story accept`, `story add` | its work is merged, or `story end` | "Nobody on it, for 15 min" in Now; Drift when merged but not done |
+| Story in a column | `story accept`, `story add` | its work is merged, or `story end` | "Nobody on it, for 15 min" in Now |
 | Detour | `story move … above` | it is finished; a new line empties the list | nobody has to: a record |
 | The plan | `story line after <id>` | all of it done; the next line | the header "43 of 43 stories done"; the session's question for the next stretch |
 | On hold | `story hold` | by itself: the story it waits for is done, or its day came; else `story resume` or a merge | the card's "ask again" day; the question round lists it that day |

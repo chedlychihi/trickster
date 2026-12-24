@@ -92,7 +92,13 @@
       "PowerShell(node *trickster* set*)",
       "PowerShell(trickster unset:*)",
       "PowerShell(trickster.cmd unset:*)",
-      "PowerShell(node *trickster* unset*)"
+      "PowerShell(node *trickster* unset*)",
+      "Bash(trickster audit --stories:*)",
+      "Bash(trickster.cmd audit --stories:*)",
+      "Bash(node *trickster* audit --stories*)",
+      "PowerShell(trickster audit --stories:*)",
+      "PowerShell(trickster.cmd audit --stories:*)",
+      "PowerShell(node *trickster* audit --stories*)"
     ],
     "allow": [
       "Bash(rtk grep *)",
