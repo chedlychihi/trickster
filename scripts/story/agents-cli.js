@@ -46,19 +46,23 @@ async function main(args) {
       const now = Date.now();
       if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
       const store = require("./store").openStore(root);
+      let skipped = [];
       if (now - looked >= every) { // #1256 value 1: the watch asks for the ships too
         looked = now;
         for (const one of results.openOf(store, session)) if (results.unsettled(one)) results.readRun(store, one, quietMinutes);
         require("./steps-merge").readBase(store);
-        try { require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id)); } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
+        try { // a new skip line is news; a working agent's end asks again
+          skipped = require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id))
+            .filter((line) => / skipped: |ship it by hand|could not start/.test(line) && !line.includes("still working"));
+        } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);
       open.filter((one) => one.kind === "ship" || one.kind === "due").forEach((one) => shipping.add(one.id));
       const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "base" && one.red) || (one.kind === "shipped" && shipping.has(one.id)));
       const news = ended.length ? results.fresh(dir, "told", session, ended.map((one) => one.key)) : [];
-      if (news.length) {
+      if (news.length || skipped.length) {
         const said = ended.filter((one) => news.includes(one.key) && one.kind !== "base").map(results.lineOf);
-        console.log([...said, ...require("./steps-plan").callLines(store, session)].join("\n"));
+        console.log([...skipped, ...said, ...require("./steps-plan").callLines(store, session)].join("\n"));
         return 0;
       }
       const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || results.unsettled(one));

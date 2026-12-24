@@ -118,3 +118,15 @@ test("a built head with no ship (one that died without a row): Stop asks and the
   try { assert.equal(p.rows().length, 1); } finally { watch.child.kill(); }
   await watch.done;
 });
+
+test("a running watch says a skipped ship and ends", T, async (t) => {
+  const p = world(t);
+  p.work("two"); p.handoff(); p.idle();
+  require("node:fs").writeFileSync(require("node:path").join(p.wt, "A", "input.txt"), "dirty");
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  const watch = p.watching();
+  await until(() => watch.child.exitCode !== null);
+  const done = await watch.done;
+  assert.equal(done.code, 0, done.output);
+  assert.match(done.output, /uncommitted changes/);
+});
