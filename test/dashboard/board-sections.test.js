@@ -17,14 +17,14 @@ test("part 1: the dashboard serves its own font as font/woff2, with its licence 
   assert.match(fs.readFileSync(path.join(folder, "inter-OFL.txt"), "utf8"), /SIL OPEN FONT LICENSE/i);
 });
 
-test("part 1: the board is five sections in order, and one left open is open again after a reload", { timeout: 120000 }, async (t) => {
+test("part 1: the board is six sections in order, and one left open is open again after a reload", { timeout: 120000 }, async (t) => {
   const w = world(t);
   red(w, "main-red", "main"); // something waits, so Needs you stands
   const storage = new Map();
   const dashboard = await w.server();
   const first = await open(t, dashboard, { storage });
-  assert.deepEqual(first.$$("[data-section]").map((el) => el.getAttribute("data-section")), ["needs", "checks", "agents", "plan", "reports"]);
-  for (const [name, title] of [["needs", "Needs you"], ["checks", "Checks"], ["agents", "Agents"], ["plan", "Plan"], ["reports", "Reports"]]) assert.ok(summary(first, name).includes(title), `${name}: "${summary(first, name)}"`);
+  assert.deepEqual(first.$$("[data-section]").map((el) => el.getAttribute("data-section")), ["needs", "checks", "agents", "plan", "done", "reports"]);
+  for (const [name, title] of [["needs", "Needs you"], ["checks", "Checks"], ["agents", "Agents"], ["plan", "Plan"], ["done", "Done"], ["reports", "Reports"]]) assert.ok(summary(first, name).includes(title), `${name}: "${summary(first, name)}"`);
   assert.ok(!summary(first, "reports").includes("All reports"), "renamed");
   if (!need(first, '[data-section="checks"]').hasAttribute("open")) await section(first, "checks");
   first.close();
@@ -136,10 +136,10 @@ test("part 6: each story stands in the one list its row of the sorting table say
   const got = Object.fromEntries(["now", "done", "detours", "next", "drift"].map((name) => [name, lines(page, name).sort((a, b) => a - b)]));
   assert.deepEqual(got, {
     now: [ids.agent, ids.flight, ids.belowBusy].sort((a, b) => a - b),
-    done: [ids.done, ids.moved].sort((a, b) => a - b),
+    done: [ids.done, ids.moved, ids.merged].sort((a, b) => a - b),
     detours: [ids.detour],
     next: [ids.openDetour, ids.next].sort((a, b) => a - b),
-    drift: [ids.merged],
+    drift: [],
   });
   assert.match(words(need(page, `[data-list="now"] [data-line="${ids.flight}"]`)), /Nobody on it/);
 });

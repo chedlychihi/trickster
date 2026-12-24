@@ -53,6 +53,6 @@ function render(name, minutes = limitsOf()) {
     .replace("__WINDOWS__", () => String(one ? minutes : minutes.windows)).replace("__LIMIT__", () => limit);
 }
 const generate = (_commit, minutes = limitsOf()) => render("trickster-ci-parallel.template.yml", minutes);
-const historical = (minutes) => ["trickster-ci.template.yml", "trickster-ci-parallel-705.template.yml", "trickster-ci-parallel-870.template.yml", "trickster-ci-parallel-957.template.yml"].map((name) => render(name, minutes));
+const historical = (minutes) => ["trickster-ci.template.yml", "trickster-ci-parallel-705.template.yml", "trickster-ci-parallel-870.template.yml", "trickster-ci-parallel-957.template.yml", "trickster-ci-parallel-973.template.yml"].map((name) => render(name, minutes));
 
 module.exports = { FLOW, generate, historical, limitsOf, savedPins, savedPinList, publiclyReadable };

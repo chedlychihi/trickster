@@ -5,7 +5,7 @@ import { Icon } from "../shared/Icon.jsx";
 import { shownOf } from "./sizes.js";
 
 /** The board's one footer: what lies below the view, at the end the way back */
-export const Foot = ({ below, onClick }) => <div class="lf" data-list-foot><button type="button" class="lfb" onClick={onClick}><i><Icon name="right" size={14} /></i>{below > 0 ? `${below} more` : "Back to top"}</button></div>;
+export const Foot = ({ below, of, onClick }) => <div class="lf" data-list-foot><button type="button" class="lfb" onClick={onClick}><i><Icon name="right" size={14} /></i>{below > 0 ? `${below} more${of ? ` ${of}` : ""}` : "Back to top"}</button></div>;
 
 /** `rows` is the size asked for, `row` one row's height with its line; `children` are the `count` rows of `total`; `more` reads on near their
  * end, with `watch` also when the last drawn row comes into view; an open row's panel adds `extra` px, or `--open` from the style; `failed` (a read of more) takes the footer's place */

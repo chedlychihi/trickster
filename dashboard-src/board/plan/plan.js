@@ -39,8 +39,8 @@ export function nowRows(meta, rows) {
 }
 
 /** Next: every story with a place, in its order, that stands in no other list of the Plan. "after #n" only while #n is open */
-export function nextRows(meta, rows, now, drift = []) {
-  const taken = new Set([...now.map((item) => item.row.id), ...drift.filter((item) => item.need.gap === "merged-not-done").map((item) => item.need.id)]);
+export function nextRows(meta, rows, now) {
+  const taken = new Set(now.map((item) => item.row.id));
   const open = new Set(rows.filter((row) => row.stage !== "done").map((row) => row.id));
   return rows.flatMap((row) => {
     const record = meta.views?.[row.id];

@@ -16,7 +16,7 @@ function boardExtras(state, registry, data) {
     return item ? { title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}) } : {};
   };
   const checks = data.checks.map((run, at) => { const one = state.checks[at], running = isRunning(one, state.now); return { ...run, ...nameOf(one), id: one.id, branch: one.branch, story: one.story, seconds: one.seconds, result: running ? "running" : resultOf(one, state.now), running }; });
-  return { ...data, ...require("../board-checks").boardChecks(state), columns, checks, views: require("../story-view").viewsOf(state), owner: state.config.project?.owner };
+  return { ...data, ...require("../board-checks").boardChecks(state), columns, checks, views: require("../story-view").viewsOf(state), doneHead: require("../done").doneHead(state, data.status.needsList, state.query?.get("since")), owner: state.config.project?.owner };
 }
 
 module.exports = { boardExtras };

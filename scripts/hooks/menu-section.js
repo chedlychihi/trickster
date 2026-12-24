@@ -18,6 +18,7 @@ function state(root) {
     dir: path.resolve(__dirname, "..", ".."),
     night: night ? night.value : null,
     nightSince: night ? night.at : null,
+    nightTable: true, // #1270: this copy knows `story status --night`
     autoMerge: attempt(() => get(root, "autoMerge").value === "on", false),
     repo: attempt(() => githubRepo(root), null),
     titles: attempt(() => Object.fromEntries(list.items.map((item) => [item.id, shortOf(item)])), {}),

@@ -32,7 +32,8 @@ test("menu-section answers the state of the clone in the contract's shape and ne
   const key = require("../../scripts/dashboard/key").ensureKey(stateDir(p.main, { config: loadConfig(p.main) }));
 
   const { out, text } = ask(p.main, { do: "state" });
-  assert.deepEqual(Object.keys(out).sort(), ["autoMerge", "dir", "night", "nightSince", "prs", "questions", "repo", "titles"]);
+  assert.deepEqual(Object.keys(out).sort(), ["autoMerge", "dir", "night", "nightSince", "nightTable", "prs", "questions", "repo", "titles"]);
+  assert.equal(out.nightTable, true, "the copy says it prints the Night table");
   assert.deepEqual([out.night, out.nightSince, out.autoMerge, out.repo], [null, null, false, "owner/name"]);
   assert.equal(fs.realpathSync.native(out.dir), fs.realpathSync.native(ROOT));
   assert.deepEqual(out.titles, { 1: "One section above the message box" });
