@@ -155,6 +155,7 @@ test("journey update: reverting the pin, N runs on the backup it left", async (t
   fs.writeFileSync(path.join(p.wt, "trickster.config.json"), p.configText); // the config the first update wrote, back
   const before = fire(ROOT, p.wt, "shell-traps", bash("git commit -m x")), dev = Boolean(DEV_CHANNEL.channel);
   assert.equal(before.status, 0, "no exact version in the config (#846): N+1 runs until /reload-plugins");
+  assert.equal(run(ROOT, p.wt, ["update", "--rollback"]).status, 0); // the only way back (#1253)
   const back = update(ROOT, p, src);
   assert.equal(back.status, 0, back.stdout + back.stderr);
   assert.match(back.stdout, /restored/i);
