@@ -50,7 +50,7 @@ Leaving and off: none: this story stores nothing a user could switch off
 
 ## Touches
 
-**Files and callers**: `trial-finds-data.md`, items 9 to 12.
+**Files and callers**: `trial-finds-data.md`, items 9 to 12; also `scripts/story/call-log.js` (`audit --stories` is logged), `scripts/lib/config-base.js` (the no-config error is marked), new test file `test/story/first-hour.test.js`.
 **Gone or changed**: gone `the plan is the open batch of at most 3 features` (B)
 **Old tests**: 
 
@@ -122,4 +122,4 @@ Owner: recommended answers, unattended 24-12, values b238939a, main 511bb21ec
 
 ## Status
 
-25-12: agreed as part of #1307; tests first: 7940d2d3; nothing built. Journey ci is in `test/install/ci-route-setup-pr.test.js` (the named file is at the line limit).
+25-12: agreed as part of #1307; tests first: 7940d2d3; build items 9 to 12 built, the real run (last trial) is open. Journey ci is in `test/install/ci-route-setup-pr.test.js` (the named file is at the line limit).

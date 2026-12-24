@@ -43,7 +43,8 @@ function sessionStory(list, store, now) {
   const session = readSession(store.dir)?.at ?? null;
   const found = list.items.find((item) => "session" in item && item.session === session && item.stage !== "done" && item.title.startsWith(`${TITLE} `));
   if (found) return { list, item: found };
-  const added = S.addStory(list, { title: `${TITLE} ${stamp(now)}`, stage: "inbox", kind: "other" }, { by: "claude", now, kinds: store.kinds, config: store.config });
+  const details = "Problems of one session that belong to no story; the retro closes them.";
+  const added = S.addStory(list, { title: `${TITLE} ${stamp(now)}`, stage: "inbox", kind: "other", details },{ by: "claude", now, kinds: store.kinds, config: store.config });
   if (added.error) return added;
   const item = { ...added.item, session };
   return { list: { ...added.list, items: added.list.items.map((one) => (one.id === item.id ? item : one)) }, item };

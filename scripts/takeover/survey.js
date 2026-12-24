@@ -38,6 +38,8 @@ function labelOf(id) {
   return fixed || `${{ mcp: "MCP server", plugin: "plugin", check: "check" }[kind] || kind} ${span(name)}`;
 }
 const PREPARE = "sets core.hooksPath: each install turns trickster's git hooks off until the next session starts, which chains them again; a branch without trickster's config chains nothing";
+// #1326: what a new pull request or issue starts from is never a plan, open boxes or not
+const TEMPLATE = /^(?:(?:docs|\.github)\/)?(?:pull_request_template|issue_template)(?:\.[^/]*)?(?:\/|$)/i;
 /** A path as broken[] and lane commands mean it: no leading ./, no trailing slash */
 const bare = (file) => String(file).replace(/^\.\//, "").replace(/\/+$/, "");
 /** Is this file set aside, by itself or by a folder of broken[]? */
@@ -135,6 +137,7 @@ function fileParts(top, files) {
     else if (RULE_FILE.test(file)) add("rules", `${shown}, ${size}`);
     else if (CI_FILE.test(file)) add("ci", `${shown}${startsOn(lines)}`);
     else if (HOOK_FILE.test(file)) add("githooks", shown);
+    else if (TEMPLATE.test(file)) continue;
     else if ((/(todo|plan|roadmap|backlog|tasks|status)[^/]*$/i.test(file) && /(\.(md|txt|org|rst)|(^|\/)[^./]+)$/i.test(file)) || (/\.md$/i.test(file) && boxes.length)) {
       add("plan", `${shown}, ${lines.filter((line) => line.trim()).length} lines of text${boxes.length ? `, open boxes on lines ${boxes.slice(0, 30).join(", ")}` : ""}`);
     }

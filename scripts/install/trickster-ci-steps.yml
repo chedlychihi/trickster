@@ -12,13 +12,18 @@
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           node - <<'JS'
           const fs = require('fs'), cp = require('child_process');
           const url = 'https://github.com/__OWNER__/trickster.git';
           const git = (...args) => cp.execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
-          // a pull request reads channel, minVersion and pin from its BASE commit: its own config cannot pick the version that judges it
-          const text = process.env.BASE_SHA ? git('-C', 'project', 'show', process.env.BASE_SHA + ':trickster.config.json') : fs.readFileSync('project/trickster.config.json', 'utf8');
+          // a pull request reads channel, minVersion and pin from its BASE commit: its own config cannot pick the version that judges it.
+          // Only the setup pull request, with no config on its base commit nor on the default branch, reads its own (#1326)
+          const has = (ref) => git('-C', 'project', 'ls-tree', ref, '--', 'trickster.config.json').trim() !== '';
+          const base = process.env.BASE_SHA;
+          const own = !base || (!has(base) && !has('refs/remotes/origin/' + process.env.DEFAULT_BRANCH));
+          const text = own ? fs.readFileSync('project/trickster.config.json', 'utf8') : git('-C', 'project', 'show', base + ':trickster.config.json');
           const config = JSON.parse(text.replace(/^﻿/, ''));
           const commits = {};
           for (const line of git('ls-remote', '--tags', url).split('\n')) {
