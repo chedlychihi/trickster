@@ -39,10 +39,10 @@ Grouped in: #1259 (tests that count or list things run only with their own group
 ## User journeys
 First and daily:
 - 1. A builder changes a skill text 2. the end check runs the early tests 3. it names the broken one and how to run it 4. nothing red is pushed. → test: early-tests
-- 1. A branch without a check is shipped 2. a draft appears and is checked 3. it is green and leaves draft. → test: opens-green
+- 1. A branch without a check is shipped 2. its pull request appears as a draft, reviews start as today 3. the check is green and it opens by itself. → test: opens-green
 - 1. The user reads the recap 2. it says how many were right at the first check. → test: first-try-line
 Failure and recovery:
-- 1. The draft's check is red 2. it stays a draft, the ship names the tests 3. the fixer repairs, the next ship opens it. → test: opens-green
+- 1. The check is red 2. the pull request stays a draft, the ci-fixer is called as today 3. the repaired commit is green and it opens. → test: opens-green
 - 1. The PC is busy, the early tests do not finish 2. a note says GitHub runs them, the push goes on. → test: early-tests
 Another person or machine: none: a mark stands in the test file, a teammate gets it with git
 Leaving and off:
@@ -54,8 +54,9 @@ Leaving and off:
 1. **Early tests run on this PC before the push**, in the end check and in a ship without a green check at the head; also when the end check runs on GitHub. That is the one exception to "no test runs here" (#1260), about 20 s for trickster itself.
    - When: the branch changed any file. After the quick check's own rows, through `testLane` and `runLane` as `runRows` does: the approved runner, `maxMemory`, no heavy-job slot.
    - A red stops the push: `early: test/unit/budgets.test.js "<test name>"`, then `fix: trickster tests run test/unit/budgets.test.js`. At most 5 named, then `+n more`.
-   - Not finished after 60 s, or no approved runner: `early: not finished here, GitHub runs them`, no stop.
-   - Once per commit: the ship after a green end check does not repeat it, nor does the second look after the base was merged in without a change to those files.
+   - Red on the base too: a note, no stop; the base is looked at only after a red, once per base commit.
+   - `timeoutMinutes: 1`. Ended by `timeout` or `memory`, or no approved runner: `early: not finished here, GitHub runs them`, no stop.
+   - Once per commit: the ship after a green end check does not repeat it, they run again after a base merge that changed any file.
    - A project without marked files: no line, nothing runs.
 2. **A mark makes a test early**: a comment in its first 5 lines that starts with `early:` and says why (`// early: reads every skill`). For a test that reads the project itself.
    - The first marks: `budgets`, `lane-folders`, `workflow-map`, `docs-neutral`, `lanes-fixture-cleanup`, `helper-reach`, `git-starts-rules` (all `test/unit/`), `phase4b-docs`, `phase4b-docs-targets`, `phase1-neutral`, `fewer-tokens` (`test/docs/`), `story-outside-writers` (`test/lib/`).
@@ -63,51 +64,54 @@ Leaving and off:
 
 **Part B: a pull request opens green**
 
-3. **The ship opens a pull request only at a green check** (`prGate.ci: github`).
+3. **A pull request is a draft until its check is green** (`prGate.ci: github`). The ship does not wait: it ends as fast as today and links the draft to its story.
 
-   | At the head | The ship |
+   | When | What happens |
    |---|---|
-   | A green check of the whole branch | opens it, or takes it out of draft, as today |
-   | None | runs the end check on GitHub first: it pushes, makes the draft and waits; then the row above or below |
-   | Red | the draft stays a draft; exit 4 with the names of the red tests; the next step names the ci-fixer |
-   | No answer from GitHub (exit 3 of the check) | stays a draft; `not checked yet: ship again` |
+   | The ship, a green GitHub check at the pushed commit | opens it, as today |
+   | The ship, no such check, or a red one | makes or keeps the draft; last line `draft until its check is green` |
+   | Whoever reads that commit's run as green first (the watch, `next`, `merge`, `merge --auto`) | opens it: `PR 660 opened: its check is green` |
+   | The run is red | stays a draft; ci-fixer as today, its push starts the next run |
 
-   - Title and text are written on the draft before it opens. An open pull request that is not a draft stays open.
-   - No time is lost: a merge waits for the same check of the same commit.
-   - Other routes (`prGate.ci` not `github`) stay as they are.
+   - Green: a row with `on: github` and `status: green` at that commit (one with `part` counts, one from this PC never does), or the green required checks of that commit on GitHub.
+   - A project that asks for more systems on an open pull request than on a draft: the ship sets the full-check label on the draft at once, so nothing runs a second time after the opening.
+   - Reviews, the merge gates and the steps treat a shipped draft like an open pull request. A draft that was never shipped stays what it is today.
+   - Stays open: a pull request that is already open, whatever its next commit does. As today: other routes, the first install (no config on the base), a hotfix into the live branch, the merge train's own draft.
+   - Opening fails: one line, the next reader tries again. Opened already: no second call.
 
 **Part C: the number**
 
-4. **The recap has one line**: `Right at the first check: 14 of the last 20 stories (70 %)`. Counted per branch: the first row with `on: github`, no part open at that moment, and a green or red answer from GitHub. Not counted: a stop before the push, no answer.
+4. **The recap has one line**: `Right at the first check: 14 of the last 20 stories (70 %)`. Counted per branch: the first row with `on: github`, no part open at that moment (`openPart`), and a green or red answer from GitHub. Not counted: a stop before the push, no answer.
    - For that `check-github.js` also stores `partsOpen` and the red tests by name. The number starts with this version; fewer than 5: no line.
-   - Under 60 % of the last 20 the weekly retro gets one finding: the rate and the 3 test files that broke most often.
+   - Under 60 % of the last 20 the weekly retro gets one finding: the rate and the 3 tests that broke most often, with their file where the log shows one.
 
 **Part D: the rules of the product, only what is new**
 
 5. **Test upkeep** (rule `test-quality`): a test that reads the whole project carries `early:`; one text or number has one test that checks it.
-6. **Shipping** (skills `ship-a-branch`, `ci-failure`): a pull request opens green, never by hand around the ship; a whole-project test that was red after a push gets its mark in the same fix round.
+6. **Shipping** (skills `ship-a-branch`, `ci-failure`): a pull request opens green, never by hand around the ship, except a hotfix (skill `hotfix`); a whole-project test that was red after a push gets its mark in the same fix round.
 
 ## Touches
 **Files and callers**:
 - A: new `scripts/checks/early-tests.js`; `scripts/lanes/end-check.js`; `scripts/ship/ship.js`; one comment line in the 12 files of value 2
-- B: `scripts/ship/ship.js`, `scripts/lanes/check-github.js`; new `scripts/ship/opens-green.js`
+- B: `scripts/ship/ship.js`, `scripts/ship/merge.js`; new `scripts/ship/opens-green.js`; scripts/story/watch-results.js, scripts/story/orchestrate.js, scripts/story/needs-you.js
 - C: new `scripts/story/first-try.js`; `scripts/lanes/check-github.js`, `scripts/lanes/check-github-wait.js`; scripts/story/recap.js, scripts/story/retro-lenses.js
 - D: `rules/test-quality.md`, skills/ship-a-branch/SKILL.md, skills/ci-failure/SKILL.md
 
 **Texts**: docs/checks.md; new `docs/changes/1282-first-check-green.md`.
-**Gone or changed**: none: the ship keeps its lines and exit codes, it waits before it opens
+**Gone or changed**: changed `is a draft: ship it first` (B)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
+| `test/merge/builder-check-github.test.js` | update | a ship without a green check keeps the draft; merge refuses only a draft that was never shipped | B |
 
-**Lanes**: unit, story, docs. **Build items**: 5. **Route**: risky (the ship decides when a pull request opens; tests start on the PC).
+**Lanes**: unit, ship, merge, story, docs. **Build items**: 6. **Route**: risky (the ship decides when a pull request opens; tests start on the PC).
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
 | A | Tests that read the whole project run before every push (values 1, 2) | 2 |
-| B | A pull request opens green (value 3) | 1 |
+| B | A pull request opens green (value 3): the ship, and the reader of the green run | 2 |
 | C | The number (value 4) | 1 |
 | D | The rules of the product (values 5, 6) | 1 |
 
@@ -117,7 +121,7 @@ Loop: a push opens it; a green check opens the pull request; the recap's number 
 
 | Question | Tune | Another way | Drop it | Taken |
 |---|---|---|---|---|
-| Opened green | ask builders to check first | mark a red pull request | count only, change nothing | the ship waits for the check |
+| Opened green | ask builders to check first | mark a red pull request | count only, change nothing | draft until green, opened by whoever reads the green. The ship waiting for the check was tried on paper: new waits, retries and exit codes |
 | Whole-project tests | more rows by name in the quick check | a group of its own in the config | leave them to GitHub | a mark in the test file: the next one needs no change to trickster |
 | Old tests of a touched part | search by file and text, tried: 37 of 71 found, 200 of 785 named each time | every group on this PC: refused by the user | leave them to the draft's check | the draft's check; naming them is a story after the release |
 
@@ -129,7 +133,8 @@ Relies on it: Yes: every builder's last check.
 Uncovered: An old test of a touched part still costs its builder one round on the draft → Not included.
 General form: A check whose result can be known earlier runs earlier.
 Wins: An open pull request can be trusted; no round on GitHub for a text that stands twice.
-Cost: about 20 s before each push of trickster itself; a ship without a check waits 5 to 9 minutes in the background.
+Cost: about 20 s before each push of trickster itself; no wait is added.
+Threat model: a sloppy agent. Bug classes: opened on the check of another commit, a draft nobody opens, a red read as no answer, a push stopped by main's own red.
 Changeability: The mark stands in each test; the limits in one file.
 
 ## Rollout
@@ -143,8 +148,8 @@ Journey early-tests (`test/unit/early-tests.test.js`):
   1. a marked red file → the push stops, the test and its fix are named; green, or the mark gone → it goes on; the same commit → not run again
   2. a hanging one, or no approved runner → the note, no stop
 Journey opens-green (`test/ship/opens-green.test.js`, a stand-in for gh):
-  3. no check at the head → draft, wait, green → opened with title and text; a green one → opened at once
-  4. red → stays a draft, exit 4 with the test names; no answer → stays a draft; an open one stays open
+  3. no check at the commit → draft, linked, exit 0; the run read green, by the watch and by merge → opened once; a green one at the ship → opened at once
+  4. red, or green at another commit or from this PC → stays a draft; an open one stays open; a draft never shipped is refused by merge; opening fails → the next reader opens it
 Journey first-try-line (`test/story/first-try-line.test.js`):
   5. 20 stories, with stops before the push, open parts and no answers among them → the line; 4 → none; 11 of 20 → the finding with the 3 files
 First real run: this branch's own ship. Then the next 10 pull requests: at least 9 opened green, 6 or 7 right at the first check; under 5, part A is looked at again.
@@ -161,3 +166,6 @@ First real run: this branch's own ship. Then the next 10 pull requests: at least
 - 6 the trial: taken, after the release
 - 7 a search for unmarked tests: taken, a list instead
 - 8 repeated rules, #1259: taken
+- Builder's read at 9de4cf83, 5 findings on a ship that waits for the check: 1 (branches without a story), 2 (a red draft nobody opens) and 4 (who waits) fall away, the ship no longer waits
+- Builder's read 3, what green means: taken
+- Builder's read 5, small points in A and C, threat model, old tests: taken
