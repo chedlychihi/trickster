@@ -88,7 +88,7 @@ Leaving and off:
 Order: E, H, F, G.
 
 ## Touches
-**Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); `scripts/checks/doctor.js`; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
+**Files and callers**: new `scripts/story/roles-due.js`; `scripts/story/cli-status.js`; `scripts/story/retro.js`, `retro-lenses.js`, `retro-log.js`; `scripts/story/learn.js`, `learn-apply.js`, `facts.js` (`learn-tried`); scripts/checks/doctor.js; `scripts/story/workflow-map-others.js`, `workflow-map-steps.js`; `scripts/lib/config-work.js` (`SHIPPED`) and `scripts/hooks/agent-slots.js` (3 at once) for `spec-writer`; `hooks/band/rows.mjs` (its icon)
 **Part G**: new `scripts/story/gap-place.js`; `scripts/story/cli-inbox.js`, `inbox.js`, `fact-lines.js`, `cards.js`, `steps-plan.js`, `next-start.js`, `recap.js`; `scripts/hooks/agents-entry.js`, `agents-status.js`; `agents/builder.md`, `agents/card-reviewer.md`; `rules/agent-reports.md`; `skills/orchestrate/list.md`; `docs/rules/team-playbook.md`
 **Part H**: its own list in `short-menu.md`
 **Texts**: `agents/` retro, prompt-reader, spec-writer; `skills/` retro, docs-check, ci-failure, feature-build, session-end, assess, `orchestrate/batch.md`; `rules/feature-spec.md`; new `docs/changes/1190-role-quality.md`
@@ -106,7 +106,7 @@ Order: E, H, F, G.
 | `test/story/status.test.js` | update | due line | E |
 | `test/unit/agents-per-profile.test.js` | update | new role | F |
 | `test/unit/agent-effort.test.js` | update | new role | F |
-| `test/unit/budgets.test.js` | update | new role | F |
+| test/unit/budgets.test.js | update | new role | F |
 | `test/docs/retro-intake-parity.test.js` | update | retro | E |
 | `test/helpers/recap.js` | keep | same output | G |
 | `test/merge/next-step-merge.test.js` | keep | same output | G |
@@ -114,7 +114,7 @@ Order: E, H, F, G.
 | `test/story/gap-place-reports.test.js` | keep | new | G |
 | `test/unit/no-python.test.js` | update | names the rule | H |
 | `test/unit/workflow-map.test.js` | update | the words | H |
-| `test/docs/phase4b-docs.test.js` | update | its list | H |
+| test/docs/phase4b-docs.test.js | update | its list | H |
 | `test/docs/phase4b-docs-targets.test.js` | update | its list | H |
 | `test/docs/switch-part-f.test.js` | update | assess | H |
 | `test/docs/assess-skill.test.js` | update | one-sided form | H |
