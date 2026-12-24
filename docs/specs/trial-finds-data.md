@@ -42,3 +42,17 @@ The spec: `docs/specs/trial-finds.md`.
 | Newest tag, default config | lost: a stable tag may not read a dev project's config |
 | Green, nothing run | lost: the first PR would check nothing |
 | Commit the workflow in a second PR | lost: one more step for a new user |
+
+## Old tests
+
+| Test file | Do | What, or into which test | Part |
+| --- | --- | --- | --- |
+| `test/unit/short-path.test.js` | keep | readers rule unchanged | C |
+| `test/merge/gates-read-profile.test.js` | update | the guard at line 107 | C |
+| `test/helpers/merge-gate.js` | update | the fixture's config sets `review: "none"` unless a test asks for a review | C |
+| `test/merge/design-gate.test.js` | update | its "words only, no verdict" merge now needs an approval or `review: none` | C |
+| `test/story/fact-recording.test.js` | update | new refusal words, where asserted | A |
+| `test/story/phase4-tests-first.test.js` | keep | | A |
+| `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input follows the log format if it builds one | A |
+
+Before the build, the merge and ship lanes run once on GitHub with the new rule; the red ones are listed here.
