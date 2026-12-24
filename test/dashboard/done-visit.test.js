@@ -118,6 +118,12 @@ test("part D: a new visit while a day is open by hand reads that day again", { t
   await page.until(() => h.rowIds(page, "[data-day]").includes(old), 6000, "the opened day");
   h.touch(page);
   await page.advance(31 * MIN);
+  // the new visit's state read fails, so the minute tick draws the new visit before anything is read for it. A draw from the store's
+  // own read would swallow a throw; one from its clock does not: it comes out of advance()
+  page.fail.add("/api/state");
   h.touch(page);
-  await page.until(() => /None since/.test(h.headWords(page)) && h.rowIds(page, "[data-day]").includes(old), 6000, "the day in the new visit");
+  await page.advance(2 * MIN);
+  page.fail.delete("/api/state");
+  assert.deepEqual(page.errors, []);
+  await page.untilAdvancing(() => /None since/.test(h.headWords(page)) && h.rowIds(page, "[data-day]").includes(old), 40, "the day in the new visit");
 });
