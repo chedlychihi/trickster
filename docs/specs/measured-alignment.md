@@ -171,7 +171,7 @@ Rules (unit tests): 1 px nothing and 2.5 px a fault (size, axis), 9 px nothing, 
 Test files: `test/unit/shot-breaks.test.js`, `test/docs/same-parts-texts.test.js` (the order in `ux-read.md`, the file in `ux-round.md`, the line in `ux-built.md`)
 
 ## Status
-Done: spec written, critic round taken in, nothing built. Next: the last read, then the failing tests. Open: none.
+Done: spec written, critic round taken in, tests first: commit "Tests first: measured alignment (#1322, failing)", nothing built. Next: the build. Open: none.
 
 ## Critique
 - The axis rule misses the card fault: rows are nested → Spec value 1 (all signs of one item, columns of 8 px).

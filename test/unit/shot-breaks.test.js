@@ -131,3 +131,114 @@ test("shot --breaks names a declared font whose file is missing, not a loaded on
     assert.equal(run.status, 0, run.stderr + run.stdout);
     assert.deepEqual(run.stdout.split(/\r?\n/).filter((line) => /^break/.test(line)), ['break: font not loaded "Gone Sans"', "breaks: 1"], run.stdout);
   });
+
+// #1322 (docs/specs/measured-alignment.md, journeys sign-finds and jumps-open): the real CLI on a real browser, one run a page.
+const { pathToFileURL } = require("node:url");
+const { FAULTS, CLEAN, JUMPS, CLICKS } = require("../helpers/align-pages");
+const REAL = { skip: findBrowser(process.env) ? false : NO_BROWSER, timeout: 120000 };
+
+let work;
+test.after(() => { if (work) try { fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+
+/** `shot <page> --breaks` → { lines (finds and the count), stdout, stderr }; html null: a page that is not there */
+function shoot(name, html, { steps, known } = {}) {
+  if (!work) work = fs.mkdtempSync(path.join(os.tmpdir(), "trickster align é "));
+  const file = (ext, text) => { const at = path.join(work, `${name}.${ext}`); if (text !== null) fs.writeFileSync(at, text); return at; };
+  const args = [path.join(ROOT, "bin", "trickster.js"), "shot", pathToFileURL(file("html", html)).href, `${name}.png`, "--breaks"];
+  if (steps) args.push("--steps", file("json", JSON.stringify(steps)));
+  if (known) args.push("--known", file("txt", known.join("\n")));
+  const env = { ...REAL_ENV, TEMP: work, TMP: work, TMPDIR: work };
+  delete env.TRICKSTER_BROWSER;
+  return new Promise((resolve) => {
+    const child = execFile(process.execPath, args, { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 }, (error, stdout, stderr) => {
+      child.kill();
+      resolve({ stdout, stderr, lines: stdout.split(/\r?\n/).filter((line) => /^(break|note|old|breaks):/.test(line)) });
+    });
+  });
+}
+// one run a page, shared by the tests that read it
+const runs = {};
+const once = (name, ...rest) => (runs[name] ??= shoot(name, ...rest));
+const faults = () => once("faults", FAULTS);
+const jumps = () => once("jumps", JUMPS, { steps: CLICKS });
+const about = async (run, mark) => (await run()).lines.filter((line) => line.includes(mark));
+
+const card1 = "div.card:nth-of-type(1)>";
+const SIGNS = {
+  "three row heads of 16, 18 and 20 px are one break, smallest then largest": ["div#heads>", 'break: sign size div#heads>details:nth-of-type(1)>summary>svg "" (16.0px, 20.0px at div#heads>details:nth-of-type(3)>summary>svg)'],
+  "a sign 2.5 px off its column in two like cards is one break": [".ku3", `break: off axis ${card1}div.ku3:nth-of-type(1)>div.fs>svg "" (2.5px from div#cards>${card1}div.kev:nth-of-type(2)>svg)`],
+  "a trailing sign 4 px off the signs of the other rows is a break": ["div#trail>", 'break: off axis div#trail>div.r:nth-of-type(1)>span.x:nth-of-type(2) "›" (4.0px from div#trail>div.r:nth-of-type(2)>span.x:nth-of-type(2))'],
+  "two sizes under one data-part are a break, and no changed-part line beside it": ["div#s1>", 'break: sign size div#s1>svg "" (16.0px, 18.5px at div#s2>svg)'],
+  "two paths that read the same are lengthened until they differ": ["div#w1>", 'break: sign size div#w1>i>i>i>svg "" (16.0px, 20.0px at div#w2>i>i>i>svg)'],
+  "an axis fault with a drawn box is a note": ["div#leg>", 'note: off axis div#leg>svg "" (2.5px from div#leg>span.sq)'],
+  "two sizes in a column that is no head and no role are a note": ["div#col>", 'note: sign size div#col>div.r:nth-of-type(1)>svg "" (16.0px, 20.0px at div#col>div.r:nth-of-type(3)>svg)'],
+};
+for (const [name, [mark, line]] of Object.entries(SIGNS)) test(`sign finds: ${name}`, REAL, async () => assert.deepEqual(await about(faults, mark), [line], (await faults()).stdout));
+
+test("sign finds: data-intended turns a break into a note with its reason", REAL, async () => {
+  const found = await about(faults, "div#p1>");
+  assert.equal(found.length, 1, (await faults()).stdout);
+  assert.match(found[0], /^note: sign size div#p1>svg "" \(16\.0px, 24\.0px at div#p2>svg\).*a hero pin/);
+});
+
+test("sign finds: each fault is one line and nothing else is printed", REAL, async () => {
+  const { lines, stdout } = await faults();
+  assert.equal(lines.length, Object.keys(SIGNS).length + 2, stdout);
+  assert.equal(lines.at(-1), "breaks: 5", stdout);
+});
+
+test("sign finds: a break the Before picture had comes out as old:", REAL, async () => {
+  const before = (await faults()).lines.filter((line) => line.startsWith("break: "));
+  const { lines, stdout } = await shoot("known", FAULTS, { known: before });
+  assert.equal(lines.filter((line) => line.startsWith("old: ")).length, 5, stdout);
+  assert.equal(lines.at(-1), "breaks: 0", stdout);
+});
+
+// green before the build: it guards against false alarms
+test("sign finds: a clean page with its look-alikes gives no line at all", REAL, async () => {
+  const { lines, stdout } = await shoot("clean", CLEAN);
+  assert.deepEqual(lines, ["breaks: 0"], stdout);
+});
+
+test("jumps open: a row whose text moves 8 px when opened is named with both values", REAL, async () => {
+  assert.deepEqual(await about(jumps, "#r1>"), ["break: jumps open #r1>summary (text left 10.0 to 18.0)"], (await jumps()).stdout);
+});
+
+test("jumps open: margin, radius and outline that come with opening, on the head's parent, are one break", REAL, async () => {
+  const found = await about(jumps, "#r2>");
+  assert.equal(found.length, 1, (await jumps()).stdout);
+  assert.match(found[0], /^break: jumps open #r2>summary \(/);
+  for (const value of [/margin/, /radius/, /outline/, /text left 10\.0 to /]) assert.match(found[0], value);
+});
+
+test("jumps open: an outline on the head itself is a break", REAL, async () => {
+  const found = await about(jumps, "#r3>");
+  assert.match(found[0] || "", /^break: jumps open #r3>summary \([^;]*outline[^;]* to [^;]*\)$/, (await jumps()).stdout);
+});
+
+test("jumps open: data-intended makes it a note with its reason", REAL, async () => {
+  assert.match((await about(jumps, "#r7>"))[0] || "", /^note: jumps open #r7>summary .*it steps in/, (await jumps()).stdout);
+});
+
+test("jumps open: a head its click removes is said to be not compared", REAL, async () => {
+  assert.deepEqual(await about(jumps, "#gone"), ["note: jumps open not compared #gone (gone after the click)"], (await jumps()).stdout);
+});
+
+// r4: a later click shifts it; r5 only grows; a2: a row above closes; r8: 0.5 px; r6: still moving when the last step ends
+test("jumps open: clicks after each other, a row closing above, 0.5 px and a finished animation give no jump", REAL, async () => {
+  const { lines, stdout } = await jumps();
+  assert.deepEqual(lines.map((line) => /#[\w>]+/.exec(line)?.[0]).filter(Boolean), ["#r1>summary", "#r2>summary", "#r3>summary", "#r7>summary", "#gone"], stdout);
+  assert.equal(lines.at(-1), "breaks: 3", stdout);
+});
+
+// green before the build: the measuring before a click must not swallow the step's own error
+test("jumps open: a step whose selector has no element stops with its error and breaks: not checked", REAL, async () => {
+  const run = await shoot("noelement", JUMPS, { steps: [{ click: "#nope" }] });
+  assert.match(run.stderr, /step 1 \(click "#nope"\): no element/);
+  assert.match(run.stdout, /^breaks: not checked$/m);
+});
+
+test("shot --breaks on a page that did not load says not checked and prints no find", REAL, async () => {
+  const run = await shoot("gone-page", null);
+  assert.deepEqual(run.lines, ["breaks: not checked"], run.stdout + run.stderr);
+});
