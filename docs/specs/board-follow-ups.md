@@ -179,6 +179,7 @@ Critic: spec-reviewer 24-12 at 1d5378b6, 8 findings, all taken
 - Design reader 24-12, 6 findings, all taken: a Motion switch, Work dropped, amber ends, the night's name, the limit's words, the page to try
 - Draft read: ux-reviewer 24-12 at 978c25cf, 3 findings, all taken: which green checks have a row (value 2), when a review counts as settled (value 7), the size of the picture window (value 6)
 - 8: reload, a check that leaves, the column's id and short name, Shift+F10 (values 2, 3, 5)
+Owner: agreed 24-12, values b4d6cb2e, main 8e9a9b68c
 
 ## Status
 - 24-12: written from the user's notes and answers of the same night (To do keeps its groups; all titles bright; before the release). Then: "Yes, build them", with three changes: opened green rows list their checks, Next in the plan stands on top, cards get their colour back.
