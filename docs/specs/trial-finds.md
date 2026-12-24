@@ -21,6 +21,7 @@ Reuse: `scripts/checks/feature-tests.js:testsFirst` (the one label test, read ov
 | 3 notices | `scripts/install/update.js` prints a state step's notice whether or not the step changed anything; a fresh clone runs every step. |
 | 4 "failed" | scripts/lanes/check.js hands an unapproved lane to the saved cause as a red lane. |
 | 5 retro story | The first check, unapproved → `recordRed` files `red-check` → no story on the branch → scripts/story/retro-log.js makes "[Retro] Session problems" with empty details → drift "no description". Read in the trial's `stories.json` and `runs.jsonl`. |
+| 7 red setup PR | With checks on GitHub the base has no config yet: the fetch step (`scripts/install/trickster-ci-steps.yml`) and `scripts/lanes/plan-line.js` (`loadBaseConfig`) both stop. The failed plan also starts `check (windows-latest)` (`trickster-ci-parallel.template.yml`). Seen: bike-shop-trial PR 1, run 51639330499 (fetch step). |
 | 6 `.claude/rules` | Covered by #1298 part C: its audit lists and reads them, and its take-over files that audit. Its spec keeps them out of the take-over table on purpose. Left out here. |
 
 ## Build items
@@ -36,6 +37,17 @@ Part B, the first hour:
 
 5. An unapproved lane is no failure and no problem: not in the saved cause's failed lanes, not in `recordRed` (check and ship). A real red lane beside it still is. A new session story gets one line of details, so a real one is no drift.
 6. A template is never a plan file; a state step's notice prints only when `stories.json` changed, and step 19 loses its notice.
+7. The setup PR checks itself:
+   - The fetch step and `check --plan` use the PR's own config only when `git ls-tree <event base sha> -- trickster.config.json` succeeds and is empty.
+   - `result-windows` runs after a failed plan only outside a pull request, or when `vars.TRICKSTER_CI_SYSTEMS` names windows.
+   - The old text, with its steps, joins `ci-workflow.js:historical`, so it is still recognised as generated.
+
+| Way for find 7 | Verdict |
+| --- | --- |
+| Base without a config: read the PR's own | **picked**: only the first PR, and the workflow text stays one file |
+| Base without a config: newest tag, default config | lost: a stable tag may not read a dev project's config |
+| Base without a config: green, nothing run | lost: the first PR would check nothing |
+| Commit the workflow in a second PR | lost: one more step for a new user |
 
 ## Use cases
 
@@ -45,12 +57,14 @@ Part B, the first hour:
 - A friend with any other rule (ticket numbers) wants a way through → Spec value 5
 - A new user wants the audit to leave their templates alone → Spec value 7
 - A new user wants update and check to say only what is true → Spec value 8
+- A new user wants their setup PR to run the lanes and be green → Spec value 9
 
 ## User journeys
 
 First and daily:
 - 1. commit rule on 2. spec agreed 3. tests committed 4. code 5. ship → test: rule
 - 1. first update 2. first check, lane not approved 3. status → test: first-hour
+- 1. setup with GitHub checks 2. setup PR 3. every lane runs on Linux, `check (ubuntu-latest)` green → test: ci
 Failure and recovery: 1. both subjects refused 2. the hook's line is shown 3. `--subject` or the agent's own subject passes → test: rule
 Another person or machine: 1. an old branch with `Tests first:` subjects 2. the gate still passes → test: rule
 Leaving and off: none: no rule in the project, nothing changes.
@@ -60,7 +74,7 @@ Leaving and off: none: no rule in the project, nothing changes.
 | Part | One concern | Build items |
 | --- | --- | --- |
 | A | trickster's words pass a project's rule | 4 |
-| B | the first hour says nothing false | 2 |
+| B | the first hour says nothing false | 3 |
 
 ## Spec values
 
@@ -72,6 +86,8 @@ Leaving and off: none: no rule in the project, nothing changes.
 6. A `--title` starting `word:` or `word(scope):` becomes `<title> (<ref>)`; any other stays `<ref>: <title>`.
 7. No plan file, in root, `docs/` or `.github/`, any letter case: `pull_request_template` and `issue_template` (with or without `.md`, `.txt`), and every file in folders of those two names.
 8. A clone without stories gets no story migration notice. An unapproved lane is "not approved yet", never "failed".
+
+9. The first PR, when the base has no config, runs every lane of its own config on the PR's systems (Linux by default) and judges them as any PR does. CI approves lanes in its throwaway clone on every PR, so an unapproved lane changes nothing there. Once the base has a config, only the base picks the version; a base config that cannot be read stays red.
 
 ## Touches
 
@@ -92,6 +108,7 @@ Paths without code marks are also named by a running story.
 | scripts/lanes/check.js, `scripts/lib/runs.js` | item 5 | check, ship, train |
 | scripts/story/retro-log.js | `sessionStory` details | every retro recorder |
 | `scripts/takeover/survey.js` | skip templates | `trickster audit` |
+| `scripts/install/trickster-ci-steps.yml`, `trickster-ci-parallel.template.yml`, `ci-workflow.js`, `scripts/lanes/plan-line.js` | item 7 | setup, update, CI, merge gate (`ci-file.js:generatedFor`) |
 | `scripts/install/update.js`, `scripts/lib/migrations.js` | notices | `trickster update` |
 | `rules/feature-spec.md`, agents/builder.md, agents/test-writer.md, `skills/pr-format/SKILL.md` | texts | agents |
 
@@ -105,7 +122,7 @@ Paths without code marks are also named by a running story.
 | `test/helpers/legacy-phase3-1.js` | keep | its `commitsOf` input gets the new log format only if it builds one | A |
 
 **Lanes**: unit, story, install and those the files select; each new test file joins its area lane.
-**Build items**: 6
+**Build items**: 7
 **In flight**: all four rebase on whichever merges first; A is small and should not wait.
 
 | File | Also named by |
@@ -125,11 +142,14 @@ Paths without code marks are also named by a running story.
 | A git trailer with its own key | lost: a second word to learn and check |
 | The same words on any message line; own commits ask the project's hook | **picked**: one regular expression, any subject rule |
 
+An old workflow file keeps working: with a config on the base its fetch step reads as before, whatever its `on:` block says. The setup PR carries the new file, and a pull request runs the file of its own merge commit.
+
 Not included:
 
 - `Version <v>` commits (only a project that publishes a plugin's dev versions) and `Merge …` subjects (commitlint skips them).
 - A rule checked only in CI and not by commitlint: agents follow values 2 and 3; trickster's own subjects stay plain.
 - GitLab and other hosts' template folders.
+- A PR against a branch without a config picks its own version, as the first PR does; that merge does not reach the base.
 
 ## Design probe
 
@@ -143,6 +163,8 @@ Loop: none: no state is opened.
 ## Rollout
 
 - Pin window: no config or state change, no migration. An older pinned copy does not read the body line: its gate refuses until the update.
+- The new workflow needs a tag with item 7 in `plan-line.js`: a stable-channel setup PR stays red until a stable release has it.
+- An existing project gets the new file by `trickster update --workflow`; nothing forces it.
 - Undo: revert the part's PR.
 
 ## Contract
@@ -154,6 +176,7 @@ Loop: none: no state is opened.
 | changed, PR title | `<title> (<ref>)` for a conventional title |
 | changed, saved cause | `not approved yet: lane <names>` |
 | kept | `--grep "^Spec: …"` finds the line in the body too |
+| changed, workflow | the fetch step and the `result-windows` condition |
 | removed | the step 19 notice |
 
 ## Test plan
@@ -170,11 +193,16 @@ Journey first-hour (`test/story/first-hour.test.js`):
   2. `update` with no stories → no story notice; with stories that change → the notice.
   3. Audit: each template place is no plan file; `TODO.md` still is.
 
+Journey ci (`test/install/ci-route-setup.test.js`, on the workflow text as written):
+  1. Its fetch script, base without a config → reads the PR's; base with one → reads the base's; unknown base sha → fails.
+  2. `check --plan` in a repository whose base has no config → every lane; a broken base config → refused.
+  3. `result-windows` holds the new condition; the older text is still recognised and rewritten.
+
 Rules (unit tests, `test/unit/commit-words.test.js`): no rule; hook refuses; commitlint config without hook; 100 characters.
 
-One real run before done: the made-up shop with its hook, from spec agreed to an opened PR.
+Real runs before done: the made-up shop with its hook, from spec agreed to an opened PR; last, a new setup PR on the trial repository, green.
 
-Test files: `test/story/commit-rule.test.js`, `test/story/first-hour.test.js`, `test/unit/commit-words.test.js`
+Test files: `test/story/commit-rule.test.js`, `test/story/first-hour.test.js`, `test/unit/commit-words.test.js`, `test/install/ci-route-setup.test.js`
 
 ## Open questions
 
