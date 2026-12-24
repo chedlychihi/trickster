@@ -20,7 +20,9 @@
 .done-one .b>:first-child{flex:0 1 auto}
 .done-one .b>:nth-child(2),.done-shut .b>:nth-child(2){flex:none}
 .done-fold{display:flex;align-items:center;gap:32px;min-height:36px}
-.done-open{display:inline-flex;align-items:center;gap:16px;flex:none;font-size:13px;text-align:left}
+.done-open{display:inline-flex;align-items:center;gap:14px;flex:none;font-size:13px;text-align:left}
+/* the arrow has the other signs' 16 px: it never shrinks, and stands under the ticks */
+.done-open>svg{flex:none;width:16px}
 .done-open[aria-expanded=true]>svg{transform:rotate(90deg)}
 .done-fold:has(.done-names)>.done-open{width:200px}
 .done-names{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
@@ -33,12 +35,14 @@
 .done-shut .b>:first-child,.done-shut .b>.sl-a,.done-r.done-shut .sline>.b>:first-child{font-weight:450}
 .done-why{flex:1;min-width:0;margin-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
 .done-none{margin:0;min-height:36px;display:flex;align-items:center;color:var(--muted)}
+/* text stays off the scrollbar */
+.done-scroll{padding-right:8px}
 .done-wait{display:grid;gap:6px;padding:12px 24px}
 .done-wait .sk{height:38px}
 /* how it went (drawing done-section-part-went): blocks of one width, the sign at 41 px, the text at 71 px */
 .done-went{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .went-many{display:contents}
-.went-b{position:relative;display:flex;flex:1 1 0;min-width:0;align-items:center;gap:14px;min-height:50px;padding-left:23px}
+.went-b{position:relative;display:flex;flex:1 1 0;min-width:0;align-items:center;gap:14px;min-height:50px;padding:0 12px 0 23px}
 .done-went>*+*>.went-b,.done-went>*+.went-b{border-left:1px solid var(--line)}
 .went-b:hover{background:var(--card-h)}
 .went-sign{display:grid;place-items:center;flex:none;width:16px;color:var(--c,var(--muted))}
@@ -50,8 +54,8 @@
 /* the whole block is the target */
 .went-open::after,.went-b a::after,.went-b .done-open::after{content:"";position:absolute;inset:0}
 .went-b .b a{color:inherit}
-.went-b .done-open{gap:14px;flex:0 1 auto;min-width:0}
-.went-list{order:1;flex:0 0 100%;max-height:196px;padding:4px 0;border-top:1px solid var(--line)}
+.went-b .done-open{flex:0 1 auto;min-width:0}
+.went-list{order:1;flex:0 0 100%;max-height:196px;padding:4px 8px 4px 0;border-top:1px solid var(--line)}
 .went-list .done-r .b>:first-child{font-weight:500}
 /* earlier days (drawing done-section-part-days): a 200 px column, 32 px apart, the rest */
 .done-day-head{display:flex;align-items:center;gap:32px;min-height:36px}
@@ -59,7 +63,7 @@
 .done-day-head>.done-open{width:auto}
 .done-day-name{width:170px}
 .done-day-name b{font-weight:600}
-.done-day-count{font-size:12.5px;color:var(--muted);margin-left:12px}
+.done-day-count{font-size:12.5px;color:var(--muted);margin-left:18px}
 .done-day-head[data-two]>.done-open{width:200px;position:relative;flex-wrap:wrap;gap:0;padding-left:30px}
 .done-day-head[data-two]>.done-open>svg{position:absolute;left:0;top:50%;margin-top:-7px}
 .done-day-head[data-two] .done-day-name,.done-day-head[data-two] .done-day-count{width:170px;margin:0;line-height:18px}
@@ -67,14 +71,15 @@
 .done-day-names i{font-style:normal}
 .done-day-names a{color:inherit}
 .done-day-names a:hover{color:var(--text);text-decoration:underline}
-.done-day[data-open]{margin:4px 0;padding:0 8px 4px 0;border:1px solid var(--line);border-radius:8px;background:var(--card-h)}
+.done-day[data-open]{margin:4px 0;padding:0 8px 4px 0;outline:1px solid var(--line);outline-offset:-1px;border-radius:8px;background:var(--card-h)}
 .done-day[data-open]>.done-r{border-top-color:transparent}
 .done-day[data-open] .done-one .b>:first-child{font-weight:500}
 .gl+.done-day>.done-r{border-top-color:transparent}
 .done-day+.done-day>.done-r{border-top-color:var(--line)}
-@container s4 (max-width:1100px){.done-row .sline>.b,.done-shut .sline>.b{flex-basis:40%}}
+/* the reason starts where the results' text does: a closed line is indented 30 px more, an open day's panel 8 px narrower */
+@container s4 (max-width:1100px){.done-row .sline>.b{flex-basis:40%}.done-shut .sline>.b{flex-basis:calc(40% + 12px)}:where(.done-day[data-open]) .done-shut .sline>.b{flex-basis:calc(40% + 15px)}}
 /* a narrow section: results, and the two names of the small fixes, stand under each other */
-@container s4 (max-width:720px){.went-b{flex-basis:100%;border-left:0!important}.done-day-head,.done-fold{flex-wrap:wrap;row-gap:0}.done-day-names,.done-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names>:is(a,span),.done-names>span{display:block}.done-day-names i,.done-names i{display:none}}
+@container s4 (max-width:720px){.went-b{flex-basis:100%;border-left:0!important}.done-day-head,.done-fold{flex-wrap:wrap;row-gap:0}.done-day-names,.done-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names>:is(a,span),.done-names>span{display:block;margin-bottom:4px}.done-day-names i,.done-names i{display:none}}
 /* drawn: title, under it what it does; pull request over time at the right */
 @container s4 (max-width:720px){.done-row .sline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px;row-gap:0;align-content:center;padding:6px 0}.done-row .sline>.done-tick{grid-area:1/1/3}.done-row .sline>.b{display:contents}.done-row .b>:first-child{grid-area:1/2}.done-gives{grid-area:2/2;margin:0}
 .done-row .b>:nth-child(2){grid-area:1/3/3;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;font-size:0;line-height:0}.done-row .b>:nth-child(2)>*{font-size:12px;line-height:18px}

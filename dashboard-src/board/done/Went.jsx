@@ -31,7 +31,7 @@ function Unfinished({ rows, meta }) {
   if (rows.length === 1) return <div class="went-b" data-went-open>{line(rows[0], [`#${rows[0].id}`, `not finished, in ${stageOf(rows[0])}`], false)}</div>;
   return <div class="went-many" data-went-open>
     <div class="went-b">
-      <Open open={open} onClick={() => setOpen(!open)}><span class="b"><span>{rows.length} not finished</span><span>{rows.map((row) => `#${row.id}`).join(", ")}</span></span></Open>
+      <Open open={open} onClick={() => setOpen(!open)}><span class="b"><span>{rows.length} not finished</span><span title={rows.map((row) => `#${row.id}`).join(", ")}>{rows.map((row) => `#${row.id}`).join(", ")}</span></span></Open>
     </div>
     {open && <div class="scroll went-list">{rows.map((row) => <div key={row.id} class="done-r done-one">{line(row, [`#${row.id}`, stageOf(row)], true)}</div>)}</div>}
   </div>;

@@ -118,7 +118,7 @@ Numbers run on over all four; 12 ("lines open") is gone.
 | | |
 |---|---|
 | Question | What did I get, and what does it do for me? |
-| Pieces | 8 kind and count · 9 the board's tick · 10 what it is · 11 pull request (none: `#id`) and time · 13 what it does for you, up to two lines · 14 its pictures, as a word · 15 small fixes in one line: `what` of the newest two, unchanged, and the number of the rest · 16 closed stories, a number only · 24 a story without a recap line: its own title, pull request and time on one line |
+| Pieces | 8 kind and count · 9 the board's tick · 10 what it is · 11 pull request (none: `#id`) and time · 13 what it does for you, up to two lines · 14 its pictures, as a word · 15 small fixes in one line: `what` of the newest two, unchanged but for one closing full stop, and the number of the rest · 16 closed stories, a number only · 24 a story without a recap line: its own title, pull request and time on one line |
 | Given up | the builder's note as second line; the chevron on each row; `risky` and kind chips; a tick for closed stories; open checklist lines (a merge waits for them, #1192); a button that copies `/recap` (it does not write the missing lines) |
 | Behaviour | a row opens the story · pictures or Space: Quick look on the "After" pictures, newest first · 15 and 16 open in place; 15 then hides its two names, 16 says for each where it went or its reason as written · pointing shows a cut text whole |
 | Any data | no recap line at all (the first mornings): only lines of 24, no group name · some without: last group "Not described yet" · nothing new: "Nothing finished since 22:30." · long: 10 is cut, 13 is whole at 1440 px |
@@ -130,7 +130,7 @@ Rows since you last looked have the title in 600, older ones 500, as the board's
 | | |
 |---|---|
 | Question | What came when, before that? |
-| Pieces | 17 number of days · 18 day · 19 merged stories · 20 `what` of its first stories, unchanged, joined by " · ": New, Better, Fixed, inside newest first; as many as fit whole, at most three, then "and n more" · 21 a story: `what`, else its title, as 24 · 22 the rest of the day · 23 closed ones, as 16 |
+| Pieces | 17 number of days · 18 day · 19 merged stories · 20 `what` of its first stories, unchanged but for one closing full stop, joined by " · ": New, Better, Fixed, inside newest first; as many as fit whole, at most three, then "and n more" · 21 a story: `what`, else its title, as 24 · 22 the rest of the day · 23 closed ones, as 16 |
 | Given up | 7 days, All, and pages of 30: 881 rows become 28 day rows |
 | Behaviour | a day opens in place, one at a time; days load as you scroll · every line inside a day opens its story, and so does each name in the day's line · the arrow, the day and "n merged" open the day |
 | Any data | a day without recap lines: day and "19 merged" on one line, no text made from raw titles · only closed stories: "none merged" · no date and no merge: last row "No date" · nothing new since you looked: the newest day stands open |

@@ -38,7 +38,7 @@ function measure(box, high) {
   const from = box.getBoundingClientRect().top - view.top;
   for (const row of box.querySelectorAll(".done-r,.gl")) {
     const at = row.getBoundingClientRect(), bottom = Math.ceil(at.bottom - from);
-    if (bottom <= high) view.cut = Math.max(view.cut, bottom);
+    if (bottom <= high && row.matches(".done-r")) view.cut = Math.max(view.cut, bottom);
     if (row.matches(".done-r") && at.top - from >= view.top + box.clientHeight - 1) view[row.matches(".done-day-head") ? "days" : "below"] += Number(row.dataset.count ?? 1);
   }
   return view;

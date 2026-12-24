@@ -34,13 +34,14 @@ export function StoryRow({ row, now, onLook, brief }) {
 /** "a · b, and 14 more": as many of the first names as fit whole; without a layout all of them */
 export function Names({ what, count, class: cls, title }) {
   const box = useRef(null), [shown, setShown] = useState(what.length);
+  const words = what.map((one) => one.text.replace(/(?<!\.)\.$/, "")); // joined: no full stop before "·" or ", and"; the tooltips keep it
   const fit = () => {
     const el = box.current;
     if (!el?.clientWidth) return;
     const style = getComputedStyle(el), pen = document.createElement("canvas").getContext("2d");
     pen.font = `${style.fontSize} ${style.fontFamily}`;
     const stacked = style.whiteSpace === "normal"; // a narrow section: each name on its own line
-    setShown(namesThatFit(what.map((one) => one.text), (names) => stacked || pen.measureText(`${names.join(" · ")}, and ${count - names.length} more`).width + 2 <= el.clientWidth));
+    setShown(namesThatFit(words, (names) => stacked || pen.measureText(`${names.join(" · ")}, and ${count - names.length} more`).width + 2 <= el.clientWidth));
   };
   useLayoutEffect(fit);
   useLayoutEffect(() => {
@@ -51,7 +52,7 @@ export function Names({ what, count, class: cls, title }) {
   }, [what]);
   const rest = count - shown;
   return <span class={cls} title={title} ref={box}>
-    {what.slice(0, shown).map((one, at) => <Fragment key={one.id ?? at}>{at > 0 && <i> · </i>}{one.id ? <a href={`/story/${one.id}`} title={one.text}>{one.text}</a> : <span>{one.text}</span>}</Fragment>)}
+    {what.slice(0, shown).map((one, at) => <Fragment key={one.id ?? at}>{at > 0 && <i> · </i>}{one.id ? <a href={`/story/${one.id}`} title={one.text}>{words[at]}</a> : <span>{words[at]}</span>}</Fragment>)}
     {shown > 0 && rest > 0 && <><i>, </i>and {rest} more</>}
   </span>;
 }
