@@ -13,6 +13,7 @@ Not included:
 - Colours made up by the agent or by a formula.
 
 **The user, 24-12**: "trickster should search for reliable color palettes that fits together when this helps the redesign or ux improvement"; to the play-back: "yes exactly".
+**The user, 24-12, on motion**: "file this with the color palette story, the motions is also provided by trickster during reworks , redesigns or improvements"; to the play-back: "Yes, exactly".
 **Concept**: colour system (a few colours, each with one job, checked as pairs).
 
 ## Use cases
@@ -25,11 +26,13 @@ Not included:
 - Cannot tell red from green → Spec value 5
 - Chooses with their eyes, not from hex numbers → Spec value 6
 - Adds a page next month → Spec value 7
+- Finds their pages stiff, things jump instead of moving → Spec value 8
 
 ## User journeys
 First and daily:
 - 1. The user asks for a redesign and picks a look 2. they see its main section in three palettes 3. they say "the second" 4. the build and every later page use it. → test: palette-texts
 - 1. The user has one brand blue 2. a proven system's greys and signal colours join it 3. the blue is untouched. → test: palette-check
+- 1. After the colours the user opens a page with their own section 2. they click today, quiet and lively 3. they pick quiet, later pages use it. → test: motion-texts
 Failure and recovery:
 - 1. A palette has grey text nobody can read 2. the check names the pair 3. a darker step of the same scale takes its place before the user sees it. → test: palette-check
 - 1. The sources cannot be reached 2. the message says so, today's colours stay. → test: palette-texts
@@ -105,14 +108,19 @@ Leaving and off:
    - The picture check runs `trickster palette check <screen-look file> --css <style file>` when the change touches the style file, and always after a pick. A break or exit 2 is a `fix`.
    - At night: a story with looks draws no palettes, its look is picked first. One without looks draws them, and the pick waits in the report.
 
+**Part C: motion**
+
+8. **A few movements, chosen the same way.** When, the set, the guides, the page the user tries, the rules and the check: `docs/specs/colour-system-motion.md`. It decides where this file says nothing about motion.
+
 ## Touches
 **Files and callers**:
 - A: new `scripts/lib/palette.js`, new `scripts/lib/palette-css.js`; one line in `bin/trickster.js` and in `scripts/lib/usage.js`
 - B: new `rules/colour-system.md`; `rules/screen-look.md`, `rules/web-design.md`, skills/orchestrate/ux-draw.md, skills/orchestrate/ux-looks.md, skills/orchestrate/ux-round.md (the table of runs), `skills/orchestrate/ux-built.md`, agents/ux-reviewer.md
+- C: new `rules/motion-system.md`; the same texts as B, one job after it
 - Names without code marks: held by "Pictures apart" (#1252) now
 
 **Texts**: new `docs/changes/1278-colour-system.md`.
-**Gone or changed**: none: no command, flag or text goes away
+**Gone or changed**: changed `**Motion**: about 200 ms in, 140 ms out` in rule web-design (C): it points to the set
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
@@ -120,7 +128,7 @@ Leaving and off:
 | `test/docs/ui-rules.test.js` | update | the new concept in the design way | B |
 | `test/docs/draft-way-texts.test.js` | update | the new run and its place | B |
 
-**Lanes**: unit, docs. **Build items**: 3. **Route**: normal (reads files and prints; no hook, no process start).
+**Lanes**: unit, docs. **Build items**: 4. **Route**: normal (reads files and prints; no hook, no process start).
 **In flight**: part B starts after "Pictures apart" (#1252) is merged; part A shares only `scripts/lib/usage.js` with "A moving project" (#1274): the second merges main.
 
 ## Parts
@@ -128,10 +136,13 @@ Leaving and off:
 |---|---|---|
 | A | Colours are measured (values 3, 4, 5) | 1 |
 | B | The design way uses it (values 1, 2, 6, 7) | 2 |
+| C | The design way offers motion (value 8) | 1 |
 
 Opened by; closed by; noticed by:
 - **A**: a palette table; `breaks: 0`; the exit code.
 - **B**: today's colours at `Problems:`, a new look or the user's words; the names in the project's file; the picture check, which measures the built file.
+
+- **C**: a redesign, the user's words or the offer; the names under `## Motion` in the project's file; the picture check.
 
 ## Alternatives and non-goals
 
@@ -170,6 +181,8 @@ Journey palette-texts (new `test/docs/colour-system.test.js`):
 6. the run `Palettes:` stands in the table of runs, both example messages stand in the texts, every source line has link, raw address, licence and date
 7. a rule text cannot be tried by a test: the first redesign after the merge is the real run
 
+Journey motion-texts (same file as palette-texts): the three tests of the side file
+
 ## Critique
 Critic: spec-reviewer 24-12 at 17a69381, 8 findings, all taken
 - 1: the check refused the first sources themselves → accent and control line are notes, a breaking step gives way to the next of its scale (values 2, 5)
@@ -183,4 +196,4 @@ Critic: spec-reviewer 24-12 at 17a69381, 8 findings, all taken
 Owner: recommended answers, unattended 24-12, values 92c67198, main e52dbb994
 
 ## Status
-Critic's findings in, 24-12; tests first: 2a7f35c6; next: part A's build.
+Parts A and B: tests first 2a7f35c6. Part C added 24-12 after the user's yes; next: its critic, then its tests.
