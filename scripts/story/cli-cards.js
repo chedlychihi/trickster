@@ -133,7 +133,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       const branch = option("--branch");
       if (!base || !branch) return result.ok ? 0 : 1;
       let log;
-      try { log = execFileSync("git", ["log", "--reverse", "--no-merges", "--name-only", "--format=%x01%B%x02", `${base}..${branch}`], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); } catch (error) {
+      try { log = execFileSync("git", ["log", "--reverse", "--no-merges", "--name-only", "-z", "--format=%x01%B%x02", `${base}..${branch}`], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); } catch (error) {
         out(`Order: git can't read ${base}..${branch} (${String(error.stderr || error.message).trim().split("\n")[0]})`);
         return 1;
       }

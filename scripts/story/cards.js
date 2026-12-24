@@ -224,10 +224,10 @@ function formatReview(result) {
 /** The tests-first label: a line of the commit message, the subject or any body line */
 const labelled = (message) => /^Tests first:/im.test(String(message));
 
-/** The commits of `git log --reverse --name-only --format=%x01%B%x02`: [{ subject, message, files }] */
+/** The commits of `git log --reverse --name-only -z --format=%x01%B%x02` (-z: git quotes no path): [{ subject, message, files }] */
 const commitsOf = (text) => lf(text).split("\x01").slice(1).map((chunk) => {
   const [message, files = ""] = chunk.split("\x02");
-  return { subject: message.split("\n")[0].trim(), message, files: files.split("\n").map((line) => line.trim()).filter(Boolean) };
+  return { subject: message.split("\n")[0].trim(), message, files: files.split(/[\0\n]/).map((line) => line.trim()).filter(Boolean) };
 });
 
 // A test file in any language: a test(s)/ folder, or *.test.* / *_test.* / test_*.* / *.spec.*
