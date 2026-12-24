@@ -82,6 +82,7 @@ test("a label changes only when it differs; the draft's title names the story an
   assert.deepEqual(G().labelChanges(["feature", "risk: low"], ["feature", "risk: low"]), { add: [], remove: [] });
   assert.deepEqual(G().labelChanges(["feature", "risk: low"], ["feature", "risk: high"]), { add: ["risk: high"], remove: ["risk: low"] });
   assert.equal(G().draftTitle("a-956", "A builder's check"), "#a-956: A builder's check (draft)");
+  assert.equal(G().draftTitle("a-956", "feat: a check"), "feat: a check (a-956)"); // #1307 value 9
 });
 
 test("the check refuses a protected branch, a branch that is not the story's and a dirty tree; a clean story branch passes", () => {

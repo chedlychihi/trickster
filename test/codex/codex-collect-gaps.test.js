@@ -7,13 +7,15 @@ const path = require("node:path");
 const { gitIn } = require("../helpers/project");
 const { put, read } = require("../helpers/lanes");
 const { fixture } = require("../helpers/codex");
+const { commitHook, flat, WHY } = require("../helpers/commit-hook");
 
 const T = { timeout: 240000 };
 const HOLD = /Job HEAD moved since start; review its commits before collection/;
 
 /** A done job (value.js = 42 in its clone) and the helpers: the record, a commit landed on the base, git in the job clone */
-function doneJob(t) {
+function doneJob(t, before) {
   const p = fixture(t, true, "dirty");
+  before?.(p);
   // a faked idle 20-CPU machine: the heavy-slot check must not refuse on the real machine's load
   const fake = path.join(__dirname, "..", "helpers", "fake-cpu.js").split(path.sep).join("/");
   p.env = { ...p.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${fake}"`.trim(), FAKE_CPUS: "20/20", FAKE_BUSY: "10", TRICKSTER_SAMPLE_MS: "0" };
@@ -98,4 +100,50 @@ test("row 2: a red job whose final tests fail is refused and stays red", { timeo
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stderr, /Final tests failed/);
   assert.equal(p.job().state, "red");
+});
+
+// ---------- #1307 part A: a project with a commit rule; the job's clone has no hooks
+
+const messageOf = (p, ref) => p.inJob("log", "-1", "--format=%B", ref).replace(/\r/g, "").trimEnd();
+const qualifying = (p) => {
+  const { branchCommits, testsFirst } = require("../../scripts/checks/feature-tests");
+  return testsFirst(branchCommits(p.main, p.store, p.job().branch), p.store.config).tests.map((one) => one.hash);
+};
+
+test("collect in a strict project: the main checkout's hook is asked, both commits are chore: and the tests one still counts", T, (t) => {
+  const p = doneJob(t), hook = commitHook(p.main);
+  const run = p.collect();
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const { testsCommit, head } = p.job();
+  assert.match(messageOf(p, testsCommit), /^chore: tests first: #1 Value/);
+  assert.match(messageOf(p, testsCommit), /^Tests first: #1 Value/m);
+  assert.match(messageOf(p, head), /^chore: codex: #1 Value/);
+  for (const ref of [testsCommit, head]) assert.equal(messageOf(p, ref).split("\n\n").at(-1), "Co-Authored-By: Codex <noreply@openai.com>");
+  assert.ok(qualifying(p).includes(testsCommit));
+  assert.ok(hook.asked().length > 0, "asked");
+  for (const one of hook.asked()) assert.equal(fs.realpathSync.native(one.cwd), fs.realpathSync.native(p.main));
+});
+
+test("collect under a rule that refuses both forms keeps the job: chore: commits and the hook's line printed", T, (t) => {
+  const p = doneJob(t);
+  commitHook(p.main, "^JIRA-\\d+ ");
+  const run = p.collect();
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(p.job().state, "collected");
+  assert.match(messageOf(p, p.job().head), /^chore: codex: /);
+  assert.ok(flat(run.stdout + run.stderr).includes(WHY), run.stdout + run.stderr);
+});
+
+test("collect takes an existing test commit whose Tests first: line stands in the body", T, (t) => {
+  let existing;
+  const p = doneJob(t, (one) => {
+    put(one.main, "test/value.test.js", "require('node:assert/strict').equal(require('../value'), 42);\n"); // what the fake job writes
+    one.git("add", "-A"); one.git("commit", "-qm", "test: value\n\nTests first: value is 42");
+    existing = one.git("rev-parse", "HEAD").trim();
+    one.git("branch", "-f", "feature/a-1-value", "HEAD");
+    one.store.record({ story: 1, kind: "tests-written", data: { branch: "feature/a-1-value", commit: existing, failing: 1 } });
+  });
+  const run = p.collect();
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(p.job().testsCommit, existing);
 });
