@@ -40,6 +40,15 @@ test("approved and green with autoMerge on: the merge starts by itself, once, an
   assert.match(p.next(), /"A change" \(#1\).*story recap 1/);
 });
 
+test("the head moved after the ship (a base merge, a fix): the verdict there starts the merge", T, async (t) => {
+  const p = ready(t);
+  p.commit("A/input.txt", "three"); p.publish(); openPr(p); // the built commit is behind the head now
+  p.row({ kind: "check", story: "1", sha: p.head(), status: "green" });
+  p.approveIt();
+  await until(() => merges(p).length > 0 && p.factsOf("merged").length > 0);
+  assert.equal(merges(p).length, 1);
+});
+
 test("autoMerge off: nothing merges, the merge is a call", T, (t) => {
   const p = ready(t, { on: false });
   p.approveIt();

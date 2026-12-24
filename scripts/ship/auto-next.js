@@ -13,7 +13,7 @@ function startMerge(root, store, id) {
   if (!factsBy(store.read(), store.clone()).get(id)?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return;
   const step = require("../story/steps-plan").stepsOf(store, { only: id }).steps.find((one) => one.item.id === id && one.row === "approved");
   const story = step?.story;
-  if (!step || step.who !== "trickster" || step.waits || !story.pr || story.ship?.head !== story.head || story.ship.status !== "green") return;
+  if (!step || step.who !== "trickster" || step.waits || !story.pr || story.ship?.head !== story.built.head || story.ship.status !== "green") return;
   const main = require("../lib/main-checkout").mainCheckout(root) || root;
   change(store.dir, (state) => {
     if (state.starts?.[id]?.head === story.head) return;

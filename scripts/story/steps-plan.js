@@ -81,7 +81,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
     Object.assign(more, Merge.keysOf(store, item, head, story.pr));
-    if (story.ci === "github" && story.pr && story.ship?.head === head) {
+    if (story.ci === "github" && story.pr && story.ship?.head === story.built.head) {
       const answer = saved[item.id];
       const at = answer?.head === head ? answer.at : sinceOf(facts);
       // no answer yet for this head: the run is open (reviewers start beside it); a read that failed guesses nothing
@@ -94,7 +94,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
 
 /** → { list, steps: openSteps' rows with every key }; `budgetMs`: the spec reads' time limit */
 function stepsOf(store, { budgetMs = null, unread, only } = {}) {
-  const whole = store.read(), list = only ? { ...whole, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
+  const whole = store.read(), list = only ? { ...whole, facts: whole.facts, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
   const specs = (only ? [] : list.items).filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
   const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, budgetMs }) : new Map();
   const ship = shipMore(store), plan = planMore(store, list, { sources, unread });

@@ -5,7 +5,7 @@
 // test/story/watch-result.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
-const { shipsOf, snapshotOf, containsIn, firstOf } = require("./open-steps");
+const { shipsOf, snapshotOf, containsIn, firstOf, factsBy, tipOf } = require("./open-steps");
 
 const FILE = "runs-seen.json";
 const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
@@ -38,13 +38,13 @@ function openOf(store, session) {
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl"));
   const seen = read(store.dir).stories || {};
   const list = store.read(), clone = store.clone(), contains = containsIn(root);
-  const { localIdOf } = require("./sync");
+  const byId = factsBy(list, clone), tip = tipOf(root, contains);
   const base = require("./steps-merge").openBase(store, session);
   return [...(base ? [base] : []), ...list.items.flatMap((item) => {
     if (item.stage === "done") return [];
-    const facts = list.facts.filter((fact) => localIdOf(fact, clone) === item.id);
+    const facts = byId.get(item.id) || [];
     if (session && facts.findLast((fact) => fact.kind === "agent-started")?.data?.session !== session) return [];
-    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains });
+    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip });
     if (!snap) return [];
     const built = facts.findLast((fact) => fact.kind === "built");
     const branch = built?.data?.branch || item.link?.branch;
@@ -52,8 +52,8 @@ function openOf(store, session) {
     const queued = branch && queue.find((entry) => entry.branch === branch);
     if (queued) return [{ ...one, kind: "ship", key: `ship:${queued.id}` }];
     if (!built || !snap.ship) return [];
-    const last = shipsOf(item.id, firstOf(facts, built), branch, snap.head, runs, contains).last;
-    if (snap.ship.head !== snap.head) return [];
+    const last = shipsOf(item.id, firstOf(facts, built), branch, snap.built.head, runs, contains).last;
+    if (snap.ship.head !== snap.built.head) return [];
     if (last.status !== "green") return [{ ...one, kind: "red", key: `red:${item.id}:${last.at}`, reason: last.reason }];
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
     const answer = seen[item.id];

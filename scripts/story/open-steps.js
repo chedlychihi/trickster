@@ -39,9 +39,18 @@ function factsBy(list, clone) {
   return byId;
 }
 
+/** The newest tip of `branch` (here or as fetched) that holds the built commit: the ship's base merge and an agent's fix move
+ * the head on, and verdicts, run and ship are asked there; none: the built commit */
+const tipOf = (root, contains) => (branch, built) => [`refs/heads/${branch}`, `refs/remotes/origin/${branch}`].reduce((head, ref) => {
+  if (!branch || !built) return head;
+  let sha = "";
+  try { sha = execFileSync("git", ["rev-parse", "--verify", "--quiet", ref], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return head; } // no such ref
+  return sha !== head && contains(head, sha) ? sha : head;
+}, built);
+
 /** The story's own keys { route, head?, built?, ship?, pr? }, or null for a closed story. `facts`: this story's, in the
  * log's order; `runs`: the run log; `contains(head, sha)`: the commit `sha` is or contains `head` */
-function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
+function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains, tip }) {
   if (item.stage === "done" || item.stage === "hold" || item.hold || item.inbox || item.resolution) return null;
   const at = facts.findLastIndex((fact) => fact.kind === "built");
   const fact = facts[at];
@@ -50,10 +59,10 @@ function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains }) {
   if (!fact) return story;
   // merged after its last built, or a built older than the run log keeps (its ship row is gone)
   if (facts.slice(at + 1).some(isWork) || now - Date.parse(fact.ts) > retentionDays * 86400000) return null;
-  const head = String(fact.data?.commit || "");
+  const built = String(fact.data?.commit || "");
   const branch = fact.data?.branch || item.link?.branch;
-  const { done, last } = shipsOf(item.id, firstOf(facts, fact), branch, head, runs, contains);
-  return { ...story, head, built: { head, concerns: fact.data?.concerns === true, openPart: false }, ...(last ? { ship: { head: done ? head : last.sha, status: last.status } } : {}) };
+  const { done, last } = shipsOf(item.id, firstOf(facts, fact), branch, built, runs, contains);
+  return { ...story, head: tip?.(branch, built) || built, built: { head: built, concerns: fact.data?.concerns === true, openPart: false }, ...(last ? { ship: { head: done ? built : last.sha, status: last.status } } : {}) };
 }
 
 /** → [{ item, story (the snapshot), row, who, waits? }] over the open stories; `more(item, story, facts)`: further keys */
@@ -70,9 +79,10 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   const contains = containsIn(root);
   const runs = require("../lib/runs").read(path.join(store.dir, "runs.jsonl"));
   const byId = factsBy(list, store.clone());
+  const tip = tipOf(root, contains);
   return list.items.flatMap((item) => {
     const facts = byId.get(item.id) || [];
-    const own = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains });
+    const own = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip });
     if (!own) return [];
     const story = { ...all, ...own };
     Object.assign(story, more(item, story, facts));
@@ -80,4 +90,4 @@ function openSteps(store, { list = store.read(), more = () => ({}) } = {}) {
   });
 }
 
-module.exports = { openSteps, snapshotOf, shipsOf, containsIn, firstOf, factsBy };
+module.exports = { openSteps, snapshotOf, shipsOf, containsIn, firstOf, factsBy, tipOf };
