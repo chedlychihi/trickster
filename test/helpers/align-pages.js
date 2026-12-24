@@ -39,6 +39,7 @@ const CLEAN = page("@keyframes spin{to{transform:rotate(360deg)}}", [
   `<div id="spin" class="spin rows">${["", "animation:spin 1s linear -125ms infinite paused", ""].map((style) => `<div class="r">${svg(16, `left:300px;${style}`)}</div>`).join("")}</div>`,
   role("m1", "pic", 16), `<div id="m2" class="m2"><img data-part="pic" src="${IMG}" width="24" height="24"></div>`,
   role("t1", "tag", 16), role("t2", "tag on", 20),
+  role("z1", "dot", 16, "", "transform:scale(.88)"), role("z2", "dot", 14), // shrunk to 14 px to the eye
 ].join(""));
 
 const rows = (id, ...inner) => `<div id="${id}" class="${id}">${inner.join("")}</div>`;
