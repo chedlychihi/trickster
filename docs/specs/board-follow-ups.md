@@ -2,15 +2,12 @@
 # Board follow-ups after the first real use (#1271)
 
 Feature: the board opens what you point at, shows five rows where you expect five, and keeps what waits for a start in one column.
-Targets: docs/specs/pictures/board-follow-ups.png, docs/specs/pictures/board-follow-ups-2.png; to try: docs/specs/pictures/board-follow-ups-motion.html
+Targets: `docs/specs/pictures/board-follow-ups.png@b8ae2b2`, `-2.png@7c5bbc6` (owner confirmed)
 Way: short (a change inside existing parts)
-Shared look: the accepted `board-cards-1` to `-5` and `board-sections-*`. What this spec does not name stays as it is.
+Shared look: the accepted `board-cards-*` and `board-sections-*`; what is not named here stays.
 Goal: each click on the board does what the user expects of that place.
-Who: the user, many times a day. Notifications, settings: none.
 Reuse: `CutList` and `Foot` (`dashboard-src/board/ListFoot.jsx`), `Window` (`dashboard-src/shared/Window.jsx`), `picturesOf` (`dashboard-src/board/card-model.js`), the quick look, `ideaItems` and `cardItems`. New: one picture window and one picture strip, both shared; the story window (#1186) takes them over.
 Not included: the story window, documents, History, the description, grey boxes around numbers (all #1186).
-
-The user's own words: Status.
 
 ## Use cases
 - Wants to see what the plan finished → Spec value 1
@@ -40,16 +37,17 @@ Leaving and off: none: the board has no switch for this
    - An option of `CutList`; lists with a height handle (Next, Tracks, Checks, Reports) keep "n more" and "Back to top".
 2. **Checks and Needs you**: a row that opens in place opens by a click anywhere on it.
    - Only the title's words and the number are links to the story. Rows that open a page keep their link over the whole line.
-   - Opening the Checks section opens its first row (red first), unless the user left another one open that is still there; a reload counts as opening. A row the user closed stays closed until then, and nothing opens by itself when a check leaves the list.
+   - An opened row lists all its checks, the passed ones too, red first; a green row the same.
+   - Opening Checks (or a reload) opens its first row, red first, unless another one stands open. A row the user closed stays closed; nothing opens when a check leaves the list.
    - Keyboard: Tab reaches title, number and row; Enter or Space on the row opens it.
 3. **To do stands on top of the Idea column.**
    - One column, first in the row, in the width of a card column. Its name: "To do and ideas"; the count is both together; second line: "n next, n on hold, n new today", only what there is; each part jumps to its section.
-   - Sections in this order: Next in the plan, Not in a track, Later, On hold, New today, This week, Older. A section without a story has no line. To do's stories stay cards, 5 a section, then "n more"; ideas stay lines.
+   - Sections in this order: Next in the plan (always at the top; a planned story on hold stands here), Not in a track, Later, On hold, New today, This week, Older. An empty section has no line. To do's stories stay cards, 5 a section, then "n more"; ideas stay lines.
    - Every To do section has its line, also when it is the only one.
    - The stage line shows one stage for the column. A project's limit for To do stands at the right end of the first section line ("35 of 40 to do").
    - `todo` and `inbox` stay two stages in the data, the story window and every command; the column is joined only where it is drawn, its id on the page is `todo`. In the stage line and as an empty column's narrow rail it says "To do".
    - The quick look's up and down keys go through cards and ideas of the column.
-4. **Titles are bright**, everywhere on the board: ideas of any age, stories on hold, in columns, Plan and quick look, in the text colour. A story on hold is known by its pause sign, "Waits for …" and its thinner title. Numbers, times, tracks and steps stay in the support colour.
+4. **Titles are bright**, everywhere on the board: ideas of any age, stories on hold, in columns, Plan and quick look, in the text colour. A story on hold is known by its pause sign, "Waits for …" and its thinner title. Cards nobody works on have colour again: `board-follow-ups-cards.md`.
 5. **Quick look by right click** on a card, an idea's line, a line of the Plan (Now, Next, Tracks, Done, Detours, Needs you, Drift) and a row of the Done section.
    - On hover the small sign says "Right click" with the eye. Space neither opens nor closes it any more; the footer names Esc. The Done section's "n pictures" keeps its click.
    - It stands beside the clicked line, under it at the right when the line is full width; the line stays lit, the columns do not move. Up and down go through the list of that line.
@@ -73,7 +71,7 @@ Leaving and off: none: the board has no switch for this
    | a night's | "Night report" | its heading without these words | violet |
    | a user's own | its heading | "Report" | grey |
    - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey. Amber lasts until the story's next step, then grey; the result's words have the sign's colour.
-   - The story's title is in the text colour; number, day and time stay as they are. The colour never stands alone.
+   - The story's title is in the text colour; number, day and time stay as they are.
    - "Night report" is only `night-report-*.md`, the worktrees' too, which are missing today.
 8. **Tracks move as one piece.** Measured on 24-12: a track jumps open, the list keeps 408 px and pushes two tracks out of view without a word, an open track is an empty box until the plan is read (6 s).
    - Opening and closing glide (value 9) and the rows below move along.
@@ -142,7 +140,7 @@ Leaving and off: none: the board has no switch for this
 Relies on it: Yes: everyone who opens the board.
 Uncovered: a touch screen without a menu event: the link still opens the story.
 General form: a place opens what it shows: a row its content, a picture itself, a title its story.
-Wins: One click less for each red check; no wrong page after a click.
+Wins: One click less for each red check.
 Loop: none: a click opens and closes what it shows
 Cost: The right click's own menu needs Shift on these lines.
 Changeability: 5 and 12 stand at the top of `PlanTiles.jsx`; the report names are one table.
@@ -183,5 +181,5 @@ Critic: spec-reviewer 24-12 at 1d5378b6, 8 findings, all taken
 - 8: reload, a check that leaves, the column's id and short name, Shift+F10 (values 2, 3, 5)
 
 ## Status
-- 24-12: written from the user's notes and answers of the same night (To do keeps its groups; all titles bright; before the release). Next: the sheet, the critic, then their yes to the drawing.
+- 24-12: written from the user's notes and answers of the same night (To do keeps its groups; all titles bright; before the release). Then: "Yes, build them", with three changes: opened green rows list their checks, Next in the plan stands on top, cards get their colour back.
 - The user's words, 24-12: "why are these not showing 5 and then expand on show more and still scrollable", "users click in middle and the story open, he expects the checks expanded", "merge todo on top of idea", "stories not worked on look all text grey", "instead of space use right click on hover, and in the plan panel over stories", "we should scroll the thumbnail, clicking on the image opens it in a modal, not the story", "reports look all with plain colors too", "the tracks section should move dynamically better, rn it's a bit sloppy".

@@ -19,6 +19,8 @@ h1{margin:0;font-size:20px;line-height:28px;font-weight:650}h2{margin:0;font-siz
 .sum{display:grid;grid-template-columns:minmax(0,1fr) 300px 14px;column-gap:40px;align-items:center;height:50px;padding:0 7px 0 23px;cursor:pointer}.c-ck:not(.on) .sum:hover{background:var(--card-h)}.ti:hover{text-decoration:underline;text-underline-offset:3px}
 .segs i{overflow:hidden}.segs s{display:block;height:100%;background:var(--green);transform:scaleX(0);transform-origin:0 50%;transition:transform calc(var(--t-place)*var(--k)) var(--ease),background calc(var(--t-place)*var(--k))}.segs s.g{transform:none}.segs s.w{transform:none;background:var(--blue)}
 .lanes{list-style:none;margin:0;padding:2px 7px 10px 23px;columns:2;column-gap:40px;font-size:12.5px;color:var(--muted)}.lanes li{display:flex;align-items:center;gap:14px;height:28px;break-inside:avoid}.lanes .x-m{margin:0}.lanes small{margin-left:auto;font-size:12.5px;font-variant-numeric:tabular-nums}
+/* Colour on the cards (board-follow-ups-cards.md): all cards here are in work, so only the track's flag changes */
+.k .ktr:not(.none)>svg{color:var(--accent);fill:color-mix(in srgb,var(--accent) 45%,transparent)}
 /* Place, Mark */
 .cols2{display:grid;grid-template-columns:290px 290px;gap:12px}.kc{width:auto;max-height:none;min-height:462px}.kc .kl{flex:1 1 auto;overflow:clip}.plan-track.lit{background:var(--card)}.k{cursor:pointer}.k.seen{background:var(--card-h);border-color:var(--line2);border-left-color:var(--blue)}.k,.ghost{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
 .ghost{position:absolute;z-index:12;margin:0;pointer-events:none}.away{visibility:hidden}
