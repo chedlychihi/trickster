@@ -42,4 +42,4 @@ Measured by hand on the running page, closed and open, at 1100 and 1900 px: the 
 
 ## Status
 
-- Done: part A built and measured; part B drawn and confirmed (owner 24-12: built like the two pictures, without the box of an open row). Next: build part B. Open: none.
+- Done: part A built and measured; part B drawn and confirmed (owner 24-12: built like the two pictures, without the box of an open row). Part B built and measured. Open: a two-line row centres its sign on the row, as the drawing does, not on its first line (value 6).

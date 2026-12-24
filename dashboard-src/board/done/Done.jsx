@@ -122,7 +122,8 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   const openName = shown.day && shown.day !== "none" ? `on ${dayName(shown.day, clock).split(" ")[0]}` : "with no date";
   const leftSay = countWords(leftParts);
   const rightSay = daysWords(right.openHead ? below(right, "open") : 0, openName, daysBelow);
-  const oneSay = countWords([...leftParts, [daysBelow, daysBelow === 1 ? "day" : "days"]]);
+  // one column: the left half's counts and the days; with nothing left above, what the right half would say
+  const oneSay = leftSay ? countWords([...leftParts, [daysBelow, daysBelow === 1 ? "day" : "days"]]) : rightSay;
   const foot = (box, say, view, read) => data && (say || view.top > 0) && <Foot say={say} onClick={onward(box, say, read)} />;
 
   const rows = (kind) => (results?.rows || []).filter((row) => (row.recap ? row.recap.kind : "none") === kind)

@@ -10,3 +10,4 @@ A row opens without a jump, signs of one kind share a size and an axis, and the 
 | Story card | One 18 px sign column, the facts line too |
 | Open Done day | Keeps name over count in its head; only the names preview goes |
 | Needs you row | The Answer button stays on its line (it wrapped under the row and shifted the head on open) |
+| Done section (part B) | Two halves over 1000 px (new at the left, earlier days at the right), a day says what came in it, footers say what is still to come |

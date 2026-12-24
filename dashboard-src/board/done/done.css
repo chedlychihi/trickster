@@ -39,6 +39,7 @@
 .done-rest{min-height:36px}
 .done-open{display:block;font-size:13px;font-weight:600;line-height:20px;text-align:left}
 .done-open::after{content:"";position:absolute;inset:0}
+.done-open b{font-weight:inherit}
 .done-open>svg{position:absolute;left:25px;top:50%;width:14px;margin-top:-7px}
 .done-open[aria-expanded=true]>svg{transform:rotate(90deg)}
 .done-rest .done-open{font-weight:450;color:var(--muted)}
