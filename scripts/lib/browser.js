@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateSteps, runSteps } = require("./browser-steps");
+const { signsExpression, headExpression } = require("./shot-align");
 const { spawn } = require("node:child_process");
 
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
@@ -108,9 +109,17 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     await send("Page.enable", {}, sessionId);
     await send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: 1, mobile: false }, sessionId);
-    await send("Page.navigate", { url }, sessionId);
+    const { errorText } = await send("Page.navigate", { url }, sessionId);
+    if (errorText && shoot?.breaks) throw new Error(`the page did not load (${errorText})`); // the browser's error page is not measured
     await load;
-    if (shoot) await runSteps(send, sessionId, shoot.steps);
+    const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)).result?.value;
+    // #1322: a clicked head is read just before its click, and again just before the next click or after the last step
+    const jumps = [];
+    let open;
+    const close = async () => { if (open) jumps.push({ ...open, after: await evaluate(headExpression(open.selector)) }); open = null; };
+    const beforeClick = async (selector) => { await close(); const before = await evaluate(headExpression(selector)); if (before) open = { kind: "jumps", selector, before }; };
+    if (shoot) await runSteps(send, sessionId, shoot.steps, shoot.breaks ? beforeClick : undefined);
+    await close();
     const { result } = await send("Runtime.evaluate", { expression: HEIGHT_JS, returnByValue: true }, sessionId);
     if (!(Number(result?.value) > 0)) throw new Error(`no height (${JSON.stringify(result?.value)})`);
     const height = Math.min(MAX_HEIGHT, Math.ceil(Number(result.value)));
@@ -120,7 +129,8 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: forced, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `document.fonts.ready.then(${require("./shot-breaks").collect})`, awaitPromise: true, returnByValue: true }, sessionId)).result?.value : undefined;
+    const page = shoot.breaks ? await evaluate(`document.fonts.ready.then(${require("./shot-breaks").collect})`) : undefined;
+    const records = page && [...page, ...await evaluate(signsExpression()), ...jumps];
     return { height: forced, data, records, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
