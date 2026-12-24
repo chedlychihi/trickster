@@ -12,7 +12,7 @@ Created / changed: before the yes only the table file (scratchpad). After it: th
 Ends / cleanup: the branch and PR end at the merge; the table file goes with the session.
 Settings: none new.
 Notifications: one line at `Line reached:`, once per trigger (Spec value 4).
-Reuse: the steps of `skills/setup/audit.md` and rule `playbook-homes` (#1298); history `scripts/lanes/history.js:load`; `scripts/lib/runs.js:read`; `Line reached` in `scripts/story/orchestrate.js`; reasons for deletions `scripts/checks/deleted-tests.js`; `trickster tests run`, `tests why`; rule `test-quality`.
+Reuse: the steps of `skills/setup/audit.md` and rule `playbook-homes` (#1298); history `scripts/lanes/history.js:load`; `scripts/lib/runs.js:read`; `Line reached` in scripts/story/orchestrate.js; reasons for deletions `scripts/checks/deleted-tests.js`; `trickster tests run`, `tests why`; rule `test-quality`.
 Not included: see Alternatives and non-goals.
 
 ## What was agreed before
@@ -133,8 +133,8 @@ The user's answer (note on #1300): "a test audit in the same concept as the docu
 | `skills/setup/takeover.md` | step 10 files the story | take-over |
 | `skills/setup/audit.md` (from #1298) | last line names the test audit (Spec value 5) | documentation audit |
 | `docs/onboarding.md` | the way in | readers |
-| `scripts/lanes/test-offer.js` | new: Spec value 4; uses `history.js:load`, `runs.js:read`, `artifacts` `withLock`, `writeJson` | `scripts/story/orchestrate.js` |
-| `scripts/story/orchestrate.js` | prints its line beside `Line reached:` | `trickster story orchestrate` |
+| `scripts/lanes/test-offer.js` | new: Spec value 4; uses `history.js:load`, `runs.js:read`, `artifacts` `withLock`, `writeJson` | scripts/story/orchestrate.js |
+| scripts/story/orchestrate.js | prints its line beside `Line reached:` | `trickster story orchestrate` |
 
 **Gone or changed**: none: one line is added
 
@@ -142,10 +142,10 @@ The user's answer (note on #1300): "a test audit in the same concept as the docu
 
 | Test file | Do | What, or into which test | Part |
 | --- | --- | --- | --- |
-| `test/docs/phase4b-docs.test.js` | update | `SKILLS` gets `test-audit` | A |
+| test/docs/phase4b-docs.test.js | update | `SKILLS` gets `test-audit` | A |
 | `test/unit/workflow-map.test.js` | keep | green with the new row of workflow-map-others.js | A |
 
-**Lanes**: docs, install, unit, and those `scripts/story/orchestrate.js` selects (not tried)
+**Lanes**: docs, install, unit, and those scripts/story/orchestrate.js selects (not tried)
 
 **Build items**: 3, texts first: (1) the skill and its map row; (2) the other four texts; (3) the offer.
 
@@ -211,7 +211,7 @@ Rules (unit tests): each trigger at and under its limits; files only in one of b
 
 One real run before done: this repository, one folder, up to the table, and one planted fault.
 
-Test files: `test/story/test-audit-offer.test.js`, `test/docs/test-audit.test.js`, `test/docs/phase4b-docs.test.js`, `test/unit/workflow-map.test.js`
+Test files: `test/story/test-audit-offer.test.js`, `test/docs/test-audit.test.js`, test/docs/phase4b-docs.test.js, `test/unit/workflow-map.test.js`
 
 ## Open questions
 
