@@ -38,8 +38,9 @@ The text counts:
 | Sheet, section | It draws | Built |
 |---|---|---|
 | 1, section 3, "On hold" | 2 cards and "3 more" | up to 5 cards, then "n more" (value 3) |
+| 1, section 2, a passed check | the last lines of its log | "Passed in 14 s" and the link; lines are read only for red checks (value 2) |
 | 2, sections 5 and 6 | grey flags, a grey edge and pause sign | the colours of this file |
 | 2, last picture of a card | no arrow forward | the arrow stays, dimmed (`board-follow-ups-motion.md`, rule 9) |
-| 2, picture window | two frame widths | one frame size for all pictures of a story (rule 9) |
+| 2, picture window | two frame widths | one frame size for all pictures of a story (value 6) |
 | 2, the settled "Spec review" | a grey circle | the grey page of the legend (value 7) |
 | 2, a report | a window over the board | as today; the window in the middle is for pictures only (rule 8) |

@@ -7,7 +7,7 @@ Way: short
 Components: variant list footer, check row, card column, card, quick look, report row and track; new picture strip, picture window
 Shared look: the accepted `board-cards-*` and `board-sections-*`; what is not named here stays.
 Goal: each click on the board does what the user expects of that place.
-Reuse: `CutList` and `Foot` (`dashboard-src/board/ListFoot.jsx`), `Window` (`dashboard-src/shared/Window.jsx`), `picturesOf` (`dashboard-src/board/card-model.js`), the quick look, `ideaItems` and `cardItems`. New: one picture window and one picture strip, both shared; the story window (#1186) takes them over.
+Reuse: `CutList`, `Foot`, `Window`, `picturesOf`, the quick look, `ideaItems`, `cardItems`. New: one picture window and one picture strip; the story window (#1186) takes them over.
 Not included: the story window, documents, History, the description, grey boxes around numbers (all #1186).
 
 ## Use cases
@@ -38,7 +38,8 @@ Leaving and off: none: the board has no switch for this
    - An option of `CutList`; lists with a height handle (Next, Tracks, Checks, Reports) keep "n more" and "Back to top".
 2. **Checks and Needs you**: a row that opens in place opens by a click anywhere on it.
    - Only the title's words and the number are links to the story. Rows that open a page keep their link over the whole line.
-   - An opened row lists all its checks, the passed ones too, red first; a green row the same.
+   - An opened row lists all its checks, the passed ones too, red first.
+   - An open pull request whose checks all passed has a row too, below red and running, until it is merged or closed. It opens like the others, never by itself. A passed check says "Passed in 14 s" and "Open on GitHub"; it has no lines.
    - Opening Checks (or a reload) opens its first row, red first, unless another one stands open. A row the user closed stays closed; nothing opens when a check leaves the list.
    - Keyboard: Tab reaches title, number and row; Enter or Space on the row opens it.
 3. **To do stands on top of the Idea column.**
@@ -58,7 +59,7 @@ Leaving and off: none: the board has no switch for this
 6. **Pictures on a card**.
    - The strip holds all pictures of the story, one in view, "2 of 13" and the name below. It moves by swipe, by the wheel sideways, by two small arrows on hover and by the arrow keys; it stops at both ends. Up and down on the wheel move the column, never the strip.
    - Only the picture in view and its neighbours are loaded. At its end the strip does not move the columns.
-   - A click opens the picture window: over the board, at most 90 % of the width and height, the picture fitted whole, never larger than it is; a tall one as wide as it is, scrolling down; name, "2 of 13", arrows, swipe and arrow keys. Esc, Close and a click beside it close only this window; the focus goes back to what opened it, and an open quick look stays. `Board.jsx` draws it, never the card.
+   - A click opens the picture window: over the board, at most 90 % of the width and height, one size for all pictures of a story (`min(90%, 1298px)` wide, 90 % high); the picture whole, never larger than it is, a tall one scrolling down; name, "2 of 13", arrows, swipe and arrow keys. Esc, Close and a click beside it close only this window; the focus goes back to what opened it, and an open quick look stays. `Board.jsx` draws it, never the card.
    - The same window opens from the big picture in the quick look, in place of its own "Full size" view.
    - A picture that cannot be read: "Could not read the picture" in its place.
 7. **Reports have a sign and a name that say what they are.**
@@ -71,10 +72,10 @@ Leaving and off: none: the board has no switch for this
    | an unknown role's | the file's words without the number | "Hand-off" | blue |
    | a night's | "Night report" | its heading without these words | violet |
    | a user's own | its heading | "Report" | grey |
-   - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey. Amber lasts until the story's next step, then grey; the result's words have the sign's colour.
+   - Name and part come from the file's role and story, never from a heading with paths. The result is the newest `verdict` or `critiqued` fact of that story and role; none: grey. Amber turns grey once the story has a newer `built` or `verdict` fact or is merged; the result's words have the sign's colour.
    - The story's title is in the text colour; number, day and time stay as they are.
    - "Night report" is only `night-report-*.md`, the worktrees' too, which are missing today.
-8. **Tracks move as one piece.** Measured on 24-12: a track jumps open, the list keeps 408 px and pushes two tracks out of view without a word, an open track is an empty box until the plan is read (6 s).
+8. **Tracks move as one piece.**
    - Opening and closing glide (value 9) and the rows below move along.
    - The list grows by the open track's stories up to 12 rows' height, cut between two tracks; below that edge the footer says "n more".
    - Until the stories are here: grey lines in their final height.
@@ -87,7 +88,7 @@ Leaving and off: none: the board has no switch for this
 
 | Part | Files |
 |---|---|
-| A | `dashboard-src/board/ListFoot.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/plan.css`; `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/checks/checks-strip.css`; `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`; `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/parts.css` |
+| A | `dashboard-src/board/ListFoot.jsx`, `dashboard-src/board/plan/PlanTiles.jsx`, `dashboard-src/board/plan/PlanNow.jsx`, `dashboard-src/board/plan/PlanTracks.jsx`, `dashboard-src/board/plan/PlanStrip.jsx`, `dashboard-src/board/plan/plan.css`; `dashboard-src/board/checks/ChecksStrip.jsx`, `dashboard-src/board/checks/checks-strip.css`; `dashboard-src/board/needs/NeedRow.jsx`, `dashboard-src/board/needs/needs.css`; `dashboard-src/shared/StoryLine.jsx`, `dashboard-src/shared/parts.css`; `scripts/dashboard/prs.js`, `scripts/dashboard/board-checks.js` |
 | B | `dashboard-src/board/data.js`, `dashboard-src/board/columns/Columns.jsx`, `dashboard-src/board/columns/Ideas.jsx`, `dashboard-src/board/columns/StageLine.jsx`, `dashboard-src/board/columns/card.css`, `dashboard-src/board/columns/columns.css`; `scripts/dashboard/documents.js`, `scripts/dashboard/reports.js`, `dashboard-src/board/plan/Docs.jsx`, `dashboard-src/board/reports.css` |
 | C | `dashboard-src/board/look/QuickLook.jsx`, `dashboard-src/board/look/look.css`, `dashboard-src/board/Board.jsx`, `dashboard-src/board/columns/Card.jsx`, `dashboard-src/board/plan/PlanNext.jsx`, `dashboard-src/board/done/Rows.jsx`; new `dashboard-src/shared/PictureStrip.jsx`, `dashboard-src/shared/PictureWindow.jsx`, `dashboard-src/shared/pictures.css` |
 | all | built `scripts/dashboard/assets/app.js`, `scripts/dashboard/assets/app.css` |
@@ -114,13 +115,13 @@ Leaving and off: none: the board has no switch for this
 | `test/dashboard/done-section-list.test.js` | update | right click on a finished row | C |
 | `test/dashboard/board-cards.test.js` | update | bright titles, the strip, the picture window | B, C |
 
-**Lanes**: dashboard. **Build items**: 11. **Route**: normal.
+**Lanes**: dashboard. **Build items**: 12. **Route**: normal.
 **In flight**: "Done section" (#1194) changes the Plan's lists, `ListFoot.jsx` and the quick look; it merges first. "Story window" (#1186) comes after this story and takes the picture parts.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Lists, rows and tracks open as expected (values 1, 2, 8) | 3 |
+| A | Lists, rows and tracks open as expected (values 1, 2, 8) | 4 |
 | B | One column for what waits for a start; titles and reports (values 3, 4, 7) | 3 |
 | C | Right click and pictures (values 5, 6) | 3 |
 | D | Motion, built first (value 9) | 2 |
@@ -130,40 +131,37 @@ Leaving and off: none: the board has no switch for this
 | Point | Way | Verdict |
 |---|---|---|
 | "n more" | the list grows to 12 rows, then scrolls | **taken**: both of the user's wishes |
-| Checks | the first row opens with the section | **taken** |
-| | all rows open | no: five open logs hide which check is red |
 | To do | joined where it is drawn | **taken**: no command or data changes |
 | | one stage in the data | no: "start this" and "an idea" stay two things |
 | Quick look | right click, Shift keeps the browser's menu | **taken** |
-| | Space and right click | no: the user wants one way |
 
 ## Design probe
-Relies on it: Yes: everyone who opens the board.
+Relies on it: yes, everyone who opens the board.
 Uncovered: a touch screen without a menu event: the link still opens the story.
 General form: a place opens what it shows: a row its content, a picture itself, a title its story.
-Wins: One click less for each red check.
+Wins: one click less per red check.
 Loop: none: a click opens and closes what it shows
 Cost: The right click's own menu needs Shift on these lines.
 Changeability: 5 and 12 stand at the top of `PlanTiles.jsx`; the report names are one table.
 
 ## Rollout
-- No migration: what this browser kept is read as before.
+- No migration.
 
 ## Contract
-`/api/reports` rows gain `result` (`approved`, `changes`, a number of points, or none) and `kind` `own`; the page alone reads them. No command, setting or address changes.
+`/api/reports` rows gain `result` (`approved`, `changes`, a number of points, or none), `settled` and `kind` `own`; the state's `prChecks` rows gain the state `green`. The page alone reads them. No command, setting or address changes.
 
 ## Test plan
 Journey plan-panel-tiles (`test/dashboard/plan-panel-tiles.test.js`, updated):
 1. 8 done, 7 detours → 5 and 5; "3 more" → all 8, "Show less" → 5; 20 → 12 and it scrolls; 6 → 6 and no footer
 1b. a track opened before the plan is read → grey lines, then its stories; more than fits → "n more"; a live change while the focus is in the list → same order
 Journey board-checks-line (`test/dashboard/board-checks-line.test.js`, updated):
-2. the section opens → the red row is open; a click on the bars closes it; the title and the number are the only links; the same click on a Needs you row opens its answer
+2. the section opens → the red row is open; a click on the bars closes it; the title and the number are the only links; the same click on a Needs you row opens its answer; an all-green pull request has a row, below the others, that opens to its checks
 Journey board-columns (`test/dashboard/board-columns.test.js`, updated):
 3. to do and ideas in one column, sections in order, count and stage line together; the story's own stage word is still "To do"
 Journey board-quick-look (`test/dashboard/board-quick-look.test.js`, updated):
 4. right click on a card, an idea and a Plan line opens it, the browser's menu stays shut; with Shift it does not open; the menu key does; Space does not; a finished story's line shows that story and down goes to the next
 Journey new-plan-docs (`test/dashboard/new-plan-docs.test.js`, updated):
-4b. an approved review, one with changes, a critic's with 8 points, a hand-off, an unknown role, a night report → name, second line, sign
+4b. an approved review, one with changes, a critic's with 8 points, a hand-off, an unknown role, a night report, a settled review → name, second line, sign
 Journey board-cards (`test/dashboard/board-cards.test.js`, updated):
 5. three pictures: the arrows move and stop at the ends, a click opens the picture window and not the story, Esc gives the focus back; an unreadable one says so
 6. a held story and an old idea have the title colour of the others
@@ -179,6 +177,7 @@ Critic: spec-reviewer 24-12 at 1d5378b6, 8 findings, all taken
 - 6: "n more" grows in all short Plan lists (value 1)
 - 7: the board draws the picture window, it closes alone (value 6)
 - Design reader 24-12, 6 findings, all taken: a Motion switch, Work dropped, amber ends, the night's name, the limit's words, the page to try
+- Draft read: ux-reviewer 24-12 at 978c25cf, 3 findings, all taken: which green checks have a row (value 2), when a review counts as settled (value 7), the size of the picture window (value 6)
 - 8: reload, a check that leaves, the column's id and short name, Shift+F10 (values 2, 3, 5)
 
 ## Status
