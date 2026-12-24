@@ -74,3 +74,15 @@ From the builder's read of 23-12. They fill gaps of that file; where the two dif
 | `test/story/roles-due.test.js` | keep | written for this story | E |
 | `test/story/recap.test.js` | update | the `Gaps:` line stands only when a gap was found: the exact texts here stay | G |
 | `test/story/track-todo.test.js` | keep | the line about the place comes after today's | G |
+
+## Spec values
+
+The values are in `role-quality.md`; the tables above are its rules for the builder.
+
+## Test plan
+
+The test files are in `role-quality.md`, `## Test plan`, and in `## Tests` above.
+
+## Status
+
+State in `role-quality.md`.
