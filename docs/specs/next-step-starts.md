@@ -94,7 +94,7 @@ All parts:
 
 ## Touches
 **Files and callers**: `scripts/ship/{auto-ship,auto-next,ship,merge}.js`, `scripts/lib/runs.js`, `scripts/codex/collect.js`, `scripts/story/{refact,spec-ready,agents-cli,agent-pulse,workflow-map,next,next-start,orchestrate}.js`, `scripts/checks/tool-facts.js`, `scripts/lanes/check.js`, `scripts/hooks/{agent-gates,agent-slots,agents-status,agents-status-recover,welcome,checkpoint}.js`, `hooks/hooks.json`. New: `scripts/story/{workflow-map-events,open-steps,watch-results,steps-{ship,plan,start,merge}}.js`, `scripts/hooks/watch-ask.js`. Also `scripts/lib/own-agents.js`, `hooks/{pinned,stub-parts}.js`, `scripts/checks/doctor.js`, `scripts/hooks/agents-entry.js`, `skills/orchestrate/idea.md`.
-**Texts**: A: `skills/orchestrate/{notice,pulse}.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `skills/feature-build/SKILL.md`, `rules/feature-spec.md`, `docs/rules/team-playbook.md`. B: `skills/orchestrate/notice.md`, `agents/ci-fixer.md`, the checks doc (last, after the PC story #1260).
+**Texts**: A: `skills/orchestrate/{notice,pulse}.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `skills/feature-build/SKILL.md`, `rules/feature-spec.md`, `docs/rules/team-playbook.md`. B: `skills/orchestrate/notice.md`, `agents/ci-fixer.md`, `docs/checks.md` (last, after the PC story #1260).
 **Gone or changed**: changed `already linked` (A); changed `no shippable hand-off saved` (A); changed `PR only when the user says` (A)
 **Old tests** (searched by hand): `next-step-starts-data.md`
 
