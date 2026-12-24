@@ -84,18 +84,24 @@ test("agent rules: ux-reviewer's runs (draft read, Improve, Keep, no Findings ru
   }
 });
 
-/** Each spec in `dir` with a Pictures: line or a concrete pictures path and no confirmed Targets: its reason */
+/**
+ * Each spec in `dir` with a Pictures: line or a concrete pictures path and no confirmed Targets: its reason. Only the line's
+ * form (#1252): pictures are not in git, and GitHub's checkout has no history to find an old one in
+ */
 function unconfirmed(dir, root) {
-  const { readTargets } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
+  const { readTargets, targetEntries } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
   return fs.readdirSync(dir).filter((name) => name.endsWith(".md")).flatMap((name) => {
     const text = fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n");
     if (!/^Pictures:/m.test(text) && !/docs\/specs\/pictures\/[\w.-]+\.png/.test(text)) return [];
-    const { reason } = readTargets(text, root);
+    if (/^Targets: none\b/m.test(text)) return []; // #1252: it says it has no screen; a picture path in it is an example
+    const entries = targetEntries(text);
+    const reason = entries === undefined ? readTargets(text, root).reason // no Targets line: words only, or refused
+      : !entries ? "no owner-confirmed Targets line" : entries.some((one) => !one.picture) && "no confirmed pictures in Targets line";
     return reason ? [`${name}: ${reason}`] : [];
   });
 }
 
-test("in-flight specs: a spec with pictures and no Targets line is caught; every real spec's Targets SHAs match", (t) => {
+test("in-flight specs: a spec with pictures and no Targets line is caught; every real spec's Targets line has the form", (t) => {
   const { dir } = project(t);
   const specs = path.join(dir, "specs");
   fs.mkdirSync(specs);

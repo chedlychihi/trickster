@@ -10,6 +10,7 @@ const { clean } = require("../ship/pr-checks");
 const { openStore } = require("./store");
 const { parseRef } = require("./clone");
 const { reposBelow, repoHolds, agentsOf } = require("./worktree-below");
+const { PICS, linked, unheld } = require("../lib/shelf");
 
 const local = gitWith(20000), net = gitWith(60000); // the fetch and the pushes are network calls
 const HOURS = 3600000;
@@ -58,6 +59,12 @@ function statusOf(dir) {
   return found;
 }
 
+/** The ignored drawings of a folder whose bytes git does not hold, links left out */
+function unsavedDrawings(dir) {
+  const listed = local(dir, "-c", "core.quotepath=false", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", PICS).split("\0").filter(Boolean);
+  return unheld(dir, listed.filter((file) => !linked(dir, file)));
+}
+
 /** A Claude session active in the folder (or below it) in the last 12 hours, from <state>/transcript-path.json ({ "<cwd>": { at } }, written at every prompt) → the reason, or null; a record that cannot be read keeps */
 function sessionIn(ctx, dir) {
   const file = path.join(ctx.state, "transcript-path.json");
@@ -86,6 +93,8 @@ function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   const status = statusOf(dir);
   if (status.changed) return out("a changed file in it");
   if (status.untracked) return out("an untracked file in it");
+  const unsaved = unsavedDrawings(dir); // #1252: git deletes an ignored file without a word
+  if (unsaved.length) return out(`a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   const inner = (trees || listTrees(ctx.root)).find((one) => !same(one.path, dir) && inside(dir, one.path));
   if (inner) return all(`the worktree ${path.basename(inner.path)} lies inside it`);
   for (const below of status.dirs) { // work below an ignored folder: a repository of its own at any depth
@@ -167,4 +176,4 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
     local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? (tree.all ? stays : { go: true, sha: have.remote }) : { exists: false } };
 }
 
-module.exports = { statusOf, judge, judgeTree, listTrees, scan, first, keep, local, net, same };
+module.exports = { unsavedDrawings, statusOf, judge, judgeTree, listTrees, scan, first, keep, local, net, same };
