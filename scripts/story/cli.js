@@ -100,7 +100,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const moves = require("./cli-moves");
   if (["put", "end", "accept"].includes(command)) return require("./ends").run(command, rest, { store, out, err, local, cwd, caller });
   if (moves.COMMANDS.includes(command)) return moves.run(command, rest, { store, env, out, err, local, caller });
-  if (inbox.COMMANDS.includes(command) || (command === "log" && rest.includes("--kind"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
+  if (inbox.COMMANDS.includes(command) || (command === "log" && rest.slice(1).some((arg) => arg !== "--full"))) return inbox.run(command, rest, { store, env, out, err, local, cwd, caller });
   if (more.COMMANDS.includes(command)) return more.run(command, rest, { store, env, out, err, local, caller });
   if (["tick", "untick"].includes(command) || (command === "step" && ["move", "drop"].includes(rest[0]))) return require("./checklist").run(command, rest, { store, env, out, err, local, cwd, caller });
   if (command === "add" && rest.includes("--from-track")) return require("./track-todo").take(option("--from-track"), { store, out, err, caller });
@@ -173,6 +173,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "note-answered": return told(change((list) => S.withItem(list, id, (item) => extras.answerNote(item, rest[1], now()), { now: now() })), "Note answered on");
     case "picture": return pictures.run(rest, { store, id, option, by, now, out, fail, told });
     case "fact": {
+      const FLAGS = ["--data", "--by", "--force"], bad = rest.find((arg, at) => arg.startsWith("--") && !FLAGS.includes(arg) && !FLAGS.includes(rest[at - 1]));
+      if (bad) return fail(`trickster story fact: unknown flag ${bad}; a field goes in --data '{"${bad.slice(2)}":"${rest[rest.indexOf(bad) + 1] ?? ""}"}'`);
       let data = {};
       try { data = option("--data") ? JSON.parse(option("--data")) : {}; } catch (error) { return fail(`--data is not JSON: ${error.message}`); }
       if (rest[1] === "first-use" && rest[2] && !rest[2].startsWith("--")) data = { ...data, value: rest[2] }; // fact <id> first-use waiting|done

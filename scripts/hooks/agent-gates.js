@@ -31,11 +31,15 @@ const clip = (text, max) => String(text ?? "").replace(/\s+/g, " ").trim().slice
 /** The roles whose start must name one story (#707): the reviewers plus spec-reviewer, test-writer, builder and codex */
 const gatedRoles = (config) => [...reviewersOf(config), "spec-reviewer", "test-writer", "builder", "codex"];
 
-/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else every distinct `#<id>` in it */
+/** The brief's story ids: the distinct ids of its `card on story #<id>` lines, else the one its first line names, else every
+ * distinct `#<id>` in it. A number after PR, pull request or issue never names a story (#1273 value 6) */
 function idsIn(text) {
   const distinct = (found) => [...new Set([...found].map((one) => Number(one[1])))];
-  const cards = distinct(text.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
-  return cards.length ? cards : distinct(text.matchAll(/#(\d+)(?!\d)/g));
+  const own = text.replace(/\b(?:PRs?|pull requests?|issues?)\s*#\d+/gi, "");
+  const cards = distinct(own.matchAll(/\bcard on story #(\d+)(?!\d)/gi));
+  if (cards.length) return cards;
+  const first = distinct((own.trim().split("\n")[0] || "").matchAll(/#(\d+)(?!\d)/g));
+  return first.length === 1 ? first : distinct(own.matchAll(/#(\d+)(?!\d)/g));
 }
 
 /** { story } the open story the brief names (a reviewer's also a Done one: its verdict still counts, #84 Part 0), else { why }; never a guess among several ids */
@@ -129,7 +133,8 @@ function verdictOf(ctx, { id, item, role, mine, parsed, bad, findings, fixed, ag
     else { closed = `PR #${number} is ${live.state === "OPEN" ? `on ${live.branch}, not ${head.branch}` : String(live.state).toLowerCase()}`; head = null; }
   }
   const line = said && `verdict: ${said.verdict} sha=${said.sha}${said.lens ? ` lens=${said.lens}` : ""}`;
-  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}`
+  const late = said && head && !codex && head.head.toLowerCase() === said.sha.toLowerCase() && require("./review-gate").pushFirst(ctx, item, head.branch, head.head); // #1273 value 7
+  const wrong = !said ? null : !head ? `no verdict fact: ${closed || noBranchWhy(ctx, id)}` : late ? late
     : !head.head.toLowerCase().startsWith(said.sha.toLowerCase()) ? `its sha is not the head of ${head.branch} (${head.head.slice(0, 9)})`
       : head.head.toLowerCase() !== said.sha.toLowerCase() ? `no verdict fact: the sha is not the full head of ${head.branch} (#392)`
         : (said.lens || null) !== (codex ? null : briefLens(ctx, mine)) ? `its lens (${said.lens || "none"}) is not the lens its brief named (${briefLens(ctx, mine) || "none"})` : null;

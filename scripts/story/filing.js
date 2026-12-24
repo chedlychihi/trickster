@@ -17,7 +17,7 @@ function matches(item, entry) {
 function file(result, ids, { config = {}, agent, track } = {}) {
   if (agent && track !== undefined) return refused(403, "Agents cannot choose --track: only the main conversation puts a story in a track");
   const active = (result.list.tracks || []).filter((one) => !one.retiredAt);
-  const named = track === undefined ? null : active.find((one) => one.id === track || one.name === track);
+  const named = track === undefined ? null : require("./tracks").pick(active, track);
   if (track !== undefined && !named) return refused(404, `No active track "${track}": ${active.map((one) => `${one.id} (${oneLine(one.name, 60)})`).join(", ")}`);
   const T = require("./tracks");
   const said = [], full = [];

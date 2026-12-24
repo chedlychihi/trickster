@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gitIn } = require("../helpers/project");
 const { gating } = require("../helpers/review-gate");
+const { command } = require("../helpers/verdict-command");
 
 test("a docs-only commit that is not on the pull request holds the reviewer's start and verdict until it is pushed", { timeout: 240000 }, (t) => {
   const p = gating(t);
@@ -17,7 +18,8 @@ test("a docs-only commit that is not on the pull request holds the reviewer's st
   const late = p.start("card-reviewer", { lens: "edges" });
   assert.equal(late.status, 2, late.stderr);
   assert.match(late.stderr, /not on (origin|PR #1)/);
-  p.verdict("card-reviewer", "APPROVED", { sha: p.head() });
+  // the verdict of the reviewer started above: a new start at this head is refused
+  command(p, "card-reviewer", "card-reviewer-1", ["APPROVED", "--sha", p.head()]);
   assert.match(`${p.verdictRun.stdout}${p.verdictRun.stderr}`, /push first: [0-9a-f]+ is not on PR #1 yet/);
   assert.deepEqual(p.verdicts(), []);
   push();

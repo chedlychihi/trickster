@@ -24,7 +24,9 @@ function makeStep(id, value, { now, done = false, by = "claude", type = "task", 
 // A step resolved other than done (moved, duplicate, wont-do, parked) has no tick and is not one of the open steps.
 const noTick = (step) => Boolean(step.resolution) && step.resolution.kind !== "done";
 const isFolded = (step) => Number.isInteger(step?.from);
-const openSteps = (steps) => steps.filter((step) => !isFolded(step) && !step.done && !noTick(step)).length;
+/** The one meaning of an open step (#1273 value 8): not ticked and not ended (moved, dropped, parked, duplicate) */
+const isOpenStep = (step) => !step.done && !noTick(step);
+const openSteps = (steps) => steps.filter((step) => !isFolded(step) && isOpenStep(step)).length;
 const canFold = (item, source) => item.stage !== "done" && (!item.resolution || item.resolution.kind === "parked") && !source.resolution?.merged && source.closedBy?.by !== "merge"
   && !(source.resolution?.kind === "done" && source.resolution.pr) && !(source.stage === "done" && !source.resolution && source.link?.pr);
 const foldedRefusal = (id, step) => `#${id}.${step.id} is a folded wish: only the main conversation ticks or resolves it`;
@@ -109,4 +111,4 @@ const isLine = (step) => (step?.type ?? "task") === "task" && !step.done && !ste
 /** The lines a merge waits for: the open tasks that are no agent's report */
 const openLines = (item) => (item?.steps || []).filter((step) => isLine(step) && !require("./migrate-steps").AGENT_REPORT.test(String(step.text).trim()));
 
-module.exports = { shownQuestion, shownNeeds, openLines, isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
+module.exports = { shownQuestion, shownNeeds, openLines, isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isOpenStep, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
