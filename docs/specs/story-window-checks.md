@@ -226,3 +226,4 @@ Owner: agreed 23-12, values 258d52dc, main 2a57f4e5c
 - 23-12: the critic's eight findings at `38b38724` are in; read against the board's spec at `88b7ec35` and Done's at `c3323fcb`.
 - 23-12: a red of this PC leaves Now with the next commit, as on the board (value 12); test checks-days 4b.
 - Next: the yes, then tests, after #965 and #1194 have merged.
+- 24-12: tests first: 7c3ea9b8 (failing); build not started.
