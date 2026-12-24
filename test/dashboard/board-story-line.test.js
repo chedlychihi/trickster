@@ -1,6 +1,7 @@
 // Journey board-story-line (docs/specs/board-lists.md "Story line", #965). Parts 2, 3, 4 and 6 (the name says which): one link a line to
 // /story/<id> in every section, buttons keep their own action, and no link without a story.
 const { world, open, need, section, words, ago, line, building, red, running, links, oneLink, lines, quietly } = require("../helpers/board-live-sample");
+const { openPage } = require("../helpers/new-page");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -77,4 +78,30 @@ test("part 6: a quiet agent says so in Now and stands before the one at work; th
   assert.match(words(need(page, `[data-list="now"] [data-line="${silent}"] .t-quiet`)), /^quiet for 14 min$/);
   assert.equal(page.$(`[data-list="now"] [data-line="${busy}"] .t-quiet`), null);
   assert.match(words(need(page, '[data-section="needs"]')), /Codex changed 5 files/);
+});
+
+test("part 6: a story line of the Plan's lists has a named button that copies the story's number", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const asks = w.add("Which way?"), busy = building(w, "Now story", "feature/now"), next = w.add("Next story"), done = w.add("Done story"), side = w.add("Detour story"), gap = w.add("Merged story");
+  w.patch(asks, { needs: "Left or right?" });
+  line(w, [asks, busy, next, done, side, gap]);
+  w.finish(done);
+  w.finish(side);
+  w.patch(side, { joined: { at: ago(30), why: "urgent" } });
+  w.patch(gap, { link: { branch: "feature/merged", pr: 70 } });
+  w.view({ ...w.store.read().view, prs: { 70: { state: "MERGED" } }, branches: { "feature/now": { head: "a".repeat(40), ahead: 1 } } });
+  const copied = [];
+  const page = await openPage(t, await w.server(), "/new", { clipboard: { writeText: async (text) => { copied.push(text); } } });
+  await page.until(() => page.$("[data-columns]"), 6000, "the Board");
+  await section(page, "plan", '[data-list="done"] [data-line]');
+  for (const [list, id] of [["needs", asks], ["drift", gap], ["now", busy], ["next", next], ["done", done], ["detours", side]]) {
+    const button = need(page, `[data-list="${list}"] [aria-label="Copy story number #${id}"]`);
+    assert.equal(button.localName, "button");
+    assert.equal(button.closest("a"), null, `${list}: not inside the link`);
+    copied.length = 0;
+    button.click();
+    await page.until(() => copied.length, 4000, `${list}: the copy`);
+    assert.deepEqual(copied, [`#${id}`]);
+  }
+  assert.equal(page.url(), "/new", "copying did not open the story");
 });

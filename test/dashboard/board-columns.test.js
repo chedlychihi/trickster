@@ -1,5 +1,6 @@
 // Journey board-columns (docs/specs/board-stages-rest.md, #965). Part 7. Hooks: board-sections-sample.js, and:
 // an idea is a line [data-idea="<id>"]; the stage line is nav[aria-label="Stages"] with one button a stage, named by aria-label.
+const { openPage } = require("../helpers/new-page");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { world, github, pr, ago, words, stateOf, open, need, point, cards, lib } = require("../helpers/board-sections-sample");
@@ -185,4 +186,31 @@ test("part 7: a project's own stage has its column, its limit and its button in 
   await page.until(() => page.$('nav[aria-label="Stages"]'), 6000, "the stage line");
   await page.until(() => head(page, own.id).includes("3 of 5"), 6000, "3 of 5");
   assert.ok(page.$$('nav[aria-label="Stages"] button').some((el) => String(el.getAttribute("aria-label")).startsWith("Sign-off, 3 stories")));
+});
+
+test("part 7: a stage whose name is cut drops the number beside its sign, which still says it", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = building(w, "busy");
+  w.agents([agent(id)]);
+  const page = await open(t, await w.server());
+  const stage = () => page.$$('nav[aria-label="Stages"] button').find((el) => el.querySelector(".ksg"));
+  await page.until(() => stage(), 6000, "a stage with a sign");
+  assert.equal(stage().querySelector(".ksg").getAttribute("title"), "1 at work");
+  assert.ok(!stage().hasAttribute("data-tight"), "a name with room keeps the number");
+  const name = stage().querySelector("b");
+  Object.assign(name, { scrollWidth: 60, clientWidth: 40 });
+  page.fire("resize");
+  await page.until(() => stage().hasAttribute("data-tight"), 4000, "the cut name");
+  name.scrollWidth = 40;
+  page.fire("resize");
+  await page.until(() => !stage().hasAttribute("data-tight"), 4000, "the number back");
+});
+
+test("before the first data the page has the Board's form: five closed section rows, the stage line, columns", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const page = await openPage(t, await w.server(), "/new", { hold: { "/api/state": new Promise(() => {}) } });
+  await page.until(() => page.$("[data-skeleton]"), 6000, "the grey page");
+  assert.deepEqual(page.$$("[data-skeleton] .sections > .s4").map(words), ["Needs you", "Checks", "Agents", "Plan", "Reports"]);
+  assert.ok(page.$("[data-skeleton] .kboard .way"), "the stage line");
+  assert.ok(page.$$("[data-skeleton] .krow > .kc").length > 0, "columns of the Board's own class");
 });
