@@ -1,6 +1,7 @@
 // The window shell (value 11): over the page, it takes the focus when it opens, holds it with Tab, closes with Esc and gives the focus
 // back to what had it. The page behind keeps its place; what the window shows is the page's own.
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { leave } from "./motion.js";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,textarea,select,[tabindex]:not([tabindex="-1"])';
 const focusable = (box) => [...box.querySelectorAll(FOCUSABLE)].filter((el) => {
@@ -22,7 +23,8 @@ export function Window({ label, onClose, children, story = false, idea = false, 
       }
     }
     (focusable(box.current)[0] || box.current).focus();
-    return () => { for (const el of behind) el.removeAttribute("inert"); before?.focus?.(); };
+    const scrim = box.current.parentElement;
+    return () => { leave(scrim); for (const el of behind) el.removeAttribute("inert"); before?.focus?.(); };
   }, []);
   const keys = (event) => {
     if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
