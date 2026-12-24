@@ -57,8 +57,8 @@ function cacheFor(dir, retentionDays) {
 
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(String(part)).update("\0"), createHash("sha256")).digest("hex");
 
-// lane tests read the config and the workflows, so an edit to either changes every lane key
-const shared = (file) => MANIFESTS.has(file) || file === CONFIG_FILE || file.startsWith(".github/");
+// every lane key: lane tests read the config and the workflows; .gitattributes decides which bytes a fresh checkout gets from the same blobs
+const shared = (file) => MANIFESTS.has(file) || file === CONFIG_FILE || file.startsWith(".github/") || /(^|\/)\.gitattributes$/.test(file);
 /** The key of a testParts lane's file entries: its command, node major, package.json and its lock files, test/helpers/** and the lane's non-test files */
 function fileBase(root, lane, parts, pass = [], again) {
   const tests = new Set(parts.paths);
