@@ -29,4 +29,13 @@ test("a click on a row's head scrolls the list back under it while the row above
   listeners.wheel();
   above -= 200; frame();
   assert.equal(head.getBoundingClientRect().top, 300, "a scroll by hand is not fought");
+
+  // a page whose clock stands still (the test pages): the following ends by itself
+  const now = Date.now;
+  t.after(() => { Date.now = now; });
+  Date.now = () => 0;
+  click();
+  let ran = 0;
+  while (frames.length && ran < 1000) { frame(); ran += 1; }
+  assert.equal(frames.length, 0, "no frame is left asked for");
 });
