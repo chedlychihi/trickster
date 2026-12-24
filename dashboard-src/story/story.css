@@ -179,6 +179,8 @@
 .story-copy[data-row]>.hint{display:block;margin-top:6px}
 .story-pinned>.story-queued,.story-pinned>.why{margin:8px 16px 8px 50px}
 .story-pinned>.tabs{display:flex;gap:4px;width:auto;padding:0 16px 0 38px;background:transparent;border:0;border-radius:0}
+.story-pinned>.tabs>button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:8px 12px;color:var(--muted)}
+.story-pinned>.tabs>button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
 .story-look{display:block;color:var(--muted);font-size:12px;padding-left:50px}
 /* the tab body: one flat list of sections, a line between them */
 .story-body{padding:0;gap:0}
