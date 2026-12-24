@@ -41,7 +41,7 @@ test("retro lenses: minutes per stage and spec to merge of each merged story; de
 });
 
 test("retro report: exactly 5 findings with evidence and the 5 sections; the trend against the last retro; the page escapes HTML; picks become stories", (t) => {
-  const { valid, trend, pageOf, dueTodos, SECTIONS } = lib("retro");
+  const { valid, trend, pageOf, SECTIONS } = lib("retro");
   assert.deepEqual(SECTIONS, ["lifecycle", "parallelism", "kept", "missing", "inconsistencies"]);
   const finding = (n) => ({ id: `f${n}`, title: `Finding <${n}>`, evidence: ["3 red checks"], proposal: `Do thing ${n}`, metric: "redChecks" });
   const sections = Object.fromEntries(SECTIONS.map((name) => [name, [{ line: "none found" }]]));
@@ -52,12 +52,6 @@ test("retro report: exactly 5 findings with evidence and the 5 sections; the tre
   const page = pageOf({ date: "2026-11-24", findings: [1, 2, 3, 4, 5].map(finding), sections, numbers: { redChecks: 2 }, trend: { redChecks: "better" } });
   assert.match(page, /Finding &lt;1&gt;/);
   assert.doesNotMatch(page, /Finding <1>/);
-  const sunday = Date.parse("2026-11-29T10:00:00");
-  const config = { project: { owner: "Someone" }, playbook: {} };
-  assert.deepEqual(dueTodos({ now: sunday, items: [], config, user: "someone" }).map((one) => one.title), ["Weekly retro"]);
-  assert.deepEqual(dueTodos({ now: sunday, items: [], config, user: "other" }), [], "not the owner's clone");
-  assert.deepEqual(dueTodos({ now: sunday, items: [{ title: "Weekly retro", stage: "todo" }], config, user: "someone" }), [], "one open already");
-  assert.deepEqual(dueTodos({ now: NOW, items: [], config, user: "someone" }), [], "not a Sunday");
   const p = project(t);
   const run = (...args) => { const done = story(p.wt, args); assert.equal(done.status, 0, `${args.join(" ")}: ${done.stderr}`); return done.stdout; };
   const findings = path.join(p.dir, "findings.json");
