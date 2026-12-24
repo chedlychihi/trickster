@@ -116,10 +116,12 @@ function targetEntries(specText) {
 /** The line `drawings built` writes: it starts with a picture and its fingerprint, so prose ("Built: tests pass.") never is one */
 const BUILT = /^Built:[ \t]*`?docs\/specs\/pictures\/[^\s,;`]+\.(?:png|jpe?g|gif|webp)`?@[a-f0-9]{7}[^\r\n]*(?:\r?\n[ \t]+[^\r\n]+)*/mi;
 
-/** The shelf entries `<sha7>-<name>` the Built: line lists as replaced, or null: it lists none */
+/** The shelf entries `<sha7>-<name>` the Built: line lists as replaced, never what it names itself; null: it lists none */
 function builtReplaces(specText) {
   const list = /\(#\d+, replaces ([^\r\n]*)\)/.exec(BUILT.exec(specText)?.[0] ?? "")?.[1];
-  return list === undefined ? null : new Set(list.split(", "));
+  if (list === undefined) return null;
+  const own = new Set(linePieces(specText, "Built").map((one) => `${one.sha}-${path.posix.basename(one.file)}`));
+  return new Set(list.split(", ").filter((entry) => !own.has(entry)));
 }
 
 /** The `<picture>@<sha7>` pieces of a `Targets:`, `Components:` or `Built:` line, confirmed or not: [{ file, sha }] */
