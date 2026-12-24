@@ -30,7 +30,7 @@ stopped ship, a conflict or a red check. The steps below are what it does, and w
 5. trickster ship recorded the PR's fact (never `story fact`); its merge moves the story by itself
    (`trickster story watch`).
 6. Before merging: `gh pr view <n> --json state,mergeable,statusCheckRollup` (a red generated run outside `prGate.requiredChecks` never blocks). Merge only your own PR, only when its
-   `prGate.status` status is green and the owner's autoMerge switch is on (`trickster merge <pr> --auto` checks it and holds a risky PR by day); a UI story waits for
+   `prGate.status` status is green and the owner's autoMerge switch is on (`trickster merge <pr> --auto` checks it and holds a risky PR by day unless riskyMerge is on); a UI story waits for
    the user's Look OK (`ui.lookStep`; they say it in the chat after you ran `trickster story look-shown <id>`, the typed `trickster story fact <id> look-ok --by you` is the fallback). Otherwise report it green, ready to merge.
 7. `trickster merge <n>` checks the merge gate, then runs the local merge gate on the PR's head (the base's lanes,
    docs-only PRs included, and `doctor --audit`: a changed file with more findings than the base blocks), then carries the

@@ -70,7 +70,7 @@ test("#730 strict route: the security APPROVED still counts after", { timeout: 3
 
 test("#730 strict route: a code commit after the security APPROVED is refused, naming both shas", { timeout: 300000 }, (t) => {
   const { p, sha } = strict(t);
-  STALE["a code commit"](p);
+  commit(p, { "A/zone/x.txt": "three\n" }, "a risky change"); // #1265: an ordinary file keeps the security approval
   const head = p.publish();
   const done = p.merge();
   assert.notEqual(done.status, 0, say(done));

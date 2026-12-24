@@ -103,7 +103,7 @@ test("7. `next` names a stale verdict: the role, the sha it approved, the head, 
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
   const run = p.run("next", ["1"]);
   assert.equal(run.status, 0, say(run));
-  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
+  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review \\(`), run.stdout);
 });
 
 test("7. `next` says nothing of re-review when the verdict is at the head", { timeout: 240000 }, (t) => {
@@ -153,7 +153,7 @@ test("7. plain `next` (no story) names the stale verdict of every story in fligh
   p.fact(1, "verdict", "security-reviewer", { role: "security-reviewer", verdict: "APPROVED", sha: p.base });
   const run = p.run("next", []);
   assert.equal(run.status, 0, say(run));
-  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review`), run.stdout);
+  assert.match(run.stdout, new RegExp(`security(?:-reviewer)? approved at ${p.base.slice(0, 7)}[0-9a-f]*, head ${head.slice(0, 7)}[0-9a-f]*: re-review \\(`), run.stdout);
 });
 
 test("3. adding to the queue leaves no half-written entry: a take sees whole entries only, and no temp file stays", { timeout: 240000 }, (t) => {
