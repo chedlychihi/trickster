@@ -70,7 +70,7 @@ test("an isolation CHANGES is not answered by another role, a lens, another sha 
 });
 
 test("an isolation CHANGES is answered by the owner's forced accept", () => {
-  assert.equal(open({ story: "1", kind: "approved", by: "owner", via: "forced", data: {} }), 0);
+  assert.equal(open({ story: "1", kind: "approved", by: "owner", via: "forced", data: { sha: HEAD } }), 0);
 });
 
 // ---------- the switch row
