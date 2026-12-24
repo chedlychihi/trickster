@@ -8,7 +8,9 @@ const started = (s, role, head = s.head) => Boolean(s.agents?.some((one) => one.
 const local = (s) => s.ci !== "github";
 /** The route's reviewers with no start at this head; "card-reviewer/<lens>" is its own role */
 const owed = (s) => (s.reviewers || ["card-reviewer"]).filter((role) => !started(s, role));
-const reviewerDue = (s) => !["APPROVED", "CHANGES"].includes(s.review) && owed(s)[0]?.split("/")[0];
+/** Those a call still names: after the approval the lens reviews that never started; they hold up no approval */
+const due = (s) => (s.review === "CHANGES" ? [] : owed(s).filter((role) => s.review !== "APPROVED" || role.includes("/")));
+const reviewerDue = (s) => due(s)[0]?.split("/")[0];
 const shipDone = (s) => Boolean(s.ship && s.ship.head === (s.built ? s.built.head : s.head));
 const held = (s) => s.built && (s.built.concerns || s.built.openPart);
 const ran = (s) => s.run && ["red", "green", "none"].includes(s.run.state);
@@ -48,7 +50,7 @@ function rowsOf(story) {
     let who = next(story);
     if (!who) return [];
     if (story.builders === 0 && (LIGHT.includes(who) || (who === "trickster" && !shipDone(story)))) who = "main";
-    return [{ row, who, ...(story.reviewers && (row === "built" || row === "shipped") && who.endsWith("-reviewer") ? { missing: owed(story) } : {}), ...(row === "approved" && story.waitingOnUser ? { waits: story.waitingOnUser } : {}) }];
+    return [{ row, who, ...(story.reviewers && (row === "built" || row === "shipped") && who.endsWith("-reviewer") ? { missing: due(story) } : {}), ...(row === "approved" && story.waitingOnUser ? { waits: story.waitingOnUser } : {}) }];
   });
 }
 

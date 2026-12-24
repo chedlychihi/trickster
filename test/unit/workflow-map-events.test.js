@@ -103,3 +103,11 @@ test("a closed story has no snapshot, and only a ship row of this story after it
   for (const other of [{ story: "2" }, { at: "2026-01-08T00:00:00Z" }]) assert.equal(of({}, [made], [row(other)]).ship, undefined, JSON.stringify(other));
   assert.equal(of({}, [made], [row({ story: "1", sha: N })]).ship.head, N, "a ship of another head leaves built open");
 });
+
+test("a lens that never started is still named after the approval, and holds up none", () => {
+  const rowsOf = rows();
+  const state = { ci: "local", built, review: "APPROVED", reviewers: ["card-reviewer", "security-reviewer", "card-reviewer/performance"], agents: [{ role: "card-reviewer", head: H }] };
+  assert.deepEqual(found(rowsOf, state, "built")?.missing, ["card-reviewer/performance"]);
+  assert.equal(found(rowsOf, state, "approved")?.who, "trickster");
+  assert.equal(found(rowsOf, { ...state, review: "CHANGES" }, "built"), undefined);
+});
