@@ -256,4 +256,5 @@ const REPAIRS = [{
   state: (dir) => require("../story/migrate-hidden").freeHidden(dir),
 }, require("./migrations-16").REPAIR, require("./config-work").REPAIR_ISOLATION];
 
-module.exports = { MIGRATIONS, REPAIRS };
+const convert = (raw, to = Infinity) => MIGRATIONS.filter((one) => one.config && one.to > (raw.version ?? 1) && one.to <= to).reduce((next, step) => step.config(next), raw); // #1253: for a writer that raises the number itself
+module.exports = { MIGRATIONS, REPAIRS, convert };

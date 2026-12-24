@@ -17,8 +17,8 @@ const config = (dir) => fs.readFileSync(path.join(dir, "trickster.config.json"),
 const PLACE = ["extend", "place", NAME, "--files", "src/commands/**", "--result", "stop"];
 
 /** a project whose worktree holds the agent's file and, unless `tried` is null, the hand-off of a try */
-function made(t, { agent = agentFile(), tried = "CHANGES: the planted fault found\nProcesses left: none\n", older = false, format } = {}) {
-  const p = project(t, format ? { config: minimalConfig({ version: format }) } : {});
+function made(t, { agent = agentFile(), tried = "CHANGES: the planted fault found\nProcesses left: none\n", older = false, format, extra } = {}) {
+  const p = project(t, format ? { config: minimalConfig({ version: format, ...extra }) } : {});
   put(p.wt, FILE, agent);
   p.tried = path.join(p.dir, "try é.md");
   if (tried !== null) {
@@ -60,6 +60,21 @@ for (const [before, after] of [[23, 24], [25, 25]]) {
     const run = p.place();
     assert.equal(run.status, 0, say(run));
     assert.equal(JSON.parse(config(p.wt)).version, after);
+  });
+}
+
+// the raised number would hide the steps below it from every later update, so `place` runs them itself
+for (const [format, extra, expected] of [
+  [14, { trickster: "0.8.0" }, { trickster: undefined, minVersion: "0.8.0" }],
+  [16, { trickster: undefined, graph: { afterMerge: false } }, { graph: undefined }],
+]) {
+  test(`\`place\` into a config at format ${format} converts it before raising the number`, T, (t) => {
+    const p = made(t, { format, extra });
+    const run = p.place();
+    assert.equal(run.status, 0, say(run));
+    const written = JSON.parse(config(p.wt));
+    assert.equal(written.version, 24);
+    for (const [key, value] of Object.entries(expected)) assert.equal(written[key], value, key);
   });
 }
 
