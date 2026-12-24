@@ -137,12 +137,14 @@ test("tasks: added and ticked by who; over 200 characters refused, never cut", (
   assert.equal(setTask(item, 9, true, "x", NOW).status, 404);
 });
 
-test("brief: about and next-up are one line of 140 characters at most; the user's note is answered by a step", () => {
+test("brief: about is one line of 400 characters at most, next-up of 140; the user's note is answered by a step", () => {
   const { applyBrief, saveNote, answerNote } = lib("extras");
   const item = { id: 1, stage: "building", steps: [], nextStep: 1 };
   assert.equal(applyBrief(item, { about: "A cart page", nextUp: "the tests" }), null);
   assert.deepEqual([item.about, item.nextUp], ["A cart page", "the tests"]);
-  assert.match(applyBrief(item, { about: "x".repeat(141) }).error, /140/);
+  assert.match(applyBrief({ ...item }, { about: "x".repeat(401) }).error, /400/);
+  assert.equal(applyBrief({ ...item }, { about: "x".repeat(400) }), null);
+  assert.match(applyBrief({ ...item }, { nextUp: "x".repeat(141) }).error, /140/);
   const noted = saveNote(item, "Use blue", { by: "you", now: NOW }).item;
   assert.equal(noted.changedByYou, true);
   const answered = answerNote(noted, "made it blue", NOW).item;

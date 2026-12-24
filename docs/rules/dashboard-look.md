@@ -25,7 +25,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 
 ## Panel style (owner 19-12)
 
-Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pictures/dash-35.png@d8058d7` and `dash-35.html@852e0c3` (`trickster story drawings get <file@sha7>`, full path): section headers with icon, title, count chip and an action at the right; bordered cards, with a tinted icon tile and a big count where something waits; dense rows with status circles and chips; a story's progress is the Now row's segmented bar and "who has it" chip. A chip or badge shows only data that exists. What a screen shows today stays unless the owner says to drop it.
+Every new or redrawn page and window uses the Plan panel draft, `docs/specs/pictures/dash-35.png@d8058d7` and `dash-35.html@852e0c3` (`trickster story drawings get <file@sha7>`, full path): section headers with icon, title, count (no box, #1186) and an action at the right; bordered cards, with a tinted icon tile and a big count where something waits; dense rows with status circles and chips; a story's progress is the Now row's segmented bar and "who has it" chip. A chip or badge shows only data that exists. What a screen shows today stays unless the owner says to drop it.
 
 ## Components and patterns (owner 19-12)
 
@@ -46,11 +46,14 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
 | Story line | title over `#id · facts`; the title's link covers the line (`own`, a row that opens in place: only title and number link); no icon tile or count chip in a section header | lists of stories | `shared/StoryLine.jsx` |
 | Needs row | question with its answer in place | something waits on the owner | `board/needs/NeedRow.jsx` |
-| Section header | icon, title, count chip; one action at the right | the top of every section or card | `shared/Head.jsx` |
+| Section header | icon, title, count (no box); one action at the right | the top of every section or card | `shared/Head.jsx` |
 | Command box | the command wraps in whole 48px rows, copy icon | a narrow card | `shared/Copy.jsx` (`line`) |
 | Quick look | dialog beside card or line, not modal | a look at a story | `board/look/QuickLook.jsx` |
 | Board lists, cards, pictures, movement | `dashboard-look-board.md` | | |
-| Now card | stage names over segmented bars, "who has it" chip, time | where a story is | `story/Now.jsx`, bars `shared/Pipeline.jsx`, rules in `shared/pipeline.js` |
+| Stage bar | every stage named, the step now in its tone, the agents beside it | where a story is, in its window | `story/Stage.jsx` |
+| Wait block | one block: a sign, who or what it waits for, its answer or command | what a story waits for, in its window | `story/Now.jsx` |
+| Group line | name in capitals, its count, a line, one action at the right | a section of the story window | `story/Group.jsx` |
+| Formatted text | headings, lists, tables, code, https links, as page nodes | any text somebody wrote | `shared/Markdown.jsx` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 
 Patterns: a page is bordered panels, each with a section header; long bodies scroll inside their panel; rows are two

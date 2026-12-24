@@ -1,6 +1,6 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec the user approves **before any code is written**; a bug
+Every new feature or behaviour change starts with a short spec the user approves **before any code**; a bug
 fix gets a short spec and one Q&A round.
 
 The spec is built **with the user in a Q&A session** (question tool), never a wall of text; the template is Claude's checklist.
@@ -30,7 +30,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
   plan, decided from the answers, never asked), the spec file and its pictures sent (rule `chat-messages`, point 3), and one last question: build it / change something. The last round
   also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
-- The same Q&A style outside a spec: two designs, before a risky action (live data, a migration, a
+- Same Q&A outside a spec: two designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
 
 ## Workflow
@@ -39,7 +39,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
    template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word; a shared spec's first heading lists its stories as `(#12, #13)`), `## Touches`, `## Alternatives and
    non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix fills Touches and Contract only; the
-   others are for a feature. Specs marked `spec` (Spec values, Test plan, Status), `spec v2` or `spec v3` stay valid.
+   others are for a feature. Older `spec`, `spec v2`, `spec v3` markers stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Critic and checklist** (below) on the spec: the critic always runs, the refinement readers are an offer (skill `feature-build` step 3); risky routes keep
@@ -67,7 +67,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 <!-- template: spec v4 -->
 Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>; under it `Way:`, `States:`, `Components:` (rule `component-sheet`)
-Goal: <one sentence, the user's problem>
+Goal: <one sentence, the user's problem; it and `Feature:`: no quote, date or story number>
 Who: <who uses it, how often>
 Use case: <a fix only: the one use case the bug breaks>
 Flow:

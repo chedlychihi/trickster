@@ -103,11 +103,18 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   const left = list.items.filter((item) => item.stage === "done" && item.resolution?.merged)
     .flatMap((item) => require("./steps").openLines(item).filter((step) => step.from === undefined || done.has(step.from))
       .map((step) => line("checklist", item, `merged with open line ${item.id}.${step.id}: ${clean(step.text, 100)}`)));
+  // #689: the question a read left on a point; it goes with its point (ticked, dropped, moved, answered anew)
+  const unclear = open.filter((item) => !item.resolution).flatMap((item) => {
+    const lines = require("./steps").openLines(item);
+    const asked = lines.length ? lines.map((step) => [step.id, step.unclear]) : [[0, item.unclear]];
+    return asked.filter(([, question]) => question).map(([n, question]) => line("point", item, `unclear point ${item.id}.${n}: ${clean(question, 100)}`));
+  });
   return [
     ...left,
     ...open.filter((item) => item.needs).map((item) => line("needs", item, clean(item.needs, 100))),
     ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved").map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
     ...open.filter((item) => item.stage === "look").map((item) => line("look", item, "your look")),
+    ...unclear,
     ...open.filter((item) => proposals(item)).map((item) => line("proposals", item, `${proposals(item)} proposal${proposals(item) === 1 ? "" : "s"}`)),
   ];
 }

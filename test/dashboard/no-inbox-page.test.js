@@ -61,7 +61,7 @@ test("an idea card opens the story window, which has no accept or decline and sa
   const page = await board(t, await serve(t, where.main), { address: "/" });
   await page.until(() => page.$(`[data-idea="${id}"]`), 6000, "the idea's line");
   page.$(`[data-idea="${id}"]`).click();
-  await page.until(() => page.$(`[data-story-window="${id}"] [data-stage-form="inbox"]`), 6000, "the story window of the idea");
+  await page.until(() => page.$(`[data-story-window="${id}"] .story-sub`), 6000, "the story window of the idea");
   const window = page.$(`[data-story-window="${id}"]`);
   await page.until(() => /\bchat\b/i.test(words(window)), 6000, "the sentence that ideas are sorted in chat");
   assert.deepEqual([...window.querySelectorAll("[data-control]")].map((el) => el.getAttribute("data-control")).filter((name) => name.startsWith("idea-")), []);

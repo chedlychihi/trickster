@@ -65,21 +65,6 @@
 .plan-skeleton i:nth-child(3){width:70%}
 .plan-error{color:var(--red-ink);margin:8px 24px}
 /* one document read-only, over the Reports list (#980) */
-.doc-date{color:var(--muted);font-size:var(--fs-6)}
-.doc-chip{--tone:var(--blue);--ink:var(--stage-building-ink);justify-self:start;width:96px;text-align:center;font-size:var(--fs-6);font-weight:600;border-radius:var(--r-4);border:1px solid color-mix(in srgb,var(--tone) 40%,transparent);background:color-mix(in srgb,var(--tone) 15%,transparent);color:var(--ink);white-space:nowrap}
-.doc-chip[data-kind=night]{--tone:var(--green);--ink:var(--green)}
-.doc-chip[data-kind=review]{--tone:var(--amber);--ink:var(--amber)}
-.window.doc-window{width:760px;display:flex;flex-direction:column;padding:0;height:auto;overflow:hidden}
-.doc-window-head,.doc-window-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;background:var(--panel)}
-.doc-window-head{border-bottom:1px solid var(--line);align-items:flex-start}
-.doc-window-head h2{font-size:var(--fs-11);margin:0;overflow-wrap:anywhere}
-.doc-window-head p{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 0;color:var(--muted);font-size:var(--fs-6)}
-.doc-window-foot{border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-6)}
-.doc-window-side{display:flex;align-items:center;gap:12px;flex:none;color:var(--muted);font-size:var(--fs-6)}
-.doc-mark[data-mark="+"]{color:var(--green)}
-.doc-mark[data-mark="-"]{color:var(--muted)}
-.doc-window-body{overflow:auto;padding:10px 20px 16px;min-height:200px}
-.doc-window-body pre{font:var(--fs-6)/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
 /* Now (dash-35): the stories in flight, full width at the top of the panel; past 5 rows it scrolls inside. */
 /* a group and the Now rows (docs/specs/pictures/board-cards.css, "Plan section"): the row line 17px inside the card, its icons 24px further */
 .grp{container-type:inline-size;display:flex;flex-direction:column;min-width:0}

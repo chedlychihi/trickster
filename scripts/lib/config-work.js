@@ -25,7 +25,7 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, archiveDays: 14, recap: "auto", maxMemory: 40 };
+const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -45,6 +45,7 @@ const lessonMin = { type: "custom", check: (value, at) => (value === 0 || (Numbe
 const chatTitles = { type: "custom", check: (value, at) => (value === "on" || value === "off" ? [] : [`${at}: must be "on" or "off" (${JSON.stringify(value)})`]) }; // #988
 const until = { type: "custom", check: (value, at) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? [] : [`${at}: must be HH:MM, 24 h (${JSON.stringify(value)})`]) }; // #1072: a night's end
 const archiveDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 365) ? [] : [`${at}: archiveDays must be 0 (off) or an integer from 7 to 365 (${JSON.stringify(value)})`]) }; // #1175
+const pointsDays = { type: "custom", check: (value, at) => (value === 0 || (Number.isInteger(value) && value >= 7 && value <= 90) ? [] : [`${at}: pointsDays must be 0 (off) or an integer from 7 to 90 (${JSON.stringify(value)})`]) }; // #689
 const knobs = { type: "object", required: [], keys: { builders: { type: "integer", min: 0, max: 8 }, heavy, priority: { type: "enum", values: ["low", "normal"] }, stories: { type: "integer", min: 1, max: 20 }, builderCheck: { type: "enum", values: ["new", "none", "related", "touched", "all"] }, specCases: { type: "enum", values: ["block", "warn"] }, // #896
   builderCheckOn: { type: "enum", values: ["pc", "github"] },
   wideRun: { type: "enum", values: ["refuse", "allow"] }, // #1208: a whole test run on this PC where GitHub checks (hooks/wide-run.js)
@@ -56,6 +57,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   quietMinutes: { type: "integer", min: 0, max: 240 }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
   recap: { type: "enum", values: ["auto", "ask"] }, // #1010: ask: the recap only on request
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
+  pointsDays, // #689: an open point unchecked this many days is checked before its story starts; 0: off
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
   waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)

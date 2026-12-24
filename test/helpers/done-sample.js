@@ -147,7 +147,7 @@ function github(t, w, runs = [], failed = {}) {
   process.env.TRICKSTER_GH = path.join(dir, "gh.js");
   t.after(() => { if (before === undefined) delete process.env.TRICKSTER_GH; else process.env.TRICKSTER_GH = before; });
   const calls = () => (fs.existsSync(path.join(dir, "calls")) ? fs.readFileSync(path.join(dir, "calls"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
-  return { set, down: () => file("down", "1"), reads: () => calls().filter((args) => args[0] === "run" && args[1] === "list").length };
+  return { set, down: () => file("down", "1"), reads: () => calls().filter((args) => args[0] === "run" && args[1] === "list" && args.includes("--branch")).length }; // one a round
 }
 
 /** Polls /api/done until `fits(body)` → the body */

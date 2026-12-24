@@ -21,8 +21,6 @@ const { createEvents } = require("./events");
 const { action, askHold } = require("./actions");
 const { createPrs } = require("./prs");
 const { panelAction, bodyCap, pictureFile } = require("./actions-panel");
-const { readReport } = require("./reports");
-const { renderMarkdown } = require("./markdown");
 const { ROUTES, rightOf } = require("./routes");
 const { loadAssets } = require("./assets");
 const { stateData } = require("./rows");
@@ -137,7 +135,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
     if (name === "runs" && route.length === 2) return state.checks.some((one) => one.id === id)
       ? send(res, 302, "", "text/plain", { location: `/checks?run=${encodeURIComponent(id)}` }) : missing(req, res, url);
     if (!name || name === "new" || name === "checks" || story) return send(res, 200, newPage({ state, registry, boot, checks: name === "checks" || name === "new" && id === "checks" }), "text/html; charset=utf-8");
-    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString(), { allChecks: url.searchParams.get("checks") === "all" }))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "state" && !more) return send(res, 200, { boot, seq: events.rowsNow(state), ...boardExtras(state, registry, newState(state, stateData(unparented(state), new Date(now()).toISOString()))) }); // the pages' state as data, no key (a read)
+    if (name === "api" && id === "checks" && !more) return send(res, 200, require("./check-days").checksData(state, url.searchParams)); // the Checks page (#1186)
     if (name === "api" && (id === "done" || id === "find") && !more) return send(res, 200, require("./done")[id](state, url.searchParams)); // finished stories, on request (#1175)
     if (name === "api" && id === "state" && more === "story" && route.length === 4) { // the long texts of one opened story
       const item = state.list.items.find((one) => String(one.id) === route[3]);
@@ -148,11 +147,8 @@ function createDashboard({ root, port = null, host = "127.0.0.1", now = Date.now
       return send(res, body ? 200 : 404, body || { error: "Not found" });
     }
     if (name === "api" && id === "reports" && route.length === 4) {
-      const report = readReport(root, state.config, more, route[3]);
-      if (report.status !== 200 || url.searchParams.has("file")) return send(res, 404, { error: "Not found" });
-      const { name: title, at, size, text, truncated } = report;
-      // `?text`: the Plan's read-only window shows the file as written (dash-31)
-      return send(res, 200, { name: title, at, size, ...(url.searchParams.has("text") ? { text } : { html: renderMarkdown(text) }), truncated });
+      const body = require("./documents").readDocument(state, more, route[3], url.searchParams);
+      return send(res, body ? 200 : 404, body || { error: "Not found" });
     }
     if (name === "api" && id === "pictures" && route.length === 3) {
       const found = pictureFile(state.store, more);

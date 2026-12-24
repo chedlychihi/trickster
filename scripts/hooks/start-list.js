@@ -12,9 +12,11 @@ const { listText, ask } = require("../story/reason-list");
 
 /** The story's own gates → { reasons, held: the in-flight cap alone refuses }. A Codex job is told the first only */
 function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } = {}) {
-  if (!GATED.includes(role)) return { reasons: [], held: false };
+  // #689: unchecked points hold a first start; the spec-reviewer is asked this and nothing else
+  const points = () => (recovering ? [] : ask("points", () => require("../story/points").pointsRefusal(ctx.store, story)));
+  if (!GATED.includes(role)) return { reasons: role === "spec-reviewer" ? points() : [], held: false };
   const Cards = require("../story/cards");
-  const reasons = recovering ? [] : [...ask("round cap", () => require("../story/round-cap").startRefusal(story)), ...ask("line", () => Cards.batchRefusal(ctx.store, story))];
+  const reasons = recovering ? [] : [...ask("round cap", () => require("../story/round-cap").startRefusal(story)), ...ask("line", () => Cards.batchRefusal(ctx.store, story)), ...points()];
   reasons.push(...ask("card", () => Cards.gateReasons(ctx.store, story, { for: role })));
   mark("card gate");
   let held = false;
