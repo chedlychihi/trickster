@@ -144,6 +144,12 @@ test("update --auto asks the owner in a clone with no marker, whatever the file'
   assert.equal(fs.existsSync(path.join(p.state, "pkg", "current.json")), false, "no version moved");
 });
 
+test("neither the update skill nor the format 15 notice says that no update needs a PR", () => {
+  const step = require("../../scripts/lib/migrations").MIGRATIONS.find((one) => one.to === 15);
+  const texts = [fs.readFileSync(path.join(ROOT, "skills", "update", "SKILL.md"), "utf8"), step.notice({ channel: "dev" }), step.notice({ minVersion: "0.8.0" })];
+  for (const text of texts) assert.doesNotMatch(text, /no update needs a PR|take no PR/);
+});
+
 test("update --rollback after an update leaves the file as it was before both", slow, (t) => {
   const p = scene(t, { channel: "stable" }), before = p.bytes();
   const [first, second] = [RELEASE, NEXT_RELEASE].map((version) => devPackage(t, version));

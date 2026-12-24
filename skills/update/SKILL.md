@@ -23,7 +23,7 @@ and existing ones are left byte for byte. New corrections go to their home under
    clone's version; `pin` in `trickster.config.json` when the project sets one). The target is the newest release tag
    (`git ls-remote --tags` of the plugin's repository, or the version the owner named); a project with `channel:
    "dev"` takes the newest tag, dev tags (`v<next>-dev.<N>`) included, and `trickster update` refuses a dev version in
-   a `stable` project. The config holds only `channel` and `minVersion` (the floor): no update needs a PR. A tag is
+   a `stable` project. The config holds only `channel` and `minVersion` (the floor): a PR is needed only when the update prints `commit <files> in a PR`. A tag is
    never moved. `trickster update --rollback` puts the previous saved copy back.
    - Same version as the pin and the plugin: the update re-saves this clone's pinned copy (a new clone, or a missing
      copy). Skip the plugin step: run `trickster update` and go to step 4.

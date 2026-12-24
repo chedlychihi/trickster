@@ -109,8 +109,8 @@ const MIGRATIONS = [{
   // Updates without a chore PR (#846): channel and floor replace the exact pin, which
   // lives in each clone's <state>/pkg/current.json; the old channel name "release" is "stable"
   to: 15,
-  notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; updates take no PR any more"
-    : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); updates take no PR any more`),
+  notice: (raw) => (raw.channel === "dev" ? "the config holds channel dev and no minVersion now; a later update needs a PR only when it says which files to commit"
+    : `the config holds channel and minVersion now (floor ${raw.minVersion ?? raw.trickster}); a later update needs a PR only when it says which files to commit`),
   config: ({ trickster, ...raw }) => (raw.channel === "dev" ? raw
     : { ...raw, channel: "stable", ...(raw.minVersion ?? trickster ? { minVersion: raw.minVersion ?? trickster } : {}) }),
 }, require("./migrations-16").STEP, {
