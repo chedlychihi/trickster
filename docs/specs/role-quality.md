@@ -165,4 +165,4 @@ Critic, part G: spec-reviewer 24-12 at 3c687829, 8 findings, all taken
 - G6: the mark `gap?:` and `--ask` → value 4.
 - G7: the simpler shape taken, with the fix round kept → value 3.
 - G8: window, counts and files of the last line → value 5, Touches.
-Owner: agreed 23-12, values c3f72f98, main ae7293d90
+Owner: agreed 24-12, values 413fc275, main 9a98e5dd7
