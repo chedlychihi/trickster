@@ -92,6 +92,7 @@ The user's answer (note on #1300): "a test audit in the same concept as the docu
    | gone | the tested file or function no longer exists | `git ls-files`, `git grep` |
    | covered | the remaining test, `file:line` | one planted fault |
 
+   - A row is a drop only when "What you lose" says "nothing". Else the test stays, or its missing check moves into the remaining test first (a `merge` row).
    - The remaining test is a keep row, not skipped, and in a lane: two tests never cover each other.
    - The table says "to be proven after your yes; if not, it stays". The PR lists what stayed.
    - Planted fault: in the audit's own worktree with no other change open. Change one value the dropped case asserts, never the syntax. The dropped and the remaining test both go red at their own assertion. Undo; `git diff` shows it gone.
