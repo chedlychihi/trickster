@@ -28,7 +28,7 @@
 
 A report's first line starts with one word, optionally `: <one clause>`.
 
-- Builders, fixers and test writers: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
+- Builders, fixers, test writers and the spec writer: `DONE`, `DONE_WITH_CONCERNS`, `PARTIAL` (done, part skipped: name the files or lanes),
   `NEEDS_CONTEXT` (a question for the owner, after the colon), `BLOCKED` (an obstacle no answer solves).
 - Reviewers: `APPROVED`, `CHANGES`, `BLOCKED`.
 - qa-runner: `GREEN`, `RED <n>`, `PARTIAL`.

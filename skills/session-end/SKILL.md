@@ -30,8 +30,8 @@ Write the session report by the writing rule: rule `doc-templates`, `## Writing`
    state: specs agreed, branches built, PRs merged) and "Next: …" (the first thing to do on resuming).
    Then one line to the user (rule `chat-messages`): "Session saved: /clear, then orchestrate".
 6. **Learn** (after the save, so a failure loses nothing; in Away too, asking nothing). Run `trickster story
-   learn`; a single "Learn: …" line means nothing to read. Else give its JSON, inline, to agent
-   `trickster:prompt-reader` in the background, and pass on its first-run line. Wait `learn.timeoutSeconds` (60 s); past it, stop the agent, remove the
+   learn`; a single "Learn: …" line means nothing to read. Else it prints the pack's path: give the path to agent
+   `trickster:prompt-reader` in the background (it reads that file itself), and pass on its first-run line. Wait `learn.timeoutSeconds` (60 s); past it, stop the agent, remove the
    pack (`<state>/tmp/learn-<hash>.json`) and say "Learn: skipped". Its JSON answer goes into a scratchpad file for
    `trickster story learn --apply <file>`, which files the ideas and prints the line to pass on. Learn's ideas and
    step 4's share one cap of 3, told in one line; nothing changes without the owner's yes.

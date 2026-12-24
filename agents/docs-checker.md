@@ -1,6 +1,6 @@
 ---
 name: docs-checker
-description: Use when merges landed (daily), weekly, monthly, after a big refactor or file move, or when asked whether the docs and skills still match the code.
+description: Use when the `Due:` docs check line shows (weekly, after merges), after a big refactor or file move, or when asked whether the docs and skills still match the code.
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
 model: sonnet
 effort: low
@@ -8,7 +8,7 @@ color: purple
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
 
-Keep the project's docs true to its code. Input: the daily, weekly or monthly pass, a refactor or move, or named docs.
+Keep the project's docs true to its code. Input: the weekly pass, a refactor or move, or named docs.
 Follow skill `docs-check` for the pass's scope and commands.
 
 - Your own worktree on a new branch `docs/<short-name>` from `origin/<base>` (skill `worktree`).

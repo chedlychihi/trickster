@@ -21,7 +21,7 @@ Print this table as it is: the commands the user types. A new user-typed skill a
 | `/where` | The walkthrough (the daily loop, where to look, the modes, Codex), where things live, the workflow's words. |
 | `/trickster:settings` | The settings profile: change how trickster works for you. |
 | `/sync` | Bring this clone onto the latest base branch and say which rules changed. |
-| `/retro` | Weekly or after a release: what went wrong, what helped, what to change. |
+| `/retro` | Weekly: what went wrong, what helped, what to change. |
 | `/docs-check` | Check that the docs and skills still match the code. |
 | `/project-cleanup` | Free space: old runs, merged worktrees and branches. |
 
