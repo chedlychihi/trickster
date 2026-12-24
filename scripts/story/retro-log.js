@@ -151,8 +151,23 @@ function closeLesson(store, id, n, how) {
     if (at < 0) return { status: 404, error: `#${found.item.id} has no open lesson ${found.item.id}.r${n}` };
     log[at] = { ...log[at], closed: { at: iso(now), by: "claude", ...how } };
     const item = M.touch({ ...found.item, log }, now);
-    return { status: 200, item, list: { ...list, items: list.items.map((one) => (one.id === item.id ? item : one)) } };
+    const facts = [], next = { ...list, items: list.items.map((one) => (one.id === item.id ? item : one)) };
+    return { status: 200, item, list: endEmptied(next, iso(now).slice(0, 10), now, facts, (one) => one.id === item.id), facts };
   });
+}
+
+/** A session story with no open lesson and no open step ends; its resolved fact goes into `facts` → the list */
+function endEmptied(list, date, now, facts, only = () => true) {
+  for (const item of list.items.filter((one) => "session" in one && one.stage !== "done" && one.title.startsWith(TITLE) && only(one))) {
+    const entries = (item.log || []).filter((entry) => entry.type === "retro");
+    if (!entries.length || entries.some((entry) => isLesson(entry) && !entry.closed) || (item.steps || []).some((step) => !step.done)) continue;
+    const moved = S.doneStory(list, item.id, { by: "claude", now });
+    if (moved.error) continue;
+    const noted = S.withItem(moved.list, item.id, (one) => M.logEntry(one, "note", `closed by retro ${date}`, { by: "claude", now }), { now });
+    list = noted.error ? moved.list : noted.list;
+    facts.push({ story: String(item.id), kind: "resolved", by: "claude", ts: iso(now), data: moved.item.resolution || {} });
+  }
+  return list;
 }
 
 /** The retro's gathered problems: every open lesson, the most repeated first */
@@ -198,15 +213,7 @@ function close(store, report) {
       if (hit) closed += 1;
       return hit ? { ...entry, closed: { at: iso(now), by: `retro ${date}` } } : entry;
     }) })) };
-    for (const item of list.items.filter((one) => "session" in one && one.stage !== "done" && one.title.startsWith(TITLE))) {
-      const entries = (item.log || []).filter((entry) => entry.type === "retro");
-      if (!entries.length || entries.some((entry) => isLesson(entry) && !entry.closed) || (item.steps || []).some((step) => !step.done)) continue;
-      const moved = S.doneStory(list, item.id, { by: "claude", now });
-      if (moved.error) continue;
-      const noted = S.withItem(moved.list, item.id, (one) => M.logEntry(one, "note", `closed by retro ${date}`, { by: "claude", now }), { now });
-      list = noted.error ? moved.list : noted.list;
-      facts.push({ story: String(item.id), kind: "resolved", by: "claude", ts: iso(now), data: moved.item.resolution || {} });
-    }
+    list = endEmptied(list, date, now, facts);
     return { status: 200, list, facts };
   });
   return done.error ? done : { closed, left: wanted.length - closed };

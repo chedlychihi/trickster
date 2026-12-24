@@ -20,11 +20,12 @@ proposal a reason. Away: proposals only.
 ## Old points
 
 A start, `card save`, `Points due on #<id>` or the status `Points:` line names `trickster story points <id>`.
-1. No due point: no agent. Only marked points: apply an empty file, `--yes none`. Else a detached worktree at `origin/<base>`, one `trickster:explore-cheap` run in it with the
-   printed points (marked ones left out; over 25: two runs). Save its lines as one file; remove the worktree.
-2. `story points <id> --apply <file>` shows point and quoted code; then `--yes <n,…>` for what is really built (`--yes
-   none`: none). Failed twice: `--apply --unread`.
-3. A point another branch settled, seen at its merge: the same file and call, no reader.
+1. No due point: no agent. No point with `mark: null` in `--json`: apply an empty file, `--yes none`. Else a detached worktree at `origin/<base>`, one
+   `trickster:explore-cheap` run in it with every `mark: null` point (over 25: two runs). Save its lines as one file; remove the worktree.
+2. Check each `old` and `twice` line too and set a wrong one to `open`: it drops without a yes, for good. `story points <id> --apply <file>` shows point and quoted
+   code; then `--yes <n,…>` for what is really built (`--yes none`: none). Failed twice: `--apply --unread`.
+3. A point another branch settled, seen at its merge: the same file and call, no reader for it. The story's other due points get step 1's read first: never write
+   `open` for a point nobody read.
 
 ## An idea or a finding
 

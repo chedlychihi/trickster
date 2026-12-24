@@ -65,6 +65,18 @@ test("a session story with automatic entries only ends, and the retro gathers no
   assert.equal(p.byTitle(p.sessionStories()[0].title).stage, "done");
 });
 
+test("closing the last open lesson ends an emptied session story", T, (t) => {
+  const p = intake(t, { story: false });
+  p.problem(null, "correction", "ask first");
+  p.problem(null, "correction", "say less");
+  p.problem(null, "red-check", "docs");
+  const { id, title } = p.sessionStories()[0];
+  p.ok("retro", "close", `${id}.r1`, "--reason", "said once é");
+  assert.notEqual(p.byTitle(title).stage, "done", "one lesson is still open");
+  p.ok("retro", "close", `${id}.r2`, "--reason", "said once é");
+  assert.equal(p.byTitle(title).stage, "done");
+});
+
 test("a ship that changes a playbook prints the story's open lessons with the closing command", T, (t) => {
   const p = shipping(t, { rules: { churn: false } });
   const { openStore } = require("../../scripts/story/store");
