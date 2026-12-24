@@ -21,6 +21,8 @@ A screen starts from this list: every entry of a spec's `Components:` line begin
 
 ## Type
 
+- Load drawn pairs only, into `.trickster/handoffs/<id>-drafts/fonts/`; gone at the yes to the spec, the picked files
+  once the builder has them.
 - Until the build the pick is a line under `## Type` in the story's spec; the build writes `## Type` here, each job by its
   style file name.
 - The picked font files and their licence stand in the project, never loaded from another server (a visitor's address

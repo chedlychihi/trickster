@@ -11,7 +11,7 @@ Values come from a system below, never a formula or memory.
 | "Make it better", a new part, a fix | no; the project's |
 | "Keep my colours" | no, not offered again for that screen |
 
-- `Problems:`: today's colours as a table (hand-off folder), `trickster palette check`; each break is a numbered problem.
+- `Problems:`: today's colours as a table, `trickster palette check`; each break is a numbered problem.
 - With looks: after the pick. Without: after `Problems:`, on today's main section.
 - Not run: `Colours: kept, <why>` in `## Screen brief`.
 
@@ -19,7 +19,8 @@ Values come from a system below, never a formula or memory.
 
 `| Role | Light | Dark |`; a cell is a colour or a style file name (`--accent`). Roles: `page`,
 `surface`, `raised`, `line`, `control line`, `focus`, `text`, `muted text`, `text on accent`, `accent`, `accent hover`,
-`good`, `warning`, `bad`. A brand colour goes in first, `kept`.
+`good`, `warning`, `bad`. A brand colour goes in first, `kept`; one system fills the empty roles,
+with its light or dark text on the accent, whichever reads.
 
 ## Sources
 
@@ -33,8 +34,6 @@ Values come from a system below, never a formula or memory.
 A line older than `referenceMaxAgeDays` is read again. Not reached: say so, today's colours stay.
 
 ## The run `Palettes:`
-
-The ux-reviewer.
 
 1. Fetch the raw file with the shell, take values by script, never a summary.
 2. `trickster palette check <file>`. A breaking source colour gives way to the next step of its scale, noted in the table
@@ -55,7 +54,7 @@ from GitHub's own design system." No ratio, role or hex. Answer: a number, a mix
 
 ## Fonts
 
-For a redesign, a new project without a font, or letters the user finds bad. Not for "make it better", a new part or a fix. A brand font or "keep my font" stays; only a missing code font is added. Nothing is searched.
+For a redesign, a new project without a font, or letters the user finds bad. Not for "make it better", a new part or a fix. A brand font or "keep my font" stays; only a missing code font is added.
 
 Files under `https://raw.githubusercontent.com/`.
 
@@ -69,13 +68,10 @@ Files under `https://raw.githubusercontent.com/`.
 
 - As published, with the licence text, `font-display: swap`. A pair lacking a script of the project's texts is left out,
   said in the message; none left: the computer's own.
-- `Palettes:` draws the letters too, in a second picture. At most three beside today's: two pairs and the
+- `Palettes:` draws the letters too, in today's colours, in a second picture; one round asks colours, then letters. At most three beside today's: two pairs and the
   computer's own (long lists: Plex or Geist; reading or presenting: Merriweather or Mona Sans). New project: black on white.
 - The download is asked once, a choice in a round that happens anyway (the pick of a look, else after `Problems:`): "To
-  show you real letters I load 2 free font pairs from their makers on GitHub (about 325 KB) into a work folder. OK?" A `decision`. No: today's and the computer's own only, `## Type`: `no downloads, <dd-mm>`,
-  not asked there again. At night nothing loads; the question waits.
-- Load drawn pairs only, into `.trickster/handoffs/<id>-drafts/fonts/`; gone at the yes to the spec, the picked files
-  once the builder has them.
+  show you real letters I load 2 free font pairs from their makers on GitHub (about 325 KB) into a work folder. OK?" Say the drawn pairs' sum. A `decision`. No: today's and the computer's own only, `## Type`: `no downloads, <dd-mm>`,
+  not asked again. At night nothing loads; the question waits.
 - Message: "`1 Plain (Recommended): easy to read in long lists. 2 Strong titles: for a page people see once. Or keep
   today's`. You see letters and colours together in the next drawing." Font names under the picture.
-- Then rule `screen-look`.
