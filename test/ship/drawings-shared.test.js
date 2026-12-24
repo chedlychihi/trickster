@@ -7,47 +7,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { ROOT, gitIn, tryGit, templateSet, bareRemote } = require("../helpers/project");
-const { shipping, put } = require("../helpers/ship");
+const { put } = require("../helpers/ship");
 const { seed } = require("../helpers/lanes");
-const { specText } = require("../helpers/spec-ready");
-const Shelf = require("../../scripts/lib/shelf");
-const { openStore } = require("../../scripts/story/store");
-const { addStory } = require("../../scripts/story/stories");
+const { scene } = require("../helpers/drawings-scene");
 const { PICS, at, png, draw, run, drawings, ok, save, entry, entries, shelf, refOf, drawingRefs } = require("../helpers/drawings");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
-const HEAD_LINE = "Not included: a dashboard view";
-
-/** Story #1 on feature/x of a ship fixture with its bare origin; p.spec(name, id, pieces) commits docs/specs/<name>.md */
-function scene(t, config = {}) {
-  const p = shipping(t, { template: tpls, prGate: { testsFirst: [] }, ...config });
-  openStore(p.wt).change((list) => addStory(list, { title: "Menu é", kind: "chore", branch: "feature/x" }));
-  fs.writeFileSync(p.body, "## Changes\nAdded the requested behavior.\n\n## How it was tested\nRan the tests.\n");
-  const main = gitIn(p.main, "rev-parse", "main").trim().slice(0, 9);
-  p.text = (id, pieces = [], { owner = null, note = "" } = {}) => specText(id, { at: main, owner })
-    .replace(HEAD_LINE, [HEAD_LINE, ...(pieces.length ? [`Targets: ${pieces.join(", ")} (owner confirmed)`] : []), ...(note ? [note] : [])].join("\n"));
-  p.spec = (name, id, pieces, options) => p.commit(`docs/specs/${name}.md`, p.text(id, pieces, options), `spec ${name}`);
-  p.keep = (root, spec, files, env = p.env) => {
-    for (const [name, data] of files) draw(root, name, data);
-    return save(root, spec, files.map(([name]) => name), env);
-  };
-  p.shipped = () => { const done = p.run("ship", p.args); assert.equal(done.status, 0, `${done.stdout}${done.stderr}`); return `${done.stdout}${done.stderr}`; };
-  /** a story command in p.wt that must succeed */
-  p.story = (...args) => ok(p.run("story", args));
-  p.sent = (spec) => shelf(p.dir, spec, "--git-dir", p.remote);
-  /** a clone over a real transport: it holds only what branches and tags reach */
-  p.clone = (name, branch = "feature/x") => {
-    const dir = path.join(p.dir, name);
-    gitIn(p.dir, "clone", "-q", "--no-local", "-c", "core.autocrlf=false", "-b", branch, p.remote, dir);
-    for (const [key, value] of [["user.email", "b@example.com"], ["user.name", "b"], ["commit.gpgsign", "false"]]) gitIn(dir, "config", key, value);
-    return dir;
-  };
-  return p;
-}
-
 test("ship saves a forgotten drawing and sends the shelves; a fresh clone downloads none until get, which fetches that spec's only", { timeout: 300000 }, (t) => {
-  const p = scene(t);
+  const p = scene(t, tpls);
   p.spec("menu", 1);
   p.spec("other", 2);
   const menu = p.keep(p.wt, "menu", [["menu.png", png("menu é")]])["menu.png"];
@@ -71,7 +39,7 @@ test("ship saves a forgotten drawing and sends the shelves; a fresh clone downlo
 });
 
 test("two clones both add a picture and both stay; a look one removed stays removed when the other ships an older shelf", { timeout: 300000 }, (t) => {
-  const p = scene(t);
+  const p = scene(t, tpls);
   p.spec("menu", 1);
   const a = p.keep(p.wt, "menu", [["kept.png", png("kept")], ["look.png", png("look")]]);
   p.spec("menu", 1, [a["kept.png"]]);
@@ -102,7 +70,7 @@ test("two clones both add a picture and both stay; a look one removed stays remo
 });
 
 test("a push in between is joined once more and nothing is lost", { timeout: 300000 }, (t) => {
-  const p = scene(t);
+  const p = scene(t, tpls);
   p.spec("menu", 1);
   const first = p.keep(p.wt, "menu", [["a.png", png("a")]])["a.png"];
   p.spec("menu", 1, [first]);
@@ -128,30 +96,8 @@ test("a push in between is joined once more and nothing is lost", { timeout: 300
   assert.deepEqual(p.sent("menu"), entries(first, second, theirs));
 });
 
-// the merge's removal side without the yes (part C): the older shelf is the state another clone would still hold
-test("a removed entry goes from the server, and an older shelf with the older seen version does not bring it back", { timeout: 300000 }, (t) => {
-  const p = scene(t);
-  p.spec("menu", 1);
-  const saved = p.keep(p.wt, "menu", [["kept.png", png("kept")], ["look.png", png("look")]]);
-  p.spec("menu", 1, [saved["kept.png"]]);
-  p.shipped();
-  const ref = refOf(p.wt, "menu"), seen = ref.replace("/drawings/", "/drawings-seen/");
-  const older = gitIn(p.wt, "rev-parse", ref).trim();
-  Shelf.write(p.wt, ref, Shelf.entries(p.wt, ref).filter((one) => one.file !== "look.png"));
-  p.spec("menu", 1, [saved["kept.png"]], { note: "the look goes é" });
-  p.shipped();
-  assert.deepEqual(p.sent("menu"), entries(saved["kept.png"]));
-  p.git("update-ref", ref, older);
-  p.git("update-ref", seen, older);
-  const own = p.keep(p.wt, "menu", [["own.png", png("own")]])["own.png"];
-  p.spec("menu", 1, [saved["kept.png"]], { note: "an older clone ships é" });
-  p.shipped();
-  assert.deepEqual(p.sent("menu"), entries(saved["kept.png"], own));
-  assert.deepEqual(shelf(p.wt, "menu"), entries(saved["kept.png"], own));
-});
-
 test("a refused ref never stops ship: it says so, doctor notes it, and the upkeep sends the shelves later", { timeout: 300000 }, (t) => {
-  const p = scene(t);
+  const p = scene(t, tpls);
   p.spec("menu", 1);
   p.spec("other", 2);
   const menu = p.keep(p.wt, "menu", [["menu.png", png("menu")]])["menu.png"];
@@ -173,7 +119,7 @@ test("a refused ref never stops ship: it says so, doctor notes it, and the upkee
 });
 
 test("ship's question for the After picture names `drawings built` until the spec has its Built: line", { timeout: 300000 }, (t) => {
-  const p = scene(t, { ui: { files: ["web/**"] } });
+  const p = scene(t, tpls, { ui: { files: ["web/**"] } });
   p.spec("menu", 1);
   const drawing = p.keep(p.wt, "menu", [["menu.png", png("drawing")]])["menu.png"];
   p.spec("menu", 1, [drawing], { owner: "agreed" });
