@@ -176,3 +176,11 @@ test("part E: Drift no longer lists a merged story that is not done, and still s
   assert.ok(!gaps.some((one) => one.gap === "merged-not-done"), "merged, not done");
   assert.ok((await h.done(dashboard)).rows.some((row) => row.id === merged), "it stands in Done");
 });
+
+test("part A: the joined names of the small fixes drop one closing full stop, so no full stop stands before a comma", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  for (let i = 0; i < 4; i++) h.merged(w, `Title of fix ${i}`, 20 - i, ["fixed", `repair number ${i}.`]);
+  const page = await h.board(t, await w.server(), { storage: h.seen(Date.now() - HOUR) });
+  await h.openDone(page, '[data-done-group="fixed"]');
+  assert.match(h.textOf(page, '[data-done-group="fixed"]'), /repair number 3 · repair number 2, and 2 more/);
+});
