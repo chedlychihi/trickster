@@ -201,6 +201,6 @@ Owner: recommended answers, unattended 25-12, values 71461add, main 9e9a59351
 
 ## Status
 
-- Done: spec revised after both critic reads; origin/main merged.
-- Next: tests, then part 1.
+- Done: spec revised after both critic reads; origin/main merged; tests first: this branch's `Tests first: auto look` commit.
+- Next: part 1.
 - Open: none.

@@ -62,6 +62,14 @@ test("night status: until when and since when, then four rows that say nothing w
   assert.ok(!fs.existsSync(path.join(p.state, "status.md")), "status.md was written");
 });
 
+// #1328 (docs/specs/auto-look.md value 9)
+test("night status: what merged on your standing yes since the night began, with its pictures", { timeout: 120000 }, (t) => {
+  const p = night(t, [linked(1, "Board"), linked(2, "Older")]);
+  const standing = (id, hours) => p.fact(id, "look-standing", { pr: id, sha: "a".repeat(40), pictures: ["After: Board 1440"] }, hours);
+  standing(1, 0.2); standing(2, 30);
+  assert.deepEqual(section(p.table(), "Your standing yes"), ["#1 Board: After: Board 1440"]);
+});
+
 test("night status: merged since the start, newest first, three named then +n, older merges left out", { timeout: 120000 }, (t) => {
   const p = night(t, [1, 2, 3, 4, 5].map((id) => linked(id, `Merge ${"abcde"[id - 1]}`)));
   [[1, 0.8], [2, 0.2], [3, 0.6], [4, 0.4], [5, 30]].forEach(([id, hours]) => p.fact(id, "merged", { pr: id }, hours));
