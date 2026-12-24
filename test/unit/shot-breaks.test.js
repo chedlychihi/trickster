@@ -8,7 +8,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawnSync, execFile } = require("node:child_process");
+const http = require("node:http");
+const { findBrowser, NO_BROWSER } = require("../../scripts/lib/browser");
+const REAL_ENV = { ...process.env }; // before helpers/project points HOME at a fake home, which a real Chrome does not start with
 const { ROOT } = require("../helpers/project");
 
 const judge = (records, options) => require("../../scripts/lib/shot-breaks").judge(records, options);
@@ -103,3 +106,28 @@ test("changed part: a page's part name is printed clean and cut", { timeout: 600
   assert.match(found[0], /^note: changed part\b/);
   assert.doesNotMatch(found[0], /[\u0000-\u001f]|x{41}/);
 });
+
+// journey font-missing (docs/specs/colour-system-fonts.md, test 3, #1278): a real installed Chrome or Edge, a local server on port 0.
+// "Here Sans" loads from a font of the computer (Arial, or DejaVu or Liberation on Linux)
+const FONT_PAGE = `<!doctype html><meta charset="utf-8"><style>
+@font-face { font-family: "Gone Sans"; src: url(/gone.woff2) format("woff2"); }
+@font-face { font-family: "Here Sans"; src: local("Arial"), local("DejaVu Sans"), local("Liberation Sans"); }
+.gone { font-family: "Gone Sans", sans-serif; } .here { font-family: "Here Sans"; } .own { font-family: system-ui; }
+</style><p class="gone">Missing</p><p class="here">Loaded</p><p class="own">The computer's own</p>`;
+
+test("shot --breaks names a declared font whose file is missing, not a loaded one or the computer's own",
+  { skip: findBrowser(process.env) ? false : NO_BROWSER, timeout: 180000 }, async (t) => {
+    const server = http.createServer((request, response) => { response.statusCode = request.url === "/" ? 200 : 404; response.end(request.url === "/" ? FONT_PAGE : ""); });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    t.after(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), "trickster fonts é "));
+    t.after(() => { try { fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
+    const env = { ...REAL_ENV, TEMP: work, TMP: work, TMPDIR: work };
+    delete env.TRICKSTER_BROWSER;
+    let child;
+    const run = await new Promise((resolve) => { child = execFile(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "shot", `http://127.0.0.1:${server.address().port}/`, "page.png", "--breaks"],
+      { cwd: work, env, encoding: "utf8", windowsHide: true, timeout: 90000 }, (error, stdout, stderr) => resolve({ status: error ? (error.code ?? 1) : 0, stdout, stderr })); });
+    child.kill();
+    assert.equal(run.status, 0, run.stderr + run.stdout);
+    assert.deepEqual(run.stdout.split(/\r?\n/).filter((line) => /^break/.test(line)), ['break: font not loaded "Gone Sans"', "breaks: 1"], run.stdout);
+  });

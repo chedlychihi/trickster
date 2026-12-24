@@ -39,10 +39,11 @@ function judge(records, { known = [] } = {}) {
   const before = new Set(known.map((line) => line.trim().replace(/^old: /, "break: ")));
   const lines = new Set();
   for (const record of records) {
-    let level = RULES[record.kind]?.(record);
-    if (!level || record.w <= 2 || record.h <= 2) continue;
+    const font = record.kind === "font"; // a font has no box and no path
+    let level = font ? "break" : RULES[record.kind]?.(record);
+    if (!level || (!font && (record.w <= 2 || record.h <= 2))) continue;
     if (record.intended) level = "note";
-    let line = `${level}: ${record.kind} ${clean(record.path, 160)} "${clean(record.text, 40)}"`;
+    let line = font ? `${level}: font not loaded "${clean(record.text, 40)}"` : `${level}: ${record.kind} ${clean(record.path, 160)} "${clean(record.text, 40)}"`;
     if (record.intended) line += ` (intended: ${clean(record.intended, 80)})`;
     lines.add(before.has(line) ? line.replace(/^\w+: /, "old: ") : line);
   }
@@ -147,6 +148,7 @@ function collect() {
       }
     }
   }
+  for (const face of document.fonts) if (face.status === "error") records.push({ kind: "font", text: face.family.replace(/^["']|["']$/g, "") });
   return records;
 }
 

@@ -132,6 +132,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         out(`Order: git can't read ${base}..${branch} (${String(error.stderr || error.message).trim().split("\n")[0]})`);
         return 1;
       }
+      for (const line of require("../checks/deleted-tests").reviewLines(cwd, { base, branch, config: store.config, store })) out(line); // #1274
       const order = Cards.testsFirst(Cards.commitsOf(log));
       out(order.ok ? 'Order: a "Tests first:" commit comes before the code.' : `Order: ${order.problem}`);
       out("Tests: run the affected test files once; the full suite runs in the ship check.");

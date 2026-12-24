@@ -2,7 +2,7 @@
 // Prints `lanes=["a","b"]` (the $GITHUB_OUTPUT format); runs no lane, writes no state. It runs the cheap gates (secret
 // scan, tests-first, rule churn) as the one-job form does, so a red gate makes the plan, and with it every result job, red.
 // Refusals throw.
-const { DEFAULT_CHECK, configChanges } = require("./unapproved");
+const { DEFAULT_CHECK, configChanges, configAtBase } = require("./unapproved");
 const { allLanes, changedFiles, checkPlan, reachLines } = require("./plan");
 const { cheapGates } = require("../checks/cheap-gates");
 
@@ -27,7 +27,7 @@ function planLine(ctx, opts = {}) {
   let clean;
   try { clean = cheapGates(ctx, changed, { base }); } finally { console.log = log; }
   if (!clean) throw new Error("the cheap gates are red (secret scan, tests-first or rule churn): see above");
-  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, configLanes: configChanges(root, base, config),
+  const plan = checkPlan(config, all ? [] : changed, { all, noPost: true, baseConfig: configAtBase(root, base), configLanes: configChanges(root, base, config),
     reach: require("./helper-reach").helperReach(root, allLanes(config)) });
   for (const line of reachLines(plan)) console.error(line);
   if (!plan.lanes.length) throw new Error("no lane selected: the plan is empty");

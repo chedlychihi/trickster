@@ -256,4 +256,4 @@ function main([, ref] = [], { cwd = process.cwd(), out = console.log, err = cons
   return lines.length ? 1 : 0;
 }
 
-module.exports = { matcher, shipParts, entriesOf, rowsOf, search, specStops, settle, runRows, main };
+module.exports = { matcher, shipParts, entriesOf, rowsOf, specsOf, search, specStops, settle, runRows, main };
