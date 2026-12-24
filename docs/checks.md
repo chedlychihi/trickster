@@ -140,9 +140,10 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   screenshots and a custom local-check. Every command is validated before any approval is saved: one refused
   command saves none. Each lane prints its usual approval line; already approved lanes are safe to repeat.
   The same guards as `approve <lane>` apply, including the owner's Allow prompt, the agent guard and the Away hold.
-- `lanes[].parts` (1 to 8, needs `testGlob`, #909): CI runs the lane as jobs `T.1of5` to `T.5of5`, part i every 5th file
-  from the i-th on. The lane's approval covers its parts; a part's green is never the lane's. No parts in a serial
-  profile or a local check; `check --lane T.2of5` runs one.
+- Parts (#909, #1269): CI runs a `testGlob` lane as jobs `T.1of3` to `T.3of3`, part i every 3rd file from the i-th on.
+  The plan takes the number from the job times on main, to keep a job under the base profile's `ci.partMinutes`
+  (3; 0 never splits); `lanes[].parts` (1 to 8) sets it exactly ([rules](specs/even-test-groups.md)). The lane's
+  approval covers its parts; a part's green is never the lane's. No parts in a serial profile or a local check.
 - Doctor hints GitHub's fork-PR setting to require approval for all outside collaborators.
 - The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits

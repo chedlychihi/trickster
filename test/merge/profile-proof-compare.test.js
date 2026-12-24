@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { hosted, refused, merged } = require("../helpers/ci-hosted");
-const { FLOW } = require("../helpers/ci-flow");
+const { FLOW, beforeTimes } = require("../helpers/ci-flow");
 const { secured } = require("../helpers/secured");
 
 const INSTALL = path.join(ROOT, "scripts", "install");
@@ -30,7 +30,8 @@ function generated() {
   assert.match(text, /TRICKSTER_SERIAL/, "generate() returns the one text with the TRICKSTER_SERIAL switch");
   return text;
 }
-const OLD = { "the one-job text": () => filled("trickster-ci.template.yml"), "the frozen #705 parallel text": () => filled("trickster-ci-parallel-705.template.yml") };
+const OLD = { "the one-job text": () => filled("trickster-ci.template.yml"), "the frozen #705 parallel text": () => filled("trickster-ci-parallel-705.template.yml"),
+  "the text without the token in the plan step of main": () => beforeTimes(generated()) };
 
 test("14: a PR that changes the workflow to anything but the new text is refused, even to the one-job text of today's files", { timeout: 240000 }, (t) => {
   const p = hosted(t, { base: { [FLOW]: generated() }, files: { [FLOW]: OLD["the one-job text"]() } });
