@@ -1,7 +1,7 @@
 // The round-cap question (#84 Part 0; work-router Part 3): the question step
 // the agent-stop hook writes after `review.fixRounds` fix rounds, and the owner's four answers to it. Only
-// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button close it; each answer resolves
-// the step first (a story with an open step can neither merge nor be resolved), then does its effects.
+// `trickster story answer` (never under TRICKSTER_AGENT) and the dashboard's answer button close it, as does an APPROVED on a
+// newer head (#1190, closeByApproval); each answer resolves the step first (a story with an open step can neither merge nor be resolved), then does its effects.
 // Tests: test/story/guardrails-answers.test.js, guardrails-rounds.test.js, guardrails-threats.test.js.
 const S = require("./stories");
 const Inbox = require("./inbox");
@@ -107,6 +107,15 @@ function closeHook(item, { pick, answer, by, now }) {
   return { ...item, steps, needs };
 }
 
+/** #1190: an APPROVED on a head past the question's sha, with no reviewer's CHANGES left open there, closes the question (it answers itself) */
+function closeByApproval(item, { role, sha, root, facts, refs, config, now }) {
+  const newer = (old) => old !== sha && require("node:child_process").spawnSync("git", ["merge-base", "--is-ancestor", old, sha], { cwd: root, windowsHide: true, timeout: 10000 }).status === 0;
+  if (!openOf(item)?.sha || !newer(openOf(item).sha) || require("../ship/approval-carry").openChanges(facts, refs, root, sha, { config }).length) return item;
+  const why = `closed by the ${role} verdict APPROVED at ${String(sha).slice(0, 9)}`;
+  const next = closeHook(item, { pick: isRoundCap, answer: () => why, by: "hook", now });
+  return M.logEntry(next, "note", `Round-cap question ${why}`, { by: "hook", now }).item;
+}
+
 const noVerdictOf = (item, step) => (step.text.startsWith(`No verdict: #${item.id} `) ? step.text.split(" ")[3] : null);
 
 /** A recorded verdict closes that role's "No verdict" question, and the log says which verdict */
@@ -195,4 +204,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, closeByVerdict, closeByMerge, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, closeByVerdict, closeByApproval, closeByMerge, answer, finish };
