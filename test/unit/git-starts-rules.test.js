@@ -1,3 +1,4 @@
+// early: checks git calls across the project
 // Rules of fewer git starts (docs/specs/fast-tests.md, Spec values 3 and 4, #914): an empty setting counts as present, a
 // value with a line break is read right, a folder outside git is not remembered (and a folder inside git is, once per
 // process). The mode rules guard today's answers; the folder rules are red until gitCommonDir keeps its answer.

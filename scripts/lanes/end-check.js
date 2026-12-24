@@ -41,11 +41,12 @@ async function staticGreen(ctx, opts) {
     const found = old.settle({ root: ctx.root, store, item: story, base, parts: opts.part });
     if (found.note) console.log(found.note);
     problems.push(...found.refusals, ...(found.hint ? ["a part's check: add --part <letter>"] : []));
-    if (!problems.length) { // #1260: on GitHub, and with none, no test runs on this PC
+    if (!problems.length) { // #1260: on GitHub, and with none, only the early tests run on this PC
       if (require("../story/builder-check").placeOf(ctx.root, ctx.config, { here: opts.here, all: opts.all }).value === "pc") problems.push(...[await old.runRows(ctx, found.rows, files)].filter(Boolean));
       else if (found.rows.length) console.log(`old tests with a row, not run here: ${found.rows.join(" ")}`);
     }
   }
+  if (isEndCheck(opts) && !problems.length) problems.push(...await require("../checks/early-tests").run(ctx, { base, files }));
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));
   return !problems.length;
 }
@@ -79,6 +80,8 @@ async function githubCheck(ctx, opts, inSlot) {
   if (!opts.all && value === "new") return inSlot(() => profileCheck(ctx, opts, value));
   if (!opts.all && value === "none") return profileCheck(ctx, opts, value);
   if (value === "related" && where.value === "github" && !opts.here) {
+    const red = await require("../checks/early-tests").run(ctx, { base: opts.base || ctx.config.branches.base }); // #1282: they run also here
+    if (red.length) { console.error(red.join("\n")); return 1; }
     console.log("Profile related: only the affected test files on the PC; no larger check"); return 0;
   }
   return null;

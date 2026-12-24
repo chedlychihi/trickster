@@ -20,6 +20,7 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
   const id = (value) => local(value);
   if (command === "idea") {
     if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: story idea "<text>" [--why "<what and why>"] [--file <path>]… [--gap] [--track <id|name>]');
+    if (/^[a-z-]+$/.test(rest[0].trim())) return fail(`story idea: "${rest[0]}" is one word, not an idea; to see the stories run trickster story list`);
     const why = String(option("--why") ?? "").trim();
     if (why.startsWith("--") || (rest.includes("--why") && option("--why") === undefined)) return fail('--why needs its text: --why "<what and why>"');
     const files = rest.flatMap((arg, at) => (arg === "--file" ? [rest[at + 1] ?? ""] : []));
@@ -66,17 +67,20 @@ function run(command, rest, { store, env, out, err, local, cwd, caller }) {
     return 0;
   }
   if (command === "log") {
-    if (option("--kind") === "note" && require("./list-notes").isPunch(S.find(store.read(), target.id).item))
+    const kind = option("--kind") || "note"; // a text alone is a note
+    if (kind === "note" && require("./list-notes").isPunch(S.find(store.read(), target.id).item))
       return fail('Punch lists take no new note: a find is one line under Ideas: trickster story idea "<file>: <text>" --why "<what and why>"');
-    const flags = ["--kind", "--by", ...OPTIONS.map((name) => `--${name}`)];
+    const flags = ["--kind", "--by", "--why", ...OPTIONS.map((name) => `--${name}`)];
+    const bad = rest.find((arg, at) => arg.startsWith("--") && !flags.includes(arg) && !flags.includes(rest[at - 1]));
+    if (bad) return fail(`story log: unknown flag ${bad}; a note is trickster story log ${target.id} "<text>", a decision adds --kind decision`);
     const words = rest.slice(1).filter((arg, index, args) => !flags.includes(arg) && (index === 0 || !flags.includes(args[index - 1])));
     const typed = Object.fromEntries(OPTIONS.map((name) => [name, option(`--${name}`)]).filter(([, value]) => value !== undefined));
-    if (typed.idea !== undefined && option("--kind") !== "decision") return fail("--idea marks a decision: use --kind decision");
+    if (typed.idea !== undefined && option("--kind") !== "decision") return fail(`--idea marks a decision: trickster story log ${target.id} --kind decision --idea "<text>"`);
     const Ideas = require("./owner-ideas");
     const marked = typed.idea !== undefined;
     const done = mutate((list) => S.withItem(list, target.id, (item) => {
       if (marked) { typed.ideaText = Ideas.clean(typed.idea); typed.idea = Ideas.ideasOf(item).reduce((top, one) => Math.max(top, one.n), 0) + 1; } // the store's lock gives the number
-      return M.logEntry(item, option("--kind"), words.join(" ") || typed.ideaText || "", { ...options, fields: typed, cli: true });
+      return M.logEntry(item, kind, words.join(" ") || typed.ideaText || "", { ...options, fields: typed, cli: true });
     }, options));
     if (done === 0 && marked) {
       let hasSpec = true;

@@ -1,7 +1,7 @@
 // Faults of the built board (.trickster/handoffs/965-ux-reviewer-built.md; #965). Hooks: board-sections-sample.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { world, github, pr, ago, words, stateOf, open, need, section, press, point, lib } = require("../helpers/board-sections-sample");
+const { world, github, pr, ago, words, stateOf, open, need, section, press, point, rightClick, lib } = require("../helpers/board-sections-sample");
 
 const card = (page, id) => need(page, `[data-card="${id}"]`);
 const column = (page, id) => need(page, `[data-column="${id}"]`);
@@ -49,7 +49,7 @@ test("the closed Needs you says a row's sentence and its wait as one sentence", 
   assert.match(said, /The page is ready for you, waits \d+ min/);
 });
 
-test("Space on an idea opens Quick look with its whole text", { timeout: 120000 }, async (t) => {
+test("a right click on an idea opens Quick look with its whole text", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const long = "[Board] A very long idea whose title goes on well past the sixty letters a list keeps of it";
   const id = w.add("short", {});
@@ -57,8 +57,7 @@ test("Space on an idea opens Quick look with its whole text", { timeout: 120000 
   const page = await open(t, await w.server());
   await page.until(() => page.$(`[data-idea="${id}"]`), 6000, "the idea");
   const line = need(page, `[data-idea="${id}"]`);
-  point(page, line);
-  press(page, page.doc.body, " ");
+  rightClick(page, line);
   await page.until(() => words(page.$("[data-look]")).includes("only in the whole text"), 6000, "Quick look with the text");
   assert.ok(words(page.$("[data-look]")).includes("letters a list keeps of it"), "the whole title");
   press(page, page.$("[data-look]"), "Escape");

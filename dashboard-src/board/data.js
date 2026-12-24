@@ -1,10 +1,11 @@
 // The Board's data: what each part draws, worked out once from `rows` (the stories) and `meta` (the rest of /api/state), docs/specs/
 // new-dashboard-data.md. Pure. The one list of what waits for the owner is the server's (`status.needsList`): nothing here counts it a
 // second way. Which stage a story stands in is the server's record (`meta.views`), never worked out here.
-import { titleOf } from "../shared/words.js";
+import { startOfDay, titleOf } from "../shared/words.js";
 import { WAITS, waitingOf, gapsOf } from "../shared/pipeline.js";
 
 const CORE = ["todo", "spec", "tests", "building", "checks", "look", "merge"];
+const DAY = 86400000;
 const byOrder = (a, b) => (a.order ?? a.id) - (b.order ?? b.id) || a.id - b.id;
 
 export const rowsOf = (state) => Object.values(state.rows);
@@ -25,7 +26,10 @@ export function stageOfRow(meta, row) {
   return own.from === row.stage || row.stage === "hold" ? own.stage : row.stage;
 }
 
-export const GROUPS = ["next", "loose", "later", "hold"]; // the order they stand in To do
+export const GROUPS = ["next", "loose", "later", "hold", "new", "week", "old"]; // the order of the joined To do column: stories, then ideas by age
+export const AGES = new Set(["new", "week", "old"]);
+export const daysOf = (row, now) => Math.max(0, Math.round((startOfDay(now) - startOfDay(Date.parse(row.addedAt) || 0)) / DAY));
+const ageOf = (row, now) => { const days = daysOf(row, now); return days === 0 ? "new" : days <= 7 ? "week" : "old"; };
 const TONES = ["red", "quiet", "work"]; // then still, then on hold
 
 /** What moves on a story: "red", "quiet" (every agent silent), "work", or null */
@@ -43,20 +47,22 @@ const newest = (a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) |
 
 /** The columns in order, each with its stories as they stand in it, and what the card and the column's head say of each */
 export function columnsOf(meta, rows, now = Date.now()) {
-  const columns = (meta.columns || ["inbox", ...CORE].map((id) => ({ id }))).map((one) => ({ ...one, rows: [], tones: new Map(), groups: new Map() }));
+  // ideas are a stage of their own in the data and stand in To do's column (docs/specs/board-follow-ups-cards.md, "The joined column")
+  const columns = (meta.columns || CORE.map((id) => ({ id }))).filter((one) => one.id !== "inbox").map((one) => ({ ...one, rows: [], tones: new Map(), groups: new Map() }));
   const at = new Map(columns.map((one) => [one.id, one]));
   for (const row of rows) {
-    const column = at.get(stageOfRow(meta, row));
-    if (!column || (column.id === "inbox" && asleep(row, now))) continue;
+    const stage = stageOfRow(meta, row), idea = stage === "inbox";
+    const column = at.get(idea ? "todo" : stage);
+    if (!column || (idea && asleep(row, now))) continue;
     const record = meta.views?.[row.id] || {};
     column.rows.push(row);
     column.tones.set(row.id, toneOf(meta, row, record, now));
-    if (column.id === "todo") column.groups.set(row.id, row.stage === "hold" ? "hold" : record.group || "later");
+    if (column.id === "todo") column.groups.set(row.id, idea ? ageOf(row, now) : row.stage === "hold" ? (record.from === "hold" && record.group) || "hold" : record.group || "later"); // a record behind its row says nothing of a hold
   }
   const asked = new Set((meta.status?.needsList || []).filter((one) => WAITS.includes(one.kind)).map((one) => one.id));
   for (const one of columns) {
     const rank = (row) => (one.id === "todo" ? GROUPS.indexOf(one.groups.get(row.id)) : one.tones.get(row.id) ? TONES.indexOf(one.tones.get(row.id)) : row.stage === "hold" ? 4 : 3);
-    one.rows.sort(one.id === "inbox" ? newest : (a, b) => rank(a) - rank(b) || byOrder(a, b));
+    one.rows.sort((a, b) => rank(a) - rank(b) || (AGES.has(one.groups.get(a.id)) ? newest(a, b) : byOrder(a, b)));
     const open = one.rows.filter((row) => row.stage !== "hold");
     one.queued = open.length > 0 && open.every((row) => meta.views?.[row.id]?.merging);
     one.asks = open.some((row) => { const record = meta.views?.[row.id] || {}; return asked.has(row.id) && (one.id !== "merge" || (!record.open && !record.lows && !record.merging)); });

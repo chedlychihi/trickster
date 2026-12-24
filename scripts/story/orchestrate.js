@@ -27,7 +27,7 @@ const age = (iso, now) => (iso ? now - Date.parse(iso) : Infinity);
  * prs: gh's [{ number, state, headRefName, baseRefName, isDraft }]; built: the ids with a built fact → [{ id, kind, text, fix }].
  * A round (stories sharing a branch) is one line; a story whose agent gave news in 2 h is being worked on
  */
-function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Date.now() }) {
+function leftOut({ stories, branches = [], prs = [], built = new Set(), shipped = new Set(), now = Date.now() }) {
   const found = [];
   const ahead = new Map(branches.map((branch) => [branch.name, branch.ahead]));
   const lastNews = (story) => Math.min(age(story.agentAt, now), ...[...(story.steps || []), ...(story.log || [])].map((one) => age(one.at, now)));
@@ -44,7 +44,7 @@ function leftOut({ stories, branches = [], prs = [], built = new Set(), now = Da
     const done = isAhead && [story, ...roundOf(story)].some((one) => built.has(one.id));
     if (pr?.state === "MERGED" && story.specsPr !== pr.number && story.stage !== "done") {
       found.push({ id: story.id, kind: "merged-not-moved", text: `#${story.id} ${story.title}: PR #${pr.number} merged${pr.baseRefName ? ` into ${pr.baseRefName}` : ""}, story still ${story.stage}`, fix: `trickster story watch --once (or ${FIX})` });
-    } else if (done && (!pr || pr.isDraft) && SHIPPING.includes(story.stage)) {
+    } else if (done && (!pr || (pr.isDraft && !shipped.has(pr.number))) && SHIPPING.includes(story.stage)) {
       once({ id: story.id, kind: "ready-to-ship", text: `#${story.id} ${story.title}: built on ${branch}, ${pr ? `draft PR #${pr.number}` : "no PR"}${story.route ? `, route ${story.route.path}` : ""}${round(story)}`, fix: "ship it (skill ship-a-branch), then trickster story fact <id> shipped --data '{\"pr\":<n>}'" });
     } else if (isAhead && ["todo", "inbox"].includes(story.stage)) {
       once({ id: story.id, kind: "work-not-started", text: `#${story.id} ${story.title}: commits on ${branch}, story still ${story.stage}${round(story)}`, fix: `the fact of what happened (trickster story fact ${story.id} tests-written|built …) and a step where it is` });
@@ -94,7 +94,8 @@ function gather(store, { env = process.env, cwd = process.cwd() } = {}) {
   const { issues, issuesRead } = readOpenIssues({ env, cwd });
   const { facts } = Facts.readFacts(store.factsFile);
   const built = new Set(facts.filter((one) => one.kind === "built").map((one) => localIdOf(one, store.clone())).filter((id) => id !== null));
-  return { branches, prs, prsRead, issues, issuesRead, facts, built };
+  const shipped = new Set(facts.filter((one) => one.kind === "shipped" && localIdOf(one, store.clone()) !== null).map((one) => one.data?.pr));
+  return { branches, prs, prsRead, issues, issuesRead, facts, built, shipped };
 }
 
 /** A running dashboard or the loaded plugin older than main's pin, each a line with its fix (#293) */
@@ -122,10 +123,11 @@ function awayLines(store, from, { env = process.env, cwd = process.cwd() } = {})
   const shipped = of(["shipped", "pr", "approved"]).map((one) => ({ id: one.id, number: Number(one.data?.pr || byId.get(one.id)?.link?.pr) })).filter((one) => one.number > 0);
   if (shipped.length) {
     try {
-      const approved = new Set(of(["approved"]).map((one) => one.id));
+      const { lookCalled } = require("../ship/accept"), all = Facts.readFacts(store.factsFile).facts; // #1265: a later call ends the approval
+      const approved = new Set(of(["approved"]).map((one) => one.id).filter((id) => !lookCalled(all, [String(id), require("./clone").refOf(id, store.clone())], store.root)));
       const prs = (ghJson(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,state,isDraft,reviewDecision,statusCheckRollup"], { env, cwd, timeout: 8000 }) || [])
         .map((pr) => ({ ...pr, reviewDecision: shipped.some((one) => one.number === pr.number && approved.has(one.id)) ? "APPROVED" : pr.reviewDecision }));
-      const waiting = require("./needs-you").mergeable(prs, { list: store.config.prGate?.requiredChecks, repo: require("../dashboard/prs").githubRepo(cwd) }).map((pr) => pr.number);
+      const waiting = require("./needs-you").mergeable(prs, { list: store.config.prGate?.requiredChecks, repo: require("../dashboard/prs").githubRepo(cwd), shipped: new Set(of(["shipped"]).map((one) => one.data?.pr)) }).map((pr) => pr.number);
       section("PRs waiting for you:", shipped.filter((one) => waiting.includes(one.number)).map((one) => `PR #${one.number} (${name(one.id)})`));
     } catch { lines.push("! GitHub not readable: PRs waiting for you not checked"); }
   }

@@ -1,3 +1,4 @@
+// early: reads every agent, skill and rule
 // Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
 // command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
@@ -11,10 +12,10 @@ const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
 const SKILLS = ["checkup", "extend", "references", "session-end", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess", "regroup", "recap", "questions", "settings"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-look", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-look", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages", "colour-system", "motion-system"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "extend", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init", "changes", "audit", "runs"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "extend", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init", "changes", "audit", "runs", "palette"];
 const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "drawings", "track", "look-shown", "refact", "sweep", "can-start"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
@@ -174,6 +175,12 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
+});
+
+test("first check green (#1282): whole-project tests carry `early:`, and a pull request opens green, never by hand around the ship", () => {
+  assert.match(read("rules", "test-quality.md"), /`early:`/);
+  assert.match(read("skills", "ship-a-branch", "SKILL.md"), /opens green|draft until [^.]*green/i);
+  assert.match(read("skills", "ci-failure", "SKILL.md"), /`early:`/);
 });
 
 module.exports = { mechanical };

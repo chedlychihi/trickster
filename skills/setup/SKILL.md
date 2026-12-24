@@ -49,7 +49,7 @@ A first setup of a project with own agents, hooks or plan files, or `trickster a
    `trickster setup --answers <file>` (on a re-run Claude Code asks the owner first: every `trickster setup` has an ask rule, and a subagent never runs it). On a first
    setup with GitHub CI, write without `extras.ci` and `extras.profile` (the workflow is one fixed file and needs no pinned copy). It writes: the
    config, `.gitignore`, `.claude/settings.json`, the `## Workflow` block in `CLAUDE.md`, missing playbooks and the clone letter (each:
-   `reference.md`). It runs no lane command. Invalid answers write nothing: fix and rerun.
+   `reference.md`). It runs no lane command. Invalid answers write nothing: fix and rerun. First setup: ask `settings` "Ship and merge".
 5. **Pinned copy.** Run `trickster update`. It saves the SHA-verified copy the hooks run. After a first setup with GitHub
    CI, run step 4 again with both keys.
 6. **Git hooks and status line.** Run `trickster doctor --git-hooks`, with `--chain` when the owner said yes in step 3. Without that yes,

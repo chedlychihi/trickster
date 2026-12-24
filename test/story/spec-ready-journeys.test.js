@@ -78,7 +78,7 @@ test("ready-refused: the check runs before the tests-first gate and its early re
   const saved = p.run("card", "save", "1", risky);
   assert.equal(saved.status, 1, saved.stdout);
   assert.match(saved.stderr, /the spec is not ready: no spec found/);
-  assert.doesNotMatch(saved.stderr, /no tests-written fact/, "the spec comes first");
+  assert.match(saved.stderr, /the spec is not ready[\s\S]*no tests-written fact/, "one list, the spec first"); // #1273 value 2
 });
 
 test("ready-warn: specReady warn prints the same line with warning: in front and goes on at every door", { timeout: 240000 }, (t) => {

@@ -41,7 +41,7 @@ test("a live change and a further draw leave a column's card list and its scroll
     assert.equal(list.scrollTop, 120, `${when}: the scroll stays`);
   };
   const before = page.$$(`${column} [data-card]`).length;
-  page.see(page.$(column));
+  page.$(`${column} [data-section-more] button`).click(); // a To do section is cut at 5 (#1271): "n more" draws on
   await page.until(() => page.$$(`${column} [data-card]`).length > before, 6000, "more cards");
   same("after the further draw");
   const shown = Number(page.$(`${column} [data-card]`).getAttribute("data-card"));

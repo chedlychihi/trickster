@@ -31,7 +31,7 @@ const headOf = (store, branch) => (branch ? spawnSync("git", ["rev-parse", "--ve
 function specOf(store, list, item, facts, sources) {
   const Ready = require("./spec-ready");
   const agreedFact = facts.findLast((one) => one.kind === "spec-agreed" && nowOf(store) - Date.parse(one.ts) <= store.config.state.retentionDays * 86400000);
-  const found = [...(sources.get(item.id)?.sources || [])].filter((one) => !one.key.startsWith("card:") && one.ids[0] === item.id);
+  const found = [...(sources.get(item.id)?.sources || [])].filter((one) => !one.key.startsWith("card:") && one.ids.includes(item.id));
   const texts = found.map((one) => ({ key: one.key, ref: one.ref, text: String(spawnSync("git", ["show", `${one.ref}:${one.key}`], { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 10000 }).stdout || "").replace(/\r\n?/g, "\n") }));
   const own = texts.filter((one) => one.text && !/^(?:Belongs to|Replaced by) \S/m.test(one.text));
   if (!own.length) return texts.length ? { side: true } : agreedFact ? { critiqued: true, agreed: true, findings: 0, answered: 0, buildItems: 0 } : undefined;
@@ -89,7 +89,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
 function stepsOf(store, { budgetMs = null, unread, only } = {}) {
   const whole = store.read(), list = only ? { ...whole, facts: whole.facts, items: whole.items.filter((item) => item.id === only) } : whole; // `only`: one story's rows
   const specs = (only ? [] : list.items).filter((item) => item.stage !== "done" && !item.inbox && item.route?.path !== "tiny" && isAbove(list, item));
-  const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, budgetMs }) : new Map();
+  const sources = specs.length ? require("./specs").specSources(store, specs.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, shared: true, budgetMs }) : new Map();
   const ship = shipMore(store), plan = planMore(store, list, { sources, unread });
   const stories = new Map();
   let steps = openSteps(store, { list, more: (item, story, facts) => {
@@ -157,7 +157,10 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
     case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${start("pr-shipper", `${card()} Ship stopped${why}`)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
-    case "round-due": return builder();
+    case "round-due": {
+      const called = Review.callRound(store, facts, story.head);
+      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start)}` : builder();
+    }
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
     case "run-missing": return `no run for this head on PR #${story.pr}: check GitHub Actions`;

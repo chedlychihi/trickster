@@ -19,7 +19,7 @@ A later profile name keeps these overrides; `--clear --proof` or `--clear --ci-p
 worked out by `profileAt` from the base's definitions (never the branch's; an unreadable base is strict) and the diff: a
 changed file on the router's risky list, a risky route, or an unread diff gives `strict`, whatever was chosen. Today only
 `review`, `local` and `ci.required` act: under `strict` `merge` and the train ask the security-reviewer's APPROVED at the PR
-head (its isolation checks are part of that review). An approval stays until its subject changes (`docs/specs/path-by-risk.md`), and one refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
+head (its isolation checks are part of that review). A security approval stays while no changed file is on the risky list, decides for a gate, steers agents, installs, builds or starts something, or is no plain file (`docs/specs/risk-follows-change.md`); the card-reviewer reads every kept change and can end the approval with the class `needs-security-look`. One refusal names every missing role, open CHANGES and red required check, and under proof `ci` also wait for the runs of `strict.ci.required` (see "The GitHub route"). `ci.runs` is only
 printed: the generated workflow runs both systems. `ship` follows from a later part of `docs/specs/gates-read-profile.md`.
 When `local` is `affected`, `check --light` also prints an `affected:` block after that line: the test files a scan of
 imports and paths says the change reaches, with a reason each. On the local route it is a plan only; every selected lane
@@ -70,6 +70,9 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - `trickster check` plans the lanes from the files the branch changed (a lane runs when one of its `files` globs
   matches; a `test/helpers/*.js` edit: only the lanes whose tests reach it, `docs/specs/helper-lanes.md`), runs them (one attempt, a timeout kills the process tree) prints each.
   `--lane <name>`: one lane; `--all`: all, no cache; `--light` is the shipping check.
+- A lane with `files: []` runs only with `--all` or `--lane`, also after a config edit (kept: the fallback lane, one
+  with `testGlob`, one that had files on the merge base). The check names it: `left out: …`. A lane running over 2
+  minutes prints a line, then every 5: `<lane>: 12 min (usually 110), last: "…"`.
 - `runtime.parallelLanes` (default `false`; `true` or 1-8) runs independent lanes side by side, longest first; a lane
   with `alone: true`, the local check and the screenshot lane run by themselves afterwards. A side-by-side `node --test`
   lane gets its share of the processors. Spec: `docs/specs/parallel-lanes.md`.
@@ -110,7 +113,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   files, paths from the project root); nothing is printed when none is over 20 s.
 - `check` and `ship` keep the last 20 runs of each test file (time, pass or fail, content) in the trust folder
   (`test-history.json`), from Node's runner or from a lane's `junit: "<report.xml>"`: a repository-relative `.xml` path
-  git ignores, removed before each run of the lane. A file red then green on the same content is flaky; one over
+  git ignores, removed before each run of the lane. A file red then green on the same content is flaky (over 5 from one red run: one idea); one over
   `tests.slowFileSeconds` (default 100) in 3 runs in a row is slow. `tests.onFinding` is `story` (default: one
   idea per file and kind), `report` (one line) or `off`; a finding is not repeated for 30 days and never changes the
   check's result. The daily run measures up to three new slow files in the background and the cause goes on the finding's idea; `trickster tests why <file>` asks by hand and refuses a lane the owner has not approved. `--all` and `--no-post` write no history. Spec: `docs/specs/test-health.md`.
@@ -190,7 +193,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
   PR head's green: one wait on the PR's own head, then push and merge. Any other version commit posts no local status and calls the
   same wait for that exact new head under CI proof. Local proof gates the Version commit
   once, runs every lane, and reads no CI. GitHub CI proof never uses `checks.json` as proof.
-- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`) keeps its approvals over a clean merge of main only while those three files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
+- A PR that edits the approval gate (`approval-carry.js`, `merge-gate.js`, `route.js`, `approval-subject.js`, `settings-diff.js`) keeps its approvals over a clean merge of main only while those files are the same at the approved and the new head (`not carried: 2g`); CI at the new head is still required.
 
 ## The local gate
 

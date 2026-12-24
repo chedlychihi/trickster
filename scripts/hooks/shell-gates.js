@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hook PreToolUse (Bash / PowerShell): the shell gates in one node start (#410): git-flags,
-// no-python, shell-traps, pr-format, lost-worktree (#919), wide-run (#1208), in that order (the last three read files, the others are pure). Four starts under load
+// no-python, shell-traps, pr-format, lost-worktree (#919), wide-run (#1208), secret-read (#1274), in that order (pr-format, lost-worktree and wide-run read files). Four starts under load
 // hit the 15 s hook limit, and Claude Code then ran the action unchecked. First refusal wins (exit 2, its message on stderr only);
 // a gate that throws leaves one stderr line and the loop goes on (a crash never skips the next gate); a prompting trap's context
 // is kept and printed as one JSON object on exit 0. Never prints a permissionDecision: it only refuses or stays silent.
@@ -14,6 +14,7 @@ const GATES = [
   { name: "pr-format", check: (input) => require("./pr-format").gate(input) },
   { name: "lost-worktree", check: (input) => require("./lost-worktree").gate(input) }, // #919: after the others, so their own texts come first
   { name: "wide-run", check: (input) => require("./wide-run").gate(input) }, // #1208: reads git and the base config, only for a wide command
+  { name: "secret-read", check: (input) => require("./secret-read").gate(input) }, // #1274
 ];
 
 const READ_MS = 10000;

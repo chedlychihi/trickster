@@ -1,3 +1,4 @@
+// early: checks every test folder
 // Story #1129, part A of docs/specs/test-layout-move.md (row 9, rule R1): every lane owns one folder under test/.
 // Each lane's `testGlob` is exactly `test/<lane>/**/*.test.js`; every folder under test/ except helpers and fixtures is
 // a lane's; no *.test.js sits outside a lane folder; each tracked test file is in exactly one `expandLane` result,
@@ -53,6 +54,8 @@ test("each tracked test file is in exactly one lane, and the lanes add up to the
 // Red: a test path under scripts/ or test/ that matches no tracked file, in a comment, in a lane folder (or journeys),
 // or flat under a name that a lane folder has. Other paths are fixtures' own.
 const MADE_UP = {
+  "test/merge/risk-follows.test.js": ["test/unit/plain.test.js"],
+  "test/merge/settings-and-day-merge.test.js": ["test/unit/old.test.js", "test/unit/new.test.js"],
   "scripts/checks/mechanical.js": ["test/phase4b-docs.test.js", "test/lane-guard.test.js", "test/fixture-budget.test.js"], // old layout, still accepted (#1149)
   "test/unit/mechanical-layouts.test.js": ["test/lane-guard.test.js"], // the old layout on purpose
   "test/docs/config-format-8.test.js": ["test/journeys/c.test.js"],
@@ -63,6 +66,7 @@ const MADE_UP = {
   "test/ship/red-evidence-writers.test.js": ["test/a.test.js"],
   "test/unit/affected-check.test.js": ["test/lib/a.test.js"],
   "test/unit/approval-subjects.test.js": ["test/unit/plain.test.js"],
+  "test/unit/early-tests.test.js": ["test/unit/notes.test.js", "test/unit/ok.test.js", "test/unit/hang.test.js"],
   "test/unit/import-map.test.js": ["test/lib/a.test.js", "test/lib/b.test.js", "test/lib/d.test.js", "test/lib/e.test.js"],
   "test/unit/lanes-2.test.js": ["test/a.test.js"],
   "test/unit/spec-use-cases.test.js": ["test/unit/x.test.js"],

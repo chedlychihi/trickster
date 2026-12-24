@@ -56,11 +56,16 @@ const counted = (item) => (item.steps || []).filter((step) => (step.type ?? "tas
 /** place, group, steps, parts and track of every record */
 function standing(state, records) {
   const todo = state.list.items.filter((item) => records.get(item.id)?.stage === "todo" && !records.get(item.id).hold);
-  const key = [state.stamps, JSON.stringify(state.config), todo.map((item) => item.id).join(",")].join("|");
+  const held = state.list.items.filter((item) => records.get(item.id)?.stage === "todo" && records.get(item.id).hold);
+  const key = [state.stamps, JSON.stringify(state.config), [todo, held].map((set) => set.map((item) => item.id).join(",")).join(";")].join("|");
   const old = kept.get(state.store.dir);
   if (old?.key === key) return old.made;
   const above = new Set(todo.filter((item) => isAbove(state.list, item)).map((item) => item.id));
-  const places = new Map(orderOf(state, (item) => above.has(item.id)).map((id, at) => [id, at + 1]));
+  // a story on hold above the plan's line, among the first 6 with the held ones counted, stands under Next (board-follow-ups-cards.md)
+  const planned = new Set(state.list.line ? [...above, ...held.filter((item) => isAbove(state.list, item)).map((item) => item.id)] : []);
+  const order = orderOf(state, (item) => above.has(item.id) || planned.has(item.id)); // worked out once for both
+  const places = new Map(order.filter((id) => above.has(id)).map((id, at) => [id, at + 1]));
+  const early = new Set(order.filter((id) => planned.has(id)).slice(0, NEXT_SIZE));
   const tracks = new Map((state.plan.tracks || []).filter((track) => !track.retiredAt).map((track) => [track.id, { id: track.id, name: track.name }]));
   const made = new Map();
   for (const item of state.list.items) {
@@ -69,7 +74,7 @@ function standing(state, records) {
     const out = {}, track = tracks.get(item.track), place = places.get(item.id), steps = counted(item);
     if (track) out.track = track;
     if (place) out.place = place;
-    if (record.stage === "todo") out.group = record.hold ? "hold" : place <= NEXT_SIZE ? "next" : !track && !place ? "loose" : "later";
+    if (record.stage === "todo") out.group = record.hold ? (early.has(item.id) ? "next" : "hold") : place <= NEXT_SIZE ? "next" : !track && !place ? "loose" : "later";
     if (steps.length) {
       const next = steps.find((step) => !step.done), parts = new Set(partSteps(item));
       out.steps = { done: steps.filter((step) => step.done).length, all: steps.length, ...(next ? { next: short(next.text) } : {}) };
@@ -89,7 +94,7 @@ function checkOf(state, item) {
   const open = (state.prs || []).find((one) => one.number === item.link?.pr);
   if (open) {
     if (!CI[open.ci]) return undefined;
-    const row = state.prChecks?.rows.find((one) => one.pr === open.number);
+    const row = state.prChecks?.rows.find((one) => one.pr === open.number && one.state !== "green"); // a passed one says the same as before
     const parts = row?.parts || [], failed = parts.filter((one) => one.state === "red").length, part = row?.failed || parts.find((one) => one.state === "running")?.name;
     return { state: CI[open.ci], ...(parts.length ? { done: parts.filter((one) => ["green", "skipped"].includes(one.state)).length, all: parts.length } : {}),
       ...(failed ? { failed } : {}), ...(part ? { part } : {}), ...(row?.startedAt ? { at: row.startedAt } : {}), from: "github" };

@@ -7,6 +7,7 @@ const { readSession } = require("../story/handoffs");
 const { readJson } = require("../lib/artifacts");
 const { agentsOf } = require("./running");
 const { columnOf } = require("./placement");
+const { shownNeeds } = require("../story/steps");
 const { stagesOf, extensionKinds } = require("../story/stages");
 
 const { RUN_ID, readChecks } = require("../lib/check-runs"); // moved to lib/check-runs.js (#698)
@@ -53,7 +54,9 @@ function readState(root, { now = Date.now() } = {}) {
   // a finished story that a project's stage after Merge still draws stays on the board (#1175)
   const stages = stagesOf(store.config?.extensions || []).stages, extra = extensionKinds(store.config);
   const waits = (item) => item.stage === "done" && columnOf(item, stages, kinds, null, extra) !== "done";
-  return { stamps, waits, root, store, config: store.config, list, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
+  // #1273 value 11: the page gets one open question a story; the list keeps its hidden `view` and `facts`
+  const drawn = Object.create(Object.prototype, { ...Object.getOwnPropertyDescriptors(list), items: { value: list.items.map(shownNeeds), enumerable: true, writable: true, configurable: true } });
+  return { stamps, waits, root, store, config: store.config, list: drawn, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, readChecks, flat, unparented, RUN_ID };

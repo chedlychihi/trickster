@@ -44,7 +44,7 @@ test("Reports shows the rows newest first with their story or the whole goal, fi
   const page = await openDocs(t, s.where);
   const table = page.$('[data-docs="all"]');
   const shown = rows(page, '[data-docs="all"]');
-  assert.deepEqual(titles(shown).slice(0, 5), s.docs.slice(0, 5).map((one) => one.subject));
+  assert.deepEqual(titles(shown).slice(0, 5), ["Built", "Built", "Security review", "Built", "Night report"], "named by role, not by heading");
   assert.match(words(table.querySelector("[data-list-foot]")), /^2 more/, "the rest scrolls inside (#965)");
   const story = shown[0].querySelector(`a[href="/story/${s.building}"]`);
   assert.equal(words(story), "Temp folders", "the story's title is the link");
@@ -60,7 +60,7 @@ test("the night report opens as read-only text with its path, and closing return
   rows(page, '[data-docs="all"]').find((el) => el.getAttribute("data-kind") === "night").querySelector("[data-doc-open]").click();
   await page.until(() => page.$("[data-dialog] [data-doc-text]"), 6000, "the document's window");
   const said = words(page.$("[data-dialog]"));
-  for (const part of ["7 stories merged", CHIPS.night, "session-reports/night-run.md", "Read only"]) assert.ok(said.includes(part), part);
+  for (const part of ["7 stories merged", CHIPS.night, "session-reports/night-report-run.md", "Read only"]) assert.ok(said.includes(part), part);
   const text = page.$("[data-doc-text]").textContent;
   assert.ok(text.includes("## Merged") && text.includes("One helper for every git call"), "the file's text as written");
   assert.equal(page.$("[data-dialog] textarea"), null, "nothing to edit");
@@ -90,6 +90,35 @@ test("a story's target and after screenshots are no row of Reports (#965)", { ti
   assert.equal(rows(page, '[data-docs="all"]').filter((el) => el.getAttribute("data-kind") === "pictures").length, 0, "left out of Reports (#965)");
 });
 
+test("a report's name, second line and sign say what it is and how it ended", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const sha = "a".repeat(40);
+  const doc = (role, minutes) => { const id = w.add(`story of ${role}`); w.doc(`.trickster/handoffs/${id}-${role}.md`, minutes); return id; };
+  const verdict = (id, role, value) => w.fact(id, "verdict", { role, verdict: value, sha }, 5);
+  const approved = doc("card-reviewer", 1), changes = doc("security-reviewer", 2), critic = doc("spec-reviewer", 3);
+  const tests = doc("test-writer", 4), unknown = doc("window-cleaner", 5), settled = doc("ux-reviewer", 6);
+  verdict(approved, "card-reviewer", "APPROVED");
+  verdict(changes, "security-reviewer", "CHANGES");
+  verdict(settled, "ux-reviewer", "CHANGES");
+  w.fact(settled, "built", { branch: "feature/a", commit: sha }, 1);
+  w.fact(critic, "critiqued", { branch: "feature/a", commit: sha, spec: "docs/specs/a.md", findings: "8" }, 5);
+  put(w.main, "session-reports/night-report-24.md", "# Night report: 7 stories merged\n", 7);
+  const page = await openPage(t, await w.server(), "/new", {});
+  await page.until(() => page.$("[data-columns]"), 6000, "the Board");
+  await section(page, "reports", "[data-doc]");
+  await page.until(() => page.$('[data-section="reports"] [data-show-all]') || page.$$('[data-section="reports"] [data-doc]').length === 7, 6000, "the seven rows");
+  const reports = page.$$('[data-section="reports"] [data-doc]');
+  const want = [
+    [/Code review\s*Approved/, "green"], [/Security review\s*Points to fix/, "amber"], [/Spec review\s*8 points/, "amber"],
+    [/Tests written\s*Hand-off/, "blue"], [/window.cleaner\s*Hand-off/i, "blue"], [/Screen review\s*Points to fix/, "grey"],
+    [/Night report\s*7 stories merged/, "violet"],
+  ];
+  want.forEach(([said, sign], at) => {
+    assert.match(words(reports[at].querySelector("[data-doc-title]").parentElement), said);
+    assert.equal(reports[at].querySelector("[data-sign]")?.getAttribute("data-sign"), sign, String(said));
+  });
+});
+
 /** Reports open with 45 documents, 20 read; `scroll(row)` moves the list to that row and tells the page */
 async function longReports(t) {
   const w = world(t);
@@ -105,7 +134,7 @@ async function longReports(t) {
     for (const name of ["scroll", "Scroll"]) list.dispatchEvent(new page.doc.defaultView.Event(name));
     await page.until(() => true);
   };
-  const all = () => titles(rows(page, '[data-docs="all"]'));
+  const all = () => rows(page, '[data-docs="all"]').map(words); // each has its own minute: names repeat
   const foot = () => words(page.$('[data-section="reports"] [data-list-foot]'));
   const asked = () => page.requests.filter((one) => one.path.startsWith("/api/reports?from=")).map((one) => one.path);
   return { page, hold, scroll, all, foot, asked };

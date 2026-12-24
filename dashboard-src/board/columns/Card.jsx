@@ -4,23 +4,24 @@
 import { createContext } from "preact";
 import { memo } from "preact/compat";
 import { useContext, useState } from "preact/hooks";
-import { Icon } from "../../shared/Icon.jsx";
+import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Box } from "../Box.jsx";
 import { cardOf } from "../card-model.js";
+import { PictureStrip } from "../../shared/PictureStrip.jsx";
+import { RightClick } from "../../shared/RightClick.jsx";
 
-/** { meta, rows, askOf } of the Board, so that the columns between need not hand it on */
+/** { meta, rows, askOf, onPicture } of the Board, so that the columns between need not hand it on */
 export const CardData = createContext({ meta: {}, rows: {} });
 
 const Pieces = ({ tones, label }) => <span class="segs" role="img" aria-label={label}>{tones.map((tone, at) => <i key={at} data-tone={tone || undefined} />)}</span>;
 
-function Picture({ picture }) {
-  const [seen, setSeen] = useState({});
-  const mine = seen.src === picture.src ? seen : {};
+/** Every picture of the story, one in view; a click opens it in the picture window */
+function Pictures({ pictures }) {
+  const [at, setAt] = useState(0), { onPicture } = useContext(CardData);
+  const shown = Math.min(at, pictures.length - 1), picture = pictures[shown];
   return <span class="kp" data-card-picture>
-    {mine.failed ? <span class="no">Could not read the picture</span>
-      : <span class="frame-img"><img src={picture.src} alt="" loading="lazy" class={mine.wide ? "wide" : undefined}
-        onLoad={(event) => setSeen({ src: picture.src, wide: event.currentTarget.naturalWidth >= 1000 })} onError={() => setSeen({ src: picture.src, failed: true })} /></span>}
-    <span class="kpn"><span title={picture.name}>{picture.name}</span>{" "}<span>{picture.count}</span></span>
+    <PictureStrip pictures={pictures} at={shown} onAt={setAt} onOpen={(n) => onPicture?.(pictures, n)} />
+    <span class="kpn"><span title={picture.name}>{picture.name}</span>{" "}<span>{shown + 1} of {pictures.length}</span></span>
   </span>;
 }
 
@@ -33,28 +34,28 @@ function StepBar({ bar, attr }) {
 
 function CardView({ card }) {
   const [open, setOpen] = useState(false);
-  const { id, tone, workers, check, reason, steps, partsBar, parts, picture } = card;
+  const { id, tone, workers, check, reason, steps, partsBar, parts, pictures } = card;
   const below = workers.length || check || reason || steps || parts;
   const cls = ["k", tone === "red" ? "bad" : tone, card.hold && "hold", card.need && "asks"].filter(Boolean).join(" ");
   return (
-    <article class={cls} data-card={id} data-tone={tone || undefined}>
+    <article class={cls} data-card={id} data-s={card.edge} data-tone={tone || undefined}>
       <div class="ks">
         <span class="kt2" data-card-title title={card.full}><a class="klink" href={`/story/${id}`} title={card.full}>{card.title}</a></span>
         {card.need && <span class="x-m you" data-card-need role="img" aria-label={card.need} title={card.need}>!</span>}
         <span class="ktop"><em>#{id}</em>
           <span class={card.track ? "ktr" : "ktr none"} title={card.track ? `Track: ${card.track}` : undefined}><Icon name="flag" size={13} /><span>{card.track || "No track"}</span></span>
-          <span class="ql" aria-hidden="true"><Icon name="eye" size={15} /><kbd>Space</kbd></span>
+          <RightClick />
           {card.place && <b class={card.place.n === 1 ? "kchip next pl" : "kchip pl"} data-card-place title="Place in the plan">{card.place.word}</b>}
           {card.held && <span class="kn pl">{card.held}</span>}
         </span>
-        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact, at) => <span key={fact.text} title={fact.tip || undefined}>{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}
+        {card.facts.length > 0 && <span class="ku3">{card.facts.map((fact) => <span key={fact.text} class={fact.sign && `fs ${fact.sign}`} title={fact.tip || undefined}>{fact.sign === "spec" && <Glyph stage="spec" />}{fact.sign === "tests" && <Icon name="done" size={13} />}{fact.text}</span>).flatMap((one, at) => (at ? [" · ", one] : [one]))}</span>}
       </div>
-      {picture && <Picture picture={picture} />}
+      {pictures.length > 0 && <Pictures pictures={pictures} />}
       {below ? <div class={workers.length || check ? "kf" : "kf plain"}>
         {workers.map((one, at) => <span class="kw1" key={at} data-card-agent data-quiet={one.quiet ? "" : undefined}>
           <span class="tile" data-role-tone={one.tone}><Icon name="wrench" size={12} /></span><b>{one.role}</b><span class={one.quiet ? "t-quiet" : undefined}>{one.time}</span>
         </span>)}
-        {check && <span class="kck" data-card-check><Icon name="shield" size={16} />
+        {check && <span class={check.passed ? "kck ok" : "kck"} data-card-check><Icon name="shield" size={16} />
           <span class="prog">{check.pieces.length > 0 && <Pieces tones={check.pieces} label={check.lines.join(". ")} />}
             {check.lines.map((line) => <span key={line} class={check.failed ? "t-bad" : undefined}>{line}</span>)}</span>
         </span>}

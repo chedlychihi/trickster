@@ -71,7 +71,7 @@ function questionText(id, fixRounds, findings, more) {
 }
 
 /** The item with its question step added (written by the hook, on `sha`, holding `findings`) or its open one joined by them */
-function ask(item, { sha, findings, fixRounds, more, now }) {
+function ask(item, { sha, findings, fixRounds, more, now, session = process.env.CLAUDE_CODE_SESSION_ID }) {
   const open = (item.steps || []).find((step) => isRoundCap(step) && step.by === "hook" && !step.done);
   const at = new Date(now).toISOString();
   if (open) {
@@ -83,18 +83,28 @@ function ask(item, { sha, findings, fixRounds, more, now }) {
   }
   const id = item.nextStep || Math.max(1, ...(item.steps || []).map((step) => step.id + 1));
   const text = questionText(item.id, fixRounds, findings, more);
-  const step = { ...makeStep(id, text, { now, type: "question" }), by: "hook", sha, findings };
+  const step = { ...makeStep(id, text, { now, type: "question" }), by: "hook", sha, findings, ...(session ? { session } : {}) };
   const needs = [item.needs, `${askLine(id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs, updatedAt: at };
 }
 
-/** #876: the "No verdict" question (a reviewer role stopped twice with no verdict line), once: the item with its step, else unchanged */
-function askNoVerdict(item, { role, now }) {
+/** #876, #1273 value 11: a reviewer role stopped twice with no verdict line: a note in the story's log and one line to the main
+ * conversation, once until that role's next verdict; no question */
+function noteNoVerdict(item, { role, now, dir, session }) {
   const head = `No verdict: #${item.id} ${role} stopped twice without a verdict line`;
-  if ((item.steps || []).some((step) => step.type === "question" && !step.done && step.by === "hook" && step.text.startsWith(`No verdict: #${item.id} ${role} `))) return item;
-  const id = item.nextStep || Math.max(1, ...(item.steps || []).map((step) => step.id + 1));
-  const step = { ...makeStep(id, head, { now, type: "question" }), by: "hook" };
-  return { ...item, steps: [...(item.steps || []), step], nextStep: id + 1, needs: [item.needs, `${askLine(id)} ${clip(head, 160)}`].filter(Boolean).join("\n"), updatedAt: new Date(now).toISOString() };
+  const last = (item.log || []).findLast((one) => one.text === head || (one.type === "report" && one.role === role && one.sha));
+  if (last?.text === head) return item;
+  require("../hooks/agents-status-lib").push(dir, session, `trickster: ${head}`);
+  return { ...M.logEntry(item, "note", head, { by: "hook", now }).item, updatedAt: new Date(now).toISOString() };
+}
+
+/** #1273: the "No verdict" questions an older version left open close once, at a session start */
+function closeNoVerdicts(store) {
+  const left = (item) => (item.steps || []).some((step) => step.type === "question" && step.by === "hook" && !step.done && noVerdictOf(item, step));
+  if (!store.read().items.some(left)) return;
+  store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => (left(item)
+    ? { ...closeHook(item, { pick: (step) => noVerdictOf(item, step), answer: () => "closed: a missing verdict is a note now", by: "hook", now: store.now() }), updatedAt: new Date(store.now()).toISOString() }
+    : item)) } }));
 }
 
 /** #1151: the hook's open questions that `pick` takes, closed with `answer(step)`, their needs-you lines gone; no ruling */
@@ -108,13 +118,6 @@ function closeHook(item, { pick, answer, by, now }) {
 }
 
 const noVerdictOf = (item, step) => (step.text.startsWith(`No verdict: #${item.id} `) ? step.text.split(" ")[3] : null);
-
-/** A recorded verdict closes that role's "No verdict" question, and the log says which verdict */
-function closeByVerdict(item, { role, verdict, sha, now }) {
-  const why = `closed by the ${role} verdict ${verdict} at ${String(sha).slice(0, 9)}`;
-  const next = closeHook(item, { pick: (step) => noVerdictOf(item, step) === role, answer: () => why, by: "hook", now });
-  return next === item ? item : M.logEntry(next, "note", `No verdict question ${why}`, { by: "hook", now }).item;
-}
 
 /** The story's merge of PR `pr` at `at` closes the hook's questions asked before it; `facts`: the story's own */
 function closeByMerge(item, { pr, at, facts, by }) {
@@ -195,4 +198,4 @@ function finish(store, id, drop, { now, env = process.env } = {}) {
   return found.skipped ? { ...done, note: found.skipped } : done;
 }
 
-module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, askNoVerdict, closeByVerdict, closeByMerge, answer, finish };
+module.exports = { unattendedSince, unattendedRefusal, WORDS, USAGE, isRoundCap, openOf, startRefusal, parse, questionText, ask, noteNoVerdict, closeNoVerdicts, closeByMerge, answer, finish };
