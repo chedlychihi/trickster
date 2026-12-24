@@ -205,6 +205,7 @@ None. The coordinator took the three recommendations (own agents' lines in their
 ## Status
 
 Draft, 24-12: critiqued at d3e34b6f, all findings written in; not agreed. Next: the user's Q&A.
+tests first: the branch's `Tests first:` commit.
 
 ## Critique
 
