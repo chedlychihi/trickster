@@ -13,6 +13,7 @@ in the team playbook.
 - Name the session's goal and plan from the hand-off, the owner confirms; report at the end whether it was met.
 - Start or refresh the dashboard silently; in Away start one if none runs, keep any running one. Give one address or reason line. After Away expires, `--ensure` waits for the owner's next message and says why.
 - An approved review plus green checks: merge without asking, outside Away.
+- Hotfix by the main conversation (a standard change: agreed once, no new question; owner 24-12): it fixes at once, without the short spec and its Q&A round, when all of these hold: the cause is proven in the code, the fix sits in one place, a failing test shows the fault first, and no agreed value, screen, setting or safety gate changes for the worse. The independent review, the green check and the merge rules stay. Any of them unclear: a normal story.
 - When the owner is stopping for the day with specced work left, offer a Night plan before they leave.
 - No cloud sessions: builds go to local builder agents or Codex.
 - Every hand-off has "Milestones this session:" and "Next:" lines.

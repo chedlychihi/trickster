@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { sourceVersion } = require("../lib/source");
+const { sourceVersion, sourceReader } = require("../lib/source");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { retainLanes } = require("../lib/retention");
 const { CONFIG_FILE } = require("../lib/config");
@@ -69,13 +69,13 @@ function fileBase(root, lane, parts, pass = [], again) {
 }
 
 /** A test file's hash: its text and every repository file it requires or imports by a relative literal, transitively */
-function fileHash(root, file) {
+function fileHash(root, file, read) {
   const seen = new Set(), hash = createHash("sha256");
   const visit = (rel) => {
     if (seen.has(rel)) return;
     seen.add(rel);
     let text;
-    try { text = fs.readFileSync(path.join(root, rel), "utf8"); } catch { hash.update(`${rel}\0<missing>\0`); return; }
+    try { text = read(rel).toString("utf8"); } catch { hash.update(`${rel}\0<missing>\0`); return; }
     hash.update(`${rel}\0`).update(text).update("\0");
     for (const spec of scan(text).requires) {
       const next = resolve(root, rel, spec);
@@ -96,7 +96,8 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...
   return require("./runner").runLane(root, lane, { ...options,
     reuse: () => {
       base = fileBase(root, lane, parts, options.pass);
-      hashes = Object.fromEntries(parts.paths.map((file) => [file, fileHash(root, file)]));
+      const read = sourceReader(root);
+      hashes = Object.fromEntries(parts.paths.map((file) => [file, fileHash(root, file, read)]));
       const saved = noCache ? {} : cache.files(lane.name, base);
       const wanted = only || parts.paths;
       ran = wanted.filter((file) => saved[file] !== hashes[file]);
@@ -106,7 +107,8 @@ function runFileCachedLane(root, lane, parts, { cache, noCache, rerun, only, ...
     save: (result, one, cut) => {
       rerun?.save(one, cut);
       const green = result.status === "green" && base === fileBase(root, lane, parts, options.pass, true);
-      const fresh = green ? ran.filter((file) => fileHash(root, file) === hashes[file]) : [];
+      const read = green && sourceReader(root);
+      const fresh = green ? ran.filter((file) => fileHash(root, file, read) === hashes[file]) : [];
       return cache.saveFiles(lane.name, base, { green: Object.fromEntries(fresh.map((file) => [file, hashes[file]])), drop: green ? [] : ran });
     },
   });
