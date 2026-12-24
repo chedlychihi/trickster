@@ -191,6 +191,11 @@ async function main(rest, { store, env, out, cwd = process.cwd(), caller = () =>
     if (!rest.includes("--no-status") && starts.some((text) => text.startsWith("Line reached"))) {
       // only the main conversation with the user there removes anything (#1191)
       if (!caller() && require("../lib/workflow-mode").currentMode(cwd, store.config) !== "Away") require("./cleanup").atLineReached(store.root, out);
+      // the test audit offer (#1300, value 4): not in a night run either
+      if (!caller() && !require("./next-start").unattendedOf(store)) {
+        const text = require("../lanes/test-offer").offer(store, list.items);
+        if (text) out(text);
+      }
     }
     for (const item of list.items.filter((one) => one.stage !== "done" && require("./spec-parts").heldBig(one))) out(`#${item.id} left out: too big for a night`);
     // a free builder slot with a ready story (#376); the running builders from the agents-status hook's list
