@@ -23,6 +23,7 @@ Leaving and off: none: a line with a number brings the old way back
 2. **Workflow file**: the text `trickster update --workflow` writes: the plan step of runs on main gets `GH_TOKEN`.
 3. **Config format**: 23 becomes 25, as the last updates wrote it in the main checkout.
 4. **Deny rules**: the six rules for `trickster audit --stories` in `.claude/settings.json`, as the last update wrote them.
+5. **Time limit**: `install`: `timeoutMinutes` goes from 30 to 45, because as one job it needs up to 33 minutes on Windows.
 
 Nothing else changes in the three files. The pull request changes the config and a workflow file, so only the owner merges it.
 
@@ -33,13 +34,19 @@ Nothing else changes in the three files. The pull request changes the config and
 - .claude/settings.json
 - test/docs/dev-config-format.test.js
 
+## Parts
+
+| Part | One concern | Build items |
+|---|---|---|
+| B | This repository drops its numbers and takes the new workflow file | 1 |
+
 ## Alternatives and non-goals
 
 None: the product's own spec weighed them, this only switches it on here.
 
 ## Design probe
 
-Uncovered: a run in which the times cannot be read; value 3 of `even-test-groups.md` covers it (up to 4 jobs per big group).
+Uncovered: the nightly Windows run is split by Ubuntu times, since the 8 runs read are push runs without Windows jobs (gaps list, `scripts/lanes/lane-times.js`).
 General form: the split by measured time is the product's part, for every project; this is only this repository's use of it.
 Wins: nobody updates numbers when a group grows; the main checkout is clean again.
 Cost: one small pull request that the owner merges by hand.
@@ -61,6 +68,11 @@ Journey dev-config-format (`test/docs/dev-config-format.test.js`, updated):
 1. this repository's config → no group sets `parts` (value 1)
 
 By hand, on the pull request's own run: the jobs per group and the slowest part, compared with the last run on main.
+
+## Critique
+Critic: spec-reviewer 24-12 at 1d44a758, 2 findings
+- 1 taken: `install` as one job can run over its 30 minutes on Windows at night → Spec value 5.
+- 2 taken as a follow-up: Windows times are never read here → Design probe, gaps list.
 
 ## Status
 

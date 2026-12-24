@@ -109,7 +109,7 @@
     },
     {
       "name": "install",
-      "timeoutMinutes": 30,
+      "timeoutMinutes": 45,
       "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/install/**",
