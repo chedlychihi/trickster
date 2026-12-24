@@ -88,7 +88,7 @@ Leaving and off:
 6. **Ship and merge are their own question**, at setup and in `/trickster:settings`: "May trickster open and merge pull requests without asking you each time?"
    - Yes: as today. No: `trickster setup --ship ask` writes ask rules for `trickster ship` and `trickster merge` in both shells; `--ship free` takes exactly these out.
    - The question says: "No" stops a night run at its first pull request, and not what auto merge starts by itself.
-   - Existing installs keep theirs.
+   - Existing installs keep their yes.
 
 **Part C: less waiting, one note**
 7. **`files: []` means only in the full run, also on a config edit.** No new setting. The check, the plan job and the merge gate leave such a group out and print: `left out: release (files: [], only with --all). Try it: trickster check --lane release`.
@@ -146,7 +146,7 @@ Leaving and off:
 | 5 | one line every 5 minutes | all output: thousands of lines | the dashboard only |
 | 6 | group by the red run | a limit on notes: hides real ones | 354 notes |
 
-Point 7, `lanes[].bases`, is an own story. A pull request pointed at another branch later starts no new GitHub run and would merge without the extra group; doing it right changes every project's workflow file and the merge gate. Until then a group's command can read `GITHUB_BASE_REF` (`env.pass`), on GitHub only.
+Point 7, `lanes[].bases`, is an own story. A pull request pointed at another branch later starts no new GitHub run and would merge without the extra group; doing it right changes every project's workflow file and the merge gate. Until then a group's command can read `GITHUB_BASE_REF` (`env.pass`), on GitHub.
 
 **Extra prompts a day** (this project, 15-12 to 24-12, one a call):
 - Deny rules and the gate: 0, they refuse and never ask.
@@ -162,9 +162,9 @@ Changeability: env file names stay in `isEnvFile`, the offered list in `plugin-s
 Loop: a deleted test opens it, a reason or its return closes it, the red check notices.
 
 ## Rollout
-- No config format step. The update names `.claude/settings.json` for a pull request, as today.
+- No config format step. The update names `.claude/settings.json` for a pull request.
 - An open branch with deleted tests goes red until it has its reasons.
-- Undo: revert the part. An older copy ignores the new field in the test history.
+- Undo: revert. An older copy ignores the new field in the test history.
 
 ## Contract
 - New: the commit line `Test dropped: <file or folder/**>: <reason>`; `read` on kept rows of `takeover.json`; `trickster setup --ship ask|free` (asks first, as every `setup`); the check lines of values 1, 7 and 8.
