@@ -122,4 +122,4 @@ Owner: recommended answers, unattended 24-12, values b238939a, main 511bb21ec
 
 ## Status
 
-24-12: agreed as part of #1307; no tests, nothing built.
+25-12: agreed as part of #1307; tests first: 7940d2d3; nothing built. Journey ci is in `test/install/ci-route-setup-pr.test.js` (the named file is at the line limit).
