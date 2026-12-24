@@ -176,4 +176,10 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
 });
 
+test("first check green (#1282): whole-project tests carry `early:`, and a pull request opens green, never by hand around the ship", () => {
+  assert.match(read("rules", "test-quality.md"), /`early:`/);
+  assert.match(read("skills", "ship-a-branch", "SKILL.md"), /opens green|draft until [^.]*green/i);
+  assert.match(read("skills", "ci-failure", "SKILL.md"), /`early:`/);
+});
+
 module.exports = { mechanical };
