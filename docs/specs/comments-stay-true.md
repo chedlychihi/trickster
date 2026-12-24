@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# Comments in code stay true (#1304)
+
 Feature: Comments in code stay true (#1304)
 Goal: the orchestrator finds its way by comments, so a stale or sloppy one (comment rot) must not slip in.
 Who: whoever changes code (builder, test-writer, main conversation, Codex); the card reviewer, at every review.
