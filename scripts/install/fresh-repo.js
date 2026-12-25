@@ -7,6 +7,7 @@ const path = require("node:path");
 const { repoState, repoLine, defaultBase, redact, git } = require("./repo-state");
 const { ghRun } = require("../lib/gh");
 const { withDefaults } = require("../lib/config");
+const { real } = require("../lib/commit-words");
 
 const FILES = ["trickster.config.json", ".gitignore", ".claude/settings.json", "CLAUDE.md"];
 const text = (run) => redact(`${run.stdout || ""}${run.stderr || ""}`.trim());
@@ -34,9 +35,10 @@ function after(cwd, repo, { out, err, env }) {
   if (!state.commit) {
     const files = commitFiles(top, withDefaults(JSON.parse(fs.readFileSync(path.join(top, "trickster.config.json"), "utf8").trimStart())));
     if (!repo.commit) { out(`First commit not made. Run: git add -- ${files.join(" ")} && git commit -m "Set up trickster" -- ${files.join(" ")}`); return 0; }
-    const added = git(top, ["add", "--", ...files], env), made = added.status === 0 ? git(top, ["commit", "-q", "-m", "Set up trickster", "--", ...files], env) : added;
+    const added = git(top, ["add", "--", ...files], env);
+    const made = added.status === 0 ? real((message) => git(top, ["commit", "-q", "-m", message, "--", ...files], env), { subject: "Set up trickster" }) : added;
     if (made.status !== 0) { err(`First commit failed; nothing is committed:\n${text(made)}\nFix it, then run /trickster:setup again`); return 1; }
-    out(`Committed ${files.length} files on ${base}: "Set up trickster"`);
+    out(`Committed ${files.length} files on ${base}: "${text(git(top, ["log", "-1", "--format=%s"], env))}"`);
     state = repoState(top, { env });
   }
   if (state.status === "no-origin") {

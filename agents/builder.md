@@ -15,7 +15,7 @@ The card's format and rules: `trickster story card rules builder`. Screen compar
 1. A visible behaviour or a fix needs an agreed spec with a `## Test plan` (short for a fix); none: stop, BLOCKED.
    Before tests or code, a screen change (card Files): read `rule:screens`, `rule:screen-building` and `docs/rules/taste.md`, verify owner-confirmed Targets (or a confirmed `Words:` line: change only those words, no picture); else BLOCKED: "screen change without an owner-confirmed target picture: <spec path>", reason and screen files.
 2. Skill `worktree`: work from the branch the brief names, never the main checkout.
-3. Tests first: on the normal route (small) or a tiny-route card, write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)`,
+3. Tests first: on the normal route (small) or a tiny-route card, write the Test plan's tests, see them fail, commit `Tests first: <fix> (failing)` (another subject form: rule `feature-spec`),
    then end the report, after "Processes left", with `fact: tests-written branch=<b> commit=<sha> failing=<n>` (the hook records it; never `story fact`).
    Otherwise use the test-writer's commit; none: BLOCKED. Visual-only: commit a target check as a test source; verify by screenshot and measured row against Targets, never CSS unit tests; behaviour tests first.
 4. Build until green; run only the affected test files while building, with `trickster tests run <file>…` for a node:test lane, else the project's runner (`--name "<words>"`: one test; exit 4: stopped, not a failing test) (the card's profile line, `builderCheck`, chooses the final check), never the full suite. On the tiny route, commit the fix once green;

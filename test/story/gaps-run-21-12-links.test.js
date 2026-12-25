@@ -49,6 +49,15 @@ test("D2: card brief of a story agreed on a shared docs branch opens its own bra
   assert.ok(logOf(p, 1).includes(SHARED), logOf(p, 1));
 });
 
+test("D2: the own branch's first commit, which no hook sees, is chore: in a strict project (#1307)", { timeout: 180000 }, (t) => {
+  const p = shared(t);
+  require("../helpers/commit-hook").commitHook(p.main);
+  const done = p.run("card", "brief", "1");
+  assert.equal(done.status, 0, done.stderr);
+  const [first] = gitIn(p.main, "log", "--format=%s", "--reverse", "origin/main..", own(p, 1)).trim().split("\n");
+  assert.match(first, /^chore: spec: Shared é \(\S*1\)$/);
+});
+
 test("D2: card brief of a story on its own branch name prints that branch and moves nothing (GUARD)", { timeout: 180000 }, (t) => {
   const p = shared(t);
   const before = p.item(2).link.branch;
