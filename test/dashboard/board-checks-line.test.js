@@ -112,6 +112,29 @@ test("the red row opens by itself and a click on its bars closes it for good; ti
   assert.equal(row(again, broken).hasAttribute("open"), false, "a closed row stays closed");
 });
 
+test("opening a second check leaves the first open, so nothing above it moves; both stay open over a reload (#1316)", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const first = building(w, "First red", "feature/first"), second = building(w, "Second red", "feature/second");
+  red(w, "one", "feature/first", { story: first, at: ago(0) });
+  red(w, "two", "feature/second", { story: second, at: ago(5) });
+  const dashboard = await w.server(), storage = new Map();
+  const page = await open(t, dashboard, { storage });
+  await section(page, "checks", "[data-check]");
+  const row = (on, id) => rowOf(on, `${CHECKS} [data-check]`, id);
+  await page.until(() => row(page, first).hasAttribute("open"), 6000, "the first red row opens by itself");
+  row(page, second).querySelector("summary").click();
+  await page.until(() => row(page, second).hasAttribute("open"), 6000, "the second opens");
+  assert.equal(row(page, first).hasAttribute("open"), true, "the first stays open");
+  assert.deepEqual(ids(page), [first, second]);
+  page.close();
+  const again = await open(t, dashboard, { storage });
+  await section(again, "checks", "[data-check]");
+  await again.until(() => row(again, second).hasAttribute("open") && row(again, first).hasAttribute("open"), 6000, "both kept");
+  row(again, second).querySelector("summary").click();
+  await again.until(() => !row(again, second).hasAttribute("open"), 6000, "the second closes");
+  assert.equal(row(again, first).hasAttribute("open"), true);
+});
+
 test("part 3: a foreign address is no link and a check's name is text", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const own = w.add("Own address"), foreign = w.add("Foreign address");
