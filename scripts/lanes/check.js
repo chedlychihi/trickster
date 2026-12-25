@@ -1,7 +1,7 @@
 // `trickster check`: plans the lanes of a change, runs them, records and prints the result.
 const { cleanState } = require("../lib/retention");
 const { isApproved, approve, testParts } = require("./approval");
-const { DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, screenshotCommand } = require("./unapproved");
+const { noLanes, DEFAULT_CHECK, unapprovedLanes, unapprovedText, configChanges, baseForPlan, screenshotCommand } = require("./unapproved");
 const { allLanes, changedFiles, checkPlan, reachLines } = require("./plan");
 const { cacheFor, runCachedLane, subset } = require("./cache");
 const { runLane } = require("./runner");
@@ -53,7 +53,7 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
     const rawReason = result.reason;
     if (cap.capped && result.reason) result.reason = capReason(result.reason, cap);
     if (result.fileTimes) { times.push(result.fileTimes); delete result.fileTimes; }
-    run.end(index, { ...result, command: lane.command, ...(rawReason === "timeout" ? { reason: rawReason } : {}) });
+    run.end(index, { ...result, command: lane.command, ...(only[lane.name] ? { narrowed: true } : {}), ...(rawReason === "timeout" ? { reason: rawReason } : {}) });
     remember?.(lane, result);
     console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""} (${result.seconds.toFixed(3)}s)`);
   };
@@ -84,17 +84,21 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   const health = opts.all || opts.noPost ? null : require("./history").health(ctx); // #704: --all and --no-post write none
   let names = [], code = 1, certified = false, stopped = false, reason, results = [], left = [];
   try {
+    if (noLanes(ctx.config)) { console.error(require("./no-lanes").noLaneLine(ctx.root)); reason = "no lane"; return { code, sha: before.sha, lanes: names }; } // #1193
     const base = opts.base || ctx.config.branches.base;
     let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
     const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
     if (isEndCheck(opts) && !(await staticGreen(ctx, opts))) { reason = "static checks"; return { code, sha: before.sha, lanes: names }; } // #904
     const configLanes = configChanges(ctx.root, base, ctx.config);
-    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)) }); reachLines(plan).forEach((line) => console.log(line));
+    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)) }); reachLines(plan).forEach((line) => console.log(line));
+    // on GitHub there are no records of earlier runs
+    if (!process.env.GITHUB_EVENT_NAME) require("./heartbeat").releaseNotes(ctx, [...(plan.leftOut || []), ...(plan.fullOnly || [])]).forEach((line) => console.log(line));
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
     left = leaveOut(ctx, opts, plan, unapproved); // #904: GitHub CI runs these
     if (unapproved.length && !left.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
+      if (ctx.cause) Object.assign(ctx.cause, { reason: `not approved yet: lane ${unapproved.map((lane) => lane.name).join(", ")}`, failing: [] });
       const planned = plan.lanes;
       const rows = [...planned, ...unapproved.filter((lane) => !planned.some((one) => one.name === lane.name))];
       const record = checkRecord(ctx, { lanes: rows });
@@ -186,7 +190,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
         // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
         if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written) {
-          const line = require("../ship/auto-ship").autoShip(ctx.root, store, story.id);
+          const line = require("../ship/auto-next").autoShip(ctx.root, store, story.id);
           if (line) console.log(line);
         }
       } catch (error) { console.error(`built not recorded: ${error.message}`); }
@@ -204,17 +208,18 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     health?.report();
     if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
-    const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
+    const failed = results.filter((item) => item.status === "red" && item.reason !== "unapproved"); // #1326: not approved is not failed
+    const red = failed.map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story, redOnBase: ctx.redOnBase, extra: rowOf(opts, before.dirty, left) });
-    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
+    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: failed, printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
 
 // A standalone check takes a heavy slot; ship's own check (runCheck) runs inside ship's slot.
 async function standalone(ctx, opts) {
   const inSlot = (work) => withSlot(ctx, opts, work);
-  const github = await require("./end-check").githubCheck(ctx, opts, inSlot);
+  const github = noLanes(ctx.config) ? null : await require("./end-check").githubCheck(ctx, opts, inSlot);
   return github ?? inSlot(async () => (await audited(ctx, opts)) || (await runCheck(ctx, opts)).code);
 }
 

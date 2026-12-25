@@ -94,7 +94,9 @@ function change(root, { key, value, clear = false, reset = false, agent, args = 
 
 function teamOf(root) {
   const { CONFIG_FILE, parseConfig } = require("./config");
-  const raw = JSON.parse(fs.readFileSync(path.join(root, CONFIG_FILE), "utf8").replace(/^\uFEFF/, ""));
+  const file = path.join(root, CONFIG_FILE);
+  if (!fs.existsSync(file)) throw new Error(`no ${CONFIG_FILE} on this branch: switch to ${require("../install/repo-state").defaultBase(root)}, or run /trickster:setup`);
+  const raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   return { raw, config: parseConfig(JSON.stringify(raw)) };
 }
 
@@ -107,6 +109,7 @@ function valueOf(config, key) {
     const kinds = require("../codex/kinds");
     return knob === "codexNever" ? kinds.DEFAULT_NEVER : kinds.DEFAULT_PROMPTS;
   }
+  if (knob === "builderCheckOn") return "pc"; // #1260: not set is this PC
   if (knob === "lessonMin") return 2;
   if (knob === "handoffDir") return ".trickster/handoffs";
   if (knob.startsWith("docs")) return get({ docs: Work.docsOf({ default: name, profiles: config.work.profiles }) }, knob);
@@ -144,4 +147,4 @@ function notes(root) {
   } catch { return []; } // advisory: an invalid team config is reported by the normal config reader
 }
 
-module.exports = { parseValue, resolve, apply, change, details, lines, notes, readState: Store.readState };
+module.exports = { parseValue, valueOf, resolve, apply, change, teamOf, inspect, details, lines, notes, readState: Store.readState };

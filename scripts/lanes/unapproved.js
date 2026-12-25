@@ -11,6 +11,9 @@ const { isDeepStrictEqual: equal } = require("node:util");
 // prGate.localCheck is trickster's own check (these two forms) or a custom command run after the lanes
 const DEFAULT_CHECK = /^trickster check(?: --light)?$/;
 
+/** #1193: no lane at all (extension lanes included) and no own prGate.localCheck: nothing tests this project */
+const noLanes = (config) => !allLanes(config).length && DEFAULT_CHECK.test(config.prGate.localCheck);
+
 /** The screenshot lane's approvable command: the server command, and ui.browser when the branch names one (#287) */
 const screenshotCommand = (ui) => (ui.browser ? `${ui.screenshotLane.command} with browser ${ui.browser}` : ui.screenshotLane.command);
 
@@ -26,6 +29,17 @@ function laneRows(config) {
 function configAtBase(root, base, head = "HEAD") {
   try { return parseConfig(git(root, "show", `${mergeBase(root, base, head)}:${CONFIG_FILE}`)); } catch { return null; }
 }
+
+/** #1345: the lanes `commit`'s config adds or gives another command than `config`'s; an unreadable one: none */
+function newCommands(root, config, commit) {
+  let head;
+  try { head = parseConfig(git(root, "show", `${commit}:${CONFIG_FILE}`)); } catch { return []; }
+  const ran = new Map(allLanes(config).map((lane) => [lane.name, lane.command]));
+  return allLanes(head).filter((lane) => ran.get(lane.name) !== lane.command).map((lane) => lane.name);
+}
+
+/** The same for the plan (#1274), read only when a group has no files: the check starts no git it does not need */
+const baseForPlan = (root, base, config) => (allLanes(config).some((lane) => !lane.files?.length) ? configAtBase(root, base) : null);
 
 const UNSELECTING = new Set(["heavySlots", "load", "state", "dashboard", "stories", "codex", "modes", "playbook", "merge", "learn"]);
 const PR_UNSELECTING = new Set(["status", "ciSystems", "ciWaitMinutes", "requiredChecks", "testsFirst", "prTemplate", "router"]);
@@ -50,11 +64,11 @@ function configChanges(root, base, headConfig, head = "HEAD") {
 function unapprovedLanes(ctx, opts = {}) {
   const { config, trust } = ctx;
   const base = opts.base || config.branches.base;
-  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, configLanes: configChanges(ctx.root, base, config),
+  const before = configAtBase(ctx.root, base);
+  const plan = opts.plan || makePlan(config, opts.lane || opts.all ? [] : changedFiles(ctx.root, base), { ...opts, baseConfig: before, configLanes: configChanges(ctx.root, base, config),
     reach: require("./helper-reach").helperReach(ctx.root, allLanes(config)) });
   const extras = !opts.lane && !plan.docsOnly; // the screenshot lane and a custom local-check follow the lanes
   const selected = new Set(plan.lanes.map((lane) => lane.name));
-  const before = configAtBase(ctx.root, base);
   const command = require("./globs").approvalCommand;
   const was = new Map((before ? laneRows(before) : []).map((row) => [row.name, command(row)]));
   const passChanged = !before || passNames(before.env.pass).join() !== passNames(config.env.pass).join();
@@ -71,4 +85,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges };
+module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges, configAtBase, baseForPlan, newCommands };

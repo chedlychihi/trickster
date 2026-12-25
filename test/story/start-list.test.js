@@ -1,0 +1,148 @@
+// #1208 part A (docs/specs/refuse-early.md value 1, Test plan "Journey start-list"): everything that stops a builder or
+// test-writer is said at once, by the Agent hook and by `trickster story can-start`, which writes nothing and takes no
+// place. Story #1 (a risky feature) has no spec and no tests; story #2 (docs) is what fills the builders' places.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT, templateSet } = require("../helpers/project");
+const { intake } = require("../helpers/retro-intake");
+
+const CLI = path.join(ROOT, "bin", "trickster.js");
+const tpls = templateSet();
+test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
+
+const SPEC = /the spec is not ready/;
+const TESTS = /has no tests-written fact/;
+const PLACE = /\bbuilders? runs?: #2/;
+const YES = /can start \(not checked: Away, the brief\)/;
+
+/** p.canStart(id, ...args) → { status, text }; p.startAgent(role, id) → the hook's run (claimed when it passes); p.set(key, value) */
+function world(t) {
+  const p = intake(t, { story: false, config: { template: tpls, prGate: { testsFirst: ["feature", "fix"] } } });
+  p.ok("add", "Target é", "--kind", "feature");
+  p.ok("add", "Busy é", "--kind", "docs");
+  const file = path.join(p.state, "stories.json");
+  const list = JSON.parse(fs.readFileSync(file, "utf8"));
+  list.items.find((one) => one.id === 1).route = { path: "risky" };
+  fs.writeFileSync(file, JSON.stringify(list, null, 2));
+  const cli = (args, env = {}) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "", ...env } });
+  p.set = (key, value) => { const done = cli(["set", `work.profiles.normal.${key}`, String(value)]); assert.equal(done.status, 0, `set ${key}: ${done.stderr}`); };
+  p.canStart = (id, args = ["--as", "builder"], env) => { const done = cli(["story", "can-start", String(id), ...args], env); return { status: done.status, text: `${done.stdout}${done.stderr}` }; };
+  let count = 0;
+  p.startAgent = (role, id, env = {}) => {
+    const done = p.hook("agents-status", { hook_event_name: "PreToolUse", session_id: "s1", tool_name: "Agent",
+      tool_input: { subagent_type: `trickster:${role}`, description: `job ${count += 1}`, prompt: `Job card on story #${id}, branch feature/x.` } }, env);
+    if (done.status === 0) p.hook("agents-status", { hook_event_name: "SubagentStart", session_id: "s1", agent_id: `a${count}`, agent_type: `trickster:${role}` }, env);
+    return done;
+  };
+  p.snapshot = () => ["stories.json", "facts.jsonl", "agents-active.json"].map((name) => { try { return fs.readFileSync(path.join(p.state, name), "utf8"); } catch { return ""; } }).join("\u0000");
+  return p;
+}
+
+/** The one line of `text` that matches, without the list's own marks */
+const lineOf = (text, pattern) => {
+  const found = text.split("\n").find((line) => pattern.test(line));
+  assert.ok(found, `no line with ${pattern} in:\n${text}`);
+  return found.replace(/^(?:Blocked: |- )/, "").trim();
+};
+
+test("three things missing: the hook and can-start print the same three lines, and only the hook records something", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  p.set("builders", 1);
+  assert.equal(p.startAgent("builder", 2).status, 0, "the one place is taken");
+  p.ok("list");
+  const before = p.snapshot();
+  const asked = p.canStart(1);
+  assert.equal(asked.status, 1, asked.text);
+  assert.equal(p.snapshot(), before, "can-start writes nothing and takes no place");
+  const hook = p.startAgent("builder", 1);
+  assert.equal(hook.status, 2, hook.stderr);
+  assert.match(hook.stderr, /^Blocked: 3 things are missing for a builder on #1:/m);
+  for (const pattern of [SPEC, TESTS, PLACE]) assert.equal(lineOf(asked.text, pattern), lineOf(hook.stderr, pattern), String(pattern));
+  assert.equal(p.entries().filter((one) => one.signal === "brief-refused" && one.story === 1).length, 1, "the hook leaves its record");
+});
+
+test("one thing missing prints as today; with nothing missing can-start says so and the start passes; every role that needs a story is asked", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  p.set("builders", 1);
+  assert.equal(p.startAgent("builder", 2).status, 0);
+  p.ok("add", "Second é", "--kind", "docs");
+  const one = p.canStart(3);
+  assert.equal(one.status, 1, one.text);
+  assert.match(one.text, PLACE);
+  assert.doesNotMatch(one.text, /things are missing/);
+  const hook = p.startAgent("builder", 3);
+  assert.equal(hook.status, 2);
+  assert.match(hook.stderr, /^Blocked: 1 builder runs: #2/m, "today's line");
+  p.set("builders", 2);
+  const yes = p.canStart(3);
+  assert.equal(yes.status, 0, yes.text);
+  assert.match(yes.text, YES);
+  assert.equal(p.startAgent("builder", 3).status, 0);
+  const reviewer = p.canStart(3, ["--as", "card-reviewer"]);
+  assert.equal(reviewer.status, 0, reviewer.text);
+  assert.match(reviewer.text, YES);
+  const other = p.canStart(3, ["--as", "explore-cheap"]);
+  assert.notEqual(other.status, 0, "a role that needs no story: " + other.text);
+});
+
+test("--model, --effort and --stronger stand for what the start and its brief would say", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  p.set("agents.builder.model", "haiku");
+  const model = p.canStart(2, ["--as", "builder", "--model", "sonnet"]);
+  assert.equal(model.status, 1, model.text);
+  assert.match(model.text, /haiku/);
+  const stronger = p.canStart(2, ["--as", "builder", "--model", "sonnet", "--stronger"]);
+  assert.equal(stronger.status, 0, stronger.text);
+  const effort = p.canStart(2, ["--as", "builder", "--model", "haiku", "--effort", "high"]);
+  assert.equal(effort.status, 1, effort.text);
+  assert.match(effort.text, /above medium/);
+});
+
+test("a locked list of agents keeps today's answer; an error no gate handles is a reason, so no start", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const lock = path.join(p.state, "agents-active.json.lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
+  const locked = p.startAgent("builder", 2);
+  assert.equal(locked.status, 0, locked.stderr);
+  const asked = p.canStart(2);
+  assert.equal(asked.status, 0, asked.text);
+  assert.match(asked.text, YES);
+  fs.rmSync(lock, { force: true });
+
+  // the in-flight cap's gate (one-list.js heldBy) throws: nothing handles that
+  const fault = path.join(p.dir, "gate fault é.js");
+  fs.writeFileSync(fault, `const Module = require("node:module"), load = Module._load;
+Module._load = function (request) { const out = load.apply(this, arguments); if (/(^|[\\\\/])one-list(\\.js)?$/.test(request) && out.heldBy) out.heldBy = () => { throw new Error("injected gate fault"); }; return out; };
+`);
+  const env = { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${fault.replace(/\\/g, "/")}"`.trim() };
+  const hook = p.startAgent("builder", 2, env);
+  assert.equal(hook.status, 2, `the start is refused: ${hook.stderr}`);
+  assert.match(hook.stderr, /^Blocked: /m);
+  const faulty = p.canStart(2, ["--as", "builder"], env);
+  assert.equal(faulty.status, 1, faulty.text);
+});
+
+test("can-start says yes, another agent takes the last place: the hook still refuses", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  p.ok("add", "Second é", "--kind", "docs");
+  p.set("builders", 1);
+  const yes = p.canStart(3);
+  assert.equal(yes.status, 0, yes.text);
+  assert.equal(p.startAgent("builder", 2).status, 0);
+  const hook = p.startAgent("builder", 3);
+  assert.equal(hook.status, 2);
+  assert.match(hook.stderr, PLACE);
+});
+
+test("a start below the line is told the command that exists: story accept", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  p.ok("line", "after", "2");
+  p.ok("idea", "An idea é");
+  const hook = p.startAgent("builder", 3);
+  assert.equal(hook.status, 2, hook.stderr);
+  assert.match(hook.stderr, /below the line: trickster story accept 3\b/);
+  assert.doesNotMatch(hook.stderr, /story triage/);
+});

@@ -26,13 +26,6 @@ function trackLines(tracks, full = TRACKS, next = {}) {
   });
 }
 
-/** The feature table, then the last joins and removals with date and why */
-function planLines(title, { rows, lines }) {
-  return [`## ${title}`, "# | Feature | Done | Added | Taken out", "--- | --- | --- | --- | ---",
-    ...rows.map((one) => `${one.n} | ${one.text} | ${one.done} of ${one.total} | ${one.added} | ${one.out}`),
-    ...(lines.length ? ["", ...(lines.length > SHOWN ? [`+${lines.length - SHOWN} earlier changes ${MORE}`] : []), ...lines.slice(-SHOWN)] : [])];
-}
-
 /** The lines of the model; `titles`: the Merged line keeps its titles; `count`: the In flight table is one count line */
 function linesOf(model, { titles = true, full = TRACKS, count = false, withNext = true } = {}) {
   const { phase, goal, noTrack, needs, unverified } = model;
@@ -47,13 +40,10 @@ function linesOf(model, { titles = true, full = TRACKS, count = false, withNext 
   const folded = goal.steps.length > STEPS ? goal.steps.length - open.length : 0; // over 12 steps the done ones fold first
   const shown = (folded ? open : goal.steps).slice(0, STEPS);
   out.push("", ...(model.blockers || []));
-  if (model.plan) out.push(...planLines(goal.title, model.plan)); // the plan's features stand in place of the steps (#1095)
-  else {
-    out.push(...(model.suggested ? [model.suggested] : []), `## ${goal.title}: ${goal.left} steps left`);
-    out.push(...(shown.length ? table("Step | State", shown.map((step) => row(next, step.story, `${step.text} | ${step.state.text}`))) : ["- Nothing."]));
-    if (open.length < goal.steps.length) out.push(`${goal.steps.length - open.length} done`);
-    if (open.length > shown.length) out.push(`+${open.length - shown.length} more ${MORE}`);
-  }
+  out.push(...(model.suggested ? [model.suggested] : []), `## ${goal.title}: ${goal.left} steps left`);
+  out.push(...(shown.length ? table("Step | State", shown.map((step) => row(next, step.story, `${step.text} | ${step.state.text}`))) : ["- Nothing."]));
+  if (open.length < goal.steps.length) out.push(`${goal.steps.length - open.length} done`);
+  if (open.length > shown.length) out.push(`+${open.length - shown.length} more ${MORE}`);
   out.push("", ...trackLines(model.tracks, full, next));
   if (noTrack.rows.length) {
     if (count) out.push(`In flight: ${noTrack.rows.length} stories (trickster story status)`);
@@ -67,6 +57,7 @@ function linesOf(model, { titles = true, full = TRACKS, count = false, withNext 
   out.push("", "## Needs you", ...(needs.length ? needs.slice(0, SHOWN).map((one) => `- ${one.text}`) : ["- Nothing."]));
   if (needs.length > SHOWN) out.push(`- +${needs.length - SHOWN} more ${MORE}`);
   if (model.drift?.length) out.push("", "## Drift", ...model.drift.map((gap) => `- ${gap.line}`));
+  if (model.points) out.push("", model.points); // #689: the daily check of old points nobody ran
   out.push("", `Not verified: ${unverified.length ? unverified.join("; ") : "nothing; every source was read."}`);
   return out;
 }

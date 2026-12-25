@@ -1,3 +1,4 @@
+// early: reads every agent, skill and rule
 // Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
 // command, rule and skill it names exists; the playbooks are the mechanism with empty content; an override of a core
@@ -9,13 +10,13 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
-const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
-const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess", "regroup"];
-const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages"];
+const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker", "spec-writer"];
+const SKILLS = ["checkup", "extend", "references", "session-end", "where", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "sync", "worktree", "codex", "setup", "update", "ux-research", "assess", "regroup", "recap", "questions", "settings", "test-audit"];
+const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "playbook-homes", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-look", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets", "chat-messages", "colour-system", "motion-system"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
-const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init"];
-const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "track", "look-shown", "refact"];
+const COMMANDS = ["map", "--version", "references", "setup", "approve", "lanes", "switch", "set", "unset", "settings", "merge", "check", "story", "hook", "dashboard", "doctor", "update", "import", "rule", "codex", "worktree", "shot", "traps", "profile", "work", "extend", "verdict", "tests", "next", "cleanup", "agents", "ship", "first-push", "init", "changes", "audit", "runs", "palette", "show"];
+const STORY = ["list", "clone", "add", "set", "show", "log", "done", "undo", "delete", "move", "step", "step-done", "step-undo", "task", "tick", "untick", "note", "note-answered", "picture", "merge", "fact", "watch", "pr-name", "release-import", "check", "learn", "lessons", "status", "spec-ready", "drawings", "track", "look-shown", "refact", "sweep", "can-start", "points"];
 
 // The first project's words and its owner's folders, spelled in pieces (test/unit/phase1-hooks.test.js does the same)
 const FIRST_PROJECT = new RegExp([["\\bg", "ng\\b"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["\\bb", "ot\\b"], ["\\bw", "ow\\b"],
@@ -52,11 +53,12 @@ test("the core agents: each with its name, a 'Use when' description, its tools a
   assert.deepEqual(fs.readdirSync(path.join(ROOT, "agents")).sort(), AGENTS.map((name) => `${name}.md`).sort());
 });
 
-test("the core skills: each SKILL.md with its name and a 'Use when' description; every file of a skill 90 lines at most", () => {
+test("the core skills: each SKILL.md with its name; a 'Use when' description, in the menu a short first sentence; every file of a skill 90 lines at most", () => {
   for (const name of SKILLS) {
     const head = frontmatter(read("skills", name, "SKILL.md"));
     assert.equal(head.name, name);
-    assert.match(head.description, /^Use (when|before|at|whenever)\b/, name);
+    // #1190: a command of the menu says first, in a short sentence, what it does; the exact eight: short-menu.test.js
+    assert.match(head.description, head["user-invocable"] === "false" ? /^Use (when|before|at|whenever)\b/ : /^(?!Use )[^.]{1,59}\./, name);
     for (const file of fs.readdirSync(path.join(ROOT, "skills", name))) {
       const lines = read("skills", name, file).split("\n").length;
       assert.ok(lines <= 90, `skills/${name}/${file}: ${lines} lines`);
@@ -128,7 +130,7 @@ test("a core text names `trickster story refact` and the story CLI knows the ver
 });
 
 test("every trickster command, story command, rule and skill the markdown names exists", () => {
-  const story = [...STORY, ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
+  const story = [...STORY, "line", "move", ...require(path.join(ROOT, "scripts", "story", "cli-more.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-cards.js")).COMMANDS, ...require(path.join(ROOT, "scripts", "story", "cli-inbox.js")).COMMANDS];
   const { resolve } = require(path.join(ROOT, "scripts", "lib", "overrides.js"));
   assert.deepEqual(mechanical(ROOT, coreFiles().map((file) => path.relative(ROOT, file).replace(/\\/g, "/"))), []);
   for (const file of coreFiles()) {
@@ -174,6 +176,12 @@ test("review: the builder's statuses are the hand-off's; one PR-body path; the w
   assert.ok(rules.replace(/\\/g, "/").includes(`${folder.replace(/\\/g, "/")}/<id>-pr-body.md`), "the card's rules resolve the same profile PR-body folder as builder.md (#873)");
   assert.match(read("skills", "orchestrate", "job-card.md"), /git worktree add \{\{wt\}\} <branch>/);
   assert.doesNotMatch(read("skills", "hotfix", "SKILL.md"), /--base <live>`\)/, "the ship script's --base comes in phase 5");
+});
+
+test("first check green (#1282): whole-project tests carry `early:`, and a pull request opens green, never by hand around the ship", () => {
+  assert.match(read("rules", "test-quality.md"), /`early:`/);
+  assert.match(read("skills", "ship-a-branch", "SKILL.md"), /opens green|draft until [^.]*green/i);
+  assert.match(read("skills", "ci-failure", "SKILL.md"), /`early:`/);
 });
 
 module.exports = { mechanical };

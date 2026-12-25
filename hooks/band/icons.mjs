@@ -15,6 +15,9 @@ export const ROLE_ICONS = {
 };
 // [path, filled]
 export const STATE_ICONS = {
+  clock: ["M6 11A5 5 0 1 0 6 1a5 5 0 0 0 0 10zM6 3.5V6l2 1.3", false],
+  dot: ["M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", true],
+  run: ["M1.5 2.5h9v7h-9zM3.5 4.5L5 6 3.5 7.5M6.5 7.5h2", false],
   hourglass: ["M3 1.5h6M3 10.5h6M3.5 1.5v2.2L6 6 3.5 8.3v2.2M8.5 1.5v2.2L6 6l2.5 2.3v2.2", false],
   check: ["M2 6.5l2.7 2.7L10 3.5", false],
   x: ["M6 11A5 5 0 1 0 6 1a5 5 0 0 0 0 10zM4.2 4.2l3.6 3.6M7.8 4.2L4.2 7.8", false],

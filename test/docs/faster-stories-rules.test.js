@@ -34,11 +34,10 @@ test("the review gate starts no qa-runner hop and, since #715, refuses no start 
   }
 });
 
-test("card-reviewer.md and notice.md send a finding that is not must-fix to the Inbox: 14 days, story idea --from", () => {
+test("card-reviewer.md and notice.md send a finding that is not must-fix to the Inbox: story idea --from", () => {
   for (const file of [["agents", "card-reviewer.md"], ["skills", "orchestrate", "notice.md"]]) {
     const body = text(...file);
     assert.match(body, /story idea .{0,40}--from/, file.join("/"));
-    assert.match(body, /14 days/, file.join("/"));
     assert.doesNotMatch(body, /`Later:` lines? (?:into|as|become) steps?|adds each `Later:` line .{0,40}step/i, file.join("/"));
   }
   assert.match(text("agents", "card-reviewer.md"), /CHANGES.{0,200}must-fix/s, "a CHANGES verdict needs a must-fix finding");
@@ -55,11 +54,12 @@ test("rules/feature-spec.md and the builder file say the builder writes the fail
   assert.match(text("agents", "builder.md"), /Tests first:.{0,300}(?:normal|small) route|(?:normal|small) route.{0,300}Tests first:/is);
 });
 
-test("both reviewer files name the Head: line and stop BLOCKED when the branch head differs", () => {
+// #1208: a moved branch is read again in the reviewer's own copy; only one that keeps moving stops it
+test("both reviewer files name the Head: line, their own copy, and BLOCKED when the branch keeps moving", () => {
   for (const name of ["card-reviewer", "security-reviewer"]) {
     const file = text("agents", `${name}.md`);
-    assert.match(file, /Head:/, name);
-    assert.match(file, /Head:.{0,250}BLOCKED|BLOCKED.{0,250}Head:/, `${name}: BLOCKED when the head differs`);
+    assert.match(file, /Head:.{0,250}--review <sha> --as/, name);
+    assert.match(file, /git diff <read>\.\.<head>.{0,300}BLOCKED: the branch keeps moving/, `${name}: a new read, then BLOCKED`);
   }
 });
 

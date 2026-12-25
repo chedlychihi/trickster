@@ -44,20 +44,37 @@ function designStops(config, text) {
   const line = /^States:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(text)?.[1].replace(/`/g, "") ?? "";
   const states = /^\s*full\s+(.+?\.png)\s*;\s*empty\s+(.+?\.png|none:\s*[^;\s][^;]*?)\s*;\s*narrow\s+(.+?\.png|none:\s*\S[\s\S]*?)\s*$/.exec(line);
   const known = (name) => name.startsWith("none:") || targets.some((one) => one === name || (/^-\d+\.png$/.test(name) && one.endsWith(name)));
-  if (!states || !states.slice(1).every(known)) stops.push('a screen spec needs a "States: full <picture>; empty <picture>|none: <reason>; narrow <picture>|none: <reason>" line, each picture one of "Targets:"');
+  const sheets = (part) => (part.startsWith("none:") ? [part] : part.split(",").map((one) => one.trim()));
+  if (!states || !states.slice(1).flatMap(sheets).every(known)) stops.push('a screen spec needs a "States: full <pictures>; empty <pictures>|none: <reason>; narrow <picture>|none: <reason>" line, several sheets separated by commas, each one of "Targets:"');
   const way = config.ui.uxReviewer === false ? null : /^Way:\s*(long|short)\b/m.exec(text)?.[1];
   if (!way) return stops;
   const { sectionOf } = require("./spec-ready");
   if (way === "long") for (const name of ["Screen brief", "Content"]) if (!sectionOf(text, name)?.trim()) stops.push(`Way: long needs a "## ${name}" section`);
-  if (!/^Components:[ \t]*\S/m.test(text)) stops.push(`Way: ${way} needs a "Components:" line (<name> <picture>@<sha7>; …, or none: <reason>)`);
+  // #1187: the list of parts, one word before each (rule screen-look); the layout note says what no section sheet shows
+  if (way === "long" && !sectionOf(text, "Layout note")?.trim()) stops.push('Way: long needs a "## Layout note" section (order, width, scrolls, folds, space; or "the accepted page")');
+  const listed = /^Components:([^\n]*(?:\n[ \t]+[^\n]+)*)/m.exec(text)?.[1].replace(/`/g, "").trim();
+  if (!listed) stops.push(`Way: ${way} needs a "Components:" line (same|variant|new <name> <picture>@<sha7>; …, or none: <reason>)`);
+  else if (!/^none:/.test(listed)) {
+    const wordless = listed.split(";").map((one) => one.trim()).filter((one) => one && !/^(same|variant|new)\s/.test(one));
+    if (wordless.length) stops.push(`"Components:" entries start with same, variant or new: ${wordless.map((one) => one.split(/\s/)[0]).join(", ")}`);
+  }
   return stops;
 }
 
+/** #1345: the audit's template problems of this spec, told before the yes instead of at the ship; own templates from its branch */
+function templateLines(store, text, branch, file) {
+  const { templateProblems, templatesOf } = require("../audit/doc-templates");
+  let specCases;
+  try { specCases = require("../lib/workflow-mode").profileOf(store.root, store.config).specCases; } catch { specCases = undefined; } // unreadable work table: block
+  return templateProblems({ [file]: text }, templatesOf(worktreeOf(store.root, branch) || store.root), { specCases });
+}
+
 /** → { stops, warns } as lines without the story; `text` is the spec on `branch` */
-function check(store, { text, parts, touches, branch }) {
+function check(store, { text, parts, touches, branch, ref, file, fetch = false }) {
   const { config } = store;
   const limit = limitOf(store);
   const stops = [], warns = [];
+  for (const problem of templateLines(store, text, branch, file)) (problem.level === "warning" ? warns : stops).push(problem.text);
   if (limit) {
     const rows = partsOf(parts);
     if (!rows) stops.push('no readable "## Parts" table (| Part | One concern | Build items |, a whole number of items per row)');
@@ -66,14 +83,19 @@ function check(store, { text, parts, touches, branch }) {
   const files = Cards.pathsIn(touches);
   const { isScreenChange, readTargets } = require("../lib/ui-targets");
   if (isScreenChange(files, config)) {
-    const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root); // the pictures are on the story's branch
+    const { reason } = readTargets(text, worktreeOf(store.root, branch) || store.root, { spec: file, fetch }); // the pictures are on the story's branch
     if (reason) stops.push(`a screen change needs an owner-confirmed "Targets:" line: ${reason}`);
   }
+  const probe = require("./probe-section").bodyOf(text, require("./probe-section").HEADING);
+  if (probe.starts && !probe.body.some((line) => line.startsWith("Loop:"))) stops.push('the "## Design probe" section needs a "Loop: <what opens it, what closes it, who notices when it stays open>" row, or "Loop: none: <reason>"');
   stops.push(...designStops(config, text));
+  // #1208: the old tests the spec's "Gone or changed" entries hit, at the spec branch's commit
+  const items = (partsOf(parts) || []).reduce((sum, row) => sum + row.items, 0);
+  stops.push(...require("../checks/old-tests").specStops(store.root, { text, ref, file, items }));
   if (!files.length) return { stops, warns };
   const { refusal } = require("../lanes/approval");
   const trust = require("../lib/main-checkout").trustDir(store.root);
-  const unapproved = require("../lanes/plan").makePlan(config, files).lanes.filter((lane) => refusal(trust, lane.command, config.env?.pass, store.root, lane.testGlob) !== null);
+  const unapproved = require("../lanes/plan").makePlan(config, files, { baseConfig: config }).lanes.filter((lane) => refusal(trust, lane.command, config.env?.pass, store.root, lane.testGlob) !== null);
   if (unapproved.length) warns.push(`lanes not approved in this clone: ${unapproved.map((lane) => lane.name).join(", ")}`);
   const kind = require("../codex/kinds").kindOf(files, config, store.root);
   if (kind.never) warns.push(`Codex will not take this ${kind.kind} job (${kind.setting})`);

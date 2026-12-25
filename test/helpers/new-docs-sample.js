@@ -17,9 +17,9 @@ function documentsOf(s) {
     { rel: hand(`${s.done[0]}-builder`), heading: "First build, picture check next", kind: "handoff", age: 30, story: s.done[0] },
     { rel: hand(`${s.done[0]}-security-reviewer`), heading: "Round 1, two fixes asked", kind: "review", age: 50, story: s.done[0] },
     { rel: hand(`${s.many[1]}-builder`), heading: "Filler notes", kind: "handoff", age: 70, story: s.many[1] },
-    { rel: "session-reports/night-run.md", heading: "Night report: 7 stories merged", subject: "7 stories merged", kind: "night", age: 200, story: null },
+    { rel: "session-reports/night-report-run.md", heading: "Night report: 7 stories merged", subject: "7 stories merged", kind: "night", age: 200, story: null },
     { rel: "docs/specs/dashboard-complete.md", heading: "Dashboard complete", kind: "spec", age: 1500, story: null },
-    { rel: "session-reports/older-run.md", heading: "An older night", kind: "night", age: 5000, story: null },
+    { rel: "session-reports/night-report-older.md", heading: "An older night", kind: "night", age: 5000, story: null },
   ].map((one) => ({ ...one, subject: one.subject || one.heading }));
 }
 
@@ -47,6 +47,8 @@ const open = (dashboard, row) => ask(dashboard, `/api/reports/${row.dir}/${encod
 async function openDocs(t, where) {
   const page = await board(t, await serve(t, where.main));
   openPlan(page);
+  const agents=page.$('[data-section="agents"]');
+  if(!agents.hasAttribute("open")) agents.querySelector("summary").click();
   await page.until(() => page.$('[data-docs="all"] [data-doc]'), 6000, "the All reports table's rows [data-docs=all] [data-doc]");
   return page;
 }

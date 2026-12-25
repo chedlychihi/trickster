@@ -27,7 +27,7 @@ function diskPaths(folder, env = process.env) {
   } catch { return null; }
 }
 
-/** A hook's stdout taken into its answer: the two JSON fields; any other text is context */
+/** A hook's stdout taken into its answer: the two JSON fields and an ask with its new input (#1317, never an allow); any other text is context */
 function absorb(answer, stdout) {
   const text = String(stdout || "").trim();
   if (!text) return answer;
@@ -36,6 +36,9 @@ function absorb(answer, stdout) {
   const add = (key, value) => { if (value) answer[key] = [answer[key], value].filter(Boolean).join("\n"); };
   if (out && typeof out === "object") { add("context", out.hookSpecificOutput?.additionalContext); add("systemMessage", out.systemMessage); }
   else add("context", text);
+  const said = out?.hookSpecificOutput;
+  if (said?.permissionDecision === "ask") answer.ask = { permissionDecision: "ask", updatedInput: said.updatedInput };
+  if (out?.decision === "block") { answer.decision = "block"; add("reason", out.reason); } // a Stop hook's block reaches the model
   return answer;
 }
 
@@ -43,7 +46,8 @@ function absorb(answer, stdout) {
 function join(list) {
   const lines = (key) => list.map((one) => one[key]).filter(Boolean).join("\n");
   const refusals = list.filter((one) => one.code === 2);
-  return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage") };
+  const ask = list.find((one) => one.ask)?.ask;
+  return { code: refusals.length ? 2 : 0, stderr: [...refusals, ...list.filter((one) => one.code !== 2)].map((one) => one.stderr || "").join(""), context: lines("context"), systemMessage: lines("systemMessage"), ...(ask && { ask }), ...(list.some((one) => one.decision) ? { decision: "block", reason: lines("reason") } : {}) };
 }
 
 /** false for a hook that is a program only (one hooks.json never names, or an older copy's); told from the source, since

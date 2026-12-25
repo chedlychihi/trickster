@@ -1,6 +1,6 @@
 ---
 name: pr-shipper
-description: Use when a finished branch conflicts with the base branch, its local check is red, or an agent must ship it as a pull request.
+description: Use when the automatic ship stopped, or a finished branch conflicts with the base branch or its local check is red.
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, Skill
 model: sonnet
 effort: medium
@@ -8,8 +8,8 @@ color: green
 ---
 Read the agent traps first (`trickster rule rule:agent-traps`).
 
-Ship one finished branch. Input: the branch and its worktree, story #<id>, and whether the user declared a feature
-done (a feature's PR waits for that; fixes, chores and docs ship at once). Follow skills `ship-a-branch` and
+Ship one finished branch whose automatic ship stopped. Input: the branch and its worktree, story #<id> and the line the
+ship stopped with. A PR opens as soon as the branch is built, a feature's too. Follow skills `ship-a-branch` and
 `pr-format`.
 
 On the GitHub route (`prGate.ci: github`) every round ships before its reviewers, a fix round too: ship merges the base.
@@ -22,7 +22,7 @@ On the GitHub route (`prGate.ci: github`) every round ships before its reviewers
    local check (`prGate.localCheck`; the lanes come in phase 5) is the only full suite run. Red: report the failing
    test and stop; never weaken a test (a red PR is the ci-fixer's).
 4. The PR body in the project's template (skill `pr-format`), with the Test plan's results.
-5. Push and open the PR with trickster ship (it records the PR's fact; never `story fact`); check the PR's state before
+5. Push and open the PR with trickster ship, a part's with `--part <letter>` (it records the PR's fact; never `story fact`); check the PR's state before
    every later push.
 6. Merge only your own green PR, with `trickster merge <pr> --auto` (it refuses unless the owner's autoMerge switch is on, and
    a risky PR by day: report "ready, waits for you"); a plain `trickster merge <pr>` only on the owner's yes.

@@ -66,12 +66,17 @@ function fetchTag(source, version, commit, into) {
   inTemp((tmp, hooks) => {
     const repo = path.join(tmp, "repo");
     git(["init", "--quiet", repo], { cwd: tmp, hooks });
-    git(["fetch", "--quiet", "--no-tags", "--", source, `+refs/tags/v${version}:refs/tags/v${version}`], { cwd: repo, hooks });
+    // the version only (#1251): no history, and no file before the checkout below asks for it (a source that cannot leave
+    // files out sends them all). Such a fetch needs a named remote; checkSource keeps the source from being an option.
+    git(["remote", "add", "origin", source], { cwd: repo, hooks });
+    git(["fetch", "--quiet", "--no-tags", "--depth=1", "--filter=blob:none", "origin", `+refs/tags/v${version}:refs/tags/v${version}`], { cwd: repo, hooks });
     const head = git(["rev-parse", `refs/tags/v${version}^{commit}`], { cwd: repo, hooks }).trim();
     if (head !== commit) throw new Error(`refused: the tag v${version} moved while it was fetched (${commit}, then ${head})`);
     const links = git(["ls-tree", "-r", head], { cwd: repo, hooks }).split(/\r?\n/).filter((line) => line.startsWith("120000 ")).map((line) => line.split("\t")[1]);
     if (links.length) throw new Error(`refused: tag v${version} holds a link (${links.join(", ")}): a saved copy holds files only`);
-    git(["checkout", "--quiet", "--detach", head], { cwd: repo, hooks });
+    fs.mkdirSync(path.join(repo, ".git", "info"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".git", "info", "sparse-checkout"), PARTS.map((part) => `/${part}\n`).join(""));
+    git(["-c", "core.sparseCheckout=true", "checkout", "--quiet", "--detach", head], { cwd: repo, hooks });
     for (const part of PARTS) if (fs.existsSync(path.join(repo, part))) copyTree(path.join(repo, part), path.join(into, part));
   });
 }

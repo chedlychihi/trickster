@@ -12,7 +12,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board, words, serve, ask, json, stateOf } = require("../helpers/new-board-sample");
 const { planSample, openPlan, GOAL, LONG } = require("../helpers/new-plan-sample");
-const { cutTitle } = require("../../scripts/story/short.js");
 
 const link = (el, id) => [...el.querySelectorAll(`a[href="/story/${id}"]`)].find((one) => words(one) === `#${id}`);
 const trackRows = (page, id) => [...page.$$(`[data-track="${id}"] [data-track-story]`)];
@@ -22,7 +21,7 @@ async function openTrack(page, id) {
   await page.until(() => trackRows(page, id).length, 6000, `the stories of the track ${id}`);
 }
 
-test("the plan data carries the goal, its steps, the start, what is next and at most 12 stories a track", { timeout: 120000 }, async (t) => {
+test("the plan data carries the goal, its steps, the start, what is next and every open story of a track", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const dashboard = await serve(t, s.where.main);
   const row = (await stateOf(dashboard)).plan;
@@ -34,83 +33,74 @@ test("the plan data carries the goal, its steps, the start, what is next and at 
   assert.deepEqual(plan.goal, { title: "Round two", text: GOAL });
   assert.equal(plan.startedAt, s.startedAt);
   assert.deepEqual(plan.next, { id: s.building, short: "Temp folders" });
-  assert.deepEqual(plan.steps.map((step) => [step.text, step.done]), s.texts.map((text, at) => [text, at < 3]));
+  assert.deepEqual(plan.steps.map((step) => [step.story, step.done]), [...s.done, s.building, s.waiting].map((id, at) => [id, at < 3]));
+  assert.equal(plan.steps.filter((step) => step.done).length, row.done, "the listed done steps are the header's count");
   assert.equal(plan.steps[3].pr, 413, "the building step names its story's PR");
   const stories = (id) => plan.tracks.find((one) => one.id === id).stories;
   const item = (id) => s.where.store.read().items.find((one) => one.id === id);
   assert.deepEqual([...stories("dashboard")].sort((a, b) => a.id - b.id),
-    [s.building, s.waiting].sort((a, b) => a - b).map((id) => ({ id, short: item(id).short, stage: item(id).stage })));
-  assert.equal(stories("tests").length, 12, "15 stories in the track, 12 sent");
+    [s.building, s.waiting].sort((a, b) => a - b).map((id) => ({ id, title: item(id).title, short: item(id).short, stage: item(id).stage })));
+  assert.equal(stories("tests").length, 15, "a track comes whole in one answer (#1346)");
   assert.equal(plan.tracks.find((one) => one.id === "tests").all, 15, "the count keeps them all");
 });
 
-test("the Plan row says how many steps are done, when the goal started and what is next", { timeout: 120000 }, async (t) => {
+test("the Plan row says how many stories are done, when the line was set and who is at work", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   const head = page.$('[data-strip="plan"] summary');
-  assert.match(words(head), /3 of 5 steps done/);
+  assert.match(words(head), /3 of 5 stories done/);
   const started = head.querySelector("[data-plan-started]");
   assert.ok(started, "[data-plan-started]");
   assert.match(words(started), /started 2 days ago/);
   assert.ok(started.getAttribute("title"), "the exact date on hover");
-  const next = head.querySelector("[data-plan-next]");
-  assert.ok(next, "[data-plan-next]");
-  assert.match(words(next), /Next: ?Temp folders/);
-  assert.ok(link(next, s.building), "the story's number is the link");
+  const busy = head.querySelector("[data-plan-at-work]"); // somebody works on it: it takes the next one's place (#1316)
+  assert.ok(busy, "[data-plan-at-work]");
+  assert.match(words(busy), /Temp folders.*Building.*for /);
+  assert.ok(busy.querySelector(`a[href="/story/${s.building}"]`), "the story's title is its link (#965)");
 });
 
-test("the open Plan shows the goal and the steps left, and an opened track its stories", { timeout: 120000 }, async (t) => {
+test("the open Plan shows the goal, Now, Done and Next, and an opened track its stories", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the goal in the open Plan");
   assert.ok(words(page.$("[data-plan-goal]")).includes(GOAL), "the goal sentence, markup as text");
   assert.ok(!page.$('[data-strip="plan"] img'), "no markup from the goal");
-  assert.match(words(page.$("[data-plan-steps] [data-head]")), /^Steps ?2 left$/);
-  assert.match(words(page.$('[data-strip="plan"]')), /3 earlier steps/);
-  page.$("[data-plan-show]").click();
-  await page.until(() => page.$$('[data-plan-step][data-state="done"]').length === 3, 6000, "the three earlier steps");
-  const building = page.$('[data-plan-step][data-state="building"]');
-  assert.match(words(building), /Temp folders.*Building/);
-  assert.doesNotMatch(words(building), /\(Temp folders\)/, "PR n without the title in brackets (#1096)");
-  assert.ok(link(building, s.building), "the building step links its story by number");
-  assert.ok([...building.querySelectorAll("a")].some((one) => words(one) === "413"), "the PR number is its own link");
-  const waiting = page.$('[data-plan-step][data-state="waiting"]');
-  assert.match(words(waiting), /Shared structures.*Waiting/);
-  assert.ok(link(waiting, s.waiting));
+  assert.match(words(page.$('[data-list="now"] [data-line="' + s.building + '"]').parentNode), /Temp folders/);
+  assert.match(words(page.$('[data-list="next"] [data-line="' + s.waiting + '"]')), /Shared structures/);
+  assert.equal(page.$$('[data-list="done"] [data-line]').length, 3);
+  assert.ok([...page.$('[data-list="done"]').querySelectorAll("a")].some((one) => words(one) === "400"), "the PR number is its own link");
 
   await openTrack(page, "dashboard");
   assert.match(page.$('[data-track="dashboard"] [data-track-toggle] [aria-label]').getAttribute("aria-label"), /1 of 3 done/);
   assert.deepEqual(trackRows(page, "dashboard").map((el) => Number(el.getAttribute("data-track-story"))).sort((a, b) => a - b), [s.building, s.waiting].sort((a, b) => a - b)); // the merged story is a count, no row (#1127)
-  for (const el of trackRows(page, "dashboard")) assert.ok(link(el, Number(el.getAttribute("data-track-story"))), "each story by its number");
+  for (const el of trackRows(page, "dashboard")) assert.ok(el.querySelector(`a[href="/story/${el.getAttribute("data-track-story")}"]`), "each story by its title link (#965)");
 });
 
-test("a long track shows at most 12 stories and says how many more; a story with no short title is cut at a word", { timeout: 120000 }, async (t) => {
+test("#1346 A, C: an open track shows three stories and says how many more; a story with no short title stands whole", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await openTrack(page, "tests");
-  const rows = trackRows(page, "tests");
-  assert.ok(rows.length <= 12, `${rows.length} stories shown`);
-  assert.match(words(page.$('[data-track="tests"] [data-track-more]')), new RegExp(`Show ${15 - rows.length} more`));
-  const title = page.$(`[data-track-story="${s.many[0]}"] [data-title]`);
+  assert.equal(trackRows(page, "tests").length, 3);
+  assert.match(words(page.$('[data-track="tests"] [data-list-foot]')), /^12 more$/);
+  const title = page.$(`[data-track-story="${s.many[0]}"] a`);
   assert.ok(title, "the long story is among the first");
-  assert.equal(words(title), cutTitle(LONG));
+  assert.equal(words(title), LONG, "only the box's edge cuts it");
   assert.equal(title.getAttribute("title"), LONG, "the full title on hover");
 });
 
-test("Show more adds the next stories under the ones shown", { timeout: 120000 }, async (t) => {
+test("#1346 A: n more adds the rest of the stories under the ones shown", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await openTrack(page, "tests");
   const first = trackRows(page, "tests").map((el) => el.getAttribute("data-track-story"));
-  page.$('[data-track="tests"] [data-track-more]').click();
-  await page.until(() => !page.$('[data-track="tests"] [data-track-more]'), 6000, "the last stories");
+  page.$('[data-track="tests"] [data-list-foot] button').click();
+  await page.until(() => /^Show less/.test(words(page.$('[data-track="tests"] [data-list-foot]'))), 6000, "the last stories");
   const all = trackRows(page, "tests").map((el) => el.getAttribute("data-track-story"));
   assert.equal(all.length, 15);
-  assert.deepEqual(all.slice(0, 12), first);
-  assert.ok(!words(page.$('[data-track="tests"]')).includes("Back to"), "nothing to go back to");
+  assert.deepEqual(all.slice(0, 3), first);
 });
 
 test("the tracks heading carries the number of tracks", { timeout: 120000 }, async (t) => {
@@ -118,7 +108,7 @@ test("the tracks heading carries the number of tracks", { timeout: 120000 }, asy
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the open Plan");
-  assert.match(words(page.$(".plan-tracks [data-head]")), /^Tracks ?2$/);
+  assert.match(words(page.$('[data-list="tracks"] .gl')), /^Tracks ?2$/);
 });
 
 test("with no batch the Plan shows the tracks and the computed Next steps (#981), and no start", { timeout: 120000 }, async (t) => {
@@ -135,11 +125,11 @@ test("with no batch the Plan shows the tracks and the computed Next steps (#981)
   assert.equal(trackRows(page, "dashboard").length, 2);
 });
 
-test("with no goal and no documents the Plan shows the tracks and says No reports yet", { timeout: 120000 }, async (t) => {
+test("with no goal and no documents the Plan shows the tracks and the agents' section says no reports yet", { timeout: 120000 }, async (t) => {
   const s = planSample(t, { goal: false });
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
-  await page.until(() => /No reports yet/.test(words(page.$('[data-docs="all"]'))), 6000, "the All reports section saying No reports yet");
+  await page.until(() => /no reports yet/i.test(words(page.$('[data-section="agents"]'))), 6000, "the Agents and reports section saying no reports yet");
   assert.ok(page.$('[data-track="dashboard"]'), "the tracks as before");
   assert.equal(page.$("[data-doc]"), null, "no rows");
 });

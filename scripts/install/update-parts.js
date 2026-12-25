@@ -9,6 +9,7 @@ const { compareVersions } = require("../lib/dev-version");
 const { readJson, writeJson } = require("../lib/artifacts");
 const { loadOverrides, coreFile } = require("../lib/overrides");
 const { reloadNeeded } = require("../lib/reload-needed");
+const { backUp, restore, backups, dropNewer } = require("./backup");
 
 const CURRENT = "current.json"; // in <state>/pkg: the version this clone runs
 class UpdateError extends Error {}
@@ -17,6 +18,7 @@ const older = (a, b) => { try { return compareVersions(a, b) < 0; } catch { retu
 
 /** The git hooks run <state>/githooks/pinned.js with plugin.json beside it: both from the copy now pinned */
 function refreshGitHooks(state, copy) {
+  try { require("../lib/shelf").ignorePictures(state); } catch (error) { console.warn(`warning: the ignore line for drawings was not written: ${error.message}`); } // #1252
   const dir = path.join(state, "githooks");
   if (!fs.existsSync(dir)) return false;
   fs.copyFileSync(path.join(copy, "hooks", "pinned.js"), path.join(dir, "pinned.js"));
@@ -52,6 +54,20 @@ function writeCurrent(state, version, from) {
   const candidate = old.version ?? from;
   const previous = candidate && candidate !== version && fs.existsSync(path.join(state, "pkg", `v${candidate}`)) ? candidate : old.previous;
   writeJson(file, { version, at: new Date().toISOString(), ...(previous ? { previous } : {}) });
+}
+
+/** Back to the backup the version running left, when the state was migrated past what it reads; true when done. The newer
+ * state is saved first: what was added after the update is only there (#1191) */
+function goBack(state, configFile, marker, { version, format, out }) {
+  if ((marker.format ?? 1) <= format) return false;
+  const backup = backups(state).find((one) => one.from === version && !one.keep);
+  if (!backup) throw new UpdateError(`the state is format ${marker.format} (trickster ${marker.version}), newer than trickster ${version} reads (${format}), and no backup of ${version} is left: update trickster to ${marker.version} or later`);
+  const newer = backUp(state, configFile, { from: marker.version ?? "0.0.0", to: version, keep: true });
+  dropNewer(state, newer, format);
+  restore(state, backup);
+  out(`The older list is back. Your newer list is kept in ${newer.dir}: stories filed after the update are only there`);
+  out(`Restored the state trickster ${version} left (${path.basename(backup.dir)}).`);
+  return true;
 }
 
 /** `update --rollback`: the saved copy of `previous` becomes this clone's version again; no committed file, no network */
@@ -93,4 +109,4 @@ function trimVersions({ saved, current, previous, configs = {} }) {
   return { keep, remove: newest.filter((one) => !keep[one]) };
 }
 
-module.exports = { trimVersions, CURRENT, UpdateError, shaOf, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow };
+module.exports = { goBack, trimVersions, CURRENT, UpdateError, shaOf, older, refreshGitHooks, overrideWarnings, clearStaging, writeCurrent, rollbackNow };

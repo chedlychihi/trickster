@@ -36,10 +36,12 @@ const open = (p, n = 1) => assert.equal(read(p.file).find((pr) => pr.number === 
 const holds = (p, run, pattern) => { assert.equal(run.status, 1, say(run)); assert.match(say(run), pattern); open(p); };
 const merges = (p, run) => { assert.equal(run.status, 0, say(run)); assert.equal(p.states()[1], "MERGED"); };
 
-test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner, a bad value is refused, an agent cannot set either", { timeout: 300000 }, (t) => {
+test("the switches: autoMerge and riskyMerge on|off and nightRun HH:MM|off are set by the owner, a bad value is refused, an agent cannot set either", { timeout: 300000 }, (t) => {
   const p = train(t, [{}], { template: tpls });
   assert.equal(sw(p, "autoMerge", "on").status, 0);
   assert.equal(saved(p).autoMerge.value, "on");
+  assert.equal(sw(p, "riskyMerge", "on").status, 0);
+  assert.equal(saved(p).riskyMerge.value, "on");
   assert.equal(sw(p, "nightRun", "06:30").status, 0);
   assert.equal(saved(p).nightRun.value, "06:30");
   assert.match(sw(p).stdout, /autoMerge: on[\s\S]*nightRun: 06:30/);
@@ -47,11 +49,12 @@ test("the switches: autoMerge on|off and nightRun HH:MM|off are set by the owner
   assert.equal(saved(p).nightRun.value, "06:30", "a refused value changes nothing");
   assert.equal(sw(p, "nightRun", "off").status, 0);
   assert.equal(saved(p).nightRun, undefined);
-  for (const args of [["autoMerge", "off"], ["nightRun", "07:00"]]) {
+  for (const args of [["autoMerge", "off"], ["riskyMerge", "off"], ["nightRun", "07:00"]]) {
     const done = cli(["switch", ...args], p.wt, { ...p.env, TRICKSTER_AGENT: "builder" });
     assert.equal(done.status, 1, `a subagent: ${args.join(" ")}: ${say(done)}`);
   }
   assert.equal(saved(p).autoMerge.value, "on");
+  assert.equal(saved(p).riskyMerge.value, "on");
   assert.equal(saved(p).nightRun, undefined);
 });
 
@@ -130,12 +133,14 @@ for (const [name, files] of [["config", { "trickster.config.json": "{}\n" }], ["
   });
 }
 
-test("an unread diff is refused by --auto: nothing is known about its files", { timeout: 30000 }, (t) => {
+test("an unread diff is refused by --auto: nothing is known about its files", { timeout: 300000 }, (t) => {
+  const p = train(t, [{}], { template: tpls });
+  assert.equal(sw(p, "autoMerge", "on").status, 0);
   const CI = require("../../scripts/ship/ci-merge");
   const real = CI.diffOf;
   CI.diffOf = () => { throw new Error("fetch failed"); };
   t.after(() => { CI.diffOf = real; });
-  assert.throws(() => require("../../scripts/ship/auto-merge").mayMerge({ root: ".", state: "." }, {}, { number: 7 }, {}), /PR #7: its diff was not read, so --auto leaves it for the owner/);
+  assert.throws(() => require("../../scripts/ship/auto-merge").mayMerge({ root: p.wt, state: p.state }, {}, { number: 7 }, {}), /PR #7: its diff was not read, so --auto leaves it for the owner/);
 });
 
 test("nightRun set again to the same time starts a new night run (rewrites `at`, writes the fact); a lapsed one prints as off", { timeout: 300000 }, (t) => {
@@ -160,4 +165,33 @@ test("update prints the switch line while the old git key is true, and not other
   const again = update();
   assert.equal(again.status, 0, again.stdout + again.stderr);
   assert.match(again.stdout, /trickster\.autoMerge is no longer read: run `trickster switch autoMerge on`/);
+});
+
+// #1328 (docs/specs/auto-look.md value 11): "auto merge on" never means risky work too
+test("risky work is named as a second switch: in the refusal, and as the last line of auto merge on while riskyMerge is off", { timeout: 300000 }, (t) => {
+  const p = train(t, [{ files: RISKY }], { template: tpls });
+  const note = 'Risky PRs still wait for you: type "risky merge on" to allow those too.';
+  const last = () => sw(p, "autoMerge", "on").stdout.trim().split(/\r?\n/).at(-1);
+  secure(p, 1);
+  assert.equal(last(), note);
+  assert.equal(last(), note, "on every such answer");
+  holds(p, auto(p), /Risky work is a second switch that only you can allow: type "risky merge on"\./);
+  sw(p, "riskyMerge", "on");
+  assert.notEqual(last(), note);
+});
+
+// #1256 S1: the switch is asked again right before the merge, not only at the start
+test("autoMerge turned off while --auto waits in its gate: nothing is merged", { timeout: 300000 }, async (t) => {
+  const p = train(t, [{ files: { "A/pr1.txt": "one\n", hold: "1\n" } }], { template: tpls });
+  seedState(trustDir(p.main), { autoMerge: entry("on") });
+  p.asked("1 --auto");
+  const running = p.start("merge", ["1", "--auto"]);
+  const common = path.join(p.main, ".git");
+  await require("../helpers/ship").until(() => fs.existsSync(path.join(common, "lane-held")));
+  seedState(trustDir(p.main), { autoMerge: entry("off") });
+  fs.writeFileSync(path.join(common, "lane-release"), "");
+  const ended = await running.done;
+  assert.equal(ended.code, 1, ended.output);
+  assert.match(ended.output, /autoMerge is off/);
+  open(p);
 });

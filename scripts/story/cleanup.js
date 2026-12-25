@@ -1,7 +1,7 @@
-// `trickster cleanup [--dry-run]` and the sweep at Batch done (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
+// `trickster cleanup [--dry-run]`, run by hand and when the line is reached (values 4 and 5 of docs/specs/own-cleanup.md): value 2's cleanup for
 // every story of this clone whose branch or folder still stands (the rule is worktree-rule.js, the removals worktree-do.js), loose
 // worktrees, saved versions, broken update backups and the archive step (daily.js), listed agents, old runs. One line per kind `<kind>: <n> removed, <n> kept`, then at most 5 `  kept <what>: <reason>`
-// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone (Batch done) only prints the list.
+// and `  +<n> more`. What cannot be read removes nothing of its kind. The first sweep in a clone only prints the list.
 // Tests: test/ship/own-cleanup-sweep*.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -76,9 +76,15 @@ function loose(ctx, tree, all, out, { dry }) {
     const verdict = judgeTree(ctx, tree, all[0].path, { story: {}, facts: [], wait: true, trees: all });
     if (!verdict.go) { out.kept.push([name, verdict.why]); return; }
     if (local(tree.path, "rev-list", "HEAD", "--not", "--branches", "--remotes", "--max-count=1")) { out.kept.push([name, "it holds a commit no branch has"]); return; }
-    if (!dry) removeFolder(ctx.root, tree.path);
+    if (!dry) {
+      const { dropFolder, went } = require("./worktrees"), gone = dropFolder(ctx, all[0].path, tree.path);
+      if (gone.moved.length || gone.ignored) (out.notes ||= []).push(`removed ${name}${went(gone.ignored)}${gone.moved.map((line) => `; ${line}`).join("")}`);
+    }
     out.removed += 1;
-  } catch (error) { out.kept.push([name, `not removed: ${first(error)}`]); }
+  } catch (error) {
+    out.kept.push([name, `not removed: ${first(error)}`]);
+    if (error.moved?.length) (out.notes ||= []).push(`kept ${name}; ${error.moved.join("; ")}`);
+  }
 }
 
 /** The lines of a report: a line per kind, at most 5 kept ones (the routine reasons last), the rest counted */
@@ -88,6 +94,7 @@ function lines(report) {
   const kept = kinds.flatMap((kind) => report[kind].kept).map((one, at) => ({ one, at })).sort((a, b) => ROUTINE.test(a.one[1]) - ROUTINE.test(b.one[1]) || a.at - b.at);
   out.push(...kept.slice(0, 5).map(({ one }) => `  kept ${one[0]}: ${one[1]}`));
   if (kept.length > 5) out.push(`  +${kept.length - 5} more`);
+  out.push(...kinds.flatMap((kind) => report[kind].notes || []).map((note) => `  ${note}`));
   return out;
 }
 
@@ -123,8 +130,8 @@ function sweep(ctx, { dry, first: firstTime = false, knob = "on" }) {
       return [...(firstTime ? [FIRST] : dry ? ["Dry run: nothing removed"] : []), ...lines(report), moved];
     });
   } catch (error) {
-    const holder = /locked by pid (\d+)/.exec(error.message);
-    if (holder) return [`Another sweep is running (pid ${holder[1]}): nothing removed`];
+    const holder = /locked by pid (\d+) .*?delete (.+)\)$/.exec(error.message); // [2]: the lock that is held, the sweep's or an inner one
+    if (holder) return [`Another sweep is running (pid ${holder[1]}): nothing removed (if that process is not trickster, delete ${holder[2]})`];
     throw error;
   }
 }
@@ -141,8 +148,8 @@ function main(args, cwd = process.cwd()) {
   return out[0].startsWith("Another sweep") ? 1 : 0;
 }
 
-/** At Batch done (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed Batch done */
-function atBatchDone(root, out) {
+/** When the line is reached (`out` prints a line): off says nothing; the first sweep in the clone only prints; a failed sweep is one line, never a failed caller */
+function atLineReached(root, out) {
   try {
     const ctx = context(root), knob = knobOf(ctx);
     if (knob === "off") { const moved = archived(ctx, false); if (!/ 0 stories/.test(moved)) out(moved); return; } // the archive has its own switch: archiveDays 0
@@ -150,4 +157,4 @@ function atBatchDone(root, out) {
   } catch (error) { out(`Sweep stopped: ${first(error)}`); }
 }
 
-module.exports = { main, sweep, atBatchDone };
+module.exports = { main, sweep, atLineReached };

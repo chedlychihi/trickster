@@ -1,6 +1,7 @@
 ---
 name: pr-format
 description: Use whenever creating or editing a pull request (gh pr create / gh pr edit), writing a PR description, or when the pr-format hook refused one.
+user-invocable: false
 ---
 
 # PR format
@@ -18,6 +19,7 @@ without a template: only the Git Bash check below.
 - "How it was tested": the commands and their counts (the Test plan's journeys for a feature).
 - Updating an existing PR: add lines for the new commits, keep the earlier ones.
 - The last line: the attribution line you were given.
+- Title: ship puts the story's ref in front (`a-12: x`); a `type: x` or `type(scope): x` title gets ` (a-12)` at its end.
 
 ## Passing the body
 

@@ -109,10 +109,10 @@ test("stale-unknown: a pin that is no commit here, fetched or not, holds the sta
   assert.equal(writer(p).blocked, true);
 });
 
-test("stale-away: story plan --path lists the agreed stories without tests that went stale", { timeout: 120000 }, (t) => {
+test("stale-away: story orchestrate lists the agreed stories without tests that went stale", { timeout: 120000 }, (t) => {
   const p = scene(t, { owner: null });
   assert.equal(ready(p, ["--agreed"]).status, 0);
-  assert.doesNotMatch(p.cli(["plan", "--path"]).stdout, /Stale:/, "fresh: no line");
+  assert.doesNotMatch(p.cli(["orchestrate"]).stdout, /spec is stale/, "fresh: no line");
   land(p, { id: 7, pr: 50, files: { "src/cart.js": "cart changed 50" } });
-  assert.match(p.cli(["plan", "--path"]).stdout, /^Stale: .*\(#1\)/m);
+  assert.match(p.cli(["orchestrate"]).stdout, /^Skipped: [^\n]*\(#1\)[^\n]*spec is stale/m);
 });

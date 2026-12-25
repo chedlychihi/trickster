@@ -8,11 +8,10 @@ const { latestOf, needsLines } = require("./needs-you");
 const { stateOf, IN_FLIGHT_IDS, DONE_IDS } = require("./status-state");
 const { ageMin } = require("./view");
 const { activeOf, cleanTracks } = require("./tracks");
-const { part } = require("./mains");
-const { openSteps, stepRow } = require("./goal-steps");
 const { nextLine } = require("./workflow-lines");
-const { computedSteps, planSteps, planView } = require("./plan-computed");
-const { freeLines } = require("./waits");
+const { computedSteps, panelSteps } = require("./plan-computed");
+const { aboveLine, countOf } = require("./one-list");
+const { freeLines, due } = require("./waits");
 
 const DAY = 86400000;
 const GOAL_MAX = 120;
@@ -21,15 +20,14 @@ const TAIL_MAX = 30, LINE_MAX = 117;
 
 const TRACK_ROWS = 8;
 
-/** The To do stories a row can print (the batch, its stored steps, the tracks, a listed main story's parts): their spec presence is read */
+/** The To do stories a row can print (the plan, the tracks): their spec presence is read */
 function specStories(list, plan = {}) {
-  const listed = new Set([...(list.batch?.ids || []), ...(plan.unreadable ? [] : activeOf(plan).flatMap((track) => track.stories)),
-    ...openSteps(plan).map((step) => step.story), ...(list.batch?.unfiled || [])]);
-  return list.items.filter((item) => ["todo", "spec"].includes(item.stage) && (listed.has(item.id) || listed.has(item.parent) || item.tag === "ship-blocker"));
+  const listed = new Set([...(list.line ? aboveLine(list).map((item) => item.id) : []), ...(plan.unreadable ? [] : activeOf(plan).flatMap((track) => track.stories))]);
+  return list.items.filter((item) => ["todo", "spec"].includes(item.stage) && (listed.has(item.id) || item.tag === "ship-blocker"));
 }
 
-/** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file } */
-function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, rank = {}, drift, clone = null, planKnobs = {} }) {
+/** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file, waits } */
+function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, drift, clone = null, waitDays = 0, pointsDays = 0 }) {
   const stages = stagesOf(config?.extensions).stages;
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
@@ -44,57 +42,37 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     const room = Math.min(TAIL_MAX, LINE_MAX - `${head} | ${state.text}; next: `.length);
     return step && room > 1 ? { ...state, text: `${state.text}; next: ${oneLine(step.text.replace(/^next:\s*/i, ""), room)}` } : state;
   };
-  const mergedAt = new Map(facts.filter((fact) => fact.kind === "merged").map((fact) => [String(fact.story), fact.ts]));
+  const mergedAt = new Map(facts.filter(require("./facts").isWork).map((fact) => [String(fact.story), fact.ts]));
   const open = list.items.filter((item) => item.stage !== "done");
   const states = new Map(list.items.map((item) => [item.id, stateFor(item)]));
 
-  const batch = list.batch;
+  const drawn = list.line, goal = drawn ? drawn.name || drawn.goal || "Plan" : null; // a line without a goal is still a plan
   const from = since ?? now - DAY;
   const timeOf = (item) => Date.parse(item.doneAt || mergedAt.get(String(item.id)) || item.resolution?.at);
   const byId = new Map(list.items.map((item) => [item.id, item]));
   const active = plan.unreadable ? [] : cleanTracks(activeOf(plan), list, facts);
   const tracked = new Set(active.flatMap((track) => track.stories));
   const rowOf = (item) => {
-    const parts = item.level === "main" ? list.items.filter((one) => one.parent === item.id && part(one)) : [];
-    const first = states.get(item.id).id === "merged" ? null : parts.find((one) => one.stage !== "done");
-    const done = parts.filter((one) => states.get(one.id).id === "merged").length;
-    const steps = !parts.length && require("./spec-parts").partsLine(item); // part steps of one story (#1164 R5): `parts n/m done`
-    if (steps) return { id: item.id, title: titleOf(item), state: stateFor(item, `${nameOf(item)} ${steps}`), parts: steps };
-    if (!parts.length) return { id: item.id, title: titleOf(item), state: states.get(item.id) };
-    const merged = `parts ${done}/${parts.length} merged`; // on the row's line too, so the `next:` tail gets less room
-    return { id: item.id, title: titleOf(item), state: stateFor(first || item, `${nameOf(item)} ${merged}`), parts: merged };
+    const steps = require("./spec-parts").partsLine(item); // part steps of one story (#1164 R5): `parts n/m done`
+    return steps ? { id: item.id, title: titleOf(item), state: stateFor(item, `${nameOf(item)} ${steps}`), parts: steps } : { id: item.id, title: titleOf(item), state: states.get(item.id) };
   };
-  const stored = openSteps(plan).map((step) => stepRow(step, { states, view }));
-  const derived = (batch?.ids || []).map((id) => list.items.find((item) => item.id === id)).filter(Boolean).map((item, at) => {
-    const state = states.get(item.id);
-    return { n: at + 1, text: nameOf(item), state: { id: state.id, text: state.text }, done: DONE_IDS.includes(state.id), story: item.id, pr: null };
-  });
   const shown = (item) => states.get(item.id).id === "merged" && timeOf(item) >= from;
-  const built = plan.unreadable ? { blockers: [], rows: derived } : computedSteps({ list, active, typed: stored, specs, states, rowOf, nameOf, shown, unfiled: batch?.unfiled });
+  const built = computedSteps({ list, active, specs, states, rowOf, nameOf, shown });
   const steps = built.rows;
-  const planned = planView(list, { states, mergedAt, nameOf, clean: oneLine });
-  const first = steps.find((step) => !step.done && step.story && step.state.id === "not-started");
-  const suggested = !planned && first && (() => {
-    try {
-      const path = require("./planner").rankPath(list, { facts, config, specs, tracks: active, ...rank }).path;
-      const top = path.find((one) => !IN_FLIGHT_IDS.includes(states.get(one.id)?.id));
-      return top && top.id !== first.story ? `Suggested first: ${nameOf(list.items.find((item) => item.id === top.id))}. Order kept.` : null;
-    } catch { return null; }
-  })();
-  const order = (() => { try { return require("./next-list").orderOf({ list, plan, facts, config, clone, specs, planKnobs }); } catch { return []; } })();
-  const place = new Map(order.map((id, at) => [id, at]));
+  // #1191: a track's rows: running stories first by number, held ones last, the others in the one order
+  const rankOf = (item) => (item.stage === "hold" ? 2 : ["inbox", "todo", "spec"].includes(item.stage) ? 1 : 0);
+  const inOrder = (a, b) => rankOf(a) - rankOf(b) || (rankOf(a) === 1 ? (a.order ?? 0) - (b.order ?? 0) : a.id - b.id);
   const tracks = active.map((track, at) => {
     const items = track.stories.map((id) => byId.get(id));
     const isMerged = (item) => states.get(item.id).id === "merged";
     const kept = items.filter((item) => item.stage !== "done" && !isMerged(item)); // R1: a done story is a count, never a row
-    const named = kept.filter((item) => place.has(item.id)).sort((x, y) => place.get(x.id) - place.get(y.id)); // R3: the plan's order, the rest in track order after
-    const rows = [...named, ...kept.filter((item) => !place.has(item.id))].map(rowOf);
+    const rows = kept.sort(inOrder).map(rowOf);
     const done = items.filter(isMerged), flying = (row) => IN_FLIGHT_IDS.includes(row.state.id);
     const shown = new Set([...rows.filter(flying), ...rows.filter((row) => !flying(row))].slice(0, TRACK_ROWS));
     return { id: track.id, n: at + 1, name: oneLine(track.name, 60), direction: oneLine(track.direction, 120),
       rows: rows.filter((row) => shown.has(row)), later: rows.filter((row) => !shown.has(row)),
       merged: done.filter((item) => timeOf(item) >= from).map((item) => ({ id: item.id, title: titleOf(item) })),
-      mergedCount: done.filter((item) => !track.stories.includes(item.parent)).length }; // a part of a story in the track counts with it
+      mergedCount: done.length };
   });
   // #1151: a merge outside the gate left a low unanswered
   const Lows = require("./verdict-lows"), lowFacts = facts.filter((one) => ["low", "low-answer"].includes(one.kind));
@@ -123,22 +101,22 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
   const unverified = [view?.unreadable ? "PR and branch states unreadable" : "", old ? `PR and branch states are ${old} min old` : "", checks ? "" : "check files not read",
     specs?.note && unread ? `spec presence not read for ${unread} stories` : "", plan.unreadable ? "plan.json unreadable" : "", ...skipped].filter(Boolean);
 
-  const own = planned && planSteps({ list, blockers: built.blockers, typed: stored, states, nameOf, clean: oneLine });
-  // the dashboard alone: how many of a step's parts are through
-  const partsOf = () => Object.fromEntries([...steps, ...(own || [])].flatMap((step) => { const parts = byId.has(step.story) && rowOf(byId.get(step.story)).parts; return parts ? [[step.story, parts]] : []; }));
+  // the dashboard alone: its own steps under a line, and how many of a step's parts are through
+  const panel = withStates && list.line ? panelSteps({ list, facts, blockers: built.blockers, states, nameOf, clean: oneLine }) : null;
+  const partsOf = () => Object.fromEntries((panel || steps).flatMap((step) => { const parts = byId.has(step.story) && rowOf(byId.get(step.story)).parts; return parts ? [[step.story, parts]] : []; }));
 
   return {
     version: 1, at: new Date(now).toISOString(), since: since === null ? null : new Date(since).toISOString(),
-    phase: { name: batch ? oneLine(batch.name, 60) : null, goal: batch ? oneLine(batch.goal || "", GOAL_MAX) : null },
-    goal: { title: batch ? oneLine(batch.name, 60) : "Next steps", left: steps.filter((step) => !step.done).length, steps },
-    blockers: (planned ? planned.blockers : built.blockers.map((row) => row.text)).map((name) => `${name} blocks shipping: first`), suggested: suggested || null,
-    plan: planned && { rows: planned.rows, lines: planned.lines, steps: own },
+    phase: { name: goal ? oneLine(goal, 60) : null, goal: goal ? oneLine(drawn.goal || "", GOAL_MAX) : null },
+    goal: { title: goal ? oneLine(goal, 60) : "Next steps", left: steps.filter((step) => !step.done).length, steps },
+    blockers: built.blockers.map((row) => row.text).map((name) => `${name} blocks shipping: first`), suggested: null, count: countOf(list, facts),
     tracks, free: freeLines(open, 5, titleOf), drift: drift ?? require("./drift").storyDrift({ list, plan, view }),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
     needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...lows, ...red, ...notes],
-    unverified, file: null,
+    unverified, file: null, ...(pointsDays ? { points: require("./points").alarm(list, now, pointsDays) } : {}),
+    waits: due(list, { now, waitDays }).map(({ id, line }) => ({ id, line })), // #1213: the holds to ask, in Away too
     next: Object.fromEntries(open.filter((item) => IN_FLIGHT_IDS.includes(states.get(item.id).id)).map((item) => [item.id, nextLine({ state: states.get(item.id), route: item.route?.path })]).filter(([, line]) => line)), // #874: the map's line a story in flight gets
-    ...(withStates ? { states: Object.fromEntries([...states].map(([id, one]) => [id, { id: one.id, text: one.text }])), parts: partsOf() } : {}),
+    ...(withStates ? { states: Object.fromEntries([...states].map(([id, one]) => [id, { id: one.id, text: one.text }])), parts: partsOf(), ...(panel ? { panel } : {}) } : {}),
   };
 }
 

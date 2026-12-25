@@ -1,0 +1,187 @@
+// #1282 Part B (docs/specs/first-check-green.md, value 3), journey opens-green: a ship without a green GitHub check at the head
+// keeps the pull request a draft, and whoever reads that commit's run as green opens it. Real commands, a real git remote, the
+// fake gh (test/helpers/fake-gh-draft.js; fake-gh-vars.js for the CI systems). FAKE_GH_READY_DOWN: `pr ready` fails.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { world, read, put } = require("../helpers/next-step");
+const { ROOT, gitIn } = require("../helpers/project");
+
+const T = { timeout: 240000 };
+const DRAFT = /draft until its check is green/;
+const OPENED = /PR 1 opened: its check is green/;
+const NEVER = /PR 1 is a draft: ship it first/;
+const WAITS = /PR 1 is a draft until its check is green/;
+
+/** story #1 of session s1, built on feature/x at its head, not shipped yet */
+function built(t, extra, fake = "fake-gh-draft.js") {
+  const p = world(t, { extra });
+  p.env.TRICKSTER_GH = path.join(ROOT, "test/helpers", fake);
+  p.work("two");
+  p.idle();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.ship = () => { const done = p.run("ship", [...p.args, "--story", "1"]); assert.equal(done.status, 0, p.say(done)); return p.say(done); };
+  p.pr = () => read(p.file)[0];
+  p.checks = (bucket) => put(p.dir, "github.json.checks", JSON.stringify({ 1: [p.check(bucket)] }));
+  p.readies = () => p.calls().filter((args) => args[0] === "pr" && args[1] === "ready").length;
+  p.watched = async () => (await p.watching().done).output;
+  return p;
+}
+
+test("no check at the commit: a linked draft, exit 0; the watch reads the run green and opens it once; an opened one stays open", T, async (t) => {
+  const p = built(t);
+  const said = p.ship();
+  assert.ok(p.calls().some((args) => args[0] === "pr" && args[1] === "create" && args.includes("--draft")), "created as a draft");
+  assert.equal(p.pr().isDraft, true);
+  assert.match(said, DRAFT);
+  assert.equal(p.item().link.pr, 1, "linked to the story");
+  assert.equal(p.readies(), 0);
+  p.checks("pass");
+  assert.match(await p.watched(), OPENED);
+  assert.equal(p.pr().isDraft, false);
+  p.next();
+  assert.equal(p.readies(), 1, "opened once");
+  p.checks("pending");
+  p.work("three");
+  assert.doesNotMatch(p.ship(), DRAFT, "an open pull request stays open");
+  assert.ok(!p.calls().some((args) => args.includes("--undo")));
+});
+
+test("merge reads the run green first: it opens the draft instead of refusing it", T, (t) => {
+  const p = built(t);
+  p.ship();
+  assert.equal(p.pr().isDraft, true);
+  p.checks("pass");
+  const merge = p.run("merge", ["1"], { cwd: p.main });
+  assert.match(p.say(merge), OPENED);
+  assert.doesNotMatch(p.say(merge), NEVER);
+  assert.equal(p.pr().isDraft, false);
+  assert.equal(p.readies(), 1);
+});
+
+test("a red run leaves the draft a draft; merge treats it like an open pull request, not like one never shipped", T, async (t) => {
+  const p = built(t);
+  p.ship();
+  p.checks("fail");
+  const watched = await p.watched();
+  assert.match(watched, /run red/);
+  assert.match(watched, WAITS, "the watch names the waiting draft");
+  assert.match(p.next(), WAITS, "and so does next");
+  const merge = p.run("merge", ["1"], { cwd: p.main });
+  assert.notEqual(merge.status, 0, p.say(merge));
+  assert.doesNotMatch(p.say(merge), NEVER);
+  assert.equal(p.pr().isDraft, true);
+  assert.equal(p.readies(), 0);
+});
+
+test("green at another commit or from this PC does not open it; a green GitHub check at the head opens it at the ship", T, (t) => {
+  const p = built(t);
+  p.row({ kind: "check", on: "github", status: "green", story: "1", sha: "a".repeat(40) });
+  p.row({ kind: "check", status: "green", story: "1", sha: p.head() });
+  assert.match(p.ship(), DRAFT);
+  assert.equal(p.pr().isDraft, true);
+  p.row({ kind: "check", on: "github", status: "green", story: "1", sha: p.head() });
+  assert.doesNotMatch(p.ship(), DRAFT);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("opening fails: one line, the draft stays, and the next reader opens it", T, async (t) => {
+  const p = built(t);
+  p.ship();
+  p.checks("pass");
+  p.env.FAKE_GH_READY_DOWN = "1";
+  assert.match(await p.watched(), /PR 1.*not opened|not opened.*PR 1|opening PR 1 failed/i);
+  assert.equal(p.pr().isDraft, true);
+  delete p.env.FAKE_GH_READY_DOWN;
+  assert.match(p.next(), OPENED);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("more systems on an open pull request than on a draft: the ship sets the full-check label on the draft at once", T, (t) => {
+  const names = ["check (ubuntu-latest)", "check (windows-latest)"];
+  const p = built(t, { prGate: { ci: "github", requiredChecks: names } }, "fake-gh-vars.js");
+  fs.writeFileSync(`${p.file}.vars`, JSON.stringify({ TRICKSTER_CI_SYSTEMS: JSON.stringify({ pr: ["linux", "windows"], build: ["linux"] }) }));
+  p.pull([]);
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), isDraft: true, labels: [] }])); // the builder's draft
+  p.ship();
+  assert.ok(p.calls().some((args) => args.includes("--add-label") && args.includes("trickster-full-check")), "label set");
+  assert.equal(p.pr().isDraft, true);
+  assert.equal(p.readies(), 0);
+});
+
+test("the watch and merge read green together: the draft opens once", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.ship();
+  p.checks("pass");
+  const watched = p.watched();
+  const merge = p.run("merge", ["1", "--no-wait"], { cwd: p.main });
+  const output = `${p.say(merge)}\n${await watched}`;
+  assert.match(output, OPENED);
+  assert.equal(p.readies(), 1);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("opened by hand: a later reader leaves it open and makes no ready call", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.ship();
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), isDraft: false }]));
+  p.checks("pass");
+  await p.watched();
+  p.next();
+  assert.equal(p.readies(), 0);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("a part's green GitHub row opens at ship; an unshipped draft still gets the original refusal", { timeout: 120000 }, (t) => {
+  const p = built(t);
+  p.pull([]);
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), isDraft: true }]));
+  const refused = p.run("merge", ["1", "--no-wait"], { cwd: p.main });
+  assert.match(p.say(refused), NEVER);
+  p.row({ kind: "check", on: "github", status: "green", sha: p.head(), part: "A" });
+  p.ship();
+  assert.equal(p.readies(), 1);
+  assert.equal(p.pr().isDraft, false);
+});
+
+test("a green-looking required check from another commit never opens the draft", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.work("changed");
+  p.commit("A/ci-badsha", "wrong run head\n");
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.ship();
+  p.checks("pass");
+  await p.watched();
+  p.next();
+  assert.equal(p.readies(), 0);
+  assert.equal(p.pr().isDraft, true);
+});
+
+test("an opened one put back to draft is never opened again: merge refuses it, next leaves it, only a new ship takes it up", { timeout: 120000 }, async (t) => {
+  const p = built(t);
+  p.ship();
+  p.checks("pass");
+  await p.watched();
+  assert.equal(p.readies(), 1);
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), isDraft: true }])); // a person holds it
+  const merge = p.run("merge", ["1", "--no-wait"], { cwd: p.main });
+  assert.match(p.say(merge), NEVER);
+  p.next();
+  assert.equal(p.readies(), 1, "no second pr ready");
+  assert.equal(p.pr().isDraft, true);
+  p.ship();
+  assert.equal(p.pr().isDraft, false, "a new ship opens it");
+});
+
+test("a push that was no ship: next says ship again, and the unshipped head is never opened", { timeout: 120000 }, (t) => {
+  const p = built(t);
+  p.ship();
+  p.work("pushed by a fixer");
+  gitIn(p.wt, "push", "-q", "origin", "feature/x");
+  put(p.dir, "github.json", JSON.stringify([{ ...p.pr(), headRefOid: p.head() }]));
+  p.row({ kind: "check", on: "github", status: "green", sha: p.head() });
+  assert.match(p.next(), /PR 1 is a draft and its branch moved since the ship: ship again/);
+  assert.equal(p.readies(), 0);
+  assert.equal(p.pr().isDraft, true);
+});

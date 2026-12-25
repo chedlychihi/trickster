@@ -1,7 +1,7 @@
 // The builder's bounded GitHub wait. PR heads bracket every checks read; each run is verified at the pushed SHA.
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, runHead, isRun } = require("../ship/pr-checks");
-const { judge, latest, clip } = require("./check-github-rules");
+const { judge, latest, clip, AGAIN } = require("./check-github-rules");
 
 function times() {
   let given; try { given = JSON.parse(process.env.TRICKSTER_CHECK_GITHUB_TIMES); } catch { given = {}; }
@@ -11,7 +11,7 @@ function times() {
 
 /** Show the log as data; test names are extracted from all lines before clipping the displayed output. */
 function failed(ctx, repo, entries, required, timeout) {
-  const logs = new Set();
+  const logs = new Set(), red = [];
   for (const one of entries.filter((entry) => entry.bucket === "fail" || (entry.bucket === "skipping" && required.includes(entry.name)))) {
     console.error(`Failed job: ${clip(one.name, 1)} ${clip(one.link, 1)}`);
     const [, id, job] = /\/runs\/(\d+)(?:\/job\/(\d+))?/.exec(one.link) || [];
@@ -20,12 +20,22 @@ function failed(ctx, repo, entries, required, timeout) {
     logs.add(key);
     try {
       const log = gh(["run", "view", id, "--repo", repo, ...(job ? ["--job", job] : []), "--log-failed"], { cwd: ctx.root, timeout: timeout() });
-      const clean = clip(log, Infinity);
-      const names = clean.split("\n").map((line) => /(?:not ok \d+ -|✖)\s+(.+)/.exec(line)?.[1]).filter(Boolean);
-      for (const name of new Set(names)) console.error(`Failing test: ${name}`);
-      console.error(clip(log));
+      const clean = clip(require("../checks/secrets").scrub(log), Infinity); // test names are stored: no token stays in them
+      let file;
+      for (const line of clean.split("\n")) {
+        const location = /test at (.+?\.test\.[cm]?js)(?::\d+){0,2}(?:\s|$)/.exec(line);
+        if (location) file = location[1].replace(/\\/g, "/");
+        const name = /(?:not ok \d+ -|✖)\s+(.+)/.exec(line)?.[1]?.replace(/\s+\([\d.]+m?s\)$/, "");
+        if (!name) continue;
+        const prior = red.find((row) => row.test === name && (!row.file || row.file === file));
+        if (prior) { if (file) prior.file = file; continue; }
+        red.push({ lane: clip(one.name, 1), test: name, ...(file ? { file } : {}) });
+        console.error(`Failing test: ${name}`);
+      }
+      console.error(clip(clean));
     } catch (error) { console.error(`Log not read: ${clip(error.message, 1)}`); }
   }
+  return red;
 }
 
 async function wait(ctx, { repo, pr, sha, required }) {
@@ -41,7 +51,7 @@ async function wait(ctx, { repo, pr, sha, required }) {
   const head = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", pr.headRefName,
     "--json", "number,headRefOid,isCrossRepository", "--limit", "100"], { cwd: ctx.root, timeout: timeout() })
     .find((one) => one.number === pr.number && !one.isCrossRepository)?.headRefOid;
-  const done = (code, state, message) => { if (message) console.error(clip(`${message}${code === 3 ? "; run the same command again" : ""}`)); return { code, state }; };
+  const done = (code, state, message) => { if (message) console.error(clip(`${message}${code === 3 ? `; ${AGAIN}` : ""}`)); return { code, state }; };
   for (;;) {
     try {
       const headBefore = head();
@@ -53,7 +63,7 @@ async function wait(ctx, { repo, pr, sha, required }) {
       const headAfter = head();
       const readVerdict = judge({ sha, repo, required, checks, headBefore, headAfter });
       if (["unread", "moved", "cancelled"].includes(readVerdict.state)) return done(3, readVerdict.state, result.error || `GitHub check ${readVerdict.state}`);
-      if (readVerdict.state === "red") { failed(ctx, repo, checks, required, timeout); return readVerdict; }
+      if (readVerdict.state === "red") return { ...readVerdict, red: failed(ctx, repo, checks, required, timeout) };
       if (checks) {
         const heads = new Map(), current = [];
         // Once the required jobs pass, unrelated jobs cannot hold up their proof.

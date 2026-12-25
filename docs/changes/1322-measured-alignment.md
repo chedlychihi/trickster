@@ -1,0 +1,1 @@
+- `trickster shot --breaks` finds signs of uneven size or off their axis, and a row that jumps when a `--steps` click opens it; a page that does not load gives `breaks: not checked`, and the draft reader reads picture, measurements, code in that order (#1322).

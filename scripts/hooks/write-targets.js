@@ -3,7 +3,7 @@ const { program, writeTargets, PARAM_VALUES } = require("./git-flags-parse");
 
 const COPY = { cp: "cp", copy: "cp", install: "cp", cpi: "copy-item", "copy-item": "copy-item" }; // only the target counts
 const CONTENT = new Set(["set-content", "add-content", "out-file", "new-item", "sc", "ac", "ni", "tee-object"]); // the value is data
-const REMOVE = new Set(["rm", "rmdir", "rd", "del", "erase", "ri", "remove-item", "unlink", "shred"]);
+const REMOVE = new Set(["rm", "rmdir", "rd", "del", "erase", "ri", "remove-item", "unlink", "shred", "rimraf"]);
 const MOVE = new Set(["mv", "move", "ren", "rename", "mi", "rni", "move-item", "rename-item"]);
 const OTHER = new Set(["tee", "truncate", "touch", "ln", "clear-content", "clc", "xcopy", "robocopy"]);
 // switches and target parameters; with any other one (an abbreviation) a cmdlet's values cannot be told from its targets

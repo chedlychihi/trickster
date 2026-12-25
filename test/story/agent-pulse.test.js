@@ -10,6 +10,8 @@
 //   - the watch stores `askedAt` (an ISO time) on the entries it reports in agents-active.json; a new action drops it;
 //   - the list line: `<role> #<story> · <last action> <n> min ago · waits on: <command>`; a background row `<command> <n> min`.
 const test = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
 const assert = require("node:assert/strict");
 const { templateSet } = require("../helpers/project");
 const { pulse, ago } = require("../helpers/agent-pulse");
@@ -150,4 +152,27 @@ test("a secret in a command never reaches the list, 'doing' or 'waits on'; a fai
   assert.ok(!JSON.stringify(p.listed()).includes("ghp_abcdef"), "agents-active.json holds no token");
   p.conv("s1", "Bash", { command: "echo the watch is not hidden", run_in_background: true }, { backgroundTaskId: "w2" }, 0);
   assert.equal(p.file("background.json").length, 2, "an unrelated background command is listed");
+});
+
+test("#1346 B: an agent that handed back and used no tool since is not listed", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.agent("a1").tool("Edit", edit, 1);
+  p.agent("b2", "test-writer").tool("Edit", edit, 1);
+  p.write("agents-active.json", p.listed().map((entry) => (entry.agentId === "a1" ? { ...entry, handed: true } : entry)));
+  const text = linesOf(p).join("\n");
+  assert.doesNotMatch(text, /builder #1/);
+  assert.match(text, /test-writer #1/);
+});
+
+test("#1346 B: an agent stopped with its own command running waits for its run; the command's end notice takes both off the list", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  const a = p.agent("a1");
+  const transcript = path.join(p.state, "transcript.jsonl");
+  fs.writeFileSync(transcript, "");
+  p.feed("agents-status", { session_id: "s1", agent_id: "a1", agent_type: "trickster:builder", transcript_path: transcript, hook_event_name: "PostToolUse", tool_name: "Bash", tool_input: { command: "long-run", run_in_background: true }, tool_response: { backgroundTaskId: "bg1" } }, 14);
+  a.stop();
+  assert.match(linesOf(p).join("\n"), /builder #1\b.*waits for its run/);
+  const notice = "<task-notification>\n<task-id>bg1</task-id>\n<status>completed</status>\n</task-notification>";
+  fs.appendFileSync(transcript, `${JSON.stringify({ type: "user", message: { role: "user", content: notice } })}\n`);
+  assert.doesNotMatch(linesOf(p).join("\n"), /long-run|builder #1/);
 });

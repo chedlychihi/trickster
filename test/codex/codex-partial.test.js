@@ -12,6 +12,7 @@ const { spawn } = require("node:child_process");
 const { gitIn } = require("../helpers/project");
 const { put, read } = require("../helpers/lanes");
 const { fixture } = require("../helpers/codex");
+const { commitHook } = require("../helpers/commit-hook");
 
 const LIVE = /running|alive|live/i;
 const jobOf = (p) => read(path.join(p.store.dir, "codex/1.json"));
@@ -62,6 +63,18 @@ test("collect --yes --partial on a done job counts the earlier wip commits of th
   const done = p.run(["collect", "1", "--yes", "--partial"], 30000);
   assert.equal(done.status, 0, done.stderr);
   assert.deepEqual(subjects(jobOf(p)), ["wip: #1 Codex run 2"]);
+});
+
+test("collect --partial in a strict project commits chore: wip and counts an earlier chore: wip run (#1307)", { timeout: 120000 }, (t) => {
+  const p = fixture(t, true, "dirty");
+  put(p.main, "notes.txt", "earlier partial\n");
+  p.git("add", "-A"); p.git("commit", "-qm", "chore: wip: #1 Codex run 1\n\nwip: #1 Codex run 1");
+  p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  assert.equal(p.run(["run", "1"]).status, 0);
+  commitHook(p.main);
+  const done = p.run(["collect", "1", "--yes", "--partial"], 30000);
+  assert.equal(done.status, 0, done.stderr);
+  assert.deepEqual(subjects(jobOf(p)), ["chore: wip: #1 Codex run 2"]);
 });
 
 test("collect --partial on a job whose runner is alive is refused and changes nothing", { timeout: 120000 }, (t) => {

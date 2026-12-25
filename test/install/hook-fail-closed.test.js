@@ -203,13 +203,13 @@ test("budget: a slow inspect() shrinks the child's limit, and the merge is still
   t.after(() => { try { fs.rmSync(shims, { recursive: true, force: true, maxRetries: 5 }); } catch { /* never throws */ } });
   const realGit = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
   fs.writeFileSync(path.join(shims, "git"), '#!/bin/sh\nsleep 2\nexec "$REAL_GIT" "$@"\n', { mode: 0o755 });
-  const marks = path.join(shims, "marks");
-  fake(`const fs = require("node:fs"); fs.writeFileSync(${JSON.stringify(marks + ".start")}, String(Date.now()));\nsetInterval(() => fs.writeFileSync(${JSON.stringify(marks + ".last")}, String(Date.now())), 100);\nsetTimeout(() => process.exit(0), 8000);`);
+  const marks = path.join(shims, "marks"); // the child appends a time at once, then every 100 ms
+  fake(`const fs = require("node:fs"); const mark = () => fs.appendFileSync(${JSON.stringify(marks)}, Date.now() + "\\n");\nmark();\nsetInterval(mark, 100);\nsetTimeout(() => process.exit(0), 8000);`);
   const run = fire(MERGE, { ms: 3000, env: { PATH: `${shims}${path.delimiter}${process.env.PATH}`, REAL_GIT: realGit } });
   refused(run, "slow inspect");
   // inspect() took 2 s of the 3 s: the child had max(1 s, 1 s), not the whole 3 s (the budget counts from the stub's start)
-  const lived = Number(read(`${marks}.last`)) - Number(read(`${marks}.start`));
-  assert.ok(lived > 0 && lived < 2000, `the child lived ${lived} ms`);
+  const stamps = read(marks).split("\n").filter(Boolean).map(Number), lived = stamps.at(-1) - stamps[0]; // no line: the child never ran, NaN fails
+  assert.ok(lived >= 0 && lived < 2000, `the child lived ${lived} ms`);
 });
 
 test("a child's stderr with ESC, CR, NUL and U+202E reaches the refusal as one line of printable ASCII, quoted", { timeout: 120000 }, () => {

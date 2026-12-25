@@ -21,9 +21,9 @@ const AM = require("./away-merge");
 
 const listOf = (prs) => prs.map((pr) => `#${pr.number ?? pr}`).join(", ");
 
-/** The next train: at most `max` PR numbers, the batch's stories first (in its order), then oldest first; High risk rides alone */
-function pick(prs, { max, batch = [] }) {
-  const rank = (pr) => (batch.includes(pr.story) ? batch.indexOf(pr.story) : Infinity);
+/** The next train: at most `max` PR numbers, in the list's order (the others after), then oldest first; High risk rides alone */
+function pick(prs, { max, order: list = [] }) {
+  const rank = (pr) => (list.includes(pr.story) ? list.indexOf(pr.story) : Infinity);
   const order = prs.filter((pr) => !pr.isDraft).sort((a, b) => (rank(a) - rank(b)) || Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.number - b.number);
   if (order[0]?.risk === "High") return [order[0].number];
   return order.filter((pr) => pr.risk !== "High").slice(0, max).map((pr) => pr.number);
@@ -77,8 +77,8 @@ function redLeft(t, left) {
 
 /** #934 R9: asked again right before a member's merge (a low, the night run's end); false after the line that says why it leaves */
 function stillMay(t, pr, head = pr.headRefOid) {
-  try { require("./review-refusal").lowsAnswered(pr.store, pr.story); // #1151: a late low takes this one PR out, before mergePr could stop them all
-    if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
+  try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed, pr.standing); // #1151, #1192: a late low or line takes this one PR out, before mergePr could stop them all
+    if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr, { train: true }); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
 /** One group of the train: built on the current base, gated once, merged in order, split in halves when red */
@@ -159,7 +159,7 @@ async function runGroup(t, prs) {
     }
     try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
-    fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length, proof: "train" });
+    fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length, proof: "train" }); require("./look-gate").recordStanding(pr, pr.number);
     merged.push(pr); done.push({ number: pr.number, head, from: pr.headRefOid });
     expected = lastMerge;
   }
@@ -226,19 +226,20 @@ async function main(args, cwd = process.cwd()) {
     const open = ghJson(["pr", "list", "--repo", repo, "--state", "open", "--base", base, "--json", `${PR_FIELDS},createdAt`, "--limit", "100"], { cwd: ctx.root }) || [];
     const candidates = [];
     for (const listed of open.sort((a, b) => a.number - b.number)) {
-      if (listed.isDraft) continue;
       try {
-        const pr = github ? GH.fresh(t, listed) : listed; // read once: the head `ready` judges is the head the train builds
+        const seen = require("./opens-green").forTrain({ ...ctx, config: t.gate.config }, repo, listed); // #1282
+        if (!seen) continue;
+        const pr = github ? GH.fresh(t, seen) : seen; // read once: the head `ready` judges is the head the train builds
         if (pr.isDraft) continue;
         if (t.away) AM.screen(ctx, t.gate, pr); // a config or workflow PR waits for the owner
         if (github && GH.screen(t, pr) === false) continue; // before ready: drafts leave silently, with no approved fact
         const got = ready(ctx, t.gate, repo, pr, { approved: true, plain: !(auto || t.away) });
-        if (auto) require("./auto-merge").mayMerge(ctx, t.gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
+        if (auto) require("./auto-merge").mayMerge(ctx, t.gate, pr, got, { train: true }); // #978: config and workflow PRs always, a risky PR by day wait
         candidates.push({ ...pr, ...got });
       } catch (error) { console.log(`PR #${listed.number} ${github ? "left the train" : "not ready"}: ${clean(String(error.message).replace(/\s+/g, " "))}`); }
     }
-    const batch = candidates[0]?.store.read().batch?.ids || [];
-    const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, batch });
+    const order = candidates[0] ? require("../story/next-list").orderOf({ list: candidates[0].store.read() }) : [];
+    const numbers = pick(candidates.map((pr) => ({ number: pr.number, story: pr.story?.id, createdAt: pr.createdAt, risk: pr.story?.risk })), { max: max || t.gate.config.merge.trainMax, order });
     if (!numbers.length) { console.log("Train: no PR is ready"); return 0; }
     lock.relabel(listOf(numbers));
     console.log(`Train: PR ${listOf(numbers)}`);

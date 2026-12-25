@@ -1,7 +1,8 @@
 // #920, part 4 of #877 (docs/specs/own-cleanup.md values 7 and 8): trickster's own temp folders. The rules, as unit tests.
 // INTERFACE of the new scripts/lib/own-temp.js, chosen by these tests (the builder follows it; the spec leaves the shape):
 //   rootOf()            the root: the one useRoot gave, else <os.userInfo().homedir>/.trickster/tmp (the REAL home, also when HOME and USERPROFILE are faked)
-//   useRoot(dir|null)   the only way to take another root, in-process: no variable, setting, command word or file outside a test reaches it.
+//                       In a GitHub job (GITHUB_ACTIONS is "true") it is <RUNNER_TEMP>/trickster (#1276): a Windows runner's home is on a slow disk.
+//   useRoot(dir|null)   the only other way to take another root, in-process: no other variable, setting, command word or file outside a test reaches it.
 //                       A spawned bin/trickster.js in a test is kept out of the real home by `node --require test/helpers/own-temp-root.js`,
 //                       whose first line calls useRoot (test/helpers/own-temp.js `bin`). A test never starts bin/trickster.js without it.
 //   keyOf(main)         8 hex characters of the real main path (fs.realpathSync.native), lower case on Windows
@@ -31,6 +32,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { project, ROOT } = require("../helpers/project");
 const { scene, link, same, startOf, freePid, own } = require("../helpers/own-temp");
+delete process.env.GITHUB_ACTIONS; // these are the rules outside a GitHub job; inside one: own-temp-github.test.js
 
 /** a scene whose root is the module's root for this test */
 function rooted(t) {

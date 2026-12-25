@@ -14,6 +14,7 @@ const { smallCard, FIRST_RUN } = require("./card");
 /** p.hook(input) runs the hook; p.review(role, { story, branch, verdict, sha }) starts and stops one reviewer → the stop's run */
 function reviewing(p) {
   let count = 0;
+  const last = {}; // the latest agent of each role
   // #884: the old `verdict: X sha=…` last line of a report is run as `trickster verdict` first (test/helpers/verdict-command.js)
   p.command = (role, agentId, args) => command(p, role, agentId, args);
   p.viaCommand = (input) => viaCommand(p, input);
@@ -21,14 +22,19 @@ function reviewing(p) {
   p.hook = (raw) => { if (raw.hook_event_name === "SubagentStart") p.begun.add(raw.agent_id); const input = p.begun.has(raw.agent_id) ? raw : p.viaCommand(raw); return spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "agents-status.js")], {
     input: JSON.stringify({ cwd: p.main, ...input }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000,
     env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } }); };
-  p.review = (role, { story = 1, branch = "feature/x", verdict, sha }) => {
-    const started = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`,
-      prompt: `Job card on story #${story}, branch ${branch}. Read it with: trickster story card show ${story}` } });
-    assert.equal(started.status, 0, started.stderr);
-    const stop = p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: `${role}-${++count}`,
+  const reported = (role, agentId, verdict, sha) => {
+    const stop = p.hook({ hook_event_name: "SubagentStop", agent_type: `trickster:${role}`, agent_id: agentId,
       last_assistant_message: `${verdict}: reviewed é\n${verdict === "CHANGES" ? "src/a.js:1 a problem\n" : ""}Processes left: none\nverdict: ${verdict} sha=${sha}` }); // a CHANGES names a must-fix finding (#438 Fix 9b)
     assert.equal(stop.status, 0, stop.stderr);
     return stop;
+  };
+  /** the role's latest agent, resumed, reports again */
+  p.again = (role, { verdict, sha }) => reported(role, last[role], verdict, sha);
+  p.review = (role, { story = 1, branch = "feature/x", verdict, sha, extra = "" }) => {
+    const started = p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: { subagent_type: `trickster:${role}`,
+      prompt: `Job card on story #${story}, branch ${branch}. Read it with: trickster story card show ${story}${extra}` } });
+    assert.equal(started.status, 0, started.stderr);
+    return reported(role, (last[role] = `${role}-${++count}`), verdict, sha);
   };
   /** the facts of `kind` on story `id` (with or without the clone letter) */
   p.factsOf = (kind, id = 1) => {

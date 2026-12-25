@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # Faster changes: one proof, a ready spec, parts and a short route (parts A and B of story 973)
 
+Replaced: value 7 (lane balance, never built) by [even-test-groups](even-test-groups.md) (#1269).
+
 Feature: a story reaches main sooner with fewer interruptions and tokens, because each test runs once where it counts, everything that can stop a build is settled when the spec is agreed, and small changes take a shorter route. For every project that installs trickster.
 Today (observed on #965, part A): `trickster codex collect` re-ran the lanes CI runs again and hit a lane limit; a missing `Targets` line, lane approvals and Codex eligibility each stopped the build separately; the story had seven parts nobody had agreed sizes for; a title change took the full route; the Windows lanes ran from under 1 to 21 minutes.
 

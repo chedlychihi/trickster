@@ -28,14 +28,12 @@ const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 const { playbooks } = require("../lib/playbooks");
 const { isRelease } = require("../lib/dev-version");
-
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
 const REFERENCES_PROBE = "docs/references/x/p.png";
 const SUGGESTED =withDefaults({}).tools.suggested.map((one) => one.name);
 const gitName = (cwd) => { try { return execFileSync("git", ["config", "user.name"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
 // The answers' extras.ui keys; the look step, ux reviewer, browser and lane are never an answer (the merge gate reads them)
 const UI_ANSWERS = ["command", "url", "files", "tokens", "reference"];
 
@@ -165,6 +163,8 @@ function shapeProblems(answers) {
   if (!object(answers.extras)) problems.push("extras");
   else if (answers.extras.ui !== undefined && answers.extras.ui !== null && answers.extras.ui !== false && !object(answers.extras.ui)) problems.push("extras.ui (an object or false)");
   const wrong = problems.map((one) => `answers: ${one} missing or wrong`);
+  if (typeof (answers.extras?.goals ?? "") !== "string") wrong.push("answers: extras.goals must be one text in quotes, not a list or an object"); // #1345: both wrong forms name the key that works
+  if (answers.project?.goals !== undefined) wrong.push("answers: project.goals is not read: put the goals in extras.goals");
   if (object(answers.extras?.ui)) for (const key of Object.keys(answers.extras.ui)) if (!UI_ANSWERS.includes(key)) wrong.push(`answers: extras.ui.${key} is not an answer (only ${UI_ANSWERS.join(", ")})`);
   return wrong;
 }
@@ -182,10 +182,10 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
     const channelled = devChannel ? { ...current, channel: "dev" } : current;
     saveSettings = prepareSettings(top, VERSION, channelled.channel, answers?.extras?.allow === true ? ALLOW : []);
     const problems = shapeProblems(answers);
-    if (!problems.length) { config = configOf(answers, channelled); problems.push(...validateConfig(config)); }
+    if (!problems.length) { config = configOf(answers, Object.keys(current).length ? require("../lib/migrations").convert(channelled) : channelled); problems.push(...validateConfig(config)); }
     if (problems.length) throw new Error(`nothing written: ${problems.join("; ")}`);
     // an unchanged config is not rewritten: the file's own line ends and key order stay
-    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual(withDefaults(config), withDefaults(current));
+    same = fs.existsSync(configFile) && !validateConfig(current).length && isDeepStrictEqual({ ...withDefaults(config), version: 0 }, { ...withDefaults(current), version: 0 }); // #1253: never for the number alone
     // Share update's clone lock on github only; re-read all inputs after acquiring it.
     if (config.prGate?.ci === "github" && !locked) return withLock(path.join(trustDir(top), "update"),
       () => apply(root, answers, { out, err, locked: true }), { timeoutMs: 0 });
@@ -215,7 +215,7 @@ function apply(root, answers, { out = console.log, err = (line) => process.stder
   const title = `Skill: ${need}`;
   if (need && !require("../story/store").openStore(top, { config: withDefaults(config), importing: true }).read().items.some((item) => item.title === title)) {
     changed = true;
-    require("../story/cli").main(["add", title, "--details", `Build a project skill in .claude/skills/ for: ${need} (named at setup)`], { cwd: top, out, err });
+    require("../story/cli").main(["add", title, "--details", `Run skill extend for: ${need} (named at setup)`], { cwd: top, out, err });
   }
   out(changed ? "Next: trickster update (saves the pinned copy), then trickster doctor --git-hooks, then trickster approve <lane> per lane." : "Unchanged: setup wrote nothing.");
   return 0;
@@ -239,7 +239,7 @@ function allowFrom(root, from, out) {
 function main(args, { cwd = process.cwd(), out = console.log, err = (line) => process.stderr.write(`${line}\n`) } = {}) {
   try {
     if (args.length === 1 && args[0] === "--detect") { out(JSON.stringify(detect(cwd), null, 2)); return 0; }
-    if (args[0] === "--allow" && args.length <= 2) return allowFrom(cwd, args[1], out);
+    if (args[0] === "--allow" && args.length <= 2) return allowFrom(cwd, args[1], out); else if (args[0] === "--ship" && args.length === 2) return require("./ship-ask").main(cwd, args[1], out);
     if (args.length === 1 && /^--(shim|remove-shim|rtk|remove-rtk)$/.test(args[0])) return require(args[0].endsWith("rtk") ? "./rtk" : "./shim").main(args, { out });
     if (args[0] === "--statusline" && (args.length === 1 || (args.length === 2 && args[1] === "--replace"))) {
       const { write, LOCAL } = require("./statusline");
@@ -253,7 +253,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
       return require("./fresh-repo").run(cwd, answers, () => apply(cwd, answers, { out, err }), { out, err, env: process.env });
     }
   } catch (error) { err(`trickster setup: ${error.message}`); return 1; }
-  err("trickster setup --detect | --answers <file> | --allow | --statusline [--replace] | --shim | --remove-shim (type /trickster:setup in Claude Code)");
+  err("trickster setup --detect | --answers <file> | --allow | --ship ask|free | --statusline [--replace] | --shim | --remove-shim (type /trickster:setup in Claude Code)");
   return 1;
 }
 

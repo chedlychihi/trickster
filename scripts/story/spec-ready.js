@@ -19,18 +19,14 @@ const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
 const runGit = (root, args) => spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd: fs.realpathSync.native(root), encoding: "utf8", windowsHide: true, timeout: 10000 });
 
-/** The story, its parents, the specs found for them (the Design probe's finder): { chain, found, specs: Map(file → source) } */
+/** The story and the specs found for it (the Design probe's finder): { chain, found, specs: Map(file → source) } */
 function findSpecs(store, item, git) {
-  const all = store.read().items;
-  const chain = [];
-  for (let one = item; one && !chain.includes(one); one = all.find((other) => other.id === one.parent)) chain.push(one);
+  const chain = [item];
   const ids = chain.map((one) => one.id);
-  const found = specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, ...(git ? { git } : {}) });
+  const found = specSources(store, chain.map((one) => ({ ...one, level: "story", stage: "todo" })), { punch: true, shared: true, ...(git ? { git } : {}) });
   const specs = new Map(); // the same file read on two branches is checked once
-  for (const one of chain) for (const source of found.get(one.id)?.sources || []) if (!source.key.startsWith("card:") && ids.includes(source.ids[0]) && !specs.has(source.key)) specs.set(source.key, source);
-  // R2 (#1121): the story's own specs first; the parent's agreed spec only when the story has none of its own
-  const own = [...specs].filter(([, source]) => source.ids[0] === item.id);
-  return { chain, found, specs: own.length ? new Map(own) : specs };
+  for (const one of chain) for (const source of found.get(one.id)?.sources || []) if (!source.key.startsWith("card:") && source.ids.some((id) => ids.includes(id)) && !specs.has(source.key)) specs.set(source.key, source);
+  return { chain, found, specs };
 }
 
 /** The body of the `## <name>` section (up to the next `## `), or null */
@@ -68,6 +64,7 @@ const SIDE = /^(?:Belongs to|Replaced by) \S/m;
 /** The story's specs as committed: [{ key, ref, text }], side specs left out */
 function readSpecs(store, specs) {
   return [...specs].map(([key, source]) => {
+    if (source.text !== undefined) return { key, ref: source.ref, text: lf(source.text) };
     const shown = runGit(store.root, ["show", `${source.ref}:${key}`]);
     if (shown.status !== 0) throw new Error(`cannot read ${key} on ${source.ref}`);
     return { key, ref: source.ref, text: lf(shown.stdout) };
@@ -85,15 +82,17 @@ const factsOf = (store, item) => {
  * `owner: false`: the Owner line and its hash are not asked (the command that writes it); `exempt: false`: no route, kind or work exemption.
  * `sheet: false`: no ready check. `warnings`: its lines that do not stop (#987).
  */
-function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true, sheet = true } = {}) {
+function assess(store, item, { route = item.route?.path, git, owner = true, exempt = true, stale = true, sheet = true, sources, strict = false, grandfather = true, readOnly = false } = {}) {
   if (exempt && (route === "tiny" || !Cards.needsTests(item, store.config))) return { line: null };
   const { facts, worked: begun } = factsOf(store, item), worked = exempt && begun;
-  const { found, specs } = findSpecs(store, item, git);
+  const { found, specs } = sources || findSpecs(store, item, git);
   const not = (what) => ({ line: `#${item.id}: the spec is not ready: ${what}` });
   // a builder's read never stands in for the critic
   const read = readSpecs(store, specs).map((one) => ({ ...one, fact: facts.findLast((fact) => fact.kind === "critiqued" && fact.data?.spec === one.key && fact.data.pass !== "builder"), critique: critiqueOf(one.text) }));
-  if (worked && !read.some((one) => one.critique)) return { line: null }; // value 11: work that was running when the update landed goes on
+  if (worked && grandfather && !read.some((one) => one.critique)) return { line: null }; // value 11: work that was running when the update landed goes on
   if (!read.length) {
+    const mentions = found.get(item.id)?.mentions || [];
+    if (mentions.length) return not(mentions.join("\n"));
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
     return not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`);
   }
@@ -110,15 +109,15 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     else if (owner && !critique?.owner) problem = 'no "Owner: agreed" line (run the Q&A round)';
     else if (owner && critique.owner.hash !== valuesHash(one.text)) problem = '"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first';
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
-    const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, "") }) : { stops: [], warns: [] };
+    const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
     const stops = soft ? [] : ready.stops;
     if (problem || stops.length) { // the first spec that does not pass is the refusal, named when there are several
       const what = [problem, ...stops].filter(Boolean);
       return { line: what.map((each) => not(read.length > 1 ? `${key}: ${each}` : each).line).join("\n"), warnings, ...(!worked && what[0].startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
     }
-    const idea = stale && owner && !worked ? ideaHold(item, critique) : null; // #946: an error here never holds a story
-    line ||= idea || (stale && owner && !worked ? require("./stale-specs").scan(store, item, one, { git }).line : null);
+    const idea = stale && owner && !worked ? (strict ? Ideas.hold(item, critique) : ideaHold(item, critique)) : null; // #946: legacy starts keep their error handling
+    line ||= idea || (stale && owner && !worked ? require("./stale-specs").scan(store, item, one, { git, strict, readOnly }).line : null);
   }
   // the spec a command writes on: the first the owner has not agreed yet, so each gets its Owner line in turn
   // shortcut: with two agreed specs --changes and --still-right take the first; pick the stale one when that shows up
@@ -183,4 +182,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, assess, notReady, specReady, readRefusal, modeOf, SPEC_FILE };
+module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, modeOf, SPEC_FILE };

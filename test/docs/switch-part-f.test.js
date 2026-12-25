@@ -70,16 +70,16 @@ test("pr-shipper's ship check is the only full suite run; it never asks for a qa
   assert.match(notice, /full suite runs only in[^.]*ship check/i);
 });
 
-test("module-reviewer and skill module-review: map, prove, rank in order; owner decides; no schedule; ideas not steps", () => {
-  assert.equal(front("skills/module-review/SKILL.md").name, "module-review");
-  assert.match(front("skills/module-review/SKILL.md").description, /^Use (when|before|whenever)\b/);
-  const skill = flat("skills/module-review/SKILL.md");
+test("module-reviewer and the one-sided form of assess: map, prove, rank in order; owner decides; no schedule; ideas not steps", () => {
+  const whole = flat("skills/assess/SKILL.md");
+  assert.match(whole, /one-sided/i); // #1190: skill module-review joined assess
+  const skill = whole.slice(whole.search(/one-sided/i));
   const at = (w) => skill.search(new RegExp(`\\b${w}\\b`, "i"));
   assert.ok(at("map") >= 0 && at("map") < at("prove") && at("prove") < at("rank"), "order");
   assert.match(skill, /top 5/i);
   assert.match(skill, /story idea/);
   assert.match(skill, /no claim without proof/i);
-  assert.match(flat("agents/module-reviewer.md"), /skill `module-review`/);
+  assert.match(flat("agents/module-reviewer.md"), /skill `assess`/);
   const notice = flat("skills/orchestrate/notice.md");
   assert.match(notice, /module-reviewer[^.]*owner decides|owner decides[^.]*module-reviewer/i);
   assert.match(notice, /no schedule|never scheduled/i);
@@ -103,12 +103,12 @@ test("ux-reviewer names the screen kind and hands a missing kind back to the mai
   assert.doesNotMatch(ux, /then the review goes on/i);
 });
 
-test("skill ux-research runs in the main conversation: the owner picks 2-3 products, one researcher per pick, patterns never from memory", () => {
+test("skill ux-research runs in the main conversation: the owner picks among 3 to 5 products, one researcher per pick, patterns never from memory", () => {
   assert.equal(front("skills/ux-research/SKILL.md").name, "ux-research");
   assert.match(front("skills/ux-research/SKILL.md").description, /^Use (when|before|whenever)\b/);
   const skill = flat("skills/ux-research/SKILL.md");
   assert.match(skill, /main conversation/i);
-  assert.match(skill, /2-3 comparable products/);
+  assert.match(skill, /3 to 5 comparable products/);
   assert.match(skill, /owner picks/i);
   assert.match(skill, /never invent/i);
   assert.match(skill, /override/i);
@@ -128,7 +128,7 @@ test("notice.md routes: no isolation-reviewer on the risky route, screens-checke
 
 test("the new files name no project, no personal path", () => {
   const bad = new RegExp([["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["\\bw", "ow\\b"], ["war", "craft"]].map((p) => p.join("")).join("|") + "|[A-Za-z]:[\\\\/]+Users|/home/\\w", "i");
-  for (const f of [...NEW_AGENTS.map((n) => `agents/${n}.md`), "skills/module-review/SKILL.md", "skills/ux-research/SKILL.md"]) {
+  for (const f of [...NEW_AGENTS.map((n) => `agents/${n}.md`), "skills/assess/SKILL.md", "skills/ux-research/SKILL.md"]) {
     if (fs.existsSync(path.join(ROOT, f))) assert.doesNotMatch(read(f), bad, f);
     else assert.fail(`${f} missing`);
   }

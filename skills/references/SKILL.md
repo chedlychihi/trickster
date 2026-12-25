@@ -1,6 +1,7 @@
 ---
 name: references
 description: Use when the user wants to list, suggest, pick, research again or drop comparable products, or before a spec Q&A with no fresh reference in its area.
+user-invocable: false
 ---
 
 # References
@@ -9,7 +10,7 @@ The user picks, rejects and drops. The CLI alone writes `references`, `reference
 `referenceMaxAgeDays`; never edit those config keys directly. The core ships no picks.
 
 List: `trickster references list`; for a story, `trickster references list --story <id>`; for an area,
-`trickster references list --area <name>`. A story's area is its parent's title; without a parent it reads only
+`trickster references list --area <name>`. A story's area is its track's name; without a track it reads only
 the `"*"` picks. Read `docs/references/<name>.md`, Worth taking first, the rest on demand (probe: rule design-probe). The list marks stale
 dates: older than `referenceMaxAgeDays` (default 180 calendar days; day 180 is fine). Null means not researched.
 

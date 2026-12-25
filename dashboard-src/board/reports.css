@@ -1,0 +1,14 @@
+﻿/* Report cells use shared/GridRow's parent tracks, like agents in the other half. */
+.reports-grid{--row-time:84px}
+.rep{position:relative;cursor:pointer}
+.rep:is(:hover,:focus-within){background:var(--card-h)}
+.rep:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rep-ico{display:grid;place-items:center;color:var(--muted)}
+.rep-open{font:inherit;font-weight:600;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep [data-sign=green],.h-kind[data-sign=green]{color:var(--green)}
+.rep [data-sign=amber],.h-kind[data-sign=amber]{color:var(--amber)}
+.rep .rep-ico[data-sign=blue],.h-kind[data-sign=blue]{color:var(--blue)}
+.rep .rep-ico[data-sign=violet],.h-kind[data-sign=violet]{color:var(--violet)}
+.t-new{color:var(--accent);font-weight:600}
+.h-segs i[data-tone=new],.h-share i[data-tone=new]{background:var(--accent)}
+.h-segs i[data-tone=read],.h-share i[data-tone=read]{background:#454952}

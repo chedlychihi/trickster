@@ -1,3 +1,4 @@
+// early: reads every lane fixture
 // #288: the lane fixture's cleanup (helpers/lanes.js) killed the pids named in lane.pid and child.pid after every lane
 // test. By then those processes had exited and Windows can give their pids to new processes (#274 saw it under
 // load), so the kill hit another test's process: a concurrent update journey's

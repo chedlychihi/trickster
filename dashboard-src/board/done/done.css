@@ -1,24 +1,85 @@
-.done{display:grid;gap:16px;margin-top:8px;padding-top:20px;border-top:1px solid var(--line)}
-.done-h{display:flex;align-items:center}
-.done-h h2{margin:0;font-size:var(--fs-11);font-weight:650}
-.done-h h2 span{margin-left:8px;font-size:var(--fs-8);font-weight:400;color:var(--muted)}
-.seg{display:flex;margin-left:auto;border:1px solid var(--line2);border-radius:var(--r-6);overflow:hidden}
-.seg button{padding:5px 12px;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--card-h);color:var(--text)}
-.sum{margin:0;font-size:var(--fs-9);color:var(--muted)}
-.sum b{color:var(--text);font-weight:600}
-.day{display:grid;grid-template-columns:112px 1fr;gap:16px}
-.day h3{margin:13px 0 0;font-size:var(--fs-8);font-weight:600}
-.day h3 span{display:block;font-weight:400;color:var(--muted)}
-.tb{padding:6px;border-radius:var(--radius);background:var(--panel)}
-.ev{display:grid;grid-template-columns:18px 1fr auto 14px;gap:12px;align-items:center;padding:9px 10px;border-radius:var(--r-7);transition:background var(--t-fast)}
-.ev:hover{background:var(--card-h)}
-.ev-t b{font-weight:550}
-.ev p{margin:0;color:var(--muted)}
-.ev .n{font-size:var(--fs-6);color:var(--muted)}
-.tick{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--green);color:var(--bg)}
-.done-wait-sum{width:520px;max-width:100%;height:18px}
-.done-wait-day{width:72px;height:14px;margin-top:13px}
-.done-wait{display:grid;gap:6px}
-.done-wait .sk{height:56px}
-.done .doc-failed[data-more]{justify-content:center}
+/* The Done section (docs/specs/board-hotfix.md, values 5 to 9; drawing done-two-columns). Signs stand in a 16 px column 24 px from a
+   half's edge, the text 14 px on; its head, group lines and footer are the board's own. */
+.s4 .s-body.k-done{padding:0 16px}
+.k-done .lf{padding-left:24px}
+/* one grid for the strip and the halves: one line between them, one drag moves both */
+.done-cols{display:grid;grid-template-columns:minmax(360px,var(--left)) 32px minmax(360px,var(--right))}
+.done-went,.done-pair{display:contents}
+.went-left,.went-right{grid-row:1;min-width:0;border-bottom:1px solid var(--line)}
+.went-left{grid-column:1}
+.went-right{grid-column:3}
+.done-half{grid-row:2;display:flex;flex-direction:column;min-width:0}
+.done-half[data-half=left]{grid-column:1}
+.done-half[data-half=right]{grid-column:3}
+.done-half>.scroll{max-height:var(--high);scrollbar-gutter:stable}
+.done-half>.lf{margin-top:auto}
+.done-cols>.split[aria-orientation=vertical]{grid-area:1/2/3/3;justify-self:center;width:24px;margin:0}
+.done-cols>.split[aria-orientation=vertical]::before{left:11px;right:auto;top:0;bottom:0;width:2px;height:auto}
+.done-cols>.split[aria-orientation=vertical]>i{width:4px;height:32px}
+.done-one-foot{display:none}
+/* a row */
+.done-r{position:relative;box-sizing:border-box;padding:0 8px 0 24px;border-top:1px solid var(--line)}
+.gl+.done-r,.gl+[data-done-result]>.done-r,.gl+.done-day>.done-day-head,.gl+.done-closed>.done-r:first-child{border-top-color:transparent}
+.done-r:has(.sline,.done-open):hover{background:var(--card-h)}
+.done-r .sline{box-sizing:border-box;min-height:50px;padding:6px 0}
+.done-tick{width:16px;margin:0}
+.done-row .b{grid-template-rows:auto auto}
+.done-row .b>*,.done-kid .b>:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+.done-row .b>:nth-child(2){-webkit-line-clamp:3}
+.done-row .b>:empty{display:none}
+.done-end{display:grid;justify-items:end;flex:none;font-size:12.5px;line-height:18px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.done-pics{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.done-pics:hover{color:var(--text)}
+.done-kid .sline{min-height:35px;padding:7px 0}
+.done-kid .b{display:block}
+.done-kid .b>:first-child{font-weight:450;line-height:20px}
+.done-kid .b>:nth-child(2){display:none}
+/* a line that opens: the arrow in the sign column, the whole row its target */
+.done-fold{display:flex;flex-direction:column;justify-content:center;min-height:51px;padding-left:54px}
+.done-rest{min-height:36px}
+.done-day>.done-closed>.done-r:first-child{border-top:0}
+.done-open{display:block;font-size:13px;font-weight:600;line-height:20px;text-align:left}
+.done-open::after{content:"";position:absolute;inset:0}
+.done-open b{font-weight:inherit}
+.done-open>svg{position:absolute;left:25px;top:50%;width:14px;margin-top:-7px}
+.done-open[aria-expanded=true]>svg{transform:rotate(90deg)}
+.done-rest .done-open{font-weight:450;color:var(--muted)}
+.done-names{display:flex;min-width:0;white-space:pre;font-size:12.5px;line-height:18px;color:var(--muted)}
+.done-day-count i{font-style:normal}
+.done-cols .slim{display:none}
+.done-list{display:flex;flex:1;min-width:0}
+.done-list>*{flex:none;font-style:normal}
+.done-list>:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.done-list a{position:relative;z-index:1;color:inherit}
+.done-list a:hover{color:var(--text);text-decoration:underline}
+/* an open day has no box; 24 px stay free after its last row */
+.done-day[data-open]>:last-child{margin-bottom:24px}
+/* text stays off the scrollbar */
+.done-scroll,.done-half>.scroll{padding-right:8px}
+.done-wait{display:grid;gap:6px;padding:12px 24px}
+.done-wait .sk{height:38px}
+/* how it went: what is not finished and main, 51 px with their line; the sign and the text stand as in the rows */
+.went-b{position:relative;display:flex;min-width:0;align-items:center;gap:14px;min-height:50px;padding:0 12px 0 24px}
+.done-report{border-bottom:1px solid var(--line)}
+.went-b:hover{background:var(--card-h)}
+.went-sign{display:grid;place-items:center;flex:none;width:16px;color:var(--c,var(--muted))}
+.went-sign>.x-m{margin:0}
+.went-b .b{display:flex;flex-direction:column;min-width:0;text-align:left;font-size:12px;line-height:18px;color:var(--muted)}
+.went-b .b>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.went-b .b>:first-child{font-size:13px;font-weight:600;color:var(--text)}
+.went-b .sline{flex:1;gap:14px}
+/* the whole block is the target */
+.went-open::after,.went-b a::after{content:"";position:absolute;inset:0}
+.went-b .b a{color:inherit}
+.went-b .done-open{display:flex;align-items:center;gap:14px;flex:0 1 auto;min-width:0;font-weight:450}
+.went-b .done-open::after{inset:0}
+.went-b .done-open>svg{position:static;flex:none;width:16px;margin:0}
+.went-list{max-height:204px;padding:0 8px 0 0}
+.went-list .done-r .b>:first-child{font-weight:500}
+/* under 1000 px: one column, one scroll, one footer */
+@container s4 (max-width:1000px){.done-cols,.done-went{display:block}.done-pair{display:block;max-height:var(--high);overflow-y:auto;scrollbar-gutter:stable}.done-cols>.split,.done-half>.lf{display:none}.done-half>.scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.done-one-foot{display:block}.done-cols .wide{display:none}.done-cols .slim{display:inline}}
+
+.done-open>[data-chevron]{position:absolute;left:1px;top:50%;margin-top:-7px}
+.done-open>[data-chevron] svg{width:14px}
+.done-half>.scroll{transition:max-height var(--t-open) var(--ease)}
+.went-b .done-open>[data-chevron]{position:static;margin:0}

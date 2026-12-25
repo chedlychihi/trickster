@@ -1,9 +1,11 @@
 // Pure rules of the builder's GitHub check: setting, branch, check provenance, labels and safe log text.
 const WM = require("../lib/workflow-mode");
 const { isRun } = require("../ship/pr-checks");
+const { isTyped, choreTitle } = require("../story/clone");
 
 const settingOf = WM.checksSetting;
-const draftTitle = (ref, title) => `#${ref}: ${title} (draft)`;
+const AGAIN = "run the same command again, or `--here` once"; // exit 3's way out (#1260)
+const draftTitle = (ref, title, strict) => (isTyped(title) ? `${title} (${ref})` : strict ? choreTitle(title, ref) : `#${ref}: ${title} (draft)`);
 const labelChanges = (have, want) => ({ add: want.filter((one) => !have.includes(one)), remove: have.filter((one) => !want.includes(one)) });
 const clip = (text, max = 40) => String(text ?? "").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "")
@@ -11,7 +13,7 @@ const clip = (text, max = 40) => String(text ?? "").replace(/\u001b\[[0-?]*[ -/]
 
 function workBranchProblem({ branch, storyBranch, protectedBranches, dirty }) {
   if (!branch || protectedBranches.includes(branch)) return "The check needs a work branch, never a protected branch or detached HEAD";
-  if (!storyBranch || branch !== storyBranch) return "The check needs the story's own work branch";
+  if (!storyBranch || branch !== storyBranch) return "The check needs the story's own work branch; `--here` runs it on this PC";
   if (dirty) return "The GitHub check needs a clean tree; commit the changes, run again";
   return null;
 }
@@ -39,4 +41,4 @@ function judge({ sha, repo, required, checks, headBefore, headAfter }) {
   return result(0, "green");
 }
 
-module.exports = { settingOf, judge, clip, labelChanges, draftTitle, workBranchProblem, latest };
+module.exports = { AGAIN, settingOf, judge, clip, labelChanges, draftTitle, workBranchProblem, latest };

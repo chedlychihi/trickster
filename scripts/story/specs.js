@@ -1,7 +1,7 @@
 // The spec-aware planner's reads (story #326): each open story's spec files (from its
 // branch, else the base branch, through read-only git) and its saved job card, parsed into the files it changes, the
 // stories it depends on and the config FORMATs it claims; (the start and ship checks over them: overlap.js). Never writes.
-// Tests: test/unit/specs.test.js, test/unit/planner-journey.test.js, test/story/story.test.js.
+// Tests: test/unit/specs.test.js, test/story/story.test.js.
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const Cards = require("./cards");
@@ -11,6 +11,7 @@ const { remoteBase } = require("../lib/branches");
 const { SPEC_MARKS } = require("../audit/doc-templates");
 const { probeSection } = require("./probe-section");
 const { useCaseProblems, journeyProblems } = require("./use-cases");
+const { ownersOf, mentionsOf, mentionReason } = require("./spec-heading");
 
 const TIMEOUT = 10000;
 const byCommit = new Map(); // repository folder -> Map(sha -> { first, texts }): a commit's specs never change (#1175)
@@ -70,7 +71,7 @@ function parseSource(text, kind = "spec") {
   const touches = (v2 ? lines.filter((one) => one.section === "Touches").map((one) => one.line) : blocksOf(lines, "Touches:")).join("\n");
   const claims = [...blocksOf(lines, "Created / changed:"), touches, ...lines.filter((one) => one.section.startsWith("Migration")).map((one) => one.line)].join("\n");
   const claimed = touches.split("\n").filter((line) => !/stays out of/i.test(line)).join("\n"); // a path the change stays out of is not declared
-  return { files: unique(filesIn(claimed)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text), cases: markOf(text) === SPEC_MARKS.at(-1) ? [...useCaseProblems(text, { required: true }), ...journeyProblems(text, { required: true })] : [] };
+  return { files: unique(filesIn(claimed)), depends: unique(dependsIn(lines)), formats: unique(formatsIn(claims)), mark: markOf(text), section: probeSection(text), ...(lines.some((one) => one.section === "Parts" && /^\|\s*Part\s*\|/.test(one.line)) && { parted: true }), cases: markOf(text) === SPEC_MARKS.at(-1) ? [...useCaseProblems(text, { required: true }), ...journeyProblems(text, { required: true })] : [] };
 }
 
 const runGit = (args, options) => spawnSync("git", args, { ...options, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
@@ -81,7 +82,7 @@ const firstLine = (text) => String(text ?? "").trim().split("\n")[0].trim();
  * `.note` the "Specs not read" reason. git(args, { cwd, timeout }) like spawnSync; one for-each-ref (one per `memo`), one
  * grep per commit, one show per spec, kept under the commit's sha; the first timeout or failure to run git ends the reads.
  */
-function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null } = {}) { // punch (#1142): a punch list's spec is read too, by its heading id
+function specSources(store, items, { git = runGit, budgetMs = null, punch = false, memo = null, shared = false } = {}) { // shared (#1273 value 1): also read the other stories' branches and the base // punch (#1142): a punch list's spec is read too, by its heading id
   const config = store.config || {};
   const deadline = budgetMs === null ? Infinity : Date.now() + budgetMs; // one deadline across the git calls (#698)
   const cwd = fs.realpathSync.native(store.root);
@@ -131,13 +132,17 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
     const entry = cacheOf(ref);
     if (entry.first) return entry.first;
     const first = new Map();
+    first.mentions = new Map();
     if (failed.has(ref)) return first;
     const done = call(["grep", "-n", "-z", "-E", "^# ", ref, "--", "docs/specs/"]);
-    if (done?.status !== 0 && done?.status !== 1) { failed.add(ref); return first; } // 1: no match
+    if (done?.status !== 0 && done?.status !== 1) { failed.add(ref); if (done) found.note ||= firstLine(done.stderr) || `cannot list specs on ${ref}`; return first; } // 1: no match
     for (const line of lf(done.stdout).split("\n")) {
       const [name, , text] = line.split("\0");
       const file = name?.startsWith(`${ref}:`) ? name.slice(ref.length + 1) : null;
-      if (file && text !== undefined && SPEC_FILE.test(file) && !first.has(file)) first.set(file, idsIn(text));
+      if (file && text !== undefined && SPEC_FILE.test(file) && !first.has(file)) {
+        first.set(file, ownersOf(text));
+        first.mentions.set(file, mentionsOf(text));
+      }
     }
     entry.first = first;
     return first;
@@ -147,27 +152,42 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
     if (texts.has(file)) return texts.get(file);
     if (failed.has(key)) return null;
     const done = call(["show", key]);
-    if (done?.status !== 0) { failed.add(key); return null; }
+    if (done?.status !== 0) { failed.add(key); if (done) found.note ||= firstLine(done.stderr) || `cannot read ${key}`; return null; }
     texts.set(file, done.stdout);
     return done.stdout;
   };
+  const peers = readable ? [...new Map([...(shared ? (store.read?.().items || []).filter(isOpen) : []), ...items].map((one) => [one.id, one])).values()]
+    .map((item) => ({ id: item.id, branch: branchOf(item) })).filter((one) => one.branch) : [];
+  const bare = items.some((item) => !branchOf(item));
+  const headings = new Map(readable ? unique([...peers.map((one) => one.branch), ...(shared || bare ? [baseRef] : [])]).map((ref) => [ref, headingsOf(ref)]) : []);
+  const files = unique([...headings.values()].flatMap((one) => [...one.keys()]));
   for (const item of items.filter((one) => isOpen(one) || (punch && require("./list-notes").isPunch(one) && !["done", "inbox", "hold"].includes(one.stage)))) {
     const branch = readable ? branchOf(item) : null;
-    const sources = [], own = new Set([item.id]);
-    if (readable) for (const [file, ids] of headingsOf(branch || baseRef)) {
-      if (!ids.includes(item.id)) continue;
-      const text = textOf(branch || baseRef, file);
+    const sources = [], mentions = [], own = new Set([item.id]);
+    if (readable) for (const file of files) {
+      const naming = [...headings.values()].filter((one) => one.mentions.get(file)?.includes(item.id));
+      if (!naming.length) continue;
+      const listed = unique(naming.flatMap((one) => one.get(file) || []));
+      const refs = shared ? unique([branch, ...peers.filter((one) => listed.includes(one.id)).map((one) => one.branch), baseRef].filter(Boolean)) : [branch || baseRef];
+      const ref = refs.find((one) => headings.get(one)?.has(file));
+      if (!ref) continue;
+      const ids = headings.get(ref).get(file);
+      if (!ids.includes(item.id)) {
+        if (headings.get(ref).mentions.get(file)?.includes(item.id)) mentions.push(mentionReason(file, item.id, ids));
+        continue;
+      }
+      const text = textOf(ref, file);
       if (text === null) continue;
       ids.forEach((id) => own.add(id));
-      sources.push({ key: file, ids, ref: branch || baseRef, ...parseSource(text, "spec") }); // ref: where it was read (#857)
+      sources.push({ key: file, ids, ref, text, ...parseSource(text, "spec") }); // only this copy supplies its critique and yes
     }
     const card = Cards.readCard(store.dir, item.id);
-    if (card?.text) sources.push({ key: `card:${item.id}`, ids: [item.id], ...parseSource(card.text, "card") });
+    if (card?.text) sources.push({ key: `card:${item.id}`, ids: [item.id], ...parseSource(card.text, "card"), ...(sources.some((one) => one.parted) && { files: Cards.cardFiles(card) }) });
     const all = (name) => unique(sources.flatMap((one) => one[name]));
     found.set(item.id, { files: all("files"), depends: all("depends").filter((id) => !own.has(id)), formats: all("formats"),
-      specs: sources.filter((one) => !one.key.startsWith("card:")).map((one) => one.key), branch, sources });
+      specs: sources.filter((one) => !one.key.startsWith("card:")).map((one) => one.key), branch, sources, mentions });
   }
   return found;
 }
 
-module.exports = { parseSource, specSources, runGit, filesIn };
+module.exports = { parseSource, specSources, runGit, filesIn, ownersOf };

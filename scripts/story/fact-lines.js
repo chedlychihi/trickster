@@ -29,11 +29,18 @@ function factOf(line, role) {
   return { fact: { kind, data: Object.fromEntries([...Object.keys(rule.keys), ...optional].map((key) => [key, ["failing", "findings"].includes(key) ? Number(given[key]) : given[key]])) } };
 }
 
+// The agent's one line for the user (#1186, value 17): in the same trailing block; kept as `plain` only when a person can read it
+const FOR_YOU = /^for-you:\s*/i;
+const TECHNICAL = [/\b(?=[0-9a-f]*\d)[0-9a-f]{7,}\b/i, /[\w.-]+[\\/][\w.-]+|\b[\w-]+\.(js|jsx|json|md|css|ts|py|png|txt|yml)\b/i, /#\d/, /`/, /\b[A-Z]+_[A-Z_]+\b|\b(DONE|PARTIAL|BLOCKED|NEEDS_CONTEXT|APPROVED|CHANGES|GREEN|RED)\b/];
+const plainOf = (words) => (words && [...words].length <= 140 && !TECHNICAL.some((one) => one.test(words)) ? words : undefined);
+/** The lines that count as a report: a for-you line alone never does */
+const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line));
+
 /** The fact and verdict lines ending a report (its text, or lines already kept), as written: the block after the last other line */
 function linesOf(text) {
   if (Array.isArray(text)) return text;
   const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict):/i.test(line)) + 1);
+  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you):/i.test(line)) + 1);
 }
 
 /** The fact and verdict lines of a report text that sit before other text (they are not the last lines, so they count for nothing) */
@@ -48,13 +55,33 @@ function parseReport(text, role) {
   const facts = new Map();
   const bad = [];
   let said = null;
+  let plain;
   for (const line of linesOf(text)) {
+    if (FOR_YOU.test(line)) { plain = plainOf(line.replace(FOR_YOU, "").trim()); continue; }
     if (/^verdict:/i.test(line)) { said ??= line; continue; }
     const one = factOf(line, role);
     if (one.why) bad.push({ line, kind: one.kind, why: one.why });
     else facts.set(one.fact.kind, one.fact);
   }
-  return { facts: [...facts.values()], text: said, bad };
+  return { facts: [...facts.values()], text: said, bad, ...(plain ? { plain } : {}) };
+}
+
+/** #1190 (docs/specs/gap-place.md value 2): a report's `gap: <sentence> [file, file]` lines, `gap?:` one that asks the user
+ * first. They are no fact lines and change nothing of how those are read */
+const gapLinesOf = (text) => String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => /^gap\??:/i.test(line));
+
+/** Gap lines → { gaps: [{ text, files, ask }] (at most 3), bad: [{ line, why }] } */
+function gapsOf(lines) {
+  const gaps = [];
+  const bad = [];
+  for (const line of lines) {
+    const [, ask, start, atEnd, inside, tail = ""] = /^gap(\?)?:\s*(.*?)(?:\s*\[([^\]]*)\]\.?|\s+\[([^\]]*)\]\.?(\s+[^\[\]]*))?$/i.exec(line) || [];
+    const rest = start && `${start}${tail.trimEnd()}`, named = atEnd ?? inside; // text may follow the bracket
+    const why = !rest ? "a gap line is `gap: <one sentence> [file, file]`" : gaps.length === 3 ? "a report holds at most 3 gap lines" : null;
+    if (why) bad.push({ line, why });
+    else gaps.push({ text: rest.slice(0, 300), files: String(named || "").split(",").map((one) => one.trim()).filter(Boolean), ask: Boolean(ask) });
+  }
+  return { gaps, bad };
 }
 
 /** The findings a report lists: its lines that start `<file>:<line>` (a leading "- " allowed), each clipped to 200 characters, at most 20 */
@@ -76,4 +103,4 @@ const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Des
 /** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
 const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
 
-module.exports = { parseReport, linesOf, strayOf, findingsOf, designFix, classesOf };
+module.exports = { gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };

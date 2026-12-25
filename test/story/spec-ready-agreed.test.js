@@ -165,13 +165,6 @@ test("done-when-from-spec: a Done when head paragraph wins over Goal and fills a
   assert.deepEqual(p.item(1).doneWhen, ["the cart keeps its items é"]);
 });
 
-test("done-when-from-spec: --agreed --split fills the parent's Done when", T, (t) => {
-  const p = open(t);
-  agreedSpec(p, "Done when: the cart keeps its items é", TWO);
-  ran(p.agreed(1, "--agreed", "--split"));
-  assert.deepEqual(p.item(1).doneWhen, ["the cart keeps its items é"]);
-});
-
 test("done-when-from-spec (guard): a typed Done when is never changed", T, (t) => {
   const p = open(t);
   ran(p.cli(["set", "1", "--done-when", "typed by hand é"]));
@@ -180,12 +173,24 @@ test("done-when-from-spec (guard): a typed Done when is never changed", T, (t) =
   assert.deepEqual(p.item(1).doneWhen, ["typed by hand é"]);
 });
 
-test("done-when-from-spec: a sub-story of a parent with Done when gets none; its part steps serve the parent's line 1", T, (t) => {
+test("about-from-spec: the yes keeps the spec's Feature and Goal as the story's about, the newer spec's after a second yes", T, (t) => {
   const p = open(t);
-  p.store().change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === 3 ? { ...one, level: "main", doneWhen: ["the parent's line é"] } : one.id === 1 ? { ...one, parent: 3 } : one)) }, item: list.items[0] }));
-  agreedSpec(p, "Done when: from the spec", TWO);
+  agreedSpec(p, "Feature: a cart that\nkeeps its items é.\nGoal: nothing is lost.", TWO);
   ran(p.agreed(1, "--agreed"));
-  assert.deepEqual([p.item(1).doneWhen || [], served(p)], [[], BOTH]);
+  assert.equal(p.item(1).about, "A cart that keeps its items é. Nothing is lost.");
+  const file = p.spec(1, p.wt);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("Goal: nothing is lost.", "Goal: nothing gets lost."));
+  p.git("-C", p.wt, "commit", "-qam", "newer goal");
+  ran(p.agreed(1, "--agreed"));
+  assert.equal(p.item(1).about, "A cart that keeps its items é. Nothing gets lost.");
+});
+
+test("about-from-spec (guard): an about set by hand stays after the yes", T, (t) => {
+  const p = open(t);
+  ran(p.cli(["set", "1", "--about", "typed by hand é"]));
+  agreedSpec(p, "Feature: from the spec.\nGoal: kept.", TWO);
+  ran(p.agreed(1, "--agreed"));
+  assert.equal(p.item(1).about, "typed by hand é");
 });
 
 test("done-when-from-spec: a Done when of 121 characters is refused and nothing is written", T, (t) => {

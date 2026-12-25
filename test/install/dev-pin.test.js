@@ -52,7 +52,8 @@ test("first update of a dev project drops the exact version, follows branch main
   assert.equal(source.ref, "main", JSON.stringify(source));
   assert.equal(currentOf(p.main).version, PIN);
   assert.ok(Number.isFinite(Date.parse(currentOf(p.main).at)), "current.json says when");
-  assert.ok(!first.stdout.includes(PR_LINE), `#1126: on the dev channel no PR line, the files are the update's own\n${first.stdout}`);  const [configBefore, settingsBefore] = [bytes(config), bytes(settings)];
+  assert.ok(first.stdout.includes(PR_LINE), `both files changed: the line names them, on the dev channel too\n${first.stdout}`);
+  const [configBefore, settingsBefore] = [bytes(config), bytes(settings)];
   const pkg = devPackage(t, NEWER);
   const second = cli(pkg, p.wt, ["update", "--source", pkg]);
   assert.equal(second.status, 0, second.stdout + second.stderr);
@@ -64,18 +65,18 @@ test("first update of a dev project drops the exact version, follows branch main
   assert.ok(!second.stdout.includes(PR_LINE), `nothing to commit after a dev move\n${second.stdout}`);
 });
 
-test("update from chat on the dev pin: a committed settings file git cannot restore stops before the plugin's update", { timeout: 240000 }, (t) => {
+test("update from chat on the dev pin: a busy git index does not stop it, the settings keep their bytes (#1193)", { timeout: 240000 }, (t) => {
   const p = devProject(t);
   fs.mkdirSync(path.join(p.main, ".claude"));
   fs.writeFileSync(path.join(p.main, ".claude", "settings.json"), "{}\n");
   p.git("add", ".claude/settings.json"); p.git("commit", "-qm", "settings");
-  fs.writeFileSync(path.join(p.main, ".git", "index.lock"), ""); // another git holds the index: `git checkout --` fails
+  fs.writeFileSync(path.join(p.main, ".git", "index.lock"), ""); // another git holds the index: `git checkout --` would fail
   setCurrent(p.main, PIN);
-  const claude = claudeHome(t, { main: p.main, to: NEWER, moves: false });
+  const claude = claudeHome(t, { main: p.main, to: NEWER, moves: false, extra: { FAKE_CLAUDE_DIRTY: "1" } });
   const ran = cli(ROOT, p.main, ["update", "--from-chat", NEWER], claude.env);
-  assert.equal(ran.status, 1, ran.stdout + ran.stderr);
-  assert.match(ran.stdout, /could not drop the claude CLI's edits to \.claude\/settings\.json/);
-  assert.deepEqual(claude.updates(), [], "the new plugin's update never ran");
+  assert.equal(ran.status, 0, ran.stdout + ran.stderr);
+  assert.equal(read(path.join(p.main, ".claude", "settings.json")).edited, undefined, "the claude CLI's edit is gone");
+  assert.equal(claude.updates().length, 1, "the new plugin's update ran");
 });
 
 // ---------- 3. the hooks (`inspect`)

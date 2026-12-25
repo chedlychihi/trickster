@@ -20,14 +20,13 @@ const EXT = { extensions: [{ kind: "stage", name: "QA", after: "checks" }] };
 
 const status = () => require("../../scripts/story/status");
 const printer = () => require("../../scripts/story/status-print");
-/** the model of a list; every story is in the batch, so goal.steps names each state */
+/** the model of a list; every story stands above the line (#1191), idea filings aside */
 function model(items, { facts = [], batch = true, ...rest } = {}) {
-  const list = { items, next: 99, batch: batch ? { name: "B", goal: "The goal", ids: items.map((one) => one.id) } : null };
+  const list = { items: items.map((one, at) => ({ order: at + 1, ...one })), next: 99, ...(batch ? { line: { order: items.length + 0.5, name: "B", goal: "The goal", at: iso(NOW - 864e5) } } : {}) };
   return status().statusModel({ list, facts, view: view(), plan: {}, checks: [], config: EXT, now: NOW, since: null, specs: new Map(), ...rest });
 }
 const states = (items, opts) => model(items, { ...opts, withStates: true }).states;
-/** the plan with one typed step a story (#981: a list with no tracks shows no computed row) */
-const pinned = (items) => ({ goal: { batch: "B", steps: items.map((one, at) => ({ n: at + 1, text: `#${one.id} (${one.title})`, story: one.id, pr: null, state: "", done: false })) } });
+/** one track over the stories: the computed steps are the tracks' stories (#981) */
 const tracked = (items) => ({ tracks: [{ id: "a", name: "a", direction: "", stories: items.map((one) => one.id), retiredAt: null }] });
 const text = (m, opts = {}) => printer().statusText(m, { max: 100000, now: NOW, ...opts });
 const section = (out, heading) => { const at = out.indexOf(heading); return at < 0 ? "" : out.slice(at).split(/\n## /)[0]; };
@@ -143,16 +142,17 @@ test("a story whose spec read was cut reads not started and counts as unread, ne
   assert.match(cut.unverified.join("; "), /spec presence not read for 1 stories/);
 });
 
-test("spec presence is read for the To do stories of the batch, the tracks and a listed main story's parts", { timeout: 60000 }, () => {
-  const items = [item(1), item(2), item(3, { level: "main" }), item(4, { parent: 3 }), item(5), item(6, { stage: "doing" })];
+test("spec presence is read for the To do stories above the line and in the tracks", { timeout: 60000 }, () => {
+  const items = [item(1), item(2), item(3), item(4), item(5), item(6, { stage: "doing" })];
   const plan = { tracks: [{ id: "a", stories: [2, 3, 6], retiredAt: null }, { id: "b-r1", stories: [5], retiredAt: iso(NOW) }] };
-  assert.deepEqual(status().specStories({ items, batch: { ids: [1] } }, plan).map((one) => one.id), [1, 2, 3, 4]);
+  assert.deepEqual(status().specStories({ items: items.map((one, at) => ({ ...one, order: at + 1 })), line: { order: 1.5 } }, plan).map((one) => one.id), [1, 2, 3]);
 });
 
-test("a batch with a dropped story and an id no longer in the list: the dropped one counts done, the missing one is skipped", T, () => {
+test("a track with a dropped story and an id no longer in the list: neither has an open step, the missing one is skipped", T, () => {
   const items = [item(1, { stage: "done", closedBy: { by: "wont-do" }, resolution: { kind: "wont-do" } }), item(2)];
-  const m = status().statusModel({ list: { items, next: 9, batch: { name: "B", goal: "G", ids: [1, 99, 2] } }, facts: [], view: view(), plan: { unreadable: true }, checks: [], now: NOW, specs: new Map() }); // the batch's stories as today (#981)
-  assert.deepEqual(m.goal.steps.map((step) => [step.story, step.done]), [[1, true], [2, false]]);
+  const m = status().statusModel({ list: { items, next: 9, line: { order: 9, name: "B", goal: "G", at: iso(NOW) } }, facts: [], view: view(), plan: { tracks: [{ id: "a", name: "a", direction: "", stories: [1, 99, 2], retiredAt: null }] }, checks: [], now: NOW, specs: new Map() });
+  assert.deepEqual(m.goal.steps.filter((step) => !step.done).map((step) => step.story), [2]);
+  assert.ok(!m.goal.steps.some((step) => step.story === 99));
   assert.equal(m.goal.left, 1);
   assert.match(text(m), /## B: 1 steps left/);
 });
@@ -160,13 +160,13 @@ test("a batch with a dropped story and an id no longer in the list: the dropped 
 test("the cuts of value 12: 12 steps (#981), 8 rows, 8 needs; the 24-hour Merged line; the goal clipped to 120", T, () => {
   const open = Array.from({ length: 9 }, (_, i) => item(i + 1, { stage: "doing", needs: `n${i}` }));
   const many = Array.from({ length: 13 }, (_, i) => item(i + 30));
-  const out = text(model([...open, merged(20, 23), merged(21, 25)], { plan: pinned(many) }));
+  const out = text(model([...open, ...many, merged(20, 23), merged(21, 25)], { plan: tracked(many) }));
   assert.equal(rowsOf(section(out, "## B:")).length, 12);
-  assert.match(section(out, "## B:"), /^\+1 more\b/m);
+  assert.match(section(out, "## B:"), /^\+10 more\b/m); // the 9 running stories stand above the line too, in no track
   assert.equal(rowsOf(section(out, "## In flight")).length, 8);
   assert.match(out, /^Merged:.*#20\b/m);
   assert.doesNotMatch(out.split("\n").find((line) => line.startsWith("Merged:")) || "", /#21\b/);
-  const long = status().statusModel({ list: { items: [], next: 1, batch: { name: "B", goal: "g".repeat(200), ids: [] } }, facts: [], view: view(), plan: {}, checks: [], now: NOW });
+  const long = status().statusModel({ list: { items: [], next: 1, line: { order: 1, goal: "g".repeat(200), at: iso(NOW) } }, facts: [], view: view(), plan: {}, checks: [], now: NOW });
   assert.ok(long.phase.goal.length <= 120);
   assert.match(text(model([], { batch: false })), /^\*\*No plan set\.\*\*/m);
 });
@@ -243,8 +243,8 @@ test("a title with no type prefix is unchanged; the words are feature, fix, chor
 });
 
 test("the steps table's done line reads `<n> done`", T, () => {
-  const items = [merged(1, 30), merged(2, 40), item(3)];
-  const out = text(model(items, { plan: pinned(items) }));
+  const items = [merged(1, 2), merged(2, 3), item(3)];
+  const out = text(model(items, { plan: tracked(items) }));
   assert.match(section(out, "## B:"), /\b2 done\b/);
   assert.doesNotMatch(out, /Done: 2/);
 });

@@ -17,20 +17,20 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
    Extend before you add: follow the four test limits in skill `reuse-first` (test file, journey, shared tests, helpers).
    Before any test, judge a screen change from Targets or Touches/Test plan paths matching `ui.files` (rule `feature-spec`); read `rule:screens` and `docs/rules/taste.md`, verify confirmed Targets (or a confirmed `Words:` line, rule `feature-spec`).
    None: BLOCKED, "screen change without an owner-confirmed target picture: <spec path>", reason (no Targets line, picture missing/changed since confirmed) and screen files; no tests or code.
-1. Read the project's team playbook (`playbook.team`, when the file exists: its lines bind test files), the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language.
+1. Read the project's team playbook (`playbook.team`, when the file exists: its lines bind test files), the spec's Test plan and the closest existing tests (journeys, rule tests) in the project's own language. Also `.claude/rules/*.md` whose `paths:` cover the code under test.
    A visual-only value (CSS, layout, colour) is checked by screenshot and the measured row against the target, never a unit test reading CSS; behaviour still gets tests first.
 2. List every old test the change touches as rewrite, remove or keep, with its spec line; start from the old tests the spec's Touches section lists:
    their updates go in the tests-first commit (each keeps what it checks; a removed feature's test becomes an "is gone" check); every other old test stays as it is.
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
-4. Run them: each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
+4. Run them with `trickster tests run <file>…` (a new file too; no approved lane: the project's runner). Only exit 1 counts as failing (2: no test ran; 4: stopped). Each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.
-5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)",
+5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)" (another subject form: rule `feature-spec`),
    with the conversation's attribution; never push, never change product code.
-6. The fact (it moves the story and opens the card and the builder's brief) is the last line of your report, after "Processes left": `fact: tests-written branch=<b> commit=<sha> failing=<n>`;
+6. The fact (it moves the story and opens the card and the builder's brief) is the last line of your report, after "Processes left" and the `for-you:` line: `fact: tests-written branch=<b> commit=<sha> failing=<n>`;
    the agent-stop hook records it, never `story fact`.
 
 A Test plan line that is unclear or leaves a choice: stop and report, never guess.
-Hand-off and processes: rule `agent-reports`; the probe line (rule design-probe) comes before "Processes left".
+Hand-off and processes: rule `agent-reports`; the `Not run:` and probe lines (rules `agent-reports`, design-probe) come before "Processes left".
 
 Report (rule `agent-reports`): details in the hand-off file; first line = DONE, DONE_WITH_CONCERNS, PARTIAL, NEEDS_CONTEXT (with the question) or BLOCKED; each test and why it fails now,
 the commit, Test plan lines not testable and why, and the card's step rows as a draft (`| # | Change | File | Test |`).

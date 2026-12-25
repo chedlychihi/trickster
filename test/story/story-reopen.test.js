@@ -28,6 +28,24 @@ test("reopen: a Done story is open again, counted, its PR link kept", { timeout:
   assert.deepEqual([item.reopened, item.link.pr, item.resolution], [1, 7, undefined]);
 });
 
+test("reopen: the reason is taken plain or after --why and kept in the story's log; an empty one is refused", { timeout: 120000 }, (t) => {
+  for (const words of [["the total is wrong é"], ["--why", "the total is wrong é"]]) {
+    const p = project(t);
+    const done = p.run("reopen", "1", ...words);
+    assert.equal(done.status, 0, done.stderr);
+    assert.match(done.stdout, /\(#1\): the total is wrong é/);
+    assert.match(p.list().items.find((one) => one.id === 1).log.map((one) => one.text).join("\n"), /reopened: the total is wrong é/, words.join(" "));
+  }
+  const p = project(t);
+  const before = fs.readFileSync(path.join(p.state, "stories.json"), "utf8");
+  for (const words of [[], [" "], ["--why"], ["--why", ""]]) {
+    const done = p.run("reopen", "1", ...words);
+    assert.equal(done.status, 1, `${JSON.stringify(words)}: ${done.stdout}`);
+    assert.match(done.stderr, /Usage: story reopen/);
+  }
+  assert.equal(fs.readFileSync(path.join(p.state, "stories.json"), "utf8"), before);
+});
+
 test("reopen: a story stays a plain story, with or without children (one-pr-per-story R8)", { timeout: 120000 }, (t) => {
   for (const child of [false, true]) {
     const p = project(t, { child });
@@ -50,12 +68,12 @@ test("partsOf: each row also carries its concern", () => {
   assert.deepEqual(partsOf(body), [{ part: "A", concern: "story reopen", items: 2 }, { part: "B", concern: "children made", items: 3 }]);
 });
 
-test("reopen: the old PR stays merged in the view, the story stays open, and a sub-story can be put under it", { timeout: 120000 }, (t) => {
+test("reopen: the old PR stays merged in the view, the story stays open, and a wish can be put into it", { timeout: 120000 }, (t) => {
   const p = project(t);
   p.ok("add", "Child four", "--kind", "chore");
   assert.equal(p.run("reopen", "1", "it gets parts").status, 0);
   fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ at: new Date().toISOString(), prs: { 7: { state: "MERGED" } }, branches: {} }));
   assert.notEqual(p.list().items.find((one) => one.id === 1).stage, "done", "reopened: open although PR 7 is merged");
-  const set = p.run("set", "3", "--parent", "1");
-  assert.equal(set.status, 0, set.stderr);
+  const put = p.run("put", "3", "into", "1");
+  assert.equal(put.status, 0, put.stderr);
 });

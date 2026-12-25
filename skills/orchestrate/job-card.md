@@ -1,12 +1,11 @@
 # Job card: one brief format for trickster:builder and Codex
 
 After the spec is agreed and `trickster:test-writer`'s fact is recorded (or the card takes the tiny route), the main conversation reads
-the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--route tiny|normal|risky]` saves it and prints its route (refused with a
-part missing, on a main story (use its sub-stories), without a required `tests-written` fact, or a risky card without a `First real run` row). A `trickster:builder` brief is only
+the code once and writes the card; `trickster story card save <id> <card.md> --for builder|codex|either [--route tiny|normal|risky]` saves it and prints its route (refused with all
+reasons at once; `--check` lists them and writes nothing). A `trickster:builder` brief is only
 `trickster story card brief <id>` ("Job card on story #<id>, branch <b>"); it reads the card with `card show <id>`.
 A Codex card gets the sandbox and patch rules from skill `codex` appended (`trickster story card rules codex`).
 The tiny route skips the fact at card time (never `--for codex`): its builder writes the failing-test commit and ends its report with the fact line, then the fix commit.
-Visual-only fixes commit target values as a test source, compare the screen to Targets, and add no CSS unit test.
 
 ## The card (one shape on every work profile)
 
@@ -32,8 +31,8 @@ Done when  <the finish>
 - **Steps**: Change names the function; File holds backticked paths, folders or globs, `(new)` outside them; Test is a test or `none: <why>`. Old tests to update are rows too (git grep the old value or name). The test-writer drafts the rows where it runs.
 - **Know this**, each row only when it applies: `Spec`, `Reuse`, `Traps`, `Don't touch` (other agents' files; `dir/**` covers all under it), `Work in` (branch and worktree; needed unless `--for codex`), `Also run`, `Targets`, `Probe` (rule design-probe).
 - **Risk table** `| Can fail | Test |`, risky jobs only: a `runtime.protected` file needs crash halfway, stale state, two at once, a resumed agent, a manual change; the risky route `First real run`.
-- `Targets`: pictures, part sheets, the drawing's `.html` page; values come from the page, else from the sheet's table (say so), never by eye.
-- The spec is linked, never copied. A screen job: `card brief` appends its `## Compare list` and refuses without confirmed Targets (a confirmed `Words:` line stands in: rule `feature-spec`).
+- `Targets`: section and part sheets, `.html`; values from page or sheet table (say so), never by eye; rule `feature-spec`.
+- The spec is linked, never copied; its `Concepts:` names are the words of card, tests, findings and lessons. A screen job: `card brief` appends its `## Compare list` and refuses without confirmed Targets (a confirmed `Words:` line stands in: rule `feature-spec`).
 
 Review (`trickster:card-reviewer`): `trickster story card review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`
 (`git diff --stat origin/<base>...<branch>`): unmet steps (no File path changed), files outside the card or in Don't touch,
@@ -52,7 +51,7 @@ The cloud is Linux and this project runs on Windows: keep the Windows rules.
 
 ## Rules for this job (read before anything)
 
-The project: {{brief}} Other agents work in parallel: stay inside your own worktree and your files.
+The project: {{brief}} Other agents work in parallel: stay inside your own worktree and your files. Area rules: `.claude/rules/*.md` whose `paths:` match the job's files; read them.
 
 1. [codex] Read the project's `AGENTS.md` or `CLAUDE.md`, its team playbook (`playbook.team`, when the file exists) and the files this job names.
 1. [builder] Read only this card, the agent traps (`trickster rule rule:agent-traps`), the project's team playbook (`playbook.team`, when the file exists) and the card's `Spec` sections; other docs only when the card names them.
@@ -61,7 +60,7 @@ The project: {{brief}} Other agents work in parallel: stay inside your own workt
    holds the spec and the failing tests): `git worktree add {{wt}} <branch>`. Never commit, merge or push on a protected branch; never `--no-verify`; no `git stash`.
 3. Tests first: run the card's tests once, see them fail for the right reason, then code until they pass.
 4. Before you finish: {{builderCheck}}
-   For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); with GitHub that is the only Windows run before merge. `new` runs its test files on the PC; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.
+   For `touched` and `all`, the card names PC or GitHub; affected test files run on the PC first in both settings. GitHub takes 3 to 8 minutes (at most 9); with GitHub that is the only Windows run before merge. The `end check:` line says where `new`, `touched` and `all` run; `none` runs nothing. Without the base's `prGate.ci: github`, both act as `touched`.
    Never the full suite or `npm test` while building: it runs once at ship.
 5. Docs: only the lines your change makes wrong, in the same branch; a doc at its size limit gets no new line (say so).
 6. [builder] Commit on your branch (the message ends with the co-author line you were given). Only the card's end check, when it says GitHub, may push and open its draft PR; ship merges it after review.

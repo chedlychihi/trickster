@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { claudeHome } = require("../lib/claude-home");
 
 const UI_PACKAGES = ["react", "vue", "svelte", "next", "nuxt", "@angular/core", "solid-js", "preact", "astro", "vite"];
 const LANGUAGES = [["package.json", "JavaScript"], ["pyproject.toml", "Python"], ["setup.py", "Python"], ["requirements.txt", "Python"],
@@ -27,12 +28,16 @@ function onPath(name, env = process.env) {
   return null;
 }
 
+// npm init's `test` script always fails: not a test command
+const realScript = (text) => Boolean(text) && !String(text).includes("no test specified");
+
 /** The lanes proposed from the project's test commands: package.json `test` and `test:<x>` scripts, else pytest */
 function proposeLanes(root, pkg, languages) {
   const files = ["src", "lib", "app", "test", "tests"].filter((dir) => fs.existsSync(path.join(root, dir))).map((dir) => `${dir}/**`);
   const covered = files.length ? files : ["**"];
   const lanes = [];
   for (const script of Object.keys(pkg?.scripts || {})) {
+    if (script === "test" && !realScript(pkg.scripts.test)) continue;
     const name = script === "test" ? "unit" : /^test:([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(script)?.[1];
     // test:<x> with its own test/<x>/ (or tests/<x>/) folder covers that folder only
     const own = script === "test" ? null : ["test", "tests"].map((dir) => `${dir}/${name}`).find((dir) => fs.existsSync(path.join(root, dir)));
@@ -79,8 +84,9 @@ function sweep(root) {
 
 /** The personal tools this PC has: a skill folder, an installed plugin or a program on PATH */
 function installedTools(names, { home, env }) {
-  const plugins = Object.keys(readJson(path.join(home, ".claude", "plugins", "installed_plugins.json"))?.plugins || {});
-  return names.filter((name) => fs.existsSync(path.join(home, ".claude", "skills", name))
+  const claude = claudeHome({ env, home });
+  const plugins = Object.keys(readJson(path.join(claude, "plugins", "installed_plugins.json"))?.plugins || {});
+  return names.filter((name) => fs.existsSync(path.join(claude, "skills", name))
     || plugins.some((plugin) => plugin.split("@")[0] === name) || onPath(name, env));
 }
 
@@ -100,7 +106,7 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
     // screen types only: a server or config file in the folder asks no Look OK
     ui = { command: script ? `npm --prefix ${dir} run ${script}` : "", url: urlOf(first), files: [`${dir}/**/*.{html,css,scss,jsx,tsx,vue,svelte,astro}`] };
   }
-  const lanes = [...proposeLanes(root, pkg, languages), ...subfolders.filter((one) => one.pkg.scripts?.test)
+  const lanes = [...proposeLanes(root, pkg, languages), ...subfolders.filter((one) => realScript(one.pkg.scripts?.test))
     .map(({ dir }) => ({ name: `test-${dir}`, command: `npm --prefix ${dir} test`, files: [`${dir}/**`] }))];
   const installed = installedTools(suggested, { home, env });
   return {

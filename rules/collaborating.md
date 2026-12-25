@@ -7,7 +7,7 @@ own story list; merged PRs keep the two in step (`trickster story watch`).
 
 | You type | Claude does |
 |---|---|
-| The idea, in a few words (no brief) | Reads the code, asks the spec questions (short rounds, one drawing for screens), writes the spec with a Test plan |
+| The idea, in a few words (no brief) | Reads the code, asks the spec questions (short rounds; a new screen starts from three rough looks), writes the spec with a Test plan |
 | An idea or a wish ("what if …", a long message still being thought through) | Plays it back as a table, asks, and you pick **spec now** or **save**; nothing is agreed, specced or built before your answer. It is recorded in the Inbox the same turn |
 | "build it" | Tests first (they fail), then the code until they pass, then the docs |
 | "ship it" | The local check, then the PR into the base branch (skill `ship-a-branch`) |
@@ -16,6 +16,8 @@ own story list; merged PRs keep the two in step (`trickster story watch`).
 | `tour` | A 5-step tour of how we work |
 
 A pasted brief (a long one is first discussed as an idea) is treated as answers to the questions, never coded from and never committed (hook guided-collab).
+
+When your idea changes a page's look or content (a menu section counts), Claude calls it a screen story in the first message about it; not for `Words:` specs or projects without `ui.files`.
 
 ## Never
 
@@ -39,4 +41,4 @@ A pasted brief (a long one is first discussed as an idea) is treated as answers 
 ## Owner and collaborator
 
 The owner (`project.owner`) reads the owner playbook on their clone; everyone reads the team playbook (rule
-`playbook-loop`). A correction goes into the team playbook the same turn, so both clones follow it.
+`playbook-loop`). A correction goes to its home the same turn (rule `playbook-homes`), so both clones follow it.

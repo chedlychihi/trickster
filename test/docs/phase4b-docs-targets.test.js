@@ -1,3 +1,4 @@
+// early: checks every documentation target
 // Split of phase4b-docs.test.js (#634, 260-line limit): phase4b-docs-targets.
 // Phase 4b (docs/specs/trickster.md, Order 4): the core agents, skills and process rules as markdown, project-neutral.
 // Each exists with its frontmatter, stays short, names no first-project word or personal path, and every trickster
@@ -11,7 +12,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project, minimalConfig } = require("../helpers/project");
 
 const AGENTS = ["explore-cheap", "researcher", "spec-reviewer", "builder", "card-reviewer", "ci-fixer", "docs-checker", "pr-shipper", "retro", "test-writer", "tracker", "ux-reviewer", "prompt-reader", "security-reviewer", "qa-runner", "module-reviewer", "screens-checker"];
-const SKILLS = ["checkup", "references", "session-end", "triage", "where", "windows-shell", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "skills", "sync", "worktree", "codex", "setup", "update", "module-review", "ux-research", "assess"];
+const SKILLS = ["checkup", "references", "session-end", "where", "ci-failure", "docs-check", "feature-build", "hotfix", "orchestrate", "pr-format", "project-cleanup", "retro", "reuse-first", "ship-a-branch", "sync", "worktree", "codex", "setup", "update", "ux-research", "assess"];
 const RULES = ["lens-windows-process", "lens-performance", "feature-spec", "no-shortcuts", "agent-reports", "doc-templates", "team-playbook", "owner-playbook", "playbook-loop", "collaborating", "agent-traps", "workflow", "workflow-block", "test-quality", "story-writing", "web-design", "ux-references", "visual-templates", "screens", "component-sheet", "screen-drafting", "screen-building", "taste", "design-probe", "review-buckets"];
 // Skills a core file may name that trickster does not ship: personal tools, suggested only (spec round 2)
 const OPTIONAL_SKILLS = ["ui-ux-pro-max", "humanizer"];
@@ -84,18 +85,24 @@ test("agent rules: ux-reviewer's runs (draft read, Improve, Keep, no Findings ru
   }
 });
 
-/** Each spec in `dir` with a Pictures: line or a concrete pictures path and no confirmed Targets: its reason */
+/**
+ * Each spec in `dir` with a Pictures: line or a concrete pictures path and no confirmed Targets: its reason. Only the line's
+ * form (#1252): pictures are not in git, and GitHub's checkout has no history to find an old one in
+ */
 function unconfirmed(dir, root) {
-  const { readTargets } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
+  const { readTargets, targetEntries } = require(path.join(ROOT, "scripts", "lib", "ui-targets.js"));
   return fs.readdirSync(dir).filter((name) => name.endsWith(".md")).flatMap((name) => {
     const text = fs.readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n");
     if (!/^Pictures:/m.test(text) && !/docs\/specs\/pictures\/[\w.-]+\.png/.test(text)) return [];
-    const { reason } = readTargets(text, root);
+    if (/^Targets: none\b/m.test(text)) return []; // #1252: it says it has no screen; a picture path in it is an example
+    const entries = targetEntries(text);
+    const reason = entries === undefined ? readTargets(text, root).reason // no Targets line: words only, or refused
+      : !entries ? "no owner-confirmed Targets line" : entries.some((one) => !one.picture) && "no confirmed pictures in Targets line";
     return reason ? [`${name}: ${reason}`] : [];
   });
 }
 
-test("in-flight specs: a spec with pictures and no Targets line is caught; every real spec's Targets SHAs match", (t) => {
+test("in-flight specs: a spec with pictures and no Targets line is caught; every real spec's Targets line has the form", (t) => {
   const { dir } = project(t);
   const specs = path.join(dir, "specs");
   fs.mkdirSync(specs);
@@ -163,4 +170,38 @@ test("orchestrate: the security spec pass of a risky route comes after the spec-
   const chain = /- Risky chain:.*/.exec(notice)[0];
   const at = (name) => chain.indexOf(name);
   assert.ok(at("spec-reviewer") >= 0 && at("security-reviewer") > at("spec-reviewer") && at("security-reviewer") < at("test-writer"), chain);
+});
+
+// ---------- the front door a friend meets (docs/specs/friends-release.md, journey front-door, #451)
+
+test("front door: the problem form sets feedback and warns, before any field, that everyone can read it", { timeout: 120000 }, () => {
+  assert.ok(fs.existsSync(path.join(ROOT, ".github", "ISSUE_TEMPLATE", "problem.yml")), ".github/ISSUE_TEMPLATE/problem.yml");
+  const form = read(".github", "ISSUE_TEMPLATE", "problem.yml").replace(/\r\n/g, "\n");
+  for (const key of ["name", "description", "body"]) assert.match(form, new RegExp(`^${key}:`, "m"), `GitHub shows no form without ${key}`);
+  assert.match(form, /^labels:\s*(?:\[\s*|\n\s*-\s*)?["']?feedback\b/m);
+  const warning = form.search(/^(?!\s*#).*Everyone can read this\. Take out names, paths and secrets\./m);
+  const field = form.search(/^\s*-\s*type:\s*(?:input|textarea)\b/m);
+  assert.ok(warning > form.search(/^body:/m) && field > warning, "the warning is on the form, above its fields");
+});
+
+test("front door: README and onboarding name no private repository; the README installs #main first, #stable only in its own section", { timeout: 120000 }, () => {
+  for (const file of [["README.md"], ["docs", "onboarding.md"]]) {
+    assert.doesNotMatch(read(...file), /private\s+repository/i, file.join("/"));
+    // #1212: friends install from main today; stable is named only in its own section
+    assert.doesNotMatch(read(...file).replace(/^### The release$[^]*?(?=^###? )/m, ""), /trickster#stable\b|`stable`/, file.join("/"));
+  }
+  const readme = read("README.md");
+  const main = readme.indexOf("trickster#main --scope"), release = readme.indexOf("### The release"), stable = readme.indexOf("trickster#stable --scope project");
+  assert.ok(main > 0 && main < release && release < stable, "main first, then the release section with stable");
+});
+
+test("front door: each claude command of the README is alone in its own code block; .gitignore changes only after .trickster/ is deleted", () => {
+  const text = read("README.md");
+  const blocks = [...text.matchAll(/^ *```sh\n([^]*?)^ *```$/gm)].map((one) => one[1].trim());
+  const commands = text.split("\n").map((line) => line.trim()).filter((line) => /^`?claude plugin /.test(line));
+  assert.equal(commands.length, 6);
+  for (const command of commands) assert.ok(blocks.includes(command), `not alone in a code block: ${command}`);
+  const remove = text.slice(text.indexOf("### Stop or remove"));
+  const deleted = remove.indexOf("delete `.trickster/`");
+  assert.ok(deleted > 0 && deleted < remove.indexOf("`.gitignore`"), "stories stay ignored until they are deleted");
 });

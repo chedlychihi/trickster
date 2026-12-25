@@ -31,6 +31,12 @@
         ]
       },
       {
+        "matcher": "Read",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" secret-read", "timeout": 60, "if": "Read(//**/.env*)" }
+        ]
+      },
+      {
         "matcher": "Write|Edit",
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" fact-guard references-write", "timeout": 60 }
@@ -86,7 +92,7 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" chat-titles", "timeout": 60 }
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pinned.js\" chat-titles watch-ask", "timeout": 60 }
         ]
       }
     ],

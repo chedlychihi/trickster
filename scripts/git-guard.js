@@ -19,6 +19,13 @@ function currentBranch() {
 
 const hasCommit = () => { try { git("rev-parse", "--verify", "-q", "HEAD^{commit}"); return true; } catch { return false; } };
 
+/** A branch from before trickster has no config (#1212, value 8); hooks/pinned.js says the same */
+function wayOut() {
+  let main;
+  try { main = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD"); } catch { main = "origin/<your main branch>"; } // no origin/HEAD
+  return `Setup pull request not merged yet? Merge it on GitHub first. Then: git merge ${main}.`;
+}
+
 /** The remote at `url` was read and holds no branch (tags do not count). No URL, an error or a timeout: false */
 function noBranches(url) {
   if (!url) return false;
@@ -44,7 +51,7 @@ function refusal(hook, input, url) {
     if (hits.length) return `Commit refused by check-secrets:\n${hits.map(hitLine).join("\n")}`;
   }
   const config = loadConfig(top);
-  if (!config) return `Refused: no ${CONFIG_FILE} in ${top}, so trickster cannot tell the protected branches. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal.`;
+  if (!config) return `Refused: no ${CONFIG_FILE} in ${top}, so trickster cannot tell the protected branches. ${wayOut()} Else restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal.`;
   const { base, protected: guarded, prefixes } = branches(config);
   const names = guarded.join(", ");
   if (hook === "pre-push") {

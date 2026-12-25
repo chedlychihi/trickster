@@ -7,7 +7,7 @@ const { resolution } = require("./management");
 const MAX_OPEN = 10;
 const MAX_POINTS = 2000;
 const points = (text) => [...text].length;
-const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step (trickster story resolve ${id}.<step> parked --to <story>)`;
+const tooMany = (id) => `#${id} has ${MAX_OPEN} open steps, the most a story keeps: split the story, or park a step in the track's still to do (trickster story step move ${id}.<step> --to track)`;
 /** A text over 2000 code points: its refusal with its length (never cut), else null */
 const tooLong = (text) => (points(text) > MAX_POINTS ? `A step is ${MAX_POINTS} characters at most (Unicode code points); this one is ${points(text)}: shorten it, the rest goes in the story's details` : null);
 const askLine = (id) => `Answer step ${id}:`;
@@ -24,7 +24,9 @@ function makeStep(id, value, { now, done = false, by = "claude", type = "task", 
 // A step resolved other than done (moved, duplicate, wont-do, parked) has no tick and is not one of the open steps.
 const noTick = (step) => Boolean(step.resolution) && step.resolution.kind !== "done";
 const isFolded = (step) => Number.isInteger(step?.from);
-const openSteps = (steps) => steps.filter((step) => !isFolded(step) && !step.done && !noTick(step)).length;
+/** The one meaning of an open step (#1273 value 8): not ticked and not ended (moved, dropped, parked, duplicate) */
+const isOpenStep = (step) => !step.done && !noTick(step);
+const openSteps = (steps) => steps.filter((step) => !isFolded(step) && isOpenStep(step)).length;
 const canFold = (item, source) => item.stage !== "done" && (!item.resolution || item.resolution.kind === "parked") && !source.resolution?.merged && source.closedBy?.by !== "merge"
   && !(source.resolution?.kind === "done" && source.resolution.pr) && !(source.stage === "done" && !source.resolution && source.link?.pr);
 const foldedRefusal = (id, step) => `#${id}.${step.id} is a folded wish: only the main conversation ticks or resolves it`;
@@ -52,6 +54,20 @@ function answerStep(item, steps, at, value, { now, by }) {
   return { item: { ...item, steps, needs } };
 }
 
+/** #1273 value 11: the one question the dashboard shows, the round cap else the oldest; null: none has a needs-you line */
+function shownQuestion(item) {
+  const lines = String(item.needs || "").split("\n");
+  const open = (item.steps || []).filter((step) => step.type === "question" && !step.done && !noTick(step) && lines.some((line) => line.startsWith(askLine(step.id))));
+  return open.find(isRoundCap) || open.sort((a, b) => a.id - b.id)[0] || null;
+}
+
+/** The item as the dashboard shows it: only the shown question's needs-you line, so a reply is to what it reads */
+function shownNeeds(item) {
+  const step = shownQuestion(item);
+  if (!step) return item;
+  return { ...item, needs: item.needs.split("\n").find((line) => line.startsWith(askLine(step.id))) };
+}
+
 /** change: { add, done, question } adds a step; { step, done } ticks or unticks it; { step, answer } answers a question */
 function changeStep(item, change, { now, by = "claude", agent = false, lines = item.doneWhen || [] } = {}) {
   const steps = [...(item.steps || [])];
@@ -71,7 +87,8 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
     if (!isFolded(change) && type === "task" && (!Number.isInteger(serves) || serves < 1 || serves > lines.length)) {
       return refused(400, `A task serves a Done-when line: --serves <1-n> (#${item.id} has: ${lines.map((line, at) => `${at + 1}. ${line}`).join("; ") || "no lines"})`);
     }
-    const step = { ...makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" && Number.isInteger(serves) ? { serves } : {}) }), ...(isFolded(change) ? { from: change.from } : {}) };
+    const session = type === "question" ? process.env.CLAUDE_CODE_SESSION_ID : null; // #1273 value 12: who hears the answer
+    const step = { ...makeStep(nextStep++, text, { now, by, done: Boolean(change.done), type, ...(type === "task" && Number.isInteger(serves) ? { serves } : {}) }), ...(isFolded(change) ? { from: change.from } : {}), ...(session ? { session } : {}) };
     steps.push(step);
     if (type === "question") needs = [needs, `${askLine(step.id)} ${clip(text, 160)}`].filter(Boolean).join("\n");
   } else {
@@ -88,4 +105,10 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
   return { item: { ...item, steps, nextStep, needs } };
 }
 
-module.exports = { askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };
+/** #1192: a line of the checklist: an open task step (a report, a question or an ended step is none) */
+const isLine = (step) => (step?.type ?? "task") === "task" && !step.done && !step.resolution;
+
+/** The lines a merge waits for: the open tasks that are no agent's report */
+const openLines = (item) => (item?.steps || []).filter((step) => isLine(step) && !require("./migrate-steps").AGENT_REPORT.test(String(step.text).trim()));
+
+module.exports = { shownQuestion, shownNeeds, openLines, isLine, askLine, isRoundCap, capRefusal, MAX_OPEN, MAX_POINTS, makeStep, changeStep, noTick, isOpenStep, isFolded, canFold, foldStep, foldedRefusal, openSteps, stepCount, tooMany, tooLong };

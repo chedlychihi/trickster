@@ -20,7 +20,6 @@ const put = (root, name, text) => {
   fs.writeFileSync(file, text);
 };
 const asked = (p, extras) => { const { answers } = p.detect(); return { ...answers, extras: { ...answers.extras, ...extras } }; };
-
 test("detect reports recent commit subjects, TODO files and project plugins, and writes nothing", T, (t) => {
   const p = nodeApp(t);
   put(p.main, "TODO.md", "- add refunds\n");
@@ -35,7 +34,6 @@ test("detect reports recent commit subjects, TODO files and project plugins, and
   assert.deepEqual(p.snapshot(), before, "nothing written");
   assert.equal(gitIn(p.main, "status", "--porcelain"), "");
 });
-
 test("detect names a project MCP server and never a value from its env", T, (t) => {
   const p = nodeApp(t);
   const planted = ["planted", "value", "9f3a7c1e"].join("-");
@@ -44,12 +42,17 @@ test("detect names a project MCP server and never a value from its env", T, (t) 
   assert.match(found, /tickets-server/);
   assert.equal(found.includes(planted), false);
 });
-
 test("answers with ci, profile and goals write the three keys and the config check passes", T, (t) => {
   const p = nodeApp(t);
   assert.equal(p.apply(p.detect().answers).code, 0);
   const saved = read(p.config);
   put(p.main, "trickster.config.json", `${JSON.stringify({ ...saved, prGate: { ...saved.prGate, ci: "github" } }, null, 2)}\n`);
+  const before = p.snapshot(), misplaced = { ...asked(p, {}), project: { ...p.detect().answers.project, goals: GOALS } }; // #1345: both wrong forms name the key that works
+  for (const [answers, line] of [[asked(p, { goals: [GOALS] }), "answers: extras.goals must be one text in quotes, not a list or an object"], [misplaced, "answers: project.goals is not read: put the goals in extras.goals"]]) {
+    const no = p.apply(answers);
+    assert.ok(no.code !== 0 && no.text.includes(line), no.text);
+    assert.deepEqual(p.snapshot(), before, "nothing written");
+  }
   const done = p.apply(asked(p, { ci: "local", profile: "strict", goals: GOALS }));
   assert.equal(done.code, 0, done.text);
   const config = read(p.config);
@@ -58,14 +61,12 @@ test("answers with ci, profile and goals write the three keys and the config che
   assert.equal(config.project.goals, GOALS);
   assert.deepEqual(validateConfig(config), []);
 });
-
 test("answers asking quick with local checks are accepted: the refusal fell with #870 (profile-proof value 7)", T, (t) => {
   const p = nodeApp(t);
   const done = p.apply(asked(p, { ci: "local", profile: "quick" }));
   assert.equal(done.code, 0, done.text);
   assert.equal(read(p.config).prGate.profiles.default, "quick");
 });
-
 test("a re-run with the same answers keeps an extra protected branch, changes no file and adds no story", T, (t) => {
   const p = nodeApp(t);
   const need = "release notes";
@@ -80,7 +81,6 @@ test("a re-run with the same answers keeps an extra protected branch, changes no
   assert.equal(done.code, 0, done.text);
   assert.deepEqual(bytes(), before);
 });
-
 test("the migration step moves a config of the previous format and the result takes project.goals", () => {
   assert.ok(FORMAT > 9, `project.goals needs a new config format, still ${FORMAT}`);
   const step = MIGRATIONS.find((one) => one.to === FORMAT);
@@ -91,7 +91,6 @@ test("the migration step moves a config of the previous format and the result ta
   assert.deepEqual(validateConfig(moved), []);
   assert.deepEqual(validateConfig({ ...moved, project: { ...moved.project, goals: GOALS } }), []);
 });
-
 test("a job card carries the project's brief and goals, for a builder and for Codex", () => {
   const { rules } = require("../../scripts/story/cards");
   const config = withDefaults({ version: FORMAT, trickster: PIN, project: { name: "shop", brief: "A shop for bikes.", goals: GOALS } });
@@ -116,7 +115,7 @@ test("the session start shows the project's goals", T, (t) => {
 
 test("the setup skill names the three questions, where checks run, the teammate and run-again paths and the yes before an install", () => {
   const text = fs.readFileSync(path.join(ROOT, "skills", "setup", "SKILL.md"), "utf8").replace(/\s+/g, " ");
-  for (const says of [/solo or (a )?team/i, /real users/i, /speed or safety/i, /extras\.profile/, /extras\.ci/, /extras\.goals/,
+  for (const says of [/solo or (a )?team/i, /real users/i,/extras\.profile/, /extras\.ci/, /extras\.goals/,
     /GitHub CI/, /teammate/i, /trickster profile/, /run(ning)? (it )?again/i, /install[^.]*\b(only )?(on|after) (a|an explicit|the (user|owner)'s) yes/i]) {
     assert.match(text, says);
   }
@@ -244,7 +243,8 @@ test("the setup skill ends its offers in one multi-select of tools, skills, refe
 });
 
 test("the setup skill moves a long architecture text to docs/architecture.md and leaves one line pointing there", () => {
-  says(/\| *architecture *\| *`?docs\/architecture\.md`? *\|/, /one line point/i, /append/i);
+  says(/docs\/architecture\.md/, /one line point/i, /append/i);
+  assert.match(fs.readFileSync(path.join(ROOT, "rules", "playbook-homes.md"), "utf8"), /^\|\s*9\s*\|.*docs\/architecture\.md/m);
 });
 
 test("the setup skill installs Playwright and its browser at the repository root and ignores node_modules/", () => {

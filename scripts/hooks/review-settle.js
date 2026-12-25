@@ -49,7 +49,8 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
 
 /** Whether the verdicts at `sha` are all there (a role in `carry`, #611: carried by the merge gate), the story is open and no round-cap question is */
 function open(item, list, refs, sha, carry, readers) {
-  const roles = require("../checks/short-path").askedOf(readers).map((role) => `${role}-reviewer`);
+  const asked = require("../checks/short-path").askedOf(readers);
+  const roles = [...new Set([...asked, ...(carry?.code ? ["card"] : [])])].map((role) => `${role}-reviewer`); // #1265 value 1
   return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => carry?.roles?.[role.split("-")[0]] || Facts.verdictAt(list, refs, role, sha) === "APPROVED");
 }
 
@@ -68,7 +69,8 @@ function settle(ctx, id, sha, by, opts = {}) {
   sha = String(sha).toLowerCase();
   try {
     const AC = require("../ship/approval-carry"), story = store.read().items.find((one) => one.id === id);
-    const carry = by === "merge" ? opts.carry : AC.atHead(ctx, store, story, sha); // verify git; a hook/check supplied carry is ignored
+    const found = by === "merge" ? opts.carry : AC.atHead(ctx, store, story, sha); // verify git; a hook/check supplied carry is ignored
+    const carry = found?.lines.length ? found : null; // #1265: a result that keeps no role is none
     const refs = [String(id), refOf(id, store.clone())];
     const facts = () => gate.facts({ store }, id);
     let readers = null;
@@ -76,7 +78,13 @@ function settle(ctx, id, sha, by, opts = {}) {
       const Short = require("../checks/short-path");
       readers = Short.readersOf(Short.pathOf(root, store, sha), story);
     }
-    const ready = (item) => open(item, facts(), refs, sha, carry, readers) && !AC.openChanges(facts(), refs, root, sha, { config: store.config }).length;
+    // #1198: every `stop` agent the base asks for at this sha has to have approved too
+    const Own = require("../lib/own-gates"), base = Own.baseConfig(root, store.config, { timeout: gate.budget() });
+    // unread base in a project with a `stop` agent: nothing is approved (without one the local route decides, #715 row 21)
+    if (!base && Own.stopNames(store.config).length) return { skipped: true };
+    const own = FULL.test(sha) && story ? Own.asked(root, base, store.config.branches.base, sha).filter(Own.stops) : [];
+    const ready = (item) => open(item, facts(), refs, sha, carry, readers) && !AC.lookCalled(facts(), refs, root) && !AC.openChanges(facts(), refs, root, sha, { config: base || undefined }).length
+      && own.every((entry) => Own.standing(root, base, facts(), refs, entry, sha));
     if (!FULL.test(sha) || !ready(story)) return { skipped: true };
     if (stands(facts(), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it

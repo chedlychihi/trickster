@@ -62,13 +62,12 @@ test("3: a card line wins over other ids in the brief (a parent story, a quoted 
   }
 });
 
-test("4: one story id plus a quoted PR number and no card line: refused, both ids named", (t) => {
+test("4: one story id plus a quoted PR number and no card line: the PR number names no story (#1273 value 6)", (t) => {
   const p = world(t, { n: 1 });
   for (const role of ROLES) {
     const done = start(p, role, "Work on #1; the earlier try is PR #5.");
-    assert.equal(done.status, 2, `${role}: ${done.stderr}`);
-    assert.match(done.stderr, /names 2 stories \(#1, #5\)/);
-    noStart(p, role);
+    assert.equal(done.status, 0, `${role}: ${done.stderr}`);
+    assert.deepEqual(startedOn(p, role), ["1"], role);
   }
 });
 
@@ -89,7 +88,7 @@ test("5: no id at all: each gated role refused with `a <role> start names no sto
 
 test("6: a Done story refuses a builder, Codex, test-writer and spec-reviewer; a card-reviewer still starts on it", (t) => {
   const p = world(t, { n: 1 });
-  p.ok("resolve", "1", "done", "--no-pr", "--reason", "shipped é");
+  p.ok("end", "1", "answered", "--why", "shipped é");
   for (const role of ["test-writer", "builder", "codex", "spec-reviewer"]) {
     const done = start(p, role, CARD(1));
     assert.equal(done.status, 2, `${role}: ${done.stderr}`);
@@ -101,14 +100,10 @@ test("6: a Done story refuses a builder, Codex, test-writer and spec-reviewer; a
   assert.deepEqual(startedOn(p, "card-reviewer"), ["1"]);
 });
 
-test("7: a main story names its sub-stories; an id not on the list is named as such", (t) => {
+test("7: an id not on the list is named as such", (t) => {
   const p = intake(t, { story: false, config: REVIEW });
-  p.ok("main", "add", "Epic é");
-  p.ok("add", "Sub é", "--kind", "docs", "--parent", "1");
+  p.ok("add", "Real é", "--kind", "docs");
   for (const role of ROLES) {
-    const main = start(p, role, CARD(1));
-    assert.equal(main.status, 2, `${role}: ${main.stderr}`);
-    assert.match(main.stderr, /#1 is a main story; use its sub-stories: #2 Sub é/);
     const gone = start(p, role, CARD(9));
     assert.equal(gone.status, 2, `${role}: ${gone.stderr}`);
     assert.match(gone.stderr, /names #9, which is not on the story list/);

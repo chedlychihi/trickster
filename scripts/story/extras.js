@@ -5,10 +5,9 @@
 const { MAX_DETAILS, clean, iso, refused } = require("./text");
 const { logEntry } = require("./management");
 
-/** The owner's switch wins; otherwise size and the card's Files use the screen comparison's matcher. */
+/** The owner's switch wins; otherwise the card's Files use the screen comparison's matcher. */
 function storyBranchOf(story, cardTexts = [], config = {}) {
   if (["on", "off"].includes(story.storyBranch)) return { on: story.storyBranch === "on", why: "owner" };
-  if (story.kind === "feature" && story.size === "L") return { on: true, why: "size L" };
   const { filesOf } = require("./cards");
   const files = cardTexts.flatMap(filesOf);
   return require("../lib/ui-targets").isScreenChange(files, config) ? { on: true, why: "screen files" } : { on: false, why: null };
@@ -42,13 +41,14 @@ function setTask(item, n, done, by, now) {
 // ---------- the brief and the note
 
 const MAX_BRIEF = 140;
+const MAX_ABOUT = 400; // the story window's description (#1186, value 17)
 const MAX_NOTE = 2000;
 
-/** about / nextUp put on the story ("none" or "" clears); a refusal for a line over 140 characters, else null */
+/** about / nextUp put on the story ("none" or "" clears); a refusal for a line over its limit, else null */
 function applyBrief(item, fields) {
   for (const key of ["about", "nextUp"].filter((name) => name in fields)) {
-    const text = clean(fields[key]);
-    if (text.length > MAX_BRIEF) return refused(400, `A brief line is ${MAX_BRIEF} characters at most`);
+    const text = clean(fields[key]), max = key === "about" ? MAX_ABOUT : MAX_BRIEF;
+    if (text.length > max) return refused(400, `A brief line is ${max} characters at most`);
     if (text && text.toLowerCase() !== "none") item[key] = text; else delete item[key];
   }
   return null;
@@ -108,7 +108,7 @@ function mergeStories(list, { from, into }, now) {
   const tasks = [...(into.tasks || []), ...(from.tasks || []).map((task, at) => ({ ...task, id: Math.max(0, ...(into.tasks || []).map((one) => one.id)) + at + 1 }))];
   const snapshot = Object.fromEntries(Object.entries(from).filter(([key]) => !CARRIED.includes(key)));
   const merged = require("./steps").foldStep({
-    ...into, details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
+    ...into, ...(!into.track && from.track ? { track: from.track } : {}), details, steps, nextStep, link, linkedAt, needs: into.needs || from.needs || null, agent: into.agent || from.agent || null,
     after: uniqueWaits([...(into.after || []), ...(from.after || [])].filter((entry) => entry.id !== into.id && entry.id !== from.id)),
     ...(pictures.length ? { pictures } : {}), ...(tasks.length ? { tasks } : {}), ...(into.note || from.note ? { note: into.note || from.note } : {}),
     mergedFrom: [...(into.mergedFrom || []), ...(from.mergedFrom || []), { ...snapshot, mergedAt: iso(now) }], updatedAt: iso(now), touchedAt: iso(now),

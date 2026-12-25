@@ -24,8 +24,17 @@ function edit(ctx, change) {
 const failed = (ctx, error) => { try { ctx.store.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: String(error?.message || error).slice(0, 300) } }, { reconcile: false }); } catch (lost) { process.stderr.write(`trickster: hook failure not recorded: ${lost.message}\n`); } };
 
 function fact(ctx, id, kind, data) {
+  if (kind === "built" && saidAlready(ctx, id, data)) return; // #1190: the stop hook may run twice
   const done = ctx.store.record({ story: String(id), kind, by: "hook", data });
   if (done.error) failed(ctx, `${kind} for #${id}: ${done.error}`);
+}
+
+/** This agent's built of this commit is recorded, with no start or resume on the story since */
+function saidAlready(ctx, id, { agentId, commit }) {
+  if (!agentId || !commit) return false;
+  const facts = require("../story/facts").readFacts(ctx.store.factsFile).facts.filter((one) => String(one.story).replace(/^[a-z]-/, "") === String(id));
+  const at = facts.findLastIndex((one) => one.kind === "built" && one.data?.agentId === agentId && one.data.commit === commit);
+  return at >= 0 && !facts.slice(at + 1).some((one) => ["agent-started", "agent-resumed"].includes(one.kind));
 }
 
 const entryFor = (role, story, since, more = {}) => ({ role, job: clip(`#${story.id} ${story.title || ""}`, 40), since, ...more });
@@ -89,4 +98,20 @@ const isTiny = (ctx, id) => ctx.store.read().items.find((one) => one.id === id)?
 /** The fact lines waiting for a session's main conversation (agents-status-recover.js writes and hands them out) */
 const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
 
-module.exports = { queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };
+/** A line queued for a session's main conversation, under the queue's lock */
+function push(dir, session, text) {
+  const file = queueOf(dir, session);
+  withLock(file, () => fs.appendFileSync(file, `${JSON.stringify(text)}\n`));
+}
+
+/** The whole queue file, taken: under the same lock, so two sessions never tell a line twice */
+function take(file) {
+  if (!fs.existsSync(file)) return [];
+  return withLock(file, () => {
+    let text;
+    try { text = fs.readFileSync(file, "utf8"); fs.rmSync(file, { force: true }); } catch { return []; }
+    return [...new Set(text.split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } }))];
+  });
+}
+
+module.exports = { push, take, queueOf, HOOK, clip, edit, failed, fact, entryFor, entryOf, ownStory, jobId, storyOfAgent, storyId, handoffOf, problem, rounds, changesBefore, flush, isTiny };

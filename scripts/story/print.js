@@ -5,6 +5,7 @@
 const { statesOf, stageLabel, kindLabel } = require("./stages");
 const { waitsFor } = require("./links");
 const { clip } = require("./text");
+const { isOpenStep } = require("./steps");
 
 const pad = (n) => String(n).padStart(2, "0");
 const day = (value) => { if (!value) return "?"; const d = new Date(value); return `${pad(d.getDate())}-${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -15,7 +16,7 @@ function line(list, item, when) {
   const steps = done.all ? `  ${done.done}/${done.all}` : "";
   const waits = waitsFor(list, item);
   const extra = [
-    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.parent ? `↑ #${item.parent}` : "", item.tag ? `tag: ${item.tag}` : "",
+    item.stage === "todo" || item.stage === "done" ? "" : stageLabel(item.stage), item.tag ? `tag: ${item.tag}` : "", item.back || "",
     item.agent ? `${item.agent} on it` : "", item.needs ? `needs you: ${clip(item.needs, 120)}` : "", waits.length ? `waits for ${waits.join(", ")}` : "",
     item.readyAt && !item.agent && item.stage !== "done" ? "ready" : "", item.release ? `release: ${item.release}` : "", item.changedByYou ? "changed by you" : "",
   ].filter(Boolean).map((text) => `  · ${text}`).join("");
@@ -32,13 +33,24 @@ function listText(list, { file, all = false, config } = {}) {
   if (inbox.length) lines.push(`Inbox (${inbox.length}): ideas to triage`, ...inbox.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
   for (const state of statesOf(open).filter((group) => group.items.length)) lines.push(`${state.label} (${state.items.length}):`, ...state.items.map((item) => line(list, item, `${item.by}, ${day(item.addedAt)}`)));
   const done = list.items.filter((item) => item.stage === "done").sort((a, b) => Date.parse(b.doneAt || 0) - Date.parse(a.doneAt || 0) || b.id - a.id);
-  lines.push(`Done (${done.length}):`, ...done.map((item) => line(list, item, `done ${day(item.doneAt)}${item.closedBy?.pr ? ` · PR #${item.closedBy.pr} merged` : ""}`)));
+  lines.push(`Done (${done.length}):`, ...done.map((item) => line(list, item, `done ${day(item.doneAt)}${item.closedBy?.pr ? ` · PR #${item.closedBy.pr} merged` : " · no PR"}`)));
   if (list.foreign?.length) lines.push(`Other clone (${list.foreign.length}):`, ...list.foreign.map((one) => `  ${one.ref} ${one.title}${one.pr ? ` → PR #${one.pr}` : ""}   (merged ${day(one.mergedAt)})`));
   return lines.join("\n");
 }
 
+/** #1192: the job card's title names the parts its agent builds ("parts B and D") */
+const cardParts = (card) => /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card ?? "").split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
+
+/** What became of an ended line: its commit, else its reason or where it went */
+function became(step, text) {
+  const { kind, reason, to } = step.resolution || {};
+  if (step.commit) return ` · ${step.commit.slice(0, 9)}`;
+  if (!kind || kind === "done") return "";
+  return ` · ${kind}${to ? ` to ${to === "track" ? "the track" : `#${to}`}` : ""}${reason ? `: ${text(reason)}` : ""}`;
+}
+
 /** One story printed whole but for its long texts (full: as stored) */
-function showText(item, { full = false, list } = {}) {
+function showText(item, { full = false, list, card = "" } = {}) {
   if (require("./list-notes").isPunch(item)) return require("./list-notes").showText(item); // a punch list shows its notes, no card (#917)
   const text = (value) => (full ? String(value) : clip(value));
   const view = list?.view;
@@ -51,27 +63,23 @@ function showText(item, { full = false, list } = {}) {
   if (item.needs) lines.push(`  needs you: ${text(item.needs)}`);
   if (item.link) lines.push(`  → ${linkText(item.link)}`);
   if (item.details) lines.push(`  details: ${text(item.details)}`);
-  if (item.level === "main" && item.doneWhen?.length) lines.push(...doneWhenLines(item, list?.items || []));
-  for (const step of item.steps) lines.push(`  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}`);
+  for (const [at, line] of (item.doneWhen || []).entries()) lines.push(`  Done when ${at + 1}: ${line}`);
+  const named = cardParts(card);
+  const stepLine = (step) => `  ${step.done ? "[x]" : "[ ]"} ${step.id}. ${text(step.text)}${step.doneBy ? ` (${step.doneBy})` : ""}${item.agent && !step.done && named.includes(/^Part ([^\s:]+):/.exec(step.text)?.[1]) ? ` · ${item.agent} on it` : ""}`;
+  for (const step of item.steps.filter(isOpenStep)) lines.push(stepLine(step));
   for (const task of item.tasks || []) lines.push(`  task ${task.done ? "[x]" : "[ ]"} ${task.id}. ${text(task.text)}${task.doneBy ? ` (${task.doneBy})` : ""}`);
   if (item.pictures?.length) lines.push(`  pictures: ${item.pictures.map((picture) => (picture.label ? `${picture.label}: ${picture.path}` : picture.path)).join("  ")}`);
   if (item.note) lines.push(`  your note: ${text(item.note.text)}`);
+  const past = item.steps.filter((step) => !isOpenStep(step)); // #689 value 8: what is ended is history, with its proof
+  if (past.length) lines.push("  History:", ...past.map((step) => `${stepLine(step)}${became(step, text)}`));
   if (full) lines.push(...entries(item));
   return lines.join("\n");
 }
 
-/** A main's "Done when" lines, each with the stories that move it (their `moves`), then the ones tied to no line */
-function doneWhenLines(main, items) {
-  const kids = items.filter((one) => one.parent === main.id);
-  const row = (one) => `      #${one.id} ${one.title} · ${stageLabel(one.stage)}`;
-  const loose = kids.filter((one) => !(one.moves >= 1 && one.moves <= main.doneWhen.length));
-  return [...main.doneWhen.flatMap((line, at) => [`  Done when ${at + 1}: ${line}`, ...kids.filter((one) => one.moves === at + 1).map(row)]), ...(loose.length ? ["  no line yet:", ...loose.map(row)] : [])];
-}
-
 /** Every log entry of a story (decision, report, later, moved-in, note), whole */
-const entries = (item) => (item.log || []).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"}): ${entry.text ?? ""}`);
+const entries = (item) => require("./retro-log").numbered(item.log).map((entry) => `  ${day(entry.at)}  ${entry.kind || "?"}  (${entry.by || "?"})${entry.n ? ` ${item.id}.r${entry.n}` : ""}: ${entry.text ?? ""}`);
 
 /** A story's stage log (when each stage began, by whom), then every log entry */
 const logText = (item) => [`#${item.id} ${item.title}`, ...(item.archived ? ["  archived text not found"] : []), ...(item.history || []).map((entry) => `  ${day(entry.at)}  ${entry.from ? `${stageLabel(entry.from)} → ` : ""}${stageLabel(entry.stage)}  (${entry.by || "?"}${entry.why ? `: ${entry.why}` : ""})`), ...entries(item)].join("\n");
 
-module.exports = { listText, showText, logText };
+module.exports = { listText, showText, logText, cardParts };

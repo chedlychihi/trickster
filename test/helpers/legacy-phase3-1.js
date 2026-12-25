@@ -36,12 +36,13 @@ test("states: Needs you wins, then On hold, then an agent on it, then Waiting me
   assert.deepEqual(states.find((state) => state.id === "next").items.map((item) => [item.id, item.rank]), [[1, 1], [6, 2]]);
 });
 
-test("text: a title from a text's first line, cut at a word past 120 characters; clip keeps one printed line", () => {
-  const { titleFromText, clip, MAX_TITLE } = lib("text");
+test("text: a title from a text's first line, cut at a word past 120 characters and shown whole (#1346); clip keeps one printed line", () => {
+  const { titleFromText, wholeTitle, clip, MAX_TITLE } = lib("text");
   assert.equal(MAX_TITLE, 120);
   assert.deepEqual(titleFromText("\n  First line  \nsecond"), { title: "First line" });
-  const long = titleFromText(`${"word ".repeat(40)}end`).title;
+  const text = `${"word ".repeat(40)}end`, long = titleFromText(text).title;
   assert.ok(long.length <= 120 && long.endsWith("…"), long);
+  assert.equal(wholeTitle({ title: long, details: text }), text);
   assert.ok(titleFromText(" \n ").error);
   assert.equal(clip(`a\n${"b".repeat(300)}`).length, 200);
 });
@@ -103,23 +104,6 @@ test("delete leaves its sub-stories without a main story", () => {
   assert.equal(byId(list, 2).parent, undefined);
 });
 
-test("move: a story placed before another of its group; across groups refused", () => {
-  const { moveStory } = lib("stories");
-  let list = listOf({ title: "a" }, { title: "b" }, { title: "c" }, { title: "d", agent: "builder" }); // d is in the working group (the stage is derived, #438)
-  list = ok(moveStory(list, 3, 1, { now: at(1) }));
-  const { statesOf } = lib("stages");
-  assert.deepEqual(statesOf(list.items).find((state) => state.id === "next").items.map((item) => item.id), [3, 1, 2]);
-  assert.equal(moveStory(list, 1, 4, { now: at(2) }).status, 400);
-});
-
-test("links: a sub-story one level only, planned stories uncapped (#313 part 5: the caps count work in flight)", () => {
-  const { checkParent } = lib("links");
-  const list = listOf({ title: "main" }, { title: "s1", parent: 1 }, { title: "s2", parent: 1 }, { title: "s3", parent: 1 }, { title: "s4", parent: 1 }, { title: "s5", parent: 1 }, { title: "s6" });
-  assert.equal(checkParent(list.items, 7, 1).ok, true, "5 planned: a sixth fits, no cap on planned stories");
-  assert.match(checkParent(list.items, 1, 2).error, /one level/);
-  assert.match(checkParent(list.items, 7, 7).error, /own main story/);
-});
-
 test("waits: a story waiting for another is ready once that one is Done; a story can't wait for itself", () => {
   const { setStory } = lib("stories");
   const { parseAfter } = lib("links");
@@ -154,12 +138,14 @@ test("tasks: added and ticked by who; over 200 characters refused, never cut", (
   assert.equal(setTask(item, 9, true, "x", NOW).status, 404);
 });
 
-test("brief: about and next-up are one line of 140 characters at most; the user's note is answered by a step", () => {
+test("brief: about is one line of 400 characters at most, next-up of 140; the user's note is answered by a step", () => {
   const { applyBrief, saveNote, answerNote } = lib("extras");
   const item = { id: 1, stage: "building", steps: [], nextStep: 1 };
   assert.equal(applyBrief(item, { about: "A cart page", nextUp: "the tests" }), null);
   assert.deepEqual([item.about, item.nextUp], ["A cart page", "the tests"]);
-  assert.match(applyBrief(item, { about: "x".repeat(141) }).error, /140/);
+  assert.match(applyBrief({ ...item }, { about: "x".repeat(401) }).error, /400/);
+  assert.equal(applyBrief({ ...item }, { about: "x".repeat(400) }), null);
+  assert.match(applyBrief({ ...item }, { nextUp: "x".repeat(141) }).error, /140/);
   const noted = saveNote(item, "Use blue", { by: "you", now: NOW }).item;
   assert.equal(noted.changedByYou, true);
   const answered = answerNote(noted, "made it blue", NOW).item;
@@ -220,15 +206,9 @@ test("the work tag: one short word set by the tracker", () => {
   assert.equal(byId(list, 3).tag, undefined);
 });
 
-test("rules: Done with an open sub-story or task refused; a sub-story open under a Done main refused; a typed Building is gone", () => {
-  const { setStory, addStory } = lib("stories");
+test("rules: Done with an open task refused; a typed Building is gone", () => {
+  const { setStory } = lib("stories");
   const { addTask } = lib("extras");
-  let list = listOf({ title: "main" }, { title: "sub", parent: 1 });
-  assert.match(setStory(list, 1, { stage: "done" }, { by: "you", now: NOW }).error, /sub-story still open/);
-  list = ok(setStory(list, 2, { stage: "done" }, { by: "you", now: NOW }));
-  list = ok(setStory(list, 1, { stage: "done" }, { by: "you", now: NOW }));
-  assert.match(setStory(list, 2, { stage: "todo" }, { now: NOW }).error, /under Done/);
-  assert.match(addStory(list, { title: "late", parent: 1 }, { now: NOW }).error, /under Done/);
   let tasks = listOf({ title: "t", doneWhen: ["x"] });
   tasks = { ...tasks, items: [addTask(byId(tasks, 1), "left", NOW).item] };
   assert.match(setStory(tasks, 1, { stage: "done" }, { by: "you", now: NOW }).error, /sub-task still open/);

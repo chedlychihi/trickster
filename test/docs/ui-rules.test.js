@@ -20,7 +20,7 @@ const headings = (file) => lines(file).filter((line) => /^## /.test(line)).map((
 const RULE_HEADINGS = {
   "web-design": ["Direction", "What a page says", "The system", "Banned", "States", "Screenshots", "A redesign"],
   "ux-references": ["Line", "Settings panel", "List", "Dashboard page"],
-  "visual-templates": ["Draft: two good choices", "Showing screens", "What approved screens share", "Approved screens"],
+  "visual-templates": ["Draft: three rough looks", "Showing screens", "What approved screens share", "Approved screens"],
   screens: ["Before a screen", "Load it on screen files"],
   taste: ["Who writes", "Line", "Lines"],
 };
@@ -78,10 +78,10 @@ test("the screens rule asks every screen spec for its feature keep-list, drops s
   assert.match(before, /drop names its reason and the owner sees it/);
 });
 
-test("the visual-templates rule asks for 2 good choices and keeps the approved list in the project", () => {
+test("the visual-templates rule asks for 3 rough looks and keeps the approved list in the project", () => {
   const text = read("rules/visual-templates.md");
-  assert.match(text, /2 good (design )?choices/i);
-  assert.match(text, /never 3/i);
+  assert.match(text, /3 rough looks/i);
+  assert.doesNotMatch(text, /never 3|2 good (design )?choices/i);
   assert.match(text, /docs\/rules\/approved-screens\.md/);
 });
 
@@ -131,7 +131,7 @@ test("this repo's taste file holds the template headings and seeded lines of the
   const entries = read(file).split("## Lines")[1].split("\n").filter((line) => /^- /.test(line));
   assert.ok(entries.length >= 8, `${entries.length} seeded lines`);
   for (const entry of entries) assert.match(entry, /^- \d\d-\d\d · [^·]+ · [^·]+ · (instead of|over) \S/, entry);
-  assert.match(entries.join("\n"), /2 (good )?(design )?choices/, "the #342 pick of 2 choices");
+  assert.match(entries.join("\n"), /3 rough looks/i, "the #342 pick, now 3 rough looks (#1187)");
   assert.match(entries.join("\n"), /Dashboard/);
 });
 
@@ -164,7 +164,7 @@ const filesUnder = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: tr
 const inOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); assert.ok(found >= 0, `${marker} missing or out of order`); at = found + marker.length; } };
 
 test("the eight steps of the design way stand once, in order, in ux-draw.md, the four lenses in ux-read.md, the night's commits in ux-round.md", () => {
-  inOrder(read("skills/orchestrate/ux-draw.md"), ["Screen brief", "Content", "Real screens", "Parts", "Draft read", "judges", "screen", "Try-out"]);
+  inOrder(read("skills/orchestrate/ux-draw.md"), ["Screen brief", "Content", "Real screens", "Rough looks", "Sections", "Draft read", "judges", "Layout note", "Try-out"]);
   inOrder(read("skills/orchestrate/ux-read.md").split("## The four lenses")[1], ["Task", "Look", "Real content", "Better fit"]);
   assert.match(read("skills/orchestrate/ux-round.md"), /Polish: <part>/, "the night rules");
   const elsewhere = ["skills", "rules", "agents"].flatMap(filesUnder).filter((file) => file !== "skills/orchestrate/ux-draw.md" && /Try-out/.test(read(file)));
@@ -173,11 +173,11 @@ test("the eight steps of the design way stand once, in order, in ux-draw.md, the
 
 const NINE = ["Chunking", "Proximity", "Alignment", "Focal point", "Graceful degradation", "Component consistency", "Visual hierarchy", "Stable disclosure", "Legibility"];
 const CONCEPTS = {
-  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle"],
-  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose"],
+  "skills/orchestrate/ux-draw.md": ["jobs to be done", "content first", "content inventory", "information architecture", "component design", "usability test", "design regression", "interaction pattern", "fresh eyes", "artifact lifecycle", "design patterns", "diverge, then converge", "wireframe", "self-review", "colour system"],
+  "skills/orchestrate/ux-read.md": ["design handoff", "design critique", "purpose", "root cause", "anchoring", "white-box review"],
   "skills/orchestrate/ux-round.md": [],
   "skills/orchestrate/ux-built.md": [],
-  "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing"],
+  "rules/component-sheet.md": ["interaction design", "progressive disclosure", "signifiers", "UX writing", "edge cases"],
   "rules/screen-drafting.md": [...NINE, "Visibility of system status", "User control", "Error prevention", "Constraints and defaults", "Error recovery", "Inline validation", "Labels and instructions", "Redundant entry", "Recognition over recall", "Action consistency", "Front-loading"],
   "rules/screen-building.md": ["Minimum content size", "Wrapping", "Content sets the size", "Reflow", "Shared column tracks", "Layout shift", "Late content", "Scrollbar gutter", "Scroll chaining", "Focus management", "Focus not obscured", "Status messages"],
   "agents/ux-reviewer.md": [],
@@ -207,9 +207,9 @@ test("under (named concepts) each of these texts holds in bold its own concepts 
   assert.deepEqual(wrong, []);
 });
 
-test("a drawing is read page first, then part by part, with a limit, and each changed spot again", () => {
+test("a drawing is read page first, then part by part, with a limit, and one read only", () => {
   const round = read("skills/orchestrate/ux-read.md");
-  const at = ["25 percent", "Part by part", "Confirm:"].map((words) => round.indexOf(words));
+  const at = ["25 percent", "Part by part", "No agent reads again"].map((words) => round.indexOf(words));
   assert.ok(at.every((place) => place >= 0), `all three stand there: ${at}`);
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in this order");
   assert.match(round, /At most 12 findings/);

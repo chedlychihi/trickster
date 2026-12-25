@@ -2,6 +2,7 @@
 // and no text is ever lost. `trickster cleanup` is the run that archives. Pinned here: the row's `archived.from` and
 // `archived.bytes` are the line's byte offset and length in archive.jsonl. Every child ends before its test does.
 const test = require("node:test");
+const { commitFor } = require("../helpers/tick");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -65,12 +66,10 @@ test("cleanup moves a long-done story's texts to the archive and its copy and le
   assert.equal(fs.readFileSync(p.copy, "utf8"), fs.readFileSync(p.archive, "utf8"), "the copy holds the same lines");
 });
 
-test("a story that is not finished with stays whole: open links, steps and retro entries, punch list, plan, no finish time, recent", { timeout: 120000 }, (t) => {
+test("a story that is not finished with stays whole: open steps and retro entries, an awaited one, punch list, the line's count, no finish time, recent", { timeout: 120000 }, (t) => {
   const learn = { title: "Learn 2026-01-01: shell x3: quoting", resolution: { kind: "wont-do", by: "you", at: ago(20) } };
-  const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "s", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
+  const retro = (closed) => ({ type: "retro", kind: "retro", by: "claude", at: ago(30), signal: "correction", subject: "u", text: "retro", ...(closed ? { closed: { at: ago(29), by: "retro" } } : {}) });
   const p = fixture(t, [
-    open(10, { level: "main" }), story(11, 20, { parent: 10 }),
-    story(12, 20, { level: "main" }), open(13, { parent: 12 }),
     story(14, 20, { steps: [{ id: 1, type: "task", text: "open", done: false }] }),
     story(15, 20, { log: [retro(false)] }),
     story(16), open(17, { after: [{ id: 16, name: "Story 16" }] }),
@@ -81,7 +80,7 @@ test("a story that is not finished with stays whole: open links, steps and retro
     story(22, 13),
     story(30, 15), story(31, 40, { ...learn, resolution: { ...learn.resolution, at: ago(40) } }),
     story(32, 20, { resolution: { kind: "wont-do", by: "you", at: ago(20) } }), story(33, 20, { log: [retro(true)] }),
-  ], { batch: { name: "n", goal: null, ids: [19], at: ago(1) } });
+  ], { batch: { name: "n", goal: null, ids: [19], at: ago(25) } }); // the line's stretch holds #19's finish: its count needs it
   p.ok("cleanup");
   assert.deepEqual(p.read().items.filter((one) => one.archived).map((one) => one.id).sort((a, b) => a - b), [30, 31, 32, 33]);
 });
@@ -108,8 +107,9 @@ test("an archived story keeps every text in show, log and its window, keeps its 
 
   const { serve, ask, json } = require("../helpers/dashboard-live");
   const dashboard = await serve(t, p.main);
-  const documents = json(await ask(dashboard, "/api/reports")).rows;
-  assert.equal(documents.find((one) => one.name === "alpha.md")?.story?.id, 1, "the spec still belongs to story 1");
+  lib("story", "facts.js").appendFact(lib("story", "store.js").openStore(p.main).factsFile, { story: "1", kind: "spec-agreed", by: "hook", via: "hook", data: { spec: "docs/specs/alpha.md" } }, Date.now());
+  assert.equal(json(await ask(dashboard, "/api/state/story/1")).docs.spec, "alpha.md", "the spec still belongs to story 1"); // the listing leaves specs out (#965)
+  assert.equal((await ask(dashboard, "/api/reports/spec/alpha.md")).status, 200, "and still opens");
   const window = json(await ask(dashboard, "/api/state/story/2"));
   has(JSON.stringify([window.details, window.steps, window.log]), marks(2), "in the story window");
 
@@ -131,14 +131,12 @@ test("writing to an archived story makes it whole in the same write; reopened, i
   const p = fixture(t, [1, 2, 3, 4, 5, 6].map((id) => story(id)));
   p.ok("cleanup");
   assert.ok(p.read().items.every((one) => one.archived), "all archived");
-  p.ok("story", "tick", "1", "1"); // the step it names is in the archive
+  p.ok("story", "tick", "1.1", commitFor(p.main, 1)); // the step it names is in the archive
   has(JSON.stringify(p.row(1)), marks(1), "after ticking a step");
   assert.ok(!p.row(1).archived);
   p.ok("story", "set", "2", "--details", "NEW-DETAILS");
   has(p.whole(2), ["NEW-DETAILS", "LOG-2", "STEP-2"], "after new details");
   assert.doesNotMatch(p.whole(2), /DETAILS-2\b.*first|SECOND-2/, "the new details replace the old ones");
-  p.ok("story", "merge", "3", "4");
-  has(p.whole(4), [...marks(3).filter((word) => word !== "LOG-3"), ...marks(4)], "after merge"); // a merge carries details and steps, not the log
   p.ok("story", "reopen", "5", "one more thing");
   has(JSON.stringify(p.row(5)), marks(5), "after reopen");
   // whoever reopened it: any write of the list makes a row that is not done whole
@@ -166,6 +164,17 @@ test("two runs at once write one line and one mark a story, and a note written m
   const lines = fs.readFileSync(p.archive, "utf8").split("\n").filter(Boolean);
   for (const id of ids) assert.ok(lines.filter((one) => one.includes(`LOG-${id}`)).length <= 1, `two lines for story ${id}`);
   for (const id of ids.slice(0, 7)) assert.ok(p.row(id).archived, `story ${id}`);
+  has(p.whole(8), [...marks(8), "NOTE-8"]);
+});
+
+// the order the two-runs test can meet by chance: the note makes the row whole, the next run archives it again
+test("a note between two runs adds no second line, and both stay readable", { timeout: 120000 }, (t) => {
+  const p = fixture(t, [story(8)]);
+  p.ok("cleanup");
+  p.ok("story", "note", "8", "NOTE-8");
+  p.ok("cleanup");
+  assert.equal(fs.readFileSync(p.archive, "utf8").split("\n").filter(Boolean).length, 1);
+  assert.ok(p.row(8).archived, "archived again");
   has(p.whole(8), [...marks(8), "NOTE-8"]);
 });
 

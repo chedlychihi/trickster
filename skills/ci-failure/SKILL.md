@@ -1,6 +1,7 @@
 ---
 name: ci-failure
 description: "Use when the user says a PR or a check failed (\"297 failed\", \"the check is red\", a GitHub link), when a PR's checks show a failure, or before re-running a failed check."
+user-invocable: false
 ---
 
 # CI failure
@@ -19,7 +20,9 @@ the cause, the fix.
 
 - Diagnose the saved failure first. A flaky test is fixed, or skipped with an issue linked in the skip reason;
   never re-run a flaky test to obtain green. Read rule `test-quality` with `no-shortcuts`.
-- After a fix, verify the failing file with the lane's own runner (`node --test <file>`, `pytest <file>`, …).
+- After a fix, verify the failing file: `trickster tests run <file>` (one test: `--name "<words>"`) for a node:test lane,
+  else the lane's own runner (`pytest <file>`, …). Exit 4 (stopped) is no failing test.
+- A whole-project test red after a push gets its `early:` comment and reason in the same fix round (rule `test-quality`).
 
 ## 3. Name the cause
 
@@ -39,8 +42,9 @@ showed and ask the user (the design may be wrong), never a 4th guess.
 
 ## 4. Fix and push
 
+- Outside the Light work mode a red PR is fixed by `trickster:ci-fixer`, not by the main conversation.
 - Only a branch you may push (your own PR's); `gh pr view <n> --json state` right before the push.
 - `git fetch origin`; merge `origin/<base>` when behind; fix; rerun the failing file, then the affected ones.
-- Commit, the local check again, push; the PR body gets a line for the new commit (the earlier ones kept).
+- Commit, check and `trickster ship` again; a PR opens green, so a red one stays a draft until its repaired commit is green. Never open it by hand around the ship, except through skill `hotfix`.
 
 Report: the failed lane and test, the cause, the fix, what you reran, the new result.

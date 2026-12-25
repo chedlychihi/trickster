@@ -1,3 +1,4 @@
+// early: checks that no shipped text names a file left out of the package
 // #1172 part A (docs/specs/workflow-gaps-run-22-12.md, Test plan "Journey slim-package"): an install fetches only the package's
 // folders. The folder list is what setup and update write as `sparsePaths`; the repair of update from chat passes `--sparse`.
 // Fake `claude` only (test/helpers/fake-claude.js); temp projects with spaces and non-ASCII letters.
@@ -102,7 +103,7 @@ function chat(t, { moves = false, dev = false, fail = "", local = null } = {}) {
   fs.writeFileSync(files.log, "");
   fs.mkdirSync(path.dirname(files.records), { recursive: true });
   fs.writeFileSync(files.records, JSON.stringify({ version: 2, plugins: { "trickster@trickster": [{ scope: dev ? "local" : "project", projectPath: p.main, version: "0.0.1" }] } }));
-  const env = { FAKE_CLAUDE_RECORDS: files.records, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, SETTINGS), FAKE_CLAUDE_FAIL: fail };
+  const env = { TRICKSTER_SOURCE: require("../helpers/dev-pin").tagRepo(t, [`v${PIN}`]), FAKE_CLAUDE_RECORDS: files.records, FAKE_CLAUDE_LOG: files.log, FAKE_CLAUDE_STATE: files.state, FAKE_CLAUDE_SETTINGS: path.join(p.main, SETTINGS), FAKE_CLAUDE_FAIL: fail };
   const before = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
   t.after(() => { for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });

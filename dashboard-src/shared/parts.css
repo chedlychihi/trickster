@@ -28,15 +28,12 @@
 .tabs{display:flex;border:1px solid var(--line2);border-radius:var(--r-6);overflow:hidden;width:max-content}
 .tabs button{padding:5px 12px;color:var(--muted)}
 .tabs button[aria-selected=true]{background:var(--card-h);color:var(--text)}
-.fold>summary{list-style:none;cursor:pointer}
-.fold>summary::-webkit-details-marker{display:none}
-.fold-body{animation:in var(--t-open) ease-out}
-@keyframes in{from{opacity:0}}
-.fold[data-fold^=strip]>summary{display:grid;grid-template-columns:14px 64px 208px 1fr auto;gap:14px;align-items:center;height:var(--strip-h);padding:0 16px;transition:background var(--t-fast)}
-.fold[data-fold^=strip]>summary:hover{background:var(--card)}
+/* a row that opens (#1316): no box; its head and what follows are rows of the list, with the line between two rows */
+.row-line>*,.row-line :is(.kid+.kid,.done-r,.pn li+li){border-top:1px solid var(--line)}
+.row-line:first-child>:first-child{border-top-color:transparent}
 .said,.when{color:var(--muted)}
 .scrim{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);z-index:9}
-.window{width:560px;max-width:100%;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-modal);box-shadow:var(--shadow-modal);padding:20px}
+.window{width:560px;max-width:100%;max-height:90vh;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r-modal);box-shadow:var(--shadow-modal);padding:20px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 14px;border-radius:var(--radius);background:var(--card-h);color:var(--text);border:1px solid var(--line2);box-shadow:var(--shadow-pop)}
 .toast button{height:30px;padding:0 10px;border-radius:var(--r-6);color:var(--accent-ink);font-weight:600}
 .toast button:hover{background:var(--line2)}
@@ -61,23 +58,81 @@
 .pill .stage-glyph{width:12px;height:12px}
 .chip svg{width:12px;height:12px;margin-right:5px;vertical-align:-2px}
 .chip[data-tone=blue]{--c-soft:var(--stage-tests-soft);--c-ink:var(--stage-tests-ink)}
+/* in a window a count or a plain word has no box behind it (#1186) */
+.window .chip:is([data-tone=neutral],[data-tone=muted],[data-tone=faint]){background:none;padding-inline:0}
 /* the copy block (shared/Copy.jsx) */
 .story-copy{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
 .story-copy>pre{margin:0;padding:12px 14px;font:12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);user-select:all}
 .story-copy>div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .story-copy .btn{flex:none}
 .need-in>.btns>.story-copy{width:100%;margin-bottom:8px}
-.story-copy[data-line]{margin:4px 0}
-.story-copy[data-line]>div{box-sizing:border-box;height:38px;gap:4px;padding:1px 2px 1px 0;border:0}
-.story-copy[data-line] pre{flex:1;min-width:0;margin:0;padding:0 0 0 8px;font:var(--fs-5)/18px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
-.story-copy[data-line] .btn{height:24px;padding:0 2px;border:0;background:none;color:var(--muted)}
-.story-copy[data-line]>.hint{display:block;padding:4px 10px 7px;color:var(--muted);font-size:var(--fs-6)}
-
-/* the homeless row (shared/Triage.jsx) */
-.home-text{display:grid;min-width:0}
-.home-text>span:last-child{color:var(--muted)}
+.story-copy[data-narrow]{margin:4px 0}
+.story-copy[data-narrow]>div{box-sizing:border-box;height:38px;gap:4px;padding:1px 2px 1px 0;border:0}
+.story-copy[data-narrow] pre{flex:1;min-width:0;margin:0;padding:0 0 0 8px;font:var(--fs-5)/18px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.story-copy[data-narrow] .btn{height:24px;padding:0 2px;border:0;background:none;color:var(--muted)}
+.story-copy[data-narrow]>.hint{display:block;padding:4px 10px 7px;color:var(--muted);font-size:var(--fs-6)}
 
 /* a read that failed, in its place: the Plan's documents, Done, the search */
 .doc-failed{display:flex;align-items:center;gap:8px;color:var(--muted);margin:8px 0}
 .doc-failed svg{color:var(--you)}
+.lf .doc-failed{margin:0}
 .doc-failed .lk{color:var(--muted);text-decoration:none;font-weight:600}
+
+/* a story line and the two lines every block shares (board-cards.css); the title's link covers the whole line */
+.b{display:grid;grid-template-rows:20px 18px;align-content:center;min-width:0}
+.b>*{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b>:first-child{font-size:13px;font-weight:600;line-height:20px;color:var(--text)}
+.b>:nth-child(2){font-size:12.5px;font-weight:450;line-height:18px;color:var(--muted)}
+.sline{position:relative;display:flex;align-items:center;gap:14px;min-width:0}
+.sline>.b{flex:1}
+.sl-a::after{content:"";position:absolute;inset:0}
+.sline:has(.sl-a:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.sl-a:focus-visible{outline:0}
+.sline button{position:relative;z-index:1}
+.sline.own .sl-a::after{content:none}
+.sline.own:has(.sl-a:focus-visible){outline:0}
+.sline.own .sl-a:focus-visible{outline:2px solid var(--accent)}
+.sl-n{color:inherit;text-decoration:none}
+.sline.own :is(.sl-a,.sl-n):hover{text-decoration:underline;text-underline-offset:3px}
+.copy-n{position:relative;z-index:1;display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;color:var(--muted);opacity:0}
+/* it takes no room: it lies over the line's end while it shows, so the title never moves (#1194) */
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .copy-n{background:var(--card-h)}
+.copy-n:hover{background:var(--line2);color:var(--text)}
+:is(.prow,.now-row,.kid):is(:hover,:focus-within) .copy-n{opacity:1}
+.h-kind{display:grid;place-items:center;flex:none;width:20px;height:20px;color:var(--muted)}
+.x-m{display:grid;place-items:center;flex:none;box-sizing:border-box;width:16px;height:16px;margin:0 2px;border-radius:50%;font-size:10px;font-weight:700;color:var(--bg)}
+.x-m.ok{background:var(--green)}
+.x-m.bad{background:var(--red)}
+.x-m.you{background:var(--you)}
+.x-m.work{border:2px solid var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
+.x-m.todo{border:2px solid var(--faint)}
+/* Quick view is a focusable eye; only the title line gives way on hover. */
+.rc{position:relative;z-index:2;display:none;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;background:none;color:var(--muted)}
+.rc:hover{color:var(--text)}
+.sl-title{display:flex;align-items:center;min-width:0;position:relative}
+.sl-title>.sl-a,.sl-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sline.own .sl-title>.sl-a{flex:0 1 auto}
+.sl-actions{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);align-items:center}
+.sl-actions .copy-n{opacity:1}
+:is([data-agent],[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut):is(:hover,:focus-within) .sl-actions{display:flex}
+:is([data-agent],[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut):is(:hover,:focus-within) .sl-title:has(.sl-actions)>.sl-a{margin-right:48px}
+:is([data-agent],[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut):is(:hover,:focus-within) .rc{display:inline-flex}
+.ki{position:relative}
+.ki>.rc{position:absolute;top:3px;right:8px}
+.ki:is(:hover,:focus-within)>.rc{display:inline-flex}
+.ki:is(:hover,:focus-within)>em{visibility:hidden}
+.ki.new>.rc{top:auto;bottom:3px}
+.ki:not(.new):is(:hover,:focus-within)>.kt2{margin-right:48px}
+/* the one reader of documents and reports (shared/Reader.jsx, #1186) */
+.window.doc-window{width:720px;height:90vh;padding:0;overflow:hidden;position:relative}
+.reader{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:var(--panel)}
+.reader-head{display:flex;align-items:flex-start;gap:8px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.reader-head>div{flex:1;min-width:0}
+.reader-head h2{margin:0;font-size:15px;font-weight:600;line-height:20px;overflow-wrap:anywhere}
+.reader .reader-head p{display:flex;flex-wrap:wrap;gap:2px 10px;margin:3px 0 0;font-size:12px;color:var(--muted)}
+.reader-head .btn{flex:none}
+.reader-back{flex:none;width:22px;height:22px;font-size:18px;line-height:18px;color:var(--muted)}
+.reader-body{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:16px 16px 24px 50px}
+.reader-body .md :is(h3,h4){font-size:14px;margin:18px 0 8px}
+.reader-body .md p{white-space:pre-line}
+.reader-body .md-table{margin-bottom:12px}

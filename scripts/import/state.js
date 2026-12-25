@@ -10,6 +10,8 @@ const { writeHandoff } = require("../story/handoffs");
 const { writeJson, writeText } = require("../lib/artifacts");
 const { migrateList } = require("../story/migrate-steps");
 const { migrateTypes } = require("../story/migrate-types");
+const Three = require("../story/three-things-migration");
+const OneList = require("../story/one-list");
 
 function writeState(root, config, stage, data, marker) {
   fs.mkdirSync(stage, { recursive: true });
@@ -34,7 +36,9 @@ function writeState(root, config, stage, data, marker) {
   const sorted = migrateList({ ...emptyList(), version: 1, items, ...(data.maxId === undefined ? {} : { next: data.maxId + 1 }) }).list;
   const { list, facts: typedFacts } = migrateTypes(sorted, { clone: store.clone() });
   for (const fact of typedFacts) appendFact(store.factsFile, fact, Date.parse(fact.ts));
-  const saved = store.change(() => ({ status: 200, list: normalize(list, { kinds: store.kinds }), restoring: true }));
+  // #1192: then ideas, stories and tracks, like the update's format 23 step
+  const made = Three.convert(OneList.convert(list));
+  const saved = store.change(() => ({ status: 200, list: normalize(made, { kinds: store.kinds }), restoring: true }));
   if (saved.error) throw new Error(saved.error);
   for (const handoff of data.handoffs) {
     const result = writeHandoff(stage, handoff.id, handoff, { now: Date.parse(handoff.at) });

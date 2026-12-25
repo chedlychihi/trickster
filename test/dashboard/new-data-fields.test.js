@@ -1,14 +1,13 @@
 // The fields of Spec value 1 and the speed of value 6 of docs/specs/new-dashboard-data.md (#947 job A), each from sample files
 // through the one function that gives them: GET /api/state (and /api/state/story/<id> for `life`).
 // Names the spec leaves open, pinned here: row.short, row.about; checks[i].lanes[j].{usual, tail, reason, startedAt, failCount, batch, line};
-// agents[i].usual; plan { tracks: [], done, all }; numbers { finished|runs|caught: { today, days7, days30 } }; life { written, agreed,
+// agents[i].usual; plan { tracks: [], done, all }; life { written, agreed,
 // tests, built, sentBack, pr, merged } as ISO times, a fact not known is not a key.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { fixture, serve, ask, json, lib } = require("../helpers/dashboard-live");
-const { legacyMove } = require("../helpers/stage-moves");
 const { statusProject } = require("../helpers/status-band");
 
 const T = { timeout: 120000 };
@@ -48,7 +47,7 @@ test("a part keeps the record's tail, reason, start, fail count and batch, and g
   assert.equal(parts.find((part) => part.name === "docs").line, "the last line here");
 });
 
-test("an agent's usual is the middle of its role's finished runs; none under 3", T, async (t) => {
+test("an agent's usual is the middle of its role's finished jobs; none under 5", T, async (t) => {
   const where = fixture(t);
   const row = (role, seconds, n) => JSON.stringify({ kind: "agent", role, story: 1, agentId: `x${n}`, at: ago((20 - n) * 60000), seconds, tokens: null, outcome: "DONE" });
   const rows = [...[10, 20, 30, 40, 50, 60, 70].map((seconds, n) => row("builder", seconds, n)), row("reviewer", 5, 8), row("reviewer", 9, 9)];
@@ -80,19 +79,6 @@ test("plan is the status band's model as data: its tracks, the steps done and al
   assert.equal(plan.tracks.length, tracks.length);
 });
 
-test("numbers count finished stories, agent runs (every row, not the newest 50) and the catches of the reviewers, for today, 7 and 30 days", T, async (t) => {
-  const where = fixture(t);
-  [[1, 3 * 3600000], [2, 3 * DAY], [3, 20 * DAY]].forEach(([id, age]) => { legacyMove(where.store, id, "done"); where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => (one.id === id ? { ...one, doneAt: ago(age) } : one)) } })); });
-  const row = (role, story, outcome, age, n) => JSON.stringify({ kind: "agent", role, story, agentId: `n${n}`, at: ago(age), seconds: 5, tokens: null, outcome });
-  const rows = Array.from({ length: 60 }, (_, n) => row("builder", 4, "DONE", 3600000 + n * 1000, n));
-  rows.push(row("card-reviewer", 4, "CHANGES", 2 * 3600000, 100), row("security-reviewer", 4, "BLOCKED", 3 * 3600000, 101), row("card-reviewer", 4, "APPROVED", 4 * 3600000, 102), row("builder", 4, "BLOCKED", 5 * 3600000, 103), row("ux-reviewer", 3, "CHANGES", 10 * DAY, 104));
-  fs.writeFileSync(path.join(where.dir, "runs.jsonl"), `${rows.join("\n")}\n`);
-  const { numbers } = await state(await serve(t, where.main));
-  assert.deepEqual(numbers.finished, { today: 1, days7: 2, days30: 3 });
-  assert.deepEqual(numbers.runs, { today: 64, days7: 64, days30: 65 }, "every row counts, not the newest 50");
-  assert.deepEqual(numbers.caught, { today: 2, days7: 2, days30: 3 }, "CHANGES or BLOCKED of a reviewer, never a builder's BLOCKED");
-});
-
 test("life of a story lists what is known with its time and leaves out what is not; only /api/state/story/<id> has it", T, async (t) => {
   const where = fixture(t);
   assert.equal(where.store.setClone("a").status, 200);
@@ -108,12 +94,12 @@ test("life of a story lists what is known with its time and leaves out what is n
   assert.ok(!("life" in (await state(dashboard)).stories.find((row) => row.id === 3)), "no life in the list");
 });
 
-test("the state answers within 0.3 s on 750 stories, also while a check record changes each second; the checks folder does not move plan, life or numbers", T, async (t) => {
+test("the state answers within 0.3 s on 750 stories, also while a check record changes each second; the checks folder does not move plan or life", T, async (t) => {
   const { big } = require("../helpers/new-state-sample");
   const where = big(t, { stories: 750, facts: 0 });
   const dashboard = await serve(t, where.main);
   const first = await state(dashboard);
-  assert.ok(first.plan && first.numbers, "the fields exist before their speed is measured");
+  assert.ok(first.plan, "the field exists before their speed is measured");
   const file = path.join(where.store.dir, "checks", "9000-live.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const times = [];
@@ -122,7 +108,7 @@ test("the state answers within 0.3 s on 750 stories, also while a check record c
     const start = process.hrtime.bigint();
     const body = await state(dashboard);
     times.push(Number(process.hrtime.bigint() - start) / 1e6);
-    assert.deepEqual([body.plan, body.numbers], [first.plan, first.numbers], "the same, built from the story, fact and agent files");
+    assert.deepEqual(body.plan, first.plan, "the same, built from the story, fact and agent files");
   }
   assert.ok(Math.min(...times) < 300, `the best of 5 reads took ${Math.round(Math.min(...times))} ms`);
 });

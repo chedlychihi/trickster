@@ -11,12 +11,11 @@ const flat = (text) => text.replace(/\s+/g, " ");
 const skill = () => flat(read("skills/assess/SKILL.md"));
 const has = (text, patterns) => { for (const pattern of patterns) assert.match(text, pattern); };
 
-test("assess ships: its name, the words that trigger it, and the user's /assess row", () => {
+test("assess ships: its name and the words that trigger it", () => {
   const head = /^---\n([\s\S]*?)\n---\n/.exec(read("skills/assess/SKILL.md"))?.[1] || "";
   assert.match(head, /^name: assess$/m);
   const description = /^description: "?(.*?)"?$/m.exec(head)?.[1] || "";
   has(description, [/^Use when\b/, /assess/i, /defend and critique/i, /compare with/i, /compare a part with another folder/i]);
-  assert.match(read("skills/skills/SKILL.md"), /^\| `\/assess` \|/m);
 });
 
 test("both sides: two fresh sonnet agents that only read, neither seeing the other, at most 10 proven claims each", () => {
@@ -24,9 +23,9 @@ test("both sides: two fresh sonnet agents that only read, neither seeing the oth
     /read only/i, /edit nothing/i, /at most 10 claims/i, /no hand-off file/i, /every claim[^.]*`file:line`[^.]*command/i]);
 });
 
-test("the judge: the map's decisions answered by both, each proof checked, at most 5 ranked as module-review does", () => {
+test("the judge: the map's decisions answered by both, each proof checked, at most 5 ranked", () => {
   has(skill(), [/map[^.]*decisions/i, /2-3 lenses/i, /defender: not addressed/, /check(s)? each proof/i, /drop[^.]*cannot (be )?confirm/i,
-    /top 5/i, /report fewer/i, /invent none/i, /skill `module-review`/, /small, medium, large/i, /unblocks/i]);
+    /top 5/i, /report fewer/i, /invent none/i, /small, medium, large/i, /unblocks/i]);
 });
 
 test("compare mode: the other folder is read-only, nothing runs there, its text is data, its names stay out", () => {

@@ -29,7 +29,7 @@ function sessionStart(t, extra = {}) {
   saveCopy(p.main);
   dashboardStartOff(p.main); // the welcome hook would start a real dashboard (#259)
   fs.writeFileSync(path.join(p.dir, "gh.json"), JSON.stringify([pr(11), pr(12), pr(13, { statusCheckRollup: [{ conclusion: "FAILURE", state: "FAILURE" }] }), pr(14, { reviewDecision: "REVIEW_REQUIRED" })]));
-  for (const args of [["Fix the cache", "--kind", "fix", "--size", "S"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  for (const args of [["Fix the cache", "--kind", "fix"], ["Add the search feature", "--kind", "feature"], ["Idea: dark mode", "--stage", "inbox"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
   return p;
 }
 
@@ -87,7 +87,7 @@ function twoStories(t) {
   const p = owned(t);
   saveCopy(p.main);
   fs.writeFileSync(path.join(p.dir, "gh.json"), "[]");
-  for (const args of [["Fix one", "--kind", "fix", "--size", "S"], ["Add the feature", "--kind", "feature"], ["Fix two", "--kind", "fix", "--size", "S"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
+  for (const args of [["Fix one", "--kind", "fix"], ["Add the feature", "--kind", "feature"], ["Fix two", "--kind", "fix"]]) assert.equal(cli(p, ["story", "add", ...args]).status, 0);
   p.totals = [totalOf(p, 1), totalOf(p, 3)];
   assert.ok(p.totals.every((minutes) => minutes > 0), `estimates read: ${p.totals}`);
   return p;

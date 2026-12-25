@@ -3,6 +3,8 @@
 // elements, text, comments, fragments, <template> with an innerHTML parser, events that bubble), the two default actions a person's
 // click has (a summary opens its <details>, a disabled control does nothing) and a log of every change, so a test can say "this
 // part was not touched". Not a browser: a built file that needs more says so in its own failure, and the missing call is added here.
+const { inspect } = require("node:util");
+
 const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
@@ -15,8 +17,16 @@ class FakeEvent {
   composedPath() { const out = []; for (let n = this.target; n; n = n.parentNode) out.push(n); return out; }
 }
 
+// A failed `assert.equal(element, null)` prints the element as its diff, to any depth and past any custom print form: a node's parent and
+// child links made that walk the whole page, many times over (gigabytes). So a node's own fields are not enumerable, neither are the ones
+// Preact hangs on it, and all a print finds is its short name.
+const tuck = (node) => { for (const key of Object.keys(node)) Object.defineProperty(node, key, { enumerable: false }); };
+const PREACT = ["__k", "__e", "__a", "__x", "__c", "__l", "__u", "l"];
+
 class Node {
-  constructor(doc, nodeType, nodeName) { Object.assign(this, { ownerDocument: doc, nodeType, nodeName, parentNode: null, kids: [], listeners: {} }); }
+  constructor(doc, nodeType, nodeName) { Object.assign(this, { ownerDocument: doc, nodeType, nodeName, parentNode: null, kids: [], listeners: {} }); tuck(this); }
+  [inspect.custom]() { return this.short; }
+  get short() { return this.nodeName; }
   get childNodes() { return this.kids; }
   get firstChild() { return this.kids[0] ?? null; }
   get lastChild() { return this.kids.at(-1) ?? null; }
@@ -92,7 +102,7 @@ class Node {
 }
 
 class Text extends Node {
-  constructor(doc, data, type = 3) { super(doc, type, type === 3 ? "#text" : "#comment"); this._data = String(data); }
+  constructor(doc, data, type = 3) { super(doc, type, type === 3 ? "#text" : "#comment"); this._data = String(data); tuck(this); }
   get data() { return this._data; }
   set data(v) { this._data = String(v); this.touched(); }
   get length() { return this._data.length; }
@@ -107,17 +117,17 @@ class DocumentFragment extends Node {
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
 }
 
-/** One compound selector (tag#id.class[attr][attr="v"]) against an element; a list with "," and a descendant with a space */
+/** One compound selector (tag#id.class[attr][attr="v"][attr^="v"]) against an element; a list with "," and a descendant with a space */
 function matches(el, selector) {
   return selector.split(",").some((one) => {
     const parts = one.trim().replace(/\s*>\s*/g, " > ").split(/\s+(?![^\[]*\])/); // a ">" stands between two compounds: the parent, not any ancestor
     const compound = (node, text) => {
-      const re = /([a-zA-Z][\w-]*|\*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]/g;
+      const re = /([a-zA-Z][\w-]*|\*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:(\^?)=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]/g;
       for (const m of text.matchAll(re)) {
         if (m[1] && m[1] !== "*" && node.localName !== m[1].toLowerCase()) return false;
         if (m[2] && node.getAttribute("id") !== m[2]) return false;
         if (m[3] && !node.classList.contains(m[3])) return false;
-        if (m[4]) { const v = node.getAttribute(m[4]); const want = m[5] ?? m[6] ?? m[7]; if (v === null || (want !== undefined && v !== want)) return false; }
+        if (m[4]) { const v = node.getAttribute(m[4]); const want = m[6] ?? m[7] ?? m[8]; if (v === null || (want !== undefined && !(m[5] ? v.startsWith(want) : v === want))) return false; }
       }
       return true;
     };
@@ -147,6 +157,14 @@ class Element extends Node {
       toggle: (c, force) => { const on = force ?? !self.classList.contains(c); self.classList[on ? "add" : "remove"](c); return on; },
     };
     if (this.localName === "template") this.content = new DocumentFragment(doc);
+    tuck(this);
+    Object.defineProperty(this, "is", { enumerable: true, get: () => this.short });
+  }
+  /** `<div.card#965>`: the tag, its classes, the story or id it stands for */
+  get short() {
+    const classes = (this.getAttribute("class") || "").split(/\s+/).filter(Boolean).map((one) => `.${one}`).join("");
+    const id = this.getAttribute("data-card") ?? this.getAttribute("data-line") ?? this.getAttribute("id");
+    return `<${this.localName}${classes}${id ? `#${id}` : ""}>`;
   }
   get open() { return this.hasAttribute("open"); }
   set open(v) { this.toggleAttribute("open", Boolean(v)); }
@@ -157,6 +175,8 @@ class Element extends Node {
   set id(v) { this.setAttribute("id", v); }
   get children() { return this.kids.filter((k) => k.nodeType === 1); }
   get firstElementChild() { return this.children[0] ?? null; }
+  get nextElementSibling() { const all = this.parentNode?.children || []; return all[all.indexOf(this) + 1] ?? null; }
+  get previousElementSibling() { const all = this.parentNode?.children || []; return all[all.indexOf(this) - 1] ?? null; }
   get attributes() { return Object.entries(this.attrs).map(([name, value]) => ({ name, value })); }
   get dataset() { return new Proxy({}, { get: (_, k) => this.getAttribute(`data-${String(k).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`) ?? undefined }); }
   setAttribute(name, value) { this.attrs[name] = String(value); this.touched(); }
@@ -219,6 +239,7 @@ class Document extends Node {
     this.appendChild(this.documentElement);
     this.log.length = 0;
     Object.assign(this, { readyState: "complete", activeElement: this.body });
+    tuck(this);
   }
   createElement(tag) { return new Element(this, tag); }
   createElementNS(ns, tag) { return new Element(this, tag, ns === "http://www.w3.org/1999/xhtml" ? null : ns); }
@@ -231,5 +252,8 @@ class Document extends Node {
   querySelectorAll(sel) { return this.documentElement.querySelectorAll(sel); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
 }
+
+for (const name of PREACT) Object.defineProperty(Node.prototype, name, { configurable: true, get: () => undefined,
+  set(value) { Object.defineProperty(this, name, { value, writable: true, configurable: true, enumerable: false }); } });
 
 module.exports = { Document, Node, Element, Text, Comment, DocumentFragment, FakeEvent };

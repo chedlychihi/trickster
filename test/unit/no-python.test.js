@@ -116,13 +116,13 @@ test("a plugin's own script file passes alone, never fed a heredoc or chained wi
   ]) assert.equal(runsPython(command), true, command);
 });
 
-test("the hook refuses with exit 2 and a message naming node -e and the windows-shell skill", () => {
+test("the hook refuses with exit 2 and a message naming node -e and the agent-traps rule", () => {
   const run = (command, tool_name = "Bash") => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name, tool_input: { command } }), encoding: "utf8", timeout: 60000 });
   for (const tool of ["Bash", "PowerShell"]) {
     const refused = run("python -c 1", tool);
     assert.equal(refused.status, 2);
     assert.match(refused.stderr, /node -e/);
-    assert.match(refused.stderr, /windows-shell/);
+    assert.match(refused.stderr, /agent-traps/);
     assert.equal(run("python -m pytest", tool).status, 0, tool);
   }
   assert.equal(run("grep python src").status, 0);

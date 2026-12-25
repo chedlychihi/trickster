@@ -17,11 +17,10 @@ test("only the fixed folders are listed, and no other file opens", { timeout: 12
   for (const rel of ["notes.md", "docs/other.md", "docs/specs/deep/inner.md", "session-reports/notes.txt", ".trickster/handoffs/session.json"]) put(s.where.main, rel, "# Secret\n", 1);
   const dashboard = await serve(t, s.where.main);
   const list = await listing(dashboard);
-  assert.equal(list.total, 7);
+  assert.equal(list.total, 6, "the spec is left out (#965)");
   assert.ok(!list.rows.some((row) => row.title === "Secret"));
-  const spec = list.rows.find((row) => row.kind === "spec");
   for (const name of ["..%2Fother.md", "..%5Cother.md", "deep%2Finner.md", encodeURIComponent(path.join(s.where.main, "notes.md"))])
-    assert.equal((await ask(dashboard, `/api/reports/${spec.dir}/${name}`)).status, 404, name);
+    assert.equal((await ask(dashboard, `/api/reports/spec/${name}`)).status, 404, name);
   assert.equal((await ask(dashboard, "/api/reports", { host: "evil.example:80" })).status, 403, "another host");
 });
 
@@ -49,7 +48,7 @@ test("a file swapped for a link or deleted after the list says not found, and th
   fs.rmSync(path.join(s.where.main, "session-reports", older.name));
   assert.equal((await open(dashboard, older)).status, 404, "deleted");
   const after = await listing(dashboard);
-  assert.equal(after.total, 5);
+  assert.equal(after.total, 4);
   assert.ok(!names(after).includes(older.name) && !names(after).includes(night.name));
 });
 
@@ -98,7 +97,7 @@ test("a new document shows at the next read, and an unchanged file's heading is 
   await listing(dashboard);
   put(s.where.main, "session-reports/new.md", "# Just written\n", 0);
   assert.equal((await listing(dashboard)).rows[0].title, "Just written");
-  const file = path.join(s.where.main, "session-reports", "older-run.md"), before = fs.statSync(file);
+  const file = path.join(s.where.main, "session-reports", "night-report-older.md"), before = fs.statSync(file);
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("older", "OLDER"));
   fs.utimesSync(file, before.atime, before.mtime);
   assert.ok((await listing(dashboard)).rows.some((row) => row.title === "An older night"), "same time and size: the kept heading");
@@ -107,13 +106,13 @@ test("a new document shows at the next read, and an unchanged file's heading is 
 test("a file swapped between the list and the heading read gives no heading", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
   const dashboard = await serve(t, s.where.main);
-  const file = path.join(s.where.main, "session-reports", "older-run.md");
+  const file = path.join(s.where.main, "session-reports", "night-report-older.md");
   const other = path.join(path.dirname(s.where.main), "outside docs", "swap.md");
   put(path.dirname(s.where.main), "outside docs/swap.md", "# Secret\n", 1);
   const openSync = fs.openSync;
   let swapped = false;
   t.mock.method(fs, "openSync", (target, ...more) => {
-    if (!swapped && String(target).endsWith("older-run.md")) { swapped = true; fs.renameSync(other, file); }
+    if (!swapped && String(target).endsWith("night-report-older.md")) { swapped = true; fs.renameSync(other, file); }
     return openSync(target, ...more);
   });
   const list = await listing(dashboard);

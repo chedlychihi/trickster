@@ -16,9 +16,9 @@ const section = (text, name) => new RegExp(`^## ${name}[^\\n]*\\n([\\s\\S]*?)(?=
 /** every marker found one after the other (case kept): → the failing marker, or null */
 const outOfOrder = (text, markers) => { let at = 0; for (const marker of markers) { const found = text.indexOf(marker, at); if (found < 0) return marker; at = found + marker.length; } return null; };
 
-test("ux-reviewer.md has the run Problems and a last read by a new agent (#1181 value 18), and the labels Parts, Keeps and Needs for the build (#1181: Parts replaces Research)", { timeout: 120000 }, () => {
+test("ux-reviewer.md has the run Problems and every read by a new agent (#1181 value 18), and the labels Sections, Keeps and Needs for the build (#1187: Sections replaces Parts)", { timeout: 120000 }, () => {
   const text = read("agents", "ux-reviewer.md");
-  for (const label of ["Problems:", "Parts:", "Keeps:", "Needs for the build:"]) assert.ok(text.includes(label), label);
+  for (const label of ["Problems:", "Sections:", "Keeps:", "Needs for the build:"]) assert.ok(text.includes(label), label);
   const problems = flat(text.split("\n").filter((line) => line.includes("Problems:")).join(" "));
   assert.match(problems, /exist/i, "the Problems run knows a screen that exists (it opens it, read only)");
   assert.match(problems, /new/i, "and something new");
@@ -40,13 +40,14 @@ test("ux-reviewer.md commits the pictures before a read: the old 'commit nothing
   assert.ok(lineCount("agents", "ux-reviewer.md") <= 40, "ux-reviewer stays at 40 lines");
 });
 
-test("ux-round.md: the way runs problems, parts, improve, screen, in that order (#1181 replaces A draft)", { timeout: 120000 }, () => {
+test("ux-round.md: the way runs problems, research, looks, sections, improve, in that order (#1187); palettes between looks and sections (#1278)", { timeout: 120000 }, () => {
   const whole = read("skills", "orchestrate", "ux-round.md");
   assert.equal(section(whole, "A draft"), "", "A draft is replaced by the design way");
-  assert.equal(outOfOrder(whole, ["Problems:", "Parts:", "Improve:", "Screen:"]), null, "order of the runs");
+  assert.equal(outOfOrder(whole, ["Problems:", "Research:", "Looks:", "Sections:", "Improve:"]), null, "order of the runs");
+  assert.equal(outOfOrder(section(whole, "The runs before the build"), ["Problems:", "Looks:", "Palettes:", "Sections:"]), null, "palettes come after the pick of a look, before the sections");
   const text = flat(whole);
   assert.match(text, /word for word/i, "the owner's answers go on the story word for word");
-  assert.match(text, /at most (two|2)/i, "at most two reads a drawing");
+  assert.match(text, /at most one read/i, "one read a drawing (#1187)");
   assert.match(text, /Draft read:/, "the spec's proof line");
   assert.match(text, /commit[^.]{0,120}before[^.]{0,80}(draft read|last read)/i, "the pictures are committed before a read");
   assert.match(read("skills", "orchestrate", "ux-draw.md"), /Keeps:/);

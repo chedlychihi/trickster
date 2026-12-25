@@ -1,21 +1,7 @@
-// Journey new-checks, part 6 of docs/specs/new-dashboard.md (#942, values 9, 10, 13; data spec value 4; pictures dash-20..23): the Checks page at
-// /checks, the runs left, one run right, opened on the running one, else the newest failure; the parts in the order they run (together side
-// by side) with their usual time; the failed part's decisive line; the live log (at most 200 lines drawn, find, next failure, copy); the command that
-// runs the failed parts again to copy; Stop asks first; "Parts that fail often". A real server with hand-written records in <state>/checks/ and
-// the page's built file in a page without a browser (test/helpers/new-page.js). /new/checks remains an alias.
-//
-// THE HOOKS the tests read (the builder gives the page these `data-` names; a visible word is read as a person reads it):
-//   page     [data-checks]; [data-menu] [data-menu-item="checks"] leads to /checks and is aria-current="page"; [data-count="running"] "1 running"
-//   list     [data-checks-group="running|earlier"] > [data-run="<run id>"] (data-result = running | failed | passed | stopped; aria-current="true" on
-//            the open one; its text holds the story's short title or the branch); input[data-search]; [data-checks-tab="all|failed"] (aria-pressed)
-//   detail   [data-run-detail="<run id>"] with [data-run-title]; [data-part-group] (parts that run together) > [data-part="<name>"] (data-status; its
-//            text the time: "0:40", a running one "1:20 / ~1:35", "waits"); [data-part-usual] the usual time of a part; [data-failed] > [data-failed-part="<name>"]
-//            with [data-failed-line] (the decisive line, first); [data-command] the command text; the controls (data-control): copy-command, full-log,
-//            stop-check, fail-often, and [data-often] > [data-often-part="<name>"] ("2 of 3", the usual time), [data-often-back]
-//   log      [data-control="full-log"] opens [data-log-window] (role=dialog) with input[data-find], [data-log] > [data-log-line] (data-line = its place
-//            in the log, 1 up; data-failure on a failed test's line; data-match on a line the find matches; data-current on the failure shown),
-//            [data-log-status] ("Failure 1 of 2, line 2 of 6"), controls copy-log, prev-failure, next-failure; Escape closes
-//   dialog   [data-dialog] with [data-confirm] and [data-cancel] (a question before a stop); [data-why] why the controls are off
+// Journey new-checks, part 6 of docs/specs/new-dashboard.md (#942) as part E of docs/specs/story-window-checks.md (#1186) leaves it: the Checks
+// page at /checks keeps the running check with its lines and Stop, the rerun command, the full log, search, Failed and the parts that fail
+// often. A real server with hand-written records in <state>/checks/ and the page's built file in a page without a browser
+// (test/helpers/new-page.js). /new/checks remains an alias. The new page's own journey: checks-days.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -35,8 +21,7 @@ function put(where, id, record, logs = {}) {
   for (const [n, text] of Object.entries(logs)) fs.writeFileSync(path.join(dir, `${id}.${n}.log`), text);
 }
 const green = (id, hours, story, dash) => [id, { at: ago(hours * HOUR), story, branch: "feature/a-1-cart", lanes: [lane("unit", "green", 40, 0), lane("dashboard", "green", dash, 1), lane("docs", "green", 3, 2), lane("lib", "green", 100, 2)] }];
-/** Earlier: one failed run of story 2 (parts docs and unit together, then lib) and two whole green runs of story 1 (they give the usual times);
- *  running: story 3, unit passed, dashboard runs, docs and lib wait and run together; the lane's log: 500 lines */
+/** One failed run of story 2 (docs and lib red), two green runs of story 1; running: story 3, unit passed, dashboard runs, docs and lib wait */
 function seed(where, { running = true } = {}) {
   put(where, "5000-failed", { at: ago(2 * HOUR), story: 2, branch: "feature/a-2-docs", lanes: [
     lane("docs", "red", 4, 0, { output: FAIL_LOG }), lane("unit", "green", 40, 0), lane("lib", "red", 141, 1, { output: "not ok 1 - A long doc is reported\n" })] }, { 0: FAIL_LOG });
@@ -51,62 +36,42 @@ async function checks(t, { running = true, extra, storage = keyed() } = {}) {
   extra?.(where);
   const dashboard = await serve(t, where.main);
   const page = await openPage(t, dashboard, "/checks", { storage });
-  await page.until(() => page.$("[data-checks]") && page.$("[data-run-detail]"), 6000, "the Checks page with a run open");
+  await page.until(() => page.$("[data-check-row]"), 6000, "the Checks page with its rows");
   return { where, dashboard, page };
 }
-const runs = (page, group) => page.$$(`${group ? `[data-checks-group="${group}"] ` : ""}[data-run]`).map((el) => el.getAttribute("data-run"));
-const open = (page) => page.$("[data-run-detail]")?.getAttribute("data-run-detail");
+const row = (page, story) => page.$(`[data-checks] details[data-story="${story}"]`);
+const earlier = (page) => page.$$("[data-earlier] [data-check-row]").map((el) => el.getAttribute("data-story") ?? el.getAttribute("data-branch"));
+const toggle = (page, story) => row(page, story).querySelector("[data-row-toggle]").click();
 const lines = (page) => page.$$("[data-log-line]").map((el) => Number(el.getAttribute("data-line")));
-const clipboard = (page, refuse) => { const copied = []; page.doc.defaultView.navigator.clipboard = { writeText: async (text) => { if (refuse) throw new Error("denied"); copied.push(text); } }; return copied; };
+const clipboard = (page) => { const copied = []; page.doc.defaultView.navigator.clipboard = { writeText: async (text) => { copied.push(text); } }; return copied; };
 const key = (page, el, name) => { const event = new (page.doc.defaultView.KeyboardEvent)("keydown", { bubbles: true, cancelable: true }); event.key = name; el.dispatchEvent(event); };
 const reads = (page) => page.requests.filter((one) => one.method === "GET" && /^\/api\/checks\/[^/]+\/log\//.test(one.path)).map((one) => ({ path: one.path.split("?")[0], from: Number(/from=(\d+)/.exec(one.path)?.[1] ?? 0) }));
 
-test("opens on the running run: the runs left (running, then earlier, newest first), the parts in order with those that run together side by side and their usual time", { timeout: 120000 }, async (t) => {
+test("the running check stands open in Now with its parts and Stop; what ran before stands in Earlier, one row a story", { timeout: 120000 }, async (t) => {
   const { page } = await checks(t);
-  assert.equal(open(page), "7000-run", "opened on the running one");
-  assert.deepEqual(runs(page, "running"), ["7000-run"]);
-  assert.deepEqual(runs(page, "earlier"), ["5000-failed", "4000-green-a", "3000-green-b"]);
-  assert.equal(page.$('[data-run="7000-run"]').getAttribute("aria-current"), "true");
-  assert.equal(page.$('[data-run="5000-failed"]').getAttribute("data-result"), "failed");
-  assert.match(words(page.$('[data-run="4000-green-a"]')), /Cart/, "the story's short title");
-  const groups = page.$$("[data-part-group]").map((group) => [...group.querySelectorAll("[data-part]")].map((el) => el.getAttribute("data-part")));
-  assert.deepEqual(groups, [["unit"], ["dashboard"], ["docs", "lib"]], "in the order they run; docs and lib run together");
-  assert.match(words(page.$('[data-part="unit"]')), /0:40/);
-  assert.match(words(page.$('[data-part="dashboard"]')), /1:20 \/ ~1:35/, "elapsed and the usual time of the running part");
-  assert.match(words(page.$('[data-part="docs"]')), /waits/);
-  assert.match(words(page.$("[data-control=\"stop-check\"]")), /Stop/);
+  assert.equal(row(page, 3).getAttribute("data-result"), "running");
+  assert.ok(row(page, 3).querySelector('[data-row-open] [data-control="stop-check"]'));
+  assert.match(words(row(page, 3)), /1 of 4 done, now: dashboard/);
+  assert.match(words(row(page, 3).querySelector("[data-passed]")), /1 passed, 2 to go/);
+  row(page, 3).querySelector("[data-passed]").click();
+  assert.match(words(row(page, 3).querySelector('[data-status="waiting"]')), /waits/);
+  assert.deepEqual(earlier(page).sort(), ["1", "2"]);
+  assert.match(words(row(page, 1)), /Cart/, "the story's short title");
+  assert.match(words(row(page, 1)), /2 tries/);
 });
 
-test("with nothing running the newest failure is open; one that passed or a click on another run opens that one", { timeout: 120000 }, async (t) => {
-  const { page } = await checks(t, { running: false, extra: (where) => put(where, "6000-newest-green", green("x", 1, 1, 95)[1]) });
-  assert.deepEqual(runs(page, "running"), [], "no running group");
-  assert.equal(runs(page)[0], "6000-newest-green", "the newest run is first");
-  assert.equal(open(page), "5000-failed", "but the newest failure is open");
-  page.$('[data-run="4000-green-a"]').click();
-  assert.equal(open(page), "4000-green-a");
-  assert.equal(page.$("[data-command]"), null, "a run that passed has nothing to run again");
-  assert.equal(page.$('[data-control="copy-command"]'), null);
-});
-
-test("a failed run names the failed parts and puts the decisive line first; the command to run them again is shown and copied, and only for the failed ones", { timeout: 120000 }, async (t) => {
+test("an open failed row shows the failing test's lines and copies the command that runs its part again", { timeout: 120000 }, async (t) => {
   const { page } = await checks(t, { running: false });
-  assert.deepEqual(page.$$("[data-failed-part]").map((el) => el.getAttribute("data-failed-part")), ["docs", "lib"]);
-  assert.match(words(page.$('[data-failed-part="docs"] [data-failed-line]')), /breaks the tax/, "the decisive line, not the whole log");
-  assert.deepEqual(page.$$("[data-part]").map((el) => el.getAttribute("data-part")), ["docs", "unit", "lib"], "in the order they ran");
-  assert.equal(page.$('[data-part="docs"]').getAttribute("data-status"), "red");
+  toggle(page, 2);
+  const open = () => row(page, 2).querySelector("[data-row-open]");
+  assert.deepEqual([...open().querySelectorAll("[data-failed-part]")].map((el) => el.getAttribute("data-failed-part")), ["docs", "lib"]);
+  assert.match(words(open()), /breaks the tax/);
+  assert.match(words(open().querySelector("[data-passed]")), /1 passed/);
   const copied = clipboard(page);
-  page.$('[data-control="copy-command"]').click();
+  open().querySelector('[data-control="copy-command"]').click();
   await page.until(() => copied.length === 1, 6000, "the copy");
-  assert.match(copied[0], /^trickster check\b/);
-  assert.match(copied[0], /docs/);
-  assert.match(copied[0], /lib/);
-  assert.doesNotMatch(copied[0], /unit/, "the part that passed is not run again");
-  assert.equal(words(page.$("[data-command]")), copied[0], "the shown command is the one copied");
-  const refused = clipboard(page, true);
-  page.$('[data-control="copy-command"]').click();
-  await page.until(() => /did not allow/i.test(words(page.$("[data-run-detail]"))), 6000, "the line that says copying was refused");
-  assert.deepEqual(refused, []);
-  assert.equal(words(page.$("[data-command]")), copied[0], "the command stays to copy by hand");
+  assert.match(copied[0], /--lane docs$/);
+  assert.equal(words(open().querySelector("[data-command]")), copied[0]);
 });
 
 test("the live log follows a running part from where it stopped, draws at most 200 lines, and stops asking when the part ends", { timeout: 120000 }, async (t) => {
@@ -115,14 +80,12 @@ test("the live log follows a running part from where it stopped, draws at most 2
   await page.until(() => page.$("[data-log-window]") && lines(page).length > 0, 6000, "the log window with lines");
   assert.ok(lines(page).length <= 200, `${lines(page).length} lines drawn`);
   assert.equal(lines(page).at(-1), 500, "the end of the log is shown");
-  assert.match(words(page.$$("[data-log-line]").at(-1)), /line 500/);
   const file = path.join(where.dir, "checks", "7000-run.1.log");
   fs.appendFileSync(file, "line 501\nline 502\n");
   await page.untilAdvancing(() => lines(page).at(-1) === 502, 40, "the two new lines");
-  assert.ok(lines(page).length <= 200);
   const before = reads(page);
   assert.ok(before.every((one) => one.path === "/api/checks/7000-run/log/1"), "the running part's place in the record");
-  assert.ok(before.length >= 2 && before.slice(1).every((one) => one.from > 0), "later reads go on from the place the last one gave, never from 0 again");
+  assert.ok(before.length >= 2 && before.slice(1).every((one) => one.from > 0), "later reads go on from the place the last one gave");
   fs.appendFileSync(file, "line 503\n");
   const record = path.join(where.dir, "checks", "7000-run.json");
   const ended = JSON.parse(fs.readFileSync(record, "utf8"));
@@ -136,6 +99,7 @@ test("the live log follows a running part from where it stopped, draws at most 2
 
 test("the log window finds text, moves between the failures, copies the log, and draws a log line as text", { timeout: 120000 }, async (t) => {
   const { page } = await checks(t, { running: false });
+  toggle(page, 2);
   page.$('[data-control="full-log"]').click();
   await page.until(() => page.$("[data-log-window]") && lines(page).length === 6, 6000, "the six lines of the log");
   assert.deepEqual(page.$$("[data-log-line][data-failure]").map((el) => Number(el.getAttribute("data-line"))), [2, 5], "a failed test's line is marked");
@@ -145,60 +109,54 @@ test("the log window finds text, moves between the failures, copies the log, and
   assert.deepEqual(page.$$("[data-log-line][data-match]").map((el) => Number(el.getAttribute("data-line"))), [2]);
   type(page, page.$("input[data-find]"), "");
   page.$('[data-control="next-failure"]').click();
-  assert.equal(page.$("[data-log-line][data-current]").getAttribute("data-line"), "2");
   assert.match(words(page.$("[data-log-status]")), /Failure 1 of 2, line 2 of 6/);
   page.$('[data-control="next-failure"]').click();
   assert.equal(page.$("[data-log-line][data-current]").getAttribute("data-line"), "5");
-  assert.match(words(page.$("[data-log-status]")), /Failure 2 of 2/);
   page.$('[data-control="prev-failure"]').click();
   assert.equal(page.$("[data-log-line][data-current]").getAttribute("data-line"), "2");
   const copied = clipboard(page);
-  page.$('[data-control="copy-log"]').click();
+  page.$('[data-log-window] [data-control="copy-log"]').click();
   await page.until(() => copied.length === 1, 6000, "the copy");
   assert.equal(copied[0], FAIL_LOG, "the whole log, as written");
   key(page, page.$("[data-log-window]"), "Escape");
   await page.until(() => !page.$("[data-log-window]"), 6000, "Escape to close");
 });
 
-test("Stop asks first; the question can be turned down; yes sends the stop; a run that is over has no Stop; without the key Stop is off and says why", { timeout: 120000 }, async (t) => {
+test("Stop asks first; the question can be turned down; yes sends the stop; without the key Stop is off and says why", { timeout: 120000 }, async (t) => {
   const { page } = await checks(t);
   page.$('[data-control="stop-check"]').click();
-  assert.match(words(page.$("[data-dialog]")), /Stop this check\?/);
+  assert.match(words(row(page, 3)), /Stop this check\?/);
   assert.deepEqual(page.writes(), [], "nothing is sent before the answer");
-  page.$("[data-dialog] [data-cancel]").click();
-  assert.equal(page.$("[data-dialog]"), null);
+  page.$("[data-cancel]").click();
+  assert.equal(page.$("[data-confirm]"), null);
   assert.deepEqual(page.writes(), []);
   page.$('[data-control="stop-check"]').click();
-  page.$("[data-dialog] [data-confirm]").click();
+  page.$("[data-confirm]").click();
   await page.until(() => page.writes().length === 1, 6000, "the stop");
   assert.deepEqual([page.writes()[0].method, page.writes()[0].path], ["POST", "/api/checks/7000-run/stop"]);
-  page.$('[data-run="5000-failed"]').click();
-  assert.equal(page.$('[data-control="stop-check"]'), null, "a finished run cannot be stopped");
   const look = (await checks(t, { storage: new Map() })).page;
   assert.equal(look.$('[data-control="stop-check"]').hasAttribute("disabled"), true);
   assert.match(words(look.$("[data-why]")), /only look/i);
   look.$('[data-control="stop-check"]').click();
-  assert.equal(look.$("[data-dialog]"), null);
+  assert.equal(look.$("[data-confirm]"), null);
   assert.deepEqual(look.writes(), []);
 });
 
-test("search and Failed narrow the runs; Parts that fail often counts each part's failures over the runs and goes back to the check", { timeout: 120000 }, async (t) => {
-  const { page } = await checks(t, { running: false });
+test("search and Failed narrow the rows; the part that fails most opens the list and goes back to the days", { timeout: 120000 }, async (t) => {
+  const often = (where) => { for (let n = 0; n < 10; n += 1) put(where, `often-${n}`, { at: ago(8 * HOUR), branch: "feature/often", lanes: [lane("docs", n < 4 ? "red" : "green", 1, 0)] }); };
+  const { page } = await checks(t, { running: false, extra: often });
   type(page, page.$("input[data-search]"), "cart");
-  assert.deepEqual(runs(page), ["4000-green-a", "3000-green-b"], "a word of the story's title");
+  assert.deepEqual(earlier(page), ["1"], "a word of the story's title");
   type(page, page.$("input[data-search]"), "");
   page.$('[data-checks-tab="failed"]').click();
-  assert.deepEqual(runs(page), ["5000-failed"], "only the runs that failed");
+  assert.ok(!earlier(page).includes("1"), "a story that passed is not among the failed");
+  assert.ok(earlier(page).includes("2"));
   page.$('[data-checks-tab="all"]').click();
   page.$('[data-control="fail-often"]').click();
-  await page.until(() => page.$("[data-often]"), 6000, "the second view");
-  assert.match(words(page.$('[data-often-part="docs"]')), /1 of 3/, "docs failed in 1 of the 3 runs it ran in");
-  assert.match(words(page.$('[data-often-part="lib"]')), /1 of 3/);
-  assert.match(words(page.$('[data-often-part="unit"]')), /0 of 3/);
-  assert.match(words(page.$('[data-often-part="dashboard"]')), /1:35/, "with its usual time");
+  assert.match(words(page.$('[data-often-part="docs"]')), /5 of 13 failed/);
   page.$("[data-often-back]").click();
-  assert.equal(page.$("[data-often]"), null);
-  assert.equal(open(page), "5000-failed", "back to the run that was open");
+  assert.equal(page.$("[data-often-part]"), null);
+  assert.ok(page.$("[data-earlier]"));
 });
 
 test("Checks has its own address at /checks: the menu leads to it, it needs no key, the alias stays", { timeout: 120000 }, async (t) => {

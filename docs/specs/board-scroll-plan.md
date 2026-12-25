@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # Board: columns scroll on their own, To do follows the Plan panel (#1115)
 
+Replaced in part (#965): the new board replaced "Show more" and pictures 1 and 2; see `docs/specs/board-sections.md`.
+
 Goal: two faults of the new Board, seen by the owner on 20-12.
 
 ## Root cause

@@ -186,13 +186,13 @@ const SAFETY = new Set(["fact-guard", "shell-gates", "references-write"]);
 const LONG = new Set(["PreToolUse", "Stop", "SubagentStop"]); // 60 s in hooks.json; every other event has 15 and answers within 12
 
 /** Writes the event's one answer, returns the exit code; `lost`: hooks with no answer (an older copy: any of them refuses) */
-function answerWith({ answer: { code: said = 0, stderr = "", context, systemMessage, raw }, lost, asToday }, input) {
+function answerWith({ answer: { code: said = 0, stderr = "", context, systemMessage, decision, reason, ask, raw }, lost, asToday }, input) {
   const blocks = (name) => asToday || SAFETY.has(name);
   const code = lost.some(({ name }) => blocks(name) && refuses(input, name)) ? 2 : said;
   process.stdout.write(raw || ""); process.stderr.write(stderr);
   for (const one of lost) unfinished(one.name, blocks(one.name) ? input : "", one.cause, one.said);
   if (code === 2) for (const one of [context, systemMessage]) { if (one) process.stderr.write(`${one}\n`); }
-  else if (context || systemMessage) process.stdout.write(JSON.stringify({ ...(context ? { hookSpecificOutput: { hookEventName: eventOf(input), additionalContext: context } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
+  else if (context || systemMessage || decision || ask) process.stdout.write(JSON.stringify({ ...(decision ? { decision, reason } : {}), ...(context || ask ? { hookSpecificOutput: { hookEventName: eventOf(input), ...ask, ...(context && { additionalContext: context }) } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return code;
 }
 
@@ -237,7 +237,7 @@ async function main(names) {
 function gitHook([hook, ...args]) {
   const state = inspect(process.cwd()); // never CLAUDE_PROJECT_DIR: git, not the session, says where the commit is
   const refuse = (why) => { process.stderr.write(`trickster: ${ascii(hook, 40)} refused: ${ascii(why)}\n`); return 1; };
-  if (state.skip) return refuse(`${state.skip}, so the protected branches are unknown. Restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal`);
+  if (state.skip) return refuse(`${state.skip}, so the protected branches are unknown. Setup pull request not merged yet? Merge it on GitHub first. Then: git merge ${spawnSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { encoding: "utf8", windowsHide: true }).stdout?.trim() || "origin/<your main branch>"}. Else restore it, or leave trickster with \`git config --unset core.hooksPath\` in your own terminal`);
   if (state.problem) return refuse(`${state.problem}. ${fixLine(state.pin)}`);
   const ran = spawnSync(process.execPath, [path.join(state.dir, "scripts", "git-guard.js"), hook, ...args], { stdio: "inherit", windowsHide: true });
   if (ran.error) return refuse(`the guard did not run (${ran.error.message})`);

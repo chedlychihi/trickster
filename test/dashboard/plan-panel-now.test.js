@@ -1,7 +1,7 @@
-// Journey plan-panel-now (docs/specs/plan-panel.md, part A, values 1-3, Test plan): the Plan panel's first section says where each story in
-// flight is and who has it. A real server; the built file in a page without a browser (no layout: the scroll past 5 rows is a screenshot check).
-// HOOKS: [data-now] the section with [data-head]; [data-now-row="<id>"] a row: `#id`, a link to /story/<id> (short title, full one in `title`),
-// [data-pipeline] > [data-step][data-state][data-tone][title], [data-holder][data-tone], the time in <time>. /api/state holds `codex: [{ story, since }]`.
+// Journey plan-panel-now (docs/specs/board-look.md, "Rows of the Plan", #965): the Plan's Now says where each story in flight is and who
+// has it. A real server; the built file in a page without a browser (no layout: sizes and colours are screenshot checks).
+// HOOKS: [data-list="now"] the group with its head .gl; [data-line="<id>"] a row: `#id`, a link to /story/<id> (short title, full one in
+// `title`), .now-bar > i[data-tone] the stages, .now-stage their words, .now-who who has it and for how long. /api/state holds `codex`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -13,7 +13,6 @@ const { fact } = require("../helpers/new-story-window");
 const { deadPid } = require("../helpers/new-api-sample");
 
 const MIN = 60000;
-const NAMES = ["spec", "tests", "build", "review", "ship", "merge"];
 
 /** The fixture without its red check and its own Codex job: 3 is in Building with a builder (10 min), 4 waits to merge, 1 and 2 are in To do */
 function bare(t) {
@@ -46,23 +45,22 @@ async function sample(t) {
   job(where, id.codex, process.pid, since);
   job(where, id.dead, await deadPid(t), ago(MIN));
   fs.writeFileSync(path.join(where.dir, "agents-active.json"), JSON.stringify([
-    { role: "builder", job: `#${id.building} Search page`, since: ago(10.5 * MIN) },
+    { role: "builder", job: `#${id.building} Search page`, since: ago(10.5 * MIN), doingAt: ago(0) }, // at work, not quiet (#965)
     { role: "test-writer", job: `#${id.todoRun} Agent in To do`, since: ago(5.5 * MIN) },
   ]));
   // newest change first within each group of the order
-  const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.spec, id.tests, id.checks, part.busy, id.drift];
+  const age = [id.todoRun, id.codex, id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.mainBusy, id.spec, id.tests, id.checks, part.busy, id.drift];
   age.forEach((one, at) => patch(where, one, { updatedAt: ago((at + 1) * 60 * MIN + 30000) }));
-  return { where, id, part, since, rows: [...age] };
+  const rows = [id.building, id.mainTodo, id.merge, id.look, id.mainDone, id.todoRun, id.codex, id.mainBusy, id.spec, id.tests, id.checks, part.busy, id.drift];
+  return { where, id, part, since, rows };
 }
 
-const rowsIn = (page) => page.$$("[data-now-row]").map((el) => Number(el.getAttribute("data-now-row")));
-const rowOf = (page, id) => { const el = page.$(`[data-now-row="${id}"]`); assert.ok(el, `the Now row of #${id}`); return el; };
-const steps = (page, id) => [...rowOf(page, id).querySelectorAll("[data-pipeline] [data-step]")];
-const bar = (page, id) => steps(page, id).map((el) => el.getAttribute("data-state")).join(" ");
-const tone = (page, id) => steps(page, id).find((el) => el.getAttribute("data-state") === "now")?.getAttribute("data-tone");
-const holder = (page, id) => { const el = rowOf(page, id).querySelector("[data-holder]"); return [words(el), el?.getAttribute("data-tone")]; };
-const time = (page, id) => words(rowOf(page, id).querySelector("time"));
-const at = (now) => NAMES.map((_, n) => (n < now ? "done" : n === now ? "now" : "next")).join(" ");
+const rowsIn = (page) => page.$$('[data-list="now"] [data-line]').map((el) => Number(el.getAttribute("data-line")));
+const rowOf = (page, id) => { const el = page.$(`[data-list="now"] [data-line="${id}"]`); assert.ok(el, `the Now row of #${id}`); return el; };
+const bar = (page, id) => [...rowOf(page, id).querySelectorAll(".now-bar i")].map((el) => el.getAttribute("data-tone") || "-").join(" ");
+const stage = (page, id) => words(rowOf(page, id).querySelector(".now-stage"));
+const who = (page, id) => [...rowOf(page, id).querySelectorAll(".now-who .b > span")].map(words);
+const at = (now, tone) => Array.from({ length: 6 }, (_, n) => (n < now ? "green" : n === now ? tone : "-")).join(" ");
 
 /** The Board with the Plan opened, its Now section drawn */
 async function opened(t, where, options) {
@@ -70,54 +68,44 @@ async function opened(t, where, options) {
   const page = options ? await openPage(t, dashboard, "/new", { storage: keyed(), ...options }) : await board(t, dashboard);
   await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "a Plan row that opens");
   openPlan(page);
-  await page.until(() => page.$("[data-now]"), 6000, "the [data-now] section (not built yet)");
+  await page.until(() => page.$('[data-list="now"]'), 6000, "the Now group");
   return { dashboard, page };
 }
 
-test("the Now section lists each story in flight once, running first, then waiting for you, then the rest, newest first", { timeout: 120000 }, async (t) => {
+test("the Now group lists each story in flight once, waiting for you first, then at work, then the rest, newest first", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { dashboard, page } = await opened(t, s.where);
   const { status } = await stateOf(dashboard);
   assert.ok(status.needsList.some((one) => one.kind === "drift" && one.id === s.id.drift), "sample: the drift story has a drift row");
-  assert.deepEqual(rowsIn(page), s.rows, "no row for a held story, a part to do, a finished part or a main story with a part in flight");
-  const head = words(page.$("[data-now] [data-head]"));
-  assert.match(head, /Now/);
-  assert.match(head, new RegExp(`${s.rows.length} in flight`));
-  const all = words(page.$("[data-now]"));
-  for (const column of ["Story", "Spec", "Tests", "Build", "Review", "Ship", "Merge", "Who has it", "Time"]) assert.match(all, new RegExp(column), column);
+  assert.deepEqual(rowsIn(page), s.rows, "no row for a held story, a part to do, or a finished part; a former main story is a story like any other (#1192)");
+  assert.equal(words(page.$('[data-list="now"] .gl')), `Now${s.rows.length}`);
   await page.until(() => page.$("[data-plan-goal]"), 6000, "the Plan's body");
-  assert.ok(page.$("[data-now]").compareDocumentPosition(page.$("[data-plan-goal]")) & 4, "Now stands above Goal");
+  assert.ok(page.$('[data-list="now"]').compareDocumentPosition(page.$('[data-list="next"]')) & 4, "Now stands above Next");
 });
 
-test("each Now row's bars show its stage's step, coloured by who has it, and Ship is never current", { timeout: 120000 }, async (t) => {
+test("each Now row's bar shows the stage of the six, toned by who has it, and names it", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { page } = await opened(t, s.where);
-  const want = { spec: [0, "grey"], tests: [1, "grey"], building: [2, "blue"], checks: [3, "grey"], look: [3, "amber"], merge: [5, "amber"],
-    todoRun: [0, "blue"], codex: [0, "blue"], mainDone: [5, "amber"], mainTodo: [2, "amber"] };
-  for (const [name, [now, colour]] of Object.entries(want)) {
-    assert.equal(bar(page, s.id[name]), at(now), name);
-    assert.equal(tone(page, s.id[name]), colour, `${name}: colour`);
+  const want = { spec: [0, "idle", "Spec"], tests: [1, "idle", "Tests"], building: [2, "you", "Building"], checks: [3, "idle", "Checks"], look: [4, "you", "Look"],
+    merge: [5, "you", "Merge"], mainDone: [5, "you", "Merge"], mainTodo: [2, "you", "Building"] };
+  for (const [name, [now, tone, label]] of Object.entries(want)) {
+    assert.equal(bar(page, s.id[name]), at(now, tone), name);
+    assert.equal(stage(page, s.id[name]), `${label}, stage ${now + 1} of 6`, name);
   }
-  assert.equal(bar(page, s.part.busy), at(1), "the part in flight");
-  const found = steps(page, s.id.building);
-  assert.deepEqual(found.map((el) => el.getAttribute("data-step").toLowerCase()), NAMES);
-  found.forEach((el, n) => {
-    assert.match(el.getAttribute("title") ?? "", new RegExp(NAMES[n], "i"), "hover names the step");
-    assert.doesNotMatch(el.getAttribute("title"), /recorded|\d\d:\d\d/, "no time on hover");
-  });
+  assert.equal(bar(page, s.part.busy), at(1, "idle"), "the part in flight");
 });
 
-test("Who has it names the running role or Codex, else 'Waits: you' or 'Nobody', and Time counts from the job or the last change", { timeout: 120000 }, async (t) => {
+test("a Now row names the running role or Codex, else 'Waits for you' or 'Nobody on it', with the time from the job or the last change", { timeout: 120000 }, async (t) => {
   const s = await sample(t);
   const { page } = await opened(t, s.where);
-  assert.deepEqual(holder(page, s.id.building), ["builder", "blue"], "a running agent wins over a needs answer");
-  assert.deepEqual(holder(page, s.id.todoRun), ["test-writer", "blue"]);
-  assert.deepEqual(holder(page, s.id.codex), ["Codex", "blue"]);
-  for (const name of ["look", "merge", "mainTodo", "mainDone"]) assert.deepEqual(holder(page, s.id[name]), ["Waits: you", "amber"], name);
-  for (const name of ["spec", "tests", "checks", "drift"]) assert.deepEqual(holder(page, s.id[name]), ["Nobody", "grey"], name);
-  assert.match(time(page, s.id.building), /^1[01] min$/);
-  assert.match(time(page, s.id.codex), /^2[01] min$/);
-  assert.match(time(page, s.id.look), /^6 h \d+ min$/, "since the story's last change");
+  assert.equal(who(page, s.id.building)[0], "Builder", "a running agent wins over a needs answer");
+  assert.match(who(page, s.id.building)[1], /^1[01] min$/);
+  assert.equal(who(page, s.id.todoRun)[0], "Test-writer");
+  assert.equal(who(page, s.id.codex)[0], "Codex");
+  assert.match(who(page, s.id.codex)[1], /^2[01] min$/);
+  for (const [name, ask] of [["look", "to look"], ["merge", "to merge"], ["mainTodo", "to answer"], ["mainDone", "to merge"]]) assert.deepEqual(who(page, s.id[name]), ["Waits for you", ask], name);
+  for (const name of ["spec", "tests", "checks", "drift"]) assert.equal(who(page, s.id[name])[0], "Nobody on it", name);
+  assert.match(who(page, s.id.spec)[1], /^for 9 h \d+ min$/, "since the story's last change");
 });
 
 test("a Now row shows its number and short title as a link to the story, the full title on hover, markup as text", { timeout: 120000 }, async (t) => {
@@ -125,11 +113,11 @@ test("a Now row shows its number and short title as a link to the story, the ful
   patch(s.where, s.id.tests, { title: `${EVIL} full title`, short: EVIL });
   const { page } = await opened(t, s.where);
   const row = rowOf(page, s.id.spec), link = row.querySelector(`a[href="/story/${s.id.spec}"]`);
-  assert.match(words(row), new RegExp(`#${s.id.spec}\\b`));
+  assert.match(words(row), new RegExp(`#${s.id.spec}(?!\\d)`));
   assert.equal(words(link), "Cart");
   assert.equal(link.getAttribute("title"), "Cart total");
   assert.equal(words(rowOf(page, s.id.tests).querySelector("a")), EVIL);
-  assert.equal(page.$("[data-now] img"), null, "a title never becomes an element");
+  assert.equal(page.$('[data-list="now"] img'), null, "a title never becomes an element");
 });
 
 test("the state read lists the Codex jobs whose runner is alive, not one with a dead runner", { timeout: 120000 }, async (t) => {
@@ -147,44 +135,43 @@ for (const [name, answer] of [["fails", () => { const failed = Promise.reject(ne
   });
 }
 
-test("a project with no batch and no track but stories in flight opens a no-plan row that holds the Now section only", { timeout: 120000 }, async (t) => {
+test("a project with no batch and no track but stories in flight has a row that says no line is set, with no bar, Done or Detours", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const { page } = await opened(t, where);
   const summary = words(page.$('[data-strip="plan"] summary'));
-  assert.match(summary, /Plan ?No plan chosen yet/);
-  assert.match(summary, /2 in flight/);
+  assert.match(summary, /Plan ?\d stories to do, no line set/);
   assert.doesNotMatch(summary, /steps done|All done/);
   assert.equal(page.$('[data-strip="plan"] summary [role="img"], [data-strip="plan"] summary [data-bar]'), null, "no bar");
   assert.deepEqual(rowsIn(page).sort(), [3, 4]);
   await page.until(() => !page.pending(), 6000, "the panel's reads");
-  for (const gone of ["[data-plan-goal]", ".plan-tracks", "[data-docs]"]) assert.equal(page.$(gone), null, gone);
+  for (const gone of ["[data-plan-goal]", '[data-list="done"]', '[data-list="detours"]', '[data-strip="plan"] [data-docs]']) assert.equal(Boolean(page.$(gone)), false, gone); // the Reports section stands outside the Plan (#965)
 });
 
-test("an open Now section follows the rows live, keeps them on a lost connection and goes when nothing is in flight", { timeout: 120000 }, async (t) => {
+test("an open Now group follows the rows live, keeps them on a lost connection and says when nothing is in flight", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const tests = make(where, "Tests story", "tests");
   placeAll(where);
   const { dashboard, page } = await opened(t, where);
   const { port } = dashboard.address();
-  assert.equal(bar(page, tests), at(1));
+  assert.equal(bar(page, tests), at(1, "idle"));
   legacyMove(where.store, tests, "building");
-  await page.untilAdvancing(() => bar(page, tests) === at(2), 40, "the bar to move to Build");
+  await page.untilAdvancing(() => bar(page, tests) === at(2, "idle"), 40, "the bar to move to Build");
   await dashboard.close();
   await page.untilAdvancing(() => page.$("[data-lost]"), 40, "the lost connection to show");
   assert.deepEqual(rowsIn(page).sort(), [3, 4, tests].sort(), "the last rows stay");
   await serve(t, where.main, { port });
   for (const id of [3, 4, tests]) legacyMove(where.store, id, "done");
-  await page.untilAdvancing(() => !page.$("[data-now]"), 40, "the Now section to go");
+  await page.untilAdvancing(() => /Nothing is running/.test(words(page.$('[data-list="now"]'))), 40, "the Now group to say so");
+  assert.deepEqual(rowsIn(page), []);
   assert.ok(page.$('[data-strip="plan"] summary'), "the panel stays");
 });
 
-test("a plan row with tracks, no batch and nothing in flight says no count", { timeout: 120000 }, async (t) => {
+test("a plan row with tracks, no line and nothing in flight says no line is set", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   for (const id of [3, 4]) legacyMove(where.store, id, "done");
   writePlan(where, { tracks: [track("shop", "Shop", [])] });
   const page = await board(t, await serve(t, where.main));
   await page.until(() => page.$('[data-strip="plan"] summary'), 6000, "the Plan row");
   const summary = words(page.$('[data-strip="plan"] summary'));
-  assert.match(summary, /No plan chosen yet/);
-  assert.doesNotMatch(summary, /in flight/);
+  assert.match(summary, /\d stories to do, no line set/);
 });

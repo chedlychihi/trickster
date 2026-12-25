@@ -39,6 +39,9 @@ function diffOf(ctx, gate, pr) {
   }, gitQuick, gitFetch);
 }
 
+/** #1307: the same list for a head this checkout already holds, offline */
+const localDiffOf = (ctx, gate, pr) => gitQuick(ctx.root, "diff", "--name-only", "--no-renames", "-z", gitQuick(ctx.root, "merge-base", remoteBase(baseOf(gate, pr)), pr.headRefOid).trim(), pr.headRefOid).split("\0").filter(Boolean);
+
 /**
  * Read the diff and certify the workflow. The legacy fallback reason still screens the GitHub train; for a single PR,
  * proof.prepare selects the reader after ready computes its profile. → { fallback, files, reason, line, skipped }
@@ -175,4 +178,4 @@ function decideChecks(ctx, gate, repo, pr, { fallback = false, timeout, carry = 
 const requiredFor = (gate, result, fallback) => gate.config.prGate.requiredChecks
   .filter((name) => !fallback || result.checks?.some((one) => one.name === name));
 
-module.exports = { recordMerge, acceptBehind, route, diffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };
+module.exports = { recordMerge, acceptBehind, route, diffOf, localDiffOf, upToDate, auditHead, finalChecks, decideChecks, requiredFor };

@@ -22,21 +22,23 @@ function story(p, ...args) {
 }
 
 test("status names each story by title, then number", { timeout: 120000 }, (t) => {
-  const done = story(sample(t), "status", "--no-file");
+  const p = sample(t);
+  assert.equal(story(p, "track", "add", "Shop", "--direction", "go", "1", "2").status, 0);
+  const done = story(p, "status", "--no-file");
   assert.equal(done.status, 0, done.stderr);
   assert.match(done.stdout, /People can sign in \(#1\) \| not started/);
   assert.match(done.stdout, /A new start page \(#2\) \| not started/);
   assert.doesNotMatch(done.stdout, /#[12] \(/);
-  assert.match(done.stdout, /trickster story track move 1 <track>/); // a command to copy is unchanged
+  assert.match(done.stdout, /trickster story set 1 --details "<what and why>"/); // a command to copy is unchanged
 });
 
 test("a refusal names both its stories by title, then number", { timeout: 120000 }, (t) => {
   const p = sample(t);
-  assert.equal(story(p, "hold", "2", "later").status, 0);
-  const done = story(p, "move", "1", "--before", "2");
+  const put = story(p, "put", "1", "into", "2");
+  assert.equal(put.status, 0, put.stderr);
+  const done = story(p, "end", "2", "dropped", "--why", "not now");
   assert.equal(done.status, 1);
-  assert.match(done.stderr, /A new start page \(#2\) is in another group/);
-  assert.match(done.stderr, /move People can sign in \(#1\) within its own/);
+  assert.match(done.stderr, /A new start page \(#2\) holds People can sign in \(#1\)/);
 });
 
 test("a PR in `story list` is the title, then the PR number", { timeout: 120000 }, (t) => {
@@ -78,10 +80,11 @@ test("with chatTitles off there is no titles line and status still shows the for
 
 test("add, list and show print a title once and renaming never reaches stored bytes", { timeout: 120000 }, (t) => {
   const p = sample(t);
-  const added = story(p, "add", "A third story", "--kind", "chore", "--track", "general");
+  assert.equal(story(p, "track", "add", "Shop", "--direction", "go", "1", "2").status, 0); // a story in no track that is not started stands in no table (#1192)
+  const added = story(p, "add", "A third story", "--kind", "chore", "--track", "shop");
   assert.equal(added.status, 0, added.stderr);
   assert.equal(added.stdout.trim().split("\n")[0], "Added A third story (#3)");
-  assert.match(added.stdout, /A third story \(#3\) filed in track General/);
+  assert.doesNotMatch(added.stdout, /\(#3\) A third story|#3 A third story/);
   for (const args of [["list"], ["show", "3"], ["log", "3"]]) {
     const done = story(p, ...args);
     assert.equal(done.status, 0, done.stderr);

@@ -12,7 +12,6 @@ const { refOf } = require("./clone");
 // Loaded when a card is written, not by every gate reader (the module budget)
 const rules = (...args) => require("./card-rules").rules(...args);
 const cloudRules = (...args) => require("./card-rules").cloudRules(...args);
-const { childrenOf } = require("./links");
 const { KINDS, extensionKinds, likeOf } = require("./stages");
 
 const FORS = ["builder", "codex", "either"];
@@ -113,35 +112,32 @@ function chainOf(store, item) {
   return fullChain(store, item) ? "spec-reviewer, test-writer, builder, card-reviewer" : "builder, card-reviewer";
 }
 
-/** A main story takes no card or agent (a parent with parts takes part A's until its PR merges, #993): name the sub-stories that can take the work instead */
-function mainStoryRefusal(items, item, view) {
-  const children = childrenOf(items, item.id);
-  const open = children.filter((one) => !["done", "inbox"].includes(one.stage));
-  return open.length && !item.leaf && !require("./spec-parts").ownCard(children, item, view) ? `#${item.id} is a main story; use its sub-stories: ${open.map((one) => `#${one.id} ${one.title}`).join(", ")}` : null;
+/** Every reason the gates refuse the card or brief with (none: it passes); small-route builders write their own tests. */
+function gateReasons(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
+  return [require("./spec-ready").specReady(store, item, { route }), // the spec is ready first (#857)
+    start ? require("./spec-ready").readRefusal(store, item, { route }) : null, // a start, not a card: read as its builder (#1189)
+    testsRefusal(store, item, route, who)].filter(Boolean);
 }
 
-/** null when the gates let the card or brief through; small-route builders write their own tests. */
-function gateRefusal(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
-  const main = mainStoryRefusal(store.read().items, item, store.read().view) || require("./spec-ready").specReady(store, item, { route }) // the spec is ready first (#857)
-    || (start ? require("./spec-ready").readRefusal(store, item, { route }) : null); // a start, not a card: read as its builder (#1189)
-  if (main) return main;
+/** The first of them, or null */
+const gateRefusal = (store, item, options) => gateReasons(store, item, options)[0] || null;
+
+function testsRefusal(store, item, route, who) {
   if (who === "test-writer" || (who !== "codex" && (route === "tiny" || ((route || "normal") === "normal" && !fullChain(store, item))))
     || !needsTests(item, store.config) || testsWrittenOf(store, item.id, item.link?.branch)) return null;
-  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's "Tests first:" commit and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
+  return `#${item.id} has no tests-written fact: a ${item.kind} story's card and brief wait for the test-writer's commit with a "Tests first:" line and its fact (the agent-stop hook records it from the test-writer's report line "fact: tests-written branch=<b> commit=<sha> failing=<n>")${require("../hooks/fact-refusals").lastRefusal(item)}`;
 }
 
-/** New build starts stay in the current batch; exemptions belong to this story only. Reads local state, never gh. */
+/** Nothing starts below the line (#1191 value 6): a blocker, a hotfix and a story with its own open PR still do. Local state, never gh */
 function batchRefusal(store, item) {
-  const list = store.read(), { batch } = list;
-  if (!batch || require("./batch").planned(batch, item) || item.tag === "ship-blocker" || item.kind === "hotfix") return null;
-  if (Date.parse(item.outsideBatch?.at) >= Date.parse(batch.at)) return null;
+  const list = store.read(), { isAbove, blocker } = require("./one-list");
+  if (isAbove(list, item) || blocker(item)) return null;
   const refs = [String(item.id), refOf(item.id, store.clone())];
   const pr = list.facts.findLast((one) => one.kind === "pr" && one.via !== "forced" && refs.includes(String(one.story))
     && one.data?.pr === item.link?.pr && one.data?.branch === item.link?.branch);
   const observed = list.view.prs?.[pr?.data?.pr];
   if (pr && item.link?.branch && observed?.state === "OPEN" && observed.branch === item.link.branch) return null;
-  const how = item.inbox && item.parent ? `triage ${item.id} accept --main ${item.parent}` : `batch add ${item.parent ?? item.id}`;
-  return `#${item.id} is outside the open batch: trickster story ${how} --why "<reason>"`;
+  return `#${item.id} is below the line: trickster story ${item.inbox ? `accept ${item.id}` : `move ${item.id} above --why "<reason>"`}`;
 }
 
 /** Why a story's kind can't change any more (it has a job card, or an agent started on it), else null: the gate reads the kind */
@@ -154,7 +150,12 @@ function kindFixed(store, item) {
 
 const cardFile = (stateDir, id) => path.join(stateDir, "cards", `${Number(id)}.json`);
 const readCard = (stateDir, id) => readJson(cardFile(stateDir, id), null);
-const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString() });
+// #1273 value 13: a new save keeps the earlier cards' files; with a parted spec (specs.js) they count at ship and as the claim
+const cardFiles = (card) => [...new Set([...filesOf(card.text), ...(card.earlier || [])])];
+const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } = {}) => {
+  const old = readCard(stateDir, id), earlier = old?.text ? cardFiles(old) : [];
+  return writeJson(cardFile(stateDir, id), { id: Number(id), for: who, text: lf(text), at: new Date(now).toISOString(), ...(earlier.length && { earlier }) });
+};
 
 /** A builder's brief keeps the spec's compare-first answers verbatim. */
 const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;
@@ -174,7 +175,7 @@ function targetComparison(text, root, config, story) {
   if (!sources.length) sources.push({ spec: "(no spec path in card)", text: "" });
   const compare = [];
   for (const source of sources) {
-    let { reason, words } = readTargets(source.text, root);
+    let { reason, words } = readTargets(source.text, root, { spec: /\.md$/.test(source.spec) ? source.spec : undefined, story, fetch: true });
     if (words && otherStorys(root, config.branches.base, source.spec, source.text, story)) reason = `its Words: line is unproven (the spec is on the base and is not #${story}'s)`;
     if (reason) return { reason: `screen change without an owner-confirmed target picture: ${source.spec}: ${reason}; files: ${screenFiles.join(", ")}` };
     if (!words) compare.push(/^## Compare list[^\S\r\n]*\r?\n(?:(?!^#{1,2} ).*(?:\n|$))*/m.exec(source.text)?.[0] || "no compare list: compare first was skipped");
@@ -220,25 +221,30 @@ function formatReview(result) {
   ].join("\n");
 }
 
-/** The commits of `git log --reverse --name-only --format=%x01%s`: [{ subject, files }] */
+/** The tests-first label: a line of the commit message, the subject or any body line */
+const labelled = (message) => /^Tests first:/im.test(String(message));
+
+/** The commits of `git log --reverse --name-only -z --format=%x01%B%x02` (-z: git quotes no path): [{ subject, message, files }] */
 const commitsOf = (text) => lf(text).split("\x01").slice(1).map((chunk) => {
-  const [subject, ...rest] = chunk.split("\n");
-  return { subject: subject.trim(), files: rest.map((line) => line.trim()).filter(Boolean) };
+  const [message, files = ""] = chunk.split("\x02");
+  return { subject: message.split("\n")[0].trim(), message, files: files.split(/[\0\n]/).map((line) => line.trim()).filter(Boolean) };
 });
 
 // A test file in any language: a test(s)/ folder, or *.test.* / *_test.* / test_*.* / *.spec.*
 const isTest = (file) => /(^|\/)(tests?|__tests__|spec)\//.test(file) || /(\.|_)(test|spec)\.[a-z]+$/i.test(file) || /(^|\/)test_[^/]+$/.test(file);
 const isCode = (file) => !isTest(file) && !file.startsWith("docs/") && !/\.md$/i.test(file);
 
-/** { ok } or { ok: false, problem }: a "Tests first" commit touching a test file, before every code commit */
-function testsFirst(commits) {
+/** { ok } or { ok: false, problem }: a "Tests first:" commit touching a test file, with no code in it or before it (code as the gate judges it) */
+function testsFirst(commits, config = {}) {
+  const { isCodeFile } = require("../checks/feature-tests"); // late: feature-tests requires this module
   if (!commits.length) return { ok: false, problem: "no commits on the branch" };
-  const at = commits.findIndex((one) => /^tests first\b/i.test(one.subject));
-  if (at < 0) return { ok: false, problem: 'no "Tests first:" commit' };
-  if (!commits[at].files.some(isTest)) return { ok: false, problem: `"${commits[at].subject}" touches no test file` };
-  const late = commits.slice(0, at).find((one) => one.files.some(isCode));
-  return late ? { ok: false, problem: `"${late.subject}" changes code before the "Tests first:" commit` } : { ok: true };
+  const found = commits.filter((one) => labelled(one.message ?? one.subject));
+  if (!found.length) return { ok: false, problem: 'no "Tests first:" commit' };
+  const first = found.find((one) => one.files.some(isTest));
+  if (!first) return { ok: false, problem: `"${found[0].subject}" touches no test file` };
+  const late = commits.slice(0, commits.indexOf(first) + 1).find((one) => one.files.some((file) => isCodeFile(file, config)));
+  if (!late) return { ok: true };
+  return { ok: false, problem: late === first ? `"${late.subject}" is the "Tests first:" commit and changes code` : `"${late.subject}" changes code before the "Tests first:" commit` };
 }
 
-
-module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, mainStoryRefusal, gateRefusal, batchRefusal, kindFixed, readCard, saveCard, brief, targetComparison, covers, changedFiles, review, formatReview, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };
+module.exports = { cloudRules, FORS, FAILURE_MODES, LIGHT_EXCLUDED, headingSection, parseCard, filesOf, unreadable, check,needsTests, testsWrittenOf, fullChain, chainOf, gateReasons, gateRefusal, testsRefusal, batchRefusal, kindFixed, readCard, saveCard, cardFiles, brief, targetComparison, covers, changedFiles, review, formatReview, labelled, commitsOf, testsFirst, pathsIn, rules, isTest, isCode };

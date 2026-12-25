@@ -174,6 +174,23 @@ test("setup on a configured repo: detect proposes the current config; apply keep
   assert.equal(fs.readFileSync(path.join(p.main, ".trickster", "stories.json"), "utf8"), stories);
 });
 
+test("setup with unchanged answers leaves a file at an older number byte for byte (#1253)", (t) => {
+  const p = nodeApp(t);
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  fs.writeFileSync(p.config, JSON.stringify({ ...read(p.config), version: 23 }));
+  const before = fs.readFileSync(p.config, "utf8");
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  assert.equal(fs.readFileSync(p.config, "utf8"), before);
+});
+
+test("setup that rewrites an older file converts it before it raises the number (#1253)", (t) => {
+  const p = nodeApp(t);
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  fs.writeFileSync(p.config, JSON.stringify({ ...read(p.config), version: 13, modes: { default: "Turbo" } }));
+  assert.equal(p.apply(p.detect().answers).code, 0);
+  assert.deepEqual([read(p.config).work?.default, read(p.config).modes], ["turbo", undefined]);
+});
+
 test("detect names the project's own git hooks: a core.hooksPath with hooks, or hooks in .git/hooks", (t) => {
   const p = nodeApp(t);
   fs.mkdirSync(path.join(p.main, ".githooks"));
@@ -209,4 +226,27 @@ test("trickster init is gone: it names /trickster:setup; the help, the docs and 
     assert.match(text, /AskUserQuestion|question tool/, skill);
     assert.match(text, says, skill);
   }
+});
+
+test("npm init's placeholder test script gives no lane; a real one beside test:x still does (#451)", { timeout: 120000 }, (t) => {
+  const placeholder = 'echo "Error: no test specified" && exit 1';
+  const lanes = (scripts) => nodeApp(t, { scripts }).detect().answers.lanes.map((lane) => lane.name);
+  assert.deepEqual(lanes({ test: placeholder }), []);
+  assert.deepEqual(lanes({ test: placeholder, "test:x": ok }), ["x"]);
+  assert.deepEqual(lanes({ test: ok, "test:x": ok }), ["unit", "x"]);
+});
+
+test("engines and doctor --setup's Node check name 22.5, where path.matchesGlob came in (#451)", { timeout: 120000 }, (t) => {
+  const p = nodeApp(t);
+  const real = Object.getOwnPropertyDescriptor(process.versions, "node");
+  t.after(() => Object.defineProperty(process.versions, "node", real));
+  const { setupChecks } = require("../../scripts/checks/setup");
+  const check = (value) => {
+    Object.defineProperty(process.versions, "node", { ...real, value });
+    return setupChecks(p.main, { env: { PATH: p.bin, HOME: p.home } })[0];
+  };
+  const found = ["21.7.0", "22.4.1", "22.5.0", "23.0.0"].map((version) => [version, check(version)]);
+  assert.deepEqual(found.map(([version, { level }]) => [version, level]), [["21.7.0", "fail"], ["22.4.1", "fail"], ["22.5.0", "ok"], ["23.0.0", "ok"]]);
+  for (const [version, { text }] of found.slice(0, 2)) assert.match(text, /22\.5/, version);
+  assert.equal(read(path.join(ROOT, "package.json")).engines.node, ">=22.5");
 });

@@ -61,11 +61,11 @@ function file(list, findings, { labels, windows, store, now }) {
     const mine = { category, kind: idea.suggest, words: words(idea.cause) };
     const learnIdeas = next.items.filter((one) => LEARN_TITLE.test(one.title)).map((one) => ({ one, shape: shapeOf(one) }));
     const sameKind = ({ shape }) => shape.category === category && shape.kind === mine.kind;
-    if (learnIdeas.some((entry) => sameKind(entry) && entry.one.resolution?.kind === "wont-do" && now - Date.parse(entry.one.resolution.at) < 30 * DAY)) continue;
+    if (learnIdeas.some((entry) => sameKind(entry) && ["wont-do", "dropped"].includes(entry.one.resolution?.kind) && now - Date.parse(entry.one.resolution.at) < 30 * DAY)) continue;
     const recent = (one) => now - Date.parse(one.addedAt) < 14 * DAY;
     const duplicate = next.items.find((one) => {
       const shape = shapeOf(one);
-      if (shape.category) return recent(one) && one.resolution?.kind !== "wont-do" && (sameKind({ shape }) || alike(mine.words, shape.words));
+      if (shape.category) return recent(one) && !["wont-do", "dropped"].includes(one.resolution?.kind) && (sameKind({ shape }) || alike(mine.words, shape.words));
       return one.stage === "inbox" && alike(mine.words, shape.words);
     });
     if (duplicate) {
@@ -120,7 +120,7 @@ function apply(rest, { store, out, err }) {
       const done = file(list, findings, { labels, windows, store, now });
       const first = !learned.some((fact) => fact.data?.first === true);
       // the fact first: a second apply of this pack finds it and files nothing
-      appendFact(store.factsFile, stamp({ story: null, kind: "learned", by: "learn", data: { pack: pack.pack, windows: windows.size, counts, filed: done.filed, refused: done.refused, ...(first ? { first: true } : {}) } }), now);
+      appendFact(store.factsFile, stamp({ story: null, kind: "learned", by: "learn", data: { pack: pack.pack, windows: windows.size, counts, noLine: pack.noLine, filed: done.filed, refused: done.refused, ...(first ? { first: true } : {}) } }), now);
       return { status: 200, ...done };
     });
     if (result.error) { err(`Learn: skipped (${result.error})`); return 0; }

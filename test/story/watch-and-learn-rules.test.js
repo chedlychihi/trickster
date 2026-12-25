@@ -48,7 +48,7 @@ test("redaction: a secret in an assistant turn or in a fact never reaches the pa
   lines.splice(0, 1, JSON.stringify({ type: "assistant", timestamp: new Date(at[0].first).toISOString(), message: { role: "assistant", content: [{ type: "text", text: `I set the token ${TOKEN} for you` }] } }));
   p.seedFacts([{ ts: new Date(at[0].first + 1000).toISOString(), kind: "note", story: "a-1", by: `owner ${TOKEN}` }]);
   const done = p.learn(["--transcript", p.write("secret.jsonl", lines)]);
-  assert.ok(!done.stdout.includes(TOKEN));
+  assert.ok(!done.packText.includes(TOKEN));
   assert.ok(done.pack.windows[0].turns.some((turn) => turn.text === "[redacted]"), "the turn with a hit becomes [redacted]");
   assert.ok(!JSON.stringify(done.pack.windows[0].facts).includes(TOKEN));
 });
@@ -124,7 +124,7 @@ test("dismissed: a declined learn idea blocks the same category", (t) => {
   const p = learnProject(t);
   p.round([SQ, SQ, SQ], { tag: "a" });
   const [first] = p.ideas();
-  p.ok("triage", String(first.id), "decline", "--reason", "not a problem");
+  p.ok("end", String(first.id), "dropped", "--why", "not a problem");
   p.round([SQ, SQ, SQ, SQ, SQ, SQ], { tag: "b", name: "b.jsonl", start: Date.now() + HOUR });
   assert.equal(p.list().items.filter((i) => /^Learn /.test(i.title)).length, 1, "nothing new for 30 days");
 });
@@ -134,7 +134,7 @@ test("the fact: counts only, no prompt text, storyless", (t) => {
   p.round([SQ, SQ, SQ, "correction"], { tag: "a", cause: () => "SECRETCAUSE" });
   const [fact] = p.learned();
   assert.equal(fact.story, null);
-  assert.deepEqual(Object.keys(fact.data).filter((k) => k !== "first").sort(), ["counts", "filed", "pack", "refused", "windows"]);
+  assert.deepEqual(Object.keys(fact.data).filter((k) => k !== "first").sort(), ["counts", "filed", "noLine", "pack", "refused", "windows"]);
   assert.equal(count(fact.data.filed), 1);
   assert.doesNotMatch(JSON.stringify(fact), /SECRETCAUSE|unique|status-question a/);
 });

@@ -71,6 +71,9 @@ test("scripts/ship/auto-ship.js starts the detached ship with the system's temp 
   const run = starting(t, s);
   const ctx = require(path.join(ROOT, "scripts", "ship", "context")).context(p.main);
   const store = require(path.join(ROOT, "scripts", "story", "store")).openStore(ctx.root, { config: ctx.config });
+  // a ship is due only once the head is approved (#1256, local route)
+  const head = require("node:child_process").execFileSync("git", ["rev-parse", "HEAD"], { cwd: p.wt, encoding: "utf8", windowsHide: true }).trim();
+  require(path.join(ROOT, "scripts", "story", "facts")).appendFact(path.join(store.dir, "facts.jsonl"), { story: "1", kind: "approved", by: "reviewer", data: { sha: head } });
   const line = require(file).autoShip(ctx.root, store, 1);
   assert.match(line, /ship of feature\/x started/, line);
   const ship = calls.find((call) => call[1].includes("ship"));

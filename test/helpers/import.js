@@ -2,6 +2,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, project, minimalConfig, copyTree, gitIn } = require("./project");
+const { record } = require(path.join(ROOT, "scripts/lanes/approval.js"));
+const { trustDir } = require(path.join(ROOT, "scripts/lib/main-checkout.js"));
 
 const extensions = [{ kind: "importer", name: "old-workflow", module: "tools/import/old-workflow.js" }];
 const config = (extra = {}) => minimalConfig({ extensions, branches: { base: "main" }, prGate: { status: "earlier checks" }, ...extra });
@@ -48,6 +50,11 @@ function snapshot(dir) {
 function ok(ran) { require("node:assert/strict").equal(ran.status, 0, ran.stderr || ran.error?.message); return ran.stdout; }
 /** An origin holding PR #19 of feature/old-change, green under the imported status context, and the env of a fake gh */
 function openImportedPr(p) {
+  // a project without a lane merges nothing (#1193): one lane on the base, approved in this clone
+  const lane = { name: "unit", command: "node --version", files: ["**"] };
+  put(path.join(p.main, "trickster.config.json"), { ...read(path.join(p.main, "trickster.config.json")), lanes: [lane], prGate: { ...read(path.join(p.main, "trickster.config.json")).prGate, profiles: { standard: { review: "none" } } } }); // #1307: about the import, not the review
+  p.git("commit", "-qm", "a lane", "trickster.config.json");
+  record(trustDir(p.main), lane.command);
   const remote = path.join(p.dir, "remote.git");
   gitIn(p.dir, "init", "--bare", "-q", remote);
   p.git("remote", "add", "origin", remote);

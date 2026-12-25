@@ -5,7 +5,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
-const { gateRefusal, batchRefusal } = require("../story/cards");
 const { parseReport } = require("../story/fact-lines");
 
 const SLOW_MS = 20000;
@@ -54,26 +53,22 @@ function briefFields(prompt, id) {
   return { ...(card && Number(card[1]) === id ? { branch: card[2] } : {}), ...(lens ? { lens } : {}) };
 }
 
-/** The start's gates: { why } (refused; `held`: by an in-flight cap), else { head } */
+/** The start's gates: { why, reasons } (refused; `held`: by an in-flight cap alone), else { head } */
 function startGates(ctx, role, story, prompt, mark = () => {}, { recovering = false } = {}) {
-  const refusal = ["builder", "codex", "test-writer"].includes(role) ? (!recovering && require("../story/round-cap").startRefusal(story)) || gateRefusal(ctx.store, story, { for: role }) || (!recovering && batchRefusal(ctx.store, story)) : null;
-  mark("card gate");
-  if (refusal) return { why: refusal };
-  // a builder or test-writer start over an in-flight cap: refused, naming the cap and the stories in flight
-  const held = ["builder", "test-writer"].includes(role) ? require("../story/mains").heldBy(ctx.store.read(), story, ctx.store.config, ctx.root) : null;
-  mark("in-flight caps");
-  if (held) return { held: true, why: `#${story.id} is held by ${held.cap} (${held.reason}): finish one in flight first, or raise ${held.knob || `stories.caps.${held.cap}`} in trickster.config.json` };
+  const list = require("./start-list");
+  const { reasons, held } = list.storyReasons(ctx, role, story, mark, { recovering });
+  if (reasons.length) return { why: list.listText(role, story.id, reasons), reasons, held };
   // #715: a reviewer starts on a built story at once, beside the check (review-gate.js reads no check state); only its brief's branch is refused
   const gate = require("./review-gate").atStart(ctx, { role, story, prompt });
   mark("review gate");
-  return gate?.refused ? { why: gate.refused } : { head: gate?.head };
+  return gate?.refused ? { why: gate.refused, reasons: [gate.refused] } : { head: gate?.head };
 }
 
 /** The story of a lost start, from the brief: { story, data } or { why } */
 function recover(ctx, role, brief) {
   if (typeof brief !== "string") return { why: "its brief could not be read" };
   const gates = require("./agent-gates");
-  const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(ctx.store.config).includes(role) });
+  const found = gates.storyIn(brief, ctx.store.read().items, { done: gates.reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role) });
   if (!found.story) return { why: `its brief ${found.why || found.main}` };
   const gate = startGates(ctx, role, found.story, brief, undefined, { recovering: true });
   return gate.why ? { story: null, refused: found.story.id, why: gate.why } : { story: found.story, data: briefFields(brief, found.story.id) };
@@ -124,8 +119,7 @@ function resume(input, ctx) {
   }
   const items = ctx.store.read().items;
   story ||= items.find((one) => one.id === id) || { id, title: "" };
-  if (require("../story/cards").mainStoryRefusal(items, story)) return;
-  const reviewer = require("./agent-gates").reviewersOf(ctx.store.config).includes(role);
+  const reviewer = require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
   const known = reviewer ? lensOf(input, ctx, id) : null;
   const lens = known?.lens || data.lens;
   lib.edit(ctx, (entries) => [...others(entries), lib.entryFor(role, story, since, { agentId: input.agent_id, ...ctx.session, ...(lens ? { lens } : {}), ...(reviewer && !known ? { lensUnknown: true } : {}) })]);
@@ -144,16 +138,13 @@ function tell(ctx, source, role, { why, refused }) {
   ];
   if (!rows.length) return;
   const cause = `${refused ? "the start's gate refused it: " : ""}${String(why).replace(/\s+/g, " ").slice(0, 300)}`;
-  fs.appendFileSync(lib.queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(`trickster: the ${role} agent's fact lines were NOT recorded (${cause}):\n${rows.join("\n")}`)}\n`);
+  lib.push(ctx.store.dir, ctx.session.session_id, `trickster: the ${role} agent's fact lines were NOT recorded (${cause}):\n${rows.join("\n")}`);
 }
 
-/** The main conversation's next tool use gets the queued lines, once: the rename lets only one hook take them */
+/** The main conversation's next tool use gets the queued lines, once */
 function deliver(file) {
-  const taken = `${file}.${process.pid}`;
-  try { fs.renameSync(file, taken); } catch { return; } // another hook took it
-  const texts = fs.readFileSync(taken, "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
-  fs.rmSync(taken, { force: true });
-  if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: [...new Set(texts)].join("\n") } }));
+  const texts = lib.take(file);
+  if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: texts.join("\n") } }));
 }
 
 module.exports = { stepTimer, briefOf, briefFields, startGates, lensOf, identify, resume, tell, deliver };

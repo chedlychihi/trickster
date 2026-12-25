@@ -10,6 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { validateSteps, runSteps } = require("./browser-steps");
+const align = () => require("./shot-align"); // loaded only when a shot measures (#825: module counts)
 const { spawn } = require("node:child_process");
 
 const NO_BROWSER = "No Chrome or Edge found: screenshots are skipped; install one or set ui.browser";
@@ -20,7 +21,7 @@ const HEIGHT_JS = "Math.max(document.documentElement.scrollHeight, document.body
 const WAIT_MS = 60000;
 const MEASURE_MS = 30000;
 const POLL_MS = 250;
-const USAGE = `usage: trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--breaks [--known <file>]] (N at most ${MAX_HEIGHT})`;
+const USAGE = `usage: trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--still] [--breaks [--known <file>]] (N at most ${MAX_HEIGHT})`;
 const BROWSER_ENV = "TRICKSTER_SHOT_BROWSER"; // the lane's resolved browserCommand, as JSON, for shoot.js
 
 /** The installed Chrome (first) or Edge, read only from `env`; null when none is there */
@@ -108,9 +109,17 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     await send("Page.enable", {}, sessionId);
     await send("Emulation.setDeviceMetricsOverride", { width, height: HEIGHT, deviceScaleFactor: 1, mobile: false }, sessionId);
-    await send("Page.navigate", { url }, sessionId);
+    const { errorText } = await send("Page.navigate", { url }, sessionId);
+    if (errorText && shoot?.breaks) throw new Error(`the page did not load (${errorText})`); // the browser's error page is not measured
     await load;
-    if (shoot) await runSteps(send, sessionId, shoot.steps);
+    const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId)).result?.value;
+    // #1322: a clicked head is read just before its click, and again just before the next click or after the last step
+    const jumps = [];
+    let open;
+    const close = async () => { if (open) jumps.push({ ...open, after: await evaluate(align().headExpression(open.selector)) }); open = null; };
+    const beforeClick = async (selector) => { await close(); const before = await evaluate(align().headExpression(selector)); if (before) open = { kind: "jumps", selector, before }; };
+    if (shoot) await runSteps(send, sessionId, shoot.steps, shoot.breaks ? beforeClick : undefined);
+    await close();
     const { result } = await send("Runtime.evaluate", { expression: HEIGHT_JS, returnByValue: true }, sessionId);
     if (!(Number(result?.value) > 0)) throw new Error(`no height (${JSON.stringify(result?.value)})`);
     const height = Math.min(MAX_HEIGHT, Math.ceil(Number(result.value)));
@@ -120,16 +129,20 @@ function devtoolsHeight(child, state, url, width, waitMs, shoot) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: forced, deviceScaleFactor: 1, mobile: false }, sessionId);
     await send("Page.bringToFront", {}, sessionId); // a background tab gives no frame to capture
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-    const records = shoot.breaks ? (await send("Runtime.evaluate", { expression: `(${require("./shot-breaks").collect})()`, returnByValue: true }, sessionId)).result?.value : undefined;
+    const page = shoot.breaks ? await evaluate(`document.fonts.ready.then(${require("./shot-breaks").collect})`) : undefined;
+    const records = page && [...page, ...await evaluate(align().signsExpression()), ...jumps];
     return { height: forced, data, records, capped: capped && !shoot.height };
   })();
   return Promise.race([steps, stop]).finally(() => clearTimeout(timer));
 }
 
+// --still: the page sees prefers-reduced-motion before it loads
+const stillArgs = (still) => (still ? ["--force-prefers-reduced-motion"] : []);
+
 /** { height } of the page at `width`, at most MAX_HEIGHT; not measurable: HEIGHT with a note */
-async function pageHeight(browser, url, width, { env = process.env, waitMs = MEASURE_MS } = {}) {
+async function pageHeight(browser, url, width, { env = process.env, waitMs = MEASURE_MS, still } = {}) {
   try {
-    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe"], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe", ...stillArgs(still)], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
       (child, state) => devtoolsHeight(child, state, url, width, waitMs));
     if (failed) throw failed;
     return { height: value };
@@ -139,12 +152,12 @@ async function pageHeight(browser, url, width, { env = process.env, waitMs = MEA
 }
 
 /** A page with steps: one session over the pipe, the picture written to `target`; { path } or { error } (a step's message too) */
-async function stepShot(browser, url, target, { width, height, env, waitMs, steps = [], breaks }) {
+async function stepShot(browser, url, target, { width, height, env, waitMs, steps = [], breaks, still }) {
+  fs.rmSync(target, { force: true }); // an old picture would read as done
   try {
-    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe"], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
+    const { value, failed } = await withBrowser(browser, ["--remote-debugging-pipe", ...stillArgs(still)], { env, stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
       (child, state) => devtoolsHeight(child, state, url, width, waitMs, { steps, height, breaks }));
     if (failed) return { error: `the browser did not start (${browser.file}): ${failed.message}` };
-    fs.rmSync(target, { force: true });
     fs.writeFileSync(target, Buffer.from(value.data, "base64"));
     return { path: target, records: value.records, note: value.capped ? `the page is taller than ${MAX_HEIGHT} px: the picture is cut there` : undefined };
   } catch (error) { return { error: error.message }; }
@@ -154,12 +167,12 @@ async function stepShot(browser, url, target, { width, height, env, waitMs, step
  * Pictures `url` into `out` (made absolute) in a window `width` wide and as tall as the page (measured first) or
  * `height`; done when the png is written and its size holds, or the browser exits. { path, note } or { error }.
  */
-async function takeShot(browser, url, out, { width = WIDTH, height, env = process.env, waitMs = WAIT_MS, steps, breaks } = {}) {
+async function takeShot(browser, url, out, { width = WIDTH, height, env = process.env, waitMs = WAIT_MS, steps, breaks, still } = {}) {
   const target = path.resolve(out);
-  if (steps?.length || breaks) return stepShot(browser, url, target, { width, height, env, waitMs, steps, breaks });
-  const measured = height ? { height } : await pageHeight(browser, url, width, { env });
+  if (steps?.length || breaks) return stepShot(browser, url, target, { width, height, env, waitMs, steps, breaks, still });
+  const measured = height ? { height } : await pageHeight(browser, url, width, { env, still });
   fs.rmSync(target, { force: true }); // an old picture would read as done
-  const { failed } = await withBrowser(browser, [`--screenshot=${target}`, `--window-size=${width},${measured.height}`, url], { env },
+  const { failed } = await withBrowser(browser, [`--screenshot=${target}`, `--window-size=${width},${measured.height}`, ...stillArgs(still), url], { env },
     async (child, state) => {
       const end = Date.now() + waitMs;
       for (let size = -1; !state.exited && Date.now() < end;) {
@@ -183,14 +196,15 @@ function readSteps(file) {
   return problems.length ? { error: `${file}: ${problems.join("; ")}` } : { steps };
 }
 
-/** `trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--breaks [--known <file>]]`: exit 0 with the picture's path, 1 on a refusal or error */
+/** `trickster shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--still] [--breaks [--known <file>]]`: exit 0 with the picture's path, 1 on a refusal or error */
 async function main(argv) {
   if (argv[0] === "--diff") return require("./picture-diff").main(argv.slice(1)); // compares two files, starts no browser
   const sizes = {}, rest = [];
-  let stepsFile, breaks = false, knownFile;
+  let stepsFile, breaks = false, still = false, knownFile;
   for (let at = 0; at < argv.length; at++) {
     if (argv[at] === "--steps") stepsFile = argv[++at] ?? "";
     else if (argv[at] === "--breaks") breaks = true;
+    else if (argv[at] === "--still") still = true;
     else if (argv[at] === "--known") knownFile = argv[++at] ?? "";
     else if (argv[at] === "--width" || argv[at] === "--height") sizes[argv[at].slice(2)] = Number(argv[++at]);
     else rest.push(argv[at]);
@@ -206,7 +220,7 @@ async function main(argv) {
   const browser = browserCommand(process.env, require("./config").loadConfig(root)?.ui?.browser);
   const unchecked = () => { if (breaks) console.log("breaks: not checked"); };
   if (!browser) { process.stderr.write(`${NO_BROWSER}\n`); unchecked(); return 1; }
-  const done = await takeShot(browser, url, out, { ...sizes, steps: read.steps, breaks });
+  const done = await takeShot(browser, url, out, { ...sizes, steps: read.steps, breaks, still });
   if (done.error) { process.stderr.write(`trickster shot: ${done.error}\n`); unchecked(); return 1; }
   if (done.note) process.stderr.write(`trickster shot: ${done.note}\n`);
   console.log(`shot: ${done.path}`);

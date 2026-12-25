@@ -29,20 +29,51 @@ function logCause(ctx, id, agentId, cause, passed) {
   }, { now: ctx.now }));
 }
 
+const SAYS_NOT_RUN = /^[ \t*-]*Not run:[ \t]*\S/mi;
+const NOT_RUN = 'The report does not say what it did not run: add, before "probe:", the line "Not run: <test files or lanes>: <why>" or "Not run: none", then report again';
+
+/** #1208: a builder's and a test-writer's hand-back without the line is asked for it, once per agent (a note on the story remembers) */
+function notRunAsk(ctx, { id, role, agentId, message }) {
+  if (!id || !["builder", "test-writer"].includes(role) || SAYS_NOT_RUN.test(String(message ?? ""))) return null;
+  return once(ctx, id, `asked for the "Not run:" line (${agentId})`, NOT_RUN);
+}
+
+/** `text` the first time `mark` is not yet on the story's log, else null */
+function once(ctx, id, mark, text) {
+  if ((ctx.store.read().items.find((one) => one.id === id)?.log || []).some((one) => one.type === "note" && one.text === mark)) return null;
+  const { logEntry } = require("../story/management");
+  const done = ctx.store.change((list) => require("../story/stories").withItem(list, String(id), (item) => logEntry(item, "note", mark, { by: "hook", now: ctx.now }), { now: ctx.now }));
+  return done.error ? null : text; // unrecorded it could be asked forever
+}
+
+const real = (file) => { try { return fs.realpathSync.native(file); } catch { const up = path.dirname(file); return up === file ? file : path.join(real(up), path.basename(file)); } };
+const gone = (file) => { try { fs.statSync(file); return false; } catch (error) { return error.code === "ENOENT"; } };
+
+/** #1190: a report naming a hand-off file that does not exist is asked for it, once; only an absolute path outside the main checkout */
+function handoffAsk(ctx, { id, agentId, message }) {
+  if (!id) return null;
+  const main = require("../lib/main-checkout").mainCheckout(ctx.root, { exec: lib.commonDir });
+  const absolute = process.platform === "win32" ? /^[A-Za-z]:[\\/]/ : /^\//;
+  const file = [...String(message ?? "").matchAll(/`([^`\n]+)`|([^\s`'"()<>]+)/g)].map((hit) => (hit[1] || hit[2]).replace(/[.,;:]+$/, ""))
+    .find((one) => absolute.test(one) && /hand-?off.*\.md$/i.test(one) && gone(one) && !(main && !/^\.\.([\\/]|$)/.test(path.relative(real(main), real(one))) && !path.isAbsolute(path.relative(real(main), real(one)))));
+  return file ? once(ctx, id, `asked for the hand-off file (${agentId})`, `The hand-off file ${file} does not exist: write it, or name the right one, then report again`) : null;
+}
+
 /** A hand-back → the refusal text (exit 2), or null: it passes, and a cause it passes with is told */
 function judge(ctx, { id, role, agentId = role, message }) {
   const check = require("../story/fact-check");
   keep(ctx, id, agentId, linesOf(message).slice(-8));
+  const unsaid = [notRunAsk(ctx, { id, role, agentId, message }), handoffAsk(ctx, { id, agentId, message })].filter(Boolean).join("; ") || null;
   const asked = check.refusal(ctx, { id, role, message });
   const cause = asked || require("../story/fact-lines").parseReport(message, role).facts.map((one) => check.factProblem(ctx, id, role, one, message)).find((one) => one.why && !one.ask)?.why;
-  if (!cause) return null;
+  if (!cause) return unsaid;
   const mark = `fact line refused (${agentId})`;
   const earlier = (ctx.store.read().items.find((one) => one.id === id)?.log || []).filter((one) => one.type === "note" && String(one.text).startsWith(mark)).length;
   const refused = asked && earlier < 2;
   logCause(ctx, id, agentId, cause, !refused);
-  if (refused) return asked;
+  if (refused) return [asked, unsaid].filter(Boolean).join("; ");
   fs.appendFileSync(lib.queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(`trickster: #${id}'s ${role} fact line was not recorded, its hand-back passed (${cause.slice(0, 300)}); if the line is true: trickster story refact ${id}`)}\n`);
-  return null;
+  return unsaid;
 }
 
 /** The text a card refusal adds: the story's last refusal note, or "" */

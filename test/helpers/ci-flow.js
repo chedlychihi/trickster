@@ -99,4 +99,24 @@ const withLimits = (text, linux, windows) => [["ubuntu", linux], ["windows", win
   out.replace(new RegExp(String.raw`(^  lanes-${system}:\n[\s\S]*?^    timeout-minutes: )\d+`, "m"), (_, head) => head + minutes), text);
 const withLine = (text, value) => withLimits(text, value, value);
 
-module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles, pinMerge, withLine, withLimits };
+const PLAN_LINE = "          GH_TOKEN: ${{ github.token }}\n";
+/** `text` as it was before #1269: the plan step of runs on main and at night without the token (fails when it has none) */
+function beforeTimes(text) {
+  const [head, main, ...more] = text.split(/(?=^        id: all$)/m);
+  const end = main?.indexOf("\n\n  lanes-ubuntu:") ?? -1;
+  if (end < 0 || more.length || !main.slice(0, end + 1).includes(PLAN_LINE)) throw new Error("the plan step of runs on main has no GH_TOKEN");
+  return head + main.replace(PLAN_LINE, "");
+}
+
+/** A template filled with the steps written before #1326 (item 11 keeps them as trickster-ci-steps-1307.yml), as a release then wrote it */
+function oldWorkflow(name) {
+  const file = (one) => path.join(ROOT, "scripts", "install", one);
+  const read = (one) => fs.readFileSync(file(one), "utf8").replace(/\r\n/g, "\n");
+  const steps = read(fs.existsSync(file("trickster-ci-steps-1307.yml")) ? "trickster-ci-steps-1307.yml" : "trickster-ci-steps.yml")
+    .split("__OWNER__").join(require("../../hooks/pinned").OWNER);
+  const { linux, windows } = require("../../scripts/install/ci-workflow").limitsOf();
+  return read(name).split("__STEPS__\n").join(steps).replace("__LINUX__", String(linux)).replace("__WINDOWS__", String(windows))
+    .replace("__LIMIT__", `\${{ matrix.os == 'windows-latest' && ${windows} || ${linux} }}`);
+}
+
+module.exports = { FLOW, trickster, publicEnv, savedPin, cli, setup, configured, flowText, flowFiles, pinMerge, withLine, withLimits, beforeTimes, oldWorkflow };

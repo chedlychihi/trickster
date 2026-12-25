@@ -1,67 +1,184 @@
-// Done under the Board (docs/specs/new-dashboard.md, value 5; dash-7, dash-28; docs/specs/keep-light.md, value 3): the finished stories
-// by day in plain words, "since you left" as the first choice when the browser knows when the owner last looked, and one line of numbers:
-// finished, agent runs, problems the reviewers caught (the server's `numbers`). The rows are read when Done is seen, 30 at a time.
-import { useRef } from "preact/hooks";
+// The Done section under the Plan (docs/specs/done-section.md, #1194; two halves: board-hotfix.md, values 5 to 9): what is new since
+// you last looked at the left, the days before at the right. The head is drawn from `doneHead` of /api/state; the rows are read while
+// it is open (use-done.js).
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Section, Segments, HeadSign } from "../Section.jsx";
+import { Group } from "../../shared/List.jsx";
+import { Foot } from "../../shared/Foot.jsx";
+import { Splitter, halfUnit } from "../Splitter.jsx";
+import { useSize } from "../sizes.js";
+import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Icon } from "../../shared/Icon.jsx";
-import { dayWords, plural, startOfDay, titleOf } from "../../shared/words.js";
-import { aboutOf } from "../data.js";
 import { useDone } from "./use-done.js";
+import { Closed, Fixes, StoryRow, Tick, factsOf } from "./Rows.jsx";
+import { Days } from "./Days.jsx";
+import { Report, Went } from "./Went.jsx";
+import { countWords, dayName, daysWords, timeWords } from "./words.js";
 
-const DAY = 86400000;
-const RANGES = [["since", "Since you left"], ["7d", "7 days"], ["all", "All"]];
+const HEAD = 48, ROW = 51, ROWS = 7; // a group head, a row, the rows a half starts with: the handle steps by a row
+const GROUPS = { new: "New", better: "Better", fixed: "Fixed", none: "Not described yet" };
+const sinceWords = (since, now) => timeWords(since, now).replace(/^today, /, "");
 
-/** The server's rows, newest first, by day: [[day start or 0 for no finish time, [row]]] */
-function byDay(rows) {
-  const days = new Map();
-  for (const row of rows) {
-    const day = row.doneAt ? startOfDay(Date.parse(row.doneAt)) : 0;
-    days.set(day, [...(days.get(day) || []), row]);
-  }
-  return [...days];
+/** The closed head (look, part 1): answer, bar with its words, and the newest story */
+function headOf(head, base, now) {
+  const { merged = 0, total = 0, open = { all: 0, waits: 0 }, newest, since = now } = head;
+  const answer = total === 0 ? "Nothing finished yet" : !merged ? `None since ${sinceWords(since, now)}`
+    : <><span class="t-new">{merged}</span> {base > 0 ? `since ${sinceWords(since, now)}` : "in the last 24 hours"}</>;
+  const bar = open.all > 0 || (merged > 0 && base > 0);
+  const tones = [...Array(merged).fill("green"), ...Array(open.all - open.waits).fill("work"), ...Array(open.waits).fill("you")];
+  const words = !open.all ? "all finished" : `${open.all} not finished${open.waits ? `, ${open.waits} ${open.waits === 1 ? "waits" : "wait"} for you` : ""}`;
+  const [name, time] = newest ? factsOf(newest, now) : [];
+  const story = newest && <StoryLine line={false} id={newest.id} title={newest.recap?.what || newest.short || newest.title} full={newest.recap?.what || newest.title}
+    lead={<HeadSign><Tick /></HeadSign>} facts={[name, time && (merged ? time : `the last one, ${time}`)]} />;
+  return { answer, bar: bar ? <Segments tones={tones} /> : null, caption: bar ? words : undefined, lead: { closed: story } };
 }
 
-const Failed = ({ more, what, retry }) => <p class="doc-failed" data-more={more || undefined} role="alert"><Icon name="alert" size={18} /> Could not load {what} · <button type="button" class="lk" data-retry onClick={retry}>Try again</button></p>;
-const Waiting = ({ rows }) => <div class="day" aria-hidden="true"><div class="sk done-wait-day" /><div class="tb done-wait">{Array.from({ length: rows }, (_, n) => <div key={n} class="sk" />)}</div></div>;
+/** What scrolls a half: itself, or under 1000 px the one column around both */
+const scrollerOf = (box) => {
+  const pair = box.closest?.(".done-pair");
+  return pair && getComputedStyle(pair).overflowY === "auto" ? pair : box;
+};
+/** What lies under the view of a half, by `data-of`, how far it is scrolled and its whole height; nothing below without a layout */
+function measure(box) {
+  const root = scrollerOf(box), view = { below: {}, top: root.scrollTop || 0, full: root.scrollHeight || 0, openHead: false };
+  if (!box.getBoundingClientRect || !root.clientHeight) return view;
+  const edge = root.getBoundingClientRect().bottom + 1, under = (row) => row.getBoundingClientRect().bottom > edge;
+  for (const row of box.querySelectorAll("[data-of]")) {
+    if (under(row)) view.below[row.getAttribute("data-of")] = (view.below[row.getAttribute("data-of")] || 0) + Number(row.getAttribute("data-count") ?? 1);
+  }
+  const head = box.querySelector(".done-day[data-open]>.done-day-head");
+  view.openHead = Boolean(head) && !under(head);
+  return view;
+}
+const NONE = { below: {}, top: 0, full: 0, openHead: false };
 
-export function Done({ total, numbers, base, range, onRange, now, doneRef }) {
-  const own = useRef(null);
-  const list = useDone(own, range, base, total);
-  const wide = range === "since" ? (now - base <= DAY ? "today" : now - base <= 7 * DAY ? "days7" : "days30") : "days7";
+export function Done({ meta, clock, seen, onLook, reports }) {
+  const head = meta.doneHead || {};
+  const fold = useRef(null), boxes = [useRef(null), useRef(null)], pair = useRef(null), hold = useRef(null);
+  const [open, setOpen] = useState(false), [shown, setShown] = useState({}), [views, setViews] = useState([NONE, NONE]), [tall,setTall]=useState([false,false]);
+  const smallSay=useRef(["",""]);
+  const scrolledAway = () => [pair, ...boxes].some((ref) => (ref.current?.scrollTop || 0) > 0);
+  hold.current = () => scrolledAway() || Object.values(shown).some(Boolean);
+  const done = useDone(fold, open, seen.base || "", head.rev, hold);
+  const { data, lists, failed } = done;
+  const size = useSize("done-rows", ROWS, 1, Math.max(1, Math.ceil((Math.max(views[0].full, views[1].full) - HEAD) / ROW)));
+  const half = useSize("done-half", 50, 30, 70);
+  const high = HEAD + size.value * ROW;
+
+  const nothing = Boolean(data) && (data.empty ?? (!data.merged && !data.closed)); // then the newest day takes the left half
+  const days = lists?.days, today = nothing ? days?.rows[0] : undefined;
+  const rest = days ? days.rows.slice(today ? 1 : 0) : [], unreadDays = days ? days.total - days.rows.length : 0;
+  const todayList = today && `merged&day=${today.day}`, todayClosed = today && `closed&day=${today.day}`;
+  const results = lists?.results, unread = results ? results.total - results.rows.length : 0;
+  const unreadToday = today ? today.merged - (lists[todayList]?.rows.length || 0) : 0;
+  const readLeft = () => { if (today) done.more(todayList); else if (unread > 0) done.more("results"); };
+  const readRight = () => done.more("days");
+
+  const look = () => {
+    const next = boxes.map((ref) => (ref.current ? measure(ref.current) : NONE));
+    if (JSON.stringify(next) !== JSON.stringify(views)) setViews(next);
+  };
+  useLayoutEffect(look);
+  useLayoutEffect(() => { done.release(); }, [shown]);
+  useLayoutEffect(() => { // the last row read comes into view: the next 20
+    const watch = (box, on, rows, read) => {
+      const last = on && [...(box.current?.querySelectorAll(rows) || [])].at(-1);
+      if (!last) return undefined;
+      const observer = new IntersectionObserver((entries) => { if (entries.some((one) => one.isIntersecting)) queueMicrotask(read); }, { root: scrollerOf(box.current), rootMargin: "200px" });
+      observer.observe(last);
+      return observer;
+    };
+    const watched = [watch(boxes[0], unread > 0 || unreadToday > 0, "[data-done-result]", readLeft), watch(boxes[1], unreadDays > 0, "[data-day]", readRight)];
+    return () => watched.forEach((observer) => observer?.disconnect());
+  }, [results?.rows.length, unread > 0, days?.rows.length, unreadDays > 0, lists?.[todayList]?.rows.length]);
+  useLayoutEffect(() => { // the stories of the days that show them; a new visit has read no list yet
+    for (const day of [today?.day, shown.day]) if (day && lists && !lists[`merged&day=${day}`]) done.more(`merged&day=${day}`);
+  }, [today?.day, shown.day, data]);
+
+  const toggle = (name) => () => {
+    setShown((was) => ({ ...was, [name]: !was[name] }));
+    if (!shown[name] && !lists?.[name]) done.more(name);
+  };
+  const toggleDay = (day) => () => setShown((was) => ({ ...Object.fromEntries(Object.entries(was).filter(([name]) => !name.includes("&day="))), day: shown.day === day ? null : day }));
+  const scrolled = (read) => (event) => {
+    const el = event.currentTarget;
+    if (el.clientHeight && el.scrollTop + el.clientHeight >= el.scrollHeight - 200) read();
+    look();
+    done.release();
+  };
+  const onward = (box, say, read) => () => {
+    const side=boxes.indexOf(box), el=scrollerOf(box.current);
+    if(!tall[side]) { read(); done.fresh(); } else el.scrollTop=0;
+    setTall(was=>was.map((on,at)=>at===side ? !on : on));
+    look();done.release();
+  };
+
+  const kinds = data?.kinds, described = kinds ? kinds.new + kinds.better + kinds.fixed > 0 : false;
+  const [left, right] = views, below = (view, of) => view.below[of] || 0;
+  const unreadKind = (kind) => kinds[kind] - (results?.rows || []).filter((row) => (row.recap ? row.recap.kind : "none") === kind).length;
+  const leftParts = !data ? [] : today
+    ? [[below(left, "today") + unreadToday, today.day === "none" ? "with no date" : dayName(today.day, clock).startsWith("Today") ? "today" : `on ${dayName(today.day, clock).split(" ")[0]}`], [below(left, "closed"), "closed"]]
+    : [...["new", "better", "none"].map((kind) => [below(left, kind) + (results ? unreadKind(kind) : 0), kind === "none" ? (described ? "not described" : "") : kind]), [below(left, "fixed"), "fixed"], [below(left, "closed"), "closed"]];
+  const daysBelow = below(right, "days") + unreadDays;
+  const openName = shown.day && shown.day !== "none" ? `on ${dayName(shown.day, clock).split(" ")[0]}` : "with no date";
+  const leftSay = countWords(leftParts);
+  const rightSay = daysWords(right.openHead ? below(right, "open") : 0, openName, daysBelow);
+  // one column: the left half's counts and the days; with nothing left above, what the right half would say
+  const oneSay = leftSay ? countWords([...leftParts, [daysBelow, daysBelow === 1 ? "day" : "days"]]) : rightSay;
+  const foot = (box,say,view,read,at = boxes.indexOf(box)) => { // `at`: whose words; one column has its own
+    const side=boxes.indexOf(box);
+    if(!tall[side] && !view.top) smallSay.current[at]=say;
+    return data && size.value < 20 && (smallSay.current[at] || tall[side]) && <Foot say={smallSay.current[at]} expanded={tall[side]} below={tall[side] ? Object.values(view.below).reduce((a,b)=>a+b,0) : 0} onClick={onward(box,say,read)} />;
+  };
+  const height=side=>HEAD+Math.max(size.value,tall[side] ? size.value>=12 ? 20 : 12 : 0)*ROW;
+
+  const rows = (kind) => (results?.rows || []).filter((row) => (row.recap ? row.recap.kind : "none") === kind)
+    .map((row) => <div key={row.id} data-done-result><StoryRow row={row} now={clock} onLook={onLook} of={kind} /></div>);
+  const group = (kind) => {
+    if (!kinds[kind]) return null;
+    const inside = kind === "fixed"
+      ? <Fixes count={kinds.fixed} names={data.fixed} open={shown.fixed} toggle={toggle("fixed")} list={lists.fixed} more={() => done.more("fixed")} now={clock} onLook={onLook} />
+      : rows(kind);
+    if (kind !== "fixed" && !inside.length) return null; // its page is not read yet
+    return <div data-done-group={kind} key={kind}>
+      {described ? <Group name={GROUPS[kind]} count={kinds[kind]}>{inside}</Group> : inside}
+    </div>;
+  };
+  const closedLine = (count, name, label, grouped) => <Closed grouped={grouped} label={label} count={count} open={shown[name]} toggle={toggle(name)} list={lists[name]} more={() => done.more(name)} of="closed" />;
+  const line = failed && <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load finished stories · <button type="button" class="lk" data-retry onClick={done.retry}>Try again</button></p>;
+
   return (
-    <section class="done" data-done ref={(el) => { own.current = el; if (doneRef) doneRef.current = el; }}>
-      <div class="done-h">
-        <h2>Done<span>{plural(total, "story", "stories")}</span></h2>
-        <div class="seg" role="group" aria-label="Range">
-          {RANGES.filter(([id]) => id !== "since" || base > 0).map(([id, label]) => <button key={id} type="button" data-done-range={id} aria-pressed={range === id} onClick={() => onRange(id)}>{label}</button>)}
-        </div>
-      </div>
-      {list.failed && <Failed what="finished stories" retry={list.retry} />}
-      {!list.rows && !list.failed && <><div class="sk done-wait-sum" aria-hidden="true" /><Waiting rows={3} /></>}
-      {list.rows && <>
-        <p class="sum" data-done-sum>
-          <b>{list.total} finished</b>{range !== "all" && numbers ? <> · {numbers.runs[wide]} agent runs · {plural(numbers.caught[wide], "problem")} caught by reviewers before {numbers.caught[wide] === 1 ? "it" : "they"} reached you</> : null}
-        </p>
-        {list.total === 0 && <div class="empty"><b>{range === "since" ? "Nothing finished since you left" : "Nothing finished in this time"}</b><p>The last 7 days are one click away.</p></div>}
-        {byDay(list.rows).map(([day, rows]) => {
-          const words = day ? dayWords(day, now) : { word: "No date", date: "" };
-          return (
-            <div class="day" data-day key={day}>
-              <h3>{words.word} <span>{words.date}</span></h3>
-              <div class="tb">
-                {rows.map((row) => (
-                  <a class="ev" data-done-item={row.id} key={row.id} href={`/story/${row.id}`}>
-                    <span class="tick"><Icon name="check" size={12} /></span>
-                    <span class="ev-t"><b data-done-title title={row.title}>{titleOf(row)}</b>{aboutOf(row) ? <p>{aboutOf(row)}</p> : null}</span>
-                    <span class="n">#{row.id}</span><Icon name="right" size={14} />
-                  </a>))}
-              </div>
+    <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
+      size={data && size.max > 1 ? size : null} sizeSay={`${high} px high`}>
+      {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
+      {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
+        <Went data={data} meta={meta} clock={clock} />
+        <div class="done-pair" style={{"--high":`${height(0)}px`}} ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
+          <div class="done-half" data-half="left" style={{"--high":`${height(0)}px`}}>
+            <div class="scroll" data-done-scroll data-under={left.top ? "" : undefined} ref={boxes[0]} onScroll={scrolled(readLeft)}>
+              {data.report && <div class="done-report"><Report report={data.report} clock={clock} reports={reports} /></div>}
+              {!today && Object.keys(GROUPS).map(group)}
+              {!today && data.closed > 0 && closedLine(data.closed, "closed", described ? "Without a change of their own" : `${data.closed} closed without a change of their own`, described)}
+              {today && <div data-done-group="today" data-day={today.day}>
+                <Group name={dayName(today.day, clock)} count={today.merged ? `${today.merged} merged` : "none merged"}>
+                  {lists[todayList]?.rows.map((row) => <div key={row.id} data-done-result><StoryRow hour row={row} now={clock} onLook={onLook} of="today" /></div>)}
+                  {today.closed > 0 && closedLine(today.closed, todayClosed, `${today.closed} closed without a change of their own`)}
+                </Group>
+              </div>}
             </div>
-          );
-        })}
-        {list.more === "loading" && <Waiting rows={2} />}
-        {list.more === "failed" && <Failed more what="more stories" retry={list.showMore} />}
-        {!list.more && list.total > list.rows.length && <button type="button" class="more" onClick={list.showMore}>Show more {list.total - list.rows.length}</button>}
-      </>}
-    </section>
+            {foot(boxes[0], leftSay, left, readLeft)}
+          </div>
+          <div class="done-half" data-half="right" style={{"--high":`${height(1)}px`}}>
+            <div class="scroll" data-done-scroll data-under={right.top ? "" : undefined} ref={boxes[1]} onScroll={scrolled(readRight)}>
+              {rest.length > 0 && <Days rows={rest} total={days.total - (today ? 1 : 0)} open={shown.day} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} now={clock} onLook={onLook} />}
+            </div>
+            {foot(boxes[1], rightSay, right, readRight)}
+          </div>
+        </div>
+        <Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />
+      </div>}
+      {data && <div class="done-one-foot">{foot(boxes[0], oneSay, { ...left, below: { ...right.below, ...left.below } }, () => { readLeft(); readRight(); }, 2)}</div>}
+      {line && <Foot>{line}</Foot>}
+    </Section>
   );
 }

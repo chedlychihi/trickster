@@ -54,9 +54,6 @@ function backlogPrs(sync, { startedAt, env, cwd }) {
     warning: `GitHub backlog walk reached ${MAX_PAGES} pages: the last sync is kept; older PRs continue next tick` };
 }
 
-/** A main story the old-merge repair leaves alone: it only groups, or has no part its own merge would be the first of */
-const bareMain = (list, own) => own.level === "main" && !own.leaf && (require("./mains").theme(own) || !list.items.some((item) => item.parent === own.id));
-
 /**
  * Pure: the facts and foreign stories the PRs add → { facts: [{ story, kind, by, data }], foreign: [...] }. A merge
  * matches a non-Inbox story's own PR and branch first, then its ref or link. Ambiguous open PR links are skipped.
@@ -76,7 +73,7 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
     // A lettered ref is this clone's only when the letters match: a clone with no letter yet owns none (b-1 is never #1)
     const own = linkedOnly ? open[0] : exact || (ref && ref.clone === clone ? list.items.find((item) => item.id === ref.id) : linked);
     if (own?.reopenedPr === pr.number) continue;
-    if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || bareMain(list, own) || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
+    if (linkedOnly && (!own || own.link.branch !== pr.headRefName || own.hold || !Number.isFinite(Date.parse(pr.mergedAt)))) continue;
     const story = own ? refOf(own.id, clone) : ref && ref.clone !== clone && kind === "merged" ? `${ref.clone}-${ref.id}` : null;
     if (!story || (kind === "closed" && own?.link?.pr !== pr.number)) continue;
     // The foreign story is kept even when its fact was seen before (a tick whose save was refused tries again)
@@ -93,18 +90,23 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
 /** Re-read links and known facts, choose owners and append while holding the store lock, also for simultaneous ticks. */
 function recordPrs(store, prs, options) {
   const saved = store.change((list) => {
-    const found = factsOf(list, prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir, options);
+    const known = Facts.readFacts(store.factsFile).facts;
+    const found = factsOf(list, prs, known, store.clone(), store.dir, options);
     if (!found.facts.length && !found.foreign.length) return { status: 200, found };
     let items = list.items;
-    for (const { own, ...fact } of found.facts) {
+    const here = Facts.commitsHere(store.root, found.facts.map((one) => one.data.sha));
+    for (const one of found.facts) {
+      const { own, ...fact } = one;
       if (own && fact.kind === "merged") items = items.map((item) => item.id === parseRef(fact.story).id
         ? { ...item, storyBranchRule: require("./branch-setting").ruleOf(store, item) } : item);
-      Facts.appendFact(store.factsFile, Facts.stamp(fact), store.now());
+      const written = Facts.withFiles(store.root, fact, fact.kind === "merged" ? { kind: own ? list.items.find((item) => item.id === parseRef(fact.story).id)?.kind : undefined, own: known.filter((all) => all.story === fact.story), here } : {});
+      one.data = written.data;
+      Facts.appendFact(store.factsFile, Facts.stamp(written), store.now());
     }
     const refs = new Set(list.foreign.map((one) => one.ref));
     return { status: 200, found, list: { ...list, items, foreign: [...list.foreign, ...found.foreign.filter((one) => !refs.has(one.ref))] } };
   });
-  if (!saved.error) for (const fact of saved.found.facts.filter((one) => one.own && one.kind === "merged")) {
+  if (!saved.error) for (const fact of saved.found.facts.filter((one) => one.own && Facts.isWork(one))) {
     require("./first-use").afterMerge(store, parseRef(fact.story).id, fact.story);
   }
   return saved;
@@ -113,17 +115,18 @@ function recordPrs(store, prs, options) {
 /** One tick: GitHub's PRs → facts (each once), the foreign stories kept, then one reconcile; GitHub unread: an error, nothing written */
 function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   // finished main stories close after the facts are in (story-pipeline R8); a subagent's tick closes nothing
-  const upkeep = () => (env.TRICKSTER_AGENT || caller?.() ? [] : require("./upkeep").pass(store));
   if (pr !== undefined) {
     const repaired = require("./watcher-merge").repair(store, pr, { env, cwd, repo, closedPrs, factsOf });
-    if (!repaired.error) upkeep();
     return repaired;
   }
   const syncFile = path.join(store.dir, "sync.json");
   const sync = readJson(syncFile, {});
   const startedAt = new Date(store.now()).toISOString();
   let read;
-  try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) { return { status: 502, error: `GitHub not read: ${error.message}` }; }
+  try { read = backlogPrs(sync, { startedAt, env, cwd }); } catch (error) {
+    require("./git-done").merged(store); // #1192: without GitHub, git says what stands on the base
+    return { status: 502, error: `GitHub not read: ${error.message}` };
+  }
   // facts not applied yet and the one-time repair first: a worked story is out of the Inbox before the link match
   const ready = store.reconcile();
   if (ready.error) return { status: ready.status, error: `Stories not reconciled: ${ready.error}` };
@@ -133,8 +136,10 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   const agents = staleAgents(store, sync.agentsSeen);
   for (const item of agents.stale) store.record({ story: String(item.id), kind: "agent-stopped", by: "watcher", via: "watcher", data: { role: item.agent } }, { reconcile: false });
   const cloud = require("./cloud").cloudReturns(store, { cwd }); // docs/specs/cloud-return.md
+  const reverted = require("./git-done").reverts(store, read.prs);
   let done = store.reconcile();
   if (done.error) return { status: done.status, error: `Stories not reconciled: ${done.error}` };
+  require("./git-done").toTop(store, reverted);
   // the view the stages derive from (stageOf); gh unread: the last view stays and shows its age
   const View = require("./view");
   const seen = View.observe({ root: store.root, items: store.read().items, base: store.config.branches?.base, env, now: store.now() });
@@ -154,7 +159,7 @@ function tick(store, { env = process.env, cwd, pr, repo, caller } = {}) {
   if (read.backlog) next.backlog = read.backlog;
   else delete next.backlog;
   writeJson(syncFile, next);
-  return { status: 200, upkeep: upkeep(), recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
+  return { status: 200, recorded: found.facts.length + recovered, foreign: found.foreign.length, refusals: done.refusals || [], cloud,
     ...(read.warning ? { warning: read.warning } : {}) };
 }
 
@@ -209,7 +214,7 @@ function watch(store, { once = false, env = process.env, out = console.log, err 
     if (done.error) err(done.error);
     if (done.warning) err(done.warning);
     if (!done.error) out(`Watcher: ${done.recorded} fact${done.recorded === 1 ? "" : "s"} recorded, ${done.foreign} from the other clone${done.refusals.length ? `; refused: ${done.refusals.join("; ")}` : ""}`);
-    for (const line of [...(done.cloud || []), ...(done.upkeep || [])]) out(line);
+    for (const line of done.cloud || []) out(line);
     return done.error ? 1 : 0;
   };
   // the daily upkeep (daily.js), after the tick and whatever GitHub answered; a subagent's tick runs none

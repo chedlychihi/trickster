@@ -51,7 +51,7 @@ function sample(t) {
   return { where, ids: { blocker: blocker.id, cap: cap.id, look: look.id, prop: prop.id, both: both.id, idle: idle.id, busy: busy.id } };
 }
 
-test("the needs list holds each kind once, one row a story, in the order of the table, and the count is its length", { timeout: 120000 }, async (t) => {
+test("the needs list holds each kind once, one row a story, longest wait first, and the count is its length", { timeout: 120000 }, async (t) => {
   const { where, ids } = sample(t);
   const body = await state(await serve(t, where.main));
   const list = body.status.needsList;
@@ -62,8 +62,8 @@ test("the needs list holds each kind once, one row a story, in the order of the 
   assert.equal(new Set(list.filter((row) => row.id !== undefined && row.id !== null).map((row) => row.id)).size, list.filter((row) => row.id !== undefined && row.id !== null).length, "one row a story");
   assert.equal(rowsOf(body).filter((row) => row.id === ids.both).length, 1);
   assert.equal(rowsOf(body).find((row) => row.id === ids.both).kind, "question", "its first kind: the question, not the look");
-  const order = ["blocker", "round cap", "question", "look", "merge", "codex", "proposal", "check"];
-  assert.deepEqual([...kinds].sort((a, b) => order.indexOf(a) - order.indexOf(b)), kinds, "the order of the spec table");
+  const waited = list.filter((row) => row.kind !== "drift").map((row) => Date.parse(row.since) || Infinity);
+  assert.deepEqual(waited, [...waited].sort((a, b) => a - b), "longest wait first, an unknown time last (#965)");
   for (const row of list.filter((one) => one.id)) assert.equal(row.updatedAt, where.store.read().items.find((one) => one.id === row.id).updatedAt, `row ${row.id} carries the story's updatedAt`);
 });
 
@@ -100,7 +100,7 @@ test("answering a question takes its row off the list once: the count goes down 
   const before = await state(dashboard);
   const row = rowsOf(before).find((one) => one.id === ids.blocker);
   const origin = `http://127.0.0.1:${dashboard.address().port}`;
-  const answered = await ask(dashboard, row.address, { method: "POST", origin, token: TOKEN, body: { text: "key is in the vault", expect: row.updatedAt } });
+  const answered = await ask(dashboard, row.address, { method: "POST", origin, token: TOKEN, headers: { "sec-fetch-site": "same-origin" }, body: { text: "key is in the vault", expect: row.updatedAt } });
   assert.equal(answered.status, 200, answered.body);
   const after = await state(dashboard);
   assert.equal(after.status.needsList.length, before.status.needsList.length - 1);
