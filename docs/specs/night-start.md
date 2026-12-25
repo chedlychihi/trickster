@@ -28,8 +28,8 @@ One row per open story above the line, in line order: no agent, no GitHub call (
 | `left out: <risky route \| on hold \| too big>` | `startsOf` (risky, hold), `heldBig` |
 | `needs your answer: <spec path or needs line>` | a `needs` line, open proposals, or reason: no owner yes, or values changed since it |
 | `running`, `goes on: <stage>` | a story already started: with an agent, without one |
-| `trickster writes its spec first` | reason: no spec, or no critic yet |
-| `trickster finishes its spec first: <plain line>` | any other line of `assess` or `readRefusal` |
+| "trickster writes its spec first" | reason: no spec, or no critic yet |
+| "trickster finishes its spec first: (plain line)" | any other line of `assess` or `readRefusal` |
 | `ready, starts after #n` | waits for a story, or shares a file with one |
 | `ready, waits for a place` | all places taken |
 | `ready, no spec needed` | a kind outside `prGate.testsFirst` |
