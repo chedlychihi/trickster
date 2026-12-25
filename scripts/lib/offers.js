@@ -28,7 +28,7 @@ function offer(store, name, agent = null, out = console.log) {
     if ([...first].filter((story) => more.every((set) => set.has(story))).length < tip.count) return;
     appendFact(store.factsFile, { kind: "offered", story: null, by: "tool", data: { switch: name } }, store.now());
     out(tip.text);
-  } catch { /* a tip is never worth a failed command */ }
+  } catch (error) { console.error(`note: no tip for ${name}: ${error.message}`); } // a tip is never worth a failed command
 }
 
 module.exports = { offer };
