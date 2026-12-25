@@ -1,4 +1,5 @@
 <!-- template: spec v4 -->
+# Night start (#1318)
 Feature: A night or Away starts with its stories listed and its open questions asked
 Targets: none (no screen change)
 Goal: the owner answers what would block a story before leaving, instead of finding it undone on return.
