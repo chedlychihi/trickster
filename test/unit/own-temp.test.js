@@ -32,6 +32,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { project, ROOT } = require("../helpers/project");
 const { scene, link, same, startOf, freePid, own } = require("../helpers/own-temp");
+delete process.env.GITHUB_ACTIONS; // these are the rules outside a GitHub job; inside one: own-temp-github.test.js
 
 /** a scene whose root is the module's root for this test */
 function rooted(t) {
