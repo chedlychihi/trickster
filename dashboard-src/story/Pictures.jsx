@@ -1,7 +1,6 @@
 // One large picture, the board's strip (swipe, arrow keys, neighbours only); a click opens the picture window (value 5, #1186).
 import { useState } from "preact/hooks";
-import { PictureStrip } from "../shared/PictureStrip.jsx";
-import { Icon } from "../shared/Icon.jsx";
+import { PictureArrows, PictureStrip } from "../shared/PictureStrip.jsx";
 import { Group } from "./Group.jsx";
 
 export const shotsOf = (pictures = []) => pictures.map((one) => ({ src: `/api/pictures/${encodeURIComponent(one.name)}`, name: one.label || one.name }));
@@ -16,8 +15,7 @@ export function Pictures({ pictures, onOpen }) {
     <figure class="story-shot" data-picture>
       <PictureStrip pictures={shots} at={at} onAt={select} onOpen={onOpen} />
       <figcaption><b>{shots[at].name}</b><span>{at + 1} of {shots.length}</span>
-        {shots.length > 1 && [[-1, "Previous picture", at === 0], [1, "Next picture", at === shots.length - 1]].map(([way, label, end]) =>
-          <button key={label} type="button" class="btn" data-way={way} aria-label={label} aria-disabled={end || undefined} onClick={() => move(way)}><Icon name="right" size={12} /></button>)}
+        <PictureArrows at={at} count={shots.length} step={move} looks={["btn", "btn"]} size={12} />
       </figcaption>
     </figure>
   </section>;
