@@ -106,5 +106,5 @@ Critic: spec-reviewer 26-12 at 38a86f01, 5 findings
 Owner: recommended answers, unattended 26-12, values cf2e54e4, main 9fc70490c
 
 ## Status
-Done: spec, critic findings taken. Next: failing tests. Build items: 4.
+Done: spec, critic findings taken, tests first: b283147b. Next: build. Build items: 4.
 Recommended options taken (owner asleep): 5000 characters for main's decision lines; no verb tier for decisions.
