@@ -192,6 +192,7 @@ Critic: spec-reviewer 26-12 at 898c2218, 3 findings
 - 9: → Spec value 2, 3; the `modes.md` row in Touches
 - 10: → Spec value 1; the "finishes its spec first" row and its unit test
 - 11: → Spec value 1; reasons from `startsOf` and `heldBig`, `awayPlan` dropped
+Owner: recommended answers, unattended 26-12, values 4b2cefd6, main 9fc70490c
 
 ## Status
 Drafted 26-12, the findings of both critic reads taken. Not tried: nothing was built or run.
