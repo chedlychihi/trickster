@@ -90,14 +90,16 @@ function factsOf(list, prs, known, clone, behindDir, { linkedOnly = false } = {}
 /** Re-read links and known facts, choose owners and append while holding the store lock, also for simultaneous ticks. */
 function recordPrs(store, prs, options) {
   const saved = store.change((list) => {
-    const found = factsOf(list, prs, Facts.readFacts(store.factsFile).facts, store.clone(), store.dir, options);
+    const known = Facts.readFacts(store.factsFile).facts;
+    const found = factsOf(list, prs, known, store.clone(), store.dir, options);
     if (!found.facts.length && !found.foreign.length) return { status: 200, found };
     let items = list.items;
+    const here = Facts.commitsHere(store.root, found.facts.map((one) => one.data.sha));
     for (const one of found.facts) {
       const { own, ...fact } = one;
       if (own && fact.kind === "merged") items = items.map((item) => item.id === parseRef(fact.story).id
         ? { ...item, storyBranchRule: require("./branch-setting").ruleOf(store, item) } : item);
-      const written = Facts.withFiles(store.root, fact, fact.kind === "merged" ? { kind: own ? list.items.find((item) => item.id === parseRef(fact.story).id)?.kind : undefined, own: Facts.readFacts(store.factsFile).facts.filter((all) => all.story === fact.story) } : {});
+      const written = Facts.withFiles(store.root, fact, fact.kind === "merged" ? { kind: own ? list.items.find((item) => item.id === parseRef(fact.story).id)?.kind : undefined, own: known.filter((all) => all.story === fact.story), here } : {});
       one.data = written.data;
       Facts.appendFact(store.factsFile, Facts.stamp(written), store.now());
     }

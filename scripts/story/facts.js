@@ -68,15 +68,34 @@ function workFile(kind, own = []) {
   return (file) => !file.startsWith("docs/changes/") && (kind === "docs" ? !specs.has(file) : !file.startsWith("docs/specs/") && !VERSION_FILES.includes(file));
 }
 
+const COMMIT = /^[0-9a-f]{7,64}$/i;
+
+/** Of these commits the ones git can read here, asked in one start; when some are missing, once more after one fetch */
+function commitsHere(root, shas) {
+  const asked = [...new Set(shas)].filter((sha) => COMMIT.test(String(sha || "")));
+  const run = (args, input) => require("node:child_process").execFileSync("git", args, { cwd: root, input, encoding: "utf8", windowsHide: true, timeout: 20000, maxBuffer: 1 << 26, stdio: ["pipe", "pipe", "ignore"] });
+  const read = () => {
+    const lines = run(["cat-file", "--batch-check=%(objecttype)"], asked.map((sha) => `${sha}\n`).join("")).split(/\r?\n/);
+    return new Set(asked.filter((_, at) => lines[at] === "commit"));
+  };
+  if (!asked.length) return new Set();
+  let here = new Set();
+  try {
+    here = read();
+    if (here.size < asked.length) { run(["fetch", "-q", "origin"]); here = read(); }
+  } catch { return here; } // no git or no network: the rest stays unknown and counts as work
+  return here;
+}
+
 /** A merged fact with `files` ("work" | "specs") as git shows the merge (`data.from`, else its first parent, to `data.sha`);
- * git cannot read it: no `files`. Writers pass none. `kind` docs: all but its own spec counts; `own`: this story's facts */
-function withFiles(root, fact, { kind, own = [] } = {}) {
+ * git cannot read it: no `files`. Writers pass none. `kind` docs: all but its own spec counts; `own`: this story's facts;
+ * `here`: the commits commitsHere found, for a caller with many facts */
+function withFiles(root, fact, { kind, own = [], here } = {}) {
   if (fact.kind !== "merged") return fact;
   const { files: _, ...data } = fact.data || {};
-  const commit = /^[0-9a-f]{7,64}$/i;
-  if (!commit.test(String(data.sha || ""))) return { ...fact, data };
+  if (!COMMIT.test(String(data.sha || "")) || (here && !here.has(data.sha))) return { ...fact, data };
   const git = (...args) => require("node:child_process").execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] });
-  const diff = () => git("diff", "--name-only", "--no-renames", commit.test(String(data.from || "")) ? data.from : `${data.sha}^1`, data.sha).split(/\r?\n/).filter(Boolean);
+  const diff = () => git("diff", "--name-only", "--no-renames", COMMIT.test(String(data.from || "")) ? data.from : `${data.sha}^1`, data.sha).split(/\r?\n/).filter(Boolean);
   let names;
   try { names = diff(); } catch {
     // a merge made on GitHub is not in this clone yet: fetch once, else the files stay unknown and the merge counts as work
@@ -208,4 +227,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isWork, workFile, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, handVerdicts, appendFact, readFacts };
+module.exports = { isWork, workFile, commitsHere, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, handVerdicts, appendFact, readFacts };

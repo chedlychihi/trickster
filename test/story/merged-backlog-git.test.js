@@ -1,5 +1,5 @@
 // #1276: a backlog of merged PRs costs git a handful of starts and at most one fetch, not three starts for each PR; what
-// each merge changed is still read (docs/specs/done-is-real.md: a merged fact knows its files, #1192).
+// each merge changed is still read (a merged fact knows its files, #1192).
 const { test, assert, fs, path, project, lib, fakeGh, mergedPr, NOW } = require("../helpers/legacy-phase3-shared");
 const { bareRemote, gitIn } = require("../helpers/project");
 
@@ -38,7 +38,7 @@ test("60 merged PRs whose commits are not here: one fetch, few git starts, and t
   assert.equal(done.status, 200, done.error);
   assert.equal(done.recorded, 60);
   const facts = lib("facts").readFacts(store.factsFile).facts.filter((fact) => fact.kind === "merged");
-  assert.deepEqual(facts.slice(0, 3).map((fact) => fact.data.files), ["work", "specs", undefined]);
+  assert.deepEqual([1, 2, 3].map((number) => facts.find((fact) => fact.data.pr === number).data.files), ["work", "specs", undefined]);
   assert.equal(facts.length, 60);
   assert.equal(runs.filter((line) => /built-in: git fetch /.test(line)).length, 1, "one fetch for all of them");
   assert.ok(runs.length < 60, `${runs.length} git starts for 60 PRs`);
