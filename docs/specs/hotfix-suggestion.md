@@ -60,6 +60,7 @@ Leaving and off:
 
 Part 1 ships alone; part 2 needs it merged.
 
+## Threat model
 Threat model: a sloppy agent, not a hostile one; bug classes: a risky file not recognised, the head's config used instead of the base's, a claimed file overwritten, a test that never failed.
 
 | Part 1 abuse | What stops it |
