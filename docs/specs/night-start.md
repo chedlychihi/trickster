@@ -189,4 +189,4 @@ Critic: spec-reviewer 26-12 at 87be8928, 5 findings (pass builder)
 Owner: recommended answers, unattended 26-12, values 03eef818, main 9fc70490c
 
 ## Status
-Drafted 26-12, simplified after the third critic read. Tests first: the commit "Tests first: night start (failing)"; nothing built yet.
+Drafted 26-12, simplified after the third critic read. Tests first: the commit "Tests first: night start (failing)"; Built 26-12: parts A and B, on one branch.

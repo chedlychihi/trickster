@@ -37,8 +37,8 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
     3. Build, from the typed phrase: ready stories only; others are specced beside, named.
   - Order (specs, builds, ships), in the focus: enabler first (others wait for it, or it slows every later one), then ready
     before not ready, small before big. A big one starts beside and holds none back. After each merge, order again.
-  - Phrase with no round: ask in a message (the question tool blocks), start a background timer of 10 minutes; unanswered
-    at its end, take the recommended ones, said in the recap.
+  - Preparation (`preparation.md`), after the phrase or `work --away`: `story orchestrate --ready`, one message with every open
+    question, after 10 minutes the recommended answers.
   - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
     the session sets neither. Both pass in Away too; a typed "auto merge on" stays.

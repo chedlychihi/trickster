@@ -71,6 +71,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
     const Switches = require("../lib/switches");
     if (Switches.nightOn(root)) out(Switches.switchLine(root, "nightRun"));
     out(`away: ${mode === "Away" ? `on${ends ? `, until ${when(ends)}` : ""}` : "off"}`);
+    if (options.away && !options.away.off) out(require("../story/ready-list").PREPARATION); // #1318
     if (options.profile) out(require("../settings/ready").worksAs(root, name)); // #1211
     return 0;
   } catch (error) { err(error.plain ? error.message : `trickster work: ${error.message}`); return 1; }
