@@ -23,11 +23,17 @@ while ($null -ne [Console]::In.ReadLine()) {
       [Console]::Out.WriteLine(('{0} {1} {2} {3} {4}' -f $p['ProcessId'], $p['ParentProcessId'], $p['PrivatePageCount'], $t, $c))
     }
     [Console]::Out.WriteLine('END')
-  } catch { [Console]::Out.WriteLine('FAIL') }
+  } catch { [Console]::Out.WriteLine('FAIL ' + ($_.Exception.GetBaseException().Message -replace '\s+', ' ')) }
 }`;
 
+/** One PowerShell that answers each line on stdin */
+function powershell() {
+  const exe = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  return spawn(exe, ["-NoProfile", "-NonInteractive", "-Command", SCRIPT], { cwd: os.tmpdir(), windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+}
+
 /** Windows: the process table as [{ pid, parent, start, bytes, test }]; bytes: private, on disk too */
-function windowsReader() {
+function windowsReader(start = powershell) {
   let child = null, pending = null, text = "";
   const settle = (error, table) => {
     const one = pending;
@@ -37,23 +43,23 @@ function windowsReader() {
     clearTimeout(one.timer);
     if (error) one.reject(error); else one.resolve(table);
   };
-  const close = () => {
+  const close = (why = "the reader ended") => {
     const old = child;
     child = null;
     if (old) { old.stdin.destroy(); old.stdout.destroy(); old.kill(); old.unref(); }
-    settle(new Error("the reader ended"));
+    settle(new Error(why));
   };
   const parse = () => {
-    const end = /^(END|FAIL)\r?$/m.exec(text);
+    const end = /^(END|FAIL)(?: (.*?))?\r?$/m.exec(text);
     if (!end) return;
-    if (end[1] === "FAIL") return settle(new Error("Windows did not list its processes"));
+    // the next reading gets a new PowerShell: a broken connection to Windows never heals in the old one
+    if (end[1] === "FAIL") return close(`Windows did not list its processes${end[2] ? `: ${end[2]}` : ""}`);
     const table = [...text.matchAll(/^(\d+) (\d+) (\d+) (\d+) (\S*)\r?$/gm)].map(([, pid, parent, bytes, start, command]) =>
       ({ pid: Number(pid), parent: Number(parent), start, bytes: Number(bytes), test: command ? testOf(splitWindows(Buffer.from(command, "base64").toString("utf8"))) : null }));
     settle(null, table);
   };
   const open = () => {
-    const exe = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-    child = spawn(exe, ["-NoProfile", "-NonInteractive", "-Command", SCRIPT], { cwd: os.tmpdir(), windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+    child = start();
     child.stdin.on("error", () => {});
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (data) => { text += data; parse(); });
@@ -66,7 +72,7 @@ function windowsReader() {
     one.promise = new Promise((resolve, reject) => { one.resolve = resolve; one.reject = reject; });
     pending = one;
     if (!child) open();
-    one.timer = setTimeout(close, QUERY_MS);
+    one.timer = setTimeout(() => close(), QUERY_MS);
     child.stdin.write("\n");
     return one.promise;
   };
@@ -92,4 +98,4 @@ async function linuxTable() {
 
 const reader = () => (process.platform === "win32" ? windowsReader() : { read: linuxTable, close() {} });
 
-module.exports = { reader, testFile };
+module.exports = { reader, testFile, windowsReader };
