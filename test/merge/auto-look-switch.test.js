@@ -96,6 +96,16 @@ test("refused without the proof: no agreed drawing, no or a forced picture check
   p.merges();
 });
 
+test("refused when the drawing's picture was redrawn under the same Targets line", { timeout: 120000 }, (t) => {
+  const p = screenShop(t);
+  switches(p);
+  p.agree();
+  p.commit(PICTURE, "redrawn é");
+  openPr(p);
+  p.verdict(); p.shot();
+  p.refused("drawing changed since your yes");
+});
+
 test("refused when the pictures were shown after the switch, or a commit moved the head; a new check of that head merges it", { timeout: 120000 }, (t) => {
   const p = screenShop(t);
   p.proven();

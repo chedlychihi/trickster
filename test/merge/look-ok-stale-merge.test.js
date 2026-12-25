@@ -58,6 +58,13 @@ test("with ui.files unset a moved head makes the Look OK old", { timeout: 120000
   const p = lookProject(t, { files: undefined });
   ask(p); ok(p, "typed"); p.fix("notes é.txt");
   stale(p);
+  assert.match(p.run("merge", ["1"]).stderr, /a push came after the pictures were shown/);
+});
+
+test("a screen file changed after the ask counts whatever its letter case", { timeout: 120000 }, (t) => {
+  const p = lookProject(t, { files: ["web/**/*.html"] });
+  ask(p); ok(p, "typed"); p.fix("web/Board.HTML");
+  stale(p);
 });
 
 test("a chat look-ok must carry the head of the ask it answers", { timeout: 120000 }, (t) => {
