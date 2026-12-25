@@ -40,5 +40,5 @@ Each command is `trickster …`.
 | Proposals of a story | the user decides each, then `story log <id> --kind decision --source "answer <n>" "<what>"`: it closes the first n open ones, so n is the number you read |
 | Merge | yes: the normal merge; not now: `story hold <id> "<answer>" --ask` |
 | Open line of a merged story | `story tick <id>.<n> <commit>` or `story step drop <id>.<n> --why "<text>"`; a folded wish: `story reopen` |
-| Look | show the pictures, `story look-shown <id>`, then their typed `Look OK #<id>`, never a tap; something off: their words as a decision, a fix round, the look stays open |
+| Look | show the pictures, `story look-shown <id>`, then their typed `Look OK #<id>`, never a tap; something off: their words as a decision, a fix round, the look stays open. `autoLook` on and the head approved by the picture check: no row, no `look-shown` (skill `ship-a-branch`), until a merge refuses with "(auto look did not apply: …)" |
 | Chat only | the answer itself |

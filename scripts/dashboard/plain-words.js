@@ -2,7 +2,7 @@
 // the description. An agent's own line wins (`plain`); else a fixed sentence read from the entry's text, so old entries read too.
 const REVIEWS = { "card-reviewer": "Code review", "security-reviewer": "Security review", "ux-reviewer": "Screen review", "spec-reviewer": "Spec review", "isolation-reviewer": "Isolation review" };
 const ROLES = { builder: "Builder", "test-writer": "Test writer", "pr-shipper": "Shipper", "ci-fixer": "Check fixer" };
-const FACTS = { "tests-written": "Tests written", built: "Built", approved: "Approved", pr: "Pull request opened", shipped: "Shipped", "look-asked": "Look asked", "look-ok": "Look OK", merged: "Merged", closed: "Closed", hold: "On hold", unhold: "Goes on", critiqued: "Spec read", "spec-agreed": "Spec agreed" };
+const FACTS = { "tests-written": "Tests written", built: "Built", approved: "Approved", pr: "Pull request opened", shipped: "Shipped", "look-asked": "Look asked", "look-ok": "Look OK", "look-standing": "Merged on your standing yes", merged: "Merged", closed: "Closed", hold: "On hold", unhold: "Goes on", critiqued: "Spec read", "spec-agreed": "Spec agreed" };
 const HOLDS = ["hold", "unhold", "resume"];
 const SAME = 10 * 60000; // a hand-back and its stop
 const roleName = (role) => ROLES[role] || REVIEWS[role] || role.charAt(0).toUpperCase() + role.slice(1).replace(/-/g, " ");

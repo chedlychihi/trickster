@@ -41,6 +41,11 @@ const SWITCHES = [{
   line: (value) => `risky merge: ${value}`,
   looser: "with auto merge on, --auto also merges a green, approved risky PR by day, never in Away",
 }, {
+  name: "autoLook", type: "onoff", default: "off", owner: true,
+  reader: ["scripts/ship/look-gate.js"],
+  line: (value) => `auto look: ${value}`,
+  looser: "a screen story merges without your Look OK when the picture check approved that exact version against its drawing",
+}, {
   name: "nightRun", type: "time", default: "off", owner: true, awayOk: true,
   reader: ["scripts/ship/auto-merge.js"],
   line: (value, entry) => `night run: ${value === "off" ? "off" : `until ${value}${isNightCap(entry?.cap) ? `, night cap ${entry.cap}%` : ""}`}`, // #1003

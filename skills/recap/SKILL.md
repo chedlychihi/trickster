@@ -6,6 +6,7 @@ description: "See what is new and what it does for you. Use when the user asks w
 # Recap
 
 What is new and what it does for the user, printed by the command. Put the output into the answer as it is, never in a code block: it is Markdown.
+A story marked "merged on your standing yes" was not looked at by the user: send its pictures with it.
 After a night run one goal line ("6 planned, 5 merged", and why the rest is not) comes before it; the output itself stays unchanged.
 
 ## When
