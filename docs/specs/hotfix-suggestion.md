@@ -48,7 +48,6 @@ Leaving and off:
 - 1. `tinyMaxLines` 0 → no question, no claimed-folder warning → test: not a hotfix
 
 ## Parts
-
 | Part | One concern | Build items |
 |---|---|---|
 | 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and has its tests-first fact | 3 |
