@@ -157,6 +157,7 @@ Critic: spec-reviewer 25-12 at 112dc6c6, 7 findings
 - how the two titles match and a rerun were open → taken, value 5
 - the plan, takeover and setup words were not clear enough → taken, values 6 and 7, Contract
 - an edit of the agreed `commit-rule.md`, and #1328 and a codex test not named → taken, Touches
+Owner: recommended answers, unattended 25-12, values e8d2183a, main 27e91f846
 
 ## Status
 
