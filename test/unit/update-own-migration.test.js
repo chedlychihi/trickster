@@ -183,7 +183,7 @@ test("upstream changed the config differently: refused with the pull's own line,
 
 
 test("a second merge update and a second session start with the files still uncommitted: the line again, no 'needs the owner'", slow, (t) => {
-  const p = migrated(t);
+  const p = migrated(t, { channel: DEV_CHANNEL.channel ?? "stable" });
   wire(t, p);
   const first = merged(p);
   assert.equal(first.code, 0, first.text);
@@ -200,6 +200,7 @@ test("a second merge update and a second session start with the files still unco
   const text = [...lines, ...errors].join("\n");
   assert.equal(code, 0, text);
   assert.ok(!/needs the owner|uncommitted|failed/i.test(text), text);
+  assert.ok(lines.some((line) => line.startsWith(`Updated to ${PIN}:`)), text);
 });
 
 
