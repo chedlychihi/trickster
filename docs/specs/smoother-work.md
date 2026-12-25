@@ -79,7 +79,7 @@ Leaving and off: none: nothing is created or switched on
 | `scripts/story/ready-check.js` | 7 | `spec-ready.js` |
 | `scripts/story/spec-ready.js` (185 lines) | 8 | `story spec-ready` |
 
-**Gone or changed**: none for the refusal line: the words `reached through <runner> can't be checked` stay, so no old test changes; changed `Right at the first check` (Numbers).
+**Gone or changed**: changed `Right at the first check` (Numbers).
 
 **Old tests**
 
