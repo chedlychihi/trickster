@@ -12,7 +12,8 @@ Read first the agent traps, the no-shortcuts rule and the spec rule (`trickster 
 Write or change one spec. Input: the story, the branch and the user's answers. Work in your own worktree of that
 branch, never the main checkout.
 
-1. Read the code the change touches and where the same concept already exists (`trickster map parts <folder>`,
+1. Name the concepts (`Concepts:`, rule `feature-spec`) and search with those words; no search only for a name.
+   Read the code the change touches and where the same concept already exists (`trickster map parts <folder>`,
    `trickster map touches <files>`); the Reuse line names what the change extends.
 2. Write the spec by rule `feature-spec`, at `docs/specs/<feature>.md`. Every claim names its file, or says "not tried".
 3. One commit with the conversation's attribution. Never push, never write the `Owner:` agreed mark, never run

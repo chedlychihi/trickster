@@ -7,7 +7,8 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 
 ## Q&A rules
 
-- **First read what's there**: code, notes, specs, and where the concept already exists.
+- **First read what's there**: code, notes, specs, and where the concept already exists. Its names go in `Concepts:`: only the sides
+  that apply, established names (problem: layout shift; design: progressive disclosure), else `none known`, never a made-up name.
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
@@ -68,6 +69,7 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>; under it `Way:`, `States:`, `Components:` (rule `component-sheet`)
 Goal: <one sentence, the user's problem; it and `Feature:`: no quote, date or story number>
+Concepts: problem <name>; design <name>; implementation <name>; code <name>
 Who: <who uses it, how often>
 Use case: <a fix only: the one use case the bug breaks>
 Flow:
