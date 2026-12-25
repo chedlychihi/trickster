@@ -92,12 +92,13 @@ Opened agent: a grey 6 px dot, the commit over kind and story, its time in the t
 
 | Part | Files |
 |---|---|
-| A | new `dashboard-src/shared/{Opener,Foot,List}.jsx`, `shared/list.css`, `test/dashboard/board-openers.test.js`; `shared/motion.js` (`useOpen` leaves), `board/Board.jsx` (`openDone`), `board/plan/Docs.jsx` (new imports), `board/reports.css` (its `.scroll` and `.lf` rules leave); `shared/{keep,stay}.js`, `shared/motion.css`, `main.jsx`; `board/{Section.jsx,board.css}`; `board/plan/{PlanStrip,PlanTiles,PlanNow,PlanNext,PlanTracks}.jsx`, `plan.css`; `board/needs/*`; `board/checks/*`; `board/done/*`; `board/columns/{Columns,Card}.jsx`, `columns.css`; `story/{Codex,Group,History,Sections,Checklist}.jsx`, `story.css`; `checks/{Checks,Row}.jsx`, `checks.css`; delete `board/{ListFoot,Group}.jsx`, `shared/Fold.jsx` and their callers' imports |
+| A | new `dashboard-src/shared/{Opener,Foot,List}.jsx`, `shared/list.css`, `test/dashboard/board-openers.test.js`; `shared/motion.js` (`useOpen` leaves), `board/Board.jsx` (`openDone`), `board/plan/Docs.jsx` (new imports), `board/reports.css` (its `.scroll` and `.lf` rules leave); `shared/{keep,stay}.js`, `shared/motion.css`, `main.jsx`; `board/{Section.jsx,board.css}`; `board/plan/{PlanStrip,PlanTiles,PlanNow,PlanNext,PlanTracks}.jsx`, `plan.css`; `board/needs/*`; `board/checks/*`; `board/done/*`; `board/columns/{Columns,Card}.jsx`, `columns.css`; delete `board/{ListFoot,Group}.jsx`, `shared/Fold.jsx` and their callers' imports |
 | B | `scripts/story/{text,agent-pulse,agents-cli}.js`, `scripts/dashboard/{rows,done,status-band,server,data,running,board-checks,documents}.js`, `scripts/dashboard/new/state.js` |
 | C | new `dashboard-src/shared/GridRow.jsx`, `board/agents/*` (Reports moves in from `board/plan/Docs.jsx`); `board/plan/Docs.jsx` (deleted); `board/Board.jsx`, `board/reports.css`; `board/look/*`; `board/columns/{card.css,Ideas.jsx}`; `shared/menu.js` (binds the switch that `page.js` draws); `shared/{RightClick.jsx,StoryLine.jsx,Copy.jsx,parts.css,title.js,words.js,motion.js,PictureStrip.jsx}`; `board/tools/Tools.jsx`; `scripts/dashboard/new/page.js` |
+| D | `dashboard-src/story/{Codex,Group,History,Sections,Checklist}.jsx`, `story/story.css`; `checks/{Checks,Row}.jsx`, `checks/checks.css`; the lint case in `test/dashboard/board-openers.test.js` |
 | last | built `scripts/dashboard/assets/{app.js,app.css}`, `docs/rules/dashboard-look.md`, `docs/rules/dashboard-look-board.md`, `docs/changes/1346-board-one-parts.md` |
 
-A's last piece: the story window's openers, in this PR. The eye is `RightClick.jsx`, a button without props. One listener in `QuickLook.jsx` opens the quick view for its line and stops the link. A puts `<RightClick />` before the number in `PlanTracks.jsx`. Value 5's test is green when A and C are in.
+D is last, in the same PR. The eye is `RightClick.jsx`, a button without props. One listener in `QuickLook.jsx` opens the quick view for its line and stops the link. A puts `<RightClick />` before the number in `PlanTracks.jsx`. Value 5's test comes with D, when A and C are in.
 
 Notes for the builders (read in the code, not run):
 
@@ -123,7 +124,7 @@ Notes for the builders (read in the code, not run):
 | `plan-open-only` | update | "12 more", all in one answer | A |
 | `window-read` | update | Reports as a half | C |
 | `test/helpers/done-sample.js`, `test/helpers/board-sections-sample.js` | update | foot, all at once; section names | A |
-| `board-motion` | update | switch in the menu, no View row, openers | A, C |
+| `board-motion` | update | switch in the menu (`data-motion-switch` stays), openers | A, C |
 | `board-one-shape` | update | `row-line` files, no `.rc-at` words | A, C |
 | `new-titles` | update | no cut at 60 | B |
 | `test/unit/dashboard-look-place` | update | beside the title, the full-width case gone | C |

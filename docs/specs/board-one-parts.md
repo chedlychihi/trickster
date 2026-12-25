@@ -2,8 +2,8 @@
 # Board built from one set of parts (#1346)
 
 Feature: Board built from one set of parts (#1346)
-Targets: `docs/pictures/1346/tracks.png@8efbe05`, `arrow.png@4a7af78`, `agents.png@acfd243`, `small.png@cb48cdc`, `quick-place.png@46aa329` (owner confirmed: "yes build them")
-States: full tracks, arrow, agents; empty and off small.png; narrow none: not drawn
+Targets: docs/pictures/1346/tracks.png@8efbe05, docs/pictures/1346/arrow.png@4a7af78, docs/pictures/1346/agents.png@acfd243, docs/pictures/1346/small.png@cb48cdc, docs/pictures/1346/quick-place.png@46aa329 (owner confirmed: "yes build them")
+States: full docs/pictures/1346/tracks.png, docs/pictures/1346/arrow.png, docs/pictures/1346/agents.png, docs/pictures/1346/quick-place.png; empty docs/pictures/1346/small.png; narrow none: narrow widths keep today's rules
 Way: short
 Components: new shared opener, list foot, section list, row grid; variant section head, story line, quick view
 Goal: everything on the board that lists, folds or cuts looks and moves the same.
@@ -51,11 +51,12 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Shared parts and every list and fold (values 1-6, 10, 11) | 7 |
+| A | Shared parts, the Board's lists and folds (values 1-4, 6, 11) | 4 |
 | B | Server: whole titles, whole lists, who is listed (13-15) | 3 |
-| C | Agents and reports, quick view, eye, animations switch (7-9, 12) | 4 |
+| C | Agents and reports, quick view, eye, animations switch (7-10, 12) | 4 |
+| D | Checks page and story window openers; the test of value 5 | 3 |
 
-One pull request, built A, then B, then C; each stands alone with its files (`board-one-parts-data.md`, "Files"). A's first commit: `shared/{Opener,Foot,List}.jsx`, `useOpen` moved from `motion.js` into `Opener.jsx`, `board/plan/Docs.jsx` on the new imports. A's last piece: the story window's openers.
+One pull request, built A, B, C, then D; each stands alone with its files (`board-one-parts-data.md`, "Files"). A's first commit: `shared/{Opener,Foot,List}.jsx`, `useOpen` moved from `motion.js` into `Opener.jsx`, `board/plan/Docs.jsx` on the new imports.
 
 ## Spec values
 1. **Plan order**: Now; Needs you | Drift; Done in this plan | Detours; Next | Tracks. Nothing waits or drifts: the head's word alone.
@@ -102,7 +103,9 @@ One pull request, built A, then B, then C; each stands alone with its files (`bo
 
 ## Touches
 **Files and callers**: data file, "Files".
-**Gone or changed**: gone `board/ListFoot.jsx`, `board/Group.jsx`, `shared/Fold.jsx` (A), "Back to top" (A), the `interpolate-size` and `::details-content` rules (A), the Reports section `data-section="reports"` (C), `RightClick` words (C), the View menu's `data-motion-switch` (C).
+**Gone or changed**: gone `board/ListFoot.jsx` (A); gone `board/Group.jsx` (A); gone `shared/Fold.jsx` (A); gone `interpolate-size` (A); gone `::details-content` (A).
+
+Also gone: "Back to top", the "Right click" words. The attributes data-section="reports" (on the reports half) and data-motion-switch (on the moved switch) stay.
 **Old tests**: data file, "Old tests".
 **Lanes**: dashboard; story lane for part B.
 **Build items**: 14.
@@ -119,7 +122,7 @@ One pull request, built A, then B, then C; each stands alone with its files (`bo
 Uncovered: a touch screen (no hover for the eye): the title still opens the story. Narrow widths are not drawn: today's rules hold.
 General form: a list is `List` + `Foot`, a fold is `Opener`; a new screen gets both and the test keeps it so.
 Wins: one place to change a foot or a movement; less CSS and code.
-Cost: three parts in turn, one PR; many old dashboard tests read the Plan and Reports.
+Cost: four parts in turn, one PR; many old dashboard tests read the Plan and Reports.
 Changeability: sizes 12 and 20 in `Foot`; times in `scripts/dashboard/tokens.js`.
 Loop: none: every click opens and closes what it shows; a new own fold or foot fails the test of value 5 in the PR that adds it.
 
@@ -178,7 +181,7 @@ Critic: spec-reviewer 25-12 at a0d16dd1, 8 findings
 - rules of the drafts' list were missing → taken, value 3, data file "Further rules"
 - the test of value 5 met arrows that fold nothing → taken, data note
 - old tests and helpers were missing → taken, data file "Old tests"
-- story window openers could drop out → taken, Parts, last piece of A
+- story window openers could drop out → taken, Parts, D
 
 ## Status
 - 25-12: written from the drafts the owner accepted and the later words (Plan order, one section component, left and right). Not tried: all of it; critique taken; next: the failing tests.
