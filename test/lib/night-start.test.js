@@ -16,8 +16,10 @@ test("modes.md: a night has a round of four questions, then prep, then the build
   for (const question of [/\bfocus\b/i, /how many stories/i, /until when/i, /done early/i]) assert.match(text, question);
 });
 
-test("modes.md: a night phrase with no round before takes the recommended answers after 10 minutes, and the recap starts with the goal", T, () => {
+test("modes.md: the preparation shows --ready, takes the recommended answers after 10 minutes, and the recap starts with the goal", T, () => {
   const text = nightRun();
+  assert.match(text, /story orchestrate --ready/, "the preparation");
+  assert.doesNotMatch(text, /Phrase with no round/, "replaced by the preparation");
   assert.match(text, /10 minutes[^.]*recommended|recommended[^.]*10 minutes/i);
   assert.match(text, /planned\b[^.]{0,30}\bmerged/i, "the recap's goal line");
 });
