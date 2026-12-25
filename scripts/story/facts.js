@@ -144,8 +144,8 @@ function authorProblem(fact, stateDir, id) {
 const verdictAt = (facts, refs, role, sha) => (/^[0-9a-f]{40,64}$/i.test(String(sha)) && facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story))
   && one.data?.role === role && String(one.data.sha).toLowerCase() === String(sha).toLowerCase())?.data.verdict) || null;
 
-/** Provenance of the latest verdict per role at the merge's head; superseded verdicts never get attributed. */
-function codexVerdicts(store, story, sha, carry) {
+/** The latest verdict per role at the merge's head or carried to it, so a superseded one is never named */
+function latestVerdicts(store, story, sha, carry) {
   const refs = [String(story.id), require("./clone").refOf(story.id, store.clone())];
   const list = readFacts(store.factsFile).facts.filter((one) => one.kind === "verdict" && refs.includes(String(one.story)));
   const latest = new Map(list.filter((one) => String(one.data?.sha).toLowerCase() === String(sha).toLowerCase()).map((one) => [one.data.role, one]));
@@ -153,9 +153,17 @@ function codexVerdicts(store, story, sha, carry) {
     const name = `${role}-reviewer`, fact = list.findLast((one) => one.data?.role === name && String(one.data.sha).toLowerCase() === String(from).toLowerCase());
     if (fact && !latest.has(name)) latest.set(name, fact);
   }
-  const roles = [...latest.values()].filter((one) => one.by === "codex").map((one) => `${one.data.role} ${one.data.verdict}${String(one.data.sha).toLowerCase() === String(sha).toLowerCase() ? "" : " (carried)"}`);
+  return [...latest.values()];
+}
+
+/** Provenance of the verdicts Codex gave */
+function codexVerdicts(store, story, sha, carry) {
+  const roles = latestVerdicts(store, story, sha, carry).filter((one) => one.by === "codex").map((one) => `${one.data.role} ${one.data.verdict}${String(one.data.sha).toLowerCase() === String(sha).toLowerCase() ? "" : " (carried)"}`);
   return roles.length ? `Codex verdicts: ${roles.join(", ")}` : "";
 }
+
+/** #1345: one line per verdict recorded with --force, so the merge says which were written by hand */
+const handVerdicts = (store, story, sha, carry) => latestVerdicts(store, story, sha, carry).filter((one) => one.via === "forced").map((one) => `Verdict recorded by hand: ${one.data.role} ${one.data.verdict} at ${String(one.data.sha).slice(0, 7)}: ${String(one.data.reason ?? "").replace(/[\p{Cc}\p{Cf}]/gu, " ").slice(0, 200)}`);
 
 /** A forced fact sets only a stage (one of the stages), an agent (a role, or none) or a PR (its number, or none) */
 function forcedProblem(fields) {
@@ -200,4 +208,4 @@ function readFacts(file) {
   return { facts, warnings };
 }
 
-module.exports = { isWork, workFile, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, appendFact, readFacts };
+module.exports = { isWork, workFile, withFiles, marksOf, isCore, handProblem, OWNERS, stamp, KINDS, STORYLESS, REQUIRED, extensionFacts, factsFileOf, lineOf, problemOf, authorProblem, verdictAt, codexVerdicts, handVerdicts, appendFact, readFacts };

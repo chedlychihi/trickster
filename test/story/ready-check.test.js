@@ -125,6 +125,20 @@ test("ready-check: Way: short asks only for Components (none: with a reason pass
   assert.equal(done.status, 0, done.text);
 });
 
+// #1345 value 1 (docs/specs/trial-finds-2.md, journey spec-ready)
+test("ready-check: a spec missing several sections is told all of them at once; added, it is agreed", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ parts: { Touches: CODE, "Design probe": null, Rollout: null, Contract: null } });
+  const listed = p.ready();
+  assert.equal(listed.status, 1, listed.text);
+  for (const name of ["Design probe", "Rollout", "Contract"]) names(listed.text, /#1\)?: the spec is not ready: /, new RegExp(`section "## ${name}" is missing`));
+  refused(p, /## Contract/);
+
+  p.spec({ parts: { Touches: CODE } });
+  const agreed = p.ready("--agreed");
+  assert.equal(agreed.status, 0, agreed.text);
+});
+
 test("ready-check: no Way: line, or ui.uxReviewer off, asks for none of the way's parts", { timeout: 300000 }, (t) => {
   for (const [ui, way] of [[{ uxReviewer: true }, []], [{}, ["Way: long"]]]) {
     const p = scene(t, undefined, ui);

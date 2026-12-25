@@ -7,11 +7,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { gitIn, project, minimalConfig, PIN } = require("../helpers/project");
+const { gitIn, project, templateSet, minimalConfig, PIN } = require("../helpers/project");
 const { gating, deadPid, ROOT } = require("../helpers/merge-gate");
 const { put, read } = require("../helpers/ship");
 const { secured } = require("../helpers/secured"); // #677 spec miss: a PR editing trickster.config.json (or with an unread diff) is strict, it needs a security APPROVED
-
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts));
 const lines = (count, text = "line") => `${Array.from({ length: count }, (_, at) => `${text} ${at}`).join("\n")}\n`;
 const SPEC = "<!-- template: spec -->\n## Status\nx\n"; // the spec template's Spec values and Test plan are missing
@@ -19,10 +18,11 @@ const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality f
 const SPAWN = "const { spawn } = require('node:child_process');\nspawn(process.execPath, ['-v']);\n"; // child-not-stopped
 // #973: a short text PR needs a story and a reader; these docs-only PRs test the gate, so the short path is off
 const NO_SHORT = { work: { profiles: { normal: { shortLines: 0 } } } };
+const templates = templateSet(); // the fixture built once for the tests that take a copy (#711)
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 const prState = (p) => read(p.file)[0].state;
 /** a commit on the branch that the base has too (feature/x and main alike): the base's own state */
 const seedBase = (p, file, text) => { p.commit(file, text, `base: ${file}`); p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); };
-
 test("a docs-only PR that breaks the docs lane is refused naming the lane, pr merge never called; fixed, it merges", (t) => {
   const p = gating(t, NO_SHORT);
   p.commit("docs/guide.md", "# Guide\nBROKEN\n"); p.publish();
@@ -37,7 +37,6 @@ test("a docs-only PR that breaks the docs lane is refused naming the lane, pr me
   assert.match(merged.stdout, /Merge gate: PR #1 at [0-9a-f]{7}: lanes docs on 1 changed file/);
   assert.match(merged.stdout, /Merge gate green: docs; no new audit findings in changed files/);
 });
-
 test("zero lanes: no fallbackLane and a file no lane covers, or an empty diff, runs every lane", (t) => {
   const p = gating(t, { fallbackLane: undefined });
   p.commit("Z/other.txt", "BROKEN but covered by no lane"); p.publish();
@@ -49,7 +48,6 @@ test("zero lanes: no fallbackLane and a file no lane covers, or an empty diff, r
   assert.equal(run.status, 0, empty.say(run));
   assert.deepEqual([...empty.ran()].sort(), ["A", "B", "docs"], "an empty diff is never zero lanes");
 });
-
 test("audit: a new finding in a changed file blocks and is listed; the gate's green run certifies the head for a retry", (t) => {
   const p = gating(t);
   p.commit("docs/specs/new.md", SPEC); p.commit("test/slow.test.js", SLEEP); p.publish();
@@ -65,7 +63,6 @@ test("audit: a new finding in a changed file blocks and is listed; the gate's gr
   assert.match(again.stdout, /Merge gate: reused green check of [0-9a-f]{7}/, "the first run certified the head");
   assert.equal(p.ran().length, ran, "no lane ran twice");
 });
-
 test("audit: a changed file whose finding count rises over the base's blocks, even with an old finding in it", (t) => {
   const p = gating(t);
   seedBase(p, "test/slow.test.js", SLEEP); // one finding at the base
@@ -75,7 +72,6 @@ test("audit: a changed file whose finding count rises over the base's blocks, ev
   assert.match(p.say(refused), /test\/slow\.test\.js:child-not-stopped/);
   assert.equal(p.merged(), false);
 });
-
 test("audit: a changed file at its old count merges with a note; a finding in an untouched file is a note too", (t) => {
   const p = gating(t);
   seedBase(p, "docs/specs/old.md", SPEC); seedBase(p, "docs/specs/untouched.md", SPEC);
@@ -85,7 +81,6 @@ test("audit: a changed file at its old count merges with a note; a finding in an
   assert.match(merged.stdout, /Audit note \(not blocking\):.*docs\/specs\/old\.md/);
   assert.match(merged.stdout, /Audit note \(not blocking\):.*docs\/specs\/untouched\.md/);
 });
-
 test("a green certificate of the head with the same lanes is reused, no lane runs; a certificate of fewer lanes is not", (t) => {
   const p = gating(t);
   p.commit("docs/guide.md", "# Guide\n"); const sha = p.commit("A/input.txt", "two"); p.publish();
@@ -104,7 +99,6 @@ test("a green certificate of the head with the same lanes is reused, no lane run
   assert.match(same.stdout, new RegExp(`Merge gate: reused green check of ${head.slice(0, 7)}`));
   assert.deepEqual(q.ran(), [], "no lane ran");
 });
-
 test("abuse: a PR that drops or weakens a lane is judged by the base's lanes and commands", (t) => {
   const dropped = gating(t);
   const keep = dropped.config.lanes.filter((lane) => lane.name !== "A");
@@ -119,7 +113,6 @@ test("abuse: a PR that drops or weakens a lane is judged by the base's lanes and
   const refused = p.merge();
   assert.equal(refused.status, 1, p.say(refused)); assert.match(refused.stderr, /Merge gate red: lane docs failed/); assert.equal(p.merged(), false);
 });
-
 test("abuse: a PR's env.pass and devEnv.linkDirs change nothing the lanes see; the base's are used", (t) => {
   const p = gating(t);
   p.commit("trickster.config.json", minimalConfig({ ...p.config, env: { pass: ["GATE_SECRET"] }, devEnv: { linkDirs: ["shared"] } }));
@@ -130,7 +123,6 @@ test("abuse: a PR's env.pass and devEnv.linkDirs change nothing the lanes see; t
   assert.ok(p.logs().length > 0);
   for (const one of p.logs()) assert.deepEqual([one.secret, one.shared], [false, false], `lane ${one.lane} saw the PR's env.pass or link`);
 });
-
 test("abuse: a PR that raises a baseline, or exempts its own long doc, is judged by the base's baselines and config", (t) => {
   const p = gating(t);
   p.commit(".trickster-baselines/test-quality.json", JSON.stringify({ "test/slow.test.js:literal-delay": 5 }));
@@ -144,7 +136,6 @@ test("abuse: a PR that raises a baseline, or exempts its own long doc, is judged
   assert.equal(exempt.status, 1, q.say(exempt)); assert.match(q.say(exempt), /docs\/specs\/long\.md: 801 lines, over the 800-line limit/);
   assert.equal(q.merged(), false);
 });
-
 test("race: a head that moved past the PR ref is refused as moved and nothing runs or merges", (t) => {
   const p = gating(t);
   p.commit("A/input.txt", "two"); secured(p, { sha: p.publish() });
@@ -155,7 +146,6 @@ test("race: a head that moved past the PR ref is refused as moved and nothing ru
   assert.equal(run.status, 1, p.say(run)); assert.match(run.stderr, /PR #1 head moved to [0-9a-f]+ during the merge/);
   assert.deepEqual(p.ran(), []); assert.equal(p.merged(), false); assert.deepEqual(p.left(), { worktrees: [], refs: [] });
 });
-
 test("race: a push between the gate and the merge is refused by --match-head-commit; the PR stays open", (t) => {
   const p = gating(t);
   const sha = p.commit("A/input.txt", "two"); p.publish();
@@ -166,7 +156,6 @@ test("race: a push between the gate and the merge is refused by --match-head-com
   assert.equal(call[call.indexOf("--match-head-commit") + 1], sha);
   assert.equal(prState(p), "OPEN");
 });
-
 test("an unapproved base lane is refused with the approve line and 'approve from a checkout of main', nothing run", (t) => {
   const p = gating(t, NO_SHORT);
   p.commit("docs/guide.md", "# Guide\n"); p.publish(); p.noApprovals();
@@ -176,7 +165,6 @@ test("an unapproved base lane is refused with the approve line and 'approve from
   assert.match(run.stderr, /approve from a checkout of main/);
   assert.deepEqual(p.ran(), []); assert.equal(p.merged(), false); assert.deepEqual(p.left(), { worktrees: [], refs: [] });
 });
-
 test("cleanup: the gate's worktree and private ref are gone after red, after a thrown error and after green", (t) => {
   const p = gating(t, NO_SHORT);
   const clean = { worktrees: [], refs: [] };
@@ -194,7 +182,6 @@ test("cleanup: the gate's worktree and private ref are gone after red, after a t
   assert.equal(green.status, 0, p.say(green));
   assert.deepEqual(p.left(), clean, "after green");
 });
-
 test("cleanup: a dead merge's worktree and ref are removed by the next merge", (t) => {
   const p = gating(t);
   const dead = deadPid();
@@ -209,7 +196,6 @@ test("cleanup: a dead merge's worktree and ref are removed by the next merge", (
   assert.deepEqual(p.left(), { worktrees: [], refs: [] });
   assert.equal(fs.existsSync(stale), false, "its temp folder is gone");
 });
-
 test("cleanup: a ref that cannot be removed is a warning naming it, never a failure of the merge", (t) => {
   const p = gating(t);
   p.commit("lock-ref", "x"); p.publish(); // the lane locks the private ref while it runs
@@ -219,7 +205,6 @@ test("cleanup: a ref that cannot be removed is a warning naming it, never a fail
   assert.equal(run.status, 0, p.say(run)); assert.equal(prState(p), "MERGED");
   assert.match(p.say(run), /warning.*refs\/trickster-merge/i);
 });
-
 test("rules: audit findings carry their file; a baselines folder, not the root's, judges them", (t) => {
   const { main } = project(t, { config: minimalConfig() });
   put(main, "docs/specs/new.md", SPEC); put(main, "test/slow.test.js", SLEEP); put(main, "docs/specs/long.md", lines(801));
@@ -240,4 +225,36 @@ test("rules: audit findings carry their file; a baselines folder, not the root's
   for (const one of base.findings) assert.ok(base.problems.includes(one.text), `findings are the problems, with files: ${one.text}`);
   fs.writeFileSync(path.join(folder, "test-quality.json"), JSON.stringify({ "test/slow.test.js:literal-delay": 5 }));
   assert.ok(!audit(main, config, { baselines: folder }).findings.some((one) => /literal-delay/.test(one.text)), "judged by the folder's baseline");
+});
+// #1345 value 3: the base's lanes run, so a new command of the PR is said not to have run; a lane the base changed is not the PR's
+test("a lane whose command the PR adds or changes is named after the green gate; one only the base changed is not", (t) => {
+  const p = gating(t, { template: templates });
+  const lanes = [...p.config.lanes.map((lane) => (lane.name === "A" ? { ...lane, command: `${lane.command} new` } : lane)), p.lane("C", "C", ["C/**"])];
+  p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes }));
+  p.commit("A/input.txt", "two"); secured(p, { sha: p.publish() });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  const said = (name) => `Merge gate: warning: lane ${name}: this PR adds it or changes its command; this local check used the base branch's lanes, so the new command did not run here`;
+  assert.deepEqual((run.stdout.split("Merge gate green")[1] || "").split(/\r?\n/).filter((line) => /warning: lane/.test(line)).sort(), [said("A"), said("C")], p.say(run));
+  const behind = gating(t, { template: templates });
+  behind.commit("A/input.txt", "two"); behind.publish();
+  behind.onBase("trickster.config.json", minimalConfig({ ...behind.config, lanes: behind.config.lanes.map((lane) => (lane.name === "B" ? { ...lane, command: `${lane.command} new` } : lane)) }));
+  const merged = behind.merge();
+  assert.equal(merged.status, 0, behind.say(merged));
+  assert.doesNotMatch(merged.stdout, /warning: lane/);
+});
+// #1345 value 4: a verdict repaired by hand (via "forced") is named at the merge, with its reason
+test("merge names a verdict recorded by hand with its reason on one line; a reviewer's own verdict gets none", (t) => {
+  const p = gating(t, { template: templates });
+  p.commit("A/input.txt", "two"); const sha = p.publish(); secured(p, { sha });
+  const data = { role: "card-reviewer", verdict: "APPROVED", sha, reason: `the report was lost\n\t${"x".repeat(300)}` };
+  lib("story", "store.js").openStore(p.main).record({ story: "1", kind: "verdict", by: "claude", via: "forced", data });
+  const run = p.merge();
+  assert.equal(run.status, 0, p.say(run));
+  const hand = run.stdout.split(/\r?\n/).filter((line) => line.startsWith("Verdict recorded by hand:"));
+  assert.equal(hand.length, 1, p.say(run));
+  const start = `Verdict recorded by hand: card-reviewer APPROVED at ${sha.slice(0, 7)}: `;
+  assert.ok(hand[0].startsWith(start), hand[0]);
+  assert.match(hand[0].slice(start.length), /^the report was lost +x+$/);
+  assert.ok(hand[0].length - start.length <= 200, `at most 200 characters of reason: ${hand[0].length - start.length}`);
 });

@@ -70,9 +70,7 @@ function decide(root, store, id, except, dry = false) {
   const cli = require("./start-cli").startCli(mainCheckout(root) || root, store.dir);
   if (!cli) return `auto-ship: ${branch} skipped: no verified pinned copy to ship with; ship it by hand (${command})`;
   if (dry) return null; // asked only why it would not start
-  let title = story.title || `Story ${id}`;
-  const { isTyped, choreTitle, refOf } = require("../story/clone");
-  if (!isTyped(title) && require("../lib/commit-words").unseen(mainCheckout(root) || root, { subject: title }).strict) title = choreTitle(title, refOf(id, store.clone()));
+  const title = story.title || `Story ${id}`; // ship puts it under the commit rule (#1345)
   let outcome = "running";
   // Checked and reserved under the queue's lock: a second ask before the ship's own start sees the reservation
   editQueue(trustDir(root), (items) => {
