@@ -17,25 +17,36 @@ const FLAG_SECRET = /(--?(?:password|passwd|pass|secret|token|api-?key)\s+|\s-u\
 const runText = (text) => require("../checks/secrets").scrub(String(text ?? "")).replace(FLAG_SECRET, "$1[redacted]").replace(/\s+/g, " ").trim().slice(0, CMD_MAX);
 
 const alive = (rows, now) => (Array.isArray(rows) ? rows : []).filter((row) => now - Date.parse(row.since || 0) < EXPIRE_MS);
-const notices = new Map();
-/** Completion notices live in the transcript that started the command, including after its agent stops. */
+const notices = new Map(), NOTICE_KEEP = 4096;
+/** Completion notices live in the transcript that started the command, including after its agent stops.
+ *  A session's transcript reaches hundreds of MB: only what was added since the last read is read, first from the row's own end. */
 function ended(row) {
   if (!row.transcript) return false;
+  const key = `${row.transcript}@${row.from ?? 0}`;
+  let file;
   try {
-    const stat = fs.statSync(row.transcript), sig = `${stat.size}:${stat.mtimeMs}`;
-    let kept = notices.get(row.transcript);
-    if (kept?.sig !== sig) {
-      const text = fs.readFileSync(row.transcript, "utf8"), ids = new Set();
-      for (const match of text.matchAll(/<task-notification>[\s\S]*?<\/task-notification>/g)) {
-        const id = /<task-id>([^<]+)<\/task-id>/.exec(match[0])?.[1];
-        if (id && /<status>(completed|failed|stopped|cancelled)<\/status>/.test(match[0])) ids.add(id);
+    const { size } = fs.statSync(row.transcript);
+    let kept = notices.get(key);
+    if (!kept || size < kept.at) kept = { at: Math.min(row.from ?? 0, size), rest: "", ids: new Set() };
+    if (size > kept.at) {
+      file = fs.openSync(row.transcript, "r");
+      const part = Buffer.alloc(Math.min(size - kept.at, 1 << 22));
+      while (kept.at < size) {
+        const got = fs.readSync(file, part, 0, Math.min(part.length, size - kept.at), kept.at);
+        if (!got) break;
+        const text = kept.rest + part.toString("latin1", 0, got); // ids and states are ASCII; a cut letter does not matter
+        for (const [notice] of text.matchAll(/<task-notification>[\s\S]*?<\/task-notification>/g)) {
+          const id = /<task-id>([^<]+)<\/task-id>/.exec(notice)?.[1];
+          if (id && /<status>(completed|failed|stopped|cancelled)<\/status>/.test(notice)) kept.ids.add(id);
+        }
+        kept.at += got;
+        kept.rest = text.slice(-NOTICE_KEEP); // a notice cut in two by the read
       }
-      kept = { sig, ids };
-      if (notices.size > 64) notices.clear();
-      notices.set(row.transcript, kept);
     }
+    if (notices.size > 64) notices.clear();
+    notices.set(key, kept);
     return kept.ids.has(row.id);
-  } catch { return false; }
+  } catch { return false; } finally { if (file !== undefined) fs.closeSync(file); }
 }
 const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now).filter((row) => !ended(row));
 
@@ -68,7 +79,10 @@ function note(dir, input, now) {
     if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;
     if (!WATCH.test(args.command || "")) {
       const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(input.agent_id ? { agentId: String(input.agent_id) } : {}) };
-      if (input.transcript_path) row.transcript = String(input.transcript_path);
+      if (input.transcript_path) {
+        row.transcript = String(input.transcript_path);
+        try { row.from = fs.statSync(row.transcript).size; } catch { /* no transcript yet: read from its start */ }
+      }
       editRows(dir, (rows) => [...rows.filter((one) => one.id !== row.id), row]);
     }
     return true;
