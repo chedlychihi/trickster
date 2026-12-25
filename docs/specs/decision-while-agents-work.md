@@ -46,7 +46,7 @@ Leaving and off: none: nothing new to switch off.
 
 ## Touches
 **Files and callers**: `scripts/story/call-log.js` `storyText` (caller `scripts/hooks/fact-guard.js:155`), `matches` and `TIER_VERBS` (callers: `callerAgent`, asked by `scripts/story/cli-inbox.js`); `scripts/hooks/fact-guard.js` `refusal`, one line beside `:70`. `call-log.js` is 252 lines; the limit is 260.
-**Gone or changed**: changed `storyText` signature, `punch` gone: `(text, mark, tool)` (A); gone the logging of punch-list note calls (A); gone `"log"` in `TIER_VERBS` (A).
+**Gone or changed**: changed the parameter `punch = () => true` (gone, with the logging of punch-list note calls) (A); changed `TIER_VERBS` (A).
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
