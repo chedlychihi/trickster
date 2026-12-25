@@ -8,6 +8,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { sharedBranch } = require("./links");
 const { branchName, refOf } = require("./clone");
+const { unseen } = require("../lib/commit-words");
 
 /** One git call (argument array); throws the first line of its error */
 function git(root, args, { env, input } = {}) {
@@ -39,7 +40,9 @@ function moveOwn(store, item) {
     try {
       git(root, ["read-tree", cut], { env });
       for (const file of files) git(root, ["update-index", "--add", "--cacheinfo", `100644,${git(root, ["rev-parse", `${from}:${file}`])},${file}`], { env });
-      const commit = git(root, ["commit-tree", git(root, ["write-tree"], { env }), "-p", cut, "-m", `Spec: ${item.title} (${refOf(item.id, store.clone())})`]);
+      const words = unseen(require("../lib/main-checkout").mainCheckout(root), { subject: `Spec: ${item.title} (${refOf(item.id, store.clone())})` });
+      if (words.refused) console.log(`commit rule refused both forms, committed as chore: ${words.refused}`);
+      const commit = git(root, ["commit-tree", git(root, ["write-tree"], { env }), "-p", cut, "-m", words.message]);
       git(root, ["update-ref", `refs/heads/${own}`, commit, ""]);
     } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
   }

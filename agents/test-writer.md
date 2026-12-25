@@ -24,7 +24,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 3. One journey per flow (steps, refusals, races, cleanup) checking effects, not wording; pure rules as unit tests.
 4. Run them with `trickster tests run <file>…` (a new file too; no approved lane: the project's runner). Only exit 1 counts as failing (2: no test ran; 4: stopped). Each fails for the missing behaviour, never a typo, a missing import or a broken fixture; fix the tests
    until the failure is the right one; only your affected test files, never the full suite.
-5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)",
+5. Commit only the tests (and the spec's Status "tests first: <commit>"), subject "Tests first: <feature> (failing)" (another subject form: rule `feature-spec`),
    with the conversation's attribution; never push, never change product code.
 6. The fact (it moves the story and opens the card and the builder's brief) is the last line of your report, after "Processes left" and the `for-you:` line: `fact: tests-written branch=<b> commit=<sha> failing=<n>`;
    the agent-stop hook records it, never `story fact`.

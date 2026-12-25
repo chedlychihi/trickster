@@ -60,7 +60,8 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
       if (!pr) {
         const serial = require("../ship/proof").serialLabel(ctx, repo, profile);
         const ref = require("../story/clone").refOf(story.id, store.clone());
-        try { gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--draft", "--title", draftTitle(ref, story.title),
+        const { strict } = require("../lib/commit-words").unseen(require("../lib/main-checkout").mainCheckout(ctx.root) || ctx.root, { subject: story.title });
+        try { gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--draft", "--title", draftTitle(ref, story.title, strict),
           "--body", "A builder works on this story.", ...(serial ? ["--label", serial] : [])], { cwd: ctx.root }); }
         catch (error) { if (!/already exists/i.test(error.message)) throw error; }
         pr = find();

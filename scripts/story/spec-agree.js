@@ -9,6 +9,7 @@ const { spawnSync } = require("node:child_process");
 const { assess, valuesHash } = require("./spec-ready");
 const Stale = require("./stale-specs");
 const { worktreeOf } = require("./ready-check");
+const Words = require("../lib/commit-words");
 
 const git = (cwd, args) => spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 20000 });
 const dayOf = (ms) => { const at = new Date(ms); return `${String(at.getDate()).padStart(2, "0")}-${String(at.getMonth() + 1).padStart(2, "0")}`; };
@@ -94,6 +95,9 @@ function run(rest, { store, env, out, err, local, caller }) {
   if (env.TRICKSTER_AGENT || caller?.()) return fail(`#${item.id}: refused for a subagent: the owner's answer is the main conversation's to write down; say in your hand-off that the round is done`);
   const reason = mode === "still-right" ? rest[rest.indexOf("--still-right") + 1] : null;
   if (mode === "still-right" && (!reason?.trim() || /^[\s]*--/.test(reason) || /[\r\n\u2028\u2029]/.test(reason))) return fail(`#${item.id}: --still-right needs a reason why, in one line`);
+  // --subject: the project's own subject form; today's words are then the body
+  const subject = rest.includes("--subject") ? (rest[rest.indexOf("--subject") + 1] || "").trim() : null;
+  if (subject !== null && (!subject || subject.startsWith("--") || /[\r\n]/.test(subject))) return fail(`#${item.id}: --subject needs a subject in one line`);
   const branch = item.link?.branch;
   if (!branch) return fail(`#${item.id}: the story has no branch: start its work (trickster story card brief ${item.id}) or commit the spec on feature/<name> and set it with story set --branch`);
   const worktree = worktreeOf(store.root, branch);
@@ -131,8 +135,9 @@ function run(rest, { store, env, out, err, local, caller }) {
     : require("./drawings-current").withoutOldScreen(withOwner(before, owner, header)); // #1252
   if (after !== before) {
     fs.writeFileSync(file, after);
-    const committed = git(worktree, ["commit", "-q", "-m", `Spec: ${mode} on ${key} (#${item.id})`, "--", key]);
-    if (committed.status !== 0) { git(worktree, ["reset", "-q", "HEAD", "--", key]); fs.writeFileSync(file, before); return fail(`#${item.id}: the commit failed, the spec file is as it was: ${String(committed.stderr || committed.stdout).trim().split("\n")[0]}`); }
+    const words = `Spec: ${mode} on ${key} (#${item.id})`, commitWith = (message) => git(worktree, ["commit", "-q", "-m", message, "--", key]);
+    const committed = subject ? commitWith(Words.plain({ subject, body: words })) : Words.real(commitWith, { subject: words });
+    if (committed.status !== 0) { git(worktree, ["reset", "-q", "HEAD", "--", key]); fs.writeFileSync(file, before); return fail(`#${item.id}: the commit failed, the spec file is as it was: ${String(committed.stderr || committed.stdout).trim().split("\n")[0]} (give a subject in the project's form with --subject "<text>")`); }
   }
   const commit = git(worktree, ["rev-parse", "HEAD"]).stdout.trim();
   if (mode !== "still-right") {
