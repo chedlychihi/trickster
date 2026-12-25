@@ -154,7 +154,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Rows | Checks, Reports 5; Agents 600 px |
 | Scrolled | 10 px shade under the header |
 | Live update | scrolled or a row open: order stays, only counts change |
-| One open row | per section; open sections and the open row survive a reload |
+| Open rows | one day in Done, checks and tracks as many as opened; open sections and rows survive a reload |
 | Titles | whole in the HTML, CSS cuts them; whole on hover and focus |
 | Loading | grey blocks of the part, no motion. Not read: one line with "Try again", what was shown stays |
 | Focus | 2 px accent outline |
