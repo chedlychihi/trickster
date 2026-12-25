@@ -36,9 +36,9 @@ Leaving and off: none: there is nothing to switch off.
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | filing asks for `--about` | 1 to 3 |
-| B | the window does not repeat the title | 4 |
-| C | the texts teach it | 5 |
+| A | filing asks for `--about` | 3 |
+| B | the window does not repeat the title | 1 |
+| C | the texts teach it | 1 |
 
 ## Spec values
 1. `story idea` accepts `--about` (today it drops it silently). `story add` and `story idea` print the `Next:` line when `about` is missing or repeats the title. The story is saved and the exit code stays 0.
