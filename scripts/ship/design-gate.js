@@ -26,7 +26,9 @@ function unchanged(root, config, base, sha, head, git) {
   try {
     const list = (from, to) => git(root, "diff", "--name-only", "--no-renames", "-z", from, to, "--").split("\0").filter(Boolean);
     const own = new Set([sha, head].flatMap((end) => list(git(root, "merge-base", baseOf(root, base, git), end).trim(), end)));
-    return !list(sha, head).some((file) => own.has(file) && isScreenChange([file], config));
+    // letter case ignored, as needsLook does
+    const lower = { ...config, ui: config.ui && { ...config.ui, files: config.ui.files?.map((one) => one.toLowerCase()) } };
+    return !list(sha, head).some((file) => own.has(file) && isScreenChange([file.toLowerCase()], lower));
   } catch { return false; }
 }
 

@@ -62,6 +62,12 @@ function drawingProblem(facts, story, pr, { root, base }) {
     const agreed = /^[0-9a-f]{40}$/i.test(String(commit)) ? git(root, "show", `${commit}:${spec}`) : "";
     if (!now || !/^Owner: agreed/m.test(agreed) || !pieces(agreed)) return "no confirmed drawing";
     if (pieces(agreed) !== now) return "drawing changed since your yes";
+    // the same Targets line over a redrawn file; a picture only on the shelf is in no tree
+    const redrawn = JSON.parse(now).some(([picture, sha]) => {
+      const blob = git(root, "ls-tree", pr.headRefOid, "--", picture).split(/\s+/)[2];
+      return blob && !blob.startsWith(sha);
+    });
+    if (redrawn) return "drawing changed since your yes";
   }
   return null;
 }
@@ -127,7 +133,8 @@ function lookRefusal(store, story, pr, where) {
   const head = facts[ask].data?.head, old = moved(head, pr, where);
   const fresh = oks.some(({ fact, at }) => at > ask && (fact.via !== "chat" || !head || fact.data?.head === head));
   if (fresh && !old) return { refusal: null };
-  return refused(`#${story.id}: the look is old (${old ? "a screen file changed after the pictures were shown" : "the pictures were shown again after it"}): the pictures must be shown and answered again (${lookWay(story, store)})`);
+  const since = where.config.ui.files?.length ? "a screen file changed" : "a push came"; // unset: which files are screens is not known
+  return refused(`#${story.id}: the look is old (${old ? `${since} after the pictures were shown` : "the pictures were shown again after it"}): the pictures must be shown and answered again (${lookWay(story, store)})`);
 }
 
 module.exports = { lookRefusal, lookWay, isHead, turnedOff, recordStanding };

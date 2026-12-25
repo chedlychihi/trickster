@@ -62,10 +62,10 @@ Four commits of one branch and one pull request, in this order.
    - a saved `After:` picture for each `<screen> <width>: final` label (one at all without such a label), newer than `after-picture.js:lastChange`, its file present. A positive check: `afterPicture` returning null is not proof (also null when unreadable), and a `no picture:` line does not count.
 4. "A is the PR head": the same sha, or `carryOf` with `role: "card"`, `onlyBase: true` (clean base merges and version commits). `approvalCarry` off: the same sha, or only version commits on top (`merge-gate.js:versionParent`).
 5. Otherwise the merge refuses as today, the refusal ending ` (auto look did not apply: <reason>)`: `pictures already shown`, `picture check off`, `no approving picture check: start the ux-reviewer`, `approved <sha9>, head <sha9>: start the ux-reviewer`, `no confirmed drawing`, `drawing changed since your yes`, `no After picture`. Anything unreadable counts as not applying.
-6. Drawing: the story's specs at the head are the `docs/specs/*.md` that the branch changed or whose heading names the story (`ui-targets.js:heads`) and that have a `Targets:` line; a new `targetSpecs` in `ui-targets.js` finds them.
+6. Drawing: the story's specs at the head are the `docs/specs/*.md` that the branch changed or whose heading names the story (`ui-targets.js:heads`) and that have a `Targets:` line (`ui-targets.js:targetSpecs`).
    - At least one, and every one has `targetEntries` with a picture and sha on each entry.
    - For each, the story's newest `spec-agreed` fact with that spec path: at its `data.commit` the spec has a line starting `Owner: agreed` and the same picture and sha list.
-   - None, or no such fact or line: `no confirmed drawing`; lists differ: `drawing changed since your yes`.
+   - None, or no such fact or line: `no confirmed drawing`; lists differ, or a tree picture misses its sha: `drawing changed since your yes`.
 7. Record:
    - `lookRefusal` returns `{ refusal, standing }`, `standing = { sha, pictures }` only when no `look-ok` counted and value 3 passed; `ready` returns it as `standing`.
    - The switch is read again only for a PR with `standing`: in `stillClear` (`mergePr`, and `stillMay` for both trains) and in `land` before its `gh pr merge`. Off by then: refused (`auto look was turned off`); in a local train only that PR leaves.
