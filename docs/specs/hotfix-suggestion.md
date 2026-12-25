@@ -195,5 +195,6 @@ The owner answered none tonight.
 ## Status
 
 - Done: draft, critique taken in.
-- Next: the owner's yes; then part 1's failing tests.
+- Tests first: 8a3b57e0d (parts 1 and 2, failing).
+- Next: the build, parts 1 and 2 in one pull request.
 - Not tried: no command or test of this spec was run.
