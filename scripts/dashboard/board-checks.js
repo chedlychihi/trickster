@@ -2,7 +2,7 @@
 // story, and today's passed ones. Its own list: the ten newest in `checks` stay as they are.
 const { isRunning } = require("./run-rows");
 const { linesOf } = require("./prs");
-const { clip, MAX_TITLE } = require("../story/text");
+const { titleFields } = require("../story/text");
 
 const passed = (run) => run.lanes.length > 0 && run.lanes.every((lane) => ["green", "skipped"].includes(lane.status));
 /** The parts that run together (one batch) take the longest one's time; unknown when one part has no usual time */
@@ -19,7 +19,7 @@ function boardChecks(state) {
   const byId = new Map(state.list.items.map((item) => [item.id, item]));
   const named = (branch, story, pr) => {
     const item = byId.get(story) || state.list.items.find((one) => (pr && one.link?.pr === pr) || (branch && branch !== "main" && one.link?.branch === branch));
-    return item ? { story: item.id, title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}) } : { story: undefined };
+    return item ? { story: item.id, ...titleFields(item) } : { story: undefined };
   };
   const running = state.checks.filter((run) => isRunning(run, state.now));
   const redOnes = redChecks({ ...state, agents: [] }); // also the ones an agent works on

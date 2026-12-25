@@ -34,3 +34,7 @@ kbd{font:var(--fs-6) var(--mono);border:1px solid var(--line2);border-radius:var
 /* A page that fills the frame (Checks). */
 .flush-frame>.main{padding:0;gap:0;overflow:hidden;scrollbar-gutter:auto}
 .head .btn{white-space:nowrap}
+
+.side-foot [data-motion-switch]{white-space:nowrap;color:inherit;text-align:left;min-height:32px;margin-bottom:4px}
+.motion-notice{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px 16px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+.motion-notice>span{flex:1;min-width:0}

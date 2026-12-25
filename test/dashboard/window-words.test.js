@@ -50,7 +50,7 @@ test("part G: old entries become one plain line each, without 'hook' or 'claude'
   assert.doesNotMatch(history(), /\b(hook|claude|watcher)\b/);
   assert.doesNotMatch(seen(part(page, "[data-win-history]")), /bb83fb5f/, "the technical text is closed");
   const built = rows().find((el) => /Built, with a remark/.test(words(el)));
-  (built.querySelector("button") ?? built.querySelector("summary") ?? built).click();
+  built.querySelector("[aria-expanded]").click();
   await page.until(() => /bb83fb5f/.test(seen(part(page, "[data-win-history]"))), 6000, "the whole text after a click");
 });
 
@@ -73,7 +73,7 @@ test("part G: a filed story's description drops its title, 'Why:' and merged blo
   const plain = w.add("Plain one", { details: "Keep the tax apart from the total." });
   const dashboard = await w.server();
   const page = await windowOf(t, dashboard, filed);
-  const notes = () => parts(page, "summary, button").find((el) => words(el) === "Notes for the builders");
+  const notes = () => parts(page, "summary, button, [role=button]").find((el) => words(el) === "Notes for the builders");
   await page.until(notes, 6000, "the line 'Notes for the builders'");
   const box = () => part(page, "[data-win-details]");
   assert.match(seen(box()), /red checks hide behind grey rows/i);
@@ -84,7 +84,7 @@ test("part G: a filed story's description drops its title, 'Why:' and merged blo
   const other = await windowOf(t, dashboard, plain);
   await shown(other, "[data-win-details]", "the details");
   assert.match(text(other, "[data-win-details]"), /Keep the tax apart from the total\./);
-  assert.ok(!parts(other, "summary, button").some((el) => words(el) === "Notes for the builders"), "nothing to add: no line");
+  assert.ok(!parts(other, "summary, button, [role=button]").some((el) => words(el) === "Notes for the builders"), "nothing to add: no line");
 });
 
 test("part G: an answered question, the round limit and a move into the plan each have their fixed sentence", { timeout: 10000 }, () => {

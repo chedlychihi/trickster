@@ -50,9 +50,8 @@ test("an open track lists open stories with their stage word and lights the trac
   await openTrack(page, "dashboard");
   const rows = [...page.$$('[data-track="dashboard"] [data-track-story]')];
   const want = { [s.building]: "Building", [s.waiting]: "To do", [tests]: "Tests", 4: "Merge" };
-  await page.until(() => page.$('[data-track="dashboard"] [data-track-more]'), 6000, "three of four");
-  page.$('[data-track="dashboard"] [data-track-more]').click();
-  await page.until(() => !page.$('[data-track="dashboard"] [data-track-more]'), 6000, "the fourth");
+  await page.until(() => page.$$('[data-track="dashboard"] [data-track-story]').length===4,6000,"all four, never a single hidden row");
+  assert.equal(page.$('[data-track="dashboard"] [data-list-foot]'),null);
   const shown = [...page.$$('[data-track="dashboard"] [data-track-story]')];
   assert.deepEqual(shown.map((el) => Number(el.getAttribute("data-track-story"))).sort(), Object.keys(want).map(Number).sort(), "open stories only");
   for (const el of shown) {
@@ -146,7 +145,7 @@ test("a track row says the stage of the one record, never the stored one; a held
   for (const id of ids) assert.ok(words(page.$(`[data-track-story="${id}"]`)).endsWith(word(id)), `#${id}: the record's word, ${word(id)}`);
 });
 
-test("a started story past the first page still lights its track's bar and reads Building on the next page", { timeout: 120000 }, async (t) => {
+test("a started story far down a long track lights its track's bar, and the track comes whole in one answer (#1346)", { timeout: 120000 }, async (t) => {
   const where = bare(t);
   const idle = Array.from({ length: 12 }, (_, at) => make(where, `Idle ${at}`)), late = make(where, "Late starter", { agent: "builder" });
   writePlan(where, { tracks: [track("big", "Big", [...idle, late]), track("calm", "Calm", [make(where, "Calm one")])] });
@@ -154,9 +153,9 @@ test("a started story past the first page still lights its track's bar and reads
   const lit = (id) => [...page.$$(`[data-track="${id}"] .segs i`)].filter((el) => el.getAttribute("data-tone") !== "none").length;
   assert.equal(lit("big"), 1, "the highlight");
   assert.equal(lit("calm"), 0);
-  assert.ok(!(await planOf(dashboard)).tracks[0].stories.some((one) => one.id === late), "not on the first page");
-  const next = json(await ask(dashboard, "/api/plan?track=big&from=12"));
-  assert.deepEqual(next.stories.map((one) => [one.id, one.stage]), [[late, "building"]]);
+  const { stories } = (await planOf(dashboard)).tracks[0];
+  assert.equal(stories.length, 13);
+  assert.equal(stories.find((one) => one.id === late).stage, "building");
 });
 
 test("an idea in a track says Idea", { timeout: 120000 }, async (t) => {
@@ -188,7 +187,7 @@ test("a done step draws no parts text", { timeout: 120000 }, async (t) => {
   assert.deepEqual(steps.map((one) => [one.story, one.done, one.parts]), [[done, true, undefined]]);
 });
 
-test("an open track: grey lines until its stories are read, the list cut between two tracks, the order held while the focus is in it", { timeout: 120000 }, async (t) => {
+test("an open track: grey lines until its stories are read, the order held while the focus is in it", { timeout: 120000 }, async (t) => {
   const w = B.world(t);
   const ids = ["One", "Two", "Three", "Four"].map((name) => { const stories = [1, 2, 3, 4].map((n) => w.add(`${name} ${n}`)); w.track(name, ...stories); return stories; });
   const dashboard = await w.server();
@@ -204,8 +203,7 @@ test("an open track: grey lines until its stories are read, the list cut between
   release();
   await page.until(() => first().querySelector("[data-track-story]") && !first().querySelector(".sk"), 6000, "the stories");
   assert.equal(grey, first().querySelectorAll(".kid").length, "the grey lines stand in the final height");
-  assert.match(words(page.$('[data-list="tracks"] [data-list-foot]')), /^1 more/);
-  assert.ok(parseInt(/calc\((\d+)px/.exec(page.$('[data-list="tracks"] .scroll').style.maxHeight)[1], 10) <= 12 * 51, "at most 12 rows high");
+  assert.ok(!page.$$('[data-list="tracks"] [data-list-foot]').some((el) => !el.closest("[data-track]")), "four tracks are all in view, no foot under the list (#1346)");
   const order = () => page.$$("[data-track]").map((el) => el.getAttribute("data-track"));
   const toggle = first().querySelector("[data-track-toggle]");
   toggle.focus();

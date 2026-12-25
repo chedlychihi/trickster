@@ -9,7 +9,7 @@ const { NIGHT, reportSources, filesOf, folderOf, headingOf, readReport } = requi
 const { githubRepo } = require("./prs");
 const { roleOf, resultsOf } = require("./report-results");
 const { PICTURE_NAME } = require("./actions-panel");
-const { shortOf } = require("../story/short");
+const { titleFields } = require("../story/text");
 const { clip } = require("../story/text");
 
 const PAGE = 20;
@@ -69,7 +69,7 @@ function listDocuments(state, query) {
   const row = ({ dir, name, kind: type, at, story, path: shown, file, sig, title, pictures, role, part }) => ({ dir, name, kind: type, at, path: shown,
     ...(role ? { role, part, ...results(items.get(story), role, part) } : {}),
     title: title ?? (subjectOf(headingOf(file, sig)) || name.replace(/\.md$/, "")),
-    story: story === null ? null : { id: story, short: shortOf(items.get(story)) }, ...(pictures ? { pictures } : {}) });
+    story: story === null ? null : { id: story, ...titleFields(items.get(story)), short: titleFields(items.get(story)).short || titleFields(items.get(story)).title }, ...(pictures ? { pictures } : {}) });
   // the goal's latest hand-off and night report ride along, so the open Plan asks once
   const latest = kind || ids ? {} : { latest: ["handoff", "night"].map((one) => all.find((doc) => doc.kind === one)).filter(Boolean).map(row) };
   if (ids || kind) return { total: found.length, rows: found.slice(Number(from), Number(from) + PAGE).map(row) };

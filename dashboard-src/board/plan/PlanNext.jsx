@@ -4,8 +4,8 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { Bar } from "../../shared/Bar.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
-import { Group } from "../Group.jsx";
-import { CutList } from "../ListFoot.jsx";
+import { Group } from "../../shared/List.jsx";
+import { CutList } from "../../shared/Foot.jsx";
 import { segmentsOf } from "./plan.js";
 
 /** "3 of 12 steps · 2 of 8 parts"; a story of parts only says its parts */

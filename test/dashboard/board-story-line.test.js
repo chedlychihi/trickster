@@ -42,6 +42,7 @@ test("part 4: an agent's card links its story once and its Copy lies outside the
   await section(page, "agents", "[data-agent]");
   oneLink(page, '[data-section="agents"]', busy);
   const card = oneLink(page, '[data-section="agents"]', job);
+  card.querySelector('[aria-expanded="false"]').click();
   const copy = card.querySelectorAll("button").find((one) => /Copy/.test(words(one)) || /Copy/.test(one.getAttribute("title") || one.getAttribute("aria-label") || ""));
   assert.ok(copy, "a Copy button on the finished job");
   assert.equal(copy.closest("a"), null);

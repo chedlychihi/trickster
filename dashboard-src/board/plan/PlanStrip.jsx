@@ -1,7 +1,6 @@
-// The Plan section (docs/specs/board-look.md, "Order" and "What each list holds"): Needs you beside Drift, Now, Done beside Detours,
+// The Plan section (docs/specs/board-look.md, "Order" and "What each list holds"): Now, Needs you beside Drift, Done beside Detours,
 // Next beside Tracks. Only the goal, Done, Detours and the tracks' stories wait for GET /api/plan.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { keepFold } from "../../shared/keep.js";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { HeadSign, Section } from "../Section.jsx";
 import { Splitter, halfUnit } from "../Splitter.jsx";
@@ -26,7 +25,7 @@ function Pair({ half, children: [left, right] }) {
 
 export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, open: waiting, drift = [], onDone }) {
   const plan = meta.plan;
-  const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
+  const request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
   const load = async (quiet) => {
     const n = ++request.current;
@@ -35,22 +34,17 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
       const answer = await fetch("/api/plan");
       if (!answer.ok) throw new Error("Plan read failed");
       const data = await answer.json();
-      if (n === request.current && fold.current?.open) { setBody(data); setStatus("ready"); }
+      if (n === request.current && wasOpen.current) { setBody(data); setStatus("ready"); }
     } catch {
-      if (n === request.current && fold.current?.open) setStatus("failed");
+      if (n === request.current && wasOpen.current) setStatus("failed");
     }
   };
-  useLayoutEffect(() => {
-    const details = fold.current;
-    const toggle = () => {
-      if (details.open === wasOpen.current) return;
-      wasOpen.current = details.open;
-      if (details.open) load(); else { ++request.current; setBody(null); setStatus(""); }
-    };
-    details.addEventListener("toggle", toggle);
-    keepFold(details); toggle();
-    return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
-  }, []);
+  const opened = (value) => {
+    if (value === wasOpen.current) return;
+    wasOpen.current = value;
+    if (value) load(); else { ++request.current; setBody(null); setStatus(""); }
+  };
+  useLayoutEffect(() => () => { ++request.current; wasOpen.current = false; }, []);
   // An open panel follows its row: a changed row means a stale body. The old one stays drawn until the new one is here.
   const row = JSON.stringify(plan), seen = useRef(row);
   useLayoutEffect(() => {
@@ -82,14 +76,14 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
   const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
   const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} wide={!next.length} />;
 
-  return <Section name="plan" title="Plan" strip foldRef={fold} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
+  return <Section name="plan" title="Plan" strip onOpen={opened} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>
     <div class="fold-body">
+      <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
       <Pair half={half}>
         <NeedsList items={items} open={waiting} queue={queue} />
         <DriftList gaps={drift} />
       </Pair>
-      <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
       {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /></div>}
       {Array.isArray(body?.done) && <Pair half={half}>

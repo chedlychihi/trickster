@@ -17,7 +17,44 @@ const FLAG_SECRET = /(--?(?:password|passwd|pass|secret|token|api-?key)\s+|\s-u\
 const runText = (text) => require("../checks/secrets").scrub(String(text ?? "")).replace(FLAG_SECRET, "$1[redacted]").replace(/\s+/g, " ").trim().slice(0, CMD_MAX);
 
 const alive = (rows, now) => (Array.isArray(rows) ? rows : []).filter((row) => now - Date.parse(row.since || 0) < EXPIRE_MS);
-const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now);
+const notices = new Map(), NOTICE_KEEP = 4096;
+/** Completion notices live in the transcript that started the command, including after its agent stops.
+ *  A session's transcript reaches hundreds of MB: only what was added since the last read is read, first from the row's own end. */
+function ended(row) {
+  if (!row.transcript) return false;
+  const key = `${row.transcript}@${row.from ?? 0}`;
+  let file;
+  try {
+    const { size } = fs.statSync(row.transcript);
+    let kept = notices.get(key);
+    if (!kept || size < kept.at) kept = { at: Math.min(row.from ?? 0, size), rest: "", ids: new Set() };
+    if (size > kept.at) {
+      file = fs.openSync(row.transcript, "r");
+      const part = Buffer.alloc(Math.min(size - kept.at, 1 << 22));
+      while (kept.at < size) {
+        const got = fs.readSync(file, part, 0, Math.min(part.length, size - kept.at), kept.at);
+        if (!got) break;
+        const text = kept.rest + part.toString("latin1", 0, got); // ids and states are ASCII; a cut letter does not matter
+        for (const [notice] of text.matchAll(/<task-notification>[\s\S]*?<\/task-notification>/g)) {
+          const id = /<task-id>([^<]+)<\/task-id>/.exec(notice)?.[1];
+          if (id && /<status>(completed|failed|stopped|cancelled)<\/status>/.test(notice)) kept.ids.add(id);
+        }
+        kept.at += got;
+        kept.rest = text.slice(-NOTICE_KEEP); // a notice cut in two by the read
+      }
+    }
+    if (notices.size > 64) notices.clear();
+    notices.set(key, kept);
+    return kept.ids.has(row.id);
+  } catch { return false; } finally { if (file !== undefined) fs.closeSync(file); }
+}
+const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now).filter((row) => !ended(row));
+
+/** Read-side filtering leaves ship and slot bookkeeping unchanged. */
+function listed(entry, rows, now = Date.now()) {
+  if (!entry || entry.handed || now - (Date.parse(entry.since) || 0) >= 12 * 3600000) return false;
+  return !entry.stoppedAt || rows.some((row) => row.agentId && row.agentId === entry.agentId);
+}
 
 /** Rows changed under the file's lock; change(rows) → the new rows or null to leave them */
 function editRows(dir, change) {
@@ -42,6 +79,10 @@ function note(dir, input, now) {
     if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;
     if (!WATCH.test(args.command || "")) {
       const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(input.agent_id ? { agentId: String(input.agent_id) } : {}) };
+      if (input.transcript_path) {
+        row.transcript = String(input.transcript_path);
+        row.from = fs.statSync(row.transcript, { throwIfNoEntry: false })?.size ?? 0; // no transcript yet: read from its start
+      }
       editRows(dir, (rows) => [...rows.filter((one) => one.id !== row.id), row]);
     }
     return true;
@@ -87,7 +128,7 @@ const quietFor = (entry, now) => minutes(entry.doingAt || entry.since, now);
 /** `builder #12 · Edit: scripts/a.js 12 min ago · waits on: npm test` */
 function agentLine(entry, now, waits) {
   const story = /^#(\d+)(?!\d)/.exec(String(entry.job ?? ""))?.[1];
-  return `${entry.role} ${story ? `#${story}` : entry.job || ""} · ${entry.doing || "started"} ${quietFor(entry, now)} min ago${waits ? ` · waits on: ${waits}` : ""}`.replace(/\s+/g, " ");
+  return `${entry.role} ${story ? `#${story}` : entry.job || ""} · ${entry.doing || "started"} ${quietFor(entry, now)} min ago${entry.stoppedAt ? " · waits for its run" : waits ? ` · waits on: ${waits}` : ""}`.replace(/\s+/g, " ");
 }
 const rowLine = (row, now) => `${row.command} ${minutes(row.since, now)} min`;
 
@@ -99,4 +140,4 @@ function markAsked(file, same, now) {
   });
 }
 
-module.exports = { note, stoppedWith, gone, goneBy, goneLines, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };
+module.exports = { note, stoppedWith, gone, goneBy, goneLines, rowsOf, listed, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };

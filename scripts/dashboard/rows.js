@@ -37,7 +37,9 @@
   function rowOf(item) {
     const row = {};
     for (const key of FIELDS) if (item[key] !== null && item[key] !== undefined) row[key] = clip(item[key]);
-    if (typeof row.short === "string") row.short = row.short.slice(0, 60); // a longer one in the file is cut when shown (#947)
+    row.title = item.title;
+    if (String(row.short ?? "").endsWith("…")) delete row.short;
+    if (typeof module === "object" && module.exports) Object.assign(row, require("../story/text").titleFields(item));
     const about = aboutOf(item.about || item.details || item.gist); // an archived story keeps `gist`, its details' first sentence (#1175)
     if (about) row.about = about;
     if (Array.isArray(item.steps) && item.steps.length) row.progress = { done: item.steps.filter((step) => step.done).length, all: item.steps.length }; // the card's small bar (#939)

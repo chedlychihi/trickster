@@ -17,15 +17,15 @@ test("part 1: the dashboard serves its own font as font/woff2, with its licence 
   assert.match(fs.readFileSync(path.join(folder, "inter-OFL.txt"), "utf8"), /SIL OPEN FONT LICENSE/i);
 });
 
-test("part 1: the board is six sections in order, and one left open is open again after a reload", { timeout: 120000 }, async (t) => {
+test("#1346 C: the board is five sections in order, Reports inside Agents, and one left open is open again after a reload", { timeout: 120000 }, async (t) => {
   const w = world(t);
   red(w, "main-red", "main"); // something waits, so Needs you stands
   const storage = new Map();
   const dashboard = await w.server();
   const first = await open(t, dashboard, { storage });
-  assert.deepEqual(first.$$("[data-section]").map((el) => el.getAttribute("data-section")), ["needs", "checks", "agents", "plan", "done", "reports"]);
-  for (const [name, title] of [["needs", "Needs you"], ["checks", "Checks"], ["agents", "Agents"], ["plan", "Plan"], ["done", "Done"], ["reports", "Reports"]]) assert.ok(summary(first, name).includes(title), `${name}: "${summary(first, name)}"`);
-  assert.ok(!summary(first, "reports").includes("All reports"), "renamed");
+  assert.deepEqual(first.$$("[data-section]").map((el) => el.getAttribute("data-section")), ["needs", "checks", "agents", "reports", "plan", "done"]);
+  assert.ok(first.$('[data-section="agents"] [data-section="reports"]'), "one section");
+  for (const [name, title] of [["needs", "Needs you"], ["checks", "Checks"], ["agents", "Agents"], ["plan", "Plan"], ["done", "Done"]]) assert.ok(summary(first, name).includes(title), `${name}: "${summary(first, name)}"`);
   if (!need(first, '[data-section="checks"]').hasAttribute("open")) await section(first, "checks");
   first.close();
   const again = await open(t, dashboard, { storage });
@@ -62,7 +62,7 @@ test("part 2: with nothing waiting there is no Needs you section and the head sa
   assert.doesNotMatch(row, /passed/i, "a merge row knows no check result yet");
 });
 
-test("part 2: Needs you counts the rows it cuts in its footer, and never cuts a single one", { timeout: 120000 }, async (t) => {
+test("#1346 A: Needs you counts the rows it cuts in its footer and never a single one; its foot then says 'Show less', never 'Back to top'", { timeout: 120000 }, async (t) => {
   const make = async (count) => {
     const w = world(t);
     for (let i = 0; i < count; i += 1) w.move(w.add(`look ${i}`), "look", { branch: `feature/l${i}`, pr: 40 + i });
@@ -70,7 +70,10 @@ test("part 2: Needs you counts the rows it cuts in its footer, and never cuts a 
     await section(page, "needs", "[data-need]");
     return page;
   };
-  assert.match(words(need(await make(7), '[data-section="needs"] [data-list-foot]')), /^2 more/);
+  const seven = await make(7), foot = () => words(need(seven, '[data-section="needs"] [data-list-foot]'));
+  assert.match(foot(), /^2 more/);
+  need(seven, '[data-section="needs"] [data-list-foot] button').click();
+  await seven.until(() => /^Show less/.test(foot()), 6000, "Show less, not Back to top");
   const six = await make(6);
   assert.equal(six.$$('[data-section="needs"] [data-need]').length, 6, "the one row over 5 is shown");
   assert.equal(six.$('[data-section="needs"] [data-list-foot]'), null);
@@ -112,13 +115,13 @@ test("part 2: the first visit has all read; a new report is counted new until it
   await broken.until(() => /All read, 4 documents/.test(summary(broken, "reports")), 6000, "an unreadable value: none new");
 });
 
-test("part 2: five reports then a footer; a single extra one is shown; with none the header does not open", { timeout: 120000 }, async (t) => {
+test("part 2: seven reports then a footer; a single extra one is shown; with none the header does not open", { timeout: 120000 }, async (t) => {
   const make = async (count) => {
     const w = world(t);
     notes(w, count);
     return open(t, await w.server());
   };
-  const many = await make(12);
+  const many = await make(14);
   await section(many, "reports", "[data-doc]");
   assert.match(words(need(many, '[data-section="reports"] [data-list-foot]')), /^7 more/);
   const six = await make(6);
@@ -126,9 +129,9 @@ test("part 2: five reports then a footer; a single extra one is shown; with none
   await six.until(() => six.$$('[data-section="reports"] [data-doc]').length === 6, 6000, "six rows");
   assert.equal(six.$('[data-section="reports"] [data-list-foot]'), null);
   const none = await make(0);
-  await none.until(() => /No documents yet/.test(summary(none, "reports")), 6000, "No documents yet");
-  need(none, '[data-section="reports"] summary').click();
-  assert.ok(!need(none, '[data-section="reports"]').hasAttribute("open"));
+  await none.until(() => /No reports yet/.test(summary(none, "reports")), 6000, "No documents yet");
+  need(none, '[data-section="agents"] summary').click();
+  assert.ok(!need(none, '[data-section="agents"]').hasAttribute("open"));
 });
 
 test("part 6: each story stands in the one list its row of the sorting table says", { timeout: 120000 }, async (t) => {
@@ -185,7 +188,9 @@ test("part 6: 80 finished stories: the footer counts the cut ones, 20 rows are d
   assert.match(words(need(page, '[data-list="done"] [data-list-foot]')), /^75 more/);
   const asked = () => page.requests.filter((one) => one.path.startsWith("/api/plan")).length;
   const before = asked();
-  page.see(need(page, '[data-list="done"]'));
+  const box = need(page, '[data-list="done"] .scroll');
+  box.scrollTop = 15 * 51;
+  box.dispatchEvent(new page.doc.defaultView.Event("scroll"));
   await page.until(() => lines(page, "done").length === 40, 6000, "20 more rows");
   assert.equal(asked(), before);
 });
@@ -245,5 +250,5 @@ test("part 6: a plan that cannot be read says so and the other sections stand", 
   page.fail.add("/api/plan");
   await section(page, "plan");
   await page.until(() => /Could not load the plan/.test(words(page.$('[data-section="plan"]'))), 6000, "the failure line");
-  assert.ok(need(page, '[data-section="reports"] summary'));
+  assert.ok(need(page, '[data-section="agents"] [data-section="reports"] .gl'));
 });

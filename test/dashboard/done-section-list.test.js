@@ -70,7 +70,7 @@ test("part A: a line written while the section is open moves the story; while it
   assert.deepEqual(h.rowIds(page), before, `what is read does not move (#${later} waits)`);
 });
 
-test("part A: 45 stories are read 20 at a time, none twice; a failed read keeps the rows and offers Try again", { timeout: 120000 }, async (t) => {
+test("part A: of 45 stories 20 are read, then the rest at once (#1346), none twice; a failed read keeps the rows and offers Try again", { timeout: 120000 }, async (t) => {
   const w = h.world(t);
   const all = Array.from({ length: 45 }, (_, i) => h.merged(w, `Result ${i}`, 5 + i));
   const dashboard = await w.server();
@@ -80,14 +80,12 @@ test("part A: 45 stories are read 20 at a time, none twice; a failed read keeps 
   assert.equal(second.total, 45);
   assert.deepEqual(second.rows.map((row) => row.id), all.slice(20, 40));
   const page = await h.board(t, dashboard, { storage: h.seen(Date.now() - 2 * HOUR) });
+  let down = true; // openDone brings every row into view, so the rest is asked for at once: only that read fails
+  page.fail.has = (address) => down && address === "/api/done" && /[?&]after=/.test(page.requests.at(-1).path);
   await h.openDone(page, "[data-line]");
-  assert.equal(h.rowIds(page).length, 20);
-  await h.readOn(page, () => h.rowIds(page).length >= 40);
-  page.fail.add("/api/done");
-  const held = h.rowIds(page).length;
   await h.readOn(page, () => /Try again/.test(h.textOf(page)));
-  assert.equal(h.rowIds(page).length, held, "the rows stay");
-  page.fail.delete("/api/done");
+  assert.equal(h.rowIds(page).length, 20, "the rows stay");
+  down = false;
   need(page, `${S} [data-retry]`).click();
   await h.readOn(page, () => h.rowIds(page).length === 45);
   assert.equal(new Set(h.rowIds(page)).size, 45);
@@ -183,4 +181,27 @@ test("part A: the joined names of the small fixes drop one closing full stop, so
   const page = await h.board(t, await w.server(), { storage: h.seen(Date.now() - HOUR) });
   await h.openDone(page, '[data-done-group="fixed"]');
   assert.match(h.textOf(page, '[data-done-group="fixed"]'), /repair number 3 · repair number 2, and 2 more/);
+});
+
+test("#1346 B: a Done list asked with all=1 sends the whole rest at once", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  for (let i = 0; i < 25; i += 1) h.end(w, w.add(`Closed ${i}`), { kind: "dropped", reason: "stale" }, 5 + i);
+  const body = await h.done(await w.server(), "list=closed&since=1&all=1");
+  assert.deepEqual([body.rows.length, body.total], [25, 25]);
+});
+
+test("one new story and a line open, then another merges: the foot's click shows it (#1340)", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  for (const i of [1, 2, 3]) h.end(w, w.add(`Old ${i}`), { kind: "done", merged: true, pr: 900 + i }, new Date(Date.now() - i * h.DAY).toISOString());
+  h.merged(w, "First new", 5, ["new", "First thing"]);
+  const page = await h.board(t, await w.server(), { storage: h.seen(Date.now() - h.HOUR) });
+  await h.openDone(page, '[data-half="right"] [data-day]');
+  h.need(page, `${h.S} [data-half="right"] [data-day] [data-done-open]`).click();
+  await page.until(() => page.$(`${h.S} [data-half="right"] [data-day][data-open] [data-line]`), 6000, "the day open");
+  const id = h.merged(w, "Arrives later", 1, ["new", "Later thing"]);
+  await page.untilAdvancing(() => /1 more new/.test(h.textOf(page, '[data-half="left"] [data-list-foot]')), 90, "the foot says one more");
+  assert.ok(!h.rowIds(page, '[data-half="left"]').includes(id), "held back while the day is open");
+  h.need(page, `${h.S} [data-half="left"] [data-list-foot] button`).click();
+  await page.untilAdvancing(() => h.rowIds(page, '[data-half="left"]').includes(id), 90, "the new story at the left");
+  assert.ok(page.$(`${h.S} [data-half="right"] [data-day][data-open]`), "the day stays open");
 });

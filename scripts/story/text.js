@@ -9,7 +9,7 @@ const PRINT_CLIP = 200;
 const clean = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
 const iso = (ms) => new Date(ms ?? Date.now()).toISOString();
 
-/** { title } from a text's first line ("…" at a word past 120 characters), or { error } when it is empty */
+/** { title } from a text's first line ("…" at a word past 120 characters; wholeTitle shows it whole), or { error } when it is empty */
 function titleFromText(text) {
   const first = String(text ?? "").split(/\r?\n/).map(clean).find(Boolean);
   if (!first) return { error: "Write the story first" };
@@ -17,6 +17,14 @@ function titleFromText(text) {
   const space = first.lastIndexOf(" ", MAX_TITLE - 1);
   return { title: `${first.slice(0, space > 40 ? space : MAX_TITLE - 1).trim()}…` };
 }
+
+/** Recover a legacy cut only when the details identify the same title. */
+function wholeTitle(item) {
+  const title = String(item?.title ?? "");
+  const first = String(item?.details ?? "").split(/\r?\n/, 1)[0].trim();
+  return title.endsWith("…") && first.startsWith(title.slice(0, -1)) ? first : title;
+}
+const titleFields = (item) => ({ title: wholeTitle(item), ...(typeof item?.short === "string" && item.short && !item.short.endsWith("…") ? { short: item.short } : {}) });
 
 /** A text for one printed line: whitespace joined, cut at 200 characters with "…" (the story keeps it whole) */
 const clip = (text, max = PRINT_CLIP) => {
@@ -44,4 +52,4 @@ const oneLine = (text, max = PRINT_CLIP) => clip(String(text ?? "").replace(/[\u
 
 const refused = (status, error) => ({ status, error });
 
-module.exports = { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, clip, oneLine, shortTitle, extrasOf, refused };
+module.exports = { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, wholeTitle, titleFields, clip, oneLine, shortTitle, extrasOf, refused };

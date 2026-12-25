@@ -2,8 +2,10 @@
 // ones. The story line is the shared one; every text is a string of the page.
 import { Fragment } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Group } from "../Group.jsx";
+import { Group } from "../../shared/List.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
+import { Toggle, Opener } from "../../shared/Opener.jsx";
+import { Foot, CutList } from "../../shared/Foot.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { plural } from "../../shared/words.js";
 import { move } from "../../shared/motion.js";
@@ -64,34 +66,27 @@ export function Names({ what, count, title }) {
   </span>;
 }
 
-export const Open = ({ open, onClick, children }) => (
-  <button type="button" class="done-open" data-done-open aria-expanded={Boolean(open)} onClick={onClick}><Icon name="right" size={14} />{children}</button>
-);
-/** The rest of an opened list */
-export const Rest = ({ list, more, word, of }) => list && list.total > list.rows.length
-  ? <div class="done-r done-fold done-rest" data-of={of} data-count={list.total - list.rows.length}><button type="button" class="done-open" data-done-rest onClick={more}><Icon name="right" size={14} />{list.total - list.rows.length} more {word}</button></div> : null;
+export const Open = ({ open, onClick, children }) => <Toggle class="done-open" data-done-open open={open} onClick={onClick}>{children}</Toggle>;
 
 /** "7 small fixes" with its two newest names; opened, each with its row */
 export function Fixes({ count, names, open, toggle, list, more, now, onLook }) {
-  return <>
-    <div class="done-r done-fold" data-of="fixed" data-count={open ? 0 : count}>
-      <Open open={open} onClick={toggle}>{count} small {count === 1 ? "fix" : "fixes"}</Open>
-      {!open && <span class="done-names"><Names title={names.join(" · ")} what={names.map((text) => ({ text }))} count={count} /></span>}
-    </div>
-    {open && list?.rows.map((row) => <StoryRow key={row.id} row={row} now={now} onLook={onLook} of="fixed" />)}
-    {open && <Rest list={list} more={more} word="fixes" of="fixed" />}
-  </>;
+  return <Opener as="div" open={open} onOpen={toggle} sign={false} headClass="done-r done-fold" headProps={{"data-of":"fixed","data-count":open ? 0 : count}} head={<>
+    <Open open={open} onClick={toggle}>{count} small {count===1 ? "fix" : "fixes"}</Open>
+    {!open && <span class="done-names"><Names title={names.join(" · ")} what={names.map(text=>({text}))} count={count} /></span>}
+  </>}><CutList all rows={20} count={list?.rows.length || 0} total={list?.total || count} more={more}>
+    {list?.rows.map(row=><StoryRow key={row.id} row={row} now={now} onLook={onLook} of="fixed" />)}
+  </CutList></Opener>;
+
 }
 
 /** One line that opens; opened, where each closed one went or its reason */
 export function Closed({ label, count, open, toggle, list, more, of, quiet, grouped }) {
-  const body = <>
-    <div class={quiet ? "done-r done-fold done-rest" : "done-r done-fold"} data-of={of} data-count={open ? 0 : count}><Open open={open} onClick={toggle}>{label}</Open></div>
-    {open && list?.rows.map((row) => (
+  const body = <Opener as="div" sign={false} open={open} onOpen={toggle} headClass={quiet ? "done-r done-fold done-rest" : "done-r done-fold"} headProps={{"data-of":of,"data-count":open ? 0 : count}} head={<Open open={open} onClick={toggle}>{label}</Open>}>
+    <CutList all rows={20} count={list?.rows.length || 0} total={list?.total || count} more={more}>{list?.rows.map((row) => (
       <div class="done-r done-row done-shut" key={row.id} data-of={of}>
         <StoryLine id={row.id} title={row.short || row.title} full={row.title} lead={<span class="done-tick" />} facts={[row.why]} tip={row.why} />
       </div>))}
-    {open && <Rest list={list} more={more} word="closed" of={of} />}
-  </>;
+    </CutList>
+  </Opener>;
   return <div class="done-closed" data-done-group="closed">{grouped ? <Group name="Closed" count={count}>{body}</Group> : body}</div>;
 }

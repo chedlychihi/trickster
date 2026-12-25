@@ -7,6 +7,10 @@ import { give, move, useSlide } from "./motion.js";
 
 const FLICK = 0.5; // px a millisecond: let go quicker than this and it goes on
 
+/** The two arrows between pictures; never `disabled`: a fast extra press must not reach the picture or the card under it */
+export const PictureArrows = ({ at, count, step, looks, size = 14 }) => count > 1 && [[-1, "Previous picture", looks[0], at === 0], [1, "Next picture", looks[1], at === count - 1]].map(([way, label, cls, end]) =>
+  <button key={label} type="button" class={cls} data-way={way} aria-label={label} aria-disabled={end || undefined} onClick={(event) => { event.stopPropagation(); step(way); }}><Icon name="right" size={size} /></button>);
+
 export function PictureStrip({ pictures, at, onAt, onOpen }) {
   const strip = useSlide(at), drag = useRef(null), dragged = useRef(false), wheel = useRef({ sum: 0, done: false, timer: 0 });
   const [failed, setFailed] = useState({}), [wide, setWide] = useState({}), [tall, setTall] = useState({});
@@ -70,10 +74,7 @@ export function PictureStrip({ pictures, at, onAt, onOpen }) {
           })}
         </span>
       </span>
-      {pictures.length > 1 && [[-1, "Previous picture", "ps-arrow prev", at === 0], [1, "Next picture", "ps-arrow next", at === pictures.length - 1]].map(([way, label, cls, end]) => (
-        // never `disabled`: a fast extra press must not reach the picture or the card under it
-        <button key={label} type="button" class={cls} aria-label={label} aria-disabled={end || undefined} onClick={(event) => { event.stopPropagation(); step(way); }}><Icon name="right" size={14} /></button>
-      ))}
+      <PictureArrows at={at} count={pictures.length} step={step} looks={["ps-arrow prev", "ps-arrow next"]} />
     </span>
   );
 }

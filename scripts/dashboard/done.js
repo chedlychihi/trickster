@@ -19,7 +19,7 @@ const cut = (value) => (typeof value === "string" && value.length > TEXT ? `${va
 const kindOf = ({ item }) => (["new", "better", "fixed"].includes(item.recap?.kind) ? item.recap.kind : "none");
 /** none given: the last 24 hours; 0 is a time */
 const sinceOf = (state, value) => (value && Number.isFinite(Number(value)) ? Number(value) : state.now - DAY);
-const named = ({ id, title, short }) => ({ id, title: cut(title), ...(short ? { short: cut(short) } : {}) });
+const named = (item) => ({ id: item.id, ...require("../story/text").titleFields(item) });
 const afterPictures = (item) => [].concat(item.pictures || []).filter((one) => String(one?.label ?? "").startsWith("After")).length;
 
 function rowFor(state, { item, at, pr }) {
@@ -115,7 +115,7 @@ function done(state, params) {
       all = entries.filter((entry) => entry.merged === (list === "merged"));
     } else if (day === null && ["results", "fixed", "merged", "closed"].includes(list)) all = lists[list];
     const from = all.findIndex((entry) => (isDays ? entry[0] : String(entry.item.id)) === params.get("after")) + 1;
-    const page = all.slice(from, from + PAGE);
+    const page = all.slice(from, params.get("all") === "1" ? undefined : from + PAGE);
     return { rows: isDays ? dayRows(state, since, page) : rows(list, page), total: all.length };
   }
   const days = [...daysOf(state, since)];
@@ -138,7 +138,7 @@ function find(state, params) {
   const hit = (item) => String(item.id) === number || [item.short, item.title, `#${item.id}`, item.tag, item.kind].filter(Boolean).join(" ").toLowerCase().includes(q);
   const rows = finishedOf(state).map((entry) => entry.item).filter(hit).sort((a, b) => (String(b.id) === number) - (String(a.id) === number)).slice(0, FOUND);
   const listed = (item) => ({ ...rowOf(flat(item)), ...(finishedAt(item) ? { doneAt: finishedAt(item) } : {}) });
-  return { rows: rows.map((item) => Object.fromEntries(Object.entries(listed(item)).map(([key, value]) => [key, cut(value)]))) };
+  return { rows: rows.map(listed) };
 }
 
 module.exports = { done, doneHead, find };

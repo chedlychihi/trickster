@@ -1,9 +1,11 @@
 // History by day (value 7, #1186): main points first (decisions, stage changes, verdicts, holds), everything with each agent run on the
 // switch. The server words each line (plain-words.js); a click opens the technical text. The same words in a row on a day are one line.
 import { useState } from "preact/hooks";
+import { Opener } from "../shared/Opener.jsx";
+import { CutList } from "../shared/Foot.jsx";
 import { Markdown } from "../shared/Markdown.jsx";
 import { span } from "../shared/words.js";
-import { Group, More } from "./Group.jsx";
+import { Group } from "./Group.jsx";
 
 const DAY = 8;
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "–");
@@ -39,8 +41,7 @@ function Row({ row }) {
   const run = row.run, [open, setOpen] = useState(false);
   return <div class="story-entry" data-entry data-strong={row.strong ? "" : undefined} data-fact={row.fact} data-run={run?.role} data-outcome={run?.outcome} title={run ? `${run.role}, ${run.outcome}` : undefined}>
     <i aria-hidden="true" />
-    <div>{row.more ? <button type="button" class="story-say" aria-expanded={open} onClick={() => setOpen(!open)}>{row.text}</button> : <span>{row.text}</span>}
-      {open && <Markdown text={row.more} />}
+    <div>{row.more ? <Opener as="div" headClass="story-say" open={open} onOpen={setOpen} endSign head={<span>{row.text}</span>}><Markdown text={row.more} /></Opener> : <span>{row.text}</span>}
       {row.who && <small>{row.who}</small>}
       {row.times > 1 && <small>{row.times} times since {clock(row.since)}</small>}
       {run && <small>{run.seconds == null ? "" : `${span(run.seconds * 1000)} · `}<Numbers run={run} /></small>}
@@ -56,17 +57,15 @@ function Runs({ runs }) {
   for (const { run } of runs) by.set(run.role, (by.get(run.role) || 0) + 1);
   const seconds = runs.reduce((sum, { run }) => sum + (run.seconds || 0), 0);
   return <>
-    <button type="button" class="story-entry" data-day-runs aria-expanded={open} onClick={() => setOpen(!open)}><i aria-hidden="true" />
-      <div>{runs.length} agent {runs.length === 1 ? "run" : "runs"}: {[...by].map(([name, n]) => `${role(name)} ${n}`).join(", ")}</div><time>{seconds ? span(seconds * 1000) : ""}</time></button>
-    {open && runs.map((row, n) => <Row key={n} row={row} />)}
+    <Opener as="div" headClass="story-entry" headProps={{"data-day-runs":""}} open={open} onOpen={setOpen} head={<>
+      <div>{runs.length} agent {runs.length === 1 ? "run" : "runs"}: {[...by].map(([name, n]) => `${role(name)} ${n}`).join(", ")}</div><time>{seconds ? span(seconds * 1000) : ""}</time></>}>
+    {runs.map((row, n) => <Row key={n} row={row} />)}</Opener>
   </>;
 }
 
 function Day({ day, runs }) {
-  const [all, setAll] = useState(false);
   return <section data-history-day><Group title={day.name} />
-    {(all ? day.rows : day.rows.slice(0, DAY)).map((row, n) => <Row key={n} row={row} />)}
-    {day.rows.length > DAY && <More open={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `${day.rows.length - DAY} more on this day`}</More>}
+    <CutList all free rows={DAY} count={day.rows.length}>{day.rows.map((row,n)=><Row key={n} row={row} />)}</CutList>
     {runs.length > 0 && <Runs runs={runs} />}
   </section>;
 }

@@ -10,9 +10,9 @@ const { sources } = require("../helpers/new-sources");
 const TREE = {
   board: ["Board.jsx", "data.js", "route.js", "seen.js", "board.css"],
   "board/needs": ["Needs.jsx", "NeedRow.jsx", "needs.css"],
-  "board/plan": ["PlanStrip.jsx", "PlanNow.jsx", "PlanNext.jsx", "PlanTracks.jsx", "Docs.jsx", "plan.js", "plan.css"],
+  "board/plan": ["PlanStrip.jsx", "PlanNow.jsx", "PlanNext.jsx", "PlanTracks.jsx", "plan.js", "plan.css"],
   "board/checks": ["ChecksStrip.jsx", "checks-strip.css"],
-  "board/agents": ["Strips.jsx", "agents.css"],
+  "board/agents": ["Strips.jsx", "Reports.jsx", "agents.css"],
   "board/tools": ["Tools.jsx", "tools.css"],
   "board/columns": ["Columns.jsx", "Card.jsx", "StageLine.jsx", "Ideas.jsx", "columns.css", "card.css"],
   "board/done": ["Done.jsx", "done.css"],
@@ -28,6 +28,7 @@ const LINKS = [ // the links between sections that exist today and stay (Spec va
   "shared/menu.js -> checks/data.js",
   "board/checks/ChecksStrip.jsx -> checks/data.js",
   "story/Now.jsx -> board/needs/NeedRow.jsx",
+  "board/agents/Reports.jsx -> board/plan/plan.js", // a report's date in the Plan's words (#1346)
   "board/plan/PlanTiles.jsx -> board/needs/say.js", // the Needs-you texts, one place for both (#965, board-sections "Touches")
 ];
 
@@ -60,7 +61,7 @@ test("every sheet is imported once, only by main.jsx, shared sheets first", { ti
   assert.ok(needs >= 0 && needs < windows, "board/needs/needs stands before shared/story-parts");
 });
 
-test("a section imports only its own folder, the Board's own files and shared/, but for five listed links", { timeout: 120000 }, () => {
+test("a section imports only its own folder, the Board's own files and shared/, but for the listed links", { timeout: 120000 }, () => {
   const made = { from: "board/done/Done.jsx", to: "board/columns/Card.jsx" }; // a fifth link nobody listed
   assert.deepEqual(crossings([made]).filter((link) => !LINKS.includes(link)), [`${made.from} -> ${made.to}`], "a new link between sections is named");
   assert.deepEqual(crossings(imports()).filter((link) => !LINKS.includes(link)), [], "imports between sections that are not listed");

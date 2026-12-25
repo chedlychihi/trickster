@@ -175,6 +175,8 @@ class Element extends Node {
   set id(v) { this.setAttribute("id", v); }
   get children() { return this.kids.filter((k) => k.nodeType === 1); }
   get firstElementChild() { return this.children[0] ?? null; }
+  get nextElementSibling() { const all = this.parentNode?.children || []; return all[all.indexOf(this) + 1] ?? null; }
+  get previousElementSibling() { const all = this.parentNode?.children || []; return all[all.indexOf(this) - 1] ?? null; }
   get attributes() { return Object.entries(this.attrs).map(([name, value]) => ({ name, value })); }
   get dataset() { return new Proxy({}, { get: (_, k) => this.getAttribute(`data-${String(k).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`) ?? undefined }); }
   setAttribute(name, value) { this.attrs[name] = String(value); this.touched(); }

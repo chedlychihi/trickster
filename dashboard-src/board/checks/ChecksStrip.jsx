@@ -1,10 +1,11 @@
 // The Checks section (docs/specs/board-agents-checks.md, "Checks"; board-follow-ups-cards.md, "Checks rows"): the red and running checks of
 // this PC and of GitHub, then the passed pull requests. A row's title and number open the story, the rest of the line the check: its parts at
 // the left, the lines of the chosen part at the right. Rows open beside each other and stay so over a reload; opening the section opens the first. A check's name and address come from GitHub: names are text, only a github.com address is a link.
+import { Opener } from "../../shared/Opener.jsx";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { githubLink } from "../../shared/markdown.js";
 import { HeadSign, Section, Segments } from "../Section.jsx";
-import { CutList } from "../ListFoot.jsx";
+import { CutList } from "../../shared/Foot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Lines } from "../../shared/Lines.jsx";
@@ -97,17 +98,14 @@ function Panel({ row, off, stop, reread, onHeight }) {
 }
 
 function Row({ row, open, toggle, off, stop, reread, onHeight }) {
-  const text = progressOf(row), seen = useRef(false);
-  if (open) seen.current = true; // the panel stays for the way closed
-  return <details data-glide class="c-ck row-line" data-check={row.key} open={open}>
-    <summary onClick={(event) => { if (event.target.closest?.("a")) return; event.preventDefault(); toggle(); }}>
+  const text = progressOf(row);
+  return <Opener keep class="c-ck row-line" data-check={row.key} open={open} onOpen={toggle} endSign head={<>
       <StoryLine own id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={row.state}><Mark state={row.state} /></span>} facts={[row.story && `#${row.story}`]} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{row.parts.map((part, at) => <i key={at} data-tone={TONE[part.state]} />)}</span><span class={row.state === "red" ? "t-bad" : undefined}>{text}</span></span>
       <span class="src"><span class="ck-src"><Icon name={row.source === "GitHub" ? "branch" : "activity"} size={15} /></span><span class="b"><span>{row.source}</span><span>{timeOf(row)}</span></span></span>
-      <span class="chev"><Icon name="right" size={14} /></span>
-    </summary>
-    {seen.current && <Panel row={row} off={off} stop={stop} reread={reread} onHeight={open ? onHeight : () => {}} />}
-  </details>;
+    </>}>
+    <Panel row={row} off={off} stop={stop} reread={reread} onHeight={open ? onHeight : () => {}} />
+  </Opener>;
 }
 
 const openKey = () => `trickster-check-open:${document.getElementById("app")?.getAttribute("data-project") ?? ""}`;

@@ -1,9 +1,9 @@
 // One checklist, the story's task lines (value 6, #1186): in its own order until lines fold, then open first. A line ticked here keeps
 // its place with Undo until the window closes.
-import { useState } from "preact/hooks";
 import { span } from "../shared/words.js";
 import { keyOf } from "../shared/write.js";
-import { Group, More } from "./Group.jsx";
+import { CutList } from "../shared/Foot.jsx";
+import { Group } from "./Group.jsx";
 
 const OPEN = 6, DONE = 3;
 
@@ -24,21 +24,17 @@ function Line({ line, off, send, justTicked, onTick }) {
 }
 
 export function Checklist({ row, record, data, off, send, ticked, setTicked }) {
-  const [moreOpen, setMoreOpen] = useState(false), [moreDone, setMoreDone] = useState(false);
   const lines = data.lines || [], finished = row.stage === "done";
   const onTick = (id, done) => setTicked((was) => (done ? [...was, id] : was.filter((one) => one !== id)));
   if (!lines.length) return !finished && !data.docs?.spec && <section class="story-card" data-checklist><Group title="Checklist" /><p class="story-quiet">Comes with the spec.</p></section>;
   const moved = lines.filter((one) => one.movedTo !== undefined), kept = lines.filter((one) => one.movedTo === undefined);
   const open = kept.filter((one) => !one.done || ticked.includes(one.id)), done = kept.filter((one) => one.done && !ticked.includes(one.id));
   const folds = open.length > OPEN || done.length > DONE;
-  const shown = folds ? [...(moreOpen ? open : open.slice(0, OPEN)), ...(moreDone ? done : done.slice(0, DONE)), ...moved] : lines;
   const draw = (line) => <Line key={line.id} line={line} off={off} send={send} justTicked={ticked.includes(line.id)} onTick={onTick} />;
   const merging = record.stage === "merge" && record.open;
   return <section class="story-card" data-checklist>
     <Group title="Checklist" count={`${kept.filter((one) => one.done).length} of ${kept.length} done${merging ? `, the merge waits for ${record.open}` : ""}`} />
     {" "}{(data.doneWhen || []).map((text, n) => <p class="story-goal" key={n}>{text}</p>)}
-    {shown.map(draw)}
-    {folds && open.length > OPEN && <More open={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? "Show fewer" : `${open.length - OPEN} more open`}</More>}
-    {folds && done.length > DONE && <More open={moreDone} onClick={() => setMoreDone(!moreDone)}>{moreDone ? "Show fewer" : `${done.length - DONE} done`}</More>}
+    {folds ? <><CutList all free rows={OPEN} count={open.length}>{open.map(draw)}</CutList><CutList all free rows={DONE} count={done.length}>{done.map(draw)}</CutList>{moved.map(draw)}</> : lines.map(draw)}
   </section>;
 }

@@ -12,7 +12,7 @@ const { intoTrack, waitingSample, driftSample, batchSample, shortSample, panel, 
 
 const { bare, make, finish, planOf, rowWith, openPlan, writePlan, track, DAY } = S;
 const tile = (page, name) => page.$(`[data-list="${name}"]`);
-const LISTS = ["needs", "drift", "done", "detours"];
+const LISTS = ["now", "needs", "drift", "done", "detours", "next", "tracks"];
 const tiles = (page) => [...page.$$("[data-list]")].map((el) => el.getAttribute("data-list")).filter((name) => LISTS.includes(name));
 const tileCount = (page, name) => words(tile(page, name)?.querySelector(".gl em"));
 const hidden = (page) => Boolean(page.$("[data-needs]").closest("[hidden]"));
@@ -106,7 +106,7 @@ test("a story in no track or in General is no gap (#1192): n gaps counts the Dri
   assert.doesNotMatch(block, HOMELESS);
   for (const id of [s.merged, s.bareOne, s.outside, loose, general]) assert.doesNotMatch(block, no(id), "no drift row in the block");
   assert.equal(gapRows(page).length, 3);
-  assert.equal(tileCount(page, "drift"), "1 below the line, 2 no description");
+  assert.equal(tileCount(page, "drift"), "1 not in the plan, 2 without a description");
   assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^, 3 drift$/);
   const drift = words(tile(page, "drift"));
   assert.equal(gapRows(page).filter((el) => no(s.outside).test(words(el))).length, 2, "a story with two gaps has two rows");
@@ -122,25 +122,25 @@ test("a story in no track or in General is no gap (#1192): n gaps counts the Dri
 test("Drift counts its kinds, lists them in order, and a refused copy leaves the command selectable and says so", { timeout: 120000 }, async (t) => {
   const s = driftSample(t);
   const { dashboard, page } = await panel(t, s.where); // the fake page has no clipboard: every copy is refused
-  assert.deepEqual(tiles(page).slice(0, 2), ["needs", "drift"]);
-  await page.until(() => page.$("[data-plan-goal]") && page.$('[data-docs="all"]'), 6000, "the rest of the panel");
-  assert.ok(tile(page, "drift").compareDocumentPosition(page.$('[data-docs="all"]')) & 4, "above All reports");
+  assert.deepEqual(tiles(page).slice(0, 3), ["now", "needs", "drift"]);
+  await page.until(() => page.$("[data-plan-goal]"), 6000, "the rest of the panel");
+  assert.ok(page.$('[data-section="agents"]').compareDocumentPosition(tile(page,"drift")) & 4, "agents and reports stand before the Plan");
   const listed = (await stateOf(dashboard)).status.needsList.filter((one) => one.kind === "drift");
   assert.deepEqual(Object.fromEntries(listed.map((one) => [one.id, one.gap])), { [s.bareOne]: "no-description", [s.outside]: "outside-batch" });
   const rowOf = (id) => gapRows(page).find((el) => no(id).test(words(el)));
-  assert.equal(tileCount(page, "drift"), "1 below the line, 1 no description");
+  assert.equal(tileCount(page, "drift"), "1 not in the plan, 1 without a description");
   assert.deepEqual(gapRows(page).map((el) => el.getAttribute("data-gap")), ["outside-batch", "no-description"]);
   assert.equal(tile(page, "drift").querySelector("[data-fix]"), null, "each row has its own command");
-  for (const [id, line] of [[s.outside, "below the line"], [s.bareOne, "no description"]]) {
-    const el = rowOf(id), command = listed.find((one) => one.id === id).command;
+  for (const [id, line] of [[s.outside, "somebody works on it, but it is not in the plan"], [s.bareOne, "nobody wrote what it is for"]]) {
+    const el = rowOf(id), command = id===s.outside ? `Take story ${id} into the plan, or put it on hold.` : `Write down what story ${id} is for.`;
     assert.match(words(el), new RegExp(`#${id} · ${line}`));
-    assert.equal(copyOf(el).getAttribute("title"), command, "the server's whole command");
-    assert.equal(/Replace the <…> words first/.test(words(el)), /<[^>]*>/.test(command), `#${id}: the <…> note on the row`);
+    assert.equal(copyOf(el).getAttribute("title"), command, "the whole plain-language fix");
+    assert.doesNotMatch(words(el), /Replace the <…> words first/);
   }
   copyOf(rowOf(s.outside)).click();
   await page.until(() => /did not allow copying/.test(words(tile(page, "drift"))), 6000, "the refusal said under the row");
   const shown = tile(page, "drift").querySelector("[data-command]");
-  assert.equal(shown.textContent, listed.find((one) => one.id === s.outside).command);
+  assert.equal(shown.textContent, `Take story ${s.outside} into the plan, or put it on hold.`);
   assert.equal(shown.getAttribute("tabindex"), "0", "the command stays selectable");
 });
 
@@ -152,7 +152,7 @@ test("a gap alone leaves a Plan row that opens on Needs you and Drift", { timeou
   const { page } = await panel(t, where);
   assert.match(words(page.$('[data-strip="plan"] summary')), /no line set/);
   assert.match(words(page.$('[data-strip="plan"] summary [data-gaps]')), /^, 1 drift$/);
-  assert.deepEqual(tiles(page), ["needs", "drift"]);
+  assert.deepEqual(tiles(page), ["now", "needs", "drift", "next", "tracks"]);
 });
 
 test("a failing Plan read keeps the Needs you and Drift lists and offers Try again", { timeout: 120000 }, async (t) => {
@@ -162,14 +162,14 @@ test("a failing Plan read keeps the Needs you and Drift lists and offers Try aga
   const { page } = await panel(t, s.where, { hold: { "/api/plan": failed } });
   await page.until(() => page.$('[data-strip="plan"] [data-retry]'), 6000, "Try again");
   assert.equal(gapRows(page).length, 2);
-  assert.deepEqual(tiles(page), ["needs", "drift"]);
+  assert.deepEqual(tiles(page), ["now", "needs", "drift", "next", "tracks"]);
 });
 
-test("Detours and Done list what joined and what finished, newest first, every one with the full count", { timeout: 120000 }, async (t) => {
+test("#1346 A: in the order Now, Needs you, Drift, Done, Detours, Next, Detours and Done list what joined and what finished, newest first, every one with the full count", { timeout: 120000 }, async (t) => {
   const s = batchSample(t);
   const { dashboard, page } = await panel(t, s.where);
   await page.until(() => tile(page, "detours") && tile(page, "done"), 6000, "the Detours and Done lists");
-  assert.deepEqual(tiles(page), ["needs", "drift", "done", "detours"]);
+  assert.deepEqual([...page.$$('[data-strip="plan"] [data-list]')].map((el) => el.getAttribute("data-list")).slice(0, 6), ["now", "needs", "drift", "done", "detours", "next"]);
   const body = await planOf(dashboard), plan = (await stateOf(dashboard)).plan;
   assert.deepEqual([plan.detoursTotal, plan.doneTotal, plan.mergedTotal], [13, 13, 12]);
   assert.deepEqual(body.detours.map((one) => one.short), [NAME("Detour", 2), ...[13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 1].map((n) => NAME("Detour", n))]);
@@ -202,15 +202,16 @@ const foot = (page, name) => words(tile(page, name).querySelector("[data-list-fo
 const more = (page, name) => tile(page, name).querySelector("[data-list-foot] button").click();
 const becomes = (page, name, rows, said) => page.until(() => shown(page, name) === rows && said.test(foot(page, name)), 6000, `${name}: ${rows} rows, ${said}`);
 
-test("a short list of the Plan shows 5, 'n more' grows it to 12 and it scrolls, 'Show less' goes back; it opens alone and 6 rows show all", { timeout: 120000 }, async (t) => {
-  const { page } = await panel(t, shortSample(t, { done: 20, detours: 6 }).where);
+test("#1346 A: 'n more' grows a list of the Plan to 12, 'Show less' goes back and counts the rows below; 6 rows show all, no 'Back to top'", { timeout: 120000 }, async (t) => {
+  const { page } = await panel(t, shortSample(t, { done: 6, detours: 31 }).where);
   await page.until(() => tile(page, "done") && tile(page, "detours"), 6000, "the lists");
-  await becomes(page, "done", 5, /^15 more/);
-  assert.deepEqual([shown(page, "detours"), foot(page, "detours")], [6, ""], "one row is never hidden");
-  for (const [rows, said] of [[12, /^8 more/], [12, /^Show less$/], [5, /^15 more/]]) {
-    more(page, "done");
-    await becomes(page, "done", rows, said);
-    assert.equal(shown(page, "detours"), 6, "the other list stays");
+  await becomes(page, "detours", 5, /^26 more$/);
+  assert.deepEqual([shown(page, "done"), foot(page, "done")], [6, ""], "one row is never hidden");
+  for (const [rows, said] of [[12, /^Show less ?19 more, scroll$/], [5, /^26 more$/]]) {
+    more(page, "detours");
+    await becomes(page, "detours", rows, said);
+    assert.equal(shown(page, "done"), 6, "the other list stays");
+    assert.doesNotMatch(words(page.doc.body), /Back to top/);
   }
 });
 
@@ -240,7 +241,7 @@ test("empty Needs you and Drift lists say so, and with no line there is no Detou
   writePlan(where, { tracks: [track("shop", "Shop", [])] });
   const { page } = await panel(t, where);
   await page.until(() => !page.pending(), 6000, "the panel's reads");
-  assert.deepEqual(tiles(page), ["needs", "drift"]);
+  assert.deepEqual(tiles(page), ["now", "needs", "drift", "next", "tracks"]);
   assert.equal(tileCount(page, "needs"), "");
   assert.equal(tileCount(page, "drift"), "");
   assert.match(words(tile(page, "needs")), /Nothing waits/);

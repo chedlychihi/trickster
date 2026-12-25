@@ -117,7 +117,8 @@ const need = (page, sel) => { const el = page.$(sel); assert.ok(el, `${sel} is n
 /** Opens a section the way a click on its head does, and waits for `inside` */
 async function section(page, name, inside) {
   const el = need(page, `[data-section="${name}"]`);
-  if (!el.hasAttribute("open")) el.querySelector("summary").click();
+  const box = el.closest('[data-section="agents"]') || el; // Reports is a half of Agents and reports (#1346)
+  if (!box.hasAttribute("open")) box.querySelector("summary").click();
   if (inside) await page.until(() => page.$(`[data-section="${name}"] ${inside}`), 6000, `${inside} in the ${name} section`);
   return page.$(`[data-section="${name}"]`);
 }

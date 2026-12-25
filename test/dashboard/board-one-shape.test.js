@@ -29,7 +29,11 @@ test("Needs you, Checks and the Checks page draw their rows with the shared line
   const page = await open(t, dashboard);
   await section(page, "needs", "[data-need]");
   await section(page, "checks", "[data-check]");
-  assert.match(declared(".k-needs .sline>.rc-at"), /display:none/); // else the Answer button takes a second line and the head shifts
+  // the eye shows only on a line the quick view opens: the same list in the sheet and in the code (#1346)
+  const LINE = /const LINE = "([^"]+)"/.exec(fs.readFileSync(path.join(SRC, "board/look/keys.js"), "utf8"))[1];
+  assert.match(declared(`:is(${LINE}):is(:hover,:focus-within) .rc`), /display:inline-flex/);
+  assert.deepEqual(rules.filter((rule) => /display:(inline-)?flex/.test(rule.body)).flatMap((rule) => rule.selectors).filter((one) => /[ >]\.(rc|sl-actions)$/.test(one) && !one.startsWith(`:is(${LINE})`) && !/^\.ki?[:>]/.test(one)), []);
+  assert.match(declared(".sline.own .sl-title>.sl-a"), /flex:0 1 auto/, "the blank beside the title belongs to the row");
   for (const sel of ["[data-need]", "[data-check]"]) assert.ok(page.$(sel).classList.contains("row-line"), sel);
   for (const file of ["board/plan/PlanTracks.jsx", "board/done/Days.jsx", "checks/Row.jsx"]) assert.match(fs.readFileSync(path.join(SRC, file), "utf8"), /row-line/, file);
 });

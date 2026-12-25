@@ -8,7 +8,7 @@ one source; no value here repeats a token. Dark only, desktop 1440 px only. The 
 
 - Scrollbar: one, slim, no arrows, in `shared/base.css`.
 - Frame: menu (Board, Checks) beside a header and one rounded panel (`shared/Frame.jsx`).
-- Board: six sections that open in place (Needs you, Checks, Agents, Plan, Done, Reports) at a set, draggable height, then a
+- Board: sections that open in place (Agents and reports, Checks, Plan) at a set, draggable height, then a
   stage line over the columns (To do and ideas in one, its sections cut at 5 cards, then one a stage; 20, then 20 more). A card's edge is its stage, or the plan in To do; a fill means work or wrong. A card leads
   with what moves; waiting for the owner is a small "!". Right click: Quick look. A story stands in one list of the Plan.
   Card, Plan, stage line and Quick look read one record a story and leave out what it does not hold.
@@ -41,7 +41,7 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Label (chip) | small box, 4 px corners, one tone | kind, stage, tag, who, age; only real data | `shared/Label.jsx` |
 | Bar | row of segments, one per part | progress of a plan, check or story | `shared/Bar.jsx` |
 | Failed read | alert icon, one line, "Try again" | a part that could not load | `.doc-failed` in `shared/parts.css` |
-| Dot, Tabs, Fold, Toast | status dot; row of views; `<details>` kept over reloads; what was done, with Undo | as named | `shared/` |
+| Dot, Tabs, Toast | status dot; row of views; what was done, with Undo | as named | `shared/` |
 | Lost, Skeleton | red line; grey layout blocks | lost connection; loading | `shared/Lost.jsx`, `shared/Skeleton.jsx` |
 | Icon, Glyph | sprite icon; stage circle that fills | kinds and actions; a stage | `shared/Icon.jsx` |
 | Story line | title over `#id · facts`; the title's link covers the line (`own`, a row that opens in place: only title and number link); no icon tile or count chip in a section header | lists of stories | `shared/StoryLine.jsx` |
@@ -53,6 +53,7 @@ Where a new file goes: the folder of the page or Board section that uses it (`bo
 | Stage bar | every stage named, the step now in its tone, the agents beside it | where a story is, in its window | `story/Stage.jsx` |
 | Wait block | one block: a sign, who or what it waits for, its answer or command | what a story waits for, in its window | `story/Now.jsx` |
 | Group line | name in capitals, its count, a line, one action at the right | a section of the story window | `story/Group.jsx` |
+| Opener, list foot, section list | one each for the whole dashboard: `dashboard-look-board.md` | all that folds, cuts or lists; a test refuses a second version | `shared/` |
 | Formatted text | headings, lists, tables, code, https links, as page nodes | any text somebody wrote | `shared/Markdown.jsx` |
 | Now table | one row a story: number, title, segmented bars, "who has it" chip, time; 5 rows, then scroll | every story in flight | `board/plan/PlanNow.jsx` |
 

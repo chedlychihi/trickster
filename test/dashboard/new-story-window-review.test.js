@@ -105,7 +105,7 @@ test("diff additions, removals and hunks have distinct colours, the chevron turn
   assert.ok(file.querySelector('[data-diff-line="removed"]'));
   assert.ok(file.querySelector('[data-diff-line="hunk"]'));
   assert.ok(file.open);
-  assert.ok(file.querySelector('.file-chevron'));
+  assert.ok(file.querySelector('[data-chevron]'));
   assert.equal(page.$('img[src="x"]'), null);
 });
 

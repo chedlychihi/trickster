@@ -1,6 +1,8 @@
 // The Checks page (docs/specs/story-window-checks.md, values 12 to 16): what is red or runs now, then what ran before by night and day.
 // It reads GET /api/checks, again with every new state and every few seconds: a read of GitHub changes no state.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Opener } from "../shared/Opener.jsx";
+import { Foot } from "../shared/Foot.jsx";
 import { Frame } from "../shared/Frame.jsx";
 import { Button } from "../shared/Button.jsx";
 import { Icon } from "../shared/Icon.jsx";
@@ -42,11 +44,11 @@ function useChecks(meta, count) {
   return data;
 }
 
-const Head = ({ title, answer, say, tones, sign }) => <summary>
-  <span class="h-c"><Icon name="right" size={14} /></span><span class="h-i"><Icon name={sign} size={15} /></span>
+const Head = ({ title, answer, say, tones, sign }) => <>
+  <span class="h-i"><Icon name={sign} size={15} /></span>
   <span class="b h-id"><span>{title}</span><span>{answer}</span></span>
   <span class="h-mid">{tones.length > 0 && <Segments tones={tones.map((tone) => (tone === "work" ? undefined : tone))} />}{say && <span>{say}</span>}</span>
-</summary>;
+</>;
 
 /** GitHub's state of the read: nothing to say when the last one is good and whole */
 function note(github) {
@@ -129,31 +131,29 @@ export function Checks({ state, store }) {
     loading={<div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div>}>
     {!data ? <div class="checks-loading" data-skeleton><i class="sk" /><i class="sk" /></div> : <div class="checks k-checks" data-checks>
       {note(github)}
-      <details class="s4" data-now open>
-        <Head title="Now" sign="shield" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !data.any ? [] : ["green"]} />
+      <Opener class="s4" data-now defaultOpen head={<Head title="Now" sign="shield" answer={answer} say={who || (data.main?.state === "green" ? "main passes again" : undefined)} tones={now.length ? now.map((row) => (row.running ? "work" : "red")) : unread || !data.any ? [] : ["green"]} />}>
         {now.length > 0 && <div class="s-body">{now.map((row) => rowOf(row, null))}</div>}
-      </details>
+      </Opener>
       {often ? <section class="s4 checks-often" data-often-list>
         <div class="checks-group-head"><h3>Fails most</h3><button type="button" class="btn" data-small data-often-back onClick={() => setOften(false)}>Back to the days</button></div>
         {data.often.map((part) => <div class="checks-often-row" key={part.name} data-often-part={part.name}><b>{part.name}</b><meter min="0" max={part.total} value={part.failed} aria-label={`${part.name} failures`} /><span>{part.failed} of {part.total} failed</span></div>)}
-      </section> : <details class="s4" data-earlier open>
-        <Head title="Earlier" sign="clock" answer={tab === "failed" ? `${failedRows} more ended red` : total ? `${passed} of ${total} passed since ${oldest}` : "Nothing yet"}
-          say={tab === "failed" ? oldest && `since ${oldest}` : summed || undefined} tones={listed.filter((row) => tab !== "failed" || row.result === "failed").map((row) => (row.result === "failed" ? "red" : "green"))} />
+      </section> : <Opener class="s4" data-earlier defaultOpen head={<Head title="Earlier" sign="clock" answer={tab === "failed" ? `${failedRows} more ended red` : total ? `${passed} of ${total} passed since ${oldest}` : "Nothing yet"}
+          say={tab === "failed" ? oldest && `since ${oldest}` : summed || undefined} tones={listed.filter((row) => tab !== "failed" || row.result === "failed").map((row) => (row.result === "failed" ? "red" : "green"))} />}>
         <div class="s-body">
           {shown.map((group, index) => {
             const key = `${group.night}${group.day}`, every = more.includes(key) || query || tab === "failed";
-            const rows = every ? group.shown : group.shown.slice(0, ROWS), cut = group.shown.length - rows.length;
+            const rows = every ? group.shown : group.shown.slice(0, group.shown.length===ROWS+1 ? ROWS+1 : ROWS), cut = group.shown.length - rows.length;
             return <div data-group key={key}>
               <div class="checks-group-head" data-group-head><h3>{groupName(group)}</h3><span>{tab === "failed" ? `${group.shown.length} of ${group.total}` : sumOf(group, index)}</span></div>
               {rows.map((row) => rowOf(row, group))}
-              {cut > 0 && <button type="button" class="checks-more" data-more onClick={() => setMore((list) => [...list, key])}><Icon name="right" size={12} /> {cut} more {group.night ? "of this night" : "of this day"}</button>}
+              {!query && tab !== "failed" && group.shown.length > ROWS + 1 && <Foot below={group.shown.length-ROWS} expanded={more.includes(key)} onClick={() => setMore(list => list.includes(key) ? list.filter(one => one!==key) : [...list,key])} data-more />}
             </div>;
           })}
           {query && !shown.length && <p class="checks-none">No check matches “{query}”.</p>}
-          {data.older && <button type="button" class="checks-more" data-older onClick={() => setCount(count + GROUPS)}><Icon name="right" size={12} /> Older days</button>}
-          {data.often[0] && <div class="checks-most" data-often><Button control="fail-often" small onClick={() => setOften(true)}><span>Fails most: <b>{data.often[0].name}</b>, {data.often[0].failed} of its last {data.often[0].total} runs on this PC</span> <Icon name="right" size={12} /></Button></div>}
+          {data.older && <Foot say="Older days" data-older onClick={() => setCount(count + GROUPS)} />}
+          {data.often[0] && <div class="checks-most" data-often><Button control="fail-often" small onClick={() => setOften(true)}><span>Fails most: <b>{data.often[0].name}</b>, {data.often[0].failed} of its last {data.often[0].total} runs on this PC</span></Button></div>}
         </div>
-      </details>}
+      </Opener>}
     </div>}
   </Frame>;
 }

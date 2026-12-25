@@ -8,13 +8,12 @@ import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
 import { ago } from "../../shared/words.js";
 import { sayOf, askOf, VERBS } from "../needs/say.js";
-import { Group } from "../Group.jsx";
-import { CutList } from "../ListFoot.jsx";
+import { Group } from "../../shared/List.jsx";
+import { CutList } from "../../shared/Foot.jsx";
 
 const DRAWN = 20;
 // the gap kinds in their order, and the words the head and a row say
-const GAPS = { "outside-batch": "below the line", "no-description": "no description" };
-const FILL = /<[^>]*>/;
+const GAPS = { "outside-batch": "not in the plan", "no-description": "without a description" };
 
 const nameOf = (row, fallback) => ({ title: row ? titleOf(row) : fallback, full: row?.title || row?.short || fallback });
 
@@ -44,12 +43,12 @@ function useCopy(command) {
 const Refused = ({ command }) => <div class="p-refused"><Copy text={command} line /><span class="hint">The browser did not allow copying. Click the text, then press Ctrl C.</span></div>;
 
 function DriftLine({ need, row }) {
-  const { command, id } = need, [state, copy] = useCopy(command), pr = row?.link?.pr;
+  const { id } = need, command = need.gap === "outside-batch" ? `Take story ${id} into the plan, or put it on hold.` : `Write down what story ${id} is for.`, [state, copy] = useCopy(command), pr = row?.link?.pr;
   return <>
     <div class="prow" data-gap={need.gap}>
       <StoryLine copy id={id} {...nameOf(row, `#${id}`)}
         lead={pr ? <span class="prt"><small>PR</small>{pr}</span> : <span class="p-sign"><Icon name="triangle" size={16} /></span>}
-        facts={[`#${id}`, GAPS[need.gap] || need.gap, FILL.test(command || "") && "Replace the <…> words first"]}
+        facts={[`#${id}`, need.gap === "outside-batch" ? "somebody works on it, but it is not in the plan" : "nobody wrote what it is for"]}
         end={command && <button type="button" class="p-copy" title={command} aria-label={state === "done" ? "Copied" : `Copy the fix command of #${id}`} onClick={copy}><Icon name={state === "done" ? "done" : "copy"} size={14} /></button>} />
     </div>
     {state === "refused" && <Refused command={command} />}
@@ -78,10 +77,9 @@ export const DetourList = ({ rows }) => <Group name="Detours" list="detours" cou
 
 /** Every row is here already; 20 are drawn and 20 more near the end */
 export function DoneList({ rows, total, clock }) {
-  const [drawn, setDrawn] = useState(DRAWN);
-  const some = rows.slice(0, drawn);
+  const [drawn, setDrawn] = useState(DRAWN), some = rows.slice(0, drawn);
   return <Group name="Done in this plan" list="done" count={total > 0 && `${total} ${total === 1 ? "story" : "stories"}`} empty="Nothing finished yet">
-    <CutList grow watch count={some.length} total={rows.length} more={() => setDrawn(some.length + DRAWN)}>
+    <CutList grow count={some.length} total={rows.length} more={() => setDrawn(some.length + DRAWN)}>
       {some.map((one) => <FinishedLine key={one.id} one={one} fact={ago(one.at, clock)} />)}
     </CutList>
   </Group>;

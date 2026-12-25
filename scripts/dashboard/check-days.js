@@ -3,7 +3,7 @@
 const { isRunning } = require("./run-rows");
 const { linesOf } = require("./prs");
 const { headOf } = require("./branch-heads");
-const { clip, MAX_TITLE } = require("../story/text");
+const { titleFields } = require("../story/text");
 
 const HOUR = 3600000, APART = 8 * HOUR, GROUPS = 4, OFTEN_RUNS = 100, OFTEN_LEAST = 10, TAIL = 6;
 const PIECE = /^(.+)\.(\d+)of(\d+)$/;
@@ -155,7 +155,7 @@ function checksData(state, params) {
   const names = (key, newest, tries) => {
     const item = byId.get(key);
     const pr = item?.link?.pr || newest.pr;
-    return item ? { story: item.id, title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}), ...(pr ? { pr } : {}) }
+    return item ? { story: item.id, ...titleFields(item), ...(pr ? { pr } : {}) }
       : key === "main:github" || key === base ? { branch: base, main: true, ...commitOf(tries.findLast((one) => one.title)?.title) } : { branch: newest.branch || String(key), ...(pr ? { pr } : {}) };
   };
 

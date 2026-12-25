@@ -15,18 +15,17 @@ const { localIdOf } = require("../story/sync");
 const { refOf } = require("../story/clone");
 const { staleMerge } = require("../story/links");
 const { AGENT_REPORT } = require("../story/migrate-steps");
-const { clip } = require("../story/text");
 const { waitingIn } = require("./registry");
 const { prListed } = require("./placement");
 const { isRunning, resultOf, heldByTrain, alive } = require("./run-rows");
 const { commonDir, mergeQueue, headOf } = require("./branch-heads");
 
-const NEXT_SIZE = 6, TEXT = 120, KEPT_DIRS = 8;
+const NEXT_SIZE = 6, KEPT_DIRS = 8;
 const CRITICS = ["spec-reviewer", "ux-reviewer"];
 const CI = { success: "passed", pending: "running", failure: "failed" };
 const kept = new Map(); // state folder -> { key, made }: place, group, steps, parts and track, until what they are made from changes
 
-const short = (text) => clip(String(text).replace(/^Part [^\s:]+:\s*/, ""), TEXT);
+const short = (text) => String(text).replace(/^Part [^\s:]+:\s*/, "");
 
 /** The stage the record names (table "Stage"), undefined: finished */
 function stageIn(state, item, facts, stages, extra) {

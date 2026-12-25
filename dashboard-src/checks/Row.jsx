@@ -1,5 +1,6 @@
 // One row of Now or Earlier and, open, its tries and parts (docs/specs/story-window-checks.md, values 13 to 15). The look is the board's
 // check row (checks-strip.css). Part names, lines and addresses come from GitHub: text only, the server passes this repository's links.
+import { Opener } from "../shared/Opener.jsx";
 import { useState } from "preact/hooks";
 import { StoryLine } from "../shared/StoryLine.jsx";
 import { Lines } from "../shared/Lines.jsx";
@@ -64,7 +65,7 @@ function Said({ one, part, all, full, stop }) {
 }
 
 function Panel({ row, state, store, chosenTry }) {
-  const [picked, setPicked] = useState(null), [chosen, setChosen] = useState(null), [passedOpen, setPassedOpen] = useState(false);
+  const [picked, setPicked] = useState(null), [chosen, setChosen] = useState(null), [passedOpen, setPassedOpen] = useState(null);
   const [ask, setAsk] = useState(false), [error, setError] = useState(""), [log, setLog] = useState(null);
   const live = row.tries.findLastIndex((each) => each.running); // what runs is what one came for
   const at = Math.min(picked ?? (chosenTry >= 0 ? chosenTry : live >= 0 ? live : row.tries.length - 1), row.tries.length - 1);
@@ -96,8 +97,7 @@ function Panel({ row, state, store, chosenTry }) {
     {part ? <div class="pn" data-alone={parts.length === 1 ? "" : undefined}>
       {parts.length > 1 && <ul>
         {shown.map(item)}
-        {rest.length > 0 && <li><button type="button" class="checks-rest" data-passed aria-expanded={passedOpen} onClick={() => setPassedOpen(!passedOpen)}><Icon name="right" size={12} /><span>{passed === rest.length ? `${passed} passed` : `${passed} passed, ${one.running ? `${rest.length - passed} to go` : plural(rest.length - passed, "other")}`}</span></button></li>}
-        {(passedOpen || !shown.length) && rest.map(item)}
+        {rest.length > 0 && <li><Opener as="div" headClass="checks-rest" headProps={{"data-passed":""}} open={passedOpen ?? !shown.length} onOpen={setPassedOpen} head={<span>{passed === rest.length ? `${passed} passed` : `${passed} passed, ${one.running ? `${rest.length - passed} to go` : plural(rest.length - passed,"other")}`}</span>}><ul>{rest.map(item)}</ul></Opener></li>}
       </ul>}
       <div data-failed-part={parts.length === 1 && part.status === "red" ? part.name : undefined}><Said one={from} part={part} all={parts} full={(place) => setLog({ one: from, place })} stop={stop} /></div>
     </div> : !onGitHub && <div class="checks-said"><p>No part ran to an end.</p>{one.source === "github" && <div><OnGitHub url={one.url} /></div>}</div>}
@@ -126,13 +126,11 @@ export function Row({ row, now, open, toggle, state, store, chosenRun }) {
   ];
   const mark = { "data-story": row.story, "data-branch": row.story ? undefined : row.branch, "data-result": result, ...(now ? { "data-now-row": "" } : { "data-check-row": "" }) };
   const time = running ? `since ${hhmm(one.at)}` : [hhmm(one.at), now ? durationOf(one.seconds) : ""].filter(Boolean).join(" · ");
-  return <details {...mark} data-glide class="c-ck row-line" open={open}>
-    <summary data-row-toggle onClick={(event) => { if (event.target.closest?.("a")) return; event.preventDefault(); toggle(); }}>
+  return <Opener {...mark} class="c-ck row-line" open={open} onOpen={toggle} endSign headProps={{"data-row-toggle":""}} head={<>
       <StoryLine own line={false} id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={result === "failed" ? "red" : undefined}><Mark state={result} /></span>} facts={facts} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{parts.map((part, at) => <i key={at} data-tone={TONE[part.status]} />)}</span><span class={result === "failed" ? "t-bad" : undefined} title={text}>{text}</span></span>
       <span class="src"><span class="ck-src"><Icon name={one.source === "github" ? "branch" : "activity"} size={15} /></span><span class="b"><span>{one.source === "github" ? "GitHub" : "This PC"}</span><span>{time}</span></span></span>
-      <span class="chev"><Icon name="right" size={14} /></span>
-    </summary>
-    {open && <Panel row={row} state={state} store={store} chosenTry={chosenRun ? row.tries.findIndex((each) => each.ids.includes(chosenRun)) : -1} />}
-  </details>;
+    </>}>
+    {<Panel row={row} state={state} store={store} chosenTry={chosenRun ? row.tries.findIndex((each) => each.ids.includes(chosenRun)) : -1} />}
+  </Opener>;
 }

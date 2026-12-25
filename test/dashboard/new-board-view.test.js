@@ -54,7 +54,7 @@ test("under the needs: one strip each for the plan, the check and the agents, wi
   const before = one.requests.length;
   for (const strip of ["plan", "checks", "agents"]) one.$(`[data-strip="${strip}"] summary`).click();
   assert.equal(one.$$("[data-strip][open]").length, 3, "they open where they are");
-  assert.deepEqual(one.requests.slice(before).map((asked) => asked.path), ["/api/plan"], "only the Plan reads, its goal and finished lists (#965)");
+  assert.deepEqual(one.requests.slice(before).map((asked) => asked.path), ["/api/plan", "/api/reports"], "the Plan reads its goal and finished lists (#965), Agents and reports its reports (#1346)");
   const run = one.$('[data-strip="checks"] [data-check]');
   if (!run.hasAttribute("open")) run.querySelector("summary").click(); // the first row opens by itself; its parts stand in it
   assert.deepEqual(one.$$('[data-strip="checks"] [data-lane]').map((el) => el.getAttribute("data-lane")), ["dashboard", "unit"], "the check's parts, the running one first");
@@ -150,6 +150,7 @@ test("a change to one story moves only its own card: the others, the open strips
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
   page.$('[data-strip="agents"] summary').click(); // not the Plan: it names every story, the changed one too (#965)
+  await page.until(() => !page.pending(), 6000, "the reports in the open strip");
   openRow(page, 5);
   const [others, strip, open] = [[2, 3, 5].map((id) => cardOf(page, id)), page.$('[data-strip="agents"]'), page.$('[data-need="5"]')];
   page.doc.log.length = 0;
