@@ -45,7 +45,10 @@ test("--plan refuses a missing row, a row without a reason and a delete git does
   const good = () => K.planFor(p, found, { "old-sync": { do: "retire", why: "its script is gone" } });
   const ok = check(good());
   assert.equal(ok.status, 0, ok.text);
-
+  for (const does of ["retire", "replace"]) { // #1345: setup writes into CLAUDE.md, so --check would say "still there" for ever
+    const never = check(K.planFor(p, found, { "rules:CLAUDE.md": { do: does, to: "trickster", why: "moved" } }));
+    assert.ok(never.status !== 0 && never.text.includes('rules:CLAUDE.md: "do" cannot be retire or replace, because setup writes into this file: use keep, and for each line that goes add an entry to "items" with "file", "lines" and "left" (the reason)'), never.text);
+  }
   const short = good();
   const agent = K.partOf(found, "api-tester").id;
   short.parts = short.parts.filter((one) => one.id !== agent);
@@ -56,20 +59,17 @@ test("--plan refuses a missing row, a row without a reason and a delete git does
   assert.notEqual(bad.status, 0, bad.text);
   for (const name of ["api-tester", "release-notes", "never-committed"]) assert.ok(bad.text.includes(name), `${name} named: ${bad.text}`);
   fs.rmSync(path.join(p.main, ".claude/commands/never-committed.md"));
-
   K.put(p.main, ".claude/commands/old-sync.md", "Run scripts/gone.sh.\nand my new note\n");
   const changed = check(good());
   assert.notEqual(changed.status, 0, changed.text);
   assert.match(changed.text, /old-sync/);
   assert.match(K.read(p.main, ".claude/commands/old-sync.md"), /my new note/, "the edit is untouched");
   p.git("checkout", "-q", "--", ".claude/commands/old-sync.md");
-
   const secret = good();
   secret.parts[0].why = ["gh", "p_", "Zz9".repeat(12)].join("");
   const leaked = check(secret);
   assert.notEqual(leaked.status, 0, leaked.text);
   assert.ok(!leaked.text.includes(secret.parts[0].why), "the secret is not echoed");
-
   // trickster's own lines in an uncommitted settings file do not stop the run
   const { ASK, DENY } = require("../../scripts/install/plugin-settings");
   const settings = JSON.parse(K.read(p.main, ".claude/settings.json"));
@@ -77,7 +77,6 @@ test("--plan refuses a missing row, a row without a reason and a delete git does
   const own = check(good());
   assert.equal(own.status, 0, own.text);
 });
-
 test("--plan refuses a checkout that is not the fetched main branch and names the way out", LONG, (t) => {
   const p = K.grown(t);
   const found = K.parts(p);
@@ -90,11 +89,9 @@ test("--plan refuses a checkout that is not the fetched main branch and names th
   };
   const ok = p.audit("--plan", file);
   assert.equal(ok.status, 0, ok.text);
-
   p.git("switch", "-q", "-c", "feature/mine");
   refused(/git switch main/);
   p.git("switch", "-q", "main");
-
   // a teammate merged: origin's main moved, this checkout did not (only a fetch shows it)
   const other = path.join(p.dir, "teammate");
   gitIn(p.dir, "clone", "-q", p.remote, other);
@@ -104,20 +101,17 @@ test("--plan refuses a checkout that is not the fetched main branch and names th
   const warned = p.audit();
   assert.equal(warned.status, 0, warned.text);
   assert.match(warned.text, /git pull/);
-
   p.git("pull", "-q", "--ff-only", "origin", "main");
   p.git("commit", "-q", "--allow-empty", "-m", "not pushed");
   const head = p.git("rev-parse", "HEAD");
   refused(/push|pull request/i);
   assert.equal(p.git("rev-parse", "HEAD"), head, "the unpushed commit stays");
 });
-
 const stories = (p) => require("../../scripts/story/store").openStore(p.main).read().items;
 const plan = (p) => JSON.parse(K.read(p.main, ".trickster-baselines/takeover.json"));
-
 test("--stories makes each story once: only on the branch, only for the main conversation, and after a stop halfway", LONG, (t) => {
   const p = K.startBranch(K.grown(t), { ...K.ROWS, "pr:2": { do: "turn into", why: "red, the user's" } });
-  p.plan.broken = [{ file: "test/cart.test.js", since: K.AT, lane: "unit", title: "Repair the cart test" }];
+  p.plan.broken = [["test/cart.test.js", "Repair the cart test"], ["test/invoice.test.js", "export invoices"]].map(([file, title]) => ({ file, since: K.AT, lane: "unit", title })); // #1345: the second is a plan item's job too
   p.savePlan();
   K.commitAll(p, "the plan");
   assert.equal(p.cli(["story", "clone", "a"]).status, 0);
@@ -139,17 +133,22 @@ test("--stories makes each story once: only on the branch, only for the main con
   const saved = plan(p);
   for (const item of saved.items.filter((one) => one.title)) assert.match(String(item.story), /^a-\d+$/, `${item.title} has its number`);
   assert.match(String(saved.broken[0].story), /^a-\d+$/);
+  const invoices = saved.items.find((one) => one.title === "export invoices").story;
+  assert.equal(saved.broken[1].story, invoices, "one story for the pair, both numbered");
+  assert.match(done.stdout, /^5 stories/m, "counted once");
   assert.match(String(saved.parts.find((one) => one.id === "pr:2").story), /^a-\d+$/);
 
   // died after a story was made, before its number was written
   const lost = saved.items.find((one) => one.title === "new login");
   const number = lost.story;
   delete lost.story;
+  delete saved.broken[1].story; // a rerun: the item has its story already
   K.put(p.main, ".trickster-baselines/takeover.json", JSON.stringify(saved, null, 2));
   const again = p.audit("--stories");
   assert.equal(again.status, 0, again.text);
   assert.equal(stories(p).length, made.length, "nothing made twice");
   assert.equal(plan(p).items.find((one) => one.title === "new login").story, number, "the story is taken over");
+  assert.equal(plan(p).broken[1].story, invoices);
 
   // two lines of one plan file: each keeps its own story (the mark holds the lines, not only the file)
   const both = plan(p);

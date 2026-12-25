@@ -8,7 +8,7 @@ const { shipping, until, log, put } = require("../helpers/ship");
 const { approving } = require("../helpers/review-hook");
 const { parallel } = require("../helpers/parallel-builds");
 const { NAMES, both } = require("../helpers/ci-clock");
-const { commitHook } = require("../helpers/commit-hook");
+const { commitHook, TYPED } = require("../helpers/commit-hook");
 const { openStore } = require("../../scripts/story/store");
 const { prTitle, refIn, titleWithoutRef } = require("../../scripts/story/clone");
 
@@ -32,15 +32,27 @@ test("the ref at the end of a type: title is read back and taken off", T, () => 
   assert.equal(refIn({ title: "A change (a-12)" }), null, "only a type: title carries its ref at the end");
 });
 
-test("ship opens the PR of a type: title with the ref at the end", T, (t) => {
+/** `ship --title <title>` of story a-1, under the commit rule `rule` when one is given → the created PR's title */
+function shippedTitle(t, title, rule) {
   const p = shipping(t, { template: templates });
   p.commit("A/input.txt", "two");
   const added = p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main });
   assert.equal(added.status, 0, added.stderr);
   openStore(p.main).setClone("a");
-  const done = p.run("ship", ["--title", "feat: cart", "--body", p.body, "--story", "1"]);
+  if (rule) commitHook(p.main, rule);
+  const done = p.run("ship", ["--title", title, "--body", p.body, "--story", "1"]);
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
-  assert.equal(titleOf(created(p)[0]), "feat: cart (a-1)");
+  return titleOf(created(p)[0]);
+}
+
+test("ship opens the PR of a type: title with the ref at the end", T, (t) => {
+  assert.equal(shippedTitle(t, "feat: cart"), "feat: cart (a-1)");
+});
+
+// #1345 value 2 (docs/specs/trial-finds-2.md, journey ship-merge 1)
+test("ship titles an untyped title chore: <title> (a-1) where the commit rule refuses it, and keeps it where the rule takes it", T, (t) => {
+  assert.equal(shippedTitle(t, "a-1: Gift vouchers", "^a-1: "), "a-1: Gift vouchers");
+  for (const given of ["Gift vouchers", "a-1: Gift vouchers"]) assert.equal(shippedTitle(t, given, TYPED), "chore: gift vouchers (a-1)", given);
 });
 
 test("auto-ship in a strict project titles the PR chore: <title> (a-1)", T, async (t) => {

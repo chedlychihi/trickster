@@ -162,3 +162,4 @@ Owner: recommended answers, unattended 25-12, values e8d2183a, main abd87cd6e
 ## Status
 
 25-12: spec written, critic's 7 findings taken; no owner line, no test, no code.
+25-12: failing tests written (the branch's "Tests first" commit); no code.
