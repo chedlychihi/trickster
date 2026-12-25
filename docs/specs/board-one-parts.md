@@ -56,7 +56,7 @@ Leaving and off:
 | C | Agents and reports, quick view, eye, animations switch (7-10, 12) | 4 |
 | D | Checks page and story window openers; the test of value 5 | 3 |
 
-One pull request, built A, B, C, then D; each stands alone with its files (`board-one-parts-data.md`, "Files"). A's first commit: `shared/{Opener,Foot,List}.jsx`, `useOpen` moved from `motion.js` into `Opener.jsx`, `board/plan/Docs.jsx` on the new imports.
+One pull request, built B, A, C, then D (B keeps `from=` and `after=` working); each stands alone with its files (`board-one-parts-data.md`, "Files"). A's first commit: `shared/{Opener,Foot,List}.jsx`, `useOpen` moved from `motion.js` into `Opener.jsx`, `board/plan/Docs.jsx` on the new imports.
 
 ## Spec values
 1. **Plan order**: Now; Needs you | Drift; Done in this plan | Detours; Next | Tracks. Nothing waits or drifts: the head's word alone.
@@ -183,6 +183,9 @@ Critic: spec-reviewer 25-12 at a0d16dd1, 8 findings
 - the test of value 5 met arrows that fold nothing → taken, data note
 - old tests and helpers were missing → taken, data file "Old tests"
 - story window openers could drop out → taken, Parts, D
+Critic: spec-reviewer 25-12 at 164e76f7, 2 findings
+- A was built before the answers it needs from B → taken, Parts
+- the unknown cause in value 14 could stall the build → taken, data note
 Owner: recommended answers, unattended 25-12, values 7c0438b8, main abd87cd6e
 
 ## Status

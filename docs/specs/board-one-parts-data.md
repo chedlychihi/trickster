@@ -104,7 +104,7 @@ Notes for the builders (read in the code, not run):
 
 | Point | Read |
 |---|---|
-| Value 14 | An entry with `handed` is not shown. A later tool event already removes `handed` (`agents-tool.js`), so no time is kept. Filter where it is read (`running.js` `agentsOf`, `agents-cli.js`). The file, `gone` and `goneBy` stay as they are, so ship and agent slots do not change. Why an ended agent stayed listed is not tried: reproduce it in the failing test first |
+| Value 14 | An entry with `handed` is not shown. A later tool event already removes `handed` (`agents-tool.js`), so no time is kept. Filter where it is read (`running.js` `agentsOf`, `agents-cli.js`). The file, `gone` and `goneBy` stay as they are, so ship and agent slots do not change. The failing test writes an entry with `handed: true` and expects it on neither list; the cause is not searched here |
 | Value 15 | `background.json` rows end on `TaskStop` or after 2 h only. The transcript holds `<task-notification>` with `<task-id>` and `<status>` (seen in the main transcript; a subagent's not tried): the row keeps the transcript path |
 | Value 13 | stored titles are cut at 120 (`text.js` `titleFromText`); the page cuts again at 60 (`title.js` `titleOf`) |
 | Value 5 | The test reads `.jsx` files only; `useOpen(` also stands only in `shared/`. `name="right"` also draws arrows that fold nothing. `NeedRow` in the story window goes through the opener. "Older days" becomes the shared foot's down arrow and stays a button that reads more days. "Fails most" loses its arrow |
@@ -126,7 +126,7 @@ Notes for the builders (read in the code, not run):
 | `test/helpers/done-sample.js`, `test/helpers/board-sections-sample.js` | update | foot, all at once; section names | A |
 | `board-motion` | update | switch in the menu (`data-motion-switch` stays), openers | A, C |
 | `board-one-shape` | update | `row-line` files, no `.rc-at` words | A, C |
-| `new-titles` | update | no cut at 60 | B |
+| `new-titles` | update | no cut at 60 | C |
 | `test/unit/dashboard-look-place` | update | beside the title, the full-width case gone | C |
 | `test/unit/board-row-stays` | keep | `stay.js` selector may need `summary` dropped | A |
 | `test/story/agent-pulse` | update | value 14, 15 | B |
