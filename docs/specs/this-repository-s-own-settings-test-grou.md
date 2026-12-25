@@ -46,7 +46,7 @@ None: the product's own spec weighed them, this only switches it on here.
 
 ## Design probe
 
-Uncovered: the nightly Windows run is split by Ubuntu times, since the 8 runs read are push runs without Windows jobs (gaps list, `scripts/lanes/lane-times.js`).
+Uncovered: nothing. The nightly Windows run is split by its own times since #1276 (`even-test-groups.md`, value 2).
 General form: the split by measured time is the product's part, for every project; this is only this repository's use of it.
 Wins: nobody updates numbers when a group grows; the main checkout is clean again.
 Cost: one small pull request that the owner merges by hand.

@@ -47,7 +47,7 @@ Leaving and off:
 1. **How many jobs.** The plan job starts with one job per group. While a job would take over `partMinutes`, the group with the longest one gets one more. It stops at 8 jobs per group (today's limit), at as many as the group has files, and at 20 test jobs per system; 8 and 20 are fixed.
    - `partMinutes`: whole minutes, default 3, `0` = never split. It stands beside `ci.minutes` in the base branch's default check profile; a pull request cannot change its own.
    - 20 is what a free account may run at once ("Total concurrent jobs", docs.github.com/en/actions/reference/limits). It counts over all runs of the account, so two runs at the same time wait for each other, as today.
-2. **Which times.** The runs on main (event `push`, then nightly) are read, newest first. For each group and system, the last 3 runs in which all its jobs are green count, also when another group was red there: the middle one, with two the longer, with one that one. The time is the length of the step `Check one lane`, added up over the parts. Of the systems this run uses, the slowest known one counts.
+2. **Which times.** The runs on main (event `push`, then nightly) are read, newest first. For each group and system, the last 3 runs in which all its jobs are green count, also when another group was red there: the middle one, with two the longer, with one that one; with none the newest red one, a stopped job left out (#1276). A system that three pushes in a row did not run is looked for in the nightly runs. The time is the length of the step `Check one lane`, added up over the parts. Of the systems this run uses, the slowest known one counts.
 3. **No times.** A failed question is asked once more. Reading stops 30 seconds after it began; a group without a time by then counts as not read.
    - A group without `parts`, without a time and with more than 20 test files gets up to 4 jobs, a smaller one gets 1. These come first inside the 20: the next job always goes to the group with the most files per job. So a project's first run splits too.
    - A missing time never fails the plan. One job would not do: on Windows `merge` needs 68 minutes (limit 60), `install` 33 (limit 30).
@@ -109,7 +109,7 @@ Uncovered: A group that grows at once is split only after two runs on main show 
 General form: A number that a machine can measure is measured, not configured.
 Wins: About 2.5 minutes less per pull request; three hand-set numbers go.
 Loop: Runs on main open it, the next plan closes it by reading their times. The notice "slowest part took over 5 minutes" on the pull request's page tells whoever waits that splitting is no longer enough.
-Cost: 5 to 9 short questions to GitHub per plan, at most 30 seconds. Paid minutes of a full run here: 52 before, 51 after (each job rounded up, parts taken as even).
+Cost: 5 to 9 short questions to GitHub per plan, up to 18 when a group is new or a system runs only at night, at most 30 seconds. Paid minutes of a full run here: 52 before, 51 after (each job rounded up, parts taken as even).
 Changeability: The length is a setting; 20, 8, 4 and the choice of runs sit at the top of `scripts/lanes/lane-times.js`.
 
 ## Rollout

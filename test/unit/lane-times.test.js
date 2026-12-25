@@ -61,6 +61,40 @@ test("of the systems a run uses, the slowest counts", slow, (t) => {
   assert.deepEqual(planned(p, runs, { event: "pull_request" }).names, ["T"], "a pull request: Linux only");
 });
 
+test("a system with only red times uses the newest of them, never another system's shorter time; a stopped job has no time", slow, (t) => {
+  const p = grouped(t, { T: 12, U: 12 });
+  const green = { T: 200, U: 200 };
+  const runs = [
+    run({ linux: green, windows: { "T.1of2": [90, "cancelled"], "T.2of2": 30, U: 200 } }),
+    run({ linux: green, windows: { "T.1of2": 900, "T.2of2": [500, "failure"], U: 200 } }),
+    run({ linux: green, windows: { T: [5000, "failure"], U: 200 } }),
+  ];
+  const plan = planned(p, runs);
+  assert.deepEqual(plan.names, [...parts("T", 8), ...parts("U", 2)]);
+  assert.match(plan.err, /^T: 8 jobs, 1400 s, slowest part 900 s /m);
+  assert.deepEqual(planned(p, runs, { event: "pull_request" }).names, [...parts("T", 2), ...parts("U", 2)], "Linux only: its own green times");
+});
+
+test("Windows runs only at night: its times are read there, after three pushes without it", slow, (t) => {
+  const p = grouped(t, { T: 12 });
+  const pushes = Array.from({ length: 9 }, () => run({ linux: { T: 200 } }));
+  const plan = planned(p, [...pushes, run({ event: "schedule", linux: { T: 200 }, windows: { T: 1400 } })]);
+  assert.deepEqual(plan.names, parts("T", 8));
+});
+
+test("a new group that reads all eight pushes does not keep the nightly runs from being read", slow, (t) => {
+  const p = grouped(t, { T: 12, U: 2 });
+  const pushes = Array.from({ length: 9 }, () => run({ linux: { T: 200 } }));
+  const plan = planned(p, [...pushes, run({ event: "schedule", linux: { T: 200 }, windows: { T: 1400 } })]);
+  assert.deepEqual(plan.names, [...parts("T", 8), "U"]);
+});
+
+test("a push without a lane job says nothing about a system: an older push with its time counts", slow, (t) => {
+  const p = grouped(t, { T: 12 });
+  const plan = planned(p, [run(), run(), run(), run({ linux: { T: 200 }, windows: { T: 1400 } })]);
+  assert.deepEqual(plan.names, parts("T", 8));
+});
+
 test("a slowest part over 5 minutes is a yellow notice on a pull request only", slow, (t) => {
   const p = grouped(t, { T: 7 });
   const runs = [run({ linux: { T: 400 } })];

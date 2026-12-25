@@ -27,7 +27,7 @@ function reader(root) {
   };
 }
 
-/** One run's jobs as Map("<group> <system>" → { seconds: the parts added up, slowest, parts, green }) */
+/** One run's jobs as Map("<group> <system>" → { seconds: the parts added up, slowest, parts, green, ended: none was stopped }) */
 function runTimes(jobs, groups, lanes) {
   const found = new Map();
   for (const job of jobs) {
@@ -36,9 +36,10 @@ function runTimes(jobs, groups, lanes) {
     if (!groups.has(group)) continue;
     const step = job.steps?.find((one) => one.name === STEP);
     const seconds = (Date.parse(step?.completedAt) - Date.parse(step?.startedAt)) / 1000;
-    const key = `${group} ${SYSTEM[os]}`, one = found.get(key) || { seconds: 0, slowest: 0, parts: 0, green: true };
+    const key = `${group} ${SYSTEM[os]}`, one = found.get(key) || { seconds: 0, slowest: 0, parts: 0, green: true, ended: true };
     found.set(key, { seconds: one.seconds + seconds, slowest: Math.max(one.slowest, seconds), parts: one.parts + 1,
-      green: one.green && job.conclusion === "success" && step?.conclusion === "success" && seconds >= 0 });
+      green: one.green && job.conclusion === "success" && step?.conclusion === "success" && seconds >= 0,
+      ended: one.ended && ["success", "failure"].includes(step?.conclusion) && seconds >= 0 });
   }
   return found;
 }
@@ -47,24 +48,31 @@ function runTimes(jobs, groups, lanes) {
 function readTimes(root, groups, lanes, systems, base) {
   const repo = process.env.GITHUB_REPOSITORY;
   const samples = new Map([...groups].flatMap((group) => systems.map((system) => [`${group} ${system}`, []])));
-  const full = () => [...samples.values()].every((list) => list.length >= SAMPLES);
+  const red = new Map(); // the newest red time of a group on a system, for one with no green time
   let why;
   if ((process.env.GH_TOKEN || process.env.GITHUB_TOKEN) && /^[\w.-]+\/[\w.-]+$/.test(repo || "")) {
     const workflow = process.env.GITHUB_WORKFLOW_REF?.split("@")[0].split("/").at(-1) || "trickster-ci.yml";
     const ask = reader(root);
-    let views = 0;
+    let carried, read, ran; // of one event: the systems its runs had, the runs read, those with a lane job
+    // a system none of three runs of this event had is not looked for in more of them: Windows may run only at night (#1276)
+    const full = () => [...samples].every(([key, list]) => list.length >= SAMPLES || (ran >= SAMPLES && !carried.has(key.split(" ").at(-1))));
     try {
       for (const event of ["push", "schedule"]) {
-        if (full() || views >= RUNS) break;
+        [carried, read, ran] = [new Set(), 0, 0];
+        if (full()) break;
         const runs = ask(["run", "list", "--repo", repo, "--workflow", workflow, "--branch", base, "--event", event,
           "--status", "completed", "--limit", String(RUNS), "--json", "databaseId,event,headBranch"]);
         for (const run of runs.filter((one) => one.event === event && one.headBranch === base)) {
-          if (full() || views >= RUNS) break;
-          views += 1;
+          if (full() || read >= RUNS) break;
+          read += 1;
           const { jobs } = ask(["run", "view", String(run.databaseId), "--repo", repo, "--json", "jobs"]);
-          for (const [key, one] of runTimes(jobs, groups, lanes)) {
-            const list = samples.get(key);
-            if (one.green && list && list.length < SAMPLES) list.push({ ...one, run: run.databaseId });
+          const timesOf = runTimes(jobs, groups, lanes);
+          if (timesOf.size) ran += 1;
+          for (const [key, one] of timesOf) {
+            const list = samples.get(key), timed = { ...one, run: run.databaseId };
+            carried.add(key.split(" ").at(-1));
+            if (one.green && list && list.length < SAMPLES) list.push(timed);
+            else if (one.ended && !red.has(key)) red.set(key, timed);
           }
         }
       }
@@ -74,7 +82,7 @@ function readTimes(root, groups, lanes, systems, base) {
   for (const group of groups) {
     for (const system of systems) {
       const list = samples.get(`${group} ${system}`).sort((a, b) => a.seconds - b.seconds);
-      const middle = list[Math.floor(list.length / 2)]; // of three the middle, of two the longer
+      const middle = list[Math.floor(list.length / 2)] || red.get(`${group} ${system}`); // of three the middle, of two the longer
       if (middle && !(times.get(group)?.seconds >= middle.seconds)) times.set(group, middle);
     }
   }
