@@ -127,6 +127,6 @@ Critic: spec-reviewer 26-12 at fc832085, 5 findings
 Owner: recommended answers, unattended 26-12, values 053bae4a, main 9fc70490c
 
 ## Status
-Done: spec, critic findings taken. Next: failing tests. Build items: 9 (over 8, so part PRs may be suggested).
+Done: spec, critic findings taken; tests first: 448f68a6 (part A). Next: build part A. Build items: 9 (over 8, so part PRs may be suggested).
 Recommended options taken (owner asleep): (1) old stories filled at spec agreement, no bulk run; (2) words "No description yet."; (3) no sentence count check; (4) in-process filers and the dashboard form unchanged.
 In `list.md` the filing step gains `--about "<two sentences>"` and step 2 says `accept` needs a description; `story-writing.md` gains one line: whoever files gives `--about`, two plain sentences, what is wrong today and what you get.
