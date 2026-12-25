@@ -22,10 +22,10 @@ const VERBS = { add: 0, idea: 0, "main add": 0, log: 1, fact: 2, refact: 1, set:
   put: 3, end: 2, accept: 1, tick: 1, untick: 2, step: 2, hold: 1, resume: 1, "look-shown": 1, retro: 1, orchestrate: 0, points: 1, watch: 0 };
 const VERB = `(?:story\\s+(?:${Object.keys(VERBS).join("|").replace(/ /g, "\\s+")})|traps\\s+flush|codex\\s+review)\\b`;
 const CLI = "(?<=\\btrickster(?:\\.(?:exe|cmd|ps1|js))?\\s+)";
-const STORY = new RegExp(`\\b${VERB}.*|${CLI}(?:work|set|unset|switch|profile|lanes\\s+--unapproved)\\b.*|${CLI}merge\\b(?:(?!\\s#)[^)}])*`, "gi");
+const STORY = new RegExp(`\\b${VERB}.*|${CLI}(?:work|set|unset|switch|profile|lanes\\s+--unapproved|audit\\s+--stories)\\b.*|${CLI}merge\\b(?:(?!\\s#)[^)}])*`, "gi");
 const CALLS_MAX = 20;
 /** Where a call starts: STORY without its tail */
-const START = new RegExp(`\\b${VERB}|${CLI}(?:work|set|unset|switch|profile|lanes|merge)\\b`, "gi");
+const START = new RegExp(`\\b${VERB}|${CLI}(?:work|set|unset|switch|profile|lanes|merge|audit\\s+--stories)\\b`, "gi");
 
 /** #1172 value 8: an agent's line, read with no parser, so nothing hides a call from it: at every place a call starts in the raw
  *  text (quotes, comments, $( ) and here-documents too), each way it could end. Too many only refuses more */
@@ -99,7 +99,7 @@ function matches(cmd, args) {
     return parts.some((part) => clean(part).startsWith(clean(`story ${args.join(" ")}`)));
   }
   if (args[0] === "codex" && args[1] === "review") return parts.some((part) => part.trim().split(/\s+/).join(" ") === args.join(" "));
-  if (args[0] === "lanes") return parts.some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // #1142: the harness logs it, so the main conversation has its own line
+  if (args[0] === "lanes" || args[0] === "audit") return parts.some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // #1142: the harness logs it, so the main conversation has its own line
   if (args[0] === "work" || args[0] === "merge") return parts.some((part) => part.trim().split(/\s+/).join(" ") === args.join(" ")); // the same words (#901; merge #934)
   if (args[0] === "switch" || args[0] === "profile") { // #756: the whole verb, same words in any order: a hidden call (a script, node -e) matches none
     const words = (text) => String(text).replace(/["'`\\]/g, "").trim().split(/\s+/).sort().join(" ");

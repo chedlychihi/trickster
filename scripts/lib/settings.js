@@ -94,7 +94,9 @@ function change(root, { key, value, clear = false, reset = false, agent, args = 
 
 function teamOf(root) {
   const { CONFIG_FILE, parseConfig } = require("./config");
-  const raw = JSON.parse(fs.readFileSync(path.join(root, CONFIG_FILE), "utf8").replace(/^\uFEFF/, ""));
+  const file = path.join(root, CONFIG_FILE);
+  if (!fs.existsSync(file)) throw new Error(`no ${CONFIG_FILE} on this branch: switch to ${require("../install/repo-state").defaultBase(root)}, or run /trickster:setup`);
+  const raw = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   return { raw, config: parseConfig(JSON.stringify(raw)) };
 }
 

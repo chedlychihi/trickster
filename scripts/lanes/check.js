@@ -98,6 +98,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (unapproved.length && !left.length) {
       console.error(unapprovedText(unapproved, ctx.root, "Approve them from the main conversation, then check again. Agents never approve: report this list."));
       reason = "unapproved";
+      if (ctx.cause) Object.assign(ctx.cause, { reason: `not approved yet: lane ${unapproved.map((lane) => lane.name).join(", ")}`, failing: [] });
       const planned = plan.lanes;
       const rows = [...planned, ...unapproved.filter((lane) => !planned.some((one) => one.name === lane.name))];
       const record = checkRecord(ctx, { lanes: rows });
@@ -207,10 +208,11 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     health?.report();
     if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
-    const red = results.filter((item) => item.status === "red").map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
+    const failed = results.filter((item) => item.status === "red" && item.reason !== "unapproved"); // #1326: not approved is not failed
+    const red = failed.map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story, redOnBase: ctx.redOnBase, extra: rowOf(opts, before.dirty, left) });
-    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: results.filter((item) => item.status === "red"), printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
+    if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: failed, printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
 
