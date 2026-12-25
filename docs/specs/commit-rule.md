@@ -45,7 +45,7 @@ Leaving and off: none: a project without a rule sees today's words
 6. An agent writes the subject in the project's form. Refused with the body line too: it reports BLOCKED. Never `--no-verify`.
 7. trickster's own commits keep today's words; a project that refuses them gets `chore: <words>`, first letter lower case, header cut at 100 characters; the body keeps the words unchanged, wrapped at 100. A project is strict when its `commit-msg` hook refuses, or, for commits no hook sees, when it has a commitlint config and no hook.
 8. Any other rule: `story spec-ready --subject "<text>"`.
-9. A title `type: x` or `type(scope): x` with a lower-case type gets ` (a-12)` at its end; any other stays `a-12: x`. The draft of a `type:` title gets the same end; in a strict project (value 7, the same function) ship (with a story, trial-finds-2 value 2), auto-ship and the draft use `chore: <title> (a-12)`, cut as in value 7; any other draft keeps `#a-12: x (draft)`, the two others have no `(draft)`.
+9. A title `type: x` or `type(scope): x` with a lower-case type gets ` (a-12)` at its end; any other stays `a-12: x`. The draft of a `type:` title gets the same end; in a strict project (value 7, the same function) auto-ship and the draft use `chore: <title> (a-12)`, cut as in value 7; any other draft keeps `#a-12: x (draft)`, the two others have no `(draft)`.
 
 ## Touches
 

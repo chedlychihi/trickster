@@ -55,17 +55,17 @@ One pull request.
 
 ## Spec values
 
-1. `spec-ready` and `--agreed` run the audit's `templateProblems` (with `templatesOf`) on a spec not agreed yet; each problem is one `#<id>: the spec is not ready: <audit's words>` line. The audit names every missing or misplaced section and the section checks in one run. `specReady: warn` and `specCases: warn` still only warn. An unmarked spec is not checked, as in the audit.
-2. `ship` with a story: title without ref; not `type:` and `unseen(...).strict` → `chore: <title> (a-3)` (`choreTitle`), for create and edit. Else as today. Without a story the title is not touched.
-3. Per lane whose command differs between the base's config and the gated commit's, the gate prints after `Merge gate green` (words in Contract). What runs does not change.
+1. `spec-ready` and `--agreed` run the audit's `templateProblems` (with `templatesOf`) on a spec not agreed yet; each problem is one `#<id>: the spec is not ready: <audit's words>` line. The audit names every missing section, and the first misplaced one only. The checks inside a section run in the same call when the sections they read are there: Design probe needs itself; Use cases needs Spec values; User journeys needs Test plan. A missing section is named once. Own templates are read from the story's worktree, else the store's root (as `ready-check.js:77`). `specReady: warn` and `specCases: warn` still only warn. An unmarked spec is not checked, as in the audit. In `rules/feature-spec.md`, "A fix fills Touches and Contract only; the others are for a feature" becomes "A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full."
+2. `ship` with a story: a `type:` title stays as today. For any other, `unseen` is asked in the main checkout (`mainCheckout(ctx.root) || ctx.root`) about the title ship would use today (`a-3: <title>`). Strict → `choreTitle(titleWithoutRef(title), ref)`; else today's title. The same title is used to create the PR and to edit a draft; an open PR that is not a draft keeps its title. Without a story the title is not touched.
+3. The gate compares each lane's command text in the config it ran with that in `trickster.config.json` of the commit it gated (the temp merge when behind). Each lane with a new or different command prints one line after `Merge gate green`. No line when the PR's own lanes ran (a base without lanes), for a removed lane, or when the local gate did not run. A config that cannot be read prints nothing. What runs does not change.
 4. Each verdict recorded with `--force` that is the latest of its role at the head (or carried to it) prints `Verdict recorded by hand: <role> <VERDICT> at <sha7>: <reason>`; control characters become spaces, 200 characters at most. It refuses nothing.
-5. A set-aside test whose title equals a plan item's title gets that item's story: one story, both entries numbered, also on a rerun.
-6. `--plan` refuses `retire` and `replace` on `rules:CLAUDE.md`. `skills/setup/takeover.md` says: CLAUDE.md is `keep`; each line that goes is an item with `left`.
-7. Goals go in `extras.goals`, the one key that works; both wrong forms are refused naming it.
+5. A set-aside test whose title equals a plan item's title gets that item's story: both titles cleaned as `stories` cleans them, a missing test title read as `Repair <file>`, the first match wins, items that already have a story included (a rerun). The story keeps the item's text. It is printed and counted once.
+6. `--plan` refuses `retire` and `replace` on `rules:CLAUDE.md` (words in Contract). `skills/setup/takeover.md:27` gets at its cell's end: "; `CLAUDE.md` itself is always **keep**: each line that goes is an `items[]` entry with `left`".
+7. Goals go in `extras.goals`, the one key that works; both wrong forms are refused naming it (words in Contract), pushed to `wrong`, not `problems`, in `setup.js:shapeProblems`.
 
 ## Touches
 
-**Files and callers**: `scripts/audit/doc-templates.js` (audit, `cheap-gates.js`), `scripts/story/ready-check.js` (`spec-ready.js:assess`), `scripts/ship/ship.js`, `scripts/ship/auto-ship.js` (drop lines 74-75: ship does it), `scripts/ship/merge-gate.js`, `scripts/lanes/unapproved.js`, `scripts/story/facts.js`, `scripts/ship/merge.js:ready` (merge, trains), `scripts/takeover/plan.js`, `scripts/install/setup.js`, `skills/setup/takeover.md`, `docs/specs/commit-rule.md`.
+**Files and callers**: `scripts/audit/doc-templates.js` (audit, `cheap-gates.js`), `scripts/story/ready-check.js` (`spec-ready.js:assess`), `rules/feature-spec.md`, `scripts/ship/ship.js`, `scripts/ship/auto-ship.js` (drop lines 74-75: ship does it), `scripts/ship/merge-gate.js`, `scripts/lanes/unapproved.js`, `scripts/story/facts.js`, `scripts/ship/merge.js:ready` (merge, trains), `scripts/takeover/plan.js`, `scripts/install/setup.js`, `skills/setup/takeover.md`.
 
 **Gone or changed**: none: messages keep their words, only more of them come at once
 
@@ -75,13 +75,14 @@ One pull request.
 | --- | --- | --- | --- |
 | `test/ship/commit-rule-titles.test.js` | keep | auto-ship's `chore:` title now comes from ship | A |
 | `test/unit/references.test.js` | keep | one section gone, still one problem | B |
+| `test/codex/codex-reviews.test.js` | keep | `codexVerdicts` still returns one text; the hand lines come from their own function | A |
 | `test/story/ready-check.test.js`, `test/story/spec-ready-agreed.test.js` and other spec fixtures | update | only a fixture the audit would refuse gets its sections (not run) | B |
 
 **Lanes**: audit's and those the files select (unit, story, ship, merge, install).
 **Build items**: 7
-**In flight**: #1325 (`commit-rule.md`, its real run). Others: not checked.
+**In flight**: #1328 (PR #674) changes `merge.js:ready` and `facts.js` in other lines; whichever lands second merges the base in.
 
-The `commit-rule.md` value 9 left plain ship out: its non-goal "A person's own subjects are never changed" suggests on purpose (not proven). Ship already rewrites that title to `a-3:`, so value 9 now names ship too.
+For plain ship this value 2 replaces `commit-rule.md` value 9; that agreed spec is not edited.
 
 ## Alternatives and non-goals
 
@@ -107,14 +108,11 @@ Loop: a refusal opens it, the fixed spec or plan closes it, the same command sho
 
 | Kind | Text |
 | --- | --- |
-| added, merge output | `Merge gate: warning: lane <name>: this PR changes its command; the gate ran the base's, the new one runs only on GitHub` |
-| added, merge output | `Merge gate: warning: lane <name>: this PR adds it; the gate did not run it, it runs only on GitHub` |
-| added, `prGate.ci: local` | the same two, ending `did not run at this merge` in place of `runs only on GitHub` (second: `the gate did not run it`) |
-| added, changed lane the gate did not select | `Merge gate: warning: lane <name>: this PR changes its command; the gate did not run it, it runs only on GitHub` |
+| added, merge output | `Merge gate: warning: lane <name>: this PR adds it or changes its command; this local check used the base branch's lanes, so the new command did not run here` |
 | added, merge output | `Verdict recorded by hand: <role> <VERDICT> at <sha7>: <reason>` |
-| added, `audit --plan` | `rules:CLAUDE.md: CLAUDE.md stays, so not retire or replace: use keep, and give each line that goes an items entry with "left"` |
-| added, setup | `answers: extras.goals must be a text` |
-| added, setup | `answers: project.goals is not an answer: put it in extras.goals` |
+| added, `audit --plan` | `rules:CLAUDE.md: "do" cannot be retire or replace, because setup writes into this file: use keep, and for each line that goes add an entry to "items" with "file", "lines" and "left" (the reason)` |
+| added, setup | `answers: extras.goals must be one text in quotes, not a list or an object` |
+| added, setup | `answers: project.goals is not read: put the goals in extras.goals` |
 | changed, `spec-ready` | template problems, in the audit's words |
 
 ## Test plan
@@ -125,11 +123,13 @@ Journey spec-ready (`test/story/ready-check.test.js`):
 
 Journey ship-merge (`test/ship/commit-rule-titles.test.js`, `test/merge/ship-merge.test.js`):
   1. Strict project, `ship --title "Gift vouchers"` and `"a-1: Gift vouchers"` → `chore: gift vouchers (a-1)`.
-  2. PR changes one lane command and adds a lane → base's command runs, both warning lines; no change → no line.
+     A hook that accepts only `a-1: …` → the title stays `a-1: Gift vouchers`.
+  2. PR changes one lane command and adds a lane → base's command runs, one line for each; no change → no line.
+     A base without lanes → no line; a PR behind a base that changed a lane → no line.
   3. A forced verdict at the head → the hand line with its reason; a reviewer's own verdict → none.
 
 Rules (unit and install tests):
-- `test/unit/design-probe-lint.test.js`: two missing sections and an empty probe → three problems in one call.
+- `test/unit/design-probe-lint.test.js`: two missing sections and an empty probe → three problems in one call; one section moved to the end → one line; no Spec values → one line.
 - `test/install/takeover.test.js`: equal titles → one story, both numbered, rerun makes none; `--plan` refuses `replace` and `retire` on CLAUDE.md.
 - `test/install/setup-sweep.test.js`: `extras.goals` as a list, and `project.goals`, refused with the lines above, nothing written.
 
@@ -146,6 +146,18 @@ Recommended answers taken, no question asked.
 | Ship: rewrite a given title in a strict project? | yes, only an untyped one with a story |
 | CLAUDE.md `retire`/`replace`: refuse at `--plan`? | yes |
 
+## Critique
+
+Critic: spec-reviewer 25-12 at 112dc6c6, 7 findings
+
+- the template check's promise (every problem at once) was wider than the code allows → taken, value 1, test plan
+- a fix spec with Touches and Contract only would now be refused → taken, value 1, Touches (`rules/feature-spec.md`)
+- the lane line's cases and texts were open or untrue → taken, value 3, Contract, test plan
+- which title ship asks about and which PR it retitles were open → taken, value 2, test plan
+- how the two titles match and a rerun were open → taken, value 5
+- the plan, takeover and setup words were not clear enough → taken, values 6 and 7, Contract
+- an edit of the agreed `commit-rule.md`, and #1328 and a codex test not named → taken, Touches
+
 ## Status
 
-25-12: spec written; no critic yet, no owner line, no test, no code.
+25-12: spec written, critic's 7 findings taken; no owner line, no test, no code.
