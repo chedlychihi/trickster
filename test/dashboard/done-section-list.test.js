@@ -189,3 +189,19 @@ test("#1346 B: a Done list asked with all=1 sends the whole rest at once", { tim
   const body = await h.done(await w.server(), "list=closed&since=1&all=1");
   assert.deepEqual([body.rows.length, body.total], [25, 25]);
 });
+
+test("one new story and a line open, then another merges: the foot's click shows it (#1340)", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  for (const i of [1, 2, 3]) h.end(w, w.add(`Old ${i}`), { kind: "done", merged: true, pr: 900 + i }, new Date(Date.now() - i * h.DAY).toISOString());
+  h.merged(w, "First new", 5, ["new", "First thing"]);
+  const page = await h.board(t, await w.server(), { storage: h.seen(Date.now() - h.HOUR) });
+  await h.openDone(page, '[data-half="right"] [data-day]');
+  h.need(page, `${h.S} [data-half="right"] [data-day] [data-done-open]`).click();
+  await page.until(() => page.$(`${h.S} [data-half="right"] [data-day][data-open] [data-line]`), 6000, "the day open");
+  const id = h.merged(w, "Arrives later", 1, ["new", "Later thing"]);
+  await page.untilAdvancing(() => /1 more new/.test(h.textOf(page, '[data-half="left"] [data-list-foot]')), 90, "the foot says one more");
+  assert.ok(!h.rowIds(page, '[data-half="left"]').includes(id), "held back while the day is open");
+  h.need(page, `${h.S} [data-half="left"] [data-list-foot] button`).click();
+  await page.untilAdvancing(() => h.rowIds(page, '[data-half="left"]').includes(id), 90, "the new story at the left");
+  assert.ok(page.$(`${h.S} [data-half="right"] [data-day][data-open]`), "the day stays open");
+});

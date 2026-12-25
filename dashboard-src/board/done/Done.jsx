@@ -108,7 +108,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   };
   const onward = (box, say, read) => () => {
     const side=boxes.indexOf(box), el=scrollerOf(box.current);
-    if(!tall[side]) read(); else el.scrollTop=0;
+    if(!tall[side]) { read(); done.fresh(); } else el.scrollTop=0;
     setTall(was=>was.map((on,at)=>at===side ? !on : on));
     look();done.release();
   };
