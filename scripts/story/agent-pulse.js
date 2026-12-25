@@ -81,7 +81,7 @@ function note(dir, input, now) {
       const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(input.agent_id ? { agentId: String(input.agent_id) } : {}) };
       if (input.transcript_path) {
         row.transcript = String(input.transcript_path);
-        try { row.from = fs.statSync(row.transcript).size; } catch { /* no transcript yet: read from its start */ }
+        row.from = fs.statSync(row.transcript, { throwIfNoEntry: false })?.size ?? 0; // no transcript yet: read from its start
       }
       editRows(dir, (rows) => [...rows.filter((one) => one.id !== row.id), row]);
     }
