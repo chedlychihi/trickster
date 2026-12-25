@@ -124,6 +124,7 @@ Critic: spec-reviewer 26-12 at fc832085, 5 findings
 - 3: → Spec value 6: the status line uses the helper, accepted stories only, out of Needs you.
 - 4: → Spec value 5: an `about` that repeats the title counts as missing.
 - 5: → Spec value 3: the board's title rules; old tests, lane and the setup text are named.
+Owner: recommended answers, unattended 26-12, values 053bae4a, main 9fc70490c
 
 ## Status
 Done: spec, critic findings taken. Next: failing tests. Build items: 9 (over 8, so part PRs may be suggested).
