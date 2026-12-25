@@ -183,6 +183,7 @@ Critic: spec-reviewer 25-12 at a0d16dd1, 8 findings
 - the test of value 5 met arrows that fold nothing → taken, data note
 - old tests and helpers were missing → taken, data file "Old tests"
 - story window openers could drop out → taken, Parts, D
+Owner: recommended answers, unattended 25-12, values 7c0438b8, main abd87cd6e
 
 ## Status
 - 25-12: written from the drafts the owner accepted and the later words (Plan order, one section component, left and right). Not tried: all of it; critique taken; next: the failing tests.
