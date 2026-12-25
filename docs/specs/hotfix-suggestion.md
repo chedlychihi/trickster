@@ -53,7 +53,8 @@ Leaving and off:
 |---|---|---|
 | 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and has its tests-first fact | 3 |
 | 2 The question | trickster offers the way | 4 |
-| 3 Tips | not built until the owner answers | 0 |
+
+- Tips are not in this build: they wait for the owner.
 
 - Part 1: the fit function; its call in `overlap.js`; the fact in `tool-facts.js`
 - Part 2: `guided-collab.js`; `workflow-map-print.js` with `rules/workflow.md`; `notice.md`; the three "a fix gets a spec" texts
