@@ -29,6 +29,8 @@ function main(args, { cwd = process.cwd(), out = console.log, err = console.erro
       const { from, to, row } = Switches.change(root, { name: options.row.name, value: options.value, clear: options.clear, args: ["switch", ...args] }); // change() checks the caller itself
       out(Switches.switchLine(root, row.name));
       if (to !== row.default) out(`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`);
+      const note = require("../ship/auto-merge").riskyNote({ root, config }, row.name, to);
+      if (note) out(note);
       return 0;
     }
     out(Switches.switchLine(root, options.row.name));

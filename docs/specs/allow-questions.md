@@ -158,7 +158,7 @@ Test files: `test/unit/ask-gate.test.js`, `test/unit/show.test.js`
 
 Built 24-12, with one review fix round; the real run in the desktop app is not done. Where the build differs from the table:
 - A value that stays says `It is already <value>, so that does not change.` and offers no undo.
-- `profile --clear` adds that it drops the proof and parallel-run choices; the `--ci` sentence has no undo clause.
+- `profile --clear` adds that it drops the proof and parallel-run choices, and with an undo, that the undo does not bring them back; the `--ci` sentence has no undo clause.
 - A call that changes several things gets one sentence for each.
 
 ## Critique

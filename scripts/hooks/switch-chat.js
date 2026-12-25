@@ -3,6 +3,7 @@
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 const PHRASES = [[/^auto merge (on|off)$/i, (m) => ["autoMerge", m[1]]], [new RegExp(`^night run (?:until (${TIME})(?:(?:\\s*,\\s*|\\s+)cap(.*))?|(off))$`, "i"), (m) => ["nightRun", m[1] || m[3], m[2]]],
   [/^risky merge (on|off)$/i, (m) => ["riskyMerge", m[1]]],
+  [/^auto look (on|off)$/i, (m) => ["autoLook", m[1]]],
   [/^end the session and the night run$/i, () => ["nightRun", "off"]], // #1197: End session's words while a night is on
   [/^switch (\S+) (\S+)$/i, (m) => [m[1], m[2]]]];
 
@@ -27,7 +28,8 @@ function answer(top, [typed, word, capWord]) {
   try {
     const { to } = Switches.changeFromChat(top, { name: row.name, value, clear, cap });
     const stop = config.modes.usageCap; // this clone's own setting applied; "off" is never below a cap
-    return [Switches.switchLine(top, row.name), ...(stop < cap ? [`night cap ${cap}% never applies: weekly stop ${stop}% stops first`] : []), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : [])].join("\n");
+    const note = require("../ship/auto-merge").riskyNote({ root: top, config }, row.name, to);
+    return [Switches.switchLine(top, row.name), ...(stop < cap ? [`night cap ${cap}% never applies: weekly stop ${stop}% stops first`] : []), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : []), ...(note ? [note] : [])].join("\n");
   } catch (error) {
     return /is locked/.test(error.message) ? "Switch not set: busy. Say it again." : `Switch not set: ${error.message.split("\n")[0]}`;
   }

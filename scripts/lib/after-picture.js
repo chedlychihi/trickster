@@ -84,4 +84,4 @@ function shipAsk(root, store, { bodyFile, ...options }) {
   return asks.length ? `ship: ${asks.join(". Then, ")}` : null;
 }
 
-module.exports = { noPictureOf, afterPicture, shipAsk };
+module.exports = { noPictureOf, afterPicture, shipAsk, lastChange, baseOf };
