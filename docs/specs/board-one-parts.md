@@ -53,7 +53,7 @@ Leaving and off:
 | B | Server: whole titles, whole lists, who is listed (13-15) | 3 |
 | C | Agents and reports, quick view, eye, animations switch (7-9, 12) | 4 |
 
-One pull request. A first commits `shared/{Opener,Foot,List}.jsx`. Then two builders at once: one finishes A, one does B then C. No file is in two parts (`board-one-parts-data.md`, "Files").
+One pull request, built A, then B, then C; each stands alone with its files (`board-one-parts-data.md`, "Files"). A's first commit: `shared/{Opener,Foot,List}.jsx`, `useOpen` moved from `motion.js` into `Opener.jsx`, `board/plan/Docs.jsx` on the new imports. A's last piece: the story window's openers.
 
 ## Spec values
 1. **Plan order**: Now; Needs you | Drift; Done in this plan | Detours; Next | Tracks. Nothing waits or drifts: the head's word alone.
@@ -65,6 +65,7 @@ One pull request. A first commits `shared/{Opener,Foot,List}.jsx`. Then two buil
    - "Show less" goes back to the first row; the arrow stays under the pointer.
    - A list never hides one single row. "Back to top" and "next page" clicks are gone.
    - Every "n more" shows at least one more row or says nothing (the Done foot with a row open, #1340).
+   - Growing and shrinking glide as in value 4.
    - Every place and its words: data file, "Down arrows".
 4. **One opener** (`shared/Opener.jsx`, on `useOpen`; no `interpolate-size`):
    - Sign: `right`, 14 px, muted, turns 90 degrees; in the sign column, or at the row's right end where a sign stands.
@@ -81,12 +82,12 @@ One pull request. A first commits `shared/{Opener,Foot,List}.jsx`. Then two buil
    - One half empty: its head line alone ("Nobody at work", "No reports yet"), the other over the full width. Both: "Nobody at work, no reports yet", the section does not open.
    - An agent has a chevron only with commits or files; a report has none, its row opens the document.
 8. **Quick view place**: beside the title of what was clicked, 12 px behind its end, top on the row's top; no room at the right: left of the row or card. A cut title ends at the box's edge. Its own title is whole, a part or step two lines at most.
-9. **Quick view arrows**: up and down as today. Left and right: the next column that has cards, the card at about the same height, the column scrolls into view. Pictures take left and right only while a picture has the focus. Foot: "Esc closes, ← → ↑ ↓ cards". From a list line, left and right do nothing.
+9. **Quick view arrows**: up and down as today, but a cut To do section opens first ("n more"), so no card is skipped. Left and right: the next column that has cards, the card at about the same height, the column scrolls into view. Pictures take left and right only while a picture has the focus. Foot: "Esc closes, ← → ↑ ↓ cards". From a list line, left and right do nothing.
 10. **The eye**: icon only, 15 px muted, no background, a button; click or right click opens; tooltip "Quick view (right click)". Shown on hover and focus. Rows: left of the copy sign (Tracks: before the number), only the title's box ends 48 px earlier. Cards: right edge of the number's line. Never over text.
 11. **Drift in plain words**: head "3 not in the plan"; row "somebody works on it, but it is not in the plan" or "nobody wrote what it is for"; the button copies "Take story 1157 into the plan, or put it on hold." or "Write down what story 1188 is for."
 12. **Animations switch** at the left menu's foot, above owner and version: "Animations: on", "off", or "off, as in Windows" (elsewhere "as in your system settings"). "Motion" leaves View. System off and nothing chosen: above the sections "Windows has animations off, so the board stands still.", "Turn on for the board", a cross.
 13. **Whole titles** everywhere on the Board, Checks and quick view: the stored title; where it ends in "…", the first line of the details when that line starts with it. A hand-written `short` stays, a `short` ending in "…" is not used. Only the box's edge cuts (CSS), the tooltip has it whole.
-14. **Ended agents leave the list** (board and `trickster agents`): a delivered hand-back with no later tool event, or a stop with no command of its own listed. An agent waiting for its own background command stays listed, "waiting for its run", and Now names it, never "Nobody on it".
+14. **Ended agents leave the list** (board and `trickster agents`): one with a delivered hand-back and no later tool event, or stopped with no command of its own listed. One waiting for its own background command stays, "waiting for its run", and Now names it, never "Nobody on it". Ship and agent slots do not change.
 15. **Ended background commands leave `trickster agents`**, at the latest after 2 h as today.
 
 ## Compare list
@@ -101,7 +102,7 @@ One pull request. A first commits `shared/{Opener,Foot,List}.jsx`. Then two buil
 **Files and callers**: data file, "Files".
 **Gone or changed**: gone `board/ListFoot.jsx`, `board/Group.jsx`, `shared/Fold.jsx` (A), "Back to top" (A), the `interpolate-size` and `::details-content` rules (A), the Reports section `data-section="reports"` (C), `RightClick` words (C), the View menu's `data-motion-switch` (C).
 **Old tests**: data file, "Old tests".
-**Lanes**: dashboard; story and hooks lanes for part B.
+**Lanes**: dashboard; story lane for part B.
 **Build items**: 14.
 **In flight**: `gh pr list` showed no open pull request when written.
 
@@ -116,14 +117,14 @@ One pull request. A first commits `shared/{Opener,Foot,List}.jsx`. Then two buil
 Uncovered: a touch screen (no hover for the eye): the title still opens the story. Narrow widths are not drawn: today's rules hold.
 General form: a list is `List` + `Foot`, a fold is `Opener`; a new screen gets both and the test keeps it so.
 Wins: one place to change a foot or a movement; less CSS and code.
-Cost: two builders, one PR; many old dashboard tests read the Plan and Reports.
+Cost: three parts in turn, one PR; many old dashboard tests read the Plan and Reports.
 Changeability: sizes 12 and 20 in `Foot`; times in `scripts/dashboard/tokens.js`.
 Loop: none: every click opens and closes what it shows; a new own fold or foot fails the test of value 5 in the PR that adds it.
 
 ## Rollout
 - No migration. A pinned older dashboard reads the same state; `scripts/dashboard/assets/` are built again, never merged by hand.
 - Undo: revert the PR.
-- The release waits. Can follow after it without breaking the owner's words: value 15 (a CLI list, not the board). Everything else was asked or said yes to.
+- Value 15 stays in: value 14's waiting ends by it.
 
 ## Contract
 | What | Change |
@@ -163,10 +164,19 @@ Each is built as recommended unless the owner says otherwise.
 | Question | Recommendation |
 |---|---|
 | Drift's head with both kinds | "2 not in the plan, 1 without a description" |
-| Openers on the Checks page and story window in this PR (the drafts were for the Board's sections) | yes: "similar components drift" covers them, and the test of value 5 would need exceptions |
 | Who tries Firefox | the owner, five clicks, before the merge |
-| Leave value 15 for after the release | yes if the release would wait for it |
 | `dashboard-look.md`'s component table | the build PR names the four parts there |
 
+## Critique
+Critic: spec-reviewer 25-12 at a0d16dd1, 8 findings
+- the opener's state and timing were open → taken, data file "Openers"
+- A's first commit and C's files were incomplete → taken, Parts, data file "Files"
+- value 15 and how value 14 is read → taken, values 14, Rollout, data note
+- up and down skipped cut cards → taken, value 9
+- rules of the drafts' list were missing → taken, value 3, data file "Further rules"
+- the test of value 5 met arrows that fold nothing → taken, data note
+- old tests and helpers were missing → taken, data file "Old tests"
+- story window openers could drop out → taken, Parts, last piece of A
+
 ## Status
-- 25-12: written from the drafts the owner accepted and the later words (Plan order, one section component, left and right). Not tried: all of it; next: critic, then the failing tests.
+- 25-12: written from the drafts the owner accepted and the later words (Plan order, one section component, left and right). Not tried: all of it; critique taken; next: the failing tests.

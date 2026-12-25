@@ -14,7 +14,7 @@ Belongs to `board-one-parts.md`.
 | Plan: Needs you, Drift, Now, Done, Detours | taller, then pages of 12 | "26 more" / "Show less" |
 | Plan: Next | scrolls a view | "6 more" / "Show less" |
 | Plan: under Tracks | scrolls; open stories count | "3 more" / "Show less"; counts tracks, tall is all tracks, an open one stands whole |
-| Inside a track | right arrow, next 12 | "14 more" / "Show less", all at once, 12 px medium muted |
+| Inside a track | right arrow, next 12 | 3 stories (4 when there are only 4) / all: "14 more" / "Show less", 12 px medium muted |
 | Done, left half | scrolls a view | "2 more new, 14 better, 6 fixed, 17 closed" / "Show less" |
 | Done, right half | scrolls a view | "24 more days" / "Show less" |
 | Done: rest of a day, fixes, closed | right arrow, a page | "14 more on Thursday", "3 more fixes", "5 more closed" / "Show less" |
@@ -23,6 +23,15 @@ Belongs to `board-one-parts.md`.
 | Checks page "n more of this day", story "n more" (`Checklist`, `History`, "Show all") | opens for good or "Show fewer" | "n more" / "Show less" |
 
 ## Openers
+
+One state, set at the click: `data-open` on the box and `aria-expanded` on the head (a `<summary>` too). Signs and styles read `data-open`, never `[open]`.
+
+- Opening: set `open`, measure, glide.
+- Closing: `preventDefault`, glide to the head's height plus borders, then remove `open` when it finishes.
+- A second click starts from the present height, and the cancelled glide changes nothing.
+- `open` set by code or by the browser (`toggle`) updates `data-open`.
+- `Board.jsx` `openDone` and `NeedRow` call the opener, so they glide too.
+- Restoring at page load never glides.
 
 | Place | Today | Change |
 |---|---|---|
@@ -55,24 +64,49 @@ One x per kind of fact in every row, also opened ones.
 
 Opened agent: a grey 6 px dot, the commit over kind and story, its time in the time column. A finished Codex job: its files, its command, "Copy" in the time column (`WARNING` as tooltip).
 
+## Further rules
+
+| Where | Rule |
+|---|---|
+| Two signs | down arrow under a list, in the sign column: more of what you see; right arrow beside a name: what you have not seen |
+| "n more" | an opened row is counted in; all rows in view: no arrow |
+| "19 more, scroll" | counts the rows below the view and goes at the end |
+| Height handle | small is the dragged height; at 20 rows no arrow, only the wheel |
+| Opener | content is clipped, it does not fade or slide; grey lines stand in the final height, another height glides once more |
+| "n more" / "Show less" | the arrow turns from down to up |
+| Stay as openers | section heads; a day, "7 small fixes", "17 closed", "3 not finished"; a card's Parts; a check's row |
+| Needs row | its button stays the sign, no arrow beside it |
+| Agents and reports | an opened agent moves nothing under the section |
+| One half empty | "Nobody at work": the reports under it, 7 rows, then "14 more"; the same the other way round |
+| Quick view | the title stays visible; `placeAt` (`place.js`) gets the title's box, not the row's, and its `full` branch goes |
+| Eye | under the pointer the text colour; at rest no room is kept; the second line never shortens |
+| Eye on a row | on the title's line, at the end of the title's column |
+| Eye on a card | the plan place or "3 steps" gives way on hover, as today; the corner above belongs to the "!" |
+| Eye on an idea | right edge of the number's line; one line without a number: at its end, left of the age |
+| Titles | 277 of 404 cut titles (of 1117) have the whole one in their details, 127 stay cut; step texts are cut by the server at 120 |
+| Agent's commits | their number is in `steps` |
+| Reports | a second hand-off of a role reads "security reviewer 2" today: it needs the role's own name |
+| Pictures | stories, tracks and reports are the board's own; which agent is on which story, times, commits, the Codex job and "New" are examples |
+
 ## Files
 
 | Part | Files |
 |---|---|
-| A | new `dashboard-src/shared/{Opener,Foot,List}.jsx`, `shared/list.css`, `test/dashboard/board-openers.test.js`; `shared/{keep,stay}.js`, `shared/motion.css`, `main.jsx`; `board/{Section.jsx,board.css}`; `board/plan/{PlanStrip,PlanTiles,PlanNow,PlanNext,PlanTracks}.jsx`, `plan.css`; `board/needs/*`; `board/checks/*`; `board/done/*`; `board/columns/{Columns,Card}.jsx`, `columns.css`; `story/{Codex,Group,History,Sections,Checklist}.jsx`, `story.css`; `checks/{Checks,Row}.jsx`, `checks.css`; delete `board/{ListFoot,Group}.jsx`, `shared/Fold.jsx` and their callers' imports |
-| B | `scripts/story/{text,agent-pulse,agents-cli}.js`, `scripts/hooks/{agents-entry,agents-status}.js`, `scripts/dashboard/{rows,done,status-band,server,data,running,board-checks,documents}.js`, `scripts/dashboard/new/state.js` |
-| C | new `dashboard-src/shared/GridRow.jsx`, `board/agents/*` (Reports moves in from `board/plan/Docs.jsx`); `board/Board.jsx`, `board/reports.css` (its `.scroll` and `.lf` rules leave in A's first commit); `board/look/*`; `board/columns/card.css`; `shared/{RightClick.jsx,StoryLine.jsx,Copy.jsx,parts.css,title.js,words.js,motion.js,PictureStrip.jsx}`; `board/tools/Tools.jsx`; `scripts/dashboard/new/page.js` |
+| A | new `dashboard-src/shared/{Opener,Foot,List}.jsx`, `shared/list.css`, `test/dashboard/board-openers.test.js`; `shared/motion.js` (`useOpen` leaves), `board/Board.jsx` (`openDone`), `board/plan/Docs.jsx` (new imports), `board/reports.css` (its `.scroll` and `.lf` rules leave); `shared/{keep,stay}.js`, `shared/motion.css`, `main.jsx`; `board/{Section.jsx,board.css}`; `board/plan/{PlanStrip,PlanTiles,PlanNow,PlanNext,PlanTracks}.jsx`, `plan.css`; `board/needs/*`; `board/checks/*`; `board/done/*`; `board/columns/{Columns,Card}.jsx`, `columns.css`; `story/{Codex,Group,History,Sections,Checklist}.jsx`, `story.css`; `checks/{Checks,Row}.jsx`, `checks.css`; delete `board/{ListFoot,Group}.jsx`, `shared/Fold.jsx` and their callers' imports |
+| B | `scripts/story/{text,agent-pulse,agents-cli}.js`, `scripts/dashboard/{rows,done,status-band,server,data,running,board-checks,documents}.js`, `scripts/dashboard/new/state.js` |
+| C | new `dashboard-src/shared/GridRow.jsx`, `board/agents/*` (Reports moves in from `board/plan/Docs.jsx`); `board/plan/Docs.jsx` (deleted); `board/Board.jsx`, `board/reports.css`; `board/look/*`; `board/columns/{card.css,Ideas.jsx}`; `shared/menu.js` (binds the switch that `page.js` draws); `shared/{RightClick.jsx,StoryLine.jsx,Copy.jsx,parts.css,title.js,words.js,motion.js,PictureStrip.jsx}`; `board/tools/Tools.jsx`; `scripts/dashboard/new/page.js` |
 | last | built `scripts/dashboard/assets/{app.js,app.css}`, `docs/rules/dashboard-look.md`, `docs/rules/dashboard-look-board.md`, `docs/changes/1346-board-one-parts.md` |
+
+A's last piece: the story window's openers, in this PR. The eye is `RightClick.jsx`, a button without props. One listener in `QuickLook.jsx` opens the quick view for its line and stops the link. A puts `<RightClick />` before the number in `PlanTracks.jsx`. Value 5's test is green when A and C are in.
 
 Notes for the builders (read in the code, not run):
 
 | Point | Read |
 |---|---|
-| Value 14, waiting | `agents-entry.js` `stillRuns` keeps a stopped entry with a listed command; `agent-pulse.js` `gone` drops it after `quietMinutes` (10) whether the command runs or not |
-| Value 14, ended | `keep` sets `handed`; no time is kept, add one. Why an entry stayed after a hand-back is not tried: reproduce it in the failing test first |
+| Value 14 | An entry with `handed` is not shown. A later tool event already removes `handed` (`agents-tool.js`), so no time is kept. Filter where it is read (`running.js` `agentsOf`, `agents-cli.js`). The file, `gone` and `goneBy` stay as they are, so ship and agent slots do not change. Why an ended agent stayed listed is not tried: reproduce it in the failing test first |
 | Value 15 | `background.json` rows end on `TaskStop` or after 2 h only. The transcript holds `<task-notification>` with `<task-id>` and `<status>` (seen in the main transcript; a subagent's not tried): the row keeps the transcript path |
 | Value 13 | stored titles are cut at 120 (`text.js` `titleFromText`); the page cuts again at 60 (`title.js` `titleOf`) |
-| Value 5 | `name="right"` also draws link arrows today (`NeedRow` in the story window): those go through the opener |
+| Value 5 | The test reads `.jsx` files only; `useOpen(` also stands only in `shared/`. `name="right"` also draws arrows that fold nothing. `NeedRow` in the story window goes through the opener. "Older days" becomes the shared foot's down arrow and stays a button that reads more days. "Fails most" loses its arrow |
 
 ## Old tests
 
@@ -85,7 +119,10 @@ Notes for the builders (read in the code, not run):
 | `board-resize` | update | sizes of both halves | C |
 | `new-plan-docs`, `new-plan-docs-guards`, `new-plan-full`, `new-plan-lazy` | update | Reports as a half; titles; track in one answer | B, C |
 | `board-agents-line`, `answer-heard`, `board-story-line`, `new-board-view`, `status-handoff-folder` | update | section name, rows, eye | C |
-| `board-quick-look`, `board-cards`, `board-fixes` | update | place, arrows, eye | C |
+| `board-quick-look`, `board-cards`, `board-fixes` | update | place, arrows, eye, the Reports section's name | C |
+| `plan-open-only` | update | "12 more", all in one answer | A |
+| `window-read` | update | Reports as a half | C |
+| `test/helpers/done-sample.js`, `test/helpers/board-sections-sample.js` | update | foot, all at once; section names | A |
 | `board-motion` | update | switch in the menu, no View row, openers | A, C |
 | `board-one-shape` | update | `row-line` files, no `.rc-at` words | A, C |
 | `new-titles` | update | no cut at 60 | B |
