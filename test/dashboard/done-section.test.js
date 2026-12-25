@@ -222,3 +222,21 @@ test("part B: with nothing new the newest day takes the left half, the earlier o
   assert.match(h.textOf(page, '[data-half="right"]'), /Earlier.*2 days/);
   await page.until(() => page.$(`${S} [data-half="left"] [data-line]`), 6000, "its stories");
 });
+
+test("nothing new, a day open, then a story merges: the newest day stays at the left until the day closes (#1316)", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  for (const i of [1, 2, 3]) h.end(w, w.add(`Old ${i}`), { kind: "done", merged: true, pr: 900 + i }, new Date(Date.now() - i * DAY).toISOString());
+  const page = await h.board(t, await w.server(), { storage: h.seen(Date.now() - HOUR) });
+  await h.openDone(page, '[data-half="right"] [data-day]');
+  const day = () => need(page, `${S} [data-half="right"] [data-day] [data-done-open]`);
+  day().click();
+  await page.until(() => page.$(`${S} [data-half="right"] [data-day][data-open] [data-line]`), 6000, "the day open");
+  const id = h.merged(w, "Arrives later", 1, ["new", "Later thing"]);
+  await page.untilAdvancing(() => /1 since/.test(h.headWords(page)), 90, "the new count");
+  await page.advance(2000);
+  await page.until(() => !page.pending(), 6000, "the reads");
+  assert.ok(page.$(`${S} [data-half="left"] [data-done-group="today"]`), "the newest day still stands at the left");
+  assert.doesNotMatch(h.textOf(page, `${S} [data-half="left"]`), /more new/);
+  day().click();
+  await page.untilAdvancing(() => h.rowIds(page, '[data-half="left"]').includes(id), 90, "the new story at the left");
+});
