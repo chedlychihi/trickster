@@ -66,10 +66,10 @@ export function AgentsStrip({ meta, rows }) {
   const quiet=cards.filter(one=>one.quiet!==null).length, collect=cards.filter(one=>one.done).length, work=cards.length-quiet-collect;
   const size=useRows("agents",Math.max(cards.length,total),7), first=cards[0], row=first && rows[first.story];
   const lead=first ? <StoryLine line={false} id={first.story ?? null} title={row ? titleOf(row) : first.job || "No story"} full={row?.title} lead={<HeadSign><Icon name="wrench" size={18} /></HeadSign>} facts={[first.story!=null && `#${first.story}`,first.role,timeOf(first)]} /> : report.lead;
-  const words=[quiet>0 && `${quiet} quiet`,work>0 && `${work} at work`,collect>0 && `${collect} to collect`].filter(Boolean).join(", ");
+  const words=[work>0 && `${work} at work`,collect>0 && `${collect} to collect`].filter(Boolean).join(", ");
   const ran=cards.filter(one=>!one.done).map(one=>one.ran), longest=ran.length ? `the longest has run ${span(Math.max(...ran))}` : "";
   const empty=report.total===0 && !cards.length;
-  return <Section name="agents" title="Agents and reports" strip inert={empty} answer={empty ? "Nobody at work, no reports yet" : [words || "Nobody at work",total===0 && "No reports yet"].filter(Boolean).join(", ")}
+  return <Section name="agents" title="Agents and reports" strip inert={empty} answer={empty ? "Nobody at work, no reports yet" : <>{quiet>0 && <span class="t-quiet">{quiet} quiet</span>}{quiet>0 && words && ", "}{words || (quiet ? "" : "Nobody at work")}{report.total===0 && ", no reports yet"}</>}
     bar={cards.length>0 && <Segments tones={[...Array(quiet).fill("amber"),...Array(work).fill("work"),...Array(collect).fill("you")]} />}
     caption={[longest,report.news.size>0 && `${report.news.size} new reports`].filter(Boolean).join(", ")} lead={{closed:lead}}
     onOpen={value=>{if(value && report.docs.data) report.docs.retry();}} size={size.max>1 ? size : null} unit={51} sizeSay={`${size.value} rows in each half`}>

@@ -1,10 +1,11 @@
 ﻿/* Agents and reports share the same five column tracks, including their opened rows. */
 .s-body.k-agents{padding:0 16px 12px}
 .agents-reports{display:grid;grid-template-columns:minmax(0,1fr);gap:0 32px}
+.agents-reports .row-grid{padding-left:24px} /* signs stand under the group's name, as in the Plan's lists */
 .agents-reports[data-both]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .row-grid{display:grid;grid-template-columns:16px 108px minmax(0,1fr) var(--row-time,108px) 14px;column-gap:14px;min-width:0}
 .row-grid :is(.cut-list,.scroll,.grid-rows,.grid-row,.cag,.op-body,.grid-row-head){display:grid;grid-column:1/-1;grid-template-columns:subgrid}
-.row-grid .lf{grid-column:1/-1}
+.row-grid .lf{grid-column:1/-1;padding-left:0}
 .grid-row{align-items:center;min-height:51px;border-top:1px solid var(--line);font-size:13px}
 .grid-row:first-child{border-top-color:transparent}
 .grid-row>span{min-width:0}

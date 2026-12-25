@@ -8,8 +8,8 @@ export const Foot = ({ below = 0, say, expanded = false, onClick, children, ...a
 </div>;
 const fit = (count, rows) => count <= rows + 1 ? count : rows;
 
-/** A handle sets the small height; open rows add room without losing any row. */
-export function CutList({ count, rows = 5, row = 51, extra = 0, total = count, more, failed, grow, all, children }) {
+/** A handle sets the small height; open rows add room without losing any row. `free`: rows of any height, so the list is cut by their number. */
+export function CutList({ count, rows = 5, row = 51, extra = 0, total = count, more, failed, grow, all, free, children }) {
   const box = useRef(null), [top, setTop] = useState(0), [long, setLong] = useState(false);
   const small = fit(total, grow ? 5 : rows), tall = all ? total : fit(total, rows >= 12 ? 20 : 12);
   const shown = long ? Math.max(small, tall) : small;
@@ -20,8 +20,8 @@ export function CutList({ count, rows = 5, row = 51, extra = 0, total = count, m
     else { if (box.current) box.current.scrollTop = 0; setTop(0); setLong(false); }
   };
   return <div ref={ref} class="cut-list">
-    <div class="scroll" ref={box} data-under={top ? "" : undefined} style={{ maxHeight: `calc(${shown * row + extra}px + var(--open, 0px))` }}
-      onScroll={(event) => { const at = Math.floor((event.currentTarget.scrollTop || 0) / row); setTop(at); near(at); }}>{children}
+    <div class={free ? undefined : "scroll"} ref={box} data-under={top ? "" : undefined} style={free ? undefined : { maxHeight: `calc(${shown * row + extra}px + var(--open, 0px))` }}
+      onScroll={(event) => { const at = Math.floor((event.currentTarget.scrollTop || 0) / row); setTop(at); near(at); }}>{free ? children.slice(0, shown) : children}
       {long && more && Array.from({length:Math.max(0,Math.min(shown,total)-count)},(_,at)=><div key={`loading:${at}`} class="sk list-wait" style={{height:`${row}px`}} aria-hidden="true" />)}</div>
     {failed ? <Foot>{failed}</Foot> : (all || rows < 20) && (total > small || long) && <Foot below={long ? below : total - small} expanded={long} onClick={click} />}
   </div>;

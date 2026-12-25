@@ -35,6 +35,6 @@ export function Checklist({ row, record, data, off, send, ticked, setTicked }) {
   return <section class="story-card" data-checklist>
     <Group title="Checklist" count={`${kept.filter((one) => one.done).length} of ${kept.length} done${merging ? `, the merge waits for ${record.open}` : ""}`} />
     {" "}{(data.doneWhen || []).map((text, n) => <p class="story-goal" key={n}>{text}</p>)}
-    {folds ? <><CutList all rows={OPEN} row={36} count={open.length}>{open.map(draw)}</CutList><CutList all rows={DONE} row={36} count={done.length}>{done.map(draw)}</CutList>{moved.map(draw)}</> : lines.map(draw)}
+    {folds ? <><CutList all free rows={OPEN} count={open.length}>{open.map(draw)}</CutList><CutList all free rows={DONE} count={done.length}>{done.map(draw)}</CutList>{moved.map(draw)}</> : lines.map(draw)}
   </section>;
 }

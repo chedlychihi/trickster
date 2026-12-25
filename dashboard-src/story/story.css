@@ -162,8 +162,11 @@
 .story-shot figcaption [aria-disabled]{opacity:.4}
 .story-other [role=button]{display:flex;align-items:center;gap:10px;width:100%;padding:6px 0;text-align:left;background:none;border:0}
 .story-other [role=button]>i,.story-check>i{font-style:normal;color:var(--muted)}
-.story-other [role=button]>[data-chevron]{margin-left:-28px}
-.story-other [role=button]>span{flex:1;min-width:0}
+.story-other [role=button]>[data-chevron]{margin-left:-28px;width:18px}
+.story-more>[data-chevron]{width:18px}
+.story-other [role=button]>span:not([data-chevron]){flex:1;min-width:0}
+.story-body .lf{margin-left:-28px;padding-left:0}
+.story-body .lfb{gap:12px}
 .story-other small{color:var(--muted);font-size:12px}
 .story-other .op-body>.md{padding:4px 0 8px}
 .story-check{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
@@ -220,5 +223,6 @@ button.story-entry>div{color:var(--muted)}
 .story-where{display:flex;align-items:center;gap:12px;padding:4px 0}
 .story-where code{font:12px var(--mono)}
 
-.story-say{padding:0;text-align:left;color:inherit;font:inherit}
+.story-say{display:flex;align-items:center;gap:10px;padding:0;text-align:left;color:inherit;font:inherit}
+.story-say>span:first-child{flex:1;min-width:0}
 .story-say:hover{text-decoration:underline}

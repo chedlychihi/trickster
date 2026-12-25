@@ -94,6 +94,7 @@
 .plan-done:hover{text-decoration:underline;text-underline-offset:3px}
 
 .plan-stack>.plan-track+.plan-track,.scroll>.plan-track+.plan-track{margin-top:24px}
+.plan-track.row-line>*{border-top-color:transparent} /* the gap parts tracks, no line */
 .plan-track-stories{padding-left:30px}
 .plan-track-stories .kid{height:32px;font-weight:400}
 .plan-track-stories .lf{min-height:32px}

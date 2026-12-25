@@ -41,7 +41,7 @@ function Row({ row }) {
   const run = row.run, [open, setOpen] = useState(false);
   return <div class="story-entry" data-entry data-strong={row.strong ? "" : undefined} data-fact={row.fact} data-run={run?.role} data-outcome={run?.outcome} title={run ? `${run.role}, ${run.outcome}` : undefined}>
     <i aria-hidden="true" />
-    <div>{row.more ? <Opener as="div" headClass="story-say" open={open} onOpen={setOpen} endSign head={row.text}><Markdown text={row.more} /></Opener> : <span>{row.text}</span>}
+    <div>{row.more ? <Opener as="div" headClass="story-say" open={open} onOpen={setOpen} endSign head={<span>{row.text}</span>}><Markdown text={row.more} /></Opener> : <span>{row.text}</span>}
       {row.who && <small>{row.who}</small>}
       {row.times > 1 && <small>{row.times} times since {clock(row.since)}</small>}
       {run && <small>{run.seconds == null ? "" : `${span(run.seconds * 1000)} · `}<Numbers run={run} /></small>}
@@ -65,7 +65,7 @@ function Runs({ runs }) {
 
 function Day({ day, runs }) {
   return <section data-history-day><Group title={day.name} />
-    <CutList all rows={DAY} row={44} count={day.rows.length}>{day.rows.map((row,n)=><Row key={n} row={row} />)}</CutList>
+    <CutList all free rows={DAY} count={day.rows.length}>{day.rows.map((row,n)=><Row key={n} row={row} />)}</CutList>
     {runs.length > 0 && <Runs runs={runs} />}
   </section>;
 }
