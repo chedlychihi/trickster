@@ -42,7 +42,7 @@ const items = () => [
 
 /** An old project at format 22: list format 4, one track "General" */
 function oldProject(t) {
-  const config = minimalConfig({ version: OLD, ...DEV_CHANNEL, branches: { base: "main" } });
+  const config = minimalConfig({ version: OLD, trickster: undefined, ...DEV_CHANNEL, branches: { base: "main" } });
   const p = project(t, { config });
   p.config = path.join(p.main, "trickster.config.json");
   p.state = path.join(p.main, ".trickster");

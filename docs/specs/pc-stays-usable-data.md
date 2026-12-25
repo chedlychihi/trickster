@@ -9,7 +9,7 @@ Rules for the builder. Line numbers are from #1208's branch.
 **Reading a run** (value 3)
 - The first reading comes after 10 s, so a short run costs nothing; then one every 5 s.
 - Windows: one PowerShell a run stays open and asks `[wmisearcher]` (.NET, no cmdlet, #776) for `Win32_Process`, field `PrivatePageCount` (measured on 23-12: 0.1 s a reading, 82 MB). Linux: `RssAnon` plus `VmSwap` of `/proc/<pid>/status`. So memory moved to disk counts too. macOS: no reading, no row.
-- A reading that fails is said once; the time limit still ends the run.
+- A reading that fails is said once, with Windows' own reason; the next one starts a new PowerShell (#1352). The time limit still ends the run.
 - A process belongs to the run by its parent, once seen by its id and start time; it stays on the list when its parent is gone.
 - The reader is not part of the run; `finish()` and `abandon()` in `worker.js` end it.
 

@@ -141,3 +141,19 @@ test("the mark of a dead worker that had this process id is not this run's", T, 
   await poll(() => seen.reads >= 3);
   assert.equal(seen.ended, 0);
 });
+
+test("Windows refused its process list once: the reason is said, the next reading asks a new reader (#1352)", T, async (t) => {
+  let starts = 0;
+  const answers = ["FAIL Quota violation", "7 1 4096 100 \\nEND"]; // the first reader refuses for good, the second lists
+  const fake = () => {
+    const child = require("node:child_process").spawn(process.execPath, ["-e", `process.stdin.on("data", () => console.log("${answers[Math.min(starts++, 1)]}"))`], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true, cwd: require("node:os").tmpdir() });
+    t.after(() => child.kill());
+    return child;
+  };
+  const reader = require("../../scripts/lanes/run-read").windowsReader(fake);
+  t.after(() => reader.close());
+  await assert.rejects(reader.read(), /Windows did not list its processes: Quota violation/);
+  assert.deepEqual((await reader.read()).map((one) => [one.pid, one.bytes]), [[7, 4096]]);
+  await reader.read();
+  assert.equal(starts, 2, "a reader that answers is kept");
+});

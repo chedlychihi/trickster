@@ -3,15 +3,14 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN } = require("./project");
+const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN, DEV_CHANNEL } = require("./project");
 const { sourceRepo } = require("./source");
-const { claudeHome, setCurrent, currentOf } = require("./dev-pin");
+const { claudeHome, setCurrent, currentOf, PRIOR } = require("./dev-pin");
 const { FORMAT } = require(path.join(ROOT, "scripts", "lib", "config.js"));
 
 const CONFIG = "trickster.config.json", SETTINGS = path.join(".claude", "settings.json"), NOTES = "notes é.txt";
 const PLUGIN = "trickster@trickster";
 const MINE = "Bash(my own tool)";
-const PRIOR = PIN.replace(/-dev\.(\d+)$/, (_, n) => `-dev.${Number(n) - 1}`); // the version before this package
 const text = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
@@ -54,7 +53,7 @@ function scene(t, { from = "0.3.0-dev.1", to = "0.3.0-dev.2", channel = "dev", m
   p.head = () => p.git("rev-parse", "HEAD").trim();
   return p;
 }
-const real = (t, options = {}) => scene(t, { from: PRIOR, to: PIN, real: true, ...options });
+const real = (t, options = {}) => scene(t, { from: PRIOR, to: PIN, real: true, channel: DEV_CHANNEL.channel ?? "stable", ...options });
 const onOne = (p, version) => assert.deepEqual([...p.plugin(), currentOf(p.main).version], [version, version], "the plugin and this clone are on one version");
 
 /** Another clone commits `files` (name → text) on main and pushes */

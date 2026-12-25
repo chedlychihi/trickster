@@ -9,15 +9,14 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN } = require("../helpers/project");
+const { project, minimalConfig, bareRemote, gitIn, ROOT, PIN, DEV_CHANNEL } = require("../helpers/project");
 const { sourceRepo } = require("../helpers/source");
-const { claudeHome, tagRepo, setCurrent, devPackage } = require("../helpers/dev-pin");
+const { claudeHome, tagRepo, setCurrent, devPackage, PRIOR } = require("../helpers/dev-pin");
 const { afterMerge, busyReason, main: latest } = require("../../scripts/install/latest");
 const { FORMAT } = require("../../scripts/lib/config");
 
 const slow = { timeout: 240000 };
 const SETTINGS = ".claude/settings.json", CONFIG = "trickster.config.json", NOTES = "notes é.txt";
-const PRIOR = PIN.replace(/-dev\.(\d+)$/, (_, n) => `-dev.${Number(n) - 1}`); // the dev version before this package: this clone's pin before the move
 const MIGRATED = "migrated by the last update, left uncommitted: nothing to do";
 const sha = (file) => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 const run = (cwd, args, pkg = ROOT) => {
@@ -29,10 +28,9 @@ const trust = (p) => path.join(p.main, ".git", "trickster");
 
 /** A dev project on main with origin, `version` as its config format, a tracked settings file and a tracked notes file;
  * its real update has run: the config and the settings are rewritten and uncommitted, nothing else is dirty */
-function migrated(t, { version = 16, update = true } = {}) {
-  assert.notEqual(PRIOR, PIN, "this package is a dev version with a number above 1");
+function migrated(t, { version = 16, update = true, channel = "dev" } = {}) {
   // `graph` is a key a later step removes (17): the update has a setting to replace, so it writes the config
-  const p = project(t, { config: minimalConfig({ version, trickster: "dev", channel: "dev", branches: { base: "main" }, graph: { afterMerge: false } }) });
+  const p = project(t, { config: minimalConfig({ version, trickster: channel === "dev" ? "dev" : undefined, channel, branches: { base: "main" }, graph: { afterMerge: false } }) });
   p.config = path.join(p.main, CONFIG);
   fs.mkdirSync(path.join(p.main, ".claude"));
   fs.writeFileSync(path.join(p.main, SETTINGS), "{}\n");
@@ -101,7 +99,7 @@ test("the merge's update takes a main whose only change is the last update's mig
 });
 
 test("session start (update --latest) takes the same main: no refusal, no 'needs the owner'", slow, (t) => {
-  const p = migrated(t);
+  const p = migrated(t, { channel: DEV_CHANNEL.channel ?? "stable" }); // a dev project's --latest takes no release
   wire(t, p);
   const lines = [], errors = [];
   const code = latest(["--source", tagRepo(t, [`v${PRIOR}`, `v${PIN}`])], { cwd: p.main, out: (line) => lines.push(line), err: (line) => errors.push(line) });
@@ -185,7 +183,7 @@ test("upstream changed the config differently: refused with the pull's own line,
 
 
 test("a second merge update and a second session start with the files still uncommitted: the line again, no 'needs the owner'", slow, (t) => {
-  const p = migrated(t);
+  const p = migrated(t, { channel: DEV_CHANNEL.channel ?? "stable" });
   wire(t, p);
   const first = merged(p);
   assert.equal(first.code, 0, first.text);
@@ -202,6 +200,7 @@ test("a second merge update and a second session start with the files still unco
   const text = [...lines, ...errors].join("\n");
   assert.equal(code, 0, text);
   assert.ok(!/needs the owner|uncommitted|failed/i.test(text), text);
+  assert.ok(lines.some((line) => line.startsWith(`Updated to ${PIN}:`)), text);
 });
 
 

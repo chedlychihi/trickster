@@ -23,6 +23,7 @@ function killedFirst(t, make, pids) {
   p = make();
   return p;
 }
+const OUTLASTS = 60000; // a run ended at its first reading; Windows may refuse its process list for a while (#1352)
 const lockRows = (p) => fs.readdirSync(p.locks).filter((name) => /^test-run-.+\.json$/.test(name));
 
 // side by side: the one-minute lane timeout is the longest wait, and each project has its own locks folder
@@ -125,16 +126,16 @@ describe("run limits", { concurrency: 3 }, () => {
   });
 
   test("a live run's row counts with its limit; a dead or silent one does not", T, async (t) => {
-    const p = watched(t, sleeping(8000));
-    const seed = async (rows) => rows.forEach((row, at) => put(path.join(p.locks, `test-run-seed-${at}.json`), q(row)));
+    const p = watched(t, sleeping(8000)), long = watched(t, sleeping(OUTLASTS));
+    const seed = (folder, rows) => rows.forEach((row, at) => put(path.join(folder, `test-run-seed-${at}.json`), q(row)));
     const row = (extra) => ({ bytes: 1, limit: 1, biggest: "test/other.test.js", at: Date.now(), ...extra });
     const dead = require("../helpers/merge-gate").deadPid();
-    seed([row({ pid: dead, start: "1" }), row({ pid: process.pid, at: Date.now() - 120000 })]);
+    seed(p.locks, [row({ pid: dead, start: "1" }), row({ pid: process.pid, at: Date.now() - 120000 })]);
     const free = await p.check();
     assert.equal(free.status, 0, free.out);
     assert.doesNotMatch(free.out, /stopped:/);
-    seed([row({ pid: process.pid })]);
-    const short = await p.check();
+    seed(long.locks, [row({ pid: process.pid })]);
+    const short = await long.check();
     assert.equal(short.status, 1, short.out);
     assert.match(short.out, /stopped: this PC was short: 2 test runs used /);
   });
@@ -148,7 +149,7 @@ describe("run limits", { concurrency: 3 }, () => {
     assert.equal(fs.readFileSync(p.ran, "utf8").trim(), "watched=1");
     const inner = await p.check({ limit: 1, extra: { TRICKSTER_RUN_WATCHED: "1" } });
     assert.equal(inner.status, 0, inner.out);
-    const alone = await p.check({ limit: 1 });
+    const alone = await watched(t, sleeping(OUTLASTS)).check({ limit: 1 });
     assert.equal(alone.status, 1, `the control: the same run by itself is stopped\n${alone.out}`);
   });
 
@@ -157,7 +158,7 @@ describe("run limits", { concurrency: 3 }, () => {
     const command = "node --test --test-timeout=120000 test/grow.test.js";
     const own = (p) => ({ pids: path.join(p.dir, "pids é"), ran: path.join(p.dir, "ran é"), grown: path.join(p.dir, "grown é") });
     const p = killedFirst(t, () => gating(t, { lanes: [{ name: "grow", command, files: ["test/**"] }], fallbackLane: "grow" }), (p) => pidsOf(own(p)));
-    p.commit("test/grow.test.js", holding(grow(own(p), 170), 15000));
+    p.commit("test/grow.test.js", holding(grow(own(p), 170), OUTLASTS));
     p.publish();
     const env = { ...p.env, CLAUDECODE: "1", TRICKSTER_MAX_MEMORY_BYTES: String(150 * MB), TRICKSTER_LOCKS_DIR: path.join(p.dir, "locks"), TRICKSTER_RUN_READ_MS: READ_MS };
     delete env.TRICKSTER_RUN_WATCHED;

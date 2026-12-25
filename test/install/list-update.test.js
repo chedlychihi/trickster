@@ -42,7 +42,7 @@ const facts = [{ ts: at(4), story: "4", kind: "merged", by: "watcher", via: "too
 
 /** An old project at the format before, run by trickster 0.1.3 */
 function oldProject(t, { list = items(), batch: night = open(), plan: tracks = plan() } = {}) {
-  const config = minimalConfig({ version: OLD, ...DEV_CHANNEL, branches: { base: "main" } });
+  const config = minimalConfig({ version: OLD, trickster: undefined, ...DEV_CHANNEL, branches: { base: "main" } });
   const p = project(t, { config });
   p.config = path.join(p.main, "trickster.config.json");
   p.state = writeOld(p.main, { items: list, batch: night, plan: tracks, facts, format: OLD, version: OLD_VERSION });
