@@ -18,7 +18,7 @@ Check in order:
 0. **Buildable**: what must a builder still guess (a value, text, limit, order, who may do it, a name two agents
    would choose differently)? Each is a gap: the spec settles it, the card copies it.
    A screen spec (`ui.files`, rule `feature-spec`) without a confirmed `Targets:` line: flag `not buildable: no target`.
-   A spec created now carries the latest mark; an older mark is a finding.
+   A spec created now carries the latest mark; an older mark is a finding. `Concepts:` missing, or a name that is wrong or made-up: a low, with the right name.
 1. **Design probe** (rule design-probe): attack each of the five answers: a use case it misses, a reuse that skill `reuse-first` finds, a quick win (~50 lines, no new screen), waste in cost, a heavy next change.
 1b. **Use cases and User journeys** (spec v4): is each use case's outcome true (the Spec value covers it; a Not included one is in `Not included:`)? Is each journey kind answered honestly, never a lazy `none:`? Name the obvious missing use case (another clone, a failure halfway, the feature off).
 2. **Abuse, races, lifecycle, migration** missing from the Test plan.
