@@ -210,3 +210,32 @@ test("part B: one card leaving the top of a long column glides; the ones it only
   assert.ok(moves(card(page, top), "place"), "the mover glides");
   assert.deepEqual(rest.filter((id) => moves(card(page, id), "place")), []);
 });
+
+test("#1346 C: the animations switch stands at the left menu's foot; a system that asks for less says so in a line either button ends for good", { timeout: 120000 }, async (t) => {
+  const dashboard = await world(t).server();
+  const SAID = /animations off, so the board stands still/;
+  const said = (page) => SAID.test(words(page.doc.body));
+  const asking = async (storage) => {
+    const page = await openPage(t, dashboard, "/new", { storage, reducedMotion: true });
+    await page.until(() => page.$("[data-columns]") && said(page), 6000, "the line");
+    return page;
+  };
+  const turnOn = (page) => page.$$("button").find((one) => words(one) === "Turn on for the board");
+  const plain = await open(t, dashboard);
+  assert.ok(flip(plain).closest(".side"), "in the left menu");
+  assert.match(words(flip(plain)), /Animations: on/);
+  assert.ok(!said(plain));
+  const first = await asking(new Map());
+  assert.match(words(flip(first)), /Animations: off, as in (Windows|your system settings)/);
+  turnOn(first).click();
+  await first.until(() => checked(first) === "true" && !off(first) && !said(first), 6000, "on, and the line gone");
+  const storage = new Map(), second = await asking(storage);
+  let box = turnOn(second).parentNode;
+  while (!SAID.test(words(box))) box = box.parentNode;
+  box.querySelectorAll("button").find((one) => one !== turnOn(second)).click(); // the cross
+  await second.until(() => !said(second), 6000, "the line gone");
+  assert.ok(off(second), "still off");
+  const again = await openPage(t, dashboard, "/new", { storage, reducedMotion: true });
+  await again.until(() => again.$("[data-columns]"), 6000, "the Board");
+  assert.ok(!said(again), "kept");
+});

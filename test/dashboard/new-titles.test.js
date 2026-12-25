@@ -21,7 +21,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { sample, keyed, patch, add, legacyMove, words, serve, lib, openPage, ago, board } = require("../helpers/new-board-sample");
 const { windowOf } = require("../helpers/new-story-window");
-const { cutTitle } = require("../../scripts/story/short.js");
+const { world: liveWorld, stateOf } = require("../helpers/board-live-sample");
 
 const LONG = "A very long technical name for a story that goes on and on and on past sixty characters";
 const LONG_DONE = "Another long technical name for a finished story that also goes past sixty characters";
@@ -86,13 +86,12 @@ test("a list with no short titles still reads cleanly, including repeated long d
   }
 });
 
-test("a story with no short title shows its title cut at a word, and the full title on hover", { timeout: 120000 }, async (t) => {
+test("#1346 C: a story with no short title shows it whole on every screen, and on hover", { timeout: 120000 }, async (t) => {
   const { dashboard } = await project(t);
   const found = await screens(t, dashboard);
   for (const [screen, el] of Object.entries(found)) {
     assert.ok(el, `${screen}: the title element is there (hook not built yet)`);
-    const want = ["card", "done", "idea", "window"].includes(screen) ? FULL[screen] : cutTitle(FULL[screen]); // a card, an idea line, a Done row and the window hold it whole, the style cuts it
-    assert.equal(words(el), want, `${screen}: the title as this screen shows it`);
+    assert.equal(words(el), FULL[screen], `${screen}: whole, only the box's edge cuts it`);
     assert.equal(el.getAttribute("title"), FULL[screen], `${screen}: the full title on hover`);
   }
 });
@@ -119,4 +118,17 @@ test("after the short title is set, the same screens show it instead of the cut"
     const want = { card: SHORT[6], need: SHORT[6], done: SHORT[7], idea: SHORT[8], window: LONG, run: SHORT[6] }[screen];
     assert.equal(words(el), want, `${screen}: the short title after the fill`);
   }
+});
+
+test("#1346 B: a title stored cut comes whole from the details' first line only when that line starts with it; a short ending in … is not used", { timeout: 120000 }, async (t) => {
+  const w = liveWorld(t);
+  const whole = "Search finds a story by the words of its second paragraph too";
+  const cut = w.add("Search finds a story by the words of its…", { details: `${whole}\nMore.` });
+  const other = w.add("The cart keeps its total…", { details: "Something else entirely." });
+  w.patch(other, { short: "The cart keeps…" });
+  const rows = (await stateOf(await w.server())).stories;
+  const row = (id) => rows.find((one) => one.id === id);
+  assert.equal(row(cut).title, whole);
+  assert.equal(row(other).title, "The cart keeps its total…", "the line does not start with it: as stored");
+  assert.ok(!String(row(other).short ?? "").endsWith("…"), `a cut short is not used: ${row(other).short}`);
 });

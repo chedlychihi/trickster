@@ -184,3 +184,10 @@ test("part A: the joined names of the small fixes drop one closing full stop, so
   await h.openDone(page, '[data-done-group="fixed"]');
   assert.match(h.textOf(page, '[data-done-group="fixed"]'), /repair number 3 · repair number 2, and 2 more/);
 });
+
+test("#1346 B: a Done list asked with all=1 sends the whole rest at once", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  for (let i = 0; i < 25; i += 1) h.end(w, w.add(`Closed ${i}`), { kind: "dropped", reason: "stale" }, 5 + i);
+  const body = await h.done(await w.server(), "list=closed&since=1&all=1");
+  assert.deepEqual([body.rows.length, body.total], [25, 25]);
+});

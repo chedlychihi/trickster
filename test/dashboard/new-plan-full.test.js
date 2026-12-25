@@ -12,7 +12,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { board, words, serve, ask, json, stateOf } = require("../helpers/new-board-sample");
 const { planSample, openPlan, GOAL, LONG } = require("../helpers/new-plan-sample");
-const { cutTitle } = require("../../scripts/story/short.js");
 
 const link = (el, id) => [...el.querySelectorAll(`a[href="/story/${id}"]`)].find((one) => words(one) === `#${id}`);
 const trackRows = (page, id) => [...page.$$(`[data-track="${id}"] [data-track-story]`)];
@@ -78,27 +77,27 @@ test("the open Plan shows the goal, Now, Done and Next, and an opened track its 
   for (const el of trackRows(page, "dashboard")) assert.ok(el.querySelector(`a[href="/story/${el.getAttribute("data-track-story")}"]`), "each story by its title link (#965)");
 });
 
-test("an open track shows three stories and says how many more; a story with no short title is cut at a word", { timeout: 120000 }, async (t) => {
+test("#1346 A, C: an open track shows three stories and says how many more; a story with no short title stands whole", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await openTrack(page, "tests");
   assert.equal(trackRows(page, "tests").length, 3);
-  assert.match(words(page.$('[data-track="tests"] [data-track-more]')), /12 more in Tests/);
+  assert.match(words(page.$('[data-track="tests"] [data-list-foot]')), /^12 more$/);
   const title = page.$(`[data-track-story="${s.many[0]}"] a`);
   assert.ok(title, "the long story is among the first");
-  assert.equal(words(title), cutTitle(LONG));
+  assert.equal(words(title), LONG, "only the box's edge cuts it");
   assert.equal(title.getAttribute("title"), LONG, "the full title on hover");
 });
 
-test("n more adds the next 12 stories under the ones shown", { timeout: 120000 }, async (t) => {
+test("#1346 A: n more adds the rest of the stories under the ones shown", { timeout: 120000 }, async (t) => {
   const s = planSample(t);
   const page = await board(t, await serve(t, s.where.main));
   openPlan(page);
   await openTrack(page, "tests");
   const first = trackRows(page, "tests").map((el) => el.getAttribute("data-track-story"));
-  page.$('[data-track="tests"] [data-track-more]').click();
-  await page.until(() => !page.$('[data-track="tests"] [data-track-more]'), 6000, "the last stories");
+  page.$('[data-track="tests"] [data-list-foot] button').click();
+  await page.until(() => /^Show less/.test(words(page.$('[data-track="tests"] [data-list-foot]'))), 6000, "the last stories");
   const all = trackRows(page, "tests").map((el) => el.getAttribute("data-track-story"));
   assert.equal(all.length, 15);
   assert.deepEqual(all.slice(0, 3), first);

@@ -184,7 +184,7 @@ test("part 8: a live change draws only its own card", { timeout: 120000 }, async
   assert.equal(page.touched(other), false);
 });
 
-test("part 8: the card's title is its one link, and the hint under the pointer says 'Right click'", { timeout: 120000 }, async (t) => {
+test("#1346 C: the card's title is its one link, and under the pointer it has the eye, with no words", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const id = w.add("Reachable");
   w.line([id]);
@@ -193,8 +193,8 @@ test("part 8: the card's title is its one link, and the hint under the pointer s
   assert.equal(card(page, id).querySelectorAll(`a[href="/story/${id}"]`).length, 1);
   point(page, card(page, id));
   press(page, card(page, id), "Shift"); // any redraw
-  await page.until(() => words(card(page, id)).includes("Right click"), 6000, "the hint");
-  assert.doesNotMatch(words(card(page, id)), /Space/);
+  await page.until(() => card(page, id).querySelector('button[title="Quick view (right click)"]'), 6000, "the eye");
+  assert.doesNotMatch(words(card(page, id)), /Space|Right click/);
 });
 
 test("a card's pictures: the arrows move and stop at the ends, a click opens the picture window and not the story, Esc gives the focus back, an unreadable one says so", { timeout: 120000 }, async (t) => {

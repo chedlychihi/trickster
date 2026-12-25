@@ -1,6 +1,6 @@
 // Journey board-agents-line (docs/specs/board-agents-checks.md "Agents at work" and "Contract", #965). Part 4.
 // Quiet time is counted on the page's own clock (page.advance), never waited for.
-const { world, stateOf, poll, ago, words, open, need, section, lib, quietly, summary, rowOf, gitCalls } = require("../helpers/board-live-sample");
+const { world, stateOf, poll, ago, words, open, need, section, lib, quietly, summary, rowOf, gitCalls, notes } = require("../helpers/board-live-sample");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -158,4 +158,41 @@ test("part 4: a Codex job saves the names of at most three changed files, and th
   const job = JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex", "1.json"), "utf8"));
   assert.equal(job.files?.total, 4, JSON.stringify(job));
   assert.equal(job.files.names.length, 3);
+});
+
+test("#1346 B: the board sends no agent that handed back, and says of one waiting for its own run that it waits", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const handed = w.add("Handed back"), waiting = w.add("Waits for its run");
+  w.agents([agent(handed, { handed: true }), agent(waiting, { stoppedAt: ago(30) })]);
+  w.write("background.json", [{ id: "bg1", command: "long-run", since: ago(40), agentId: `a${waiting}`, stopped: true }]);
+  const state = await stateOf(await w.server());
+  assert.deepEqual(state.agents.map((one) => [one.story, one.waits]), [[waiting, true]]);
+});
+
+test("#1346 C: agents and reports are one section, each half 7 rows with its own foot, and a click on a report's row opens the document", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  w.agents(Array.from({ length: 9 }, (_, i) => agent(w.add(`story ${i}`))));
+  notes(w, 21);
+  const page = await open(t, await w.server());
+  await section(page, "agents", "[data-agent]");
+  const HALF = `${AGENTS} [data-section="reports"]`;
+  await page.until(() => page.$(`${HALF} [data-doc]`), 6000, "the reports half inside the section");
+  const feet = page.$$(`${AGENTS} [data-list-foot]`).map(words);
+  assert.equal(feet.length, 2, `one foot a half: ${feet}`);
+  assert.match(feet[0], /^2 more/);
+  assert.match(feet[1], /^14 more/);
+  page.$(`${HALF} [data-doc]`).click();
+  await page.until(() => page.$("[data-dialog] [data-doc-text]"), 6000, "the document");
+});
+
+test("#1346 C: with one half empty the head says so and the other stands; with both empty the section does not open", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  notes(w, 3);
+  const page = await open(t, await w.server());
+  await page.until(() => /Nobody at work/.test(summary(page, "agents")), 6000, "Nobody at work");
+  await section(page, "agents", '[data-section="reports"] [data-doc]');
+  const none = await open(t, await world(t).server());
+  await none.until(() => /Nobody at work, no reports yet/.test(summary(none, "agents")), 6000, "both empty");
+  need(none, `${AGENTS} summary`).click();
+  assert.ok(!need(none, AGENTS).hasAttribute("open"));
 });

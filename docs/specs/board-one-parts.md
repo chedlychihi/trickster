@@ -190,3 +190,4 @@ Owner: recommended answers, unattended 25-12, values 7c0438b8, main abd87cd6e
 
 ## Status
 - 25-12: written from the drafts the owner accepted and the later words (Plan order, one section component, left and right). Not tried: all of it; critique taken; next: the failing tests.
+- 25-12: tests first written (commit "Tests first: board one parts"), 24 failing; each title names its part. Next: build B, A, C, D.

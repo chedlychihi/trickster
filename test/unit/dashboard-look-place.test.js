@@ -24,9 +24,10 @@ test("with no side of 560 px it may cover, and stays inside the window", async (
   assert.ok(look.width === 696 && look.left === 12);
 });
 
-test("under a full-width line at its right; without pictures it is 388 px", async () => {
+test("#1346 C: 12 px behind the title's end with its top on the row's top, a wide title too; without pictures it is 388 px", async () => {
   const { placeAt } = await load();
-  const at = box(254, 1130, 100, 50);
-  assert.deepEqual(placeAt(at, { wide: 1440, high: 900, height: 500 }), { width: 860, left: 524, top: 150 });
+  const at = box(254, 200, 100, 20), look = placeAt(at, { wide: 1440, high: 900, height: 500 });
+  assert.deepEqual([look.left, look.top], [at.right + 12, 100]);
+  assert.equal(placeAt(box(254, 800, 100, 20), { wide: 1440, high: 900, height: 500 }).top, 100, "never under the line");
   assert.equal(placeAt(box(388, 264), { wide: 1440, high: 900, height: 300, slim: true }).width, 388);
 });

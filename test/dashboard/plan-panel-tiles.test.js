@@ -165,11 +165,11 @@ test("a failing Plan read keeps the Needs you and Drift lists and offers Try aga
   assert.deepEqual(tiles(page), ["needs", "drift"]);
 });
 
-test("Detours and Done list what joined and what finished, newest first, every one with the full count", { timeout: 120000 }, async (t) => {
+test("#1346 A: in the order Now, Needs you, Drift, Done, Detours, Next, Detours and Done list what joined and what finished, newest first, every one with the full count", { timeout: 120000 }, async (t) => {
   const s = batchSample(t);
   const { dashboard, page } = await panel(t, s.where);
   await page.until(() => tile(page, "detours") && tile(page, "done"), 6000, "the Detours and Done lists");
-  assert.deepEqual(tiles(page), ["needs", "drift", "done", "detours"]);
+  assert.deepEqual([...page.$$('[data-strip="plan"] [data-list]')].map((el) => el.getAttribute("data-list")).slice(0, 6), ["now", "needs", "drift", "done", "detours", "next"]);
   const body = await planOf(dashboard), plan = (await stateOf(dashboard)).plan;
   assert.deepEqual([plan.detoursTotal, plan.doneTotal, plan.mergedTotal], [13, 13, 12]);
   assert.deepEqual(body.detours.map((one) => one.short), [NAME("Detour", 2), ...[13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 1].map((n) => NAME("Detour", n))]);
@@ -202,15 +202,16 @@ const foot = (page, name) => words(tile(page, name).querySelector("[data-list-fo
 const more = (page, name) => tile(page, name).querySelector("[data-list-foot] button").click();
 const becomes = (page, name, rows, said) => page.until(() => shown(page, name) === rows && said.test(foot(page, name)), 6000, `${name}: ${rows} rows, ${said}`);
 
-test("a short list of the Plan shows 5, 'n more' grows it to 12 and it scrolls, 'Show less' goes back; it opens alone and 6 rows show all", { timeout: 120000 }, async (t) => {
-  const { page } = await panel(t, shortSample(t, { done: 20, detours: 6 }).where);
+test("#1346 A: 'n more' grows a list of the Plan to 12, 'Show less' goes back and counts the rows below; 6 rows show all, no 'Back to top'", { timeout: 120000 }, async (t) => {
+  const { page } = await panel(t, shortSample(t, { done: 6, detours: 31 }).where);
   await page.until(() => tile(page, "done") && tile(page, "detours"), 6000, "the lists");
-  await becomes(page, "done", 5, /^15 more/);
-  assert.deepEqual([shown(page, "detours"), foot(page, "detours")], [6, ""], "one row is never hidden");
-  for (const [rows, said] of [[12, /^8 more/], [12, /^Show less$/], [5, /^15 more/]]) {
-    more(page, "done");
-    await becomes(page, "done", rows, said);
-    assert.equal(shown(page, "detours"), 6, "the other list stays");
+  await becomes(page, "detours", 5, /^26 more$/);
+  assert.deepEqual([shown(page, "done"), foot(page, "done")], [6, ""], "one row is never hidden");
+  for (const [rows, said] of [[12, /^Show less ?19 more, scroll$/], [5, /^26 more$/]]) {
+    more(page, "detours");
+    await becomes(page, "detours", rows, said);
+    assert.equal(shown(page, "done"), 6, "the other list stays");
+    assert.doesNotMatch(words(page.doc.body), /Back to top/);
   }
 });
 

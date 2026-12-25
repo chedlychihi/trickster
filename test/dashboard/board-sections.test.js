@@ -17,15 +17,15 @@ test("part 1: the dashboard serves its own font as font/woff2, with its licence 
   assert.match(fs.readFileSync(path.join(folder, "inter-OFL.txt"), "utf8"), /SIL OPEN FONT LICENSE/i);
 });
 
-test("part 1: the board is six sections in order, and one left open is open again after a reload", { timeout: 120000 }, async (t) => {
+test("#1346 C: the board is five sections in order, Reports inside Agents, and one left open is open again after a reload", { timeout: 120000 }, async (t) => {
   const w = world(t);
   red(w, "main-red", "main"); // something waits, so Needs you stands
   const storage = new Map();
   const dashboard = await w.server();
   const first = await open(t, dashboard, { storage });
-  assert.deepEqual(first.$$("[data-section]").map((el) => el.getAttribute("data-section")), ["needs", "checks", "agents", "plan", "done", "reports"]);
-  for (const [name, title] of [["needs", "Needs you"], ["checks", "Checks"], ["agents", "Agents"], ["plan", "Plan"], ["done", "Done"], ["reports", "Reports"]]) assert.ok(summary(first, name).includes(title), `${name}: "${summary(first, name)}"`);
-  assert.ok(!summary(first, "reports").includes("All reports"), "renamed");
+  assert.deepEqual(first.$$("[data-section]").map((el) => el.getAttribute("data-section")), ["needs", "checks", "agents", "reports", "plan", "done"]);
+  assert.ok(first.$('[data-section="agents"] [data-section="reports"]'), "one section");
+  for (const [name, title] of [["needs", "Needs you"], ["checks", "Checks"], ["agents", "Agents"], ["plan", "Plan"], ["done", "Done"]]) assert.ok(summary(first, name).includes(title), `${name}: "${summary(first, name)}"`);
   if (!need(first, '[data-section="checks"]').hasAttribute("open")) await section(first, "checks");
   first.close();
   const again = await open(t, dashboard, { storage });
@@ -62,7 +62,7 @@ test("part 2: with nothing waiting there is no Needs you section and the head sa
   assert.doesNotMatch(row, /passed/i, "a merge row knows no check result yet");
 });
 
-test("part 2: Needs you counts the rows it cuts in its footer, and never cuts a single one", { timeout: 120000 }, async (t) => {
+test("#1346 A: Needs you counts the rows it cuts in its footer and never a single one; its foot then says 'Show less', never 'Back to top'", { timeout: 120000 }, async (t) => {
   const make = async (count) => {
     const w = world(t);
     for (let i = 0; i < count; i += 1) w.move(w.add(`look ${i}`), "look", { branch: `feature/l${i}`, pr: 40 + i });
@@ -70,7 +70,10 @@ test("part 2: Needs you counts the rows it cuts in its footer, and never cuts a 
     await section(page, "needs", "[data-need]");
     return page;
   };
-  assert.match(words(need(await make(7), '[data-section="needs"] [data-list-foot]')), /^2 more/);
+  const seven = await make(7), foot = () => words(need(seven, '[data-section="needs"] [data-list-foot]'));
+  assert.match(foot(), /^2 more/);
+  need(seven, '[data-section="needs"] [data-list-foot] button').click();
+  await seven.until(() => /^Show less/.test(foot()), 6000, "Show less, not Back to top");
   const six = await make(6);
   assert.equal(six.$$('[data-section="needs"] [data-need]').length, 6, "the one row over 5 is shown");
   assert.equal(six.$('[data-section="needs"] [data-list-foot]'), null);
