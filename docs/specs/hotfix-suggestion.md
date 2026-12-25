@@ -196,5 +196,5 @@ The owner answered none tonight.
 
 - Done: draft, critique taken in.
 - Tests first: 8a3b57e0d (parts 1 and 2, failing).
-- Next: the build, parts 1 and 2 in one pull request.
-- Not tried: no command or test of this spec was run.
+- Part 1 (the ship accepts a hotfix) built; part 2 (the question and the texts) is open, its tests come back with it.
+- Tried: the part 1 tests of the Test plan.
