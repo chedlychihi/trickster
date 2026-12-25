@@ -186,7 +186,7 @@ Critic: spec-reviewer 26-12 at 87be8928, 5 findings (pass builder)
 - 14: declined: no marker any more
 - 15: → Spec value 1; taken
 - 16: → Spec value 7; taken
-Owner: recommended answers, unattended 26-12, values 4b2cefd6, main 9fc70490c
+Owner: recommended answers, unattended 26-12, values 03eef818, main 9fc70490c
 
 ## Status
 Drafted 26-12, simplified after the third critic read. Not tried: nothing was built or run.
