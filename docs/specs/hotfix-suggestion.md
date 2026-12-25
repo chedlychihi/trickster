@@ -51,9 +51,12 @@ Leaving and off:
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and has its tests-first fact | 3: the fit function; its call in `overlap.js`; the fact in `tool-facts.js` |
-| 2 The question | trickster offers the way | 4: `guided-collab.js`; `workflow-map-print.js` with `rules/workflow.md`; `notice.md`; the three "a fix gets a spec" texts |
+| 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and has its tests-first fact | 3 |
+| 2 The question | trickster offers the way | 4 |
 | 3 Tips | not built until the owner answers | 0 |
+
+- Part 1: the fit function; its call in `overlap.js`; the fact in `tool-facts.js`
+- Part 2: `guided-collab.js`; `workflow-map-print.js` with `rules/workflow.md`; `notice.md`; the three "a fix gets a spec" texts
 
 Part 1 ships alone; part 2 needs it merged.
 
@@ -165,15 +168,15 @@ Part 2 (`test/unit/short-messages-hooks.test.js`, `test/unit/workflow-map.test.j
 Test files: `test/ship/hotfix.test.js`, `test/unit/hotfix.test.js`, `test/unit/short-messages-hooks.test.js`, `test/unit/workflow-map.test.js`.
 
 ## Critique
-
-1. Tests-first fact missing outside Light → Spec value 6
-2. The session hook and `rules/workflow.md` say the opposite → Spec value 3
-3. Line parsing and a merge check are not needed → Spec value 5
-4. Auth, permission and secret folders not flagged → Spec value 5
-5. Tips are largely answered already → owner: open
-6. The question must name the cause → Spec value 1
-7. One sentence per refusal, reuse `testsFirst` → Spec value 5
-8. Never kind `hotfix`, not skill `hotfix` → Spec value 8
+Critic: spec-reviewer 26-12 at 95dcd74d, 8 findings
+- 1: → Spec value 6: Tests-first fact missing outside Light
+- 2: → Spec value 3: The session hook and `rules/workflow.md` say the opposite
+- 3: → Spec value 5: Line parsing and a merge check are not needed
+- 4: → Spec value 5: Auth, permission and secret folders not flagged
+- 5: declined for this build: the owner asked for tips, so part 3 stays an owner question
+- 6: → Spec value 1: The question must name the cause
+- 7: → Spec value 5: One sentence per refusal, reuse `testsFirst`
+- 8: → Spec value 8: Never kind `hotfix`, not skill `hotfix`
 
 ## Open questions, decided
 
