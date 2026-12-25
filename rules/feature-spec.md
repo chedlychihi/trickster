@@ -1,14 +1,12 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec the user approves **before any code**; a bug
-fix gets a short spec and one Q&A round.
+Every new feature or behaviour change starts with a short spec the user approves **before any code**; a bug fix gets a short spec and one Q&A round.
 
 The spec is built **with the user in a Q&A session** (question tool), never a wall of text.
 
 ## Q&A rules
 
-- **First read what's there**: code, notes, specs, and where the concept already exists. Its names go in `Concepts:`: only the sides
-  that apply, established names (problem: layout shift; design: progressive disclosure), else `none known`, never a made-up name.
+- **First read what's there**: code, notes, specs, and where the concept already exists. Its names go in `Concepts:`: only the sides that apply, established names (problem: layout shift; design: progressive disclosure; code: shared component), else `none known`, never a made-up name.
 - **Something a person uses** (an install, an update, a command, a page): the first round asks how comparable tools do
   it, and the spec follows that unless the user decides otherwise.
 - **Scope round (a Feature only)**: before its draft, one question-tool round of at most 3 questions on the goal, who it is for and what stays out of scope; what the request already answers is not asked, and with nothing left to ask there is no round. A Fix has no scope round.
