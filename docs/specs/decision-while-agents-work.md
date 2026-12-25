@@ -103,6 +103,7 @@ Critic: spec-reviewer 26-12 at 38a86f01, 5 findings
 - 3: → Spec value 1: `story-caller-verbs.test.js` is updated to a decision call.
 - 4: → Spec value 4: the working forms are named, `\r` is a space.
 - 5: → Spec value 3: the 5000 cap is for main's lines only.
+Owner: recommended answers, unattended 26-12, values cf2e54e4, main 9fc70490c
 
 ## Status
 Done: spec, critic findings taken. Next: failing tests. Build items: 4.
