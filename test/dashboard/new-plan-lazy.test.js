@@ -107,7 +107,7 @@ test("with 800 stories the Plan read stays short and fast, needs no key and foll
     times.push(performance.now() - from);
   }
   assert.equal(answer.status, 200, "no key: reading works");
-  assert.deepEqual(json(answer).tracks.map((one) => one.stories.length), Array(9).fill(12));
+  assert.deepEqual(json(answer).tracks.map((one) => one.stories.length), Array(9).fill(60));
   assert.ok(Math.min(...times) < 200, `the fastest of five reads took ${Math.round(Math.min(...times))} ms`); // the fastest: load on the machine does not count
   assert.equal((await ask(dashboard, "/api/plan", { host: "evil.example:80" })).status, 403);
   writePlan(where, { tracks: [track("t0", "Renamed track", ids.slice(0, 2))] });

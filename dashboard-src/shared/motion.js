@@ -1,7 +1,7 @@
 // The one set of movements (docs/specs/board-follow-ups-motion.md): every screen takes a movement from here and brings no time or curve of
 // its own (scripts/dashboard/tokens.js names them). A moving element carries data-motion with the words of what it does; motion.css plays
-// Mark, Done, Value, Panel and Window, this file Open, Place, Slide and the way out of what left. Nothing waits for a movement.
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+// Mark, Done, Value, Panel and Window, Opener.jsx Open, this file Place, Slide and the way out of what left. Nothing waits for a movement.
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import "./stay.js";
 
 const KEY = "trickster-motion"; // "1" or "0" once the user set it: kept in this browser
@@ -15,16 +15,19 @@ let chosen = null; // without storage the choice lasts until the page closes
 export const motionOn = () => { const set = chosen ?? kept(); return set !== null ? set === "1" : !system()?.matches; };
 const show = () => root().toggleAttribute("data-motion-off", !motionOn());
 const moves = () => motionOn() && !document.hidden;
+export const motionSystem = () => /Windows|Win/i.test(navigator.userAgent + navigator.platform) ? "Windows" : "your system settings";
+export const motionDefaultOff = () => chosen === null && kept() === null && Boolean(system()?.matches);
 
-/** The View menu's switch: [on, flip] */
+/** The menu switch and notice share one browser choice: [on, flip]. */
 export function useMotionSwitch() {
   const [, draw] = useState(0);
-  useEffect(() => { const again = () => { show(); draw((n) => n + 1); }; const at = system(); at?.addEventListener("change", again); return () => at?.removeEventListener("change", again); }, []);
+  useLayoutEffect(() => { const again = () => { show(); draw((n) => n + 1); }; const at = system(); at?.addEventListener("change", again); document.addEventListener("trickster-motion",again); return () => {at?.removeEventListener("change", again);document.removeEventListener("trickster-motion",again);}; }, []);
   const on = motionOn();
   return [on, () => {
     chosen = on ? "0" : "1";
     try { localStorage.setItem(KEY, chosen); } catch { /* no storage */ }
     show();
+    document.dispatchEvent(new Event("trickster-motion"));
     if (on) document.getAnimations?.().forEach((one) => { try { one.finish(); } catch { /* one without an end stays stopped by the sheet */ } });
     draw((n) => n + 1);
   }];
@@ -45,6 +48,7 @@ export function move(el, words) {
 
 const token = (name) => getComputedStyle(root()).getPropertyValue(`--${name}`).trim();
 const how = (time) => ({ duration: parseFloat(token(time)) * 1000, easing: token("ease") });
+export const motionTiming = how;
 
 /** Moves the element of `ref` once each time `value` changes while the page is open; never at its first drawing */
 function useChange(value, word, only = () => true) {
@@ -66,22 +70,6 @@ export function useSlide(at) {
 export function give(el, way) {
   if (!el?.animate || !moves()) return;
   el.animate([{ translate: "0" }, { translate: `${way * -14}px` }, { translate: "0" }], how("t-place"));
-}
-
-/** Open: the box of `ref` glides from its old height to its new one when `key` changes (open or closed, grey lines or stories) */
-export function useOpen(key) {
-  const ref = useRef(null), was = useRef(key), from = useRef(null);
-  if (was.current !== key && ref.current && moves()) from.current = ref.current.getBoundingClientRect().height; // before the drawing
-  useLayoutEffect(() => {
-    if (was.current === key) return;
-    was.current = key;
-    const el = ref.current;
-    if (!move(el, "open") || !el.animate) return;
-    el.getAnimations().forEach((one) => one.id === "open" && one.cancel());
-    const to = el.getBoundingClientRect().height;
-    el.animate([{ height: `${from.current}px`, overflow: "clip" }, { height: `${to}px`, overflow: "clip" }], { ...how("t-open"), id: "open" });
-  }, [key]);
-  return ref;
 }
 
 const GONE = ["id", "data-card", "data-idea", "data-done-card", "data-line"];

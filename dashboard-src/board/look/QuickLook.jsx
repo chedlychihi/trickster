@@ -8,74 +8,14 @@ import { PictureStrip } from "../../shared/PictureStrip.jsx";
 import { leave } from "../../shared/motion.js";
 import { Box } from "../Box.jsx";
 import { checkOf, needOf, askedOf, ordinal, picturesOf, workersOf } from "../card-model.js";
-import { ago, plural, stageWord, titleOf } from "../../shared/words.js";
+import { ago, stageWord, titleOf } from "../../shared/words.js";
 import { bare } from "../../shared/title.js";
 import { stageOfRow } from "../data.js";
 import { placeAt } from "./place.js";
 
-const CONTROL = "input,textarea,select,button,summary,[contenteditable]";
-const FIELD = "input,textarea,select,[contenteditable]";
-const DAY = 86400000;
-const LINE = "[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut"; // what names one story and opens it
-const OWN = "img,input,textarea,select,[contenteditable],a.p-pr,a[href^=http]"; // here the mouse keeps the browser's menu
-const idOf = (el) => el?.getAttribute("data-card") ?? el?.getAttribute("data-idea") ?? el?.getAttribute("data-done-card") ?? el?.getAttribute("data-track-story")
-  ?? (el?.getAttribute("data-line") || el?.querySelector("[data-line]")?.getAttribute("data-line") || null);
-const cardEl = (id) => document.querySelector(`[data-card="${id}"],[data-idea="${id}"],[data-done-card="${id}"]`);
-const elOf = (open) => (open.el && open.el.isConnected !== false ? open.el : cardEl(open.id));
-const linkOf = (el) => (el?.matches("a") ? el : el?.querySelector("a.sl-a") || el?.querySelector("a"));
-
-/** What `onOpen` takes for the line `el`; a finished story hands over what its line says */
-function openOf(el, rows, moved) {
-  const id = Number(idOf(el)), own = rows[id];
-  if (own && own.stage !== "done") return { id, picture: 0, el, moved };
-  const link = linkOf(el), pr = Number(el.querySelector(".p-pr")?.textContent) || own?.link?.pr;
-  return { id, picture: 0, el, moved, row: { id, title: link?.getAttribute("title") || link?.textContent || "", stage: "done", finished: true, link: { pr } } };
-}
-
-/** The keys and clicks that open, move and close it; `open` and `onOpen` are Board's */
-function useKeys(open, onOpen, rows, box) {
-  const now = useRef({});
-  now.current = { open, rows };
-  const close = () => {
-    const el = elOf(now.current.open);
-    onOpen(null);
-    linkOf(el)?.focus({ preventScroll: true });
-  };
-  useLayoutEffect(() => {
-    const down = (event) => { if (event.button !== 2 && now.current.open && !box.current?.contains(event.target) && !event.target.closest?.(".scrim")) onOpen(null); };
-    const menu = (event) => {
-      const target = event.target, el = target.closest?.(LINE);
-      if (!el || el.closest("[inert]") || target.closest("[data-look]") || idOf(el) == null) return;
-      // the menu key and Shift+F10 come without the mouse's button: the focused line always opens
-      const keyboard = event.button !== 2 && target === document.activeElement;
-      if (!keyboard && (event.shiftKey || target.closest(OWN))) return;
-      event.preventDefault();
-      onOpen(openOf(el, now.current.rows));
-    };
-    const key = (event) => {
-      const { open, rows } = now.current, target = event.target;
-      if (!open || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (target.closest?.(FIELD) || target.closest?.("[data-picture-window]")) return;
-      const take = () => { event.preventDefault(); event.stopPropagation(); };
-      if (event.key === "Escape") { take(); close(); return; }
-      if (target.closest?.(CONTROL)) return; // Enter on a button is the button's
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        take();
-        onOpen({ ...open, picture: open.picture + (event.key === "ArrowLeft" ? -1 : 1) });
-      } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        const el = elOf(open), list = [...(el?.closest("[data-column],[data-list],[data-section]")?.querySelectorAll(LINE) || [])].filter((one) => idOf(one) != null);
-        const next = list[list.indexOf(el) + (event.key === "ArrowUp" ? -1 : 1)];
-        take();
-        if (next) onOpen(openOf(next, rows, true));
-      } else if (event.key === "Enter" && !target.closest?.("a")) { take(); box.current?.querySelector("[data-look-open]")?.click(); }
-    };
-    document.addEventListener("pointerdown", down);
-    document.addEventListener("contextmenu", menu);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("contextmenu", menu); document.removeEventListener("keydown", key); };
-  }, []);
-  return close;
-}
+const DAY=86400000;
+import { useKeys, elOf } from "./keys.js";
+const linkOf = el => el?.querySelector("a.sl-a,a");
 
 /** The story's steps and log, read when it opens and again when the story changes */
 function useStory(id, stamp) {
@@ -95,7 +35,11 @@ function useStory(id, stamp) {
 /** The style that puts the look `el` beside the line */
 function placeBeside(line, el, slim) {
   if (!line?.getBoundingClientRect || !el) return null;
-  const { width, left, top } = placeAt(line.getBoundingClientRect(), { wide: window.innerWidth, high: window.innerHeight, height: el.offsetHeight, slim });
+  const link=line.querySelector("[data-card-title] a,a.sl-a") || line.querySelector("[data-title]") || linkOf(line), anchor=line.getBoundingClientRect();
+  let at=link?.getBoundingClientRect() || anchor;
+  if(link && document.createRange) { const range=document.createRange();range.selectNodeContents(link);const text=range.getBoundingClientRect();at={left:at.left,right:Math.min(at.right,text.right),width:Math.min(at.width,text.width)}; }
+  at={left:at.left,right:at.right,width:at.width,top:anchor.top,bottom:anchor.bottom};
+  const { width, left, top } = placeAt(at, { wide: window.innerWidth, high: window.innerHeight, height: el.offsetHeight, slim, anchor });
   return { width: `${width}px`, left: `${left}px`, top: `${top}px` };
 }
 
@@ -197,7 +141,7 @@ export function QuickLook({ open, onOpen, meta, rows, clock, askOf, onPicture })
           <Rest story={story} record={record} column={column} ideas={ideas} now={clock} work={work} />
         </div>
       </div>
-      <div class="qf"><span><kbd>Esc</kbd>closes</span>{pictures.length > 1 && <span><kbd>←</kbd><kbd>→</kbd>pictures</span>}<span><kbd>↑</kbd><kbd>↓</kbd>{open.el?.hasAttribute?.("data-card") === false ? "lines" : "cards"}</span>
+      <div class="qf"><span>Esc closes, ← → ↑ ↓ cards</span>
         <a class="act" data-look-open href={`/story/${row.id}`} onClick={() => queueMicrotask(() => onOpen(null))}>Open story <kbd>Enter</kbd></a>
       </div>
     </div>

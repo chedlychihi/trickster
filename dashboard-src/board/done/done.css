@@ -78,3 +78,8 @@
 .went-list .done-r .b>:first-child{font-weight:500}
 /* under 1000 px: one column, one scroll, one footer */
 @container s4 (max-width:1000px){.done-cols,.done-went{display:block}.done-pair{display:block;max-height:var(--high);overflow-y:auto;scrollbar-gutter:stable}.done-cols>.split,.done-half>.lf{display:none}.done-half>.scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.done-one-foot{display:block}.done-cols .wide{display:none}.done-cols .slim{display:inline}}
+
+.done-open>[data-chevron]{position:absolute;left:1px;top:50%;margin-top:-7px}
+.done-open>[data-chevron] svg{width:14px}
+.done-half>.scroll{transition:max-height var(--t-open) var(--ease)}
+.went-b .done-open>[data-chevron]{position:static;margin:0}

@@ -11,7 +11,6 @@
 .checks-note{margin:0;color:var(--muted)}
 .checks .s4:not(:has(>.s-body))>summary{cursor:default}
 .checks .s4:not(:has(>.s-body)) .h-c{visibility:hidden}
-.checks .c-ck[open]>summary .chev svg{transform:rotate(90deg)}
 /* at 1000 the header keeps no middle column, so the sum takes the free width (this page only) */
 @container (max-width:1000px){.checks .s4>summary{grid-template-columns:16px 16px minmax(0,1fr) 0 0}}
 /* Copy brings no second frame; what stands under a row starts on its text edge */

@@ -19,6 +19,7 @@ const steps = (page, id) => card(page, id).querySelectorAll("[data-agent-step]")
 async function cards(t, dashboard) {
   const page = await open(t, dashboard);
   await section(page, "agents", "[data-agent]");
+  for(const head of page.$('[data-agent] [aria-expanded="false"]')) head.click();
   return page;
 }
 

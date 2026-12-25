@@ -47,6 +47,8 @@ const open = (dashboard, row) => ask(dashboard, `/api/reports/${row.dir}/${encod
 async function openDocs(t, where) {
   const page = await board(t, await serve(t, where.main));
   openPlan(page);
+  const agents=page.$('[data-section="agents"]');
+  if(!agents.hasAttribute("open")) agents.querySelector("summary").click();
   await page.until(() => page.$('[data-docs="all"] [data-doc]'), 6000, "the All reports table's rows [data-docs=all] [data-doc]");
   return page;
 }

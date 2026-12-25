@@ -35,7 +35,7 @@ const running = (w, name, branch, more = {}) => w.check(name, { branch, pid: pro
 /** A stage move dated `minutes` ago (the fact it writes is that old) */
 const movedAt = (w, id, stage, fields, minutes) => legacyMove(w.store, id, stage, fields, { at: new Date(Date.now() - minutes * 60000) });
 
-const summary = (page, name) => words(need(page, `[data-section="${name}"] summary`));
+const summary = (page, name) => words(need(page, name === "reports" ? '[data-section="reports"] .gl' : `[data-section="${name}"] summary`));
 const links = (el, id) => el.querySelectorAll("a").filter((a) => (id === undefined ? String(a.getAttribute("href")).startsWith("/story/") : a.getAttribute("href") === `/story/${id}`));
 /** The element of `sel` that links story `id`, or undefined */
 const rowOf = (page, sel, id) => page.$$(sel).find((el) => links(el, id).length);

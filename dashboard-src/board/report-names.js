@@ -16,11 +16,12 @@ function ended(result) {
 export function namedOf(doc) {
   if (doc.kind === "night") return { name: "Night report", second: doc.title === doc.name.replace(/\.md$/, "") ? "" : doc.title, sign: "violet", icon: "moon" };
   if (!doc.role) return { name: doc.title, second: "Report", sign: "grey", icon: "file" };
+  const role=doc.role.replace(/[- ]\d+$/, "");
   const part = doc.part ? `, ${doc.part}` : "";
-  if (doc.role.endsWith("reviewer")) {
+  if (role.endsWith("reviewer")) {
     const [tone, words] = ended(doc.result);
     const sign = tone === "amber" && doc.settled ? "grey" : tone;
-    return { name: REVIEWS[doc.role] || spaced(doc.role).replace(/reviewer$/, "review"), second: words + part, sign, icon: { green: "done", amber: "alert" }[sign] || "file" };
+    return { name: REVIEWS[role] || spaced(role).replace(/reviewer$/, "review"), second: words + part, sign, icon: { green: "done", amber: "alert" }[sign] || "file" };
   }
-  return { name: HANDS[doc.role] || spaced(doc.role), second: `Hand-off${part}`, sign: "blue", icon: "file" };
+  return { name: HANDS[role] || spaced(doc.role), second: `Hand-off${part}`, sign: "blue", icon: "file" };
 }

@@ -1,0 +1,23 @@
+/* Shared folds and list feet use measured heights rather than intrinsic-size interpolation. */
+[data-opener]>summary{list-style:none;cursor:pointer}
+[data-opener]>summary::-webkit-details-marker{display:none}
+[data-chevron]{display:inline-flex;align-items:center;justify-content:center;flex:none;width:14px;color:var(--muted)}
+[data-chevron] svg{transition:transform var(--t-open) var(--ease)}
+[data-open]>:is(summary,[role=button]) [data-chevron] svg,[aria-expanded=true]>[data-chevron] svg{transform:rotate(90deg)}
+.op-body{min-width:0}
+.scroll{position:relative;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+.scroll[data-under]{box-shadow:inset 0 10px 8px -8px var(--bg)}
+.lf{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-height:36px;padding-left:24px}
+.lfb{display:inline-flex;align-items:center;gap:14px;min-height:28px;padding-right:12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap}
+.lfb>i{display:flex;justify-content:center;width:16px;color:var(--muted)}
+.lfb:hover{background:var(--card-h)}
+.lfb>i svg{transform:rotate(90deg);transition:transform var(--t-open) var(--ease)}
+.lfb.up>i svg{transform:rotate(-90deg)}
+.lf-scroll{font-size:12px;color:var(--muted)}
+
+.grp{container-type:inline-size;display:flex;flex-direction:column;min-width:0}
+.gl{display:flex;align-items:center;gap:12px;box-sizing:border-box;min-height:48px;padding:24px 8px 0 24px}
+.gl>b{font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.gl>em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--muted)}
+.gl>span{font-size:12.5px;color:var(--muted)}
+.gl>i{flex:1;height:1px;background:var(--line)}

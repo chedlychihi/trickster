@@ -50,9 +50,8 @@ test("an open track lists open stories with their stage word and lights the trac
   await openTrack(page, "dashboard");
   const rows = [...page.$$('[data-track="dashboard"] [data-track-story]')];
   const want = { [s.building]: "Building", [s.waiting]: "To do", [tests]: "Tests", 4: "Merge" };
-  await page.until(() => page.$('[data-track="dashboard"] [data-track-more]'), 6000, "three of four");
-  page.$('[data-track="dashboard"] [data-track-more]').click();
-  await page.until(() => !page.$('[data-track="dashboard"] [data-track-more]'), 6000, "the fourth");
+  await page.until(() => page.$('[data-track="dashboard"] [data-track-story]').length===4,6000,"all four, never a single hidden row");
+  assert.equal(page.$('[data-track="dashboard"] [data-list-foot]'),null);
   const shown = [...page.$$('[data-track="dashboard"] [data-track-story]')];
   assert.deepEqual(shown.map((el) => Number(el.getAttribute("data-track-story"))).sort(), Object.keys(want).map(Number).sort(), "open stories only");
   for (const el of shown) {

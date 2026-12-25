@@ -2,7 +2,6 @@
 // filter at the right of the stage line. Both stand in the address (route.js). "/" goes to the search.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../../shared/Icon.jsx";
-import { useMotionSwitch } from "../../shared/motion.js";
 import { useFinished } from "./finished.js";
 import { FILTERS, searchRows, stageOfRow } from "../data.js";
 import { stageWord, titleOf } from "../../shared/words.js";
@@ -42,7 +41,7 @@ export function Search({ rows, meta, facts, query, onQuery }) {
 }
 
 export function FilterRow({ filter, counts, onFilter }) {
-  const [open, setOpen] = useState(false), [motion, flipMotion] = useMotionSwitch();
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
     const close = (event) => { if (event.key === "Escape") setOpen(false); };
@@ -59,8 +58,6 @@ export function FilterRow({ filter, counts, onFilter }) {
           <h4>Show only</h4>
           {FILTERS.map(([id, label]) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={filter === id} data-filter={id} onClick={() => choose(id)}><span class="ckm">{filter === id ? "✓" : null}</span>{label}<span class="cnt">{counts[id]}</span></button>))}
-          <hr />
-          <button type="button" role="menuitemcheckbox" aria-checked={motion} data-motion-switch onClick={flipMotion}><span class="ckm">{motion ? "✓" : null}</span>Motion</button>
         </div>
       </div>
     </div>

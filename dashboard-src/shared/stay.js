@@ -18,7 +18,7 @@ function keep(head, top, until, mine, left = FRAMES) {
 
 const stop = () => { turn += 1; };
 globalThis.document?.addEventListener("click", (event) => {
-  const head = event.target.closest?.(".row-line summary,.row-line [aria-expanded]");
+  const head = event.target.closest?.(".row-line summary,.row-line [aria-expanded],[data-agent] [aria-expanded],[data-list-foot] button");
   if (!head?.getBoundingClientRect) return;
   stop();
   const top = head.getBoundingClientRect().top, mine = turn, until = Date.now() + LONG;

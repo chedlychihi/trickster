@@ -53,7 +53,6 @@
 .kr b{font-weight:450}
 /* a section's "n more", the head's jumps and a project's limit; an idea's line runs the column's width, without the cards' gap */
 .kc .kl .lf{height:28px;min-height:28px;margin:-4px 0;padding-left:15px;border:0}
-.lfb.up>i svg{transform:rotate(-90deg)}
 .kjump{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
 .kjump:hover{color:var(--text)}
 .klimit{margin-left:auto;font-size:var(--b-fs-support);font-weight:450;color:var(--b-support);white-space:nowrap}
@@ -75,3 +74,6 @@
 .cols[data-empty] .empty{width:100%;box-sizing:border-box}
 @container (max-width:900px){.way .ksg em,.way .ksg[data-t=work]{display:none}.way>button{gap:3px;padding:0 1px 3px 5px}.way .ksg{gap:0}.way .kpc{left:24px;right:4px}}
 @container (max-width:560px){.way b{display:none}}
+
+.kc:has(>[data-expanded]){max-height:calc(200vh - 40px)}
+.kl{scrollbar-gutter:stable;overscroll-behavior:contain}

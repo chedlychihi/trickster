@@ -1,11 +1,11 @@
 // Journey board-resize (docs/specs/board-lists.md "Resizing", board-look.md "Resizing", #965). Parts 1 and 6 (the name says which).
-// A section's height is a number of rows (aria-valuenow), read on the Reports section: 5 by default, 2 at least, all rows up to 20.
+// A section's height is a number of rows (aria-valuenow), read on the Agents and reports section: 7 by default, 2 at least, all rows up to 20.
 const { world, open, need, section, press, ago, line, notes } = require("../helpers/board-live-sample");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
-const EDGE = '[data-section="reports"] [role="separator"]';
+const EDGE = '[data-section="agents"] [role="separator"][aria-orientation="horizontal"]';
 const now = (page, sel) => need(page, sel).getAttribute("aria-valuenow");
 const values = (page, sel) => ["aria-valuemin", "aria-valuemax", "aria-valuenow"].map((name) => need(page, sel).getAttribute(name));
 const key = (page, sel, name) => press(page, need(page, sel), name);
@@ -18,7 +18,7 @@ async function sized(t, count = 30) {
   const dashboard = await w.server(), storage = new Map();
   const board = async () => {
     const page = await open(t, dashboard, { storage });
-    await section(page, "reports", '[role="separator"]');
+    await section(page, "agents", '[role="separator"]');
     return page;
   };
   return { w, files, dashboard, storage, board };
@@ -29,11 +29,11 @@ const written = (before, storage) => [...storage].filter(([k, v]) => before.get(
 test("part 1: keys set the height in rows within its limits, Enter and a double-click reset, and it is kept after a reload", { timeout: 120000 }, async (t) => {
   const s = await sized(t);
   const page = await s.board();
-  assert.deepEqual(values(page, EDGE), ["2", "20", "5"]);
+  assert.deepEqual(values(page, EDGE), ["2", "20", "7"]);
   key(page, EDGE, "ArrowDown");
-  await page.until(() => now(page, EDGE) === "6", 4000, "one row more");
+  await page.until(() => now(page, EDGE) === "8", 4000, "one row more");
   key(page, EDGE, "ArrowUp");
-  await page.until(() => now(page, EDGE) === "5", 4000, "one row less");
+  await page.until(() => now(page, EDGE) === "7", 4000, "one row less");
   key(page, EDGE, "End");
   await page.until(() => now(page, EDGE) === "20", 4000, "the largest");
   key(page, EDGE, "ArrowDown");
@@ -41,16 +41,16 @@ test("part 1: keys set the height in rows within its limits, Enter and a double-
   await page.until(() => now(page, EDGE) === "2", 4000, "the smallest");
   key(page, EDGE, "ArrowUp");
   key(page, EDGE, "Enter");
-  await page.until(() => now(page, EDGE) === "5", 4000, "Enter resets");
+  await page.until(() => now(page, EDGE) === "7", 4000, "Enter resets");
   key(page, EDGE, "End");
   await page.until(() => now(page, EDGE) === "20", 4000, "the largest");
   twice(page, EDGE);
-  await page.until(() => now(page, EDGE) === "5", 4000, "a double-click resets");
+  await page.until(() => now(page, EDGE) === "7", 4000, "a double-click resets");
   key(page, EDGE, "ArrowDown");
   key(page, EDGE, "ArrowDown");
-  await page.until(() => now(page, EDGE) === "7", 4000, "two rows more");
+  await page.until(() => now(page, EDGE) === "9", 4000, "two rows more");
   page.close();
-  assert.equal(now(await s.board(), EDGE), "7", "read back");
+  assert.equal(now(await s.board(), EDGE), "9", "read back");
 });
 
 test("part 1: a broken or foreign kept value counts as none", { timeout: 120000 }, async (t) => {
@@ -58,14 +58,14 @@ test("part 1: a broken or foreign kept value counts as none", { timeout: 120000 
   const page = await s.board();
   const before = new Map(s.storage);
   key(page, EDGE, "ArrowDown");
-  await page.until(() => now(page, EDGE) === "6", 4000, "one row more");
+  await page.until(() => now(page, EDGE) === "8", 4000, "one row more");
   const keys = written(before, s.storage);
   assert.ok(keys.length, "the height is kept in the browser");
   page.close();
-  for (const bad of ["{broken", '{"reports":"tall"}']) {
+  for (const bad of ["{broken", '{"agents":"tall"}']) {
     for (const k of keys) s.storage.set(k, bad);
     const next = await s.board();
-    assert.equal(now(next, EDGE), "5", `kept value ${bad}`);
+    assert.equal(now(next, EDGE), "7", `kept value ${bad}`);
     next.close();
   }
 });

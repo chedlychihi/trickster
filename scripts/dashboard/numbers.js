@@ -98,12 +98,12 @@ function liveAgents(state) {
   const log = state.agents.length ? shellCalls(state.store.dir) : [];
   const branchOf = (role, story) => state.list.items.find((item) => item.id === story)?.link?.branch
     || state.facts.findLast((fact) => fact.kind === "agent-started" && fact.data?.role === role && String(fact.story ?? "").replace(/^[^-]+-/, "") === String(story))?.data.branch;
-  return state.agents.map(({ role, story, job, since, doing, model, cloud, agentId, doingAt }) => {
+  return state.agents.map(({ role, story, job, since, doing, model, cloud, agentId, doingAt, waits }) => {
     const never = cloud || waitsOn(log, { agentId, doingAt, since }) !== null;
     const branch = story == null ? null : branchOf(role, story);
     const from = Math.floor(Date.parse(since) / 1000) * 1000; // a commit's time has whole seconds
     const steps = branch ? commitsOf(state.root, branch, [state.config.branches.base, state.config.branches.live]).filter((one) => Date.parse(one.at) >= from) : [];
-    return { role, story, job, since, doing, doingAt: never ? null : doingAt || since, ...(model ? { model } : {}), ...(steps.length ? { steps } : {}) };
+    return { role, story, job, since, doing, doingAt: never || waits ? null : doingAt || since, ...(waits ? { waits: true } : {}), ...(model ? { model } : {}), ...(steps.length ? { steps } : {}) };
   });
 }
 

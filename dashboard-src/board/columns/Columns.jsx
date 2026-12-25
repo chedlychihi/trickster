@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { AGES } from "../data.js";
 import { useMoves, useValue } from "../../shared/motion.js";
-import { Foot } from "../ListFoot.jsx";
+import { Foot } from "../../shared/Foot.jsx";
 import { Card } from "./Card.jsx";
 import { IdeaLine } from "./Ideas.jsx";
 import { movesOf, SAID, StageLine, wordOf } from "./StageLine.jsx";
@@ -56,7 +56,7 @@ function itemsOf({ rows, list, drawn, groupOf, draw, line, open, onOpen, limit }
       : <h4 key={`g${group}`} class="gl" data-group={idea ? undefined : group} data-age={idea ? group : undefined}>
         <b>{group === "next" && !line ? "Next" : NAMES[group]}</b><em>{all}</em>{limit && group === first ? <span class="klimit">{limit}</span> : null}<i /></h4>;
     const more = !idea && all > FOLD + 1 && (at + 1 === list.length || groupOf(list[at + 1]) !== group)
-      ? <div key={`m${group}`} class="lf" data-section-more={group}><button type="button" class={open.has(group) ? "lfb up" : "lfb"} aria-expanded={open.has(group)} onClick={() => onOpen(group)}><i><Icon name="right" size={14} /></i>{open.has(group) ? "Show less" : `${all - FOLD} more`}</button></div> : null;
+      ? <Foot key={`m${group}`} data-section-more={group} below={all-FOLD} expanded={open.has(group)} onClick={() => onOpen(group)} /> : null;
     return [head, draw(row), more];
   });
 }
@@ -64,8 +64,8 @@ function itemsOf({ rows, list, drawn, groupOf, draw, line, open, onOpen, limit }
 function Column({ column, now, held, line }) {
   const { rows, id, limit } = column;
   const todo = id === "todo";
-  const list = useRef(null), before = useRef(new Map()), hover = useRef(false), to = useRef(null);
-  const [drawn, setDrawn] = useState(STEP), [seen, setSeen] = useState(""), [, turn] = useState(0), [open, setOpen] = useState(new Set());
+  const list = useRef(null), before = useRef(new Map()), hover = useRef(false), to = useRef(null), capacity = useRef(STEP);
+  const [drawn, setDrawn] = useState(STEP), [seen, setSeen] = useState(""), [, turn] = useState(0), [open, setOpen] = useState(new Set()), [long,setLong] = useState(false);
   const total = rows.length, value = useValue(total);
   const at = (row) => before.current.get(row.id)?.[0] ?? Infinity;
   const still = hover.current || Boolean(list.current?.contains(document.activeElement)); // the pointer or the focus is in it
@@ -81,6 +81,7 @@ function Column({ column, now, held, line }) {
     if (!el) return;
     const bottom = (el.scrollTop || 0) + el.clientHeight;
     const count = el.clientHeight ? items().filter((one) => one.offsetTop < bottom - 8).length : items().length;
+    if(!el.scrollTop) capacity.current=el.clientHeight ? count : Math.min(STEP,count);
     setSeen(`${count}:${el.scrollTop > 0 ? 1 : 0}`);
   };
   useLayoutEffect(measure);
@@ -105,15 +106,11 @@ function Column({ column, now, held, line }) {
     setDrawn(Math.max(drawn, first + STEP));
     turn((n) => n + 1);
   };
-  const toggle = (group) => setOpen((was) => { const next = new Set(was); if (!next.delete(group)) next.add(group); return next; });
+  const toggle = group => {if(!open.has(group)) setDrawn(Math.max(drawn,ordered.findIndex(row=>groupOf(row)===group)+ordered.filter(row=>groupOf(row)===group).length));setOpen(was=>{const next=new Set(was);if(!next.delete(group)) next.add(group);return next;});};
   const [count, scrolled] = seen.split(":").map(Number);
   const inView = seen ? Math.min(count, shown) : shown;
-  const below = total - inView; // folded ones count too
   const on = () => {
-    const el = list.current;
-    if (below > 0 && (inView < shown || listed.length > shown)) { setDrawn(shown + STEP); el.scrollTop = (el.scrollTop || 0) + el.clientHeight; }
-    else if (below > 0) setOpen(new Set(rows.map(groupOf))); // only folded ones are left: "n more" shows them
-    else el.scrollTop = 0;
+    if(!long) {setLong(true);setDrawn(listed.length);} else {setLong(false);setDrawn(STEP);if(list.current) list.current.scrollTop=0;}
     measure();
   };
   const draw = (row) => (AGES.has(groupOf(row)) ? <IdeaLine key={row.id} row={row} age={groupOf(row)} now={now} />
@@ -126,11 +123,11 @@ function Column({ column, now, held, line }) {
     <section class="kc" data-column={id} onpointerenter={() => { hover.current = true; }} onpointerleave={() => { hover.current = false; turn((n) => n + 1); }}>
       <header class="kh" data-column-head>{head}<em ref={value}>{limit && !todo ? `${total} of ${limit}` : total}</em><span>{todo ? partsOf(column, jump) : lineOf(column)}</span></header>
       <div class={total > 10 ? "kb share" : "kb"} aria-hidden="true">{moving.map((tone, n) => <i key={n} data-t={tone} />)}{total > 10 && moving.length > 0 && total > moving.length && <s style={{ flex: `${total - moving.length} 1 0` }} />}</div>
-      <div class="kl" data-card-list ref={list} onScroll={measure}>
+      <div class="kl" data-card-list ref={list} style={long ? {maxHeight:"calc(200vh - 112px)",flex:"none"} : undefined} onScroll={measure}>
         {!total && <div class="nothing">Nothing here now.</div>}
         {itemsOf({ rows: ordered, list: listed, drawn: shown, groupOf, draw, line, open, onOpen: toggle, limit: todo && limit ? `${stories} of ${limit} to do` : "" })}
       </div>
-      {(below > 0 || scrolled > 0) && <Foot below={below} onClick={on} />}
+      {(listed.length > capacity.current || long) && <Foot below={Math.max(0,listed.length-(long ? inView : capacity.current))} expanded={long} onClick={on} />}
     </section>
   );
 }

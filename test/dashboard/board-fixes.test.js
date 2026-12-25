@@ -169,10 +169,10 @@ test("a card in Merge says what still waits when no check has passed", { timeout
 test("Reports with no document opens once one appears, without a reload", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const page = await open(t, await w.server());
-  await page.until(() => /No documents yet/.test(words(page.$('[data-section="reports"]'))), 6000, "the empty section");
+  await page.until(() => /No reports yet/.test(words(page.$('[data-section="reports"]'))), 6000, "the empty section");
   w.doc(".trickster/handoffs/7-builder.md", 1);
   w.add("something changes, so the page reads again");
-  await page.untilAdvancing(() => !/No documents yet/.test(words(page.$('[data-section="reports"]'))), 40, "the new report");
+  await page.untilAdvancing(() => !/No reports yet/.test(words(page.$('[data-section="reports"]'))), 40, "the new report");
 });
 
 test("a failed log that stays unreadable draws nothing again at the next poll", { timeout: 120000 }, async (t) => {

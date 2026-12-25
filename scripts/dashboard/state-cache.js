@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "view.json", "runs.jsonl"]; // in the state folder
+const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "background.json", "view.json", "runs.jsonl"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
 const FOLDERS = ["checks", "codex", "cards", "handoffs"]; // name, size and time of each record
 const GAP_MS = 1000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it
@@ -13,6 +13,7 @@ const stamp = (file) => { try { const one = fs.statSync(file); return `${one.siz
 
 function signature(root, dir, config) {
   const parts = [...FILES.map((name) => stamp(path.join(dir, name))), ...ROOT_FILES.map((name) => stamp(path.join(root, name)))];
+  parts.push(require("../story/agent-pulse").rowsOf(dir).map((row) => row.id).join(",")); // a transcript notice changes no state file
   for (const folder of FOLDERS) {
     let names = [];
     try { names = fs.readdirSync(path.join(dir, folder)).filter((name) => /\.(json|md|stop)$/.test(name)); } catch (error) { if (error.code !== "ENOENT") throw error; } // no records yet

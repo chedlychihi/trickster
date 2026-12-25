@@ -115,13 +115,13 @@ test("part 2: the first visit has all read; a new report is counted new until it
   await broken.until(() => /All read, 4 documents/.test(summary(broken, "reports")), 6000, "an unreadable value: none new");
 });
 
-test("part 2: five reports then a footer; a single extra one is shown; with none the header does not open", { timeout: 120000 }, async (t) => {
+test("part 2: seven reports then a footer; a single extra one is shown; with none the header does not open", { timeout: 120000 }, async (t) => {
   const make = async (count) => {
     const w = world(t);
     notes(w, count);
     return open(t, await w.server());
   };
-  const many = await make(12);
+  const many = await make(14);
   await section(many, "reports", "[data-doc]");
   assert.match(words(need(many, '[data-section="reports"] [data-list-foot]')), /^7 more/);
   const six = await make(6);
@@ -129,9 +129,9 @@ test("part 2: five reports then a footer; a single extra one is shown; with none
   await six.until(() => six.$$('[data-section="reports"] [data-doc]').length === 6, 6000, "six rows");
   assert.equal(six.$('[data-section="reports"] [data-list-foot]'), null);
   const none = await make(0);
-  await none.until(() => /No documents yet/.test(summary(none, "reports")), 6000, "No documents yet");
-  need(none, '[data-section="reports"] summary').click();
-  assert.ok(!need(none, '[data-section="reports"]').hasAttribute("open"));
+  await none.until(() => /No reports yet/.test(summary(none, "reports")), 6000, "No documents yet");
+  need(none, '[data-section="agents"] summary').click();
+  assert.ok(!need(none, '[data-section="agents"]').hasAttribute("open"));
 });
 
 test("part 6: each story stands in the one list its row of the sorting table says", { timeout: 120000 }, async (t) => {
@@ -248,5 +248,5 @@ test("part 6: a plan that cannot be read says so and the other sections stand", 
   page.fail.add("/api/plan");
   await section(page, "plan");
   await page.until(() => /Could not load the plan/.test(words(page.$('[data-section="plan"]'))), 6000, "the failure line");
-  assert.ok(need(page, '[data-section="reports"] summary'));
+  assert.ok(need(page, '[data-section="agents"] [data-section="reports"] .gl'));
 });

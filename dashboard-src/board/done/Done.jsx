@@ -3,8 +3,8 @@
 // it is open (use-done.js).
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Section, Segments, HeadSign } from "../Section.jsx";
-import { Group } from "../Group.jsx";
-import { Foot } from "../ListFoot.jsx";
+import { Group } from "../../shared/List.jsx";
+import { Foot } from "../../shared/Foot.jsx";
 import { Splitter, halfUnit } from "../Splitter.jsx";
 import { useSize } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
@@ -55,7 +55,8 @@ const NONE = { below: {}, top: 0, full: 0, openHead: false };
 export function Done({ meta, clock, seen, onLook, reports }) {
   const head = meta.doneHead || {};
   const fold = useRef(null), boxes = [useRef(null), useRef(null)], pair = useRef(null), hold = useRef(null);
-  const [open, setOpen] = useState(false), [shown, setShown] = useState({}), [views, setViews] = useState([NONE, NONE]);
+  const [open, setOpen] = useState(false), [shown, setShown] = useState({}), [views, setViews] = useState([NONE, NONE]), [tall,setTall]=useState([false,false]);
+  const smallSay=useRef(["",""]);
   const scrolledAway = () => [pair, ...boxes].some((ref) => (ref.current?.scrollTop || 0) > 0);
   hold.current = () => scrolledAway() || Object.values(shown).some(Boolean);
   const done = useDone(fold, open, seen.base || "", head.rev, hold);
@@ -106,10 +107,10 @@ export function Done({ meta, clock, seen, onLook, reports }) {
     done.release();
   };
   const onward = (box, say, read) => () => {
-    const el = scrollerOf(box.current);
-    if (say) { read(); el.scrollTop = (el.scrollTop || 0) + (el.clientHeight || 0); } else el.scrollTop = 0;
-    look();
-    done.release();
+    const side=boxes.indexOf(box), el=scrollerOf(box.current);
+    if(!tall[side]) read(); else el.scrollTop=0;
+    setTall(was=>was.map((on,at)=>at===side ? !on : on));
+    look();done.release();
   };
 
   const kinds = data?.kinds, described = kinds ? kinds.new + kinds.better + kinds.fixed > 0 : false;
@@ -124,7 +125,12 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   const rightSay = daysWords(right.openHead ? below(right, "open") : 0, openName, daysBelow);
   // one column: the left half's counts and the days; with nothing left above, what the right half would say
   const oneSay = leftSay ? countWords([...leftParts, [daysBelow, daysBelow === 1 ? "day" : "days"]]) : rightSay;
-  const foot = (box, say, view, read) => data && (say || view.top > 0) && <Foot say={say} onClick={onward(box, say, read)} />;
+  const foot = (box,say,view,read) => {
+    const side=boxes.indexOf(box);
+    if(!tall[side] && !view.top) smallSay.current[side]=say;
+    return data && size.value < 20 && (smallSay.current[side] || tall[side]) && <Foot say={smallSay.current[side]} expanded={tall[side]} below={tall[side] ? Object.values(view.below).reduce((a,b)=>a+b,0) : 0} onClick={onward(box,say,read)} />;
+  };
+  const height=side=>HEAD+Math.max(size.value,tall[side] ? size.value>=12 ? 20 : 12 : 0)*ROW;
 
   const rows = (kind) => (results?.rows || []).filter((row) => (row.recap ? row.recap.kind : "none") === kind)
     .map((row) => <div key={row.id} data-done-result><StoryRow row={row} now={clock} onLook={onLook} of={kind} /></div>);
@@ -148,7 +154,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />
         <div class="done-pair" ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
-          <div class="done-half" data-half="left">
+          <div class="done-half" data-half="left" style={{"--high":`${height(0)}px`}}>
             <div class="scroll" data-done-scroll data-under={left.top ? "" : undefined} ref={boxes[0]} onScroll={scrolled(readLeft)}>
               {data.report && <div class="done-report"><Report report={data.report} clock={clock} reports={reports} /></div>}
               {!today && Object.keys(GROUPS).map(group)}
@@ -162,7 +168,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
             </div>
             {foot(boxes[0], leftSay, left, readLeft)}
           </div>
-          <div class="done-half" data-half="right">
+          <div class="done-half" data-half="right" style={{"--high":`${height(1)}px`}}>
             <div class="scroll" data-done-scroll data-under={right.top ? "" : undefined} ref={boxes[1]} onScroll={scrolled(readRight)}>
               {rest.length > 0 && <Days rows={rest} total={days.total - (today ? 1 : 0)} open={shown.day} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} now={clock} onLook={onLook} />}
             </div>
@@ -172,7 +178,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
         <Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />
       </div>}
       {data && (oneSay || left.top > 0) && <div class="done-one-foot"><Foot say={oneSay} onClick={onward(boxes[0], oneSay, () => { readLeft(); readRight(); })} /></div>}
-      {line && <div class="lf" data-list-foot>{line}</div>}
+      {line && <Foot>{line}</Foot>}
     </Section>
   );
 }

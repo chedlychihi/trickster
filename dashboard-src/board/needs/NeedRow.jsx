@@ -2,6 +2,7 @@
 // answers. An answer folds the line (it says what was answered, with Undo for 8 s), the page sends it afterwards, once. A refusal opens
 // the line again with the server's reason, the answer still in its field. Text of a story is only ever drawn as text.
 import { useEffect, useRef, useState } from "preact/hooks";
+import { Opener, openAt } from "../../shared/Opener.jsx";
 import { Button } from "../../shared/Button.jsx";
 import { Dot } from "../../shared/Dot.jsx";
 import { Icon } from "../../shared/Icon.jsx";
@@ -22,7 +23,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
   const [changing, setChanging] = useState(false);
   const box = useRef(null), field = useRef(null);
   const state = entry ? (entry.state === "failed" ? "failed" : "answered") : "open";
-  useEffect(() => { if (state === "failed" && box.current) box.current.open = true; }, [state]);
+  useEffect(() => { if (state === "failed" && box.current) openAt(box.current); }, [state]);
   useEffect(() => { if (inWindow && box.current) box.current.open = true; }, [inWindow]);
   const title = row ? titleOf(row) : "A check is red";
   const hold = (said, address, body) => { setHint(""); queue.add({ id, said, address, body }); };
@@ -36,7 +37,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
   const answerField = <textarea ref={(el) => { field.current = el; if (el && text && !el.value) el.value = text; }} data-answer-text aria-label={need.kind === "look" ? "What should change?" : "Your answer"} maxLength={need.kind === "look" ? 500 : 2000} rows={3} placeholder={need.kind === "look" ? "What should change?" : "Your answer"} onInput={(event) => setText(event.target.value)} />;
   const reason = entry?.reason || hint;
   const [copied, setCopied] = useState(false);
-  const unfold = () => { if (box.current) box.current.open = !box.current.open; };
+  const unfold = () => { if (box.current) openAt(box.current,!box.current.hasAttribute("data-open")); };
   const copyRow = async () => { // the panel opens with it: it holds the whole command, the warning of a collect, and stays when the browser refuses
     if (box.current) box.current.open = true;
     try { await navigator.clipboard.writeText(need.command); setCopied(true); } catch { setCopied(false); }
@@ -47,18 +48,17 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
     : ["merge", "codex"].includes(need.kind) ? <button type="button" class="btn" data-row-button onClick={copyRow}>{copied ? "Copied" : `Copy ${need.kind === "codex" ? "collect" : "merge"}`}</button>
       : <button type="button" class="btn" data-row-button onClick={unfold}>{VERBS[need.kind]}</button>);
   return (
-    <details class="need row-line" data-glide ref={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} onToggle={(event) => room(event.currentTarget)}>
-      {inWindow ? <summary>
+    <Opener class="need row-line" boxRef={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} sign={inWindow} endSign={inWindow} onOpen={() => room(box.current)} head={inWindow ? <>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
         <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
-        {undo || <span class="act">{VERBS[need.kind]}<Icon name="right" size={14} /></span>}
-      </summary>
-        : <summary tabindex={to ? "-1" : undefined} onClick={(event) => { if (to || event.target.closest?.("a,button")) return; event.preventDefault(); unfold(); }}>
+        {undo || <span class="act">{VERBS[need.kind]}</span>}
+      </>
+        : <>
           <StoryLine own={!to} id={id} title={<span data-title title={row?.title}>{title}</span>} full={row?.title || title} lead={<span class="tile"><span class="x-m you" role="img" aria-label="Waits for you">!</span></span>}
             facts={[id != null && `#${id}`]} end={<>
               <span class="b need-what">{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <><span title={sayOf(item)}>{sayOf(item)}</span><span>{waitsFor(need.since, clock)}</span></>}</span>
               <span class="need-act">{act}</span></>} />
-        </summary>}
+        </>}>
       {state !== "answered" && (
         <div class="need-in">
           {row?.needs && need.kind !== "round cap" ? <p class="ask">{row.needs}</p> : null}
@@ -76,6 +76,6 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
           {reason ? <p class="err" data-reason><Icon name="x" size={14} />{reason}</p> : null}
         </div>
       )}
-    </details>
+    </Opener>
   );
 }

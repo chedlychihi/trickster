@@ -41,8 +41,9 @@ function readState(root, { now = Date.now() } = {}) {
   // an agent shows between its start and its stop fact, never after its story is Done (#890); a stop before its start does not hide it
   const stoppedAfter = (agent) => facts.some((fact) => fact.kind === "agent-stopped" && fact.data?.role === agent.role && Date.parse(fact.ts) > (Date.parse(agent.since) || 0)
     && String(fact.story ?? "").replace(/^[^-]+-/, "") === String(agent.story));
-  const agents = agentsOf(readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} }), { now })
-    .filter((agent) => list.items.find((item) => item.id === agent.story)?.stage !== "done" && !stoppedAfter(agent));
+  const background = require("../story/agent-pulse").rowsOf(store.dir, now);
+  const agents = agentsOf(readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} }), { now, background })
+    .filter((agent) => list.items.find((item) => item.id === agent.story)?.stage !== "done" && (agent.waits || !stoppedAfter(agent)));
   let names = [];
   try { names = fs.readdirSync(path.join(store.dir, "codex")).filter((name) => /^\d+\.json$/.test(name)); } catch { /* Codex has no jobs yet. */ }
   const jobs = names.map((name) => readJson(path.join(store.dir, "codex", name), null, { warn: () => {} })).filter(Boolean);
