@@ -64,7 +64,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   const half = useSize("done-half", 50, 30, 70);
   const high = HEAD + size.value * ROW;
 
-  const nothing = Boolean(data) && !data.merged && !data.closed; // then the newest day takes the left half
+  const nothing = Boolean(data) && (data.empty ?? (!data.merged && !data.closed)); // then the newest day takes the left half
   const days = lists?.days, today = nothing ? days?.rows[0] : undefined;
   const rest = days ? days.rows.slice(today ? 1 : 0) : [], unreadDays = days ? days.total - days.rows.length : 0;
   const todayList = today && `merged&day=${today.day}`, todayClosed = today && `closed&day=${today.day}`;

@@ -48,5 +48,6 @@
   .k-checks .c-ck>summary{grid-template-columns:minmax(0,1fr) 150px 14px}
   .k-checks .prog{display:none}
   .k-checks .pn{grid-template-columns:minmax(0,1fr);margin:0 8px 0 0}
+  .k-checks .pn ul{margin-right:0}
   .term{margin:6px 0 0;padding-left:54px}
 }
