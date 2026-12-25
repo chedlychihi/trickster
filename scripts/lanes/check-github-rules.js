@@ -1,10 +1,11 @@
 // Pure rules of the builder's GitHub check: setting, branch, check provenance, labels and safe log text.
 const WM = require("../lib/workflow-mode");
 const { isRun } = require("../ship/pr-checks");
+const { isTyped, choreTitle } = require("../story/clone");
 
 const settingOf = WM.checksSetting;
 const AGAIN = "run the same command again, or `--here` once"; // exit 3's way out (#1260)
-const draftTitle = (ref, title) => `#${ref}: ${title} (draft)`;
+const draftTitle = (ref, title, strict) => (isTyped(title) ? `${title} (${ref})` : strict ? choreTitle(title, ref) : `#${ref}: ${title} (draft)`);
 const labelChanges = (have, want) => ({ add: want.filter((one) => !have.includes(one)), remove: have.filter((one) => !want.includes(one)) });
 const clip = (text, max = 40) => String(text ?? "").replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, "")
   .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, "")
