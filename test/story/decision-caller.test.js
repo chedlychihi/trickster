@@ -13,7 +13,7 @@ const LONG = "the owner keeps the cart as it is ".repeat(12); // over 300 charac
 /** the CLI's words of a decision call; `text` null: the words come from --idea */
 const decision = (text, { id = "1", source = "chat", idea } = {}) => ["log", id, "--kind", "decision", "--source", source, ...(idea ? ["--idea", idea] : []), ...(text === null ? [] : [text])];
 /** the same words as a shell command */
-const typed = (args) => `trickster story ${args.map((word) => (/^[#\w.-]+$/.test(word) ? word : `"${word}"`)).join(" ")}`;
+const typed = (args) => `trickster story ${args.map((word) => (/^[\w.-]+$/.test(word) ? word : `"${word}"`)).join(" ")}`;
 const saved = (p) => log(p).filter((entry) => entry.kind === "decision");
 /** the hook sees main's call, then a running agent's: what any later CLI run finds in the call log */
 function mainTypes(p, ...commands) {
