@@ -1,0 +1,128 @@
+// #1314 (docs/specs/hotfix-suggestion.md, Test plan journeys): a fix whose diff fits ships without a spec, gets its
+// tests-written fact outside Light mode, and only warns on a file another story claims when the trial merge is clean.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { gitIn } = require("../helpers/project");
+const { shipping, put } = require("../helpers/ship");
+const { gating } = require("../helpers/merge-gate");
+const { parallel } = require("../helpers/parallel-builds");
+
+const T = { timeout: 300000 };
+const say = (run) => `${run.stdout}\n${run.stderr}`;
+const code = (count, word = "v") => Array.from({ length: count }, (_, at) => `const ${word}${at + 1} = 1;\n`).join("");
+const facts = (p) => {
+  const file = path.join(p.state, "facts.jsonl");
+  return fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+};
+const written = (p) => facts(p).filter((one) => one.kind === "tests-written");
+
+/** `files` on main and origin before the story branches leave it */
+function onMain(p, files) {
+  for (const [file, text] of Object.entries(files)) put(p.main, file, text);
+  p.git("add", "-A"); p.git("commit", "-qm", "base code"); p.git("push", "-q", "origin", "main");
+  gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+}
+/** the hotfix on feature/x: the failing test, then the code */
+function hotfix(p, files) {
+  const tests = p.commit("A/input.test.js", "// failing\n", "Tests first: input (failing)");
+  for (const [file, text] of Object.entries(files)) p.commit(file, text, `Fix ${file}`);
+  return tests;
+}
+
+test("journey hotfix: in Normal mode a small fix with its test ships with no spec and merges after the review", T, (t) => {
+  const p = gating(t, { prGate: { profiles: { standard: { review: "one" } } } });
+  onMain(p, { "A/input.js": code(5) });
+  assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
+  const tests = hotfix(p, { "A/input.js": code(5, "w") });
+  const ship = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(ship.status, 0, say(ship));
+  assert.deepEqual(written(p).map((one) => one.data.commit), [tests]);
+  const sha = p.publish();
+  const early = p.merge();
+  assert.equal(early.status, 1, say(early));
+  assert.equal(p.merged(), false, "not before the review");
+  fs.appendFileSync(path.join(p.state, "facts.jsonl"), `${JSON.stringify({ ts: new Date().toISOString(), story: 1, kind: "verdict", by: "hook", data: { role: "card-reviewer", verdict: "APPROVED", sha } })}\n`);
+  const merge = p.merge();
+  assert.equal(merge.status, 0, say(merge));
+  assert.equal(p.merged(), true);
+  const config = require("../../scripts/lib/config").loadConfig(p.wt);
+  assert.equal(require("../../scripts/ship/away-merge").blockerFix({ root: p.wt, config }, { number: 1, headRefName: "feature/x", title: "A change" }), null, "a suggested hotfix is no ship-blocker's fix");
+});
+
+for (const mode of ["Normal", "Turbo"]) {
+  test(`${mode} mode: the check records tests-written for a diff that fits, and no built fact`, T, (t) => {
+    const p = shipping(t);
+    onMain(p, { "A/input.js": code(5) });
+    assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
+    p.git("config", "trickster.mode", mode);
+    const tests = hotfix(p, { "A/input.js": code(5, "w") });
+    const run = p.run("check", ["--story", "1"]);
+    assert.equal(run.status, 0, say(run));
+    assert.deepEqual(written(p).map((one) => [one.data.commit, one.data.branch]), [[tests, "feature/x"]]);
+    assert.equal(facts(p).filter((one) => one.kind === "built").length, 0);
+  });
+}
+
+const WARN = "Warning: Undeclared change: A/input.js is declared by #2; a trial merge of feature/a-2-other is clean";
+const LINE = "Undeclared change: A/input.js is declared by #2; #1 did not declare it. Add it to Touches or put both stories on one branch";
+const BASE = { "A/input.js": code(40), "A/other.js": code(3) };
+
+/** story #1 (this worktree) and story #2, which claims the folder A and has `theirs` in A/input.js */
+function claimed(t, { kind = "fix", theirs = code(39) + "const far = 2;\n", mine = { "A/input.js": `const near = 2;\n${code(40).slice(code(1).length)}` } } = {}) {
+  const p = parallel(t);
+  onMain(p, BASE);
+  p.story({ branch: "feature/x", tree: false, kind });
+  p.story({ files: ["A/**"], branch: "feature/a-2-other", changed: { "A/input.js": theirs } });
+  hotfix(p, mine);
+  p.pushed = () => gitIn(p.dir, "--git-dir", p.remote, "branch", "--list", "feature/x").trim() !== "";
+  p.ship = () => p.run("ship", [...p.args, "--story", "1"]);
+  return p;
+}
+function stopped(p, run = p.ship()) {
+  assert.equal(run.status, 2, p.say(run));
+  assert.ok(run.stderr.includes(LINE), p.say(run));
+  assert.equal(p.pushed(), false, "stopped before the push");
+  return run;
+}
+
+test("journey claimed folder: a clean trial merge warns, and the end check and ship go on", T, (t) => {
+  const p = claimed(t);
+  const check = p.run("check", ["--no-post", "--story", "1"]);
+  assert.equal(check.status, 0, p.say(check));
+  assert.ok(check.stderr.includes(WARN), p.say(check));
+  const ship = p.ship();
+  assert.equal(ship.status, 0, p.say(ship));
+  assert.ok(ship.stderr.includes(WARN), p.say(ship));
+  assert.equal(p.pushed(), true);
+});
+
+test("journey claimed folder: a conflicting trial merge is today's refusal", T, (t) => {
+  const p = claimed(t, { theirs: `const theirs = 3;\n${code(40).slice(code(1).length)}` });
+  const run = stopped(p);
+  assert.doesNotMatch(run.stderr, /a hotfix (changes|never)/, "the diff fits: no row to name");
+});
+
+for (const [name, mine, sentence] of [
+  ["31 changed lines", { "A/input.js": code(31, "x") + code(40) }, "31 lines changed in A/input.js; a hotfix changes at most 20"],
+  ["a second code file", { "A/input.js": `const near = 2;\n${code(40).slice(code(1).length)}`, "A/other.js": code(3, "w") }, "2 code files changed (A/input.js, A/other.js); a hotfix changes one"],
+]) test(`journey not a hotfix: ${name} on a claimed file is refused with the row's sentence`, T, (t) => {
+  const p = claimed(t, { mine });
+  const run = stopped(p);
+  assert.ok(run.stderr.includes(sentence), p.say(run));
+});
+
+test("journey not a hotfix: a branch raising tinyMaxLines in its own config is still refused", T, (t) => {
+  const p = claimed(t, { mine: { "A/input.js": code(31, "x") + code(40) } });
+  const file = path.join(p.wt, "trickster.config.json"), config = JSON.parse(fs.readFileSync(file, "utf8"));
+  p.commit("trickster.config.json", JSON.stringify({ ...config, prGate: { ...config.prGate, router: { tinyMaxLines: 100 } } }), "Raise the limit");
+  const run = stopped(p);
+  assert.match(run.stderr, /a hotfix (changes|never)/);
+});
+
+test("journey not a hotfix: a feature story meets today's refusal and no hotfix words", T, (t) => {
+  const p = claimed(t, { kind: "feature" });
+  const run = stopped(p);
+  assert.doesNotMatch(run.stderr, /hotfix/i);
+});

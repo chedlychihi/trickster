@@ -93,3 +93,14 @@ test("the start text after a compaction holds the core of the form", { timeout: 
   assert.match(context, /table/i);
   assert.match(context, /question/i);
 });
+
+// #1314 (docs/specs/hotfix-suggestion.md, part 2): a fix request may get the hotfix question instead of the spec Q&A
+test("a fix request allows the hotfix question first", { timeout: 120000 }, (t) => {
+  const context = prompt(owned(t), "Please fix the cart total, it is wrong");
+  assert.match(context, /GUIDED COLLABORATION/);
+  assert.match(context, /hotfix/i);
+});
+
+test("a fix request says that unattended takes the full way", { timeout: 120000 }, (t) => {
+  assert.match(prompt(owned(t), "Please fix the cart total, it is wrong"), /unattended[^.\n]*full way/i);
+});

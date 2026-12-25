@@ -214,3 +214,8 @@ test("every hidden skill says how it starts, and the file it names names it", { 
   assert.deepEqual(skillNames().filter((name) => !menuSkills().includes(name) && !SKILL_STARTS[name]), [], "a hidden skill without a word");
   assert.deepEqual(wanted.map(([name]) => startProblem(name, SKILL_STARTS[name], read)).filter(Boolean), []);
 });
+
+// #1314 (docs/specs/hotfix-suggestion.md, part 2)
+test("the printed map names the hotfix exception", { timeout: 60000 }, () => {
+  assert.match(require("../../scripts/story/workflow-map-print").text(), /hotfix/i);
+});
