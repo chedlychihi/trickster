@@ -178,6 +178,7 @@ Critic: spec-reviewer 26-12 at 95dcd74d, 8 findings
 - 6: → Spec value 1: The question must name the cause
 - 7: → Spec value 5: One sentence per refusal, reuse `testsFirst`
 - 8: → Spec value 8: Never kind `hotfix`, not skill `hotfix`
+Owner: recommended answers, unattended 26-12, values 450817be, main 9fc70490c
 
 ## Open questions, decided
 
