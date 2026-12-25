@@ -42,7 +42,7 @@ test("part B: the stories put into one are rows that open in place, an old 'Merg
   assert.doesNotMatch(text(page, "[data-win-details]"), /Old wish/);
   assert.match(text(page, "[data-win-details]"), /Own words/);
   const row = part(page, `[data-other="${put[0]}"]`);
-  (row.querySelector("summary") ?? row.querySelector("button")).click();
+  row.querySelector("[aria-expanded]").click();
   await page.until(() => words(part(page, `[data-other="${put[0]}"]`)).includes("Text of First put"), 6000, "its text in place");
 });
 

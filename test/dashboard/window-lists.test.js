@@ -50,7 +50,7 @@ test("part C: once lines fold the open ones come first; a line ticked by hand st
   const page = await windowOf(t, await w.server(), id);
   await shown(page, "[data-checklist] [data-step]", "the checklist");
   assert.deepEqual(order(page).slice(0, 3), [6, 7, 8], "open first");
-  assert.equal(order(page).length, 6, "3 open and 3 done, 2 folded");
+  assert.match(text(page, "[data-checklist] [data-list-foot]"), /2 more/, "3 open and 3 done in view, 2 below the edge (#1346)");
   part(page, '[data-checklist] [data-step="6"] [data-control="step-tick"]').click();
   await page.until(() => part(page, '[data-checklist] [data-step="6"] [data-undo]') || part(page, "[data-checklist] [data-undo]"), 9000, "Undo on the line just ticked");
   assert.ok(part(page, '[data-checklist] [data-step="6"]'), "it stays");
@@ -125,8 +125,8 @@ test("part C: History starts on main points, yours say 'You decided', repeats ar
   assert.match(text(page), /\d+ main points of \d+/);
   part(page, '[data-history-switch="all"]').click();
   await page.until(() => /Plain entry/.test(history()), 6000, "everything");
-  assert.equal((history().match(/Plain entry/g) ?? []).length, 8, "8 entries of a day, then more");
-  assert.match(history(), /52 more on this day/);
+  assert.ok(parts(page, "[data-history-day] [data-list-foot]").length >= 1, "a long day ends in the shared foot (#1346)");
+  assert.match(history(), /52 more/);
   assert.match(history(), /DONE: the panel is built/);
   assert.match(history(), /no words kept/);
   assert.ok(parts(page, "[data-history-day]").length >= 2, "grouped by day");
