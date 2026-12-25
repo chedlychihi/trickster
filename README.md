@@ -28,8 +28,8 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
 
 How trickster works for you (pace, checks, messages): type `/trickster:settings`, or say "make trickster faster".
 
-### The release, once it exists
-Releases will live on the branch `stable`. Once it exists, run these two in place of step 1, then go on with step 2.
+### The release
+Releases live on the branch `stable`. For the newest release, run these two in place of step 1, then go on with step 2.
 
 ```sh
 claude plugin marketplace add chedlychihi/trickster#stable --scope project --sparse .claude-plugin agents bin hooks rules scripts skills

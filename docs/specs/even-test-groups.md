@@ -109,7 +109,7 @@ Uncovered: A group that grows at once is split only after two runs on main show 
 General form: A number that a machine can measure is measured, not configured.
 Wins: About 2.5 minutes less per pull request; three hand-set numbers go.
 Loop: Runs on main open it, the next plan closes it by reading their times. The notice "slowest part took over 5 minutes" on the pull request's page tells whoever waits that splitting is no longer enough.
-Cost: 5 to 9 short questions to GitHub per plan, at most 30 seconds. Paid minutes of a full run here: 52 before, 51 after (each job rounded up, parts taken as even).
+Cost: 5 to 9 short questions to GitHub per plan, up to 18 when a group is new or a system runs only at night, at most 30 seconds. Paid minutes of a full run here: 52 before, 51 after (each job rounded up, parts taken as even).
 Changeability: The length is a setting; 20, 8, 4 and the choice of runs sit at the top of `scripts/lanes/lane-times.js`.
 
 ## Rollout
