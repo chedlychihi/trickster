@@ -33,7 +33,7 @@ test("lint: every missing section is named in one call, the first misplaced one 
   const text = (parts) => v4Spec(1, { parts, critique: false });
   const three = problemsOf(text({ "Design probe": "", Rollout: null, Contract: null }));
   assert.equal(three.length, 3, three.join("\n"));
-  for (const pattern of [/"## Rollout" is missing/, /"## Contract" is missing/, /Design probe/]) assert.equal(three.filter((one) => pattern.test(one)).length, 1, `${pattern} in:\n${three.join("\n")}`);
+  for (const pattern of [/"## Rollout" is missing/, /"## Contract" is missing/, /section "## Design probe" is empty/]) assert.equal(three.filter((one) => pattern.test(one)).length, 1, `${pattern} in:\n${three.join("\n")}`);
   const moved = `${text({}).replace(/## Rollout\n\n[^#]*/, "")}\n## Rollout\n\nNone.\n`;
   assert.equal(problemsOf(moved).length, 1, problemsOf(moved).join("\n"));
   assert.equal(problemsOf(text({ "Spec values": null })).length, 1, "Use cases needs Spec values: not reported without them");

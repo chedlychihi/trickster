@@ -61,11 +61,20 @@ function designStops(config, text) {
   return stops;
 }
 
+/** #1345: the audit's template problems of this spec, told before the yes instead of at the ship; own templates from its branch */
+function templateLines(store, text, branch, file) {
+  const { templateProblems, templatesOf } = require("../audit/doc-templates");
+  let specCases;
+  try { specCases = require("../lib/workflow-mode").profileOf(store.root, store.config).specCases; } catch { specCases = undefined; } // unreadable work table: block
+  return templateProblems({ [file]: text }, templatesOf(worktreeOf(store.root, branch) || store.root), { specCases });
+}
+
 /** → { stops, warns } as lines without the story; `text` is the spec on `branch` */
 function check(store, { text, parts, touches, branch, ref, file, fetch = false }) {
   const { config } = store;
   const limit = limitOf(store);
   const stops = [], warns = [];
+  for (const problem of templateLines(store, text, branch, file)) (problem.level === "warning" ? warns : stops).push(problem.text);
   if (limit) {
     const rows = partsOf(parts);
     if (!rows) stops.push('no readable "## Parts" table (| Part | One concern | Build items |, a whole number of items per row)');

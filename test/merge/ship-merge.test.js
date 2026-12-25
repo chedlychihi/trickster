@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { gitIn, project, minimalConfig, PIN } = require("../helpers/project");
+const { gitIn, project, templateSet, minimalConfig, PIN } = require("../helpers/project");
 const { gating, deadPid, ROOT } = require("../helpers/merge-gate");
 const { put, read } = require("../helpers/ship");
 const { secured } = require("../helpers/secured"); // #677 spec miss: a PR editing trickster.config.json (or with an unread diff) is strict, it needs a security APPROVED
@@ -18,6 +18,8 @@ const SLEEP = "setTimeout(() => {}, 500);\n"; // a literal delay: test-quality f
 const SPAWN = "const { spawn } = require('node:child_process');\nspawn(process.execPath, ['-v']);\n"; // child-not-stopped
 // #973: a short text PR needs a story and a reader; these docs-only PRs test the gate, so the short path is off
 const NO_SHORT = { work: { profiles: { normal: { shortLines: 0 } } } };
+const templates = templateSet(); // the fixture built once for the tests that take a copy (#711)
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 const prState = (p) => read(p.file)[0].state;
 /** a commit on the branch that the base has too (feature/x and main alike): the base's own state */
 const seedBase = (p, file, text) => { p.commit(file, text, `base: ${file}`); p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main"); };
@@ -224,10 +226,9 @@ test("rules: audit findings carry their file; a baselines folder, not the root's
   fs.writeFileSync(path.join(folder, "test-quality.json"), JSON.stringify({ "test/slow.test.js:literal-delay": 5 }));
   assert.ok(!audit(main, config, { baselines: folder }).findings.some((one) => /literal-delay/.test(one.text)), "judged by the folder's baseline");
 });
-
 // #1345 value 3: the base's lanes run, so a new command of the PR is said not to have run; a lane the base changed is not the PR's
 test("a lane whose command the PR adds or changes is named after the green gate; one only the base changed is not", (t) => {
-  const p = gating(t);
+  const p = gating(t, { template: templates });
   const lanes = [...p.config.lanes.map((lane) => (lane.name === "A" ? { ...lane, command: `${lane.command} new` } : lane)), p.lane("C", "C", ["C/**"])];
   p.commit("trickster.config.json", minimalConfig({ ...p.config, lanes }));
   p.commit("A/input.txt", "two"); secured(p, { sha: p.publish() });
@@ -235,17 +236,16 @@ test("a lane whose command the PR adds or changes is named after the green gate;
   assert.equal(run.status, 0, p.say(run));
   const said = (name) => `Merge gate: warning: lane ${name}: this PR adds it or changes its command; this local check used the base branch's lanes, so the new command did not run here`;
   assert.deepEqual((run.stdout.split("Merge gate green")[1] || "").split(/\r?\n/).filter((line) => /warning: lane/.test(line)).sort(), [said("A"), said("C")], p.say(run));
-  const behind = gating(t);
+  const behind = gating(t, { template: templates });
   behind.commit("A/input.txt", "two"); behind.publish();
   behind.onBase("trickster.config.json", minimalConfig({ ...behind.config, lanes: behind.config.lanes.map((lane) => (lane.name === "B" ? { ...lane, command: `${lane.command} new` } : lane)) }));
   const merged = behind.merge();
   assert.equal(merged.status, 0, behind.say(merged));
   assert.doesNotMatch(merged.stdout, /warning: lane/);
 });
-
 // #1345 value 4: a verdict repaired by hand (via "forced") is named at the merge, with its reason
 test("merge names a verdict recorded by hand with its reason on one line; a reviewer's own verdict gets none", (t) => {
-  const p = gating(t);
+  const p = gating(t, { template: templates });
   p.commit("A/input.txt", "two"); const sha = p.publish(); secured(p, { sha });
   const data = { role: "card-reviewer", verdict: "APPROVED", sha, reason: `the report was lost\n\t${"x".repeat(300)}` };
   lib("story", "store.js").openStore(p.main).record({ story: "1", kind: "verdict", by: "claude", via: "forced", data });

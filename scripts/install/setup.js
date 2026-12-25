@@ -28,14 +28,12 @@ const { prepareSettings, SETTINGS, ALLOW } = require("./plugin-settings");
 const { resolve } = require("../lib/overrides");
 const { playbooks } = require("../lib/playbooks");
 const { isRelease } = require("../lib/dev-version");
-
 const VERSION = require("../../package.json").version;
 const REFERENCES = "docs/references/*"; // reference pictures: docs/references/<name>/ (screen targets), never committed
 const REFERENCES_PROBE = "docs/references/x/p.png";
 const SUGGESTED =withDefaults({}).tools.suggested.map((one) => one.name);
 const gitName = (cwd) => { try { return execFileSync("git", ["config", "user.name"], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
 // The answers' extras.ui keys; the look step, ux reviewer, browser and lane are never an answer (the merge gate reads them)
 const UI_ANSWERS = ["command", "url", "files", "tokens", "reference"];
 
@@ -165,6 +163,8 @@ function shapeProblems(answers) {
   if (!object(answers.extras)) problems.push("extras");
   else if (answers.extras.ui !== undefined && answers.extras.ui !== null && answers.extras.ui !== false && !object(answers.extras.ui)) problems.push("extras.ui (an object or false)");
   const wrong = problems.map((one) => `answers: ${one} missing or wrong`);
+  if (typeof (answers.extras?.goals ?? "") !== "string") wrong.push("answers: extras.goals must be one text in quotes, not a list or an object"); // #1345: both wrong forms name the key that works
+  if (answers.project?.goals !== undefined) wrong.push("answers: project.goals is not read: put the goals in extras.goals");
   if (object(answers.extras?.ui)) for (const key of Object.keys(answers.extras.ui)) if (!UI_ANSWERS.includes(key)) wrong.push(`answers: extras.ui.${key} is not an answer (only ${UI_ANSWERS.join(", ")})`);
   return wrong;
 }
