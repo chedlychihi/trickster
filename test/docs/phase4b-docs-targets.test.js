@@ -184,14 +184,14 @@ test("front door: the problem form sets feedback and warns, before any field, th
   assert.ok(warning > form.search(/^body:/m) && field > warning, "the warning is on the form, above its fields");
 });
 
-test("front door: README and onboarding name no private repository; the README installs #main first, #stable only once it exists", { timeout: 120000 }, () => {
+test("front door: README and onboarding name no private repository; the README installs #main first, #stable only in its own section", { timeout: 120000 }, () => {
   for (const file of [["README.md"], ["docs", "onboarding.md"]]) {
     assert.doesNotMatch(read(...file), /private\s+repository/i, file.join("/"));
-    // #1212: friends install from main today; stable is named only in its own "once it exists" section
-    assert.doesNotMatch(read(...file).replace(/^### The release, once it exists$[^]*?(?=^###? )/m, ""), /trickster#stable\b|`stable`/, file.join("/"));
+    // #1212: friends install from main today; stable is named only in its own section
+    assert.doesNotMatch(read(...file).replace(/^### The release$[^]*?(?=^###? )/m, ""), /trickster#stable\b|`stable`/, file.join("/"));
   }
   const readme = read("README.md");
-  const main = readme.indexOf("trickster#main --scope"), release = readme.indexOf("### The release, once it exists"), stable = readme.indexOf("trickster#stable --scope project");
+  const main = readme.indexOf("trickster#main --scope"), release = readme.indexOf("### The release"), stable = readme.indexOf("trickster#stable --scope project");
   assert.ok(main > 0 && main < release && release < stable, "main first, then the release section with stable");
 });
 

@@ -82,6 +82,19 @@ test("Windows runs only at night: its times are read there, after three pushes w
   assert.deepEqual(plan.names, parts("T", 8));
 });
 
+test("a new group that reads all eight pushes does not keep the nightly runs from being read", slow, (t) => {
+  const p = grouped(t, { T: 12, U: 2 });
+  const pushes = Array.from({ length: 9 }, () => run({ linux: { T: 200 } }));
+  const plan = planned(p, [...pushes, run({ event: "schedule", linux: { T: 200 }, windows: { T: 1400 } })]);
+  assert.deepEqual(plan.names, [...parts("T", 8), "U"]);
+});
+
+test("a push without a lane job says nothing about a system: an older push with its time counts", slow, (t) => {
+  const p = grouped(t, { T: 12 });
+  const plan = planned(p, [run(), run(), run(), run({ linux: { T: 200 }, windows: { T: 1400 } })]);
+  assert.deepEqual(plan.names, parts("T", 8));
+});
+
 test("a slowest part over 5 minutes is a yellow notice on a pull request only", slow, (t) => {
   const p = grouped(t, { T: 7 });
   const runs = [run({ linux: { T: 400 } })];
