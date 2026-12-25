@@ -1,18 +1,23 @@
 // `trickster story look-shown <id>`: the main conversation says it put the pictures before the owner (#962
 // value 5). The one writer of data.shownAt: one `look-asked` fact with its own clock, the story's picture labels, no working ones, newest first
 // (20 at most, 80 characters each; an empty list for a story with no pictures) and the head of the story's PR (never the folder it runs in: the
-// main conversation runs it from the main checkout). No PR, or a head GitHub does not answer: refused, nothing recorded. A subagent is refused.
+// main conversation runs it from the main checkout). No PR yet: the branch's head (#1328 value 10). No branch, or GitHub not answering:
+// refused, nothing recorded. A subagent is refused.
 
 const clip = (text) => [...String(text)].slice(0, 80).join("");
 
-/** The story's open PR number: its link, else GitHub's PR of its branch; null when none or gh cannot be read */
+/** The story's open PR number: its link, else GitHub's PR of its branch; null when it has none, undefined when gh cannot be read */
 function prOf(item, store, env, cwd) {
   if (item.link?.pr) return item.link.pr;
-  if (!item.link?.branch) return null;
   try {
     const repo = require("../ship/context").originRepo(store.root);
     return require("../lib/gh").ghJson(["pr", "list", ...(repo ? ["--repo", repo] : []), "--state", "open", "--head", item.link.branch, "--json", "number"], { env, cwd })?.[0]?.number ?? null;
-  } catch { return null; }
+  } catch { return undefined; }
+}
+
+/** The head of the story's local branch, null when there is none */
+function branchHead(item, store) {
+  try { return require("../checks/files").gitWith()(store.root, "rev-parse", "--verify", "--quiet", `refs/heads/${item.link.branch}`).trim(); } catch { return null; }
 }
 
 /** The head of the PR, as GitHub names it (what merge compares), null when it cannot be read */
@@ -31,14 +36,16 @@ function run(rest, { store, env, out, err, local, caller, cwd }) {
   if (target.error) return fail(target.error);
   const item = store.read().items.find((one) => one.id === Number(target.id));
   if (!item) return fail(`No story #${target.id}`);
+  if (!item.link?.pr && !item.link?.branch) return fail(`#${item.id} has no branch yet: the pictures belong to a branch's head`);
   const pr = prOf(item, store, env, cwd);
-  if (!pr) return fail(`#${item.id} has no open PR: the pictures belong to a PR's head, so ship it first`);
-  const head = headOf(pr, store, env, cwd);
-  if (!head) return fail(`the PR head of #${pr} could not be read from GitHub: nothing recorded, run it again`);
+  if (pr === undefined) return fail(`GitHub could not be read for #${item.id}'s PR: nothing recorded, run it again`);
+  const head = pr ? headOf(pr, store, env, cwd) : branchHead(item, store);
+  if (!head) return fail(`the ${pr ? `PR head of #${pr}` : `head of branch ${item.link.branch}`} could not be read: nothing recorded, run it again`);
   const pictures = (item.pictures || []).filter((one) => !require("./pictures").working(one)).reverse().map((one) => clip(one.label ?? "")).filter(Boolean).slice(0, 20);
   const done = store.record({ story: String(item.id), kind: "look-asked", by: "claude", data: { pr, shownAt: new Date(store.now()).toISOString(), pictures, head } });
   if (done.error) return fail(done.error);
   out(`Pictures shown for #${item.id} (${pictures.length}); the owner's Look OK in chat is read after now`);
+  require("../lib/offers").offer(store, "autoLook", null, out); // a subagent was refused above
   return 0;
 }
 

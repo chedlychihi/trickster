@@ -15,7 +15,7 @@ const { cardParts } = require("../story/print");
 const { AGENT_REPORT } = require("../story/migrate-steps");
 const { SPEC_FILE } = require("../story/spec-ready");
 const { openProposals } = require("../story/needs-you");
-const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
+const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "look-standing", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
 const outcome = (value) => ["CHANGES", "PARTIAL", "RED"].includes(value) ? "changes" : ["BLOCKED", "NEEDS_CONTEXT"].includes(value) ? "blocked" : "done";
 const elapsed = (at, now) => Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : null;
 const count = (n) => Number.isFinite(n) && n >= 0 ? n : null;

@@ -49,7 +49,7 @@ function factTarget(item, fact) {
     case "agent-stopped": return { agent: !data.role || data.role === item.agent ? null : item.agent };
     case "tests-written": return { branch: item.link?.branch && !item.link.pr ? undefined : data.branch }; // a fact moves a PR-linked story's branch (as before); a branch-only link is set by hand, a fact of another branch never moves it (#353)
     case "pr": case "shipped": return { pr, branch: data.branch };
-    case "look-asked": return { pr, needs: `your look${pr ? `: PR #${pr}` : ""}, then a "Look OK" step` };
+    case "look-asked": return { pr, needs: `your look: ${pr ? `PR #${pr}` : `branch ${item.link?.branch}`}, then a "Look OK" step` };
     case "look-ok": return /^your look:/.test(item.needs || "") ? { needs: null } : {};
     case "merged": return { agent: null, pr, merge: { pr: data.pr, base: data.base || null, sha: data.sha || null, at: data.at || fact.ts } };
     case "closed": return { step: `PR #${data.pr} closed without a merge` };

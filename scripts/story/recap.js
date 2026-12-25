@@ -80,6 +80,8 @@ function text(store, entries, since, { all = false, period = "", terminal = fals
     return [`Nothing merged since ${head}${last ? `, last merge ${date(last.at)}` : ""}`, ...tail].join("\n");
   }
   const of = (kind) => entries.filter(({ item }) => item.recap?.kind === kind);
+  const { localIdOf } = require("./sync");
+  const standing = new Set(require("./facts").readFacts(store.factsFile).facts.filter((fact) => fact.kind === "look-standing").map((fact) => localIdOf(fact, store.clone())));
   const fixes = all ? 0 : of("fixed").length;
   let room = all ? Infinity : MOST;
   let more = 0;
@@ -90,7 +92,10 @@ function text(store, entries, since, { all = false, period = "", terminal = fals
     const shown = list.slice(0, room);
     room -= shown.length;
     more += list.length - shown.length;
-    if (shown.length) groups.push([group, shown.map(({ item }) => (item.recap ? [item.recap.what, item.recap.gives] : [shortName(item.title), ""]))]);
+    if (shown.length) groups.push([group, shown.map(({ item }) => {
+      const [what, gives] = item.recap ? [item.recap.what, item.recap.gives] : [shortName(item.title), ""];
+      return [what, standing.has(item.id) ? `${gives} (merged on your standing yes)`.trim() : gives]; // #1328 value 9
+    })]);
   }
   const rest = [fixes ? `${fixes} small fix${fixes > 1 ? "es" : ""}` : "", more ? `${more} more` : ""].filter(Boolean).join(" and ");
   const command = ["/recap", period, "all"].filter(Boolean).join(" ");

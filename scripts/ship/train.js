@@ -77,7 +77,7 @@ function redLeft(t, left) {
 
 /** #934 R9: asked again right before a member's merge (a low, the night run's end); false after the line that says why it leaves */
 function stillMay(t, pr, head = pr.headRefOid) {
-  try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed); // #1151, #1192: a late low or line takes this one PR out, before mergePr could stop them all
+  try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed, pr.standing); // #1151, #1192: a late low or line takes this one PR out, before mergePr could stop them all
     if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr, { train: true }); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
@@ -159,7 +159,7 @@ async function runGroup(t, prs) {
     }
     try { mergePr(ctx, repo, pr, head); } catch (error) { throw new Error(`Train: PR #${pr.number} not merged: ${firstLine(error.message)}; the train stops`); }
     lastMerge = ghJson(["pr", "view", String(pr.number), "--repo", repo, "--json", "mergeCommit"], { cwd: root })?.mergeCommit?.oid || null;
-    fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length, proof: "train" });
+    fact(pr, "merged", { pr: pr.number, base: t.base, sha: lastMerge, train: members.length, proof: "train" }); require("./look-gate").recordStanding(pr, pr.number);
     merged.push(pr); done.push({ number: pr.number, head, from: pr.headRefOid });
     expected = lastMerge;
   }

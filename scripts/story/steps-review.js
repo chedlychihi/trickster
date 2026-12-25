@@ -20,7 +20,10 @@ function reviewersFor(store, item, story, facts, head, named = false) {
   const { root, config } = store, base = config.branches.base, Gate = require("../ship/design-gate"), risky = story.route === "risky";
   const screen = Gate.on(root, config) && Gate.screenAt(root, config, base, head, 10000) && !Gate.exempt(root, item, facts, base, head);
   const results = screen ? Gate.results(root, config, facts, base, head, 10000) : [];
-  const ux = screen && results.at(-1)?.data.verdict !== "APPROVED";
+  const last = results.at(-1)?.data;
+  // #1328 value 8: with autoLook on the merge needs a check of the merging head, so a moved head names the ux-reviewer again
+  const ux = screen && (last?.verdict !== "APPROVED" || (require("../lib/switches").get(root, "autoLook").value === "on"
+    && !require("../ship/look-gate").isHead(last.sha, { headRefOid: head }, { root, config, base, local: true })));
   const security = (risky || lookCalled(facts, refsOf(facts), root)) && !stands(store, item, facts, head); // #1265 values 2, 6
   // #1307: the merge's own reader names whoever else this head's diff owes (a risky file, a steering text)
   // only for one named story: a list of steps (session start) has no time for a diff per story

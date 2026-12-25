@@ -44,7 +44,7 @@ kinds, an empty list turns it off (`story/cards.js:needsTests`), and merge asks 
 
 **Main conversation.** The session the owner talks to. It carries no `agent_id`, so most refusals skip it
 (`hooks/fact-guard.js:main`). It meets the ask rules below. Nothing in the code stops it from recording `look-ok`
-as the owner, forcing a fact or answering the owner's question: that is accepted. The owner's own typed "Look OK" is read by the `look-ok-chat` hook (a prompt hook, never agent text; #962) and is stale after a push or a new `story look-shown`.
+as the owner, forcing a fact or answering the owner's question: that is accepted. The owner's own typed "Look OK" is read by the `look-ok-chat` hook (a prompt hook, never agent text; #962) and is stale after a screen change or a new `story look-shown`. The owner's switch `autoLook` stands in for it only at the head the picture check approved against the agreed drawing (#1328): a `look-standing` fact, never a `look-ok`.
 
 **Subagent.** A call with `agent_id`. Refused today:
 - forced facts, `look-ok`, `story answer|undo|restore`, `story retro close`, setting a switch or a profile other than `strict`, writing

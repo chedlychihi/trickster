@@ -82,6 +82,18 @@ function beyondWords(read, fork, head, file, pairs) {
   return null;
 }
 
+/** #1328 value 6: the story's specs at `head` (changed by the branch, or named by their heading) with a Targets line: [{ path, text }] */
+function targetSpecs(root, base, head, story) {
+  const read = (...args) => execFileSync("git", ["-c", "core.quotepath=off", ...args], { cwd: root, encoding: "utf8", shell: false, windowsHide: true, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).replace(/\r?\n$/, "");
+  const fork = read("merge-base", require("../checks/feature-tests").baseRef(root, base), head);
+  const changed = new Set(read("diff", "--name-only", "--no-renames", fork, head, "--", "docs/specs").split("\n"));
+  let found = [];
+  try { found = read("grep", "-l", "-E", "^Targets:", head, "--", "docs/specs").split("\n").map((row) => row.slice(head.length + 1)); } catch (error) { if (error.status !== 1) throw error; }
+  return found.filter((file) => /^docs\/specs\/[^/]+\.md$/i.test(file))
+    .map((file) => ({ path: file, text: read("show", `${head}:${file}`) }))
+    .filter((spec) => changed.has(spec.path) || heads(spec.text, story));
+}
+
 /** #973 value 7: why the screen change of a story with a `Words:` line is more than those words, else null */
 function wordsRefusal(root, { story, config, base, head }) {
   if (!story || !config.ui) return null;
@@ -177,4 +189,4 @@ function picturesOf(entries, root, { spec, fetch }) {
   return missing ?? { pictures };
 }
 
-module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, builtReplaces, BUILT, heads, wordsRefusal, wordsStory, otherStorys };
+module.exports = { isScreenChange, needsLook, readTargets, targetEntries, linePieces, builtReplaces, BUILT, heads, wordsRefusal, wordsStory, otherStorys, targetSpecs };

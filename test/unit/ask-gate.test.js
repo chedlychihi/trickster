@@ -115,6 +115,24 @@ test("ask: profile and clone setting sentences name the old and new value", { ti
   assert.equal(asked(p.main, "trickster set --reset"), 'Remove every setting made with "trickster set" in this copy of the project? This has no undo.');
 });
 
+// #1328 (docs/specs/auto-look.md value 12)
+test("ask: a profile --clear that drops choices and has an undo says the undo does not bring them back", { timeout: 120000 }, (t) => {
+  const p = repo(t);
+  const back = "The undo brings back the profile only, not your proof and parallel-run choices.";
+  const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "profile", "strict"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDECODE: "" } });
+  assert.equal(set.status, 0, set.stderr);
+  assert.ok(asked(p.main, "trickster profile --clear").includes(back), asked(p.main, "trickster profile --clear"));
+  assert.ok(!asked(p.main, "trickster profile --clear --proof").includes(back));
+});
+
+// #1328 value 2
+test("ask: the auto look switch asks in its own sentences", { timeout: 120000 }, (t) => {
+  const p = repo(t);
+  assert.equal(asked(p.main, "trickster switch autoLook on"), 'Let trickster add screen work without waiting for your Look OK, when the picture check matched it to the drawing? You get the pictures afterwards. Undo: type "auto look off".');
+  const off = 'Make screen work wait for your Look OK again? Work already added stays. Undo: type "auto look on".';
+  for (const value of ["off", "--clear"]) assert.equal(asked(p.main, `trickster switch autoLook ${value}`), off, value);
+});
+
 test("ask: approve holds the exact command and the secret names; --all is refused", { timeout: 120000 }, (t) => {
   const lane = (command) => ({ lanes: [{ name: "unit", command, files: ["test/**"] }] });
   const p = repo(t, lane("node check.js --all"));
