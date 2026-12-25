@@ -5,57 +5,60 @@ Goal: the owner answers what would block a story before leaving, instead of find
 Concepts: design pre-flight check, default on timeout; implementation none known; code none known
 Who: the owner, at the start of each night run and each Away block.
 Flow:
-  1. Owner types "night run until 07:00" → today's switch reply, then a table of the stories (`ready` or `needs an answer`) and one message with every open question, each with a recommendation, and the time work starts without answers.
-  2. Owner answers or types "skip" → work starts.
-  3. No answer by that time → work starts; see "A story that needs an answer".
+  1. Owner types "night run until 07:00" → today's switch reply, then always first: the story table and one message with every open question, each with a recommendation, and a time.
+  2. `ready` stories start at once; only a story with an open question waits, for the answer or "skip".
+  3. Any wake-up after the printed time (notice, report, message) is the timeout, so a lost timer cannot stop the run.
 Who can do what: only the owner's own message sets `nightRun` (unchanged); only the main conversation asks and writes answers down; a subagent does neither.
-Created / changed: nothing new is stored. Answers are written by today's commands (`story spec-ready`, `story log --kind decision`), after the answer.
-Ends / cleanup: the wait ends at the first of answer, "skip", the timer, "night run off" or "back".
+Created / changed: one run marker, `<state>/prep.json`. Answers are written by today's commands (`story spec-ready`, `story log --kind decision`), after the answer.
+Ends / cleanup: the wait ends at answer, "skip", the first wake-up after the time, "night run off" or "back"; the run marker goes with its run.
 Settings: `work.profiles.<name>.prepWaitMinutes`, 0-60, default 10 (0: do not wait).
 Notifications: one table and one question message per start, never repeated.
-Reuse: `assess` (`scripts/story/spec-ready.js`), `startsOf` (`scripts/story/next-start.js`), `openProposals` and `needsSpec` (`scripts/story/needs-you.js`), `wordsOf` (the night phrase hook, `scripts/hooks/`), "Unattended" and "Night run" (`skills/orchestrate/modes.md`).
+Reuse: `assess` (`scripts/story/spec-ready.js`), `startsOf` and `lines` (`scripts/story/next-start.js`), `awayPlan` and `openProposals` (`scripts/story/needs-you.js`), skill `questions` (sources and how an answer closes; one message instead of the question tool), `wordsOf` (the night phrase hook, `scripts/hooks/`), "Unattended" and "Night run" (`skills/orchestrate/modes.md`).
 Not included: a new switch, a delayed switch, a change to who may set it, a dashboard view, any merge rule.
 Open questions: see "Open questions, decided".
 
 ## Behaviour
-"The night starts" means the unattended work starts. The switch is set by the phrase at once, as today.
+"The night starts" means the unattended work starts. The switch is set by the phrase at once, as today. Merges are not held during the wait.
 
 | Case | What happens |
 |---|---|
-| Phrase typed, owner there | table, questions, start on the answer |
-| Owner already gone | start at the stated time, with the defaults below |
+| Owner already gone | `ready` stories run; the others take the defaults below at the timeout |
 | Away | same list and questions; `work --away` still runs first, so its Allow tap happens while the owner is there |
-| Away block already asked (`skills/orchestrate/SKILL.md`, "Leaving") | the list comes before its spec questions; no second round |
+| Away block (`skills/orchestrate/SKILL.md`, "Leaving") | the list comes before its spec questions; no second round |
 | Work already running | agents go on, nothing is stopped; their rows end `, running` |
-| Phrase typed twice | the new time replaces the old one (today); no second table or question, the timer is not restarted |
-| Nothing ready | the questions are still asked; if no story is ready afterwards, say so: the line's specs are written beside, "night run off" ends the run |
-| No story above the line | one line saying so; nothing is asked, nothing starts |
+| Phrase typed again in the same run | the new time replaces the old one; the marker stops a second table, question or timer, also after `/clear` |
+| Nothing ready | the questions are still asked; if nothing can start afterwards, say so: "night run off" ends the run |
+| No story above the line | one line saying so |
 | Phrase refused (bad cap) or "night run off" | no list; a pending round is dropped |
 
-### A story that needs an answer (skipped or timed out)
+### A story with an open point, at the timeout or "skip"
 | Open point | Then |
 |---|---|
-| Spec missing or not agreed, spec open question | recommended answer, written by `trickster story spec-ready <id> --unattended`, then built |
-| Proposal or round-cap question | today's unattended rule (`modes.md`) |
-| `needs` line, or a question with no recommendation (only the owner can act or decide) | left out; it stays on the story and the recap names it |
+| Spec missing or no critic yet (not asked) | trickster writes the spec and runs the critic beside the work, then takes the recommended answers |
+| Only the owner's yes missing (asked now) | `trickster story spec-ready <id> --unattended`; the session adds the worktree first |
+| Proposals | today's unattended rule (`modes.md`) |
+| Round-cap question | cannot be answered from chat while the run is on (`scripts/story/cli-inbox.js:58`): its row prints `trickster story answer <id>.<n> "<answer>"` for the owner's terminal; at the timeout `--unattended` |
+| `needs` line, or no recommendation | left out; it stays on the story and the recap names it |
 
-A late answer applies to every story not yet built.
+A late answer applies to every story not yet built. Writing a decision while an agent works is refused today (`scripts/story/call-log.js:51` logs only notes): story #1299 lands before Part B.
 
 ## The list: `trickster story orchestrate --ready`
-One row per open story above the line, in line order. It reads the list, git and the facts: no agent, no GitHub call.
+One row per open story above the line, in line order: no agent, no GitHub call. The file holds no rules of its own: readiness is `assess`, the other reasons come from `startsOf` and `awayPlan`.
 
 | Row | When (first match) |
 |---|---|
-| `#<id> <title>: needs an answer: <needs line>` | the story has a `needs` line |
-| `…: needs an answer: <n> proposals` or `round cap` | open proposal or round-cap step |
-| `…: needs an answer: <assess line>` | the spec is not ready |
-| `…: ready` | otherwise |
+| `needs your answer: <n> questions` | a `needs` line, open proposals, a round-cap step, or a spec that lacks only answers or the yes |
+| `trickster writes its spec first` | spec missing or no critic yet |
+| `ready, no spec needed` | a kind outside `prGate.testsFirst` (`needsTests`, `scripts/story/cards.js`) |
+| `ready` | otherwise |
 
-- A row ends with `, running`, `, waits for #n`, `, on hold` or `, left out: <reason>` (`risky route`, too big) where that applies.
-- Last lines: `ready <a>, needs an answer <b>`; the auto merge switch line; `no answer by HH:MM: work starts with the recommended answers`.
+- `ready` means it starts tonight. A story on hold, waiting for another or left out (risky route, too big) says that instead and is counted apart; a running one ends `, running`.
+- Question text, read only for rows that need an answer: the spec's `## Open questions`, its `## Critique` lines marked `owner`, open proposals, the `needs` line, the round-cap step.
+- Last lines: the counts; the auto merge switch line; `no answer by HH:MM: the recommended answers are taken`.
 
 ## Use cases
 - Owner types the night phrase and wants to unblock stories first → Spec value 1
+- A story lacks its spec or the owner's yes → Spec value 2
 - Owner leaves right after typing → Spec value 3
 - Owner says "away until 12" → Spec value 4
 - Owner types the phrase during work, or again → Spec value 5
@@ -65,19 +68,19 @@ One row per open story above the line, in line order. It reads the list, git and
 
 ## User journeys
 First and daily:
-- 1. Phrase typed 2. table and questions 3. answers 4. work starts → test: unattended-prep
+- 1. Phrase typed 2. table and questions 3. ready stories start 4. answers 5. the rest starts → test: unattended-prep
 Failure and recovery:
-- 1. Phrase typed 2. owner leaves 3. timer ends 4. work starts, owner-only stories left out and named → test: unattended-prep
+- 1. Phrase typed 2. owner leaves 3. first wake-up after the time 4. defaults taken, owner-only stories left out and named → test: unattended-prep
 Another person or machine: none: same as First and daily above
 Leaving and off:
 - "night run off" or "back" during the wait drops the round → test: unattended-prep
 
 ## Spec values
-1. Before the unattended work starts, the stories are listed, each `ready` or `needs an answer`, and the open questions are asked in one round.
-2. Work starts when the questions are answered or skipped.
-3. No answer by the stated time: work starts; recommended answers are taken, owner-only points leave their story out.
+1. The list and the question message come first, always; then `ready` stories start at once.
+2. Only a story with an open question waits, for the answer or "skip".
+3. Any wake-up after the stated time is the timeout: recommended answers are taken, owner-only points leave their story out.
 4. Away uses the same list, questions and wait.
-5. Running work is never stopped; a second phrase asks nothing again.
+5. Running work is never stopped; a second phrase in the same run asks nothing again.
 6. With nothing ready the run still starts and says so.
 7. The wait is `prepWaitMinutes` of the work profile, default 10.
 8. The `nightRun` switch and the owner's proof are unchanged.
@@ -86,24 +89,24 @@ Leaving and off:
 | Part | One concern | Build items |
 |---|---|---|
 | A | `story orchestrate --ready` | 2 |
-| B | the preparation: hook line, `work --away` line, rule text | 4 |
-| C | the `prepWaitMinutes` knob | 2 |
+| B | the preparation: marker, hook line, `work --away` line, rule texts, the knob | 7 |
 
-A ships alone (a command). B needs A and waits 10 minutes until C. C needs B.
+A ships alone (a command). B needs A and story #1299.
 
 ## Touches
 **Files and callers**
 
 | Part | File | Change | Callers |
 |---|---|---|---|
-| A | `scripts/story/ready-list.js` (new) | rows and totals | `orchestrate.js` |
+| A | `scripts/story/ready-list.js` (new) | rows and counts | `orchestrate.js` |
 | A | `scripts/story/orchestrate.js` `main` | `--ready` flag | `scripts/story/cli-cards.js` |
-| B | `scripts/hooks/guided-collab.js` | on a night phrase from the owner (no `agent_id`) with the run on: one line, "run `--ready`, then modes.md" | `hooks/hooks.json` (after the phrase hook) |
+| B | `scripts/story/ready-list.js` | run marker: new run or the same one (same while the stored end is ahead) | hook, `work/cli.js` |
+| B | `scripts/hooks/guided-collab.js` | on a night phrase from the owner (no `agent_id`) with the run on: once per run, one line "run `--ready`, then modes.md"; "night run off" and "back" drop the marker | `hooks/hooks.json` (after the phrase hook) |
 | B | `scripts/work/cli.js` `main` | the same line after `--away` starts | `bin/trickster.js` |
 | B | `skills/orchestrate/modes.md` | one entry "Before a night or Away"; replaces "Phrase with no round" | skill `orchestrate` |
 | B | `skills/orchestrate/SKILL.md` "Leaving" | the list before the spec questions | skill `orchestrate` |
-| C | `scripts/lib/config-work.js` `PLAN_DEFAULTS`, `knobs` | `prepWaitMinutes` | `profileOf` readers |
-| C | `scripts/settings/ready-table.js` | its settings row | `trickster settings` |
+| B | `scripts/lib/config-work.js` `PLAN_DEFAULTS`, `knobs` | `prepWaitMinutes` | `profileOf` readers |
+| B | `scripts/settings/ready-table.js` | its settings row | `trickster settings` |
 
 **Safety gate code**: the night phrase hook, `scripts/lib/switches.js` and `ask-gate.js` are not changed.
 
@@ -118,8 +121,8 @@ A ships alone (a command). B needs A and waits 10 minutes until C. C needs B.
 | `test/unit/switch-chat-words.test.js` | keep | the phrase is unchanged | B |
 
 **Lanes**: those the files select
-**Build items**: 8
-**In flight**: PR #681 (spec concepts line), no file in common as far as read; check again before build.
+**Build items**: 9
+**In flight**: story #1299 (decision log while agents work) lands before B; PR #681 (spec concepts line), no file in common as far as read; check again before build.
 
 ## Alternatives and non-goals
 | Option | Result |
@@ -133,14 +136,14 @@ A ships alone (a command). B needs A and waits 10 minutes until C. C needs B.
 Uncovered: a story filed during the run: not listed, Not included.
 General form: one preparation for any unattended work: one command, one rule entry, night and Away.
 Wins: stories are unblocked while the owner is there; later, the dashboard can show the same rows.
-Cost: one command and one message per start; up to 10 minutes' wait when the owner has left.
-Changeability: rows in `ready-list.js`, the wait in one knob, the conduct in one rule entry.
-Loop: the phrase or `work --away` opens it; answer, "skip" or the timer closes it; the recap lists what was left out.
+Cost: one command and one message per start; stories with an open question wait up to 10 minutes.
+Changeability: reasons stay in their commands, rows in `ready-list.js`, the wait in one knob, the conduct in one rule entry.
+Loop: the phrase or `work --away` opens it; answer, "skip" or a wake-up after the time closes it; the recap lists what was left out.
 
 ## Rollout
-- No state change and no migration: the new knob is optional.
+- No migration: the knob is optional and a missing marker means a new run.
 - An older pinned copy has no `--ready` and no hook line: it behaves as today.
-- A config that sets `prepWaitMinutes` needs the version with Part C.
+- A config that sets `prepWaitMinutes` needs the version with Part B.
 
 ## Contract
 - New: `trickster story orchestrate --ready`, its rows, `work.profiles.<name>.prepWaitMinutes`.
@@ -153,9 +156,10 @@ Journey unattended-prep (`test/lib/unattended-prep.test.js`, throwaway project, 
   3. Refused: a subagent's prompt, a refused phrase, "night run off" → no preparation line
   4. `work --away 1` → the line; `work --away off` → no line
   5. Knob 0 and 30 → the printed time; absent → 10 minutes
+  7. Phrase typed again with a new time → no second preparation line; after "night run off" → one again
   6. No story above the line → one line
-Rules (unit tests, `test/story/ready-list.test.js`): row order of causes; each suffix; a running story.
-Not tested by code (rule text): the one message, the timer, the second phrase, the defaults taken.
+Rules (unit tests, `test/story/ready-list.test.js`): row order of causes; kind Other reads `ready, no spec needed`; held, waiting and left out counted apart; a round-cap row prints its command.
+Not tested by code (rule text): the one message, the timeout on wake-up, the defaults taken.
 Test files: `test/lib/unattended-prep.test.js`, `test/story/ready-list.test.js`
 
 ## Open questions, decided
@@ -163,11 +167,23 @@ The owner answers none tonight; each takes the recommended option.
 
 | Question | Taken | Other option |
 |---|---|---|
-| Does the switch wait for the answers? | no: the work waits, the switch is as today | hold the switch (safety gate code) |
+| Does the switch wait for the answers? | no: the switch is as today | hold the switch (safety gate code) |
+| Do ready stories wait for the answers? | no, they start at once (decided at night; the owner can turn it back) | all work waits |
 | How long without an answer? | 10 minutes, the rule's value today, as a profile knob | a fixed value |
-| A story whose spec is not agreed, unanswered? | build it on recommended answers (today's unattended rule) | leave it out |
+| Only the owner's yes missing, unanswered? | build it on recommended answers (today's unattended rule) | leave it out |
 | How many questions? | all in one message, numbered | at most 4, the rest skipped |
 | Which stories? | open ones above the line | the whole list |
 
+## Critique
+Critic: spec-reviewer 26-12 at 0411fe76, 8 findings
+- 1: → Spec value 1, 2, 3
+- 2: → Spec value 3; two rows under "A story with an open point"
+- 3: → Spec value 3; the round-cap row, story #1299 before Part B, merges not held
+- 4: → Spec value 1; "The list", unit test for kind Other
+- 5: → Spec value 1; rows in plain words, all causes
+- 6: → Spec value 1; Reuse, no rules in the list file
+- 7: → Spec value 1; question sources under "The list"
+- 8: → Spec value 5, 7; run marker tested, knob in Part B
+
 ## Status
-Drafted 26-12. Not tried: nothing was built or run. Critic not run.
+Drafted 26-12, the critic's 8 findings taken. Not tried: nothing was built or run.
