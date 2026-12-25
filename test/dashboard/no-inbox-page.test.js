@@ -42,7 +42,7 @@ test("new ideas are lines in the joined column, a snoozed one left out, and To d
   assert.match(head(page), /^To do and ideas\s*7/);
   assert.equal(words(page.$('[data-menu] [data-count="needs"]')), needs, "Needs you does not change");
   assert.deepEqual(filterCounts(page), filters, "nor do the filter counts");
-  assert.equal(page.$(`[data-idea="${ids[0]}"]`).querySelector("button"), null, "no buttons on the line");
+  assert.equal(page.$(`[data-idea="${ids[0]}"]`).querySelector("button:not(.rc)"), null, "no button on the line but the eye (#1346)");
 });
 
 test("with no accepted story, the joined column still holds the ideas", { timeout: 120000 }, async (t) => {

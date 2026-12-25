@@ -12,7 +12,7 @@ const { intoTrack, waitingSample, driftSample, batchSample, shortSample, panel, 
 
 const { bare, make, finish, planOf, rowWith, openPlan, writePlan, track, DAY } = S;
 const tile = (page, name) => page.$(`[data-list="${name}"]`);
-const LISTS = ["needs", "drift", "done", "detours"];
+const LISTS = ["now", "needs", "drift", "done", "detours", "next", "tracks"];
 const tiles = (page) => [...page.$$("[data-list]")].map((el) => el.getAttribute("data-list")).filter((name) => LISTS.includes(name));
 const tileCount = (page, name) => words(tile(page, name)?.querySelector(".gl em"));
 const hidden = (page) => Boolean(page.$("[data-needs]").closest("[hidden]"));
@@ -123,8 +123,8 @@ test("Drift counts its kinds, lists them in order, and a refused copy leaves the
   const s = driftSample(t);
   const { dashboard, page } = await panel(t, s.where); // the fake page has no clipboard: every copy is refused
   assert.deepEqual(tiles(page).slice(0, 3), ["now", "needs", "drift"]);
-  await page.until(() => page.$("[data-plan-goal]") && page.$('[data-docs="all"]'), 6000, "the rest of the panel");
-  assert.ok(page.$('[data-docs="all"]').compareDocumentPosition(tile(page,"drift")) & 4, "reports remain before the Plan");
+  await page.until(() => page.$("[data-plan-goal]"), 6000, "the rest of the panel");
+  assert.ok(page.$('[data-section="agents"]').compareDocumentPosition(tile(page,"drift")) & 4, "agents and reports stand before the Plan");
   const listed = (await stateOf(dashboard)).status.needsList.filter((one) => one.kind === "drift");
   assert.deepEqual(Object.fromEntries(listed.map((one) => [one.id, one.gap])), { [s.bareOne]: "no-description", [s.outside]: "outside-batch" });
   const rowOf = (id) => gapRows(page).find((el) => no(id).test(words(el)));

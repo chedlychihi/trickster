@@ -39,7 +39,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
   const [copied, setCopied] = useState(false);
   const unfold = () => { if (box.current) openAt(box.current,!box.current.hasAttribute("data-open")); };
   const copyRow = async () => { // the panel opens with it: it holds the whole command, the warning of a collect, and stays when the browser refuses
-    if (box.current) box.current.open = true;
+    if (box.current) openAt(box.current);
     try { await navigator.clipboard.writeText(need.command); setCopied(true); } catch { setCopied(false); }
   };
   const undo = state === "answered" && (entry.state === "held" ? <span class="need-undo">{!hideUndo && <button type="button" data-undo onClick={(event) => { event.stopPropagation(); queue.undo(id); }}>Undo</button>}<Left due={entry.due} /></span> : <span class="when">Sent</span>);
@@ -48,7 +48,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
     : ["merge", "codex"].includes(need.kind) ? <button type="button" class="btn" data-row-button onClick={copyRow}>{copied ? "Copied" : `Copy ${need.kind === "codex" ? "collect" : "merge"}`}</button>
       : <button type="button" class="btn" data-row-button onClick={unfold}>{VERBS[need.kind]}</button>);
   return (
-    <Opener class="need row-line" boxRef={box} data-need={id ?? need.run} data-kind={need.kind} data-state={state} sign={inWindow} endSign={inWindow} onOpen={() => room(box.current)} head={inWindow ? <>
+    <Opener class="need row-line" boxRef={box} defaultOpen={inWindow} data-need={id ?? need.run} data-kind={need.kind} data-state={state} sign={inWindow} endSign={inWindow} onOpen={() => room(box.current)} head={inWindow ? <>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
         <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
         {undo || <span class="act">{VERBS[need.kind]}</span>}
