@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# Board built from one set of parts (#1346)
+
 Feature: Board built from one set of parts (#1346)
 Targets: `docs/pictures/1346/tracks.png@8efbe05`, `arrow.png@4a7af78`, `agents.png@acfd243`, `small.png@cb48cdc`, `quick-place.png@46aa329` (owner confirmed: "yes build them")
 States: full tracks, arrow, agents; empty and off small.png; narrow none: not drawn
