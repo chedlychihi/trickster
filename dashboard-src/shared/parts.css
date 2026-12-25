@@ -28,6 +28,9 @@
 .tabs{display:flex;border:1px solid var(--line2);border-radius:var(--r-6);overflow:hidden;width:max-content}
 .tabs button{padding:5px 12px;color:var(--muted)}
 .tabs button[aria-selected=true]{background:var(--card-h);color:var(--text)}
+/* a row that opens (#1316): no box; its head and what follows are rows of the list, with the line between two rows */
+.row-line>*,.row-line :is(.kid+.kid,.done-r,.pn li+li){border-top:1px solid var(--line)}
+.row-line:first-child>:first-child{border-top-color:transparent}
 .fold>summary{list-style:none;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
 .fold-body{animation:in var(--t-open) ease-out}

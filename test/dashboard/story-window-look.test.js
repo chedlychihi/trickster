@@ -155,7 +155,8 @@ test("a spec only on a branch says so; without a GitHub remote, or with a PR tha
 
 test("History is one line of log and listed facts, newest first: all facts, one already logged only once", { timeout: 120000 }, async (t) => {
   const { where, dashboard } = await served(t);
-  for (let n = 200; n > 0; n -= 1) fact(where, 1, "built", { ago: 600000 + n * 60000 });
+  const noon = Date.now() - new Date().setHours(-12, 0, 0, 0); // yesterday: all 200 on one day, whatever the time now
+  for (let n = 200; n > 0; n -= 1) fact(where, 1, "built", { ago: noon + n * 60000 });
   const asked = halfPast(120000), at = asked.toISOString();
   fact(where, 1, "look-asked", { ago: Date.now() - asked });
   fact(where, 1, "agent-started", { data: { role: "builder" } });

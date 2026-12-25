@@ -14,7 +14,7 @@ const DAY = 86400000;
 const ASKS = { merge: "to merge", look: "to look", proposal: "to review" }; // else: to answer
 
 /** Counted on the page's clock, which moves by the minute: a redraw alone never changes the words */
-function since(iso, clock) {
+export function since(iso, clock) {
   const gone = clock - Date.parse(iso);
   if (!Number.isFinite(gone)) return "";
   if (gone < 60000) return "just now";

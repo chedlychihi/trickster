@@ -1,94 +1,80 @@
-/* The Done section (docs/specs/done-section-look.md, "Layout note"; drawings done-section-part-head and -row). Icons 41 px from the card's
-   edge, text 71 px, as the board; its head, group lines and footer are the board's own. */
+/* The Done section (docs/specs/board-hotfix.md, values 5 to 9; drawing done-two-columns). Signs stand in a 16 px column 24 px from a
+   half's edge, the text 14 px on; its head, group lines and footer are the board's own. */
 .s4 .s-body.k-done{padding:0 16px}
-.k-done .lf{padding-left:23px}
-.done-tick{margin:0}
-.h-lead .done-tick{width:20px;height:20px;font-size:12px}
-.done-r{box-sizing:border-box;position:relative;padding-left:23px;border-top:1px solid var(--line)}
-.gl+.done-r,.gl+[data-done-result]>.done-r,.done-scroll>[data-done-group]:first-child>.done-r:first-child,.done-none,.done-closed>.done-r:first-child{border-top-color:transparent}
-.done-r:has(.sline):hover{background:var(--card-h)}
-.done-r .sline{min-height:49px}
-/* the 440 px of the story column count the tick and its gap (30 px), as drawn */
-.done-row .sline>.b{flex:0 0 410px}
-.done-r .sline>.b>:first-child{font-weight:600}
-.done-gives{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:1;min-width:0;margin-left:18px;overflow:hidden;font-size:12.5px;line-height:18px}
-/* a long title takes two lines; the sign stays on the first, a short one keeps its row height */
-:where(.done-scroll) :is(.done-row,.done-one) .sline{align-items:flex-start;box-sizing:border-box;padding:5.5px 0}
-:where(.done-scroll) .done-one .sline{padding:4px 0}
-:where(.done-scroll) :is(.done-row,.done-one) .b>:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
-.done-row .sline>.b{grid-template-rows:auto 18px}
-.done-one .sline>.b{flex-wrap:wrap}
-.done-gives{align-self:center}
-.done-scroll .done-tick{margin-top:2px}
+.k-done .lf{padding-left:24px}
+/* one grid for the strip and the halves: one line between them, one drag moves both */
+.done-cols{display:grid;grid-template-columns:minmax(360px,var(--left)) 32px minmax(360px,var(--right))}
+.done-went,.done-pair{display:contents}
+.went-left,.went-right{grid-row:1;min-width:0;border-bottom:1px solid var(--line)}
+.went-left{grid-column:1}
+.went-right{grid-column:3}
+.done-half{grid-row:2;display:flex;flex-direction:column;min-width:0}
+.done-half[data-half=left]{grid-column:1}
+.done-half[data-half=right]{grid-column:3}
+.done-half>.scroll{max-height:var(--high);scrollbar-gutter:stable}
+.done-half>.lf{margin-top:auto}
+.done-cols>.split[aria-orientation=vertical]{grid-area:1/2/3/3;justify-self:center;width:24px;margin:0}
+.done-cols>.split[aria-orientation=vertical]::before{left:11px;right:auto;top:0;bottom:0;width:2px;height:auto}
+.done-cols>.split[aria-orientation=vertical]>i{width:4px;height:32px}
+.done-one-foot{display:none}
+/* a row */
+.done-r{position:relative;box-sizing:border-box;padding:0 8px 0 24px;border-top:1px solid var(--line)}
+.gl+.done-r,.gl+[data-done-result]>.done-r,.gl+.done-day>.done-day-head,.gl+.done-closed>.done-r:first-child{border-top-color:transparent}
+.done-r:has(.sline,.done-open):hover{background:var(--card-h)}
+.done-r .sline{box-sizing:border-box;min-height:50px;padding:6px 0}
+.done-tick{width:16px;margin:0}
+.done-row .b{grid-template-rows:auto auto}
+.done-row .b>*,.done-kid .b>:first-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+.done-row .b>:nth-child(2){-webkit-line-clamp:3}
+.done-row .b>:empty{display:none}
+.done-end{display:grid;justify-items:end;flex:none;font-size:12.5px;line-height:18px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 .done-pics{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .done-pics:hover{color:var(--text)}
-.done-one{border-top:0}
-.done-one .sline{min-height:28px}
-.done-one .sline>.b,.done-shut .sline>.b{display:flex;align-items:baseline;gap:0 12px}
-.done-one .b>:first-child{flex:0 1 auto}
-.done-one .b>:nth-child(2),.done-shut .b>:nth-child(2){flex:none}
-.done-fold{display:flex;align-items:center;gap:32px;min-height:36px}
-.done-open{display:inline-flex;align-items:center;gap:14px;flex:none;font-size:13px;text-align:left}
-/* the arrow has the other signs' 16 px: it never shrinks, and stands under the ticks */
-.done-open>svg{flex:none;width:16px}
+.done-kid .sline{min-height:35px;padding:7px 0}
+.done-kid .b{display:block}
+.done-kid .b>:first-child{font-weight:450;line-height:20px}
+.done-kid .b>:nth-child(2){display:none}
+/* a line that opens: the arrow in the sign column, the whole row its target */
+.done-fold{display:flex;flex-direction:column;justify-content:center;min-height:51px;padding-left:54px}
+.done-rest{min-height:36px}
+.done-day>.done-closed>.done-r:first-child{border-top:0}
+.done-open{display:block;font-size:13px;font-weight:600;line-height:20px;text-align:left}
+.done-open::after{content:"";position:absolute;inset:0}
+.done-open b{font-weight:inherit}
+.done-open>svg{position:absolute;left:25px;top:50%;width:14px;margin-top:-7px}
 .done-open[aria-expanded=true]>svg{transform:rotate(90deg)}
-.done-fold:has(.done-names)>.done-open{width:200px}
-.done-names{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
-.done-closed>.done-fold{border-top:0}
-.done-closed .done-fold .done-open{color:var(--muted)}
-.done-rest{display:flex;align-items:center;min-height:36px;border-top:0;font-weight:600}
-.done-shut{padding-left:53px;border-top:0}
-.done-shut .sline{min-height:28px}
-.done-shut .sline>.b{flex:0 0 410px}
-.done-shut .b>:first-child,.done-shut .b>.sl-a,.done-r.done-shut .sline>.b>:first-child{font-weight:450}
-.done-why{flex:1;min-width:0;margin-left:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--muted)}
-.done-none{margin:0;min-height:36px;display:flex;align-items:center;color:var(--muted)}
+.done-rest .done-open{font-weight:450;color:var(--muted)}
+.done-names{display:flex;min-width:0;white-space:pre;font-size:12.5px;line-height:18px;color:var(--muted)}
+.done-day-count i{font-style:normal}
+.done-cols .slim{display:none}
+.done-list{display:flex;flex:1;min-width:0}
+.done-list>*{flex:none;font-style:normal}
+.done-list>:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.done-list a{position:relative;z-index:1;color:inherit}
+.done-list a:hover{color:var(--text);text-decoration:underline}
+/* an open day has no box; 24 px stay free after its last row */
+.done-day[data-open]>:last-child{margin-bottom:24px}
 /* text stays off the scrollbar */
-.done-scroll{padding-right:8px}
+.done-scroll,.done-half>.scroll{padding-right:8px}
 .done-wait{display:grid;gap:6px;padding:12px 24px}
 .done-wait .sk{height:38px}
-/* how it went (drawing done-section-part-went): blocks of one width, the sign at 41 px, the text at 71 px */
-.done-went{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.went-many{display:contents}
-.went-b{position:relative;display:flex;flex:1 1 0;min-width:0;align-items:center;gap:14px;min-height:50px;padding:0 12px 0 23px}
-.done-went>*+*>.went-b,.done-went>*+.went-b{border-left:1px solid var(--line)}
+/* how it went: what is not finished and main, 51 px with their line; the sign and the text stand as in the rows */
+.went-b{position:relative;display:flex;min-width:0;align-items:center;gap:14px;min-height:50px;padding:0 12px 0 24px}
+.done-report{border-bottom:1px solid var(--line)}
 .went-b:hover{background:var(--card-h)}
 .went-sign{display:grid;place-items:center;flex:none;width:16px;color:var(--c,var(--muted))}
-.went-sign>.x-m{margin:0;width:18px;height:18px}
+.went-sign>.x-m{margin:0}
 .went-b .b{display:flex;flex-direction:column;min-width:0;text-align:left;font-size:12px;line-height:18px;color:var(--muted)}
 .went-b .b>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .went-b .b>:first-child{font-size:13px;font-weight:600;color:var(--text)}
 .went-b .sline{flex:1;gap:14px}
 /* the whole block is the target */
-.went-open::after,.went-b a::after,.went-b .done-open::after{content:"";position:absolute;inset:0}
+.went-open::after,.went-b a::after{content:"";position:absolute;inset:0}
 .went-b .b a{color:inherit}
-.went-b .done-open{flex:0 1 auto;min-width:0}
-.went-list{order:1;flex:0 0 100%;max-height:196px;padding:4px 8px 4px 0;border-top:1px solid var(--line)}
+.went-b .done-open{display:flex;align-items:center;gap:14px;flex:0 1 auto;min-width:0;font-weight:450}
+.went-b .done-open::after{inset:0}
+.went-b .done-open>svg{position:static;flex:none;width:16px;margin:0}
+.went-list{max-height:204px;padding:0 8px 0 0}
 .went-list .done-r .b>:first-child{font-weight:500}
-/* earlier days (drawing done-section-part-days): a 200 px column, 32 px apart, the rest */
-.done-day-head{display:flex;align-items:center;gap:32px;min-height:36px}
-.done-day-head[data-two]{min-height:50px}
-.done-day-head>.done-open{width:auto}
-.done-day-name{width:170px}
-.done-day-name b{font-weight:600}
-.done-day-count{font-size:12.5px;color:var(--muted);margin-left:18px}
-.done-day-head[data-two]>.done-open{width:200px;position:relative;flex-wrap:wrap;gap:0;padding-left:30px}
-.done-day-head[data-two]>.done-open>svg{position:absolute;left:0;top:50%;margin-top:-7px}
-.done-day-head[data-two] .done-day-name,.done-day-head[data-two] .done-day-count{width:170px;margin:0;line-height:18px}
-.done-day-names{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--muted)}
-.done-day-names i{font-style:normal}
-.done-day-names a{color:inherit}
-.done-day-names a:hover{color:var(--text);text-decoration:underline}
-.done-day[data-open]{margin:4px 0;padding:0 8px 4px 0;outline:1px solid var(--line);outline-offset:-1px;border-radius:8px;background:var(--card-h)}
-.done-day[data-open]>.done-r{border-top-color:transparent}
-.done-day[data-open] .done-one .b>:first-child{font-weight:500}
-.gl+.done-day>.done-r{border-top-color:transparent}
-.done-day+.done-day>.done-r{border-top-color:var(--line)}
-/* the reason starts where the results' text does: a closed line is indented 30 px more, an open day's panel 8 px narrower */
-@container s4 (max-width:1100px){.done-row .sline>.b{flex-basis:40%}.done-shut .sline>.b{flex-basis:calc(40% + 12px)}:where(.done-day[data-open]) .done-shut .sline>.b{flex-basis:calc(40% + 15px)}}
-/* a narrow section: results, and the two names of the small fixes, stand under each other */
-@container s4 (max-width:720px){.went-b{flex-basis:100%;border-left:0!important}.done-day-head,.done-fold{flex-wrap:wrap;row-gap:0}.done-day-names,.done-names{flex-basis:100%;margin-left:30px;white-space:normal}.done-day-names>:is(a,span),.done-names>span{display:block;margin-bottom:4px}.done-day-names i,.done-names i{display:none}}
-/* drawn: title, under it what it does; pull request over time at the right */
-@container s4 (max-width:720px){.done-row .sline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:14px;row-gap:0;align-content:center;padding:6px 0}.done-row .sline>.done-tick{grid-area:1/1/3}.done-row .sline>.b{display:contents}.done-row .b>:first-child{grid-area:1/2}.done-gives{grid-area:2/2;margin:0}
-.done-row .b>:nth-child(2){grid-area:1/3/3;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;align-self:center;font-size:0;line-height:0}.done-row .b>:nth-child(2)>*{font-size:12px;line-height:18px}
-.done-shut .sline{flex-wrap:wrap;align-content:center;row-gap:0;padding:4px 0}.done-shut .sline>.b{flex-basis:100%}.done-why{flex-basis:100%;margin:0;white-space:normal}}
+/* under 1000 px: one column, one scroll, one footer */
+@container s4 (max-width:1000px){.done-cols,.done-went{display:block}.done-pair{display:block;max-height:var(--high);overflow-y:auto;scrollbar-gutter:stable}.done-cols>.split,.done-half>.lf{display:none}.done-half>.scroll{max-height:none;overflow:visible;scrollbar-gutter:auto}.done-one-foot{display:block}.done-cols .wide{display:none}.done-cols .slim{display:inline}}

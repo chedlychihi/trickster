@@ -3,25 +3,24 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { keepFold } from "../../shared/keep.js";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
-import { Section } from "../Section.jsx";
-import { Splitter } from "../Splitter.jsx";
+import { HeadSign, Section } from "../Section.jsx";
+import { Splitter, halfUnit } from "../Splitter.jsx";
 import { useRows, useSize, shownOf } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
-import { plural } from "../../shared/words.js";
-import { PlanNow } from "./PlanNow.jsx";
+import { plural, stageWord } from "../../shared/words.js";
+import { PlanNow, since } from "./PlanNow.jsx";
 import { PlanNext } from "./PlanNext.jsx";
 import { PlanTracks } from "./PlanTracks.jsx";
 import { DetourList, DoneList, DriftList, NeedsList } from "./PlanTiles.jsx";
 import { nextRows, planDate, stagesOf } from "./plan.js";
 
 const SHARES = [["done", "green"], ["waiting", "you"], ["working", "work"], ["toStart", "todo"]];
-const unit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100; // px for one percent of the pair
 
 /** Two halves with the line that drags between them; `half` is the left one's share */
 function Pair({ half, children: [left, right] }) {
   return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }}>
-    {left}<Splitter vertical size={half} step={2} unit={unit} label="Width of the two halves" />{right}
+    {left}<Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />{right}
   </div>;
 }
 
@@ -72,9 +71,13 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
   const bar = line && plan.all > 0 && <span class="h-share" role="img" aria-label={`Plan: ${plan.done} of ${plan.all} stories done`}>
     {SHARES.map(([name, tone]) => plan.shares?.[name] > 0 && <i key={name} data-tone={tone} style={{ flex: plan.shares[name] }} />)}</span>;
   const first = next[0]?.row;
-  const lead = first && <span data-plan-next class="plan-next"><StoryLine line={false} id={first.id} title={titleOf(first)} full={first.title} lead={<span class="h-kind"><Glyph stage="todo" /></span>}
-    facts={[`#${first.id}`, "next in the plan"]} /></span>;
-  const goal = line && body?.goal && <span class="sline" data-plan-goal><span class="h-kind"><Icon name="target" size={18} /></span><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
+  // the story at work that started first, else the next one in the plan
+  const [busy] = now.filter((one) => one.run).sort((a, b) => String(a.run.since).localeCompare(String(b.run.since)));
+  const head = (story, stage, facts, mark) => <span {...mark} class="plan-next"><StoryLine line={false} id={story.id} title={titleOf(story)} full={story.title}
+    lead={<HeadSign><Glyph stage={stage} /></HeadSign>} facts={[`#${story.id}`, ...facts]} /></span>;
+  const lead = busy ? head(busy.row, busy.stage, [stagesOf(meta).find((one) => one.id === busy.stage)?.label || stageWord({ id: busy.stage }), `for ${since(busy.run.since, clock)}`], { "data-plan-at-work": true })
+    : first && head(first, "todo", ["next in the plan"], { "data-plan-next": true });
+  const goal = line && body?.goal && <span class="sline" data-plan-goal><HeadSign><Icon name="target" size={18} /></HeadSign><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
   const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
   const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
   const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} wide={!next.length} />;

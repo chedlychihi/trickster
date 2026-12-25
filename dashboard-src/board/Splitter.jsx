@@ -3,6 +3,9 @@
 // shortcut: a live update during a drag is drawn at once, not held until the release; hold it if a list is seen to jump under a drag.
 import { useRef, useState } from "preact/hooks";
 
+/** px for one percent of a pair of halves: the grip's parent is the grid */
+export const halfUnit = (grip) => (grip.parentElement?.offsetWidth || 100) / 100;
+
 export function Splitter({ size, vertical, step = 1, unit = 51, label, say }) {
   const drag = useRef(null), [dragging, setDragging] = useState(false);
   const { value, min, max } = size;

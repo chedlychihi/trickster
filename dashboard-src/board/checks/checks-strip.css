@@ -1,12 +1,8 @@
 /* The Checks section (docs/specs/pictures/board-cards.css, "rows", "open check" and "lines view"). Names are scoped to .k-checks: other
    sections keep theirs. */
-.k-checks .c-ck>summary{display:grid;grid-template-columns:minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;height:50px;box-sizing:content-box;padding:0 8px 0 24px;border-top:1px solid var(--line);list-style:none;cursor:pointer}
+.k-checks .c-ck>summary{display:grid;grid-template-columns:minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;height:50px;box-sizing:content-box;padding:0 8px 0 24px;list-style:none;cursor:pointer}
 .k-checks .c-ck>summary::-webkit-details-marker{display:none}
-.k-checks .c-ck:first-child>summary{border-top-color:transparent}
-.k-checks .c-ck:not([open])>summary:hover{background:var(--card-h)}
-/* the open row and its panel are one piece with one outline */
-.k-checks .c-ck[open]{margin:8px 0;border:1px solid var(--line2);border-radius:8px;background:var(--card)}
-.k-checks .c-ck[open]>summary{border-top:0;padding-left:23px;padding-right:7px}
+.k-checks .c-ck>summary:hover{background:var(--card-h)}
 .k-checks .c-ck[open] .chev svg{transform:rotate(90deg)}
 .ck-tile{display:grid;place-items:center;flex:none;width:16px;height:28px;border-radius:9px}
 .ck-tile[data-state=red]{width:28px;margin:0 -6px;background:color-mix(in srgb,var(--red) 15%,transparent)}
@@ -25,24 +21,22 @@
 .k-checks .chev{display:grid;place-items:center;color:var(--muted)}
 /* the lines start under the row's progress bar: 100% less the three right columns, their gaps and the row's end */
 .k-checks .pn{display:grid;grid-template-columns:calc(100% - 380px - 170px - 14px - 80px - 8px) minmax(0,1fr);align-items:start;padding:2px 0 8px}
-.k-checks .pn ul{list-style:none;margin:0;padding:0;min-width:0;max-height:212px;overflow-y:auto}
+.k-checks .pn ul{list-style:none;margin:0 12px 0 0;padding:0;min-width:0;max-height:212px;overflow-y:auto}
 .k-checks .pn li button{display:grid;grid-template-columns:16px minmax(0,1fr) auto;column-gap:14px;align-items:center;width:calc(100% - 24px);height:26px;margin:0 16px 0 8px;padding:0 10px 0 16px;border-radius:6px;font-size:12.5px;font-weight:450;color:var(--muted)}
 .k-checks .pn li button>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .k-checks .pn li small{font-size:12.5px;font-variant-numeric:tabular-nums}
 .k-checks .pn li .x-m{margin:0;transform:scale(.88)}
 .k-checks .pn li button:hover,.k-checks .pn li button[aria-pressed=true]{background:var(--card-h)}
 .k-checks .pn li button[aria-pressed=true]{color:var(--text)}
-.term{position:relative;min-width:0;margin-right:8px;border-radius:8px;overflow:hidden;background:var(--bg)}
-.th{display:flex;align-items:center;gap:16px;box-sizing:border-box;min-height:36px;padding:6px 6px 0 14px;font-size:12.5px;font-weight:450;color:var(--muted);white-space:nowrap}
-.th:not([data-alone]){padding-bottom:6px;border-bottom:1px solid var(--line)}
-.th[data-alone]{padding-bottom:6px}
+.term{position:relative;min-width:0;margin-right:8px}
+.th{display:flex;align-items:center;gap:16px;box-sizing:border-box;min-height:36px;padding:6px 6px 0 0;font-size:12.5px;font-weight:450;color:var(--muted);white-space:nowrap}
 .say{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .acts{display:flex;gap:6px}
 .acts .btn{height:24px;padding:0 9px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
 .lns{max-height:176px;overflow:auto;overscroll-behavior:auto;padding:8px 0;font:12.5px/20px var(--mono)}
-.ln{padding:0 14px 0 32px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
-.ln[data-kind=d]{padding-left:calc(32px + 2ch)}
-.ln[data-kind=f]{padding-left:14px;font-weight:700;color:var(--red-ink);background:color-mix(in srgb,var(--red) 11%,transparent)}
+.ln{width:max-content;white-space:pre;color:var(--text)}
+.ln[data-kind=d]{padding-left:2ch}
+.ln[data-kind=f]{font-weight:700;color:var(--red-ink)}
 .ln[data-kind=p]{color:var(--muted)}
 .btn.newest{position:absolute;right:14px;bottom:6px;height:24px;font-size:12px;background:var(--card-h)}
 .dialog-h{margin:0 0 8px;font-size:var(--fs-13);font-weight:650}
@@ -53,6 +47,7 @@
 @container (max-width:719px){
   .k-checks .c-ck>summary{grid-template-columns:minmax(0,1fr) 150px 14px}
   .k-checks .prog{display:none}
-  .k-checks .pn{grid-template-columns:minmax(0,1fr);margin:0 8px}
-  .term{margin:6px 0 0}
+  .k-checks .pn{grid-template-columns:minmax(0,1fr);margin:0 8px 0 0}
+  .k-checks .pn ul{margin-right:0}
+  .term{margin:6px 0 0;padding-left:54px}
 }

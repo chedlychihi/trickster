@@ -154,7 +154,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Rows | Checks, Reports 5; Agents 600 px |
 | Scrolled | 10 px shade under the header |
 | Live update | scrolled or a row open: order stays, only counts change |
-| One open row | per section; open sections and the open row survive a reload |
+| Open rows | one day in Done, checks and tracks as many as opened; open sections and rows survive a reload |
 | Titles | whole in the HTML, CSS cuts them; whole on hover and focus |
 | Loading | grey blocks of the part, no motion. Not read: one line with "Try again", what was shown stays |
 | Focus | 2 px accent outline |
@@ -166,7 +166,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Frame | row and panel are one surface with one outline, 8 px air above and below |
 | Parts | at the left, marks under the state icon; over 5: red, then running, the rest in one line that opens. First red part chosen, else the running one; arrow keys move |
 | Lines | start under the row's progress bar |
-| Head line, 36 px | inside the dark surface, a hairline under it. Left what the lines say, with the unit: "1 test failed, 212 passed", running "14 tests passed so far". Right, 24 px buttons: Copy, then Open on GitHub (GitHub) or Full log and Stop (this PC; Stop asks first) |
+| Head line, 36 px | plain, without a box (board-hotfix value 1). Left what the lines say, with the unit: "1 test failed, 212 passed", running "14 tests passed so far". Right, 24 px buttons: Copy, then Open on GitHub (GitHub) or Full log and Stop (this PC; Stop asks first) |
 | View | page background, 8 px corners, mono 12.5 on 20; failed test first on a red band edge to edge, its detail indented, passed lines grey, long lines wrap |
 | Height | up to 8 lines, then it scrolls inside with a fade in the padding |
 | Running | newest line followed; after scrolling up it stays and "Newest lines" goes back |

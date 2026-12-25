@@ -29,10 +29,11 @@
 .k:is(:hover,:focus-within) .rc{display:inline-flex}
 .k:is(:hover,:focus-within) .pl{display:none}
 kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 4px;box-sizing:border-box;border:1px solid var(--line2);border-radius:4px;background:var(--bg);font:500 11px/12px Inter,"Segoe UI",system-ui,sans-serif;color:var(--b-support)}
-.ku3{display:block;height:20px;text-overflow:ellipsis;margin-top:3px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support);white-space:nowrap;overflow:hidden}
-.ku3>span[title]{position:relative;z-index:1}
-.ku3 .fs{display:inline-flex;align-items:center;gap:5px;vertical-align:top;height:18px}
-.ku3 .fs svg{width:13px;height:13px}.ku3 .fs.spec svg{color:var(--stage-spec)}.ku3 .fs.tests svg{color:var(--green)}
+.ku3{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:8px;height:20px;margin-top:3px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support)}
+.ktx{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ktx>span[title]{position:relative;z-index:1}
+.ksign{display:grid;place-items:center;height:18px}
+.ksign svg{width:13px;height:13px}.ksign.spec{color:var(--stage-spec)}.ksign.tests{color:var(--green)}
 /* picture: the screen's top, its name under it */
 .kp{display:block;margin:0 var(--k-card-in) 10px calc(var(--k-card-in) - 2px);border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--bg)}
 .kp>.ps{position:relative;z-index:1;height:124px;background:var(--card-h)}
@@ -40,7 +41,7 @@ kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 
 .kp .ps-slide img.wide{width:200%;max-width:none;height:auto;min-height:124px;object-position:top left}
 .kpn{display:flex;gap:8px;height:24px;padding:0 8px;border-top:1px solid var(--line);font-size:12px;line-height:24px;font-weight:450;color:var(--b-support);background:var(--panel)}
 .kpn>span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* below the line: every row has its sign in the same 20 px */
+/* below the line: every row has its sign in the same 18 px column, on the middle of its first line */
 .kf{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:8px var(--k-card-in) 10px calc(var(--k-card-in) - 2px);border-top:1px solid var(--line)}
 .kf.plain{border-top:0;padding-top:0}
 .k.work .kf{background:var(--k-work);border-top-color:color-mix(in srgb,var(--blue) 22%,var(--card))}
@@ -52,18 +53,18 @@ kbd{display:inline-grid;place-items:center;min-width:16px;height:14px;padding:0 
 .kw1 .tile[data-role-tone=violet]{--c:var(--violet)}.kw1 .tile[data-role-tone=blue]{--c:var(--blue)}.kw1 .tile[data-role-tone=green]{--c:var(--green)}
 .kw1 .t-quiet{color:var(--amber);font-weight:500}
 .kst,.kck,.kev{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:8px;align-items:start}
-.kst>svg,.kck>svg,.kev>svg{margin:-1px 0 0 1px;color:var(--b-support)}
+.kst>svg,.kck>svg,.kev>svg{margin:1px;color:var(--b-support)}
 .kf .prog{display:block;min-width:0}
-.kck .prog{padding-top:4px}
+.kf .kck .segs{align-items:center;height:18px}
 .kf .segs{display:flex;gap:3px;width:100%}
 .kf .segs i{flex:1;min-width:0;height:5px;border-radius:2px;background:var(--line2)}
 .kf .segs i[data-tone=green]{background:var(--green)}.kf .segs i[data-tone=blue]{background:var(--blue)}.kf .segs i[data-tone=red]{background:var(--red)}.kf .segs i[data-tone=amber]{background:var(--amber)}
-.kck .prog>span:not(.segs){display:block;margin-top:2px;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support)}
-.kck .prog>.segs+span{margin-top:3px}
+.kck .prog>span:not(.segs){display:block;font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support)}
+.kck .prog>.segs+span{margin-top:-3px}
 .kck .prog>span.t-bad{color:var(--red-ink);font-weight:550}
 .kst{grid-template-columns:18px minmax(0,1fr) auto;row-gap:1px}
-.kst .prog{display:flex;align-items:center;height:16px}
-.kst>em{font-style:normal;font-size:12px;line-height:16px;color:var(--b-support);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kst .prog{display:flex;align-items:center;height:18px}
+.kst>em{font-style:normal;font-size:12px;line-height:18px;color:var(--b-support);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ksn{grid-column:2/4;font-size:var(--b-fs-support);line-height:18px;font-weight:450;color:var(--b-todo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .k.work .ksn{color:var(--text)}
 .kev{font-size:var(--b-fs-support);font-weight:450;line-height:18px;color:var(--b-support)}
