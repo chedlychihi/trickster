@@ -96,16 +96,17 @@ const dayOf = (at) => { const date = new Date(at); return Number.isFinite(date.g
 
 /** Read before the section opens because its closed head names the newest report. */
 export function useReports(meta) {
-  const docs = useDocs("/api/reports");
+  const docs = useDocs("/api/reports"), [, redraw] = useState(0);
   useLayoutEffect(() => { if (docs.data?.total === 0) docs.retry(); }, [meta]);
   const news = newOnes(docs.data?.recent), total = docs.data?.total, newest = docs.data?.newest;
   const top = newest && namedOf(newest);
   const lead = newest && <StoryLine line={false} id={newest.story?.id ?? null} title={top.name} full={newest.title} lead={<HeadSign data-sign={top.sign}><Icon name={top.icon} size={18} /></HeadSign>} facts={[newest.story && `#${newest.story.id}`, dayOf(newest.at)]} />;
-  return { docs, news, total, lead, count: total > 0 ? news.size ? `${news.size} new, ${total-news.size} read` : `All read, ${plural(total,"document")}` : "" };
+  const read = (one) => { const kept = readKept(); if (kept) keep([...kept, keyOf(one)]); redraw((n) => n + 1); }; // the head counts it as read at once
+  return { docs, news, read, total, lead, count: total > 0 ? news.size ? `${news.size} new, ${total-news.size} read` : `All read, ${plural(total,"document")}` : "" };
 }
 export function Reports({ report, size }) {
-  const [doc, setDoc] = useState(null), { docs, news, total, count } = report;
-  const open = one => { const kept=readKept(); if(kept) keep([...kept,keyOf(one)]); setDoc(one); };
+  const [doc, setDoc] = useState(null), { docs, news, read, total, count } = report;
+  const open = (one) => { read(one); setDoc(one); };
   return <div data-section="reports"><Group name="Reports" count={count} show={docs.loading || docs.failed || total > 0} empty={docs.loading ? "Reading" : "No reports yet"}>
     <div class="row-grid reports-grid"><AllReports docs={docs} size={size} open={open} news={new Set(news.keys())} /></div>
   </Group>{doc && <ReportWindow key={`${doc.dir}/${doc.name}`} doc={doc} onClose={() => setDoc(null)} />}</div>;

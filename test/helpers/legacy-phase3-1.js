@@ -36,12 +36,12 @@ test("states: Needs you wins, then On hold, then an agent on it, then Waiting me
   assert.deepEqual(states.find((state) => state.id === "next").items.map((item) => [item.id, item.rank]), [[1, 1], [6, 2]]);
 });
 
-test("text: a title from a text's first line, cut at a word past 120 characters; clip keeps one printed line", () => {
+test("text: a title is a text's whole first line (#1346); clip keeps one printed line", () => {
   const { titleFromText, clip, MAX_TITLE } = lib("text");
   assert.equal(MAX_TITLE, 120);
   assert.deepEqual(titleFromText("\n  First line  \nsecond"), { title: "First line" });
-  const long = titleFromText(`${"word ".repeat(40)}end`).title;
-  assert.ok(long.length <= 120 && long.endsWith("…"), long);
+  const long = `${"word ".repeat(40)}end`;
+  assert.equal(titleFromText(long).title, long);
   assert.ok(titleFromText(" \n ").error);
   assert.equal(clip(`a\n${"b".repeat(300)}`).length, 200);
 });

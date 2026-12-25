@@ -99,12 +99,12 @@ function Panel({ row, off, stop, reread, onHeight }) {
 
 function Row({ row, open, toggle, off, stop, reread, onHeight }) {
   const text = progressOf(row);
-  return <Opener class="c-ck row-line" data-check={row.key} open={open} onOpen={toggle} endSign head={<>
+  return <Opener keep class="c-ck row-line" data-check={row.key} open={open} onOpen={toggle} endSign head={<>
       <StoryLine own id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={row.state}><Mark state={row.state} /></span>} facts={[row.story && `#${row.story}`]} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{row.parts.map((part, at) => <i key={at} data-tone={TONE[part.state]} />)}</span><span class={row.state === "red" ? "t-bad" : undefined}>{text}</span></span>
       <span class="src"><span class="ck-src"><Icon name={row.source === "GitHub" ? "branch" : "activity"} size={15} /></span><span class="b"><span>{row.source}</span><span>{timeOf(row)}</span></span></span>
     </>}>
-    {<Panel row={row} off={off} stop={stop} reread={reread} onHeight={open ? onHeight : () => {}} />}
+    <Panel row={row} off={off} stop={stop} reread={reread} onHeight={open ? onHeight : () => {}} />
   </Opener>;
 }
 

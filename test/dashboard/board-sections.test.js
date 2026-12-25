@@ -188,7 +188,9 @@ test("part 6: 80 finished stories: the footer counts the cut ones, 20 rows are d
   assert.match(words(need(page, '[data-list="done"] [data-list-foot]')), /^75 more/);
   const asked = () => page.requests.filter((one) => one.path.startsWith("/api/plan")).length;
   const before = asked();
-  page.see(need(page, '[data-list="done"]'));
+  const box = need(page, '[data-list="done"] .scroll');
+  box.scrollTop = 15 * 51;
+  box.dispatchEvent(new page.doc.defaultView.Event("scroll"));
   await page.until(() => lines(page, "done").length === 40, 6000, "20 more rows");
   assert.equal(asked(), before);
 });

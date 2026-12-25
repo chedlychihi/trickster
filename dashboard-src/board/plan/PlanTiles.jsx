@@ -11,6 +11,7 @@ import { sayOf, askOf, VERBS } from "../needs/say.js";
 import { Group } from "../../shared/List.jsx";
 import { CutList } from "../../shared/Foot.jsx";
 
+const DRAWN = 20;
 // the gap kinds in their order, and the words the head and a row say
 const GAPS = { "outside-batch": "not in the plan", "no-description": "without a description" };
 
@@ -74,9 +75,12 @@ export const DetourList = ({ rows }) => <Group name="Detours" list="detours" cou
   <CutList grow count={rows.length}>{rows.map((one) => <FinishedLine key={one.id} one={one} fact={one.why} tip={one.why} />)}</CutList>
 </Group>;
 
-/** Every row is already here; the shared list controls its height. */
-export const DoneList = ({ rows, total, clock }) => <Group name="Done in this plan" list="done" count={total > 0 && `${total} ${total === 1 ? "story" : "stories"}`} empty="Nothing finished yet">
-    <CutList grow count={rows.length}>
-      {rows.map((one) => <FinishedLine key={one.id} one={one} fact={ago(one.at, clock)} />)}
+/** Every row is here already; 20 are drawn and 20 more near the end */
+export function DoneList({ rows, total, clock }) {
+  const [drawn, setDrawn] = useState(DRAWN), some = rows.slice(0, drawn);
+  return <Group name="Done in this plan" list="done" count={total > 0 && `${total} ${total === 1 ? "story" : "stories"}`} empty="Nothing finished yet">
+    <CutList grow count={some.length} total={rows.length} more={() => setDrawn(some.length + DRAWN)}>
+      {some.map((one) => <FinishedLine key={one.id} one={one} fact={ago(one.at, clock)} />)}
     </CutList>
   </Group>;
+}

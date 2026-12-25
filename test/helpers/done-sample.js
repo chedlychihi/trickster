@@ -85,10 +85,10 @@ async function openDone(page, inside) {
 async function readOn(page, enough, under = "") {
   await page.until(() => {
     if (enough()) return true;
-    const last = page.$$(`${S} ${under} [data-line], ${S} ${under} [data-day]`).at(-1);
-    if (last) page.see(last);
+    const last = ["[data-line]", "[data-day]"].map((rows) => page.$$(`${S} ${under} ${rows}`).at(-1)).filter(Boolean); // one a half
+    for (const one of last) page.see(one);
     const more = page.$(`${S} ${under} [data-done-rest]`) || page.$$(`${S} [data-list-foot] button`).find((el) => /more/.test(words(el)));
-    more?.click();
+    if (!last.length || more?.hasAttribute("data-done-rest")) more?.click(); // the foot reads too: seeing the last row and a click at once would skip a page
     return false;
   }, 8000, "the next rows");
 }

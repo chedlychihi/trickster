@@ -59,9 +59,9 @@ test("part 5: a Part 2: line is a step and a part; a question, a report, a moved
   const record = await views(await w.server());
   const { steps, parts } = record[id];
   assert.deepEqual([steps.done, steps.all], [2, 4]);
-  assert.ok(steps.next.startsWith("xxx") && steps.next.length <= 120, steps.next);
+  assert.equal(steps.next, "x".repeat(200)); // whole (#1346): only the box cuts
   assert.deepEqual(parts.map((one) => [one.text.slice(0, 9), one.done]), [["xxxxxxxxx", false], ["the frame", true]]);
-  assert.ok(parts[0].text.length <= 120, parts[0].text);
+  assert.equal(parts[0].text, "x".repeat(200));
   assert.deepEqual([record[plain].steps.all, record[plain].parts], [1, undefined]);
 });
 

@@ -70,7 +70,7 @@ test("part A: a line written while the section is open moves the story; while it
   assert.deepEqual(h.rowIds(page), before, `what is read does not move (#${later} waits)`);
 });
 
-test("part A: 45 stories are read 20 at a time, none twice; a failed read keeps the rows and offers Try again", { timeout: 120000 }, async (t) => {
+test("part A: of 45 stories 20 are read, then the rest at once (#1346), none twice; a failed read keeps the rows and offers Try again", { timeout: 120000 }, async (t) => {
   const w = h.world(t);
   const all = Array.from({ length: 45 }, (_, i) => h.merged(w, `Result ${i}`, 5 + i));
   const dashboard = await w.server();
@@ -80,14 +80,12 @@ test("part A: 45 stories are read 20 at a time, none twice; a failed read keeps 
   assert.equal(second.total, 45);
   assert.deepEqual(second.rows.map((row) => row.id), all.slice(20, 40));
   const page = await h.board(t, dashboard, { storage: h.seen(Date.now() - 2 * HOUR) });
+  let down = true; // openDone brings every row into view, so the rest is asked for at once: only that read fails
+  page.fail.has = (address) => down && address === "/api/done" && /[?&]after=/.test(page.requests.at(-1).path);
   await h.openDone(page, "[data-line]");
-  assert.equal(h.rowIds(page).length, 20);
-  await h.readOn(page, () => h.rowIds(page).length >= 40);
-  page.fail.add("/api/done");
-  const held = h.rowIds(page).length;
   await h.readOn(page, () => /Try again/.test(h.textOf(page)));
-  assert.equal(h.rowIds(page).length, held, "the rows stay");
-  page.fail.delete("/api/done");
+  assert.equal(h.rowIds(page).length, 20, "the rows stay");
+  down = false;
   need(page, `${S} [data-retry]`).click();
   await h.readOn(page, () => h.rowIds(page).length === 45);
   assert.equal(new Set(h.rowIds(page)).size, 45);

@@ -25,7 +25,7 @@ function Pair({ half, children: [left, right] }) {
 
 export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, open: waiting, drift = [], onDone }) {
   const plan = meta.plan;
-  const fold = useRef(null), request = useRef(0), wasOpen = useRef(false);
+  const request = useRef(0), wasOpen = useRef(false);
   const [body, setBody] = useState(null), [status, setStatus] = useState("");
   const load = async (quiet) => {
     const n = ++request.current;
@@ -34,22 +34,17 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
       const answer = await fetch("/api/plan");
       if (!answer.ok) throw new Error("Plan read failed");
       const data = await answer.json();
-      if (n === request.current && fold.current?.open) { setBody(data); setStatus("ready"); }
+      if (n === request.current && wasOpen.current) { setBody(data); setStatus("ready"); }
     } catch {
-      if (n === request.current && fold.current?.open) setStatus("failed");
+      if (n === request.current && wasOpen.current) setStatus("failed");
     }
   };
-  useLayoutEffect(() => {
-    const details = fold.current;
-    const toggle = () => {
-      if (details.open === wasOpen.current) return;
-      wasOpen.current = details.open;
-      if (details.open) load(); else { ++request.current; setBody(null); setStatus(""); }
-    };
-    details.addEventListener("toggle", toggle);
-    toggle();
-    return () => { ++request.current; wasOpen.current = false; details.removeEventListener("toggle", toggle); };
-  }, []);
+  const opened = (value) => {
+    if (value === wasOpen.current) return;
+    wasOpen.current = value;
+    if (value) load(); else { ++request.current; setBody(null); setStatus(""); }
+  };
+  useLayoutEffect(() => () => { ++request.current; wasOpen.current = false; }, []);
   // An open panel follows its row: a changed row means a stale body. The old one stays drawn until the new one is here.
   const row = JSON.stringify(plan), seen = useRef(row);
   useLayoutEffect(() => {
@@ -81,7 +76,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
   const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
   const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} wide={!next.length} />;
 
-  return <Section name="plan" title="Plan" strip foldRef={fold} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
+  return <Section name="plan" title="Plan" strip onOpen={opened} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>
     <div class="fold-body">
       <PlanNow rows={now} quietMinutes={meta.quietMinutes} stages={stagesOf(meta)} owner={meta.owner} clock={clock} />

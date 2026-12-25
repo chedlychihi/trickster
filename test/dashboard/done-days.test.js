@@ -85,7 +85,7 @@ test("part B: 45 days are read 20 at a time, and the footer names what comes bel
   await h.openDone(page, "[data-day]");
   assert.equal(dayRows(page).length, 20);
   assert.match(words(need(page, `${S} [data-list-foot]`)), /\d+ more days/);
-  await h.readOn(page, () => dayRows(page).length === 40);
+  await h.readOn(page, () => dayRows(page).length >= 40);
   await h.readOn(page, () => dayRows(page).length === 45);
   assert.deepEqual(dayRows(page), all);
 });

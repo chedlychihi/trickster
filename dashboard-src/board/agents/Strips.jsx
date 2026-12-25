@@ -52,9 +52,9 @@ function AgentCard({ card, row, now }) {
   const [open,setOpen]=useState(false), id=card.story, title=row ? titleOf(row) : card.job || "No story", steps=card.steps || [];
   const canOpen=Boolean(steps.length || card.files?.total), done=Boolean(card.done);
   const details=done ? card.files && `${card.files.total} files changed` : steps.length ? `${steps.length} ${steps.length===1 ? "commit" : "commits"}` : "";
-  const fields={ sign:<Tile role={card.role} />, kind:<span class="b"><span class="role-name">{card.role}</span><span>{done ? "finished" : card.model || ""}</span></span>,
+  const fields={ sign:<Tile role={card.role} />, kind:<span class="b"><span class="role-name">{card.role}</span><span>{done ? "finished" : card.model || null}</span></span>,
     story:<StoryLine own line={false} id={id ?? null} title={title} full={row?.title ?? title} facts={[id!=null && `#${id}`,details]} />,
-    time:<span class="b"><span class={done ? "t-you" : undefined}>{done ? "to collect" : card.usual ? `${Math.floor(card.ran/MINUTE)} of ~${Math.round(card.usual/60)} min` : span(card.ran)}</span><span>{card.waits || done || card.quiet!==null ? timeOf(card) : steps.length ? `commit ${span(now-Date.parse(steps.at(-1).at))} ago` : ""}</span></span> };
+    time:<span class="b"><span class={done ? "t-you" : undefined}>{done ? "to collect" : card.usual ? `${Math.floor(card.ran/MINUTE)} of ~${Math.round(card.usual/60)} min` : span(card.ran)}</span><span>{card.waits || done || card.quiet!==null ? timeOf(card) : steps.length ? `commit ${span(now-Date.parse(steps.at(-1).at))} ago` : null}</span></span> };
   const attrs={ "data-agent":id ?? "", "data-line":id ?? "", "data-quiet":card.quiet!==null ? "" : undefined };
   if (!canOpen) return <GridRow {...attrs} {...fields} class="cag" />;
   return <Opener as="div" {...attrs} class="cag" open={open} onOpen={setOpen} endSign headClass="grid-row-head" head={<GridRow {...fields} />}>
