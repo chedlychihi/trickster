@@ -1,130 +1,115 @@
 <!-- template: spec v4 -->
-# Hotfix suggestion and tips at the right moment (#1314, #1315)
+# Hotfix suggestion (#1314, #1315)
 
-Feature: trickster offers a short way for a small proven bug, and one tip at the moment a setting would help
+Feature: trickster offers a short way for a small proven bug
 Targets: none (no screen changes).
-Goal: a one-line bug costs a written plan, and a user does not learn which setting would help.
+Goal: a one-line bug costs a written plan, and stops at a folder another story claims.
 Concepts: problem standard change; design merge gate.
-Who: every user of trickster; the question per small bug, each tip at most once.
+Who: every user of trickster, per small bug.
 Flow:
-  1. The user reports a bug; trickster finds the cause in the code → one line: `This is small: I can do it as a hotfix with cause, fix and a test, without a written plan (spec). OK, or the full way?`
-  2. The user says OK → a failing test first, the fix, the check, the pull request with three `Hotfix` lines, one review, merge as usual.
-  3. The user says no, or says nothing clear → the full way.
-  4. The user says for the second time that they are leaving, or that trickster is too slow or asks too much → one tip line after the answer.
-Who can do what: the question is asked by the main conversation only, never an agent. Only the user says yes and only the user changes a setting.
-Created / changed: nothing before the yes. After it: a fix story, a branch, the yes as a decision in the story's log, three lines in the pull request.
-Ends / cleanup: nothing new to clean; a tip leaves one record that it was seen.
-Settings: none new. The size limit is the existing `prGate.router.tinyMaxLines` (20; 0 turns the hotfix way off).
-Notifications: the question, the tip and a refusal, in the chat.
+  1. The user reports a bug; trickster finds the cause → one line: `Found it: <cause in plain words>. This is small: I can do it as a hotfix with cause, fix and a test, OK? Or say "plan first" and we agree a written plan before I change anything.`
+  2. The user says OK → a failing test, the fix, the check, the pull request with cause, fix and test, one review, merge as usual.
+  3. Anything else, or nobody there (unattended) → the full way; unattended asks nothing.
+Who can do what: only the main conversation asks, never an agent; only the user says yes.
+Created / changed: nothing before the yes. After it: a story of kind `fix`, a branch from the base, the yes as a decision in the story's log.
+Ends / cleanup: nothing new to clean.
+Settings: none new. The size limit is `prGate.router.tinyMaxLines` (20); 0, or `prGate.router` false, means no hotfix.
+Notifications: the question and a refusal, in the chat.
 Reuse: see the table.
 
 | Piece | Extends |
 |---|---|
-| Fit rule | new: `scripts/checks/hotfix.js`; calls `pathOf` (risky), `isTestFile`, `isScreenChange` |
-| Claimed folder | `scripts/story/overlap.js:undeclaredChanges`: the clean-trial-merge warning a short change already gets |
-| Review and no card | the direct path, `skills/orchestrate/notice.md` |
-| Tests first | `recordTestsWritten` (`scripts/checks/tool-facts.js`), run by `check --light`; merge gate unchanged |
-| Tips | `scripts/lib/offers.js`: `TIPS`, `offer`, the `offered` record |
+| Fit rule | new: `scripts/checks/hotfix.js`, one function; calls `pathOf` (`scripts/checks/short-path.js`, risky, base's config) and `testsFirst` (`scripts/checks/feature-tests.js`) |
+| Claimed folder | `scripts/story/overlap.js:undeclaredChanges`: the clean-trial-merge warning a short change gets |
+| Tests-first fact | `recordTestsWritten` (`scripts/checks/tool-facts.js`); today Light mode only |
+| Way and review | the direct path, `skills/orchestrate/notice.md` |
 
-Not included: doing hotfixes without asking (a later setting); hotfix for new features; a change to the `/hotfix` command for live bugs; a list of words that detects a moment.
-Open questions: none open; decided ones are below.
+Not included: hotfixes without asking (a later setting); new features; the `/hotfix` skill for live bugs; reading `Hotfix` lines from the pull request; a merge check of its own.
+Open questions: tips (see "Open questions, decided").
 
 ## Use cases
 
 - A user wants a one-line bug fixed now, when the cause is proven → Spec value 1
-- A user wants it shipped while another story in progress claims that folder → Spec value 4
 - A user does not want the short way → Spec value 2
+- A user wants it shipped while another story claims that folder → Spec value 4
 - An agent calls a big change a hotfix → Spec value 5
-- A user leaving for the night does not know work can go on → Spec value 7
-- A user who finds it slow or too full of questions does not know the setting → Spec value 8
+- A user wants a tip when leaving or annoyed → Spec value 7
 - A live emergency → Not included
 
 ## User journeys
 
 First and daily:
-- 1. report a bug 2. read the one line 3. say OK 4. the pull request with cause, fix and test is reviewed and merged → test: hotfix
+- 1. report a bug 2. read the one line 3. say OK 4. the pull request is reviewed and merged → test: hotfix
 Failure and recovery:
-- 1. the fix grows to two files 2. ship says why it is no hotfix 3. trickster asks to take the full way → test: not a hotfix
+- 1. the fix grows to two files 2. the refusal says why it is no hotfix 3. trickster takes the full way → test: not a hotfix
 Another person or machine:
 - 1. a story in progress claims the folder 2. ship warns and goes on when both merge cleanly, else refuses → test: claimed folder
 Leaving and off:
-- 1. `tinyMaxLines` 0 → no hotfix question, ship refuses `Hotfix` lines 2. a tip seen once never returns → test: tips
+- 1. `tinyMaxLines` 0 → no question, no claimed-folder warning → test: not a hotfix
 
 ## Parts
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 Ship accepts (safety gate code) | a pull request that says hotfix is checked, and passes a claimed folder | 3 |
-| 2 The question | trickster offers the way | 2 |
-| 3 Tips | one tip at the right moment | 2 |
+| 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and has its tests-first fact | 3: the fit function; its call in `overlap.js`; the fact in `tool-facts.js` |
+| 2 The question | trickster offers the way | 4: `guided-collab.js`; `workflow-map-print.js` with `rules/workflow.md`; `notice.md`; the three "a fix gets a spec" texts |
+| 3 Tips | not built until the owner answers | 0 |
 
-Each ships alone. Part 1 works with the three lines written by hand. Part 2 needs part 1 merged. Part 3 needs neither.
+Part 1 ships alone; part 2 needs it merged.
 
-Part 1 is what an agent could abuse:
+Threat model: a sloppy agent, not a hostile one; bug classes: a risky file not recognised, the head's config used instead of the base's, a claimed file overwritten, a test that never failed.
 
-| Abuse | What stops it | What does not |
-|---|---|---|
-| A big change called a hotfix | value 5, checked at ship and again at merge from the base's config | |
-| Commits added after the ship | the merge checks the new head; a new head needs its review by today's rules | |
-| Lines removed so it is no "hotfix" | it loses the claimed-folder warning at the next ship | it ships as any fix does today: ship asks no spec |
-| One bug cut into several hotfixes | each needs its own test and review | the script does not count them |
-| Very long lines, or logic moved into a test folder | the reviewer | the line count |
-| Data loss or money in a few lines | the never-rule, the reviewer, the project's `prGate.router.riskyPaths` | the script cannot see it |
+| Part 1 abuse | What stops it |
+|---|---|
+| A big change called a hotfix | value 5, decided from the diff; no label or text counts |
+| The branch loosens its own limit | the base's config decides |
+| Money or data loss in a few lines | only the never-rule and the reviewer; the script cannot see it |
+| A test that never failed | the card review |
+| One bug cut into several hotfixes | each needs its own test and review; not counted |
 
 ## Spec values
 
-1. The question, one line: `This is small: I can do it as a hotfix with cause, fix and a test, without a written plan (spec). OK, or the full way?` It comes before any change, in the user's language.
+1. The question is the one line of Flow 1, in the user's language, before any change.
 2. It is asked every time. A no covers that bug only.
-3. It is asked only when all hold: the cause is proven in the code (file and line named), one place, a failing test comes first, nothing agreed changes. Never for safety gate code, secrets, permissions, data loss or money.
+3. It is asked only when all hold: cause proven in the code, one place, a failing test first, nothing agreed changes. Never for safety gate code, secrets, permissions, data loss or money.
 4. The ship accepts a hotfix without a spec when the pull request holds cause, fix and test, also when a story in progress claims a folder it touches. Review, green check and merge rules stay.
-5. A pull request with any `Hotfix` line is a hotfix only when every row holds; else ship and merge refuse with the failing row.
+5. One function decides from the diff, every row holding:
 
-   | Row | Rule |
+   | Row | Refusal sentence |
    |---|---|
-   | three lines | `Hotfix cause: <file>:<line> <why>`, `Hotfix fix: <what>`, `Hotfix test: <test file> <case>` |
-   | a fix | the story's kind is `fix`, or a project kind like it |
-   | one place | exactly one changed file that is not a test or a change note (`CHANGELOG.md`, `docs/changes/`); it existed before, and the cause line names it |
-   | small | at most `tinyMaxLines` lines added plus removed in that file |
-   | a test | the named test file gains lines, in a `Tests first:` commit before the fix |
-   | nothing agreed changes | no existing test loses a line; no spec, config, screen file, rename, delete or file mode change |
-   | not guarded | the change is not on the risky route (safety gate code, secrets, permissions, installers, the project's own guarded paths) |
-   | unreadable | a diff or base that cannot be read refuses |
+   | a story of kind `fix`, or a project kind like it | `this story is a feature; a hotfix is a fix` |
+   | exactly one changed file beside tests and change notes (`CHANGELOG.md`, `docs/changes/`), and it existed before | `2 code files changed (a.js, b.js); a hotfix changes one` |
+   | at most `tinyMaxLines` lines added plus removed in it | `31 lines changed in a.js; a hotfix changes at most 20` |
+   | a test file gains lines, in a `Tests first:` commit before the fix | `no failing test was committed before the fix` |
+   | no existing test loses a line | `a.test.js loses a line; a hotfix changes nothing agreed` |
+   | not risky, and no folder of the path matches auth, secret or permission | `src/auth/login.js is guarded; a hotfix never changes it` |
+   | the diff and the base's config can be read | `the change could not be read: <why>` |
 
-6. The way itself: no spec, no job card, no builder agent. The main conversation builds it in every mode; one card review reads it against the story and value 3.
-7. Leaving: the second time the user says they are leaving or going to bed, and no night run was ever set: `Tip: say "night" before you leave and I keep working until a time you choose, deciding open questions by my own recommendation; with "auto merge on" I also add checked work, risky work too, without asking you.`
-8. Too long, too slow, stop asking: the second such message gets the one setting that changes that thing, or nothing.
-
-   | The complaint | Tip |
-   |---|---|
-   | slow, takes too long | `Tip: say "turbo mode" and I run more jobs at once. It uses your plan's allowance faster and you see less of each step. Tests and reviews stay.` |
-   | stop asking before adding work | the existing auto merge tip |
-   | stop asking to look at screens | the existing auto look tip |
-   | any other question | none: no setting is invented |
-
-9. Tips: one sentence, after the answer, never a question. Each says what gets looser. Shown once per copy of the project, so a no is remembered. None when the setting is already on or was ever set. Only the user switches.
+6. No spec, job card or builder. The main conversation builds it in every mode; the card review checks cause, fix and test in the pull request text, value 3, and that the test failed first.
+7. Tips at the right moment (leaving, too slow, stop asking): held for the owner.
+8. A suggested hotfix is a story of kind `fix`, never kind `hotfix`; it branches from the base and is not the `/hotfix` skill.
 
 ## Touches
 
-**Files and callers** (read; `map touches` run for `overlap.js`, `ship.js`, `offers.js`, `merge-gate.js`):
+**Files and callers** (read):
 
 | File | Change | Callers | Part |
 |---|---|---|---|
-| `scripts/checks/hotfix.js` (new) | the rows of value 5 | ship, merge | 1 |
-| `scripts/ship/ship.js` | call it on the body; pass the result to `undeclaredChanges`. The file is at 260 lines: no net growth | `bin/trickster.js` | 1 |
-| `scripts/ship/merge.js` (`ready`) | same check on `pr.body` at the fetched head | merge, train | 1 |
-| `scripts/story/overlap.js` (`undeclaredChanges`) | hotfix warns where short does | ship | 1 |
-| `scripts/checks/short-path.js` (`baseOf`) | export, for the base's limit | itself | 1 |
-| `skills/orchestrate/notice.md`, `rules/workflow.md` | the question, the direct path for a hotfix | session start, skill orchestrate | 2 |
-| `rules/feature-spec.md`, `rules/no-shortcuts.md`, `skills/feature-build/SKILL.md` | "a fix gets a spec" names the hotfix as the exception | agents, skills | 2 |
-| `scripts/lib/offers.js` | rows with a second-time moment; a row without a switch | merge, look-shown | 3 |
-| `scripts/story/cli.js` | `story tip <name>` | main conversation | 3 |
-| `skills/orchestrate/modes.md` | when to run it | skill orchestrate | 3 |
+| `scripts/checks/hotfix.js` (new) | value 5 | overlap, tool-facts | 1 |
+| `scripts/story/overlap.js` (`undeclaredChanges`) | a fit warns where `short` does; a refusal adds the row's sentence | `ship.js`, `scripts/lanes/end-check.js` | 1 |
+| `scripts/checks/tool-facts.js` (`recordTestsWritten`) | also records in any mode when the diff fits | `cheap-gates.js` | 1 |
+| `scripts/hooks/guided-collab.js` (`CHANGE_REQUEST`, `QA_CONTEXT`) | today says spec Q&A for every fix; allows the question first | the prompt hook | 2 |
+| `scripts/story/workflow-map-print.js`, `rules/workflow.md` (generated) | the hotfix exception | `test/unit/workflow-map.test.js` | 2 |
+| `skills/orchestrate/notice.md` | the question; the direct path for a hotfix | skill orchestrate | 2 |
+| `rules/feature-spec.md`, `rules/no-shortcuts.md`, `skills/feature-build/SKILL.md` | name the exception | agents, skills | 2 |
 
-**Gone or changed**: changed `undeclared change refusal` (1): a fitting hotfix gets a warning when the trial merge is clean; changed `a fix gets a short spec` (2).
+`ship.js` and `merge.js` stay untouched.
 
-**Old tests**: none read that must change; `test/ship/ship-undeclared-touches.test.js` stays green unchanged.
+**Gone or changed**: changed `undeclared change refusal` (1); changed `a fix gets a short spec` (2).
 
-**Lanes**: the lane of each new test file's folder; not tried.
+**Old tests**: none read that must change; `test/ship/ship-undeclared-touches.test.js` stays green.
+
+**Lanes**: of each new test file's folder; not tried.
 
 **Build items**: 7.
 
@@ -134,76 +119,76 @@ Part 1 is what an agent could abuse:
 
 | Option | Verdict |
 |---|---|
-| The direct path, for one small code fix | taken: no new route, no card, no start refusal on a claimed folder |
-| A tiny-route card with a new "files" line | left: the card save still refuses a claimed folder and needs its own exception |
-| A new `hotfix` story kind or command to mark it | left: the pull request lines already name cause and file |
-| A stored proof of the user's yes (a permission prompt) | left: the diff limit is the gate; the yes is logged |
+| The diff decides, on the direct path | taken: no card, no label, no new merge gate |
+| `Hotfix` lines in the pull request, checked at ship and merge | left: parsing and a second gate for what the diff already says |
+| A new story kind `hotfix` | left: that kind jumps the line and holds Away merges |
 
 ## Design probe
 
-Uncovered: a bug whose fix needs one line in two files → the full way (value 3); a project whose test files match no usual name → the full way, the ship says so.
-General form: the diff decides the way, as for short text changes; a later "without asking" setting would read the same rows.
-Wins: a small bug ships with one review; later, the without-asking setting is one row in `switches.js`.
-Cost: one extra read of the diff at ship and merge; no new agent or CI run.
-Changeability: the rows live in `scripts/checks/hotfix.js`; the size is config; each tip is one row in `offers.js`.
-Loop: opens at the question, closes at the merge; a red or refused hotfix shows on the story like any pull request.
+Uncovered: a fix needing one line in two files → the full way (value 3); a test file with an unusual name → the full way (value 5).
+General form: the diff decides the way, as for short text changes.
+Wins: a small bug ships with one review; a later without-asking setting reads the same function.
+Cost: one more read of the diff at ship; no new agent or CI run.
+Changeability: the rows live in `scripts/checks/hotfix.js`; the size is config.
+Loop: opens at the question, closes at the merge; a refused hotfix shows on the story like any pull request.
 
 ## Rollout
 
-No config or state format change. An older pinned copy ignores the `Hotfix` lines and behaves as before. Undo: revert the part.
+No config or state format change. An older pinned copy behaves as before. Undo: revert the part.
 
 ## Contract
 
 | Item | State |
 |---|---|
-| Pull request lines `Hotfix cause:`, `Hotfix fix:`, `Hotfix test:` | new |
-| `Not a hotfix: <row>. Remove the Hotfix lines and take the full way.` | new, ship and merge |
-| `trickster story tip nightRun\|speed\|autoMerge\|autoLook` | new; prints the tip or nothing, never fails; an agent gets nothing |
-| `offered` record with `{ moment: <name> }` for a first time | new data, same kind |
+| The question line (value 1) | new |
+| The row sentences (value 5), added to a fix story's `Undeclared change:` refusal | new |
 | `Undeclared change:` warning and refusal lines | kept |
+| `tests-written` record by `check` | now also in Normal and Turbo, only for a diff that fits |
 
 ## Test plan
 
 Journey hotfix (`test/ship/hotfix.test.js`):
-  1. A fix story with one small code change, a test first and three lines ships with no spec → pull request opened; merge passes with the review.
+  1. In Normal mode, a fix story with one small code change and a test first ships with no spec and merges after the review.
 
 Journey not a hotfix (`test/ship/hotfix.test.js`):
-  1. Refused: two code files; 21 lines; a removed test line; a guarded path; a secret or permission file name; a new file; a missing line; a cause naming another file; `tinyMaxLines` 0 → the row is named, nothing pushed.
-  2. Refused at merge: a commit that breaks a row is added after the ship → merge names it.
-  3. Refused: the branch raises `tinyMaxLines` in its own config → the base's value counts.
+  1. Refused: a claimed file and a diff that breaks a row → the undeclared refusal with that row's sentence.
+  2. Refused: the branch raises `tinyMaxLines` in its own config → the base's value counts.
 
 Journey claimed folder (`test/ship/hotfix.test.js`):
-  1. Another story claims the folder and the trial merge is clean → warning, ships.
-  2. Refused: a conflict, or the same diff without the lines → the undeclared refusal of today.
+  1. Another story claims the folder, the trial merge is clean → ship and the end check warn and go on.
+  2. Refused: a conflict → the undeclared refusal of today.
 
-Journey tips (`test/unit/offers.test.js`):
-  1. The first `story tip nightRun` prints nothing; the second prints the text; the third nothing.
-  2. No tip once the setting is on or was ever set; `speed` none when already turbo; an agent gets none.
+Rules (unit tests, `test/unit/hotfix.test.js`): each row and its edge (20 lines passes); `src/auth/login.ts`, `src/permissions/check.ts`, `src/secrets/load.ts` refused; router false; `blockerFix` ignores the story.
 
-Rules (unit tests, `test/unit/hotfix.test.js`): each row of value 5, its edge (exactly 20 lines passes), a renamed file, an unread base.
+Part 2 (`test/unit/short-messages-hooks.test.js`, `test/unit/workflow-map.test.js`): the session text allows the question, and unattended takes the full way.
 
-Part 2 is rule text: no test; `trickster doctor --audit` clean, and one real run of the question in a fresh project.
+Test files: `test/ship/hotfix.test.js`, `test/unit/hotfix.test.js`, `test/unit/short-messages-hooks.test.js`, `test/unit/workflow-map.test.js`.
 
-Test files: `test/ship/hotfix.test.js`, `test/unit/hotfix.test.js`, `test/unit/offers.test.js`.
+## Critique
+
+1. Tests-first fact missing outside Light → Spec value 6
+2. The session hook and `rules/workflow.md` say the opposite → Spec value 3
+3. Line parsing and a merge check are not needed → Spec value 5
+4. Auth, permission and secret folders not flagged → Spec value 5
+5. Tips are largely answered already → owner: open
+6. The question must name the cause → Spec value 1
+7. One sentence per refusal, reuse `testsFirst` → Spec value 5
+8. Never kind `hotfix`, not skill `hotfix` → Spec value 8
 
 ## Open questions, decided
 
-The owner answered none tonight; each took the recommended option.
+The owner answered none tonight.
 
-| Question | Taken | Why |
-|---|---|---|
-| Size of "one place"? | one code file, `tinyMaxLines` lines | the existing limit for tiny changes, no new setting |
-| Who builds it? | main conversation, no card | smallest way; no card save that asks for a spec |
-| How is the file declared (#1315)? | the `Hotfix cause:` line | one line, checked against the diff |
-| Should ship also demand a spec from other fixes? | no | not asked for; a later story if wanted |
-| Data loss and money? | rule and reviewer | no script reads that from a diff |
-| Hotfix question only from the second time, like tips? | no, every time | "It asks each time at first" |
-| How is a moment noticed? | trickster judges the message | works in any language; a word list does not |
-| "Stop asking" about work questions? | no tip | no one setting answers it |
-| Name clash with the `/hotfix` command for live bugs? | keep the agreed word, leave the command | renaming was not asked |
+| Question | Taken or recommended |
+|---|---|
+| **For the morning, built by nobody tonight:** tips. Leaving and "too slow / stop asking" are answered today (the leaving hook, skill settings, the two offers). Keep those and add nothing, or add second-time tips? | Recommended: keep |
+| Size of "one place"? | one code file, `tinyMaxLines` lines |
+| Who builds it? | the main conversation, no card |
+| Should ship demand a spec from other fixes? | no, not asked for |
+| Name clash with `/hotfix`? | keep the agreed word, leave the skill |
 
 ## Status
 
-- Done: draft spec, from reading the code.
-- Next: critic, then the owner's yes; then part 1's failing tests.
-- Not tried: no command of this spec was run; `trickster work turbo` from the words "turbo mode"; `check --light` recording the test-first fact for a main-conversation fix outside Light (read in `scripts/checks/cheap-gates.js`).
+- Done: draft, critique taken in.
+- Next: the owner's yes; then part 1's failing tests.
+- Not tried: no command or test of this spec was run.
