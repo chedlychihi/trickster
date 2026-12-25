@@ -37,9 +37,9 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 
 `trickster:spec-writer` writes specs, small ones you may
 1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
-   template, `## Use cases`, `## User journeys`, `## Spec values` (the exact values the user fixed, word for word; a shared spec's first heading lists its stories as `(#12, #13)`), `## Touches`, `## Alternatives and
-   non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full. The
-   others are for a feature. Older `spec`, `spec v2`, `spec v3` markers stay valid.
+   template, `## Use cases`, `## User journeys`, `## Spec values` (the user's values, word for word; a shared spec's first heading lists its stories as `(#12, #13)`), `## Touches`, `## Alternatives and
+   non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full.
+   Older `spec`, `spec v2`, `spec v3` markers stay valid.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
 2. **Critic and checklist** (below) on the spec: the critic always runs, the refinement readers are an offer (skill `feature-build` step 3); risky routes keep
@@ -47,17 +47,17 @@ The spec is built **with the user in a Q&A session** (question tool), never a wa
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
    On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
-   The hook records its last report line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
+   The hook records its last line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
    In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
    Risky cards and builder briefs require the test-writer's fact; Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
-   behaviour still gets tests first. Missing/unconfirmed Targets: refuse before tests or code.
-4. **Build** until those tests pass; affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so. the card names PC or GitHub (#956).
+   behaviour still gets tests first.
+4. **Build** until those tests pass; affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so. the card names PC or GitHub.
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
    user's look (a UI). A behaviour refinement starts with its test; a visual one uses screenshots.
    Something a person uses gets **one real run** their way (from the release, through Claude
-   Code, a fresh project for an install) before it counts as done: a fake terminal never replaces it.
-6. **Status**: at each session's end `## Status` says what is done, next and open, enough to continue from.
+   Code, a fresh project for an install) before it is done: a fake terminal never replaces it.
+6. **Status**: at each session's end `## Status` says done, next and open, to continue from.
 7. **PR** at `built`, a feature's too (trickster ships; "How it was tested": the Test plan's journeys). One feature
    in flight; never a PR built on another open PR.
 
