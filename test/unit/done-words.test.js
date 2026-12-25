@@ -45,3 +45,15 @@ test("part B: as many names as fit whole, at most three", { timeout: 120000 }, a
   assert.equal(namesThatFit(names, upTo(3)), 0, "no name is cut");
   assert.equal(namesThatFit(["only"], upTo(1000)), 1);
 });
+
+test("part B: the footers say what is still to come, a count of 0 left out", { timeout: 120000 }, async () => {
+  const { countWords, daysWords } = await load();
+  assert.equal(countWords([[1, "new"], [13, "better"], [0, "fixed"], [12, "closed"]]), "1 more new, 13 better, 12 closed");
+  assert.equal(countWords([[0, "today"], [12, "closed"]]), "12 more closed");
+  assert.equal(countWords([[0, "new"]]), "");
+  assert.equal(daysWords(16, "on Wednesday", 29), "16 more on Wednesday, then 29 days");
+  assert.equal(daysWords(16, "on Wednesday", 0), "16 more on Wednesday");
+  assert.equal(daysWords(0, "", 23), "23 more days");
+  assert.equal(daysWords(0, "", 1), "1 more day");
+  assert.equal(daysWords(0, "", 0), "");
+});

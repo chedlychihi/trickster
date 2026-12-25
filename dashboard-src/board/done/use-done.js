@@ -41,7 +41,8 @@ export function useDone(ref, open, since, rev, hold) {
       const data = await read(`since=${since}`);
       if (old.data && hold.current()) {
         const { kinds, merged, closed } = data;
-        if (!stale) set((was) => ({ ...was, failed: undefined, behind: true, data: { ...was.data, kinds, merged, closed } }));
+        // `empty`: the layout stays the one the lists were read for, also when the first story arrives
+        if (!stale) set((was) => ({ ...was, failed: undefined, behind: true, data: { ...was.data, kinds, merged, closed, empty: was.data.empty ?? (!was.data.merged && !was.data.closed) } }));
         return;
       }
       const lists = { results: await fill("results", since, data.rows, data.kinds.new + data.kinds.better + data.kinds.none, old.lists?.results.rows.length || 0) };

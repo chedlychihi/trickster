@@ -67,7 +67,7 @@ test("part B: a day says what came, New, Better, Fixed, newest first, and a day 
   assert.match(h.textOf(page, day(d.day)), /4 merged.*the last new · the first new · the better.*and 1 more/);
   assert.ok(!page.$(`${S} ${day(d.day)} [data-line]`), `closed: no rows (#${fixed})`);
   assert.match(h.textOf(page, day(plain.day)), /2 merged/);
-  assert.doesNotMatch(h.textOf(page, day(plain.day)), /Raw title/, "no text made from raw titles");
+  assert.match(h.textOf(page, day(plain.day)), /Raw title two · Raw title one|Raw title one · Raw title two/, "an undescribed one is named by its title");
   need(page, `${S} ${day(d.day)} a[href="/story/${late}"]`).click();
   await page.until(() => page.$("[data-dialog]"), 6000, "a name in the day's line opens its story");
 });
@@ -105,8 +105,25 @@ test("part B: one day stands open at a time, with its stories, the rest of them 
   assert.equal(new Set(inBig()).size, 25);
   need(page, `${S} ${day(small.day)} [data-done-open]`).click();
   await page.until(() => page.$(`${S} ${day(small.day)} [data-line="${one}"]`), 6000, "the other day");
-  assert.deepEqual(inBig(), [], "the first closed");
+  assert.equal(inBig().length, 25, "the newest day stands at the left and stays");
   assert.match(h.textOf(page, `[data-line="${one}"]`), /Small new thing/);
   need(page, `${S} ${day(small.day)} [data-done-group="closed"] [data-done-open]`).click();
   await page.until(() => /no use/.test(h.textOf(page, day(small.day))), 6000, "its closed ones");
+});
+
+test("part B: a day counts what stands at the left, and names recap name, else short title, else title, undescribed last", { timeout: 120000 }, async (t) => {
+  const w = h.world(t);
+  const d = noon(3);
+  const at = (hours) => new Date(Date.parse(d.at) + hours * HOUR).toISOString();
+  w.patch(mergedAt(w, "A long raw title", at(3)), { short: "Short raw" });
+  mergedAt(w, "Bare raw title", at(2));
+  mergedAt(w, "n", at(1), ["new", "Described one"]);
+  mergedAt(w, "Seen since", at(5), ["better", "At the left one"]);
+  const dashboard = await w.server();
+  const since = Date.parse(at(4));
+  const [row] = (await h.done(dashboard, `since=${since}`)).days;
+  assert.deepEqual([row.merged, row.left, row.what.map((one) => one.text)], [3, 1, ["Described one", "Short raw", "Bare raw title"]]);
+  const page = await h.board(t, dashboard, { storage: h.seen(since) });
+  await h.openDone(page, day(d.day));
+  assert.match(h.textOf(page, day(d.day)), /4 merged, 1 of them (at the left|above).*: Described one · Short raw · Bare raw title/);
 });
