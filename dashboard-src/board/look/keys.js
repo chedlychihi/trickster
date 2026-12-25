@@ -53,22 +53,23 @@ export function useKeys(open, onOpen, rows, box) {
       }
       return null;
     };
+    /** The line above or below, and the closed "n more" that stands before it */
     const vertical = (el,way) => {
-      const column=el?.closest("[data-column]");
-      if(column) {
-        let next=way>0 ? el.nextElementSibling : el.previousElementSibling;
-        while(next && !next.matches("[data-card],[data-idea]")) {
-          if(next.hasAttribute("data-section-more") && !next.hasAttribute("data-expanded")) { next.querySelector("button")?.click();break; }
-          next=way>0 ? next.nextElementSibling : next.previousElementSibling;
-        }
-      }
+      const column=el?.closest("[data-column]"), closed=one=>one && !one.hasAttribute("data-expanded") && one.querySelector("button");
       const list=[...(el?.closest("[data-column],[data-list],[data-section]")?.querySelectorAll(LINE) || [])].filter(one=>idOf(one)!=null && !one.closest("[hidden]"));
-      const next=list[list.indexOf(el)+way];
-      if(!next && column && way>0) {
-        const foot=[...column.children].find(one=>one.hasAttribute("data-list-foot") && !one.hasAttribute("data-expanded"));
-        if(foot) {foot.querySelector("button")?.click();return vertical(el,way);}
+      const next=list[list.indexOf(el)+way], beside=one=>way>0 ? one.nextElementSibling : one.previousElementSibling;
+      let cut;
+      if(column) {
+        for(let one=beside(el);one && !cut && !one.matches("[data-card],[data-idea]");one=beside(one)) if(one.hasAttribute("data-section-more")) cut=closed(one);
+        if(!cut && !next && way>0) cut=closed([...column.children].find(one=>one.hasAttribute("data-list-foot")));
       }
-      return next;
+      return {next,cut};
+    };
+    const step = (el,way) => {
+      const {next,cut}=vertical(el,way), show=one=>one && onOpen(openOf(one,now.current.rows,true));
+      if(!cut) {show(next);return;}
+      cut.click();
+      queueMicrotask(()=>show(vertical(el,way).next)); // the click's redraw was queued before this
     };
     const key = (event) => {
       const { open, rows } = now.current, target = event.target;
@@ -79,8 +80,10 @@ export function useKeys(open, onOpen, rows, box) {
       if (target.closest?.(CONTROL)) return; // Enter on a button is the button's
       if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
         const el=elOf(open), way=["ArrowLeft","ArrowUp"].includes(event.key) ? -1 : 1;
-        const next=["ArrowLeft","ArrowRight"].includes(event.key) ? adjacent(el,way) : vertical(el,way);
-        take(); if(next) onOpen(openOf(next,rows,true));
+        take();
+        if(["ArrowUp","ArrowDown"].includes(event.key)) {step(el,way);return;}
+        const next=adjacent(el,way);
+        if(next) onOpen(openOf(next,rows,true));
       } else if (event.key === "Enter" && !target.closest?.("a")) { take(); box.current?.querySelector("[data-look-open]")?.click(); }
     };
     document.addEventListener("click",eye);

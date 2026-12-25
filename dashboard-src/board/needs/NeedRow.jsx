@@ -14,8 +14,8 @@ import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
 const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];
 
-/** A list cut to whole rows grows by the open row's panel */
-const room = (details) => details.closest(".scroll")?.style.setProperty?.("--open", `${details.open ? details.lastElementChild?.offsetHeight || 0 : 0}px`);
+/** A list cut to whole rows grows by the open row's panel, measured once it is drawn */
+const room = (box, open) => queueMicrotask(() => box?.closest(".scroll")?.style.setProperty?.("--open", `${open ? box.lastElementChild?.offsetHeight || 0 : 0}px`));
 
 export function NeedRow({ item, entry, queue, off, clock, window: inWindow = false, hideUndo = false }) {
   const { need, row } = item, id = need.id;
@@ -23,8 +23,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
   const [changing, setChanging] = useState(false);
   const box = useRef(null), field = useRef(null);
   const state = entry ? (entry.state === "failed" ? "failed" : "answered") : "open";
-  useEffect(() => { if (state === "failed" && box.current) openAt(box.current); }, [state]);
-  useEffect(() => { if (inWindow && box.current) box.current.open = true; }, [inWindow]);
+  useEffect(() => { if ((state === "failed" || (inWindow && state === "open")) && box.current) openAt(box.current); }, [state, inWindow]); // also after Undo
   const title = row ? titleOf(row) : "A check is red";
   const hold = (said, address, body) => { setHint(""); queue.add({ id, said, address, body }); };
   const write = (verdict) => { // an answer from the field: empty says so and sends nothing
@@ -48,7 +47,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
     : ["merge", "codex"].includes(need.kind) ? <button type="button" class="btn" data-row-button onClick={copyRow}>{copied ? "Copied" : `Copy ${need.kind === "codex" ? "collect" : "merge"}`}</button>
       : <button type="button" class="btn" data-row-button onClick={unfold}>{VERBS[need.kind]}</button>);
   return (
-    <Opener class="need row-line" boxRef={box} defaultOpen={inWindow} data-need={id ?? need.run} data-kind={need.kind} data-state={state} sign={inWindow} endSign={inWindow} onOpen={() => room(box.current)} head={inWindow ? <>
+    <Opener class="need row-line" boxRef={box} defaultOpen={inWindow} data-need={id ?? need.run} data-kind={need.kind} data-state={state} sign={inWindow} endSign={inWindow} onOpen={(open) => room(box.current, open)} head={inWindow ? <>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
         <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
         {undo || <span class="act">{VERBS[need.kind]}</span>}

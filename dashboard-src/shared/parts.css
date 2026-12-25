@@ -111,11 +111,12 @@
 .rc:hover{color:var(--text)}
 .sl-title{display:flex;align-items:center;min-width:0;position:relative}
 .sl-title>.sl-a,.sl-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.sline.own .sl-title>.sl-a{flex:0 1 auto}
 .sl-actions{display:none;position:absolute;right:0;top:50%;transform:translateY(-50%);align-items:center}
 .sl-actions .copy-n{opacity:1}
-:is(.sline,.prow,.now-row,.kid,.done-r):is(:hover,:focus-within) .sl-actions{display:flex}
-:is(.sline,.prow,.now-row,.kid,.done-r):is(:hover,:focus-within) .sl-title:has(.sl-actions)>.sl-a{margin-right:48px}
-:is(.sline,.prow,.now-row,.kid,.done-r):is(:hover,:focus-within) .rc{display:inline-flex}
+:is([data-agent],[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut):is(:hover,:focus-within) .sl-actions{display:flex}
+:is([data-agent],[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut):is(:hover,:focus-within) .sl-title:has(.sl-actions)>.sl-a{margin-right:48px}
+:is([data-agent],[data-card],[data-idea],[data-done-card],.prow,.now-row,.kid,.done-shut):is(:hover,:focus-within) .rc{display:inline-flex}
 .ki{position:relative}
 .ki>.rc{position:absolute;top:3px;right:8px}
 .ki:is(:hover,:focus-within)>.rc{display:inline-flex}

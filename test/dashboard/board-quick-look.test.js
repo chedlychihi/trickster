@@ -191,3 +191,22 @@ test("#1346 C: a click on a card's eye opens the quick view", { timeout: 120000 
   await page.until(() => look(page), 6000, "the quick view");
   assert.match(words(look(page)), /Cart total/);
 });
+
+test("#1346 C: down opens a cut To do section and shows its next card; on the column's last card it stays", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  w.line(Array.from({ length: 24 }, (_, n) => w.add(`Planned ${n + 1}.`)));
+  const page = await open(t, await w.server());
+  const cards = () => [...page.$$('[data-column="todo"] [data-card]')];
+  assert.equal(cards().length, 11, "6 in the plan, 5 of Later: that section is cut");
+  const shown = cards()[10];
+  await opened(page, shown);
+  press(page, look(page), "ArrowDown");
+  await page.until(() => cards().length === 24, 6000, "the section open");
+  const title = (el) => words(el.querySelector("[data-card-title]"));
+  await page.until(() => words(look(page)).includes(title(cards()[11])), 6000, "the next card, drawn by the click");
+  const last = cards().at(-1);
+  await opened(page, last);
+  press(page, look(page), "ArrowDown");
+  await page.until(() => !page.pending(), 6000, "at rest");
+  assert.ok(words(look(page)).includes(title(last)), "still the last card");
+});

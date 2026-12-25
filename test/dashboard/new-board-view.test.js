@@ -150,6 +150,7 @@ test("a change to one story moves only its own card: the others, the open strips
   const dashboard = await serve(t, where.main);
   const page = await board(t, dashboard);
   page.$('[data-strip="agents"] summary').click(); // not the Plan: it names every story, the changed one too (#965)
+  await page.until(() => !page.pending(), 6000, "the reports in the open strip");
   openRow(page, 5);
   const [others, strip, open] = [[2, 3, 5].map((id) => cardOf(page, id)), page.$('[data-strip="agents"]'), page.$('[data-need="5"]')];
   page.doc.log.length = 0;

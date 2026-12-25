@@ -1,4 +1,4 @@
-// A story's texts: a title from the user's text (its whole first line), the limits (a step or details stored
+// A story's texts: a title from the user's text (its first line, cut at a word), the limits (a step or details stored
 // whole up to their limit, a longer one refused, never cut), and the one-line clip of what is printed.
 // Tests: test/story/phase3-stories.test.js.
 const MAX_TITLE = 120;
@@ -9,11 +9,13 @@ const PRINT_CLIP = 200;
 const clean = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
 const iso = (ms) => new Date(ms ?? Date.now()).toISOString();
 
-/** { title } from a text's whole first line, or { error } when it is empty */
+/** { title } from a text's first line ("…" at a word past 120 characters; wholeTitle shows it whole), or { error } when it is empty */
 function titleFromText(text) {
   const first = String(text ?? "").split(/\r?\n/).map(clean).find(Boolean);
   if (!first) return { error: "Write the story first" };
-  return { title: first };
+  if (first.length <= MAX_TITLE) return { title: first };
+  const space = first.lastIndexOf(" ", MAX_TITLE - 1);
+  return { title: `${first.slice(0, space > 40 ? space : MAX_TITLE - 1).trim()}…` };
 }
 
 /** Recover a legacy cut only when the details identify the same title. */

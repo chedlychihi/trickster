@@ -125,10 +125,10 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   const rightSay = daysWords(right.openHead ? below(right, "open") : 0, openName, daysBelow);
   // one column: the left half's counts and the days; with nothing left above, what the right half would say
   const oneSay = leftSay ? countWords([...leftParts, [daysBelow, daysBelow === 1 ? "day" : "days"]]) : rightSay;
-  const foot = (box,say,view,read) => {
+  const foot = (box,say,view,read,at = boxes.indexOf(box)) => { // `at`: whose words; one column has its own
     const side=boxes.indexOf(box);
-    if(!tall[side] && !view.top) smallSay.current[side]=say;
-    return data && size.value < 20 && (smallSay.current[side] || tall[side]) && <Foot say={smallSay.current[side]} expanded={tall[side]} below={tall[side] ? Object.values(view.below).reduce((a,b)=>a+b,0) : 0} onClick={onward(box,say,read)} />;
+    if(!tall[side] && !view.top) smallSay.current[at]=say;
+    return data && size.value < 20 && (smallSay.current[at] || tall[side]) && <Foot say={smallSay.current[at]} expanded={tall[side]} below={tall[side] ? Object.values(view.below).reduce((a,b)=>a+b,0) : 0} onClick={onward(box,say,read)} />;
   };
   const height=side=>HEAD+Math.max(size.value,tall[side] ? size.value>=12 ? 20 : 12 : 0)*ROW;
 
@@ -153,7 +153,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
       {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />
-        <div class="done-pair" ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
+        <div class="done-pair" style={{"--high":`${height(0)}px`}} ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
           <div class="done-half" data-half="left" style={{"--high":`${height(0)}px`}}>
             <div class="scroll" data-done-scroll data-under={left.top ? "" : undefined} ref={boxes[0]} onScroll={scrolled(readLeft)}>
               {data.report && <div class="done-report"><Report report={data.report} clock={clock} reports={reports} /></div>}
@@ -177,7 +177,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
         </div>
         <Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />
       </div>}
-      {data && (oneSay || left.top > 0) && <div class="done-one-foot"><Foot say={oneSay} onClick={onward(boxes[0], oneSay, () => { readLeft(); readRight(); })} /></div>}
+      {data && <div class="done-one-foot">{foot(boxes[0], oneSay, { ...left, below: { ...right.below, ...left.below } }, () => { readLeft(); readRight(); }, 2)}</div>}
       {line && <Foot>{line}</Foot>}
     </Section>
   );

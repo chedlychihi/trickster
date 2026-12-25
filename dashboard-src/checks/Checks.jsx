@@ -146,7 +146,7 @@ export function Checks({ state, store }) {
             return <div data-group key={key}>
               <div class="checks-group-head" data-group-head><h3>{groupName(group)}</h3><span>{tab === "failed" ? `${group.shown.length} of ${group.total}` : sumOf(group, index)}</span></div>
               {rows.map((row) => rowOf(row, group))}
-              {group.shown.length > ROWS + 1 && <Foot below={group.shown.length-ROWS} expanded={more.includes(key)} onClick={() => setMore(list => list.includes(key) ? list.filter(one => one!==key) : [...list,key])} data-more />}
+              {!query && tab !== "failed" && group.shown.length > ROWS + 1 && <Foot below={group.shown.length-ROWS} expanded={more.includes(key)} onClick={() => setMore(list => list.includes(key) ? list.filter(one => one!==key) : [...list,key])} data-more />}
             </div>;
           })}
           {query && !shown.length && <p class="checks-none">No check matches “{query}”.</p>}

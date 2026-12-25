@@ -1,4 +1,4 @@
-﻿// The Plan's Tracks keep their order under the pointer; stories arrive together and grow as one list.
+// The Plan's Tracks keep their order under the pointer; stories arrive together and grow as one list.
 import { useRef, useState } from "preact/hooks";
 import { CopyNumber } from "../../shared/Copy.jsx";
 import { RightClick } from "../../shared/RightClick.jsx";

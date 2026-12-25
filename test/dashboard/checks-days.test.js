@@ -50,6 +50,9 @@ test("part E: 7 stories of a night give 5 rows, red first, and '2 more'; a part 
   assert.equal(groupKeys(night()).length, 5);
   assert.equal(groupKeys(night())[0], String(ids[0]), "red first");
   assert.match(words(night().querySelector("[data-more]")), /2 more/);
+  require("../helpers/new-board-sample").type(page, page.$("input[data-search]"), "Story");
+  await page.until(() => groupKeys(night()).length === 7, 6000, "every match");
+  assert.equal(night().querySelector("[data-more]"), null, "no foot that does nothing (#1346)");
   assert.match(textOf(page, "[data-often]"), /often/);
   assert.doesNotMatch(textOf(page, "[data-often]"), /rare/);
 });
