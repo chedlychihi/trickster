@@ -26,7 +26,7 @@ const later = () => { const d = new Date(Date.now() + 2 * 36e5); return `${Strin
 
 const CLAUDE = { TRICKSTER_AGENT: "", CLAUDECODE: "1" };
 /** an agent's line as the hook writes it, for the verbs whose text the hook already refuses an agent */
-const agentLine = (p, agent, command) => logCall(p.state, { agent, cwd: p.wt, cmd: storyText(command, undefined, { agent: true }) });
+const agentLine = (p, agent, command) => logCall(p.state, { agent, cwd: p.wt, cmd: storyText(command, { agent: true }) });
 
 /** the command as the live hook fact-guard logs it (agent null: the main conversation), then moved `seconds` into the past */
 function hooked(p, agent, command, seconds = 0) {
@@ -207,7 +207,7 @@ test("each different merge of one typed line passes once, and a later agent call
   const dir = oneLine(t, "trickster merge 1 --auto && trickster merge 2 --auto");
   for (const words of ["1 --auto", "2 --auto"]) assert.equal(ask(dir, words), null, words);
   for (const words of ["1 --auto", "2 --auto"]) assert.match(String(ask(dir, words)), /already answered/, words);
-  logCall(dir, { agent: "pr-shipper", cmd: storyText("for n in 1 2; do trickster merge $n --auto; done", undefined, { agent: true }) });
+  logCall(dir, { agent: "pr-shipper", cmd: storyText("for n in 1 2; do trickster merge $n --auto; done", { agent: true }) });
   for (const words of ["1 --auto", "2 --auto"]) assert.notEqual(ask(dir, words), null, words);
 });
 
