@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { ROOT } = require("../helpers/project");
 const { LABELS, ANSWERS, sectionOf, specText } = require("../helpers/probe-spec");
+const { specText: v4Spec } = require("../helpers/spec-ready");
 
 const lib = (...parts) => require(path.join(ROOT, ...parts)); // inside each test: one missing module fails its tests only
 const FILE = "docs/specs/probe.md";
@@ -25,6 +26,17 @@ test("lint: a spec v3 doc without the section is refused naming the missing sect
 test("lint: a label missing is refused naming it", () => {
   const text = sectionOf().split("\n").filter((line) => !line.startsWith("Wins:")).join("\n");
   assert.match(problemsOf(v3(text)).join("\n"), /Wins/);
+});
+
+// #1345 value 1
+test("lint: every missing section is named in one call, the first misplaced one only, a missing one once", () => {
+  const text = (parts) => v4Spec(1, { parts, critique: false });
+  const three = problemsOf(text({ "Design probe": "", Rollout: null, Contract: null }));
+  assert.equal(three.length, 3, three.join("\n"));
+  for (const pattern of [/"## Rollout" is missing/, /"## Contract" is missing/, /section "## Design probe" is empty/]) assert.equal(three.filter((one) => pattern.test(one)).length, 1, `${pattern} in:\n${three.join("\n")}`);
+  const moved = `${text({}).replace(/## Rollout\n\n[^#]*/, "")}\n## Rollout\n\nNone.\n`;
+  assert.equal(problemsOf(moved).length, 1, problemsOf(moved).join("\n"));
+  assert.equal(problemsOf(text({ "Spec values": null })).length, 1, "Use cases needs Spec values: not reported without them");
 });
 
 // specs merged the same day put it after Wins: an order rule would refuse them

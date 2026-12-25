@@ -61,6 +61,8 @@ function faults(top, plan, parts, skipped, secrets) {
     if (!part) { if (!(skipped && /^(pr|issue):/.test(id))) out.push(`${id}: not found in the project, so git does not hold it as planned`); continue; }
     if (!DO.includes(row.do)) out.push(`${id}: "do" must be one of ${DO.join(", ")}`);
     if (!String(row.why || "").trim()) out.push(`${id}: a row without a reason`);
+    // #1345: setup writes into CLAUDE.md, so --check would read it as still there for ever
+    if (row.id === "rules:CLAUDE.md" && ["retire", "replace"].includes(row.do)) out.push(`${id}: "do" cannot be retire or replace, because setup writes into this file: use keep, and for each line that goes add an entry to "items" with "file", "lines" and "left" (the reason)`);
     if (row.sha !== part.sha) out.push(`${id}: changed since it was read: run trickster audit --json again`);
     for (const file of [part.file, part.script]) if (file && changed.has(file)) out.push(`${id}: uncommitted work in ${file}: commit or undo it first`);
     if ([part.file, part.script].some((file) => file && hidden.has(clean(file))) && !["yours", "keep", "leave"].includes(row.do)) out.push(`${id}: holds a secret: only yours, keep or leave`);
@@ -115,21 +117,31 @@ function planCommand(top, file, { found, skipped, state, out, err }) {
 /** Every story the plan still lacks: { entry (gets `story`), title, mark, text } */
 function wanted(top, plan, env) {
   const jobs = [];
+  // #1345: a set-aside test titled as a plan item is that item's job: one story, both numbered
+  const key = (title) => titleFromText(String(title).replace(/[^\S ]|[\p{Cc}\p{Cf}]/gu, "")).title;
+  const titled = (one) => one.title || `Repair ${one.file}`;
+  const pairOf = (one) => plan.items.find((item) => item.title && key(item.title) === key(titled(one)));
+  for (const one of plan.broken.filter((entry) => entry.story)) { const item = pairOf(one); if (item && !item.story) item.story = one.story; }
   for (const item of plan.items.filter((one) => one.title && !one.story)) {
     if (secretAt(top, plan.base, item.file)) throw new Error(`${clean(item.file)}: holds a secret: nothing of it becomes a story`);
     const [, from, to] = /^(\d+)(?:-(\d+))?$/.exec(String(item.lines)) || [];
     const base = git(top, ["show", `${/^[0-9a-f]{7,64}$/.test(plan.base) ? plan.base : "HEAD"}:${item.file}`]);
     const whole = base.status === 0 && from ? base.stdout.split(/\r?\n/).slice(from - 1, Number(to || from)).join("\n") : "";
-    jobs.push({ entry: item, title: item.title, mark: `plan:${item.file} ${item.lines}`, text: `${item.file}:${item.lines}\n${whole}` });
+    jobs.push({ entry: item, also: [], title: item.title, mark: `plan:${item.file} ${item.lines}`, text: `${item.file}:${item.lines}\n${whole}` });
   }
-  for (const one of plan.broken.filter((entry) => !entry.story)) jobs.push({ entry: one, title: one.title || `Repair ${one.file}`, mark: `test:${one.file}`, text: `${one.file}, set aside since ${one.since}` });
+  for (const one of plan.broken.filter((entry) => !entry.story)) {
+    const title = titled(one), item = pairOf(one);
+    if (item?.story) one.story = item.story;
+    else if (item) jobs.find((job) => job.entry === item).also.push(one);
+    else jobs.push({ entry: one, also: [], title, mark: `test:${one.file}`, text: `${one.file}, set aside since ${one.since}` });
+  }
   const prs = plan.parts.filter((row) => /^(pr|issue):\d+$/.test(row.id) && row.do === "turn into" && !row.story);
   if (prs.length) {
     const titles = new Map(require("./remote").remote(top, env).parts.map((part) => [part.id, part.title]));
     for (const row of prs) {
       if (!titles.has(row.id)) throw new Error(`${row.id}: could not be read on GitHub`);
       const [kind, number] = row.id.split(":");
-      jobs.push({ entry: row, title: `${kind === "pr" ? "Finish PR" : "Issue"} #${number}: ${titles.get(row.id)}`, mark: row.id, text: kind === "pr" ? `pull request #${number}: its branch stays` : `GitHub issue #${number}` });
+      jobs.push({ entry: row, also: [], title: `${kind === "pr" ? "Finish PR" : "Issue"} #${number}: ${titles.get(row.id)}`, mark: row.id, text: kind === "pr" ? `pull request #${number}: its branch stays` : `GitHub issue #${number}` });
     }
   }
   return jobs;
@@ -153,6 +165,7 @@ function stories(top, { env, out, err }) {
   const taken = new Set([...list(plan.items), ...list(plan.broken), ...list(plan.parts)].map((one) => String(one.story)));
   let jobs;
   try { jobs = wanted(top, { ...plan, items: list(plan.items), broken: list(plan.broken), parts: list(plan.parts) }, env); } catch (error) { return refuse(error.message); }
+  writeJson(file, plan); // an entry linked to a story made before has no job of its own
   for (const job of jobs) {
     const title = titleFromText(String(job.title).replace(/[^\S ]|[\p{Cc}\p{Cf}]/gu, ""));
     if (title.error) return refuse(`${job.mark}: ${title.error}`);
@@ -165,7 +178,7 @@ function stories(top, { env, out, err }) {
       if (done.error) return refuse(`${job.mark}: ${done.error}`);
       id = done.item.id;
     }
-    job.entry.story = nameOf(id);
+    for (const entry of [job.entry, ...job.also]) entry.story = nameOf(id);
     taken.add(job.entry.story);
     writeJson(file, plan); // after each one, so a stop halfway makes none twice
     out(`${job.entry.story} ${clean(title.title)}`);

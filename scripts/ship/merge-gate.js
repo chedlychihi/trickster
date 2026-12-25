@@ -15,7 +15,7 @@ const { withBase } = require("../lanes/base-worktree");
 const { allLanes, makePlan, fullOnly, mergeBase, matches } = require("../lanes/plan");
 const { cacheFor, runCachedLane } = require("../lanes/cache");
 const { isApproved, refusal } = require("../lanes/approval");
-const { unapprovedText, configChanges, configAtBase } = require("../lanes/unapproved");
+const { unapprovedText, configChanges, configAtBase, newCommands } = require("../lanes/unapproved");
 const { audit } = require("../audit/run");
 const { lintFile, linesOnBase } = require("../checks/cheap-gates");
 const { specCasesOf } = require("../lib/config-work");
@@ -238,6 +238,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       if (notes.length) console.log(`Audit note (not blocking): ${notes.join(", ")}`);
       if (full) gate.proofSha = commit; // the merged fact records the exact full run, including a temp merge
       console.log(`Merge gate green: ${lanes.map((lane) => lane.name).join(", ")}; no new audit findings in changed files`);
+      for (const name of newCommands(root, config, commit)) warn(`lane ${name}: this PR adds it or changes its command; this local check used the base branch's lanes, so the new command did not run here`);
     }, { ...WORKTREES, commit, config: gate.config });
   } finally {
     try { git(root, "update-ref", "-d", ref); } catch (error) { warn(`could not remove ${ref} (${error.message.split("\n")[0]})`); }

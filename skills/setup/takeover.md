@@ -24,7 +24,7 @@ In doubt: **keep**. **Replace** and **retire** name a file and line, or the tric
 | Skill, command | keep; steps may turn into a skill; a second ship or commit flow: replace |
 | Claude Code hooks, same event as trickster's | replace only when every case it refuses is listed and trickster refuses each; else keep, both run |
 | Own git hooks | keep, chained after trickster's (setup step 3) |
-| `CLAUDE.md`, rule files | each line's home by rule `playbook-homes`, a risky one (its step 3) stays without its own yes; a line against a safety gate: retire, named word for word |
+| `CLAUDE.md`, rule files | each line's home by rule `playbook-homes`, a risky one (its step 3) stays without its own yes; a line against a safety gate: retire, named word for word; `CLAUDE.md` itself is always **keep**: each line that goes is an `items[]` entry with `left` |
 | Plan file | working alone: turn into stories, the file goes; a team: keep, only ticked items |
 | Test, lint, build command | turn into a lane |
 | CI file | keep; same commands only and checks on GitHub: replace |

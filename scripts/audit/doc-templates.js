@@ -32,24 +32,26 @@ function templateProblems(docs, templates = TEMPLATES, { specCases = "block" } =
     const wanted = templates[name];
     if (!wanted) { problems.push({ file, text: `${file}: unknown template "${name}" (${Object.keys(templates).join(", ")})` }); continue; }
     const headings = headingsOf(text);
-    let from = 0, hard = false;
+    let from = 0, moved = false;
     for (const heading of wanted) {
       const at = headings.indexOf(heading, from);
       if (at >= 0) { from = at + 1; continue; }
-      const level = levelOf(heading, specCases);
-      problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${headings.includes(heading) ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})`, ...level });
-      if (level.level) continue; // a warning never stops the loop or skips the checks below
-      hard = true;
-      break;
+      // #1345: every missing section is named, the first misplaced one only (all after it would read as misplaced too)
+      const level = levelOf(heading, specCases), there = headings.includes(heading);
+      if (there && moved) continue;
+      if (there && !level.level) moved = true;
+      problems.push({ file, text: `${file}: template ${name}: section "## ${heading}" ${there ? "is out of order" : "is missing"} (order: ${wanted.join(" · ")})`, ...level });
     }
-    if (hard) continue;
+    // the checks inside a section run when the sections they read are there, so a missing one is named once
+    const has = (...sections) => sections.every((one) => wanted.includes(one) && headings.includes(one));
     // a spec v3 doc's Design probe section: the labels, the answers' length and "none" (rule design-probe)
-    if (name.startsWith("spec") && wanted.includes("Design probe")) {
+    if (name.startsWith("spec") && has("Design probe")) {
       for (const problem of require("../story/probe-section").probeSection(text).problems) problems.push({ file, text: `${file}: template ${name}: ${problem}` });
     }
     if (wanted.includes(CASE_HEADINGS[0])) {
       const { useCaseProblems, journeyProblems } = require("../story/use-cases");
-      for (const problem of [...useCaseProblems(text), ...journeyProblems(text)]) problems.push({ file, text: `${file}: template ${name}: ${problem}`, ...levelOf(CASE_HEADINGS[0], specCases) });
+      const inside = [...(has("Use cases", "Spec values") ? useCaseProblems(text) : []), ...(has("User journeys", "Test plan") ? journeyProblems(text) : [])];
+      for (const problem of inside) problems.push({ file, text: `${file}: template ${name}: ${problem}`, ...levelOf(CASE_HEADINGS[0], specCases) });
     }
   }
   return problems;

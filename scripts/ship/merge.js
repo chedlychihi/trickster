@@ -5,7 +5,7 @@ const path = require("node:path");
 const { context, baseGate, trustedBranches, requireRepo, git } = require("./context");
 const { linkedStory } = require("./story");
 const { checkBody } = require("../hooks/pr-format");
-const { readFacts, codexVerdicts } = require("../story/facts");
+const { readFacts, codexVerdicts, handVerdicts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
 const { tryMachineLock } = require("../lib/artifacts");
@@ -94,7 +94,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   const carry = AC.atGate(ctx, gate, store, story, pr, { unread: Boolean(unread) });
   // #1181: a screen story needs its design check; every merge path comes through here
   collect(() => problems.push(require("./design-gate").refusal(ctx.root, { store, config: gate.config, story, base: pr.baseRefName || gate.config.branches.base, head: pr.headRefOid, files })));
-  if (story) { const line = codexVerdicts(store, story, pr.headRefOid, carry); if (line) console.log(line); }
+  if (story) for (const line of [codexVerdicts(store, story, pr.headRefOid, carry), ...handVerdicts(store, story, pr.headRefOid, carry)]) if (line) console.log(line);
   problems.push(...Refusal.reviews(ctx, gate, store, story, pr, profile, unread, carry, approved), story && Refusal.lows(store, story), story && Refusal.lines(store, story, files || undefined));
   // #1172 value 16: a round cap the orchestrator answered: its approval holds at its sha, and while unattended only --auto takes it
   const head = String(pr.headRefOid).toLowerCase(), list = story ? readFacts(store.factsFile).facts : [], refs = story ? refsOf(store, story) : [];
