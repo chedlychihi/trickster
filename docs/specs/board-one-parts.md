@@ -173,6 +173,7 @@ Each is built as recommended unless the owner says otherwise.
 | `dashboard-look.md`'s component table | the build PR names the four parts there |
 
 ## Critique
+Draft read: ux-reviewer 25-12 at eda40dc237c7aea624256601b49f4f72a69b2681
 Critic: spec-reviewer 25-12 at a0d16dd1, 8 findings
 - the opener's state and timing were open → taken, data file "Openers"
 - A's first commit and C's files were incomplete → taken, Parts, data file "Files"
