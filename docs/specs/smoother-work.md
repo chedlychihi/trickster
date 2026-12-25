@@ -36,7 +36,8 @@ Leaving and off: none: nothing is created or switched on
 
 | Part | One concern | Build items |
 |---|---|---|
-| Numbers | counts and names say what was measured; no guard | 5 |
+| Numbers | counts and names say what was measured; no guard | 4 |
+| The last line | `trickster check` ends with one result line | 1 |
 | The refusal line | refusal texts say the way out; decide nothing; security-reviewer | 3 |
 
 ## Spec values
@@ -47,7 +48,7 @@ Leaving and off: none: nothing is created or switched on
 4. The retro's `leadMedian` is named "pull request open to merge".
 5. `trickster check` prints one last line, after the log and the `cause:` line: `Check GREEN`, `Check RED: <files>` (lane names when no file is known) or `Check stopped: <reason>`.
 6. `git-flags` refusals, one line:
-   - from the substitution backstop: `git-flags: this line mixes "<word>", <runner> and $( ) or a backtick. Text or a script: use the Write tool. A command: run it alone, without $( ).`
+   - from the substitution backstop: `git-flags: text or a script: use the Write tool. A command: run it alone, without $( ) or a backtick (<word> reached through <runner> can't be checked).`
    - from the per-command reading of an interpreter: `git-flags: <runner> code holds "<word>": write it to a file with the Write tool, then run <runner> <file>`
    - from the per-command reading of another runner: as today.
 7. `spec-ready` reads only the first table of `## Parts` and names the row that does not fit.
@@ -78,15 +79,12 @@ Leaving and off: none: nothing is created or switched on
 | `scripts/story/ready-check.js` | 7 | `spec-ready.js` |
 | `scripts/story/spec-ready.js` (185 lines) | 8 | `story spec-ready` |
 
-**Gone or changed**: changed `reached through` text (The refusal line); changed `Right at the first check` (Numbers).
+**Gone or changed**: none for the refusal line: the words `reached through <runner> can't be checked` stay, so no old test changes; changed `Right at the first check` (Numbers).
 
 **Old tests**
 
 | Test file | Do | What | Part |
 |---|---|---|---|
-| `test/helpers/git-flags.js:33` | update | the `nested` pattern | The refusal line |
-| `test/install/setup-install.test.js:62-64,164,243` | update | refusal text | The refusal line |
-| `test/unit/guard-message.test.js:19` | update | refusal text and its order | The refusal line |
 | `test/story/first-try-line.test.js` | update | the line's words | Numbers |
 
 **Lanes**: not tried.
@@ -167,7 +165,7 @@ Later, not now: the second identical refusal, after the new line is measured.
 Critic: spec-reviewer 26-12 at 30aff354, 8 findings
 - 1: declined: nothing is loosened; the three dates, the table and the passing lines are under "For the owner"
 - 2: → Spec value 6: text only; no heredoc rule is built
-- 3: → Spec value 6: the Write tool first; the pinned tests are in Old tests
+- 3: → Spec value 6: the Write tool first; the pinned words stay
 - 4: declined: not built now; its definition is under "For the owner"
 - 5: → Spec value 4: the lead time rework is dropped
 - 6: → Spec value 5: one last line
