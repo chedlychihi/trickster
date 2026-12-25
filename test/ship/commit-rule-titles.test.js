@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, templateSet } = require("../helpers/project");
-const { shipping, until, log, put } = require("../helpers/ship");
+const { shipping, openPr, until, log, put, read } = require("../helpers/ship");
 const { approving } = require("../helpers/review-hook");
 const { parallel } = require("../helpers/parallel-builds");
 const { NAMES, both } = require("../helpers/ci-clock");
@@ -33,20 +33,30 @@ test("the ref at the end of a type: title is read back and taken off", T, () => 
 });
 
 /** `ship --title <title>` of story a-1, under the commit rule `rule` when one is given → the created PR's title */
-function shippedTitle(t, title, rule) {
+function shippedTitle(t, title, rule, { draft = false } = {}) {
   const p = shipping(t, { template: templates });
   p.commit("A/input.txt", "two");
   const added = p.run("story", ["add", "A change", "--kind", "chore", "--branch", "feature/x"], { cwd: p.main });
   assert.equal(added.status, 0, added.stderr);
   openStore(p.main).setClone("a");
   if (rule) commitHook(p.main, rule);
+  if (draft) {
+    openPr(p);
+    put(p.dir, "github.json", JSON.stringify(read(p.file).map((pr) => ({ ...pr, isDraft: true }))));
+    p.env = { ...p.env, TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh-draft.js") };
+  }
   const done = p.run("ship", ["--title", title, "--body", p.body, "--story", "1"]);
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
-  return titleOf(created(p)[0]);
+  return draft ? read(p.file)[0].title : titleOf(created(p)[0]);
 }
 
 test("ship opens the PR of a type: title with the ref at the end", T, (t) => {
   assert.equal(shippedTitle(t, "feat: cart"), "feat: cart (a-1)");
+});
+
+// #1345 value 2: an open draft is retitled, not left with its old title
+test("ship gives an open draft PR the chore: title where the commit rule refuses its own", T, (t) => {
+  assert.equal(shippedTitle(t, "Gift vouchers", TYPED, { draft: true }), "chore: gift vouchers (a-1)");
 });
 
 // #1345 value 2 (docs/specs/trial-finds-2.md, journey ship-merge 1)

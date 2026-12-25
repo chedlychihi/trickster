@@ -15,7 +15,7 @@ const { appendRun, read: readRuns } = require("../lib/runs");
 const { gh, ghJson } = require("../lib/gh");
 const { readChecks, report } = require("./pr-checks");
 const { results } = require("./ci-result");
-const { refOf, prTitle } = require("../story/clone");
+const { refOf, prTitle, ruledTitle } = require("../story/clone");
 const { isProtected, isStoryBranch } = require("../lib/branches");
 const { acquireHeavy, waiting } = require("../lib/heavy-slot");
 const { currentMode } = require("../lib/workflow-mode");
@@ -178,7 +178,7 @@ async function ship(ctx, opts) {
     step("push", "green"); step("PR", "running");
     let pr = find();
     const ref = story && refOf(story.id, store.clone());
-    const title = ref ? prTitle({ id: story.id, title: opts.title }, store.clone()) : opts.title;
+    const title = ref ? ruledTitle(ctx.root, prTitle({ id: story.id, title: opts.title }, store.clone()), ref) : opts.title;
     let created = false; // a draft this ship makes has its title and body already
     if (!pr) {
       try {

@@ -63,10 +63,17 @@ function prTitle(item, clone) {
 /** The title of a strict project that has no type: "chore: <title> (<ref>)", at most 100 characters */
 const choreTitle = (title, ref) => `${`chore: ${title.charAt(0).toLowerCase()}${title.slice(1)}`.slice(0, 97 - ref.length).trimEnd()} (${ref})`;
 
+/** #1345: ship's title under the project's commit rule: one it refuses becomes choreTitle's; a type: title stays */
+function ruledTitle(root, title, ref) {
+  if (isTyped(title)) return title;
+  const main = require("../lib/main-checkout").mainCheckout(root) || root;
+  return require("../lib/commit-words").unseen(main, { subject: title }).strict ? choreTitle(titleWithoutRef(title), ref) : title;
+}
+
 /** A PR title without its ref ("a-7: Cart" → "Cart", "feat: cart (a-7)" → "feat: cart") */
 const titleWithoutRef = (title) => {
   const text = String(title ?? "").replace(/^\[?[a-z]-\d+(?:\]|:)\s*/, "").trim();
   return isTyped(text) ? text.replace(TAIL, "") : text;
 };
 
-module.exports = { CLONE_FILE, isClone, cloneIdOf, setCloneId, refOf, parseRef, refIn, branchName, slug, isTyped, prTitle, choreTitle, titleWithoutRef };
+module.exports = { CLONE_FILE, isClone, cloneIdOf, setCloneId, refOf, parseRef, refIn, branchName, slug, isTyped, prTitle, choreTitle, ruledTitle, titleWithoutRef };

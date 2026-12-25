@@ -30,6 +30,14 @@ function configAtBase(root, base, head = "HEAD") {
   try { return parseConfig(git(root, "show", `${mergeBase(root, base, head)}:${CONFIG_FILE}`)); } catch { return null; }
 }
 
+/** #1345: the lanes `commit`'s config adds or gives another command than `config`'s; an unreadable one: none */
+function newCommands(root, config, commit) {
+  let head;
+  try { head = parseConfig(git(root, "show", `${commit}:${CONFIG_FILE}`)); } catch { return []; }
+  const ran = new Map(allLanes(config).map((lane) => [lane.name, lane.command]));
+  return allLanes(head).filter((lane) => ran.get(lane.name) !== lane.command).map((lane) => lane.name);
+}
+
 /** The same for the plan (#1274), read only when a group has no files: the check starts no git it does not need */
 const baseForPlan = (root, base, config) => (allLanes(config).some((lane) => !lane.files?.length) ? configAtBase(root, base) : null);
 
@@ -77,4 +85,4 @@ function unapprovedText(rows, root, footer = "Approve them from the main convers
     footer].join("\n");
 }
 
-module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges, configAtBase, baseForPlan };
+module.exports = { noLanes, DEFAULT_CHECK, screenshotCommand, laneRows, unapprovedLanes, unapprovedText, configChanges, configAtBase, baseForPlan, newCommands };
