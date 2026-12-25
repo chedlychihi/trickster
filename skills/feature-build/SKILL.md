@@ -46,14 +46,14 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    A card on the tiny route (`card save` prints it) skips this review and the test-writer:
    one builder writes the failing-test commit and ends its report with the `tests-written` fact line before the fix commit.
 4. **Tests first**, before any feature code: `trickster:test-writer` writes the failing journey and rule tests, commits
-   "Tests first: <feature> (failing)" and ends its report with the `fact: tests-written …` line (the stop hook records it, never `story fact`). Each test fails because the feature is
+   "Tests first: <feature> (failing)" (a project's commit rule: the form in rule feature-spec) and ends its report with the `fact: tests-written …` line (the stop hook records it, never `story fact`). Each test fails because the feature is
    missing, never a typo or a missing import. Without that fact no card and no `trickster:builder` start (the tests-first gate).
 5. **The build**: the job card (skill `orchestrate`, `job-card.md`), then `trickster:builder`; or the main conversation
    itself in Light mode. Affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so; the card names PC or GitHub. Never the full suite or `npm test`.
    Tiny route: owner rounds stay with that builder; one card-reviewer review on the whole branch at the end.
 6. **Self-preview**: read every screen or output the feature shows as its user before asking anyone to look; fix
    what is wrong as refine round 1, each fix with its test.
-7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then `trickster story look-shown <id>` (the owner's "Look OK" in the chat is read only after it; the typed `story fact <id> look-ok --by you` is the fallback), then what to change, test first.
+7. **The user's look** (a UI, `ui.lookStep`): the pictures first, then `trickster story look-shown <id>` (the owner's "Look OK" in the chat is read only after it; the typed `story fact <id> look-ok --by you` is the fallback), then what to change, test first. Under `autoLook` with the head approved: no `look-shown`, no question (skill `ship-a-branch`).
 8. **Status**: at the end of each session, update the spec's `## Status` and commit it.
 9. **Before the PR**: the docs the change made wrong; `trickster doctor --audit`; ship runs the full suite once.
 10. **PR at `built`** (trickster ships, a feature's too; skill `pr-format`); "How it was tested" = the Test plan's
