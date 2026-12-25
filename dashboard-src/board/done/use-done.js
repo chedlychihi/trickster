@@ -15,7 +15,7 @@ const joined = (rows, next) => [...rows, ...next.filter((row) => !rows.some((one
 /** A list read on until it holds `want` rows, or all there are */
 async function fill(name, since, rows, total, want) {
   while (rows.length < Math.min(want, total)) {
-    const next = await read(`list=${name}&since=${since}${after(rows)}`), more = joined(rows, next.rows);
+    const next = await read(`list=${name}&since=${since}&all=1${after(rows)}`), more = joined(rows, next.rows);
     if (more.length === rows.length) break;
     rows = more;
     total = next.total;
@@ -60,7 +60,7 @@ export function useDone(ref, open, since, rev, hold) {
     if (!cur.data || cur.failed || busy.current.has(name) || list.rows.length >= list.total) return;
     busy.current.add(name);
     try {
-      const next = await read(`list=${name}&since=${since}${after(list.rows)}`);
+      const next = await read(`list=${name}&since=${since}&all=1${after(list.rows)}`);
       set((was) => {
         const rows = was.lists?.[name]?.rows || [], all = joined(rows, next.rows);
         return was.since !== since ? was : { ...was, lists: { ...was.lists, [name]: { rows: all, total: all.length === rows.length ? all.length : next.total } } };

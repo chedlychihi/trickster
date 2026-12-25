@@ -1,7 +1,8 @@
 // The Board (docs/specs/new-dashboard.md, part 3, #939; the drawing docs/specs/pictures/new-dashboard.html, dash-1 to dash-13, dash-29):
 // what needs the owner, the plan, the check and the agents, the cards per stage, and what was finished (done-section.md). A page is an arrangement of the shared
 // parts and the data of the server; this file only arranges. Tests: test/dashboard/new-board-answers.test.js, -view.test.js, done-section*.test.js.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { MotionNotice } from "../shared/MotionNotice.jsx";
 import { Frame } from "../shared/Frame.jsx";
 import { Toast } from "../shared/Toast.jsx";
 import { LOOK, keyOf } from "../shared/write.js";
@@ -19,9 +20,10 @@ import { CardData } from "./columns/Card.jsx";
 import { QuickLook } from "./look/QuickLook.jsx";
 import { PictureWindow } from "../shared/PictureWindow.jsx";
 import { Done } from "./done/Done.jsx";
-import { Reports, keyOf as docKey, readKept, keep } from "./plan/Docs.jsx";
+import { keyOf as docKey, readKept, keep } from "./agents/Reports.jsx";
 import { ReportWindow } from "../shared/Reader.jsx";
 import { FILTERS, columnsOf, driftOf, factsOf, needsOf, rowsOf } from "./data.js";
+import { openAt } from "../shared/Opener.jsx";
 import { plural } from "../shared/words.js";
 
 // the report window of the Reports section and its kept list of opened reports, for the Done section
@@ -58,7 +60,7 @@ export function Board({ state, store, queue, seen, windowId }) {
   const openDone = () => { // the Plan's "n of m stories done"
     const done = document.querySelector('[data-section="done"]');
     if (done.hasAttribute("data-inert")) return;
-    done.open = true;
+    openAt(done);
     done.scrollIntoView({ block: "start" });
   };
   const all = { meta, rows: state.rows, clock: state.now, store, queue, off, why, items, drift, open, windowId, onLook: setLook }; // every section gets all of it
@@ -67,13 +69,13 @@ export function Board({ state, store, queue, seen, windowId }) {
       sub={state.ready && <span class="sub" data-sub data-waits={open > 0 ? "" : undefined}>{said(open)}</span>}
       tools={<Search rows={rows.filter((row) => row.stage !== "done" || meta.views?.[row.id]?.stage)} meta={meta} facts={facts} query={route.q} onQuery={(q) => update({ q })} />}>
       {state.ready && <>
+        <MotionNotice />
         <div class="sections">
           <Needs {...all} />
           <ChecksStrip {...all} />
           <AgentsStrip {...all} />
           <PlanStrip {...all} now={now} onDone={openDone} />
           <Done {...all} seen={seen} reports={REPORTS} />
-          <Reports {...all} />
         </div>
         <CardData.Provider value={{ meta, rows: state.rows, askOf, onPicture }}>
         <Columns columns={kept} now={state.now} frozen={frozen.current} line={Boolean(meta.plan?.startedAt)} filter={route.f} filterName={FILTERS.find(([id]) => id === route.f)?.[1]} onClear={() => update({ f: "" })}

@@ -1,10 +1,9 @@
 // Cached plan data for the new dashboard; checks do not invalidate this model.
-const { shortOf } = require("../story/short");
-const { clip, MAX_TITLE } = require("../story/text");
-const named = (item) => ({ id: item.id, short: shortOf(item), title: clip(item.title, MAX_TITLE) });
+const { titleFields } = require("../story/text");
+const shortOf = item => { const fields=titleFields(item);return fields.short || fields.title; };
+const named = item => ({ id:item.id,...titleFields(item),short:shortOf(item) });
 const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks never invalidate this model (#947 value 6)
 const { OF_STATE, WORK, followOf } = require("../story/plan-computed");
-const TRACK_LIMIT = 12;
 const ASKS = ["question", "blocker", "round cap", "look", "merge", "proposal"]; // the needs rows that wait for the owner (shared/pipeline.js, WAITS)
 const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
 /** The stretch's two tiles (#1096 value 6): what came above the line one by one and what finished since its start; newest first */
@@ -25,12 +24,12 @@ function sessionOf(state, list) {
   return { detours, done: [...done, ...merged].sort(newest) };
 }
 const stageOfStory = ({ list, items, model }, id) => followOf(list, items.get(id), (one) => model.states[one]?.id).stage;
-const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || [])].slice(from, from + TRACK_LIMIT).map((row) => {
+const storiesOf = (kept, track, from = 0) => [...track.rows, ...(track.later || [])].slice(from).map((row) => {
   const story = kept.items.get(row.id);
-  return { id: row.id, short: shortOf(story), stage: stageOfStory(kept, row.id), ...(!story.short ? { title: story.title } : {}) };
+  return { ...named(story), stage: stageOfStory(kept, row.id) };
 });
 
-/** An explicit Show request pages the same cached track, keeping both the response and the open track capped at 12. */
+/** The old offset still works; a request returns the whole remaining track. */
 function trackStories(state, id, from = "0") {
   if (!/^(0|[1-9]\d*)$/.test(from) || !Number.isSafeInteger(Number(from))) return null;
   const kept = planOf(state), at = kept.model.tracks.findIndex((track) => track.id === id);
@@ -61,7 +60,7 @@ function countsOf(state, kept) {
   return { shares, below: open.filter((item) => !isAbove(list, item)).length, tracks: plan.tracks.map((track) => ({ ...track, waiting: 0, working: 0, ...by.get(track.id) })) };
 }
 
-/** The row by default; the goal, steps and capped stories only for the lazy GET /api/plan (#974). */
+/** The row by default; the goal, steps and whole tracks only for the lazy GET /api/plan (#974). */
 function planData(state, { full = false } = {}) {
   const kept = planOf(state), counts = countsOf(state, kept);
   if (!full) return { ...kept.plan, ...counts };
@@ -75,7 +74,7 @@ function planData(state, { full = false } = {}) {
     const story = storyOf(step.story);
     const pr = step.pr ?? story?.link?.pr ?? story?.resolution?.pr ?? null;
     return { text: step.text, done: step.done, pr, ...(repo && pr ? { prUrl: `https://github.com/${repo}/pull/${pr}` } : {}),
-      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story?.title, ...(step.waits ? { waits: step.waits } : {}), ...(!step.done && model.parts?.[step.story] ? { parts: model.parts[step.story] } : {}), // a done step contradicts "parts 0/2 merged"
+      story: story?.id ?? null, short: story ? shortOf(story) : null, title: story && titleFields(story).title, ...(step.waits ? { waits: step.waits } : {}), ...(!step.done && model.parts?.[step.story] ? { parts: model.parts[step.story] } : {}), // a done step contradicts "parts 0/2 merged"
       // a step with no story (typed, or a PR) has only its own state
       state: step.done ? "done" : !step.hold && (story ? WORK.includes(stageOfStory(kept, story.id))
         : Boolean(OF_STATE[step.state.id]) || (step.state.id === "typed" && /building/i.test(step.state.text))) ? "building" : "waiting" };

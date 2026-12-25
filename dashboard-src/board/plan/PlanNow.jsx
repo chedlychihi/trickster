@@ -6,8 +6,8 @@ import { StoryLine } from "../../shared/StoryLine.jsx";
 import { titleOf } from "../../shared/title.js";
 import { plural, span, quietFor, stageWord } from "../../shared/words.js";
 import { toneOfRole } from "../card-model.js";
-import { Group } from "../Group.jsx";
-import { CutList } from "../ListFoot.jsx";
+import { Group } from "../../shared/List.jsx";
+import { CutList } from "../../shared/Foot.jsx";
 import { segmentsOf } from "./plan.js";
 
 const DAY = 86400000;
@@ -24,7 +24,7 @@ export function since(iso, clock) {
 /** [tile kind, tile, first line, second line] */
 function whoOf({ row, record, run, asks, quiet }, owner, clock) {
   if (run) return ["agent", <Icon name="wrench" size={18} />, run.role === "codex" ? "Codex" : run.role[0].toUpperCase() + run.role.slice(1),
-    quiet != null ? <span class="t-quiet">quiet for {quiet} min</span> : since(run.since, clock)];
+    run.waits ? "waiting for its run" : quiet != null ? <span class="t-quiet">quiet for {quiet} min</span> : since(run.since, clock)];
   if (record.merging) return ["", <Icon name="branch" size={18} />, "Merge is queued", ""];
   if (asks) return ["", (owner || "!")[0].toUpperCase(), "Waits for you", ASKS[asks] || "to answer"];
   const gone = since(row.updatedAt, clock);

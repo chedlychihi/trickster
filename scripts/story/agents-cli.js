@@ -18,9 +18,10 @@ function scan(dir, session, now) {
   const { readJson } = require("../lib/artifacts");
   const read = readJson(path.join(dir, "agents-active.json"), [], { warn: () => {} });
   const calls = pulse.callsOf(dir);
+  const background = pulse.rowsOf(dir, now);
   const mine = (one) => !one.cloud && one.session_id && (!session || one.session_id === session);
-  const agents = (Array.isArray(read) ? read : []).map((entry) => ({ entry, watched: mine(entry), quiet: pulse.quietFor(entry, now), asked: Boolean(entry.askedAt), line: pulse.agentLine(entry, now, pulse.waitsOn(calls, entry)) }));
-  const rows = pulse.rowsOf(dir, now).map((row) => ({ row, watched: mine(row), quiet: pulse.minutes(row.since, now), asked: Boolean(row.askedAt), line: pulse.rowLine(row, now) }));
+  const agents = (Array.isArray(read) ? read : []).filter((entry) => pulse.listed(entry, background, now)).map((entry) => ({ entry, watched: mine(entry), quiet: pulse.quietFor(entry, now), asked: Boolean(entry.askedAt), line: pulse.agentLine(entry, now, pulse.waitsOn(calls, entry)) }));
+  const rows = background.map((row) => ({ row, watched: mine(row), quiet: pulse.minutes(row.since, now), asked: Boolean(row.askedAt), line: pulse.rowLine(row, now) }));
   return [...agents, ...rows];
 }
 

@@ -23,7 +23,7 @@ function menu(registry, now) {
 /** The whole HTML of /new */
 function newPage({ state, registry, checks = false, boot = "", title: ownTitle, active, body }) {
   const { project = {}, dashboard } = state.config;
-  const foot = `<p class="side-foot">${project.owner ? `Owner ${esc(project.owner)}` : "No owner set"}<br>trickster ${esc(VERSION)}</p>`;
+  const foot = `<div class="side-foot"><button type="button" role="switch" aria-checked="true" data-motion-switch>Animations: on</button><br>${project.owner ? `Owner ${esc(project.owner)}` : "No owner set"}<br>trickster ${esc(VERSION)}</div>`;
   const title = ownTitle ?? (checks ? "Checks" : "Board");
   const warning = dashboardLine(VERSION, mainPin(state.root));
   return `<!doctype html>

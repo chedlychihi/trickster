@@ -25,7 +25,7 @@ test("every column with cards holds them and its group lines in one card list un
     const lists = one.querySelectorAll("[data-card-list]");
     assert.equal(lists.length, 1, `column ${name} has one card list`);
     assert.equal(lists[0].querySelector("[data-column-head]"), null, `the header of ${name} stays above the list`);
-    assert.equal(lists[0].querySelector("[data-list-foot]"), null, `the footer of ${name} stays below the list`);
+    assert.ok([...lists[0].querySelectorAll("[data-list-foot]")].every(foot=>foot.hasAttribute("data-section-more")), `the column footer of ${name} stays below its list`);
     for (const el of one.querySelectorAll("[data-card], [data-group]")) assert.ok(lists[0].contains(el), `in ${name}, "${words(el).slice(0, 40)}" is inside the list`);
   }
 });

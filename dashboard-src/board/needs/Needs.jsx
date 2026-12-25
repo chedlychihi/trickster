@@ -6,7 +6,7 @@ import { plural, titleOf } from "../../shared/words.js";
 import { Section, Segments, HeadSign } from "../Section.jsx";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { sayOf, waitsFor, withWait, VERBS } from "./say.js";
-import { CutList } from "../ListFoot.jsx";
+import { CutList } from "../../shared/Foot.jsx";
 import { useRows, shownOf } from "../sizes.js";
 
 /** "1 answer, 1 look": what kind of work waits */

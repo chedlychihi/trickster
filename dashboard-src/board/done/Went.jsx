@@ -4,6 +4,7 @@ import { useState } from "preact/hooks";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { plural, stageWord } from "../../shared/words.js";
+import { Opener } from "../../shared/Opener.jsx";
 import { Open } from "./Rows.jsx";
 import { timeWords } from "./words.js";
 
@@ -29,12 +30,11 @@ function Unfinished({ rows, meta }) {
   const stageOf = (row) => stageWord(meta.columns?.find((column) => column.id === row.stage) || { id: row.stage });
   const line = (row, facts, inList) => <StoryLine line={inList} id={row.id} title={row.short || row.title} full={row.title} lead={<Sign row={row} />} facts={facts} />;
   if (rows.length === 1) return <div class="went-b" data-went-open>{line(rows[0], [`#${rows[0].id}`, `not finished, in ${stageOf(rows[0])}`], false)}</div>;
-  return <div class="went-many" data-went-open>
-    <div class="went-b">
+  return <Opener as="div" class="went-many" data-went-open open={open} onOpen={setOpen} sign={false} headClass="went-b" head={<>
       <Open open={open} onClick={() => setOpen(!open)}><span class="b"><span>{rows.length} not finished</span><span title={rows.map((row) => `#${row.id}`).join(", ")}>{rows.map((row) => `#${row.id}`).join(", ")}</span></span></Open>
-    </div>
-    {open && <div class="scroll went-list">{rows.map((row) => <div key={row.id} class="done-r done-one">{line(row, [`#${row.id}`, stageOf(row)], true)}</div>)}</div>}
-  </div>;
+    </>}>
+    {<div class="scroll went-list">{rows.map((row) => <div key={row.id} class="done-r done-one">{line(row, [`#${row.id}`, stageOf(row)], true)}</div>)}</div>}
+  </Opener>;
 }
 
 /** Main's words (done-section-data.md): [sign, title, second line] */

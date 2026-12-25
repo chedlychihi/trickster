@@ -53,9 +53,14 @@
 [data-lit]{background:var(--card-h);box-shadow:inset 2px 0 0 var(--accent)}
 /* a narrow look: the picture stands above the text, the two scroll as one */
 @container (max-width:539px){
-.kq .qb{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}
+.kq .qb{grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
 .kq .qp{border-right:0;border-bottom:1px solid var(--line)}
 .kq .qp>.ps{flex:none;height:220px}
 .kq .qs{overflow:visible}
 .kq .qf{gap:8px}
 }
+
+.kq .qh .b>:first-child{white-space:normal;overflow:visible;text-wrap:pretty}
+.kq .kid .kt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:18px}
+.kq .qs .kid{min-height:26px;height:auto;padding-top:4px;padding-bottom:4px}
+.kq .qs{scrollbar-gutter:stable;overscroll-behavior:contain}

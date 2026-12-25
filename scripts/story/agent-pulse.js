@@ -17,7 +17,33 @@ const FLAG_SECRET = /(--?(?:password|passwd|pass|secret|token|api-?key)\s+|\s-u\
 const runText = (text) => require("../checks/secrets").scrub(String(text ?? "")).replace(FLAG_SECRET, "$1[redacted]").replace(/\s+/g, " ").trim().slice(0, CMD_MAX);
 
 const alive = (rows, now) => (Array.isArray(rows) ? rows : []).filter((row) => now - Date.parse(row.since || 0) < EXPIRE_MS);
-const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now);
+const notices = new Map();
+/** Completion notices live in the transcript that started the command, including after its agent stops. */
+function ended(row) {
+  if (!row.transcript) return false;
+  try {
+    const stat = fs.statSync(row.transcript), sig = `${stat.size}:${stat.mtimeMs}`;
+    let kept = notices.get(row.transcript);
+    if (kept?.sig !== sig) {
+      const text = fs.readFileSync(row.transcript, "utf8"), ids = new Set();
+      for (const match of text.matchAll(/<task-notification>[\s\S]*?<\/task-notification>/g)) {
+        const id = /<task-id>([^<]+)<\/task-id>/.exec(match[0])?.[1];
+        if (id && /<status>(completed|failed|stopped|cancelled)<\/status>/.test(match[0])) ids.add(id);
+      }
+      kept = { sig, ids };
+      if (notices.size > 64) notices.clear();
+      notices.set(row.transcript, kept);
+    }
+    return kept.ids.has(row.id);
+  } catch { return false; }
+}
+const rowsOf = (dir, now = Date.now()) => alive(readJson(path.join(dir, FILE), [], { warn: () => {} }), now).filter((row) => !ended(row));
+
+/** Read-side filtering leaves ship and slot bookkeeping unchanged. */
+function listed(entry, rows, now = Date.now()) {
+  if (!entry || entry.handed || now - (Date.parse(entry.since) || 0) >= 12 * 3600000) return false;
+  return !entry.stoppedAt || rows.some((row) => row.agentId && row.agentId === entry.agentId);
+}
 
 /** Rows changed under the file's lock; change(rows) → the new rows or null to leave them */
 function editRows(dir, change) {
@@ -42,6 +68,7 @@ function note(dir, input, now) {
     if (!SHELLS.includes(input.tool_name) || !args.run_in_background || !id) return false;
     if (!WATCH.test(args.command || "")) {
       const row = { id: String(id), command: runText(args.command), since: new Date(now).toISOString(), ...(input.session_id ? { session_id: String(input.session_id) } : {}), ...(input.agent_id ? { agentId: String(input.agent_id) } : {}) };
+      if (input.transcript_path) row.transcript = String(input.transcript_path);
       editRows(dir, (rows) => [...rows.filter((one) => one.id !== row.id), row]);
     }
     return true;
@@ -87,7 +114,7 @@ const quietFor = (entry, now) => minutes(entry.doingAt || entry.since, now);
 /** `builder #12 · Edit: scripts/a.js 12 min ago · waits on: npm test` */
 function agentLine(entry, now, waits) {
   const story = /^#(\d+)(?!\d)/.exec(String(entry.job ?? ""))?.[1];
-  return `${entry.role} ${story ? `#${story}` : entry.job || ""} · ${entry.doing || "started"} ${quietFor(entry, now)} min ago${waits ? ` · waits on: ${waits}` : ""}`.replace(/\s+/g, " ");
+  return `${entry.role} ${story ? `#${story}` : entry.job || ""} · ${entry.doing || "started"} ${quietFor(entry, now)} min ago${entry.stoppedAt ? " · waits for its run" : waits ? ` · waits on: ${waits}` : ""}`.replace(/\s+/g, " ");
 }
 const rowLine = (row, now) => `${row.command} ${minutes(row.since, now)} min`;
 
@@ -99,4 +126,4 @@ function markAsked(file, same, now) {
   });
 }
 
-module.exports = { note, stoppedWith, gone, goneBy, goneLines, rowsOf, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };
+module.exports = { note, stoppedWith, gone, goneBy, goneLines, rowsOf, listed, waitsOn, callsOf, agentLine, rowLine, quietFor, minutes, markAsked, runText, FILE, EXPIRE_MS };

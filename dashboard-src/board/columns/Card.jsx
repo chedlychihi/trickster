@@ -5,6 +5,7 @@ import { createContext } from "preact";
 import { memo } from "preact/compat";
 import { useContext, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
+import { Opener } from "../../shared/Opener.jsx";
 import { Box } from "../Box.jsx";
 import { cardOf } from "../card-model.js";
 import { PictureStrip } from "../../shared/PictureStrip.jsx";
@@ -64,11 +65,9 @@ function CardView({ card }) {
           <span><span class="kwhy" title={reason.text}>{reason.text}</span>{reason.day && <> <b class="kday">{reason.day}</b></>}</span>
         </span>}
         {steps && <StepBar bar={steps} attr={{ "data-card-steps": true }} />}
-        {parts && <div class={open ? "kpt open" : "kpt"}>
-          <button type="button" class="kph" data-card-parts aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="right" size={14} /><b>Parts</b>{" "}<span>{parts.done} of {parts.list.length} done</span></button>
-          {partsBar && !open && <StepBar bar={partsBar} />}
-          {open && parts.list.map((part, at) => <div class="kpr" key={at} data-part-row={id}><Box done={part.done} /><span title={part.text}>{part.text}</span></div>)}
-        </div>}
+        {parts && <Opener as="div" class="kpt" open={open} onOpen={setOpen} afterHead={partsBar && !open && <StepBar bar={partsBar} />} headClass="kph" headProps={{"data-card-parts":""}} head={<><b>Parts</b>{" "}<span>{parts.done} of {parts.list.length} done</span></>}>
+          {parts.list.map((part, at) => <div class="kpr" key={at} data-part-row={id}><Box done={part.done} /><span title={part.text}>{part.text}</span></div>)}
+        </Opener>}
       </div> : null}
     </article>
   );

@@ -9,11 +9,9 @@ export function StoryLine({ id, title, full = title, href = id != null ? `/story
   return <span class={own ? "sline own" : "sline"} data-line={line ? id ?? "" : undefined}>
     {lead}
     <span class="b">
-      <span>{href ? <a class="sl-a" href={href} title={full}>{title}</a> : <span title={full}>{title}</span>}</span>
+      <span class="sl-title">{href ? <a class="sl-a" href={href} title={full}>{title}</a> : <span title={full}>{title}</span>}{id != null && <span class="sl-actions"><RightClick />{copy && <CopyNumber id={id} />}</span>}</span>
       <span title={tip}>{facts.filter(Boolean).map((fact, at) => <Fragment key={at}>{at > 0 && " · "}{own && href && fact === `#${id}` ? <a class="sl-n" href={href}>{fact}</a> : fact}</Fragment>)}</span>
     </span>
-    {id != null && <span class="rc-at"><RightClick /></span>}
-    {copy && id != null && <CopyNumber id={id} />}
     {end}
   </span>;
 }

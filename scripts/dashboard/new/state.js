@@ -1,6 +1,6 @@
 // The Board's columns and check states. No markup; which story stands where is story-view.js (`views`).
 const { isRunning, resultOf } = require("../run-rows");
-const { clip, MAX_TITLE } = require("../../story/text");
+const { titleFields } = require("../../story/text");
 
 const OUT = ["inbox", "done", "hold"];
 
@@ -13,7 +13,7 @@ function boardExtras(state, registry, data) {
   const byId = new Map(state.list.items.map((item) => [item.id, item]));
   const nameOf = (one) => {
     const item = byId.get(one.story) || (one.branch && state.list.items.find((each) => each.link?.branch === one.branch));
-    return item ? { title: clip(item.title, MAX_TITLE), ...(item.short ? { short: item.short } : {}) } : {};
+    return item ? titleFields(item) : {};
   };
   const checks = data.checks.map((run, at) => { const one = state.checks[at], running = isRunning(one, state.now); return { ...run, ...nameOf(one), id: one.id, branch: one.branch, story: one.story, seconds: one.seconds, result: running ? "running" : resultOf(one, state.now), running }; });
   return { ...data, ...require("../board-checks").boardChecks(state), columns, checks, views: require("../story-view").viewsOf(state), doneHead: require("../done").doneHead(state, data.status.needsList, state.query?.get("since")), owner: state.config.project?.owner };

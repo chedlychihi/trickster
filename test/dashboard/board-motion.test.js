@@ -31,9 +31,11 @@ const lane = (page, name) => need(page, `[data-section="checks"] [data-lane="${n
 async function watched(t, dashboard, options) {
   const page = await openPage(t, dashboard, "/new", options);
   await page.until(() => page.$("[data-columns]"), 6000, "the Board");
+  assert.deepEqual(moving(page),[],"the first drawing, before a click");
   await section(page, "checks", "[data-check]");
   const row = need(page, "[data-check]");
   if (!row.hasAttribute("open")) row.querySelector("summary").click();
+  await page.advance(1000); // The opener clicks have finished before check-result movements are observed.
   page.passed = (name) => page.untilAdvancing(() => lane(page, name).querySelector('[aria-label="Passed"]'), 400, `${name} passed`, 100);
   return page;
 }

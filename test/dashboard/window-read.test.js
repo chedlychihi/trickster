@@ -170,7 +170,7 @@ test("part D: a report opened from the board is the reader without a story head;
   w.doc("session-reports/night-report.md");
   fs.writeFileSync(path.join(w.main, "session-reports", "night-report.md"), `# Night\n\nDone: #${id} and #999.\n`);
   const page = await open(t, await w.server(), { storage: keyed() });
-  const section = () => page.$('[data-section="reports"]');
+  const section = () => page.$('[data-section="agents"]');
   await page.until(section, 6000, "Reports");
   if (!section().hasAttribute("open")) section().querySelector("summary").click();
   await page.until(() => page.$("[data-doc-open]"), 6000, "the report row");

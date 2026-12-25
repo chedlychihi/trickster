@@ -38,9 +38,9 @@ test("the listing comes 20 at a time, and filters by kind and by track", { timeo
   assert.deepEqual(track.rows.map((row) => row.title), [s.docs[0].subject], "the documents of the track's open stories only (a merged story's are not kept, #1127)");
 });
 
-test("Reports shows the rows newest first with their story or the whole goal, five then a footer, and no button to a list", { timeout: 120000 }, async (t) => {
+test("Reports shows the rows newest first with their story or the whole goal, seven rows before a footer, and no button to a list", { timeout: 120000 }, async (t) => {
   const s = docsSample(t);
-  manyNotes(s.where.main, 1);
+  manyNotes(s.where.main, 3);
   const page = await openDocs(t, s.where);
   const table = page.$('[data-docs="all"]');
   const shown = rows(page, '[data-docs="all"]');
