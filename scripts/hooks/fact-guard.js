@@ -219,7 +219,7 @@ function main(raw) {
   try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) {
     // #1204: a check that threw judged nothing, so a subagent's call is refused; a git that hung keeps #991's narrower rule
     crashed = error.code !== "ETIMEDOUT";
-    why = !crashed ? require("./own-folders").unfinished(command, root, error) : `the fact-guard check crashed: ${require("../checks/secrets").errorLine(error)}. Report this line in your hand-off`;
+    why = !crashed ? require("./own-folders").unfinished(command, root, error) : `the fact-guard check crashed: ${require("../lib/error-line")(error)}. Report this line in your hand-off`;
   }
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);

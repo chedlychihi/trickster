@@ -25,7 +25,7 @@ function skip(store, id, now) {
     if (!list.items.some((item) => item.id === id)) return { status: 404, error: `#${id} is not on the story list` };
     return { status: 200, list, facts: [{ story: id, kind: "design-skipped", by: "you", via: "chat", data: { at: now.toISOString() } }] };
   }, { lockMs: LOCK_MS });
-  return done.error ? `Design check not skipped: ${require("../checks/secrets").errorLine(done.error).slice(0, 160)}` : `Design check of #${id} skipped by the user`;
+  return done.error ? `Design check not skipped: ${require("../lib/error-line")(done.error).slice(0, 160)}` : `Design check of #${id} skipped by the user`;
 }
 
 /** The line to say (or null) after reading the message at `now` in this project's store */
@@ -50,7 +50,7 @@ function answer(store, wanted, now) {
     return { status: 200, list, facts: [{ story: item.id, kind: "look-ok", by: "you", via: "chat", data: { at: now.toISOString(), pictures, pr: data.pr ?? item.link?.pr, head: data.head } }] };
   }, { lockMs: LOCK_MS });
   if (done.status === 423) return "Look OK not recorded: the story list is busy, say it again";
-  return done.error ? `Look OK not recorded: ${require("../checks/secrets").errorLine(done.error).slice(0, 160)}` : line;
+  return done.error ? `Look OK not recorded: ${require("../lib/error-line")(done.error).slice(0, 160)}` : line;
 }
 
 function main(raw) {
@@ -64,7 +64,7 @@ function main(raw) {
     const store = require("../story/store").openStore(process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd());
     if (skipped ? !store.config?.ui : !store.config?.ui?.lookStep) return 0;
     line = skipped ? skip(store, Number(skipped[1]), new Date()) : answer(store, wanted, new Date());
-  } catch (error) { line = `${skipped ? "Design check not skipped" : "Look OK not recorded"}: ${require("../checks/secrets").errorLine(error).slice(0, 160)}`; }
+  } catch (error) { line = `${skipped ? "Design check not skipped" : "Look OK not recorded"}: ${require("../lib/error-line")(error).slice(0, 160)}`; }
   if (line) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: line } }));
   return 0;
 }

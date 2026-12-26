@@ -29,7 +29,7 @@ function runGates(input, gates, io) {
   const contexts = [];
   let ask = null;
   let crashed = false;
-  const crash = (what, error) => { crashed = true; io.err(`trickster shell-gates: ${what} crashed (${require("../checks/secrets").errorLine(error)}); the other gates still ran\n`); };
+  const crash = (what, error) => { crashed = true; io.err(`trickster shell-gates: ${what} crashed (${require("../lib/error-line")(error)}); the other gates still ran\n`); };
   // #921: rtk runs the rest of its line, so every gate also judges the line read behind it (behind-rtk.js); one deadline over all readings
   const command = input?.tool_input?.command;
   const deadline = Date.now() + READ_MS;

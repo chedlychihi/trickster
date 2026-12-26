@@ -18,19 +18,19 @@ function localHead(ctx, number, ms) {
     const head = git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`).trim();
     if (!/^[0-9a-f]{40}$/i.test(head)) throw new Error("no 40-hex head in its answer");
     return head;
-  } finally { try { git("update-ref", "-d", ref); } catch (error) { process.stderr.write(`trickster: private ref ${ref} not deleted: ${clip(require("../checks/secrets").errorLine(error), 80)}\n`); } }
+  } finally { try { git("update-ref", "-d", ref); } catch (error) { process.stderr.write(`trickster: private ref ${ref} not deleted: ${clip(require("../lib/error-line")(error), 80)}\n`); } }
 }
 
 /** { head, branch, state } (git: branch and state are null, unknown) or { failed: "<causes>" } when neither source answered */
 function liveHead(ctx, number) {
   const cause = {};
-  const local = () => { try { return localHead(ctx, number, budget(readMs())()); } catch (error) { cause.fetch = clip(require("../checks/secrets").errorLine(error), 100); return null; } };
+  const local = () => { try { return localHead(ctx, number, budget(readMs())()); } catch (error) { cause.fetch = clip(require("../lib/error-line")(error), 100); return null; } };
   const github = () => {
     try {
       const view = require("../lib/gh").ghJson(["pr", "view", number, "--json", "headRefOid,headRefName,state"], { cwd: ctx.root, timeout: budget(ghReadMs())() });
       if (typeof view?.headRefOid !== "string") throw new Error("no head in its answer");
       return { head: view.headRefOid, branch: view.headRefName, state: view.state };
-    } catch (error) { cause.gh = clip(require("../checks/secrets").errorLine(error), 100); return null; }
+    } catch (error) { cause.gh = clip(require("../lib/error-line")(error), 100); return null; }
   };
   const left = budget(Infinity); // what the stop's deadline still leaves
   let head = local();

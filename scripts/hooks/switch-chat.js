@@ -21,7 +21,7 @@ function answer(top, [typed, word, capWord]) {
   if (!row) return /^heavySlots$/i.test(typed) ? "heavySlots is a config key, not a switch" : `Switch not set: ${JSON.stringify(typed.slice(0, 40))} is no switch`;
   const clear = word === "clear";
   let value;
-  try { value = clear ? undefined : Switches.parseValue(row, word); } catch (error) { return `Switch not set: ${require("../checks/secrets").errorLine(error)}`; }
+  try { value = clear ? undefined : Switches.parseValue(row, word); } catch (error) { return `Switch not set: ${require("../lib/error-line")(error)}`; }
   const cap = capWord === undefined ? undefined : Number(/^(\d+)\s*%?$/.exec(capWord)?.[1]);
   if (capWord !== undefined && !Switches.isNightCap(cap)) return "Switch not set: the night cap is a whole number from 1 to 100";
   const held = !clear && value !== row.default && !row.stricter && !row.awayOk && require("../lib/workflow-mode").awayHold(top, config, "switch");  if (held) return `Nothing set: ${held}`;
@@ -31,7 +31,7 @@ function answer(top, [typed, word, capWord]) {
     const note = require("../ship/auto-merge").riskyNote({ root: top, config }, row.name, to);
     return [Switches.switchLine(top, row.name), ...(stop < cap ? [`night cap ${cap}% never applies: weekly stop ${stop}% stops first`] : []), ...(to !== row.default ? [`${row.stricter ? "stricter" : "looser"}: ${row.looser}. Restore with trickster switch ${row.name} --clear`] : []), ...(note ? [note] : [])].join("\n");
   } catch (error) {
-    return /is locked/.test(error.message) ? "Switch not set: busy. Say it again." : `Switch not set: ${require("../checks/secrets").errorLine(error)}`;
+    return /is locked/.test(error.message) ? "Switch not set: busy. Say it again." : `Switch not set: ${require("../lib/error-line")(error)}`;
   }
 }
 

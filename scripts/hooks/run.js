@@ -34,11 +34,11 @@ async function one(name, input) {
     process.removeListener("unhandledRejection", fail);
     for (const key of Object.keys(taken)) process[key].write = real[key];
   }
-  if (broke) return { error: require("../checks/secrets").errorLine(broke.error) };
+  if (broke) return { error: require("../lib/error-line")(broke.error) };
   const answer = typeof result === "object" && result ? { ...result } : { code: result || 0 };
   answer.stderr = (answer.stderr || "") + taken.stderr;
   if (answer.code === 2) {
-    try { require("../story/retro-record").blocked(name, Buffer.from(input), answer.stderr); } catch (error) { answer.stderr += `retro entry not recorded: ${require("../checks/secrets").errorLine(error)}\n`; }
+    try { require("../story/retro-record").blocked(name, Buffer.from(input), answer.stderr); } catch (error) { answer.stderr += `retro entry not recorded: ${require("../lib/error-line")(error)}\n`; }
   }
   return absorb(answer, taken.stdout);
 }

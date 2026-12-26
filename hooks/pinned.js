@@ -30,9 +30,9 @@ const OWNER = /github\.com[/:]([^/]+)\//.exec(`${PLUGIN.repository}/`)?.[1] || "
 
 // #825: the plugin's own parts, for what needs no copy; never loaded by the git hooks' lone copy of this file
 const plugin = () => require("./stub-parts.js");
-const SECRET = /(:\/\/)[^\s/]+@|((?:token|password|passwd|secret|key)\w{0,20}["']?\s*[:=]\s*["']?)[^\s"'&,;]+|\bBearer\s+[^\s"']+|\b(?:gh[pousr]_|github_pat_|sk-|[sr]k_live_|glpat-|npm_|xox[baprs]-|AKIA|ASIA|AIza)[\w-]{10,}/gi;
+const SECRET = /(:\/\/)[^\s/]+@|((?:token|password|passwd|pwd|secret|key)\w{0,20}["']?\s*[:=]\s*["']?|--(?:password|passwd|token|secret|api-?key)\s+["']?|(?:\s-u|--user)[\s=]+["']?[^\s"':]+:)[^\s"'&;]+|-----BEGIN [A-Z0-9 ]*PRIVATE KEY[\s\S]*|\beyJ[\w-]+\.[\w-]+\.[\w-]*|\bBearer\s+[^\s"']+|\b(?:gh[pousr]_|github_pat_|sk-|[sr]k_live_|glpat-|npm_|xox[baprs]-|AKIA|ASIA|AIza)[\w-]{10,}/gi;
 /** Text for the model or the owner's screen: no secret (#1204: the git hooks' lone copy needs this too), printable ASCII (replace first, cut second) */
-const ascii = (text, max = 400) => String(text).replace(SECRET, (all, url, key) => (url ? `${url}[redacted]@` : `${key || ""}[redacted]`)).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
+const hide = (text) => String(text).replace(SECRET, (all, url, key) => (url ? `${url}[redacted]@` : `${key || ""}[redacted]`)); const ascii = (text, max = 400) => hide(text).replace(/[^\x20-\x7e]/g, "?").slice(0, max);
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); // a Windows editor's BOM
 
@@ -174,7 +174,7 @@ function unfinished(name, input, cause, said = "", error = "") {
   return 0;
 }
 
-let stdin; // read once: main and the catch both need it
+let stdin, caught; // stdin read once: main and the catch both need it
 const readStdin = () => { if (stdin === undefined) { try { stdin = fs.readFileSync(0, "utf8"); } catch (error) { stdin = ""; process.stderr.write(`trickster hooks/pinned.js: no stdin (${ascii(error.code || error.message)})\n`); } } return stdin; };
 
 // #825: the hooks whose failure refuses a commit, push or merge; every other hook only reports
@@ -214,9 +214,9 @@ async function main(names) {
     return 0;
   }
   if (line) return spawnSync(process.execPath, [path.join(state.dir, "bin", "trickster.js"), "hook", names[0]], { input, stdio: ["pipe", "inherit", "inherit"], windowsHide: true, timeout: HOOK_MS, killSignal: "SIGKILL" }).status === 2 ? 2 : 0;
-  // #825: until every safety hook of a guarded command answered, no way out of this process passes it
-  const missing = new Set(guarded ? names.filter((name) => SAFETY.has(name)) : []);
-  process.on("exit", () => { if (missing.size) process.exitCode = 2; });
+  // #825: until every safety hook answered, no way out of this process passes a guarded command, or (#1204) a subagent's call
+  const missing = new Set(names.filter((name) => SAFETY.has(name))), { write } = process.stderr; // run.js captures writes: restored for the line
+  process.on("exit", () => { process.stderr.write = write; if (missing.size && (guarded || (!caught && stopsAgent([...missing][0], input, "ended without an answer")))) process.exitCode = 2; });
   Object.assign(process.env, { TRICKSTER_LOADED: PLUGIN.version, ...(state.reload ? { TRICKSTER_RELOAD: state.reload } : {}), ...(state.behind ? { TRICKSTER_BEHIND: state.behind } : {}) });
   const left = (limit) => Math.max(1000, limit - (Date.now() - START)); // #824: inspect() used part of the stub's limit
   const runner = path.join(state.dir, "scripts", "hooks", "run.js");
@@ -249,7 +249,7 @@ if (require.main === module) {
   // #824: a crashed plugin hook checked nothing: a guarded command is refused, the rest passes; a crashed git hook refuses (fail closed)
   const git = argv[0] === "--git";
   new Promise((resolve) => resolve(git ? gitHook(argv.slice(1)) : main(argv))).then((code) => { process.exitCode = code; }, (error) => {
-    if (git) process.stderr.write(`trickster hooks/pinned.js: ${ascii(error.message)}\n`);
+    caught = true; if (git) process.stderr.write(`trickster hooks/pinned.js: ${ascii(error.message)}\n`);
     const safety = argv.find((name) => SAFETY.has(name)), why = String(error.message).split("\n")[0];
     let code = git ? 0 : unfinished(safety || argv[0] || "", readStdin(), `crashed (${why})`);
     if (!git && safety && stopsAgent(safety, readStdin(), why)) code = 2;
@@ -257,4 +257,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ascii, hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, ownVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };
+module.exports = { hide, ascii, hookMs, hashDir, verifyCopy, devVersion, cloneVersion, namedVersion, ownVersion, inspect, isGitWrite, fixLine, gitPaths, gitHook, OWNER };

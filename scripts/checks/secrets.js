@@ -159,10 +159,12 @@ function scrub(text, env = process.env) {
 
 /** An error as a hook prints it (#1204): its first line, secrets redacted in place, printable ASCII, 200 at most */
 function errorLine(error) {
-  let line = String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000);
-  // the token shapes go first: scrub drops a whole line that still holds one, and the error's words with it
-  for (const [, pattern] of RULES) if (pattern.source) line = line.replace(new RegExp(pattern.source, "g"), "[redacted]");
-  return scrub(line).replace(/[^\x20-\x7e]/g, "?").slice(0, 200);
+  const { hide, ascii } = require("../../hooks/pinned.js"); // the stub's forms: one source for both cleaners
+  let line = hide(String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000));
+  // the token shapes go first: scrub drops a whole line that still holds one, and the error's words with it. Not the
+  // private key's: without its BEGIN marker scrub would not see the body behind it
+  for (const [name, pattern] of RULES) if (name !== "private-key" && pattern.source) line = line.replace(new RegExp(pattern.source, "g"), "[redacted]");
+  return ascii(scrub(line), 200);
 }
 
 module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub, errorLine };

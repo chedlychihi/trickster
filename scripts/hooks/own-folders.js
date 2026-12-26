@@ -237,7 +237,7 @@ function unfinished(command, root, error) {
   try { own = guarded(root); } catch { own = null; } // the same hung git: the default name stands
   const state = own ? path.relative(own.main, own.state).replace(/\\/g, "/") : STATE_DIR;
   if (!TAKES.test(command) || !command.replace(/\\/g, "/").toLowerCase().includes(state.toLowerCase())) return null;
-  return `the guard could not finish (${require("../checks/secrets").errorLine(error)}) and the command removes or writes next to ${state}: run it in smaller, plainer parts`;
+  return `the guard could not finish (${require("../lib/error-line")(error)}) and the command removes or writes next to ${state}: run it in smaller, plainer parts`;
 }
 
 /** The same question for a Write or Edit */
@@ -245,11 +245,11 @@ function fileHit(file, { root, cwd = root }) {
   let own;
   try { own = guarded(root); } catch (error) {
     if (!String(file).replace(/\\/g, "/").toLowerCase().includes(`${STATE_DIR}/`)) return null;
-    return `the guard could not finish (${require("../checks/secrets").errorLine(error)}): ${file}`;
+    return `the guard could not finish (${require("../lib/error-line")(error)}): ${file}`;
   }
   clock.start = performance.now(); // git's time is not the reading's
   // thrown on, the hook would exit 1, which blocks nothing
-  try { return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false }); } catch (error) { return `the guard could not finish (${require("../checks/secrets").errorLine(error)}): ${file}`; }
+  try { return own && hitOf(own, [file], { folders: [cwd], unknown: false }, { holder: false, dots: false }); } catch (error) { return `the guard could not finish (${require("../lib/error-line")(error)}): ${file}`; }
 }
 
 const why = (target) => `${target} is in trickster's own folders, written only by its commands: a subagent writes only into ${OPEN.map((one) => `${one}/`).join(", ")} and the profile's handoffDir of the state folder; report what should change in your hand-off`;
