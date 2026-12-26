@@ -200,7 +200,7 @@ Builder's read 27-12 at d83947119, 8 findings, all taken:
 - 6: page and list could both scroll for one new row → Spec value 3
 - 7: which open part counts, and whether scrolling changes the height → Spec value 3
 - 8: part D was too big, "Size words" is #1411's, the waiting line belongs to B → Spec value 3
-Draft read: ux-reviewer 26-12 at bfb2883d8, improved at d83947119, 5 findings, all taken; then the builder's read. Breaks: 0 at 1990, the sheet's own width
+Draft read: ux-reviewer 26-12 at bfb2883d8, improved at 70a1f0fd5, 5 findings, all taken; then the builder's read. Breaks: 0 at 1990, the sheet's own width
 
 ## Status
 
