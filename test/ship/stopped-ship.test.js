@@ -7,7 +7,10 @@ const path = require("node:path");
 const { approving } = require("../helpers/review-hook");
 const { cleaning } = require("../helpers/own-cleanup");
 const { put } = require("../helpers/ship");
+const { templateSet } = require("../helpers/project");
 
+const templates = templateSet(); // one fixture build for the file (#711)
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 const T = { timeout: 120000 };
 const CALL = (why) => new RegExp(`Start trickster:pr-shipper: "Job card on story #1, branch feature/x\\. Read it with: trickster story card show 1 Ship stopped: ${why}[^"]*"$`);
 /** The one auto-ship note: it names the agent call and no ship command for the main conversation */
@@ -20,27 +23,27 @@ function called(p, why) {
 const noNode = (p) => path.join(p.dir, "no such node", "node.exe"); // the spawn fails: reaching it is the proof
 
 test("auto-ship: no saved hand-off names the pr-shipper call", T, (t) => {
-  const p = approving(t, { handoff: false });
+  const p = approving(t, { handoff: false, template: templates });
   assert.equal(p.approve().status, 0);
   called(p, "no shippable hand-off saved");
 });
 
 test("auto-ship: a ship that cannot start names the pr-shipper call", T, (t) => {
-  const p = approving(t);
+  const p = approving(t, { template: templates });
   p.env.TRICKSTER_AUTO_SHIP_EXEC = noNode(p);
   assert.equal(p.approve().status, 0);
   called(p, "trickster ship could not start");
 });
 
 test("auto-ship: an open part names the pr-shipper call", T, (t) => {
-  const p = approving(t);
+  const p = approving(t, { template: templates });
   for (const args of [["set", "1", "--done-when", "The change works"], ["step", "add", "1", "task", "Part B: the second half", "--serves", "1"]]) assert.equal(p.story(args).status, 0);
   assert.equal(p.approve().status, 0);
   called(p, "a part of the story is still open");
 });
 
 test("auto-ship: an agent still working there: the line says the ship starts by itself, and it does at that agent's end", T, (t) => {
-  const p = approving(t);
+  const p = approving(t, { template: templates });
   const agent = { subagent_type: "trickster:builder", prompt: "Job card on story #1, branch feature/x. Read it with: trickster story card show 1" };
   assert.equal(p.hook({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_input: agent }).status, 0);
   assert.equal(p.approve().status, 0);

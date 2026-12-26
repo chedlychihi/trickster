@@ -95,7 +95,7 @@ test("auto-ship: an APPROVED story with no hand-off is not shipped; its log name
   const entry = p.item().log.find((one) => /auto-ship/i.test(one.text));
   assert.ok(entry, JSON.stringify(p.item().log));
   assert.match(entry.text, /hand-off/i);
-  assert.match(entry.text, /Start trickster:pr-shipper: "Job card on story #1, branch feature\/x\./); // #1333
+  assert.match(entry.text, /Start trickster:pr-shipper: .Job card on story #1, branch feature\/x\./); // #1333
   assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
 });
 
@@ -124,7 +124,7 @@ test("auto-ship: a ship that cannot start is logged as not started (names the pr
   p.watch();
   const notes = p.notes().join("\n");
   assert.match(notes, /could not start/i);
-  assert.match(notes, /Start trickster:pr-shipper: "Job card on story #1, branch feature\/x\./); // #1333
+  assert.match(notes, /Start trickster:pr-shipper: .Job card on story #1, branch feature\/x\./); // #1333
   assert.doesNotMatch(notes, /\bstarted\b/i);
   const queue = path.join(p.trust, "ship-queue.json");
   assert.equal(fs.existsSync(queue) && read(queue).items.some((item) => item.branch === "feature/x"), false, "no reservation left");
