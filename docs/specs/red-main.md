@@ -192,6 +192,6 @@ Owner: agreed 26-12, values 51f6f8e8, main 5b7e4b159
 
 ## Status
 
-Draft 26-12: values agreed, not built. Not tried: a rerun on a red main; no code was run.
+Built 26-12. Not tried: a rerun on a red main.
 
 Tests first: the "Tests first:" commit of branch fix/a-1288-red-main.
