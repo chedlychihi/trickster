@@ -1,6 +1,7 @@
 // `trickster agents [--session <id>] [--watch]` (#983): one line per running agent and background
 // command. --watch waits until a local entry of the session has been quiet for the profile's `quietMinutes` and was not asked
-// yet (it stores `askedAt`), or until a ship or run of the session's story has a result (#1256, watch-results.js), or a line is
+// yet (it stores `askedAt`), or until a ship or run of the session's story has a result (#1256, watch-results.js; #1382: not a
+// green run somebody already said), or a line is
 // queued for the session (#1273: an answer from the dashboard; it stays while a question of the session is open): it prints
 // the lines and exits 0. A line told to the session is not printed again while it stays true (#1375), and a second watch
 // of a session waits silently for the first to end. Exit 2 when nothing runs, 3 when the knob is 0 (off) and no ship or
@@ -87,7 +88,7 @@ async function main(args) {
       }
       open = results.openOf(store, session);
       open.filter((one) => one.kind === "ship" || one.kind === "due").forEach((one) => shipping.add(one.id));
-      const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "base" && one.red) || (one.kind === "shipped" && shipping.has(one.id)));
+      const ended = open.filter((one) => one.kind === "red" || (one.kind === "ran" && !one.said) || (one.kind === "base" && one.red) || (one.kind === "shipped" && shipping.has(one.id)));
       const why = reasons.map((one) => one.line); // told by its text: the same line at a new head is not news
       const told = [...ended.map((one) => one.key), ...why];
       results.prune(dir, "told", session, [...open.map((one) => one.key), ...why]);
