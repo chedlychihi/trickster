@@ -4,9 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const lib = require("./agents-status-lib");
 const { briefOf, briefFields } = require("./agents-status-recover");
-const { linesOf, factLines, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
+const { linesOf, openOf, factLines, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
 
-const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps"];
+const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps", "open"];
 const drop = (entry) => KEPT.forEach((key) => delete entry[key]);
 const firstLine = (text) => lib.clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
 
@@ -58,7 +58,7 @@ function keep(entry, input) {
   const lines = linesOf(message).slice(-8).map((line) => lib.clip(line, 300));
   const stray = strayOf(message)[0];
   const gaps = gapLinesOf(message).slice(0, 8).map((line) => lib.clip(line, 400)); // #1190: their own field
-  Object.assign(entry, { agentId: input.agent_id, report, handed: true, findings: findingsOf(message) }, gaps.length ? { gaps } : {},
+  Object.assign(entry, { agentId: input.agent_id, report, handed: true, open: openOf(message), findings: findingsOf(message) }, gaps.length ? { gaps } : {},
     lines.length ? { lines } : {}, stray ? { stray: lib.clip(stray, 300) } : {}, input.tool_use_id ? { callId: input.tool_use_id } : {});
 }
 

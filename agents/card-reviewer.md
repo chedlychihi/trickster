@@ -11,7 +11,7 @@ Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts
 
 Review one finished job, read-only. Input: the card (`trickster story card show <id>`), the builder's hand-off
 (`trickster story handoff show <id>`), the branch. Check the hand-off's claims against the diff and one test run;
-never trust "done" alone.
+never trust "done" alone. Read the PR text for the builder's remarks.
 
 1. In the branch's worktree: `git diff --stat origin/<base>...<branch>` into a file, then `trickster story card
    review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`: unmet steps, files outside the card or in
