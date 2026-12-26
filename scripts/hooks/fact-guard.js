@@ -66,7 +66,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
-    if (/\bstory\s+log\b[^\n]*\s--kind\s+decision(?:\s|$)/i.test(part)) return "only the main conversation records a decision: put the user's words in your hand-off"; // #1299
+    if (/\bstory\s+log\b[^\n]*\s--kind[\s=]+decision(?![\w-])/i.test(part)) return "only the main conversation records a decision: put the user's words in your hand-off"; // #1299
     if (/\bcodex\s+review\b/i.test(part)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch lists take no new note: a find is one line under Ideas (trickster story idea), or --low with your verdict';
