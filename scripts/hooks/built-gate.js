@@ -65,10 +65,15 @@ function proofOf(ctx, { id, role, commit, branch: named, message }) {
   } catch { return { why: why(), ask: null }; }
 }
 
+/** Is the last end check of the story at `commit` green? Unreadable or none: no */
+function greenAt(state, id, commit) {
+  try { return rowsOf(state).findLast((row) => row.kind === "check" && parseRef(row.story)?.id === id && commit && String(row.sha).startsWith(commit))?.status === "green"; } catch { return false; }
+}
+
 /** A first line that says built without a fact line */
 const saysDone = (report) => /^DONE(?!_WITH_CONCERNS)/.test(report);
 
 /** Would the gate ask this story for a picture (a `no picture:` line aside)? Only then the line is worth a log entry */
 const asked = (ctx, id) => { const branch = ctx.store.read().items.find((one) => one.id === id)?.link?.branch; return !!branch && !!picturesAsk(ctx, { id, branch }); };
 
-module.exports = { asked, proofOf, saysDone, noPictureOf };
+module.exports = { greenAt, asked, proofOf, saysDone, noPictureOf };

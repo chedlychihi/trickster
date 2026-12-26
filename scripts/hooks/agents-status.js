@@ -175,7 +175,8 @@ function stopped(input, ctx) {
   const stray = mine?.stray || (mine?.handed || mine?.lines?.length ? null : lines().strayOf(input.last_assistant_message)[0]);
   if (stray) bad.push({ line: stray, kind: "stray", why: "fact and verdict lines are the report's last lines, after \"Processes left\"" });
   const blocked = (kind) => bad.some((one) => one.kind === kind);
-  const concerns = /^\W*DONE_WITH_CONCERNS\b/.test(report || "") ? { concerns: true } : {}; // #1256 value 3: no ship until the main conversation read them
+  // #1256 value 3, #1293: an open problem waits for the main conversation, a remark ships
+  const concerns = lines().concernsOf(report, message, () => built().greenAt(ctx.store.dir, id, claimed?.data.commit || require("./review-gate").headOf(ctx, ctx.store.read().items.find((one) => one.id === id)?.link?.branch))) ? { concerns: true } : {};
   for (const one of parsed.facts) {
     const refused = require("../story/facts").authorProblem({ kind: one.kind, by: role }, ctx.store.dir, id);
     const invalid = refused || (one.kind === "tests-written" ? require("../story/fact-check").factProblem(ctx, id, role, one, message).why : one.kind === "built" ? proof.why : one.kind === "critiqued" ? require("../story/spec-ready").critiqueProblem(ctx.root, one.data) : null);

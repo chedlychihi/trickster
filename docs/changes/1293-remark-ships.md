@@ -1,0 +1,3 @@
+Finished work is now sent on by itself when the builder only has a remark (#1293). The builder writes one line: `open: none`, or `open: <what>` for a real open problem (a red or missing check, a step not done, a concern that must stop it). Only an open problem waits for you. An older report without the line is sent on only when its check is green.
+
+When a branch is sent again with a new description, the pull request's text is now updated (#1264). A text someone edited on GitHub is never overwritten: it is kept, and one line says so. A pull request opened before this change keeps its text once it is no longer a draft.

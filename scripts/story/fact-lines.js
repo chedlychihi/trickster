@@ -33,14 +33,27 @@ function factOf(line, role) {
 const FOR_YOU = /^for-you:\s*/i;
 const TECHNICAL = [/\b(?=[0-9a-f]*\d)[0-9a-f]{7,}\b/i, /[\w.-]+[\\/][\w.-]+|\b[\w-]+\.(js|jsx|json|md|css|ts|py|png|txt|yml)\b/i, /#\d/, /`/, /\b[A-Z]+_[A-Z_]+\b|\b(DONE|PARTIAL|BLOCKED|NEEDS_CONTEXT|APPROVED|CHANGES|GREEN|RED)\b/];
 const plainOf = (words) => (words && [...words].length <= 140 && !TECHNICAL.some((one) => one.test(words)) ? words : undefined);
-/** The lines that count as a report: a for-you line alone never does */
-const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line));
+// #1293: `open: <what>` names what must stop the automatic ship, `open: none` says nothing does
+const OPEN = /^open:\s*/i;
+/** The lines that count as a report: a for-you or open line alone never does */
+const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line) && !OPEN.test(line));
+/** A report's `open:` lines, wherever they stand (its text, or lines already kept) */
+const opensOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(/\r?\n/)).map((line) => line.trim()).filter((line) => OPEN.test(line));
+
+/** Does a built report wait for the main conversation? Its `open:` lines decide; without one a DONE_WITH_CONCERNS
+ *  report waits unless `green()`: the end check is green at its commit */
+function concernsOf(first, text, green) {
+  if (/^\W*BLOCKED\b/.test(first || "")) return true;
+  const open = opensOf(text);
+  if (open.length) return !open.every((line) => /^none\.?$/i.test(line.replace(OPEN, "")));
+  return /^\W*DONE_WITH_CONCERNS\b/.test(first || "") && !green();
+}
 
 /** The fact and verdict lines ending a report (its text, or lines already kept), as written: the block after the last other line */
 function linesOf(text) {
   if (Array.isArray(text)) return text;
   const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you):/i.test(line)) + 1);
+  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you|open):/i.test(line)) + 1);
 }
 
 /** The fact and verdict lines of a report text that sit before other text (they are not the last lines, so they count for nothing) */
@@ -58,6 +71,7 @@ function parseReport(text, role) {
   let plain;
   for (const line of linesOf(text)) {
     if (FOR_YOU.test(line)) { plain = plainOf(line.replace(FOR_YOU, "").trim()); continue; }
+    if (OPEN.test(line)) continue; // read by concernsOf
     if (/^verdict:/i.test(line)) { said ??= line; continue; }
     const one = factOf(line, role);
     if (one.why) bad.push({ line, kind: one.kind, why: one.why });
@@ -108,4 +122,4 @@ const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Des
 /** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
 const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
 
-module.exports = { gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };
+module.exports = { opensOf, concernsOf, gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };
