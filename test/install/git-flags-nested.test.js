@@ -113,13 +113,20 @@ test("refusal-line: the substitution backstop and an interpreter's call each say
   }
 });
 
-test("refusal-line: a protected file gets no advice to write a file, in all three readings", { timeout: 60000 }, () => {
+test("refusal-line: a protected file names its way out and no script, in all three readings", { timeout: 60000 }, () => {
   for (const line of ["sh -c 'echo x > .trickster/approvals.json'", "node -e \"writeFileSync('.trickster/profile.json','')\"",
     "echo \"$(date)\" sh .trickster/approvals.json"]) {
     const text = said(line);
     assert.match(text, kept("(?:approvals|profile)\\.json"), line);
-    assert.doesNotMatch(text, /Write|run it|<file>/, line);
+    assert.doesNotMatch(text, /script|run it|<file>/, line);
   }
+});
+
+// the saved rule holds no word of the command, so it speaks of both protected files
+test("refusal-line: the saved rule of a protected file names trickster's own files and the way for another one", () => {
+  const { gate } = require("../../scripts/hooks/git-flags");
+  const done = gate({ tool_name: "Bash", tool_input: { command: "sh -c 'echo x > src/userprofile.json'" } });
+  assert.equal(done.rule, "trickster's own approvals.json and profile.json change only through their own command or by the user; another file of that name: the Write or Edit tool; reading: the Read tool");
 });
 
 const BUDGET = { TRICKSTER_GIT_FLAGS_BUDGET_MS: "1" };

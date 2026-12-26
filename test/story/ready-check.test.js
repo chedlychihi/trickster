@@ -70,6 +70,11 @@ test("ready-check: a Parts row outside the first table is named and stops, never
     p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}${gap}| Zeta | The other | 30 |` } });
     refused(p, /## Parts/, /Zeta/, /first table/);
   }
+  // not a whole number, or a fourth cell: a digit in the last cell is enough
+  for (const row of ["| Zeta | x | 30 items |", "| Zeta | x | **30** |", "| Zeta | x | y | 30 |"]) {
+    p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}\n\n${row}` } });
+    refused(p, /## Parts/, /Zeta/, /first table/);
+  }
 });
 
 test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {

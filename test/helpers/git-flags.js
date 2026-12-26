@@ -36,6 +36,6 @@ const nested = (word, runner = ".+?") => new RegExp(`${word} reached through ${r
 /** The other refusals of value 6, whole: an interpreter's call, the substitution backstop, a protected file */
 const coded = (word, runner) => new RegExp(`git-flags: a ${runner} call naming "${word}" can't be checked\\. A guarded command: run it plainly, on its own\\. Code or text that only names it: use the Write tool\\.`, "i");
 const backstop = (word, runner) => `git-flags: $( ) or a backtick with "${runner}" and "${word}" can't be checked. A guarded command: run it plainly, on its own, without them. Text that only names it: use the Write tool.`;
-const kept = (word, runner = ".+?") => new RegExp(`git-flags: a line with "${word}" and "${runner}" can't be checked\\. That file is changed only through its own command or by the user; read it with the Read tool\\.`, "i");
+const kept = (word, runner = ".+?") => new RegExp(`git-flags: a line with "${word}" and "${runner}" can't be checked\\. trickster's own ${word} changes only through its own command or by the user\\. Another file of that name: the Write or Edit tool\\. Reading: the Read tool\\.`, "i");
 
 module.exports = { HOOK, run, refusesAll, allowsAll, nested, coded, backstop, kept };
