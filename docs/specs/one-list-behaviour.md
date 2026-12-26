@@ -2,10 +2,10 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: docs/specs/pictures/one-list-behaviour-1.png@0305248; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
+Targets: docs/specs/pictures/one-list-behaviour-1.png@2f18c64; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
-Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@0305248 (measured height, a fade at rest, an outline with the wheel); same section header; same needs row; same done row; same list foot
+Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@2f18c64 (measured height, a fade wherever more is below, an outline with the wheel); same section header; same needs row; same done row; same list foot
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and leave the wheel to the page until you click into them.
@@ -79,6 +79,7 @@ Leaving and off:
 | Item | Rule |
 |---|---|
 | Each half | the same measure over its own rows (`[data-of]`); an open day or group adds its height |
+| Side by side | both halves end at the taller half's height; the shorter one fills it with its next rows, the last may be a part row under the fade |
 | `.done-pair` (narrow: two lists, one scroller) | counts the rows of both in drawn order: first n, plus open parts further down |
 | Done's grip | still counts rows, 51 px a step; its largest is the rows of the fuller half, at most 20 |
 
@@ -88,14 +89,15 @@ Only with a mouse or trackpad: the resting rule stands under `(hover: hover) and
 
 | Item | Rule |
 |---|---|
-| Which boxes | the board's scroll boxes (the root cause list), each marked `data-wheel` |
+| Which boxes | the board's scroll boxes (the root cause list), each marked `data-wheel` while it holds more than it shows; without more: no outline, no wheel, no fade |
 | Not those | the page; what lies over it (story panel and its boxes, report window, quick look, menu, search results); `.checks-log` |
 | Owner | one box at a time, marked `data-wheel-own` by `shared/wheel.js`; document listeners, as in `shared/stay.js`. The mark decides, not focus |
 | Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached) |
 | Never takes it | focus returned by script, as after closing the story panel or quick look |
-| Clicks | every click acts as today and also takes the wheel; none is swallowed |
+| Clicks | every click acts as today and, in a box that holds more than it shows, also takes the wheel; none is swallowed |
 | Gives it back | pointer down outside, Tab out, or Esc |
-| At rest | `overflow-y: hidden`: the wheel moves the page; a bottom fade wherever more is below |
+| At rest | `overflow-y: hidden`: the wheel moves the page |
+| Fade | at rest and owned alike, wherever more is below; it stays at the box's lower edge while the list scrolls |
 | Owned | 2 px accent outline, the slim scroll bar in the muted text colour; arrow keys scroll it, but a part's own arrow keys win |
 | Given back | the scroll place stays, with today's top shade (`data-under`) |
 | No shift | `scrollbar-gutter: stable` on every wheel box |
@@ -229,7 +231,8 @@ Journey board-wheel (test/dashboard/board-lists-behave.test.js):
   2. owner presses inside a second list → only that one is marked
   3. Refused: a script returns focus into a list → no mark
   4. owner presses Esc, then Tabs into a list and out → no mark, mark, no mark; the scroll place stays
-  5. Cleanup: pointer down outside → no mark
+  5. owner clicks a row of a list that shows all it holds → it opens, no mark
+  6. Cleanup: pointer down outside → no mark
 
 Journey board-small (test/dashboard/board-lists-behave.test.js):
   1. click outside closes the View menu; a choice still works
@@ -255,6 +258,11 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 - 7: a second hold file beside `stay.js`, and browser anchoring → Spec value 3
 - 8: the drawing named no states → Spec value 3
 
+Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 3afe7cfe3
+
+Six findings (the first three seen at 581403cc8), all taken: the bar of the list with the wheel is easy to see, a lighter fade, the foot's words in the legend; Done's halves end at one height, the fade stays with the wheel, only a list with more to show takes it.
+Breaks: 0 at 1990 (the sheet's own width, wide and narrow side by side).
+
 ## Status
 
-- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px, up to 65 % of the panel's colour, so the last row stays readable; it lies over the links of a row, which stand at `z-index: 1`. The outline stands just outside the box, so it covers neither rows nor bar. Opening a row by a click also gives its list the outline (sheet A). The scroll bars are drawn by hand. Next: the owner's look.
+- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px: the panel's colour at the edge, 60 % of it from 7 px up, then to nothing, so a whole last row stays readable and a part row ends softly; it lies over the links of a row, which stand at `z-index: 1`. The outline stands just outside the box, so it covers neither rows nor bar. Opening a row by a click also gives its list the outline (sheet A). The scroll bars are drawn by hand. Next: the owner's look.
