@@ -63,3 +63,8 @@ export function waitsFor(since, now) {
   if (gone < 3600000) return `waits ${Math.max(1, Math.floor(gone / 60000))} min`;
   return gone < 86400000 ? `waits ${Math.floor(gone / 3600000)} h` : `waits ${plural(Math.floor(gone / 86400000), "day")}`;
 }
+
+/** A needs line without its "Blocker:" or "Answer step 2:" lead */
+export const asked = (text) => String(text || "").replace(/^(Blocker|Answer step \d+):\s*/, "");
+/** The question alone, for the story window: its own list says the step and the part */
+export const question = (text) => asked(text).replace(/^Part [^\s:]+:\s*/, "");

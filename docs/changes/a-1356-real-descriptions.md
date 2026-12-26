@@ -1,14 +1,15 @@
-# Story descriptions, part 1 (#1356)
+# Real story descriptions in the story window (#1356)
 
-The story window's data now carries plain explanations and the parts that wait for an answer.
+A story says in plain words what it is, why, how it works for you and what changes, and where each part stands.
 
 | Change | Result |
 |---|---|
-| Description | Title repetitions disappear; the whole known description remains in `own`, or an empty text when nothing is known. |
-| Explanations | `explain` carries the spec's four head texts with older-description fallbacks; only a filed text's `what` is shortened, with the whole in notes. |
-| Standing | Stories without lines carry the computed `stands` sentence, using the existing stage and needs list. |
-| Questions | Lines gain `part`, the whole `asks`, and `top` for the head's question; a question for an open part uses that part's line. |
+| Four rows | The story window shows What it is, Why, How it works for you and What changes (What changed once built); a row without text is left out, and the builders' notes open below. |
+| Where it stands | One line a step: a label and a sentence. A story without lines says in one sentence where it is. |
+| Waiting block | Shows only the question; the step and the part stand in the list. |
+| Numbered parts | Parts may be numbers as well as letters, also in a job card's title. |
+| Changed values | The spec-ready message for changed Spec values also says to check the four head lines. |
+| Spec rule | The spec template has the four head lines (What it is, Why, How it works for you, What changes), and the spec review flags a missing or stale one. |
+| Description | Title repetitions disappear; the whole known description stays in `own`, empty when nothing is known. |
 | Spec agreement | Why and What changes supply `about`, else Feature and Goal; a description set by hand stays. |
-| Current window | Existing description, notes and task text fields remain available for the current rendering. |
-
-The window rendering, spec-ready message and writing rules follow in separate work.
+| Window data | `explain` carries the four texts with older-description fallbacks and `stands`; lines gain `part`, `asks` and `top`. |

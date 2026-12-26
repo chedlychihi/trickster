@@ -1,11 +1,10 @@
 // What the story waits for, said once (docs/specs/story-window-checks.md, value 2; #1186): the first row of the table that fits, else
 // nothing. Rows 1 to 3 are the story's entry in the one needs list, as on the board; the rest reads the board's record.
 import { NeedRow } from "../board/needs/NeedRow.jsx";
-import { question } from "../board/needs/say.js";
 import { checkOf } from "../board/card-model.js";
 import { Copy, WARNING } from "../shared/Copy.jsx";
 import { Icon } from "../shared/Icon.jsx";
-import { ago, plural, titleOf, waitsFor } from "../shared/words.js";
+import { ago, plural, titleOf, waitsFor, question } from "../shared/words.js";
 
 const ASKS = ["question", "blocker", "round cap", "look", "merge", "codex", "proposal"];
 const ANSWERED = ["question", "blocker", "round-cap", "look"];

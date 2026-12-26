@@ -6,10 +6,10 @@ import { Opener, openAt } from "../../shared/Opener.jsx";
 import { Button } from "../../shared/Button.jsx";
 import { Dot } from "../../shared/Dot.jsx";
 import { Icon } from "../../shared/Icon.jsx";
-import { sayOf, question, waitsFor, VERBS } from "./say.js";
+import { sayOf, waitsFor, VERBS } from "./say.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Left } from "../../shared/Left.jsx";
-import { titleOf, cut } from "../../shared/words.js";
+import { titleOf, cut, question } from "../../shared/words.js";
 import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
 const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];
