@@ -230,6 +230,7 @@ Draft read: ux-reviewer 26-12 on the drawings, 5 findings
 - 3: → Spec value 2: no "Step" word; the count in -4.png is a sample.
 - 4: → Spec value 3: "Answer at the top."; whole questions from the step.
 - 5: declined: "Where it stands" without steps stays, the owner picked that picture; the `stands` table is cut.
+Owner: recommended answers, unattended 26-12, values cc9a75e7, main 9fc70490c
 
 ## Status
 Done: spec with the owner's drawing B (26-12). Tests first 448f68a6 for the title rules.
