@@ -120,3 +120,10 @@ for (const url of [HTTPS, SSH]) {
     assert.ok(!text.includes(SECRET), text.replaceAll(SECRET, "<shown>"));
   });
 }
+
+test("every script reaches the error-line cleaner through lib/error-line", () => {
+  const root = path.join(__dirname, "..", "..", "scripts");
+  const direct = fs.readdirSync(root, { recursive: true }).map((name) => name.replace(/\\/g, "/"))
+    .filter((name) => name.endsWith(".js") && /\.errorLine\(/.test(fs.readFileSync(path.join(root, name), "utf8")));
+  assert.deepEqual(direct, ["lib/error-line.js"]);
+});

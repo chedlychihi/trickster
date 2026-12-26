@@ -1,0 +1,1 @@
+- Fixed: after a safety check crashes or is lost, a subagent's commands and writes are refused and the error is named, with secrets redacted. A failing secret cleaner hides the cause and never drops a refusal. Your own conversation gets no new refusal (#1204).

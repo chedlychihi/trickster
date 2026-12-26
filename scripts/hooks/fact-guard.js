@@ -26,7 +26,7 @@
 //    Get-Content ...) starts it; limits: a name built at run time, a script file or a variable (the sloppy-agent limit).
 // #957: a subagent writing a repository variable with `gh` (`variable set|delete`, an `api` write on `.../variables`) or typing `profile --ci` is refused.
 // #1113, #1184: a subagent never ends a story or writes into trickster's own folders (agent-verbs.js, own-folders.js).
-// Anything else passes and a failure never blocks. Tests: test/story/story-facts-by-tool.test.js.
+// Anything else passes; a check that threw refuses a subagent's call (#1204). Tests: test/story/story-facts-by-tool.test.js.
 const fs = require("node:fs");
 const { loadConfig } = require("../lib/config");
 const path = require("node:path");
@@ -215,11 +215,15 @@ function main(raw) {
   const literal = holdsVariable(command, input.tool_name)
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
-  let why = feed || literal;
-  try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) { why = require("./own-folders").unfinished(command, root, error); }
+  let why = feed || literal, crashed = false;
+  try { why ||= input.agent_id ? refusal(command, { cwd: root, at: input.cwd, tool: input.tool_name }) : null; } catch (error) {
+    // #1204: a check that threw judged nothing, so a subagent's call is refused; a git that hung keeps #991's narrower rule
+    crashed = error.code !== "ETIMEDOUT";
+    why = !crashed ? require("./own-folders").unfinished(command, root, error) : `the fact-guard check crashed: ${require("../lib/error-line")(error)}. Report this line in your hand-off`;
+  }
   if (why) {
     process.stderr.write(`Blocked: ${why}.\n`);
-    try { require("../lib/causes").hookCause(input, "fact-guard", why); } catch { process.stderr.write("cause: could not save the cause record\n"); }
+    try { require("../lib/causes").hookCause(input, "fact-guard", why, { quiet: crashed }); } catch { process.stderr.write("cause: could not save the cause record\n"); }
     return 2;
   }
   record(input);
