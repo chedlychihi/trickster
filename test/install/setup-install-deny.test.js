@@ -89,29 +89,22 @@ test("setup and update write the ask rules of `trickster work` once, in both she
   for (const rule of ["Bash(rm:*)", ...WORK_ASK]) assert.equal(ask.filter((one) => one === rule).length, 1, rule);
 });
 
-test("the settings repair removes exactly the text rules once; the owner's rules and the kept ones stay", () => {
-  const { REPAIRS } = lib("migrations");
-  const repair = (settings) => REPAIRS.reduce((next, step) => step.settings ? step.settings(next) : next, structuredClone(settings));
-  const own = ["Bash(curl:*)", "Bash(git * --no-verify-docs*)", "Bash(rm -rf:*)"];
-  const before = { model: "x", permissions: { allow: ["Read"], ask: ["Bash(trickster approve:*)"], deny: [...own.slice(0, 1), ...TEXT_RULES, ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)] } };
-  const after = repair(before);
-  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1), "Edit(**/trickster/switches.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"]); // #749, #631: the repair also adds the switches and clone settings deny rules
-  assert.deepEqual(after.permissions.allow, ["Read"]);
-  assert.equal(after.model, "x");
-  assert.deepEqual(repair(after), after, "a second run changes nothing");
-});
-
-test("update runs the repair: prepareSettings drops the old text rules from a project's settings", (t) => {
-  const { prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+test("two updates (prepareSettings) keep a project's own deny rules, in order, with every other key (#1369)", (t) => {
+  const { prepareSettings, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
   t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
   fs.mkdirSync(path.join(top, ".claude"));
   const file = path.join(top, ".claude", "settings.json");
-  fs.writeFileSync(file, JSON.stringify({ permissions: { deny: ["Bash(curl:*)", ...TEXT_RULES, ...KEPT_PREFIX] } }));
+  const own = ["Bash(curl:*)", ...TEXT_RULES, "Write(**/trickster/approvals.json)", "Bash(rm -rf:*)"];
+  fs.writeFileSync(file, JSON.stringify({ model: "x", permissions: { allow: ["Read"], deny: own } }));
   prepareSettings(top)();
-  const deny = JSON.parse(fs.readFileSync(file, "utf8")).permissions.deny;
-  for (const rule of TEXT_RULES) assert.ok(!deny.includes(rule), rule);
-  for (const rule of ["Bash(curl:*)", ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)"]) assert.ok(deny.includes(rule), rule);
+  const once = fs.readFileSync(file, "utf8");
+  prepareSettings(top)();
+  assert.equal(fs.readFileSync(file, "utf8"), once, "a second update changes nothing");
+  const after = JSON.parse(once);
+  assert.deepEqual(after.permissions.deny, [...own, ...DENY]);
+  assert.deepEqual(after.permissions.allow, ["Read"]);
+  assert.equal(after.model, "x");
 });
 
 /** Claude Code's rule matching (the same reading as test/lib/phase2-config.test.js): `prefix:*` is `prefix *` and the bare prefix */
