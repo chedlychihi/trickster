@@ -99,3 +99,4 @@ Critic: spec-reviewer 26-12 at 221bd669, 8 findings
 Owner: recommended answers, unattended 26-12, values d8f8b411, main 2faa955a7
 ## Status
 Drafted and criticised 26-12, not agreed. Both earlier open questions took the recommended answer of this smaller version (unattended night run).
+tests first: the "Tests first: a crashed guard still refuses (failing)" commit
