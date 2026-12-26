@@ -1,93 +1,106 @@
 <!-- template: spec v4 -->
-Feature: A text of several lines is never cut silently on Windows (#1241)
+Feature: A text of several lines is never cut silently on Windows
 Goal: a note or hand-off is saved whole, or the call is refused.
-Concepts: problem silent truncation; design fail loudly; implementation pre-tool guard; code PreToolUse hook
-What it is: A call that would save only a text's first line is refused and told which shell keeps every line.
-Why: PowerShell runs `trickster` as `bin/trickster.cmd`, and `cmd.exe` cuts the command line at the first line break.
-How it works for you: An agent's such call in PowerShell is refused, and it runs the same command in the Bash tool.
-What changes: Notes and hand-offs written by agents keep all their lines.
-Who: every Claude Code session on Windows.
-Use case: an agent saves a note of several lines from the PowerShell tool.
+Concepts: problem silent truncation; design fail loudly; implementation raw command line check; code cmd delayed expansion
+What it is: A call that would save only a text's first line is refused, and the message says what to do.
+Why: PowerShell runs `trickster` as a `.cmd` file, and `cmd.exe` cuts the arguments at the first line break.
+How it works for you: Such a call saves nothing and says to use one line or Git Bash.
+What changes: A cut text is no longer saved without a word.
+Who: everyone who runs trickster on Windows, agents and owner.
+Use case: a text of several lines is saved through `trickster` from PowerShell.
 Flow:
-  1. An agent runs `trickster story note 7 "a<line break>b"` in PowerShell → refused: "Windows cuts this text at the first line break. Run it in the Bash tool."
-Who can do what: every session, main or subagent, gets the same refusal.
-Created / changed: nothing is saved by a refused call.
-Ends / cleanup: none
+  1. A caller runs `trickster story note 7 "a<line break>b"` in PowerShell → exit 1: "Nothing was saved: Windows cut this text at its first line break. Put it on one line, or run `trickster` in Git Bash."
+Who can do what: every caller gets the same refusal.
+Created / changed: nothing is saved by a refused call; an update rewrites an installed shim's `trickster.cmd`.
+Ends / cleanup: `TRICKSTER_RAW` is deleted as soon as `bin/trickster.js` reads it.
 Settings: none
 Notifications: the refusal text only.
-Reuse: extends `scripts/hooks/shell-traps.js` (`parse`, `head`, `gate`), already run by `shell-gates.js` for Bash and PowerShell.
-Not included: the user's own terminal (no hook runs there); a `--file` option (none exists for `story note` or `story handoff`).
-Open questions: 1. Also cover the user's own PowerShell? Recommended: no (see Alternatives).
+Reuse: extends `bin/trickster.cmd`, `bin/trickster.js`, and `installShim`, `refreshShim`, `shimNote` in `scripts/install/shim.js`.
+Not included:
+- Calls above about 8,100 characters: the variable is empty there, so a cut stays unseen (critic's finding; here `cmd` itself refused such a call with "The command line is too long").
+- `npx`: it runs npm's own `.cmd`, and the README does not offer it.
+Open questions: none
 
 ## Use cases
-- An agent wants its whole note saved when it writes from PowerShell -> Spec value 1
-- A user types a note of several lines in an own PowerShell window -> Not included
+- A caller wants its whole text saved, or to be told it was not -> Spec value 1
+- A user runs `trickster` through `npx` -> Not included
 
 ## User journeys
 First and daily:
-- 1. An agent writes several lines in PowerShell 2. It is refused 3. It runs the command in Bash → test: cut text
-Failure and recovery: the text reaches the call through a variable set elsewhere, so the hook cannot see it.
+- 1. A caller writes several lines in PowerShell 2. It is refused 3. It puts the text on one line or uses Git Bash → test: cut text
+Failure and recovery: none: an empty or unreadable variable runs the command as today
 Another person or machine: none: same as First and daily above
-Leaving and off: none: the guard creates nothing to remove
+Leaving and off: none: no variable or file is left behind
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | refuse the cut call | 2 |
+| 1 | refuse the cut call, repair installed shims | 3 |
 
 ## Spec values
 1. A hand-off or note of several lines is saved whole, or refused; never only its first line.
 
 ## Touches
 **Files and callers**:
-- `scripts/hooks/shell-traps.js` `trapFor`, `gate`: one new blocking trap. `gate` passes `input.tool_name`. Caller: `shell-gates.js`. `parse` stays unchanged for its other importers.
-- `rules/agent-traps.md`: one line for the trap.
+- `bin/trickster.cmd`: `setlocal enabledelayedexpansion`, `set "TRICKSTER_RAW=!cmdcmdline!"`, `setlocal disabledelayedexpansion`, then `node`.
+- `bin/trickster.js`: before any verb, reads and deletes `TRICKSTER_RAW`. It exits 1 when the value holds a line break and names this launcher.
+- `scripts/install/shim.js`: `installShim` writes the same three lines; `refreshShim` rewrites the `.cmd` too; `shimNote` compares it. Callers: `scripts/install/update.js`, `trickster doctor`, `trickster setup --shim`.
 
-**Gone or changed**: none: one refusal is added
-**Old tests**: none; `test/unit/shell-traps.test.js` gains cases.
+**Gone or changed**: changed `refreshShim` (it also rewrites the `.cmd`)
+**Old tests**: none dropped; `test/install/setup-install-shim.test.js` stays.
 **Lanes**: not tried
-**Build items**: 2
-**In flight**: the map shows #1366 declaring `shell-traps.js`; whether it is open: not tried.
+**Build items**: 3
+**In flight**: #1396 also edits `bin/trickster.js`; nothing is shared with #1366.
 
 ## Alternatives and non-goals
 | Option | Verdict |
 |---|---|
-| Refuse in the hook, point to Bash | chosen: smallest; Bash keeps every line (tried) |
-| Ship `trickster.ps1` beside the `.cmd` | keeps the lines (tried with npm's own `.ps1`), but PowerShell then picks it first and a restricted execution policy stops every call |
-| `--file <path>` on each text command | more code, and a forgotten flag still cuts silently |
-| Refuse inside `trickster.cmd` | the text is cut before the script or node sees it |
+| A: the `.cmd` passes its raw command line, node refuses | chosen: covers agents and the user's own window |
+| Node rebuilds the text from the raw line | rejected: needs a parser, and Git Bash writes another form |
+| A PreToolUse hook refuses | rejected: text from a variable or a file passes, harmless here-strings are refused, the user's window is uncovered |
+| Ship `trickster.ps1` | rejected: a restricted execution policy stops every call |
+| `--file <path>` | rejected: a forgotten flag still cuts silently |
 
-## What was tried (26-12, this branch, temp project)
-| Call | Saved |
+## What was tried (26-12, temp project and probe `.cmd`)
+| Call | Result |
 |---|---|
-| `bin/trickster.cmd`, from PowerShell and Git Bash | first line only; flags after the text are lost too |
-| `npx`, `npx.cmd` with a local install | first line only; `npx.cmd` from Git Bash fails with `'C:\Program' is not recognized` |
-| `bin/trickster` (sh) from Git Bash, `node bin/trickster.js` | all lines |
-
-`npx` is not a way the README offers; the plugin's `bin` and the PATH shim (`trickster.cmd`) are.
+| `bin/trickster.cmd`, from PowerShell and Git Bash | first line saved; flags after the text lost |
+| `npx`, `npx.cmd` with a local install | first line saved, or `npx.cmd` from Git Bash fails |
+| `bin/trickster` (sh), `node bin/trickster.js` | all lines |
+| Probe `.cmd` with the three lines, both shells | the variable holds the line break (LF and CRLF) while node's arguments are cut |
 
 ## Design probe
-Uncovered: the user's own PowerShell → Not included
-General form: the trap covers every `trickster` command, not only notes and hand-offs.
-Wins: no lost hand-off lines.
-Cost: one extra call after a refusal.
-Changeability: one function in `shell-traps.js`.
+Uncovered: very long calls and `npx` → Not included
+General form: one check for every verb, at the start of the CLI.
+Wins: no silently lost lines.
+Cost: one repeated call after a refusal.
+Changeability: the check is one place in `bin/trickster.js`.
 Loop: none: a refusal opens nothing that needs closing
 
+## Critique
+- 1: a `.cmd` can read its whole command line through `!cmdcmdline!` → Spec value 1
+- 2: a text from a variable or a file passes a hook → Spec value 1
+- 3: a hook refuses harmless here-strings → Spec value 1
+- 4: a hook leaves the user's own window uncovered → Spec value 1
+
 ## Rollout
-The pinned hook gets the guard at the next version. No state or config change; reverting the commit undoes it.
+- `trickster update` rewrites an installed shim's `.cmd`, so old shims are repaired; `trickster doctor` notes a stale one.
+- `cmd` reads a running batch file by position. The new text must run nothing from the old file's length on, for an update started through the old shim (not tried).
+- A pinned copy without the check ignores the variable. Reverting the commit and running `trickster setup --shim` undoes it.
 
 ## Contract
-Added: one refusal line from hook `shell-traps`. CLI, config and saved state are unchanged.
+Added: one refusal line on stderr, exit 1; environment variable `TRICKSTER_RAW` between the `.cmd` and node. Verbs, config and saved state are unchanged.
 
 ## Test plan
-Journey cut text (test/unit/shell-traps.test.js):
-  1. PowerShell tool, `trickster story note 7 "a<line break>b"` → exit 2, the message names the Bash tool.
-  2. Refused too: `trickster.cmd`, `& '<path>\trickster.cmd'`, `npx trickster`, a here-string, a backtick-n in double quotes.
-  3. Refused too: a `$variable` argument when the same command holds a here-string or a backtick-n.
-  4. Passes: the same text in the Bash tool; a one-line text; `node bin/trickster.js` with several lines; `git commit` with several lines.
-Rules (unit tests): the Bash tool calling `trickster.cmd` with several lines is refused.
-Test files: `test/unit/shell-traps.test.js`
+Journey cut text (test/install/cmd-long-text.test.js), Windows only, through the real `.cmd`:
+  1. `story note` with a line break, and with CRLF → exit 1, the message, nothing saved.
+  2. The same with the text read from a file, and with a flag after the text → refused, nothing saved.
+  3. A one-line text with `!` and `%` → reaches node as today.
+  4. A batch file that calls trickster → not refused.
+  5. An old shim, then refresh → the `.cmd` is rewritten and refuses a cut text.
+  6. An update started through the old shim → ends cleanly, runs once.
+Rules (unit tests): an empty or unset variable runs the command; `shimNote` flags an old `.cmd`.
+Test files: `test/install/cmd-long-text.test.js`
 
 ## Status
-Done: reproduced, spec. Next: critic, the open question, tests first. Open: question 1.
+Done: reproduced, critic, spec. Next: tests first. Open: none.
