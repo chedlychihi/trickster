@@ -135,7 +135,7 @@ test("a merge that runs holds the watch, and its refusal is told", T, async (t) 
   verdict(p, "APPROVED");
   const on = p.run("switch", ["autoMerge", "on"], { cwd: p.main });
   assert.equal(on.status, 0, p.say(on));
-  const merge = spawn(process.execPath, ["-e", "setTimeout(() => {}, 100000)"], { windowsHide: true });
+  const merge = spawn(process.execPath, ["-e", "setTimeout(() => {}, 100000)"], { cwd: p.dir, windowsHide: true });
   t.after(() => merge.kill());
   put(p.state, "merge-state.json", JSON.stringify({ since: new Date(0).toISOString(), starts: { 1: { head: p.head(), pid: merge.pid } } }));
   put(p.state, "auto-merge-1.log", "trickster: the base moved\n");
