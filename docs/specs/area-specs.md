@@ -167,7 +167,7 @@ Critic: spec-reviewer 26-12 at 8feac0812, 6 findings, read as the builder
 - 4: → Spec value 4
 - 5: → Spec value 2
 - 6: → Spec value 7
-Owner: agreed 26-12, values dc1d7bb1, main 5b7e4b159
+Owner: agreed 26-12, values cccde7d1, main c1d561114
 
 ## Status
 26-12: agreed 26-12; the second reader's 6 findings written in. Next: tests first.
