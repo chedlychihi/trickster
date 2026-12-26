@@ -247,6 +247,7 @@ button.story-entry>div{color:var(--muted)}
 .story-steps>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
 .story-steps span{white-space:pre}
 .story-steps span:is(:nth-child(2),:nth-child(4)){text-align:right}
+.story-steps>div:not([data-time-step=Checks])>:nth-child(3):not(:empty){padding:0 8px;white-space:normal}
 .story-steps [data-time-step=Checks]>:nth-child(3){grid-column:3/-1}
 .story-steps [data-time-step=Checks]>:nth-child(4){display:none}
 .story-body .story-without{margin:6px 0 0 152px;font-size:12px;color:var(--muted)}
