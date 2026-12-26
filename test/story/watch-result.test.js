@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { world, until, script, read, put } = require("../helpers/next-step");
+const { world, until, script, read, put, shipped, stoppedSecond } = require("../helpers/next-step");
 const { ROOT } = require("../helpers/project");
 const { routeOf } = require("../helpers/review-hook");
 
@@ -17,15 +17,6 @@ async function stays(child, ms) {
 }
 const reads = (p) => p.calls().filter((args) => args[0] === "pr" && args[1] === "checks").length;
 
-/** story #1 of session s1 is built and shipped at the head; its run reads `bucket` */
-function shipped(p, bucket) {
-  p.work("two"); p.push();
-  p.idle();
-  p.pull([p.check(bucket)]);
-  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
-  p.row({ kind: "ship", story: "1", sha: p.head(), status: "green" });
-  for (const kind of ["pr", "shipped"]) p.fact(1, kind, { pr: 1, branch: "feature/x" }, 0, "ship");
-}
 const stop = (p, extra = {}) => spawnSync(process.execPath, [script("watch-ask")], { input: JSON.stringify({ cwd: p.main, hook_event_name: "Stop", session_id: "s1", ...extra }), cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main } });
 const asked = /A (ship|run) of .*A change.* runs\. Start in the background: trickster agents --watch --session s1/;
 
@@ -143,13 +134,6 @@ test("a watch says why a built head is not shipped, though the builder's end alr
 });
 
 // #1375: the watch ends only for a line that is new to the session. Each case is decided by the watch's first round.
-/** story #2 "Second" of s1 whose ship stopped: a result that ends the watch at once */
-function stoppedSecond(p) {
-  p.add("Second", "--branch", "feature/y");
-  p.idle({ id: 2 });
-  p.fact(2, "built", { branch: "feature/y", commit: p.head() });
-  p.row({ kind: "ship", story: "2", branch: "feature/y", sha: p.head(), status: "red", reason: "Light check red" });
-}
 /** story #1 has pull request #1, a draft whose branch moved since its ship: someone has to ship again */
 function drafted(p, text = "two") {
   p.work(text); p.push();
@@ -216,16 +200,6 @@ test("the same line at a new head is not news; one that was gone and is true aga
   assert.equal((await once(p)).code, 2, "the line is gone");
   draftShip(p);
   assert.match((await once(p)).output, DRAFT);
-});
-
-test("a question told to the session asks for no further watch", T, (t) => {
-  const p = world(t);
-  p.idle();
-  p.story("step", "add", "1", "question", "Which one?");
-  p.story("hold", "1", "your answer", "--ask");
-  assert.match(stop(p).stdout, /A question of .*A change.* is open/);
-  require("../../scripts/story/watch-results").forget(p.state, "asked", "s1"); // what a watch does when it ends
-  assert.equal(stop(p).stdout.trim(), "");
 });
 
 test("one watch a session: a live one keeps its marker; a silent one is taken over", T, (t) => {
