@@ -196,3 +196,13 @@ test("git worktree add (also a review copy) and remove get 10 minutes; the merge
   assert.equal(seen().at(-1).recorded, true, "a crash during the removal leaves the record");
   assert.equal(record(p).includes(sha), false, "nothing left, no record");
 });
+
+test("merge: another profile's relative hand-off folder is normalized before its report moves", { timeout: 120000 }, (t) => {
+  const p = project(t, { config: { work: { profiles: { night: { handoffDir: "./reports/night" } } } } });
+  ignore(p, "reports/", ".trickster/");
+  write(p.tree, "reports/night/1-night.md", "night\n");
+  const run = p.run("merge", ["1"]);
+  say(p, run);
+  assert.equal(fs.existsSync(p.tree), false, p.say(run));
+  assert.equal(text(p.main, `${HANDOFFS}/1-night.md`), "night\n");
+});
