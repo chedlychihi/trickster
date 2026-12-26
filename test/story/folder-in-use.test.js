@@ -6,7 +6,7 @@ const path = require("node:path");
 const { once } = require("node:events");
 const { spawn } = require("node:child_process");
 const { projectTemplate, minimalConfig } = require("../helpers/project");
-const { removeFolder, takeHandoffs } = require("../../scripts/story/worktree-do");
+const { dropFolder, takeHandoffs } = require("../../scripts/story/worktree-do");
 
 const template = projectTemplate({ config: minimalConfig({ branches: { base: "main" } }) });
 test.after(() => { try { template.check(); } finally { template.dispose(); } });
@@ -22,6 +22,8 @@ function setup(t) {
   return { p, tree, listed };
 }
 
+const drop = (p, tree) => dropFolder({ root: p.main, config: {} }, p.main, tree);
+
 /** A program whose working folder is `dir`; the returned function ends it */
 async function working(t, dir) {
   const child = spawn(process.execPath, ["-e", "process.stdin.resume(); console.log('ready')"], { cwd: dir, windowsHide: true });
@@ -33,21 +35,25 @@ async function working(t, dir) {
 
 test("leaves a folder a program works in whole, linked and registered", windows, async (t) => {
   const { p, tree, listed } = setup(t);
-  await working(t, tree);
+  fs.mkdirSync(path.join(tree, "handoff"));
+  fs.writeFileSync(path.join(tree, "handoff", "a.md"), "a");
+  const end = await working(t, tree);
 
-  assert.throws(() => removeFolder(p.main, tree), /in use/);
+  assert.throws(() => drop(p, tree), /in use/);
 
   for (const name of [".git", ".gitignore", "trickster.config.json", "shared"]) assert.ok(fs.existsSync(path.join(tree, name)), name);
+  assert.ok(fs.existsSync(path.join(tree, "handoff", "a.md")), "the hand-off stays");
   assert.ok(listed());
+  await end();
 });
 
 test("removes the folder on a second try, after its program ended", windows, async (t) => {
   const { p, tree, listed } = setup(t);
   const end = await working(t, tree);
-  assert.throws(() => removeFolder(p.main, tree), /in use/);
+  assert.throws(() => drop(p, tree), /in use/);
   await end();
 
-  removeFolder(p.main, tree);
+  drop(p, tree);
 
   assert.ok(!fs.existsSync(tree));
   assert.ok(!listed());
@@ -62,7 +68,7 @@ test("names both folders and deletes nothing when the folder cannot be renamed b
     return rename(from, to);
   });
 
-  assert.throws(() => removeFolder(p.main, tree), (error) => error.message.includes(tree) && error.message.includes(aside));
+  assert.throws(() => drop(p, tree), (error) => error.message.includes(tree) && error.message.includes(aside));
 
   assert.ok(fs.existsSync(path.join(aside, "trickster.config.json")));
 });
