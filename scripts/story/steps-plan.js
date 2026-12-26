@@ -178,7 +178,7 @@ const skips = (options, id, role) => {
   return Boolean(out);
 };
 
-/** The call lines `session` sees: `"Title" (#id): …`; a red base first */
+/** The call lines `session` sees: `"Title" (#id): …`; a red base first. `options.heads`: filled with line → its story's short head */
 function callLines(store, session, options) {
   const { steps, stories } = options?.all || stepsOf(store, options); // `all`: one stepsOf for both
   const base = Merge.baseLines(store, session), lines = [...base.first]; // a required red first
@@ -194,7 +194,7 @@ function callLines(store, session, options) {
         const why = require("../ship/auto-ship").whyNot(store.root, store, id);
         if (why && !(story.running.length && why.includes("still working"))) lines.push(`${name}main conversation: ${why.replace("auto-ship: ", "")}`); // that agent's end asks again
       }
-      if (options?.watch && step.missing && story.running.some((one) => one.role === who)) continue; // #1375: that reviewer is at work; `next` still shows the wait
+      if (options?.watch && step.missing && story.running.some((one) => one.role === who && !one.lens)) continue; // #1375: that reviewer is at work, not only a lens of it; `next` still shows the wait
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
       let text = textOf(store, step, facts, session);
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
@@ -205,6 +205,7 @@ function callLines(store, session, options) {
         text = step.waits && row === "approved" ? `${text} (waits for: ${why})` : step.waits || who === next ? `${label}, ${next || "builder"} waits for: ${why}` : `${text}; the ${next} then waits for: ${why}`;
       }
       lines.push(name + (who === "main" && !text.includes("main conversation") ? "main conversation: " : "") + text);
+      options?.heads?.set(lines.at(-1), story.head?.slice(0, 9));
     }
   }
   return [...lines, ...base.last];

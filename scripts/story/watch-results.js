@@ -22,6 +22,9 @@ const fresh = (dir, list, session, keys) => edit(dir, (data) => {
   return added;
 });
 
+/** `keys` not yet in data[list][session]; nothing stored */
+const unseen = (dir, list, session, keys) => keys.filter((key) => !(read(dir)[list]?.[session || "-"] || []).includes(key));
+
 /** #1375: what was told and is not in `now` any more is forgotten: true again, it is news again */
 function prune(dir, list, session, now) {
   const gone = (one) => !now.includes(one), key = session || "-";
@@ -34,17 +37,28 @@ const unsettled = (one) => one.kind === "run" || (one.kind === "ran" && one.stat
 
 // a watch that runs: a file with its pid, so Stop does not ask for a second one
 const markerOf = (dir, session) => path.join(dir, `watch-${/^[\w-]+$/.test(session || "") ? session : "all"}.json`);
-// #1375: one watch a session: false while another live one holds the marker. Not written for STALE_MS: its pid is another process's by now
 const STALE_MS = 10 * 60000;
+const ownerOf = (file) => readJson(file, {}, { warn: () => {} }).pid;
+/** #1375, the one judge of a marker: its process runs and wrote it within STALE_MS (else the pid is another process's by now) */
+function alive(file) {
+  const pid = ownerOf(file), written = require("node:fs").statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  return Boolean(pid) && Date.now() - written < STALE_MS && require("../lib/parent-watch").pidAlive(pid); // pid 0 reads as alive
+}
+// one watch a session: false while another live one holds the marker
 function mark(file) {
-  const { pid } = readJson(file, {}, { warn: () => {} });
-  const written = require("node:fs").statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
-  if (pid && pid !== process.pid && Date.now() - written < STALE_MS && require("../lib/parent-watch").pidAlive(pid)) return false;
+  if (ownerOf(file) !== process.pid && alive(file)) return false;
   writeJson(file, { pid: process.pid });
   return true;
 }
-const unmark = (file) => { if (readJson(file, {}, { warn: () => {} }).pid === process.pid) require("node:fs").rmSync(file, { force: true }); };
-const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
+const unmark = (file) => { if (ownerOf(file) === process.pid) require("node:fs").rmSync(file, { force: true }); };
+const watched = (dir, session) => [session, null].some((one) => alive(markerOf(dir, one)));
+/** A killed watch never ended: its marker goes and what Stop asked for is forgotten, as a watch's end does. Only with no watch alive */
+function bury(dir, session) {
+  const dead = [session, null].map((one) => markerOf(dir, one)).filter((file) => require("node:fs").existsSync(file));
+  if (!dead.length) return;
+  for (const file of dead) require("node:fs").rmSync(file, { force: true });
+  forget(dir, "asked", session);
+}
 
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
  * kind "ship" (in the queue), "due" (waits for its ship), "held" (never shipped by itself), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
@@ -90,11 +104,12 @@ function openOf(store, session) {
 /** #1273 value 12: the open questions `session` waits for: it asked them, else it started the story's last agent */
 function questionsOf(store, session) {
   if (!session) return [];
-  const list = store.read(), byId = factsBy(list, store.clone());
+  const list = store.read(), byId = factsBy(list, store.clone()), { isRoundCap } = require("./steps");
   return list.items.filter((item) => item.stage !== "done").flatMap((item) => {
     const last = () => (byId.get(item.id) || []).findLast((fact) => fact.kind === "agent-started" && fact.data?.session)?.data.session;
     return (item.steps || []).filter((step) => step.type === "question" && !step.done && !step.resolution && (step.session || last()) === session)
-      .map((step) => ({ title: item.title, key: `question:${item.id}:${step.id}` }));
+      // #1375: `once`: only the user ends this wait (a hold with no end of its own, a round-cap question): no watch can answer it
+      .map((step) => ({ title: item.title, key: `question:${item.id}:${step.id}`, once: Boolean(item.hold && !item.hold.until && !item.after?.length) || isRoundCap(step) }));
   });
 }
 
@@ -118,9 +133,9 @@ function readRun(store, one, quietMinutes) {
   const result = readChecks({ root }, repo, one.pr, { timeout: 30000 });
   if (result.error) return null;
   const required = store.config.prGate.requiredChecks || [];
-  // no required check reported yet: a failed check is red already (a lane job before its result job)
+  // no required check ended yet: a failed check is red already (a lane job before its result job)
   const named = result.checks.filter((check) => required.includes(check.name));
-  const checks = required.length && (named.length || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
+  const checks = required.length && (named.some((check) => check.bucket !== "pending") || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
   const failing = checks.filter((check) => check.bucket === "fail").map((check) => clean(check.name).slice(0, 200));
   // #1375: a head that moved after the ship has had no time for a run: counted from when it was first read, not from the ship
   const seen = read(store.dir).stories?.[one.id];
@@ -148,4 +163,4 @@ function lineOf(one) {
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { prune, questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { prune, unseen, bury, questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };

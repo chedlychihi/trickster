@@ -51,13 +51,20 @@ async function main(args) {
   const every = Number(process.env.TRICKSTER_WATCH_MS) || 60000; // how often an open run is read from GitHub
   const marker = results.markerOf(dir, session);
   const end = Date.now() + MAX_MS;
+  // #1375: a watch with no parent has no one to wake. shortcut: the direct parent only; a shell that outlives its session hides it
+  const parent = process.ppid, { pidAlive } = require("../lib/parent-watch");
+  /** the call lines and the key each is told by: the line and its story's head */
+  const callsOf = (store) => {
+    const heads = new Map();
+    return require("./steps-plan").callLines(store, session, { watch: true, heads }).map((line) => ({ line, key: `${heads.get(line) || ""} ${line}` }));
+  };
   const shipping = new Set();
   let looked = 0, open = [], reasons = [], asked = false, everAsked = false;
   const closedOr = (code) => { if (!everAsked) return code; console.log("The question is closed: nothing left to wait for."); return 0; };
   try {
     for (;;) {
       const now = Date.now();
-      if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
+      if (now > end || !pidAlive(parent)) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
       // marked before the first read, so Stop asks for no second watch; a second one that was started all the same waits here
       if (!results.mark(marker)) { await sleep(Math.min(POLL_MS, every)); continue; }
       const store = require("./store").openStore(root);
@@ -75,7 +82,7 @@ async function main(args) {
         try {
           require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id));
           reasons = idle(store, [...results.reasonsOf(store, results.openOf(store, session)), ...require("../ship/opens-green").readSaved(store)]); // #1282: waiting drafts are named
-          results.prune(dir, "called", session, require("./steps-plan").callLines(store, session, { watch: true }));
+          results.prune(dir, "called", session, callsOf(store).map((call) => call.key));
         } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);
@@ -84,13 +91,17 @@ async function main(args) {
       const why = reasons.map((one) => one.line); // told by its text: the same line at a new head is not news
       const told = [...ended.map((one) => one.key), ...why];
       results.prune(dir, "told", session, [...open.map((one) => one.key), ...why]);
-      const news = told.length ? results.fresh(dir, "told", session, told) : [];
-      if (news.length) {
-        const said = ended.filter((one) => news.includes(one.key) && one.kind !== "base").map(results.lineOf);
-        const calls = results.fresh(dir, "called", session, require("./steps-plan").callLines(store, session, { watch: true }))
-          .filter((line) => !why.includes(line)); // a call may be a reason's own line
-        console.log([...why.filter((line) => news.includes(line)), ...said, ...calls].join("\n"));
-        return 0;
+      if (results.unseen(dir, "told", session, told).length) {
+        const lines = ended.filter((one) => one.kind !== "base").map((one) => ({ key: one.key, line: results.lineOf(one) }));
+        const calls = callsOf(store).filter((call) => !why.includes(call.line)); // a call may be a reason's own line
+        // #1375: every line is worked out above: stored as told only now, right before the print
+        const news = results.fresh(dir, "told", session, told);
+        if (news.length) {
+          const called = results.fresh(dir, "called", session, calls.map((call) => call.key));
+          console.log([...why.filter((line) => news.includes(line)), ...lines.filter((one) => news.includes(one.key)).map((one) => one.line),
+            ...calls.filter((call) => called.includes(call.key)).map((call) => call.line)].join("\n"));
+          return 0;
+        }
       }
       const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);

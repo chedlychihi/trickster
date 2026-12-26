@@ -85,7 +85,7 @@ test("one red run is one line, also while the required job still waits after a f
     p.row({ kind: "ship", story: "2", branch: "feature/y", sha: p.head(), status: "red", reason: `Light check ${required}` });
     said += (await p.watching().done).output;
   }
-  assert.doesNotMatch(said, /run red/);
+  assert.doesNotMatch(said, /\(#1\): run red, PR #1\r?\n/); // the result line; a call line may name the failed job
 });
 
 test("a watch whose parent is gone ends and frees its marker", T, async (t) => {
