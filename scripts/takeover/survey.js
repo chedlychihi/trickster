@@ -190,4 +190,4 @@ function survey(top) {
   return { parts, secrets: secrets.map((hit) => ({ file: clean(hit.file), where: clean(hitLine(hit)) })), stopped: stopped.map(hitLine), notes, unscanned: unscanned(top, files) };
 }
 
-module.exports = { survey, bare, isAside, isTestFile, labelOf, PREPARE, configParts, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };
+module.exports = { survey, bare, isAside, isTestFile, labelOf, PREPARE, configParts, localGitHooks, hooksOf, tracked, read, parse, clean, holdsSecret, SETTINGS, PLAN_FILE };
