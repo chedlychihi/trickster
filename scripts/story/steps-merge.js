@@ -26,6 +26,9 @@ function noteMerge(root, config, pr, session) {
   } catch (error) { process.stderr.write(`merge not noted: ${String(error.message).split("\n")[0]}\n`); }
 }
 
+/** Did a merge of this clone merge PR `pr` (the watcher's fact may come later) */
+const mergedHere = (store, pr) => Boolean(pr) && read(store.dir).merged?.[pr] !== undefined;
+
 const logOf = (dir, id) => path.join(dir, `auto-merge-${id}.log`);
 
 /** Why the merge started at `head` did not merge → { kind: "conflict"|"other", text }, or null */
@@ -174,4 +177,4 @@ function recent(store, stories) {
   };
 }
 
-module.exports = { sinceOf, recent, sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };
+module.exports = { mergedHere, sinceOf, recent, sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };

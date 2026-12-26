@@ -1,6 +1,6 @@
 // Ships and runs a session waits for (#1256 value 4), for `trickster agents --watch` (agents-cli.js) and its Stop ask
 // (hooks/watch-ask.js). <state>/runs-seen.json keeps the last GitHub answer of each story
-// (stories.<id> = { pr, head, state: open|red|green|none, failing: [check names], at }), what a watch already told a
+// (stories.<id> = { pr, head, state: open|red|green|none, failing: [check names], reran, at }), what a watch already told a
 // session (told: results and reasons; called: call lines) and what Stop already asked for (asked, asked-question). Only the watch and doctor read GitHub. Test:
 // test/story/watch-result.test.js.
 const path = require("node:path");
@@ -60,6 +60,38 @@ function bury(dir, session) {
   forget(dir, "asked", session);
 }
 
+/** #1382: `head` and, below the "Version x" commits on it (the merge's own: only the number), the commit they were put on */
+function sameWork(root, head) {
+  const log = require("node:child_process").spawnSync("git", ["log", "--first-parent", "-5", "--format=%H %s", head], { cwd: root, encoding: "utf8", windowsHide: true, timeout: 10000 });
+  const rows = String(log.stdout || "").split("\n").filter(Boolean);
+  const below = rows.findIndex((row) => !/^\S+ Version \d+\.\S+$/.test(row));
+  return [head, ...rows.slice(0, below + 1).map((row) => row.split(" ")[0])];
+}
+
+/** #1382: who has said `head` already → { merged, built, running (a reviewer at work on it), judged: [roles], approved: `head` itself } */
+function saidOf(store, item, facts, head, pr) {
+  const { same, runningOn } = require("./steps-start"), works = sameWork(store.root, head);
+  const on = (sha) => works.some((one) => same(one, sha));
+  const names = require("../lib/own-agents").reviewersOf(store.config);
+  const busy = runningOn(store, item.id).map((one) => one.role).filter((role) => names.includes(role));
+  const verdicts = facts.filter((one) => one.kind === "verdict" && on(one.data?.sha));
+  return {
+    merged: require("./steps-merge").mergedHere(store, pr),
+    built: facts.some((one) => one.kind === "built" && on(one.data?.commit)),
+    running: facts.some((one) => one.kind === "agent-started" && busy.includes(one.data?.role) && on(one.data.head)),
+    judged: verdicts.filter((one) => one.data.verdict !== "BLOCKED").map((one) => one.data.role),
+    approved: verdicts.some((one) => one.data.verdict === "APPROVED" && same(one.data.sha, head)),
+  };
+}
+
+/** #1382: a green run nobody needs to hear. Approved at this very head with autoMerge off: the merge is still yours, so it is told */
+function heard(store, item, facts, head, pr) {
+  const said = saidOf(store, item, facts, head, pr);
+  if (said.merged || said.running) return true;
+  if (said.approved) return require("../lib/switches").get(store.root, "autoMerge").value === "on";
+  return said.built || said.judged.length > 0;
+}
+
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
  * kind "ship" (in the queue), "due" (waits for its ship), "held" (never shipped by itself), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
  * "shipped" (green, nothing on GitHub to wait for), "ran" (the run ended) */
@@ -97,7 +129,10 @@ function openOf(store, session) {
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
     const answer = seen[item.id];
     const ended = answer?.head === snap.head && answer.state !== "open";
-    return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
+    const said = ended && answer.state === "green" && !answer.reran && heard(store, item, facts, snap.head, snap.pr);
+    // #1382: while the merge it asked for runs the watch waits; the key changes at its end, so a refusal's call is printed
+    const merging = said && require("./steps-merge").running(store, item.id, snap.head);
+    return [{ ...one, said, merging, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}${merging ? ":merging" : ""}` }];
   })];
 }
 
@@ -140,13 +175,14 @@ function readRun(store, one, quietMinutes) {
   // #1375: a head that moved after the ship has had no time for a run: counted from when it was first read, not from the ship
   const seen = read(store.dir).stories?.[one.id];
   const since = new Date(seen?.head === one.head && seen.since ? seen.since : one.moved ? store.now() : one.shippedAt).toISOString();
+  const reran = seen?.head === one.head && (["red", "none"].includes(seen.state) || seen.reran); // #1382: a red or "no run comes" told before: its green is news
   let state = "open";
   if (failing.length) state = "red";
   else if (checks.some((check) => check.cancelled)) state = "none";
   else if (checks.length && !checks.some((check) => check.bucket === "pending") && required.every((name) => checks.some((check) => check.name === name))) state = "green";
   else if (!checks.length && store.now() - Date.parse(since) > (quietMinutes || 10) * 60000) state = "none";
   if (state === "green") require("../ship/opens-green").onGreen(store, repo, one);
-  save(store.dir, one.id, { pr: one.pr, head: one.head, since, state, failing, at: new Date(store.now()).toISOString() });
+  save(store.dir, one.id, { pr: one.pr, head: one.head, since, state, failing, ...(reran && { reran }), at: new Date(store.now()).toISOString() });
   return state;
 }
 
@@ -163,4 +199,4 @@ function lineOf(one) {
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { prune, unseen, bury, questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { saidOf, prune, unseen, bury, questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
