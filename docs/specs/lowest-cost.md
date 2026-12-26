@@ -221,4 +221,4 @@ Critic: spec-reviewer 26-12 at 16896ff6, 8 findings
 - 6: declined: more than one build item; listed under Not included, open question 4
 - 7: → Spec value 1
 - 8: → Spec value 4
-Owner: recommended answers, unattended 26-12, values beba74ca, main 0459d6961
+Owner: recommended answers, unattended 26-12, values b59fb766, main d7f06e53a
