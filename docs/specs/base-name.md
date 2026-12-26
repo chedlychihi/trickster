@@ -76,4 +76,4 @@ Critic: spec-reviewer 26-12 at 55ae4ac68, 5 findings.
 - 5: tests with a hand-added remote could pass without the fix → Spec value 1 (the rows delete `origin/HEAD` first)
 Owner: recommended answers, unattended 26-12, values c96a257c, main 525858049
 ## Status
-26-12: written, critic taken; nothing built. Open questions: none (value 4 goes in the return report).
+26-12: written, critic taken; nothing built; tests first: this branch's `Tests first:` commit. Open questions: none (value 4 goes in the return report).
