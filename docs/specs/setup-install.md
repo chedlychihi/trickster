@@ -58,7 +58,7 @@ Notifications: doctor notes (a missing ruleset, a CI check that does not exist, 
 Touches: `scripts/lib/settings-deny.js` (rules trimmed), new `scripts/hooks/git-flags.js`, `hooks/hooks.json`; skills
   `setup`, `update`, `sync`, `triage`; `scripts/install/update.js`, `plugin-settings.js`, `setup.js`; `scripts/ship/`
   merge (the version bump and the dev tag); `scripts/claude-tools.js` and the new tools list; doctor;
-  `scripts/lib/config.js`; `scripts/install/plugin-settings.js` (the settings repair for the trimmed deny list);
+  `scripts/lib/config.js`; `scripts/install/plugin-settings.js`;
   `README.md`; `docs/specs/trickster.md`.
 Reuse: the PreToolUse shape of `no-python.js` and `shell-traps.js`, and `shell-traps.js`'s exported `parse`; the ask rules for `trickster approve` (#47); the
   main-checkout plugin check from #61; `update.js`'s tag check and pinned SHA check (unchanged); the existing
@@ -86,9 +86,9 @@ Open questions: none (decisions below).
   names it pass. The refusal names the flag or the target.
 - Deny list after part 1: the guarded-branch push rules, the `Edit(...)` approvals rule, and the prefix rules
   `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` (they guard when the plugin or pinned copy is
-  not loaded and the hook is skipped). Removed: the text-matching rules (`git * --no-verify*`, `git commit * -n`,
-  `git commit * -n *`, `*approvals.json*`), by a settings repair in `plugin-settings.js` run by every `update`: it
-  removes exactly those strings once and never another rule; `mergeDeny` stops adding them.
+  not loaded and the hook is skipped). trickster no longer writes the text-matching rules (`git * --no-verify*`,
+  `git commit * -n`, `git commit * -n *`, `*approvals.json*`), and no `update` takes one, or any other deny rule,
+  away (#1369): a project may have written it. One an earlier setup left is removed by hand.
 - Routine steps: `trickster approve <lane>` and `trickster story fact …` run in chat; the ask rules from #47 cover
   approve; skills name the chat step, never a terminal line.
 - Update from chat, always run in the main checkout (from a worktree it changes directory there first; it never
@@ -117,8 +117,7 @@ Open questions: none (decisions below).
 - Lows built with part 2 (owner 25-11; issues #59 and #31): (a) `scripts/checks/setup.js` main-checkout line: a
   plugin enabled at user scope is a warning naming the project install still needed, never a fail; (b) the unused
   `{ REPAIRS = [] }` defaults in `scripts/install/plugin-settings.js` and `update.js` removed; (c) the settings
-  REPAIRS step in `scripts/lib/migrations.js` without no-op `notice`/`config` parts (optional in the step shape), and
-  it says what it removed; (d) `test/journeys/setup.test.js:80` spacing; (e) `validateConfig` refuses a
+  REPAIRS step in `scripts/lib/migrations.js` without no-op `notice`/`config` parts (optional in the step shape); (d) `test/journeys/setup.test.js:80` spacing; (e) `validateConfig` refuses a
   `devEnv.worktreeRoot` inside `state.dir` (its links would make every update's backup fail), naming the key; (f)
   `scripts/install/source.js` runs git with `-c protocol.ext.allow=never`; (g) `update.js`: putting the old copy back
   failing gives one error naming the aside folder, never a raw stack.
@@ -159,7 +158,7 @@ Part 2 (`test/setup-install.test.js`, fake `claude` script): from a worktree, th
   it says so; the PATH change only on yes, once, kept expandable (a fake registry); update re-copies a stale runner
   without reading the Path, and doctor notes one (`test/setup-install-part2.test.js`). The marketplace add line carries
   `#v<version>`; a stale worktree install record is uninstalled from its worktree first. Lows: a user-scope plugin
-  gives the setup warning, not a fail; the REPAIRS step reports what it removed; a `worktreeRoot` inside the state
+  gives the setup warning, not a fail; a `worktreeRoot` inside the state
   folder is refused naming it; the source's git calls carry `protocol.ext.allow=never`; a failed restore of the old
   copy names the aside folder.
 Part 3 (`test/setup-install.test.js`, a bare remote, fake `gh`): a merge in a `dev` project commits "Version

@@ -54,13 +54,12 @@ function prepareSettings(top, version = VERSION, channel = "stable", allow = [])
   try { next = text === null ? {} : JSON.parse(text.trimStart()); } catch (error) {
     throw new Error(`${SETTINGS} is not valid JSON (${error.message}); fix it before installing trickster`);
   }
-  const { next: full, unallowed, add, ask, deny, had } = withTrickster(next, channel, allow);
+  const { next: full, unallowed, add, ask, deny } = withTrickster(next, channel, allow);
   const save = () => {
     if (text !== null && JSON.stringify(JSON.parse(text.trimStart())) === JSON.stringify(full)) return false;
     writeJson(file, full);
     return true;
   };
-  save.removed = had.filter((rule) => !full.permissions.deny.includes(rule)); // the deny rules the repairs took out
   // the added allow rules a user ask or deny rule overrides (Claude Code: deny, then ask, beat allow)
   Object.assign(save, { unallowed, added: add, overridden: add.filter((rule) => ask.includes(rule) || deny.includes(rule)) });
   return save;
@@ -104,9 +103,8 @@ function withTrickster(next, channel, allow) {
   const add = allow.filter((rule) => unallowed.includes(rule));
   next.permissions = { ...next.permissions, ...(add.length ? { allow: [...allowed, ...add] } : {}), ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
   // Every update prepares settings, even at the same pin. All repairs and additions share one atomic write.
-  const had = next.permissions.deny;
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
-  return { next, unallowed, add, ask, deny, had };
+  return { next, unallowed, add, ask, deny };
 }
 
 /** doctor's hint (#383): the rules of ALLOW not yet allowed, read only; malformed settings are named, never thrown */
