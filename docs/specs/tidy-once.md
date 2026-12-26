@@ -188,6 +188,7 @@ Builder's read (`Pass: builder`) 26-12 at ae291a840, 8 findings, all taken
 - Builder 8: Size walk, silent long run, cut PR list, full recheck → Spec value 1
 
 Answer 26-12 to the open question: "Yes, only if turned on" → Spec value 6
+Owner: agreed 26-12, values 1410c220, main f47d7d2de
 
 ## Status
 
