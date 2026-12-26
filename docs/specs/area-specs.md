@@ -102,7 +102,7 @@ None. Answered by the owner on 26-12, all three as recommended:
 |---|---|---|---|
 | `test/docs/docs-structure.test.js` | keep | fold list and pages | 3 |
 | `test/unit/docs-structure.test.js` | keep | `docs.fold` values and page reading stay | 3 |
-| `test/unit/ready-sets-rules.test.js:30` | keep | `docs.fold` values stay | 3 |
+| `test/unit/ready-sets-rules.test.js` | keep | `docs.fold` values stay | 3 |
 
 **Lanes**: docs, story, unit (not tried: which lanes the files select).
 **Build items**: 4.
