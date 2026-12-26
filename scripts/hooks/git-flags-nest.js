@@ -173,10 +173,12 @@ function nesting(text, ps) {
   return { refusal: backstop && { ...backstop, flat: true }, bodies: out.bodies };
 }
 
-/** The line of a nesting refusal: the way out depends on the reading it comes from (smoother-work.md value 6) */
+/** The line of a nesting refusal: the way out depends on the word and the reading (smoother-work.md value 6). No text
+ *  may advise a script file: the guard never reads one */
 function said({ word, runner, plain, code, flat }) {
-  if (flat) return `git-flags: text or a script: use the Write tool. A command: run it alone, without $( ) or a backtick (${word} reached through ${runner} can't be checked).`;
-  if (code) return `git-flags: ${runner} code holds "${word}": write it to a file with the Write tool, then run ${runner} <file>`;
+  if (word.endsWith(".json")) return `git-flags: a line with "${word}" and "${runner}" can't be checked. That file is changed only through its own command or by the user; read it with the Read tool.`;
+  if (flat) return `git-flags: $( ) or a backtick with "${runner}" and "${word}" can't be checked. A guarded command: run it plainly, on its own, without them. Text that only names it: use the Write tool.`;
+  if (code) return `git-flags: a ${runner} call naming "${word}" can't be checked. A guarded command: run it plainly, on its own. Code or text that only names it: use the Write tool.`;
   return `git-flags: ${word} reached through ${runner} can't be checked; run it as a plain command: ${plain || word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
 }
 

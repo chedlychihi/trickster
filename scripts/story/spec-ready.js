@@ -106,7 +106,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     if (mentions.length) return { ...not(mentions.join("\n")), reason: "no-spec" };
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
     const unnamed = !specs.size && !found.note && onlyNewSpec(store, found.get(item.id)?.branch);
-    if (unnamed) return { ...not(`${unnamed} does not name #${item.id}`), reason: "no-spec" };
+    if (unnamed) return { ...not(`${unnamed} does not name #${item.id} in its first heading`), reason: "no-spec" };
     return { ...not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`), reason: "no-spec" };
   }
   const warnings = [], agreedOf = (one) => one.critique?.owner?.hash === valuesHash(one.text);
@@ -118,7 +118,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     let problem = null, reason; // `reason`: the code of the problem, so no reader matches its English
     const count = fact ? Number(fact.data.findings) : critique?.count;
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
-    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>")`;
+    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>" or "- 1: <finding> → owner: <answer>")`;
     else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
     else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too', "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)

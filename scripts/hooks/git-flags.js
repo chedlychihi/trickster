@@ -203,7 +203,7 @@ function message(reason) {
 /** A saved rule never includes the nested command, a target path, or a parser exception's text. */
 function savedRule(reason) {
   if (reason.failed) return "git-flags check failed; split the command";
-  if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
+  if (reason.word) return reason.word.endsWith(".json") ? "a protected file is changed only through its own command or by the user" : "a guarded command reached through a runner cannot be checked; run it as a plain command";
   if (MESSAGES[reason]) return MESSAGES[reason];
   return ["--no-verify", "-n", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
     ? `${reason} skips git hooks; use the normal git hooks` : "trust-file writes require Claude Code's Allow prompt";

@@ -13,8 +13,9 @@ function worktreeOf(root, branch) {
 /** The first table of the section as [{ line, cells }]; a later table is no part of the sheet */
 function firstTable(body) {
   const table = /(?:^[^\S\n]*\|.*(?:\n|$))+/m.exec(String(body ?? "").replace(/\r/g, ""))?.[0].trim().split("\n") ?? [];
-  return table.map((line) => ({ line: line.trim(), cells: line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()) }));
+  return table.map(rowOf);
 }
+const rowOf = (text) => ({ line: text.trim(), cells: text.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()) });
 const fits = ({ cells }) => cells.length === 3 && /^\d+$/.test(cells[2]);
 
 /** The rows of `| Part | One concern | Build items |` as [{ part, concern, items }]; null when there is no such table or a row is unreadable */
@@ -84,7 +85,10 @@ function check(store, { text, parts, touches, branch, ref, file, fetch = false }
     const rows = partsOf(parts);
     const bad = !rows && firstTable(parts).slice(2).find((row) => !fits(row));
     if (!rows) stops.push(`no readable "## Parts" table (| Part | One concern | Build items |, a whole number of items per row)${bad ? `: the row "${bad.line.slice(0, 80)}" does not fit` : ""}`);
-    else for (const one of rows) if (one.items > limit) stops.push(`Part ${one.part} has ${one.items} build items, over partItems ${limit}: split it`);
+    // a row after a blank line, a text line or in a second table is not counted: named, never dropped
+    const loose = rows && String(parts).split("\n").filter((line) => /^\s*\|/.test(line)).slice(rows.length + 2).map(rowOf).find(fits);
+    if (loose) stops.push(`"## Parts": the row "${loose.line.slice(0, 80)}" is outside the first table, so it is not counted: move it into that table`);
+    if (rows) for (const one of rows) if (one.items > limit) stops.push(`Part ${one.part} has ${one.items} build items, over partItems ${limit}: split it`);
   }
   const files = Cards.pathsIn(touches);
   const { isScreenChange, readTargets } = require("../lib/ui-targets");
