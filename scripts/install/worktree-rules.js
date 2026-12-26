@@ -6,6 +6,8 @@ const { execFileSync } = require("node:child_process");
 const { gitPaths } = require("../../hooks/pinned");
 const { ASK, DENY, SETTINGS } = require("./plugin-settings");
 
+const SHOWN = 5; // a clone with many worktrees printed thousands of characters
+
 /** A missing or malformed settings file holds no rule */
 function lacks(folder) {
   try {
@@ -25,7 +27,7 @@ function rulesBehind(top) {
       .flatMap((line) => { try { return [fs.realpathSync.native(line.slice(9))]; } catch { return []; } }) // a pruned folder
       .filter((folder) => !skip.includes(folder) && lacks(folder));
   } catch { return []; }
-  return folders.length ? [`older rules in ${folders.length} worktree(s), a terminal session there runs without the newest ones: ${folders.map((folder) => folder.replace(/\\/g, "/")).join(", ")}; merge the base branch in`] : [];
+  return folders.length ? [`older rules in ${folders.length} worktree(s), a terminal session there runs without the newest ones: ${folders.slice(0, SHOWN).map((folder) => folder.replace(/\\/g, "/")).join(", ")}${folders.length > SHOWN ? ` and ${folders.length - SHOWN} more` : ""}; merge the base branch in`] : [];
 }
 
 module.exports = { rulesBehind };
