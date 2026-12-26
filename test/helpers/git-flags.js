@@ -32,4 +32,7 @@ function allowsAll(commands, tool, agent = false, env = null) {
 /** The nesting refusal (docs/specs/git-flags-nested.md): `<word> reached through <runner> can't be checked` */
 const nested = (word, runner = ".+?") => new RegExp(`${word} reached through ${runner} can't be checked`, "i");
 
-module.exports = { HOOK, run, refusesAll, allowsAll, nested };
+/** The same refusal from an interpreter's own code (docs/specs/smoother-work.md value 6): the whole text */
+const coded = (word, runner) => new RegExp(`git-flags: ${runner} code holds "${word}": write it to a file with the Write tool, then run ${runner} <file>`, "i");
+
+module.exports = { HOOK, run, refusesAll, allowsAll, nested, coded };

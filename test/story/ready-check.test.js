@@ -55,6 +55,15 @@ test("ready-check: a spec agreed before passes without a sheet; a new one with n
   }
 });
 
+test("ready-check: only the first table of ## Parts is read, and a row that does not fit is named", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ parts: { Touches: CODE, Parts: `${sheet(2)}\n| Zeta | The other | two |` } });
+  refused(p, /## Parts/, /Zeta/);
+  p.spec({ parts: { Touches: CODE, Parts: `${sheet(2)}\n\nWho calls it:\n\n| File | Callers |\n|---|---|\n| a.js | b.js |` } });
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});
+
 test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {
   const p = scene(t, { specReady: "warn" });
   p.spec({ parts: { Touches: SCREEN, Parts: sheet(5) } });

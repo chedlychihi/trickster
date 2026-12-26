@@ -88,6 +88,10 @@ Leaving and off: none: nothing is created or switched on
 | Test file | Do | What | Part |
 |---|---|---|---|
 | `test/story/first-try-line.test.js` | update | the line's words | Numbers |
+| `test/install/git-flags-nested.test.js`, `test/helpers/git-flags.js` | update | an interpreter's code gets the second text of value 6 | The refusal line |
+| `test/unit/guard-message.test.js` | update | backstop and interpreter texts; a shell runner keeps both sentences | The refusal line |
+| `test/ship/behind-ok-merge.test.js` | update | the overlap refusal names why (value 9) | The refusal line |
+| `test/ship/one-check-merge.test.js` | update | behindOk off: the line ends without a reason | The refusal line |
 
 **Lanes**: not tried.
 **Build items**: 9; Numbers and The last line are merged (pull request 684), The refusal line is #1223.
@@ -176,4 +180,4 @@ Critic: spec-reviewer 26-12 at 30aff354, 8 findings
 Owner: recommended answers, unattended 26-12, values e79c168a, main 62ef7232b
 
 ## Status
-- Numbers and The last line: merged in pull request 684. Next: tests first for "The refusal line" (#1223).
+- Numbers and The last line: merged in pull request 684. "The refusal line" (#1223): tests first in the commit "Tests first: the refusal line (failing)"; next the build.

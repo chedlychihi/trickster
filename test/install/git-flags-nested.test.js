@@ -3,7 +3,7 @@
 // plain form; substitutions are read level by level with the plain checks; one time budget per check.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { run, refusesAll, allowsAll, nested } = require("../helpers/git-flags");
+const { run, refusesAll, allowsAll, nested, coded } = require("../helpers/git-flags");
 
 test("refuses a guarded git command run through a shell's -c, whatever its options", { timeout: 120000 }, () => {
   refusesAll(["sh -c 'git commit --no-verify'"], "Bash", nested("git", "sh"));
@@ -34,9 +34,9 @@ test("refuses a guarded git command run through cmd or PowerShell, any option pr
 });
 
 test("refuses a guarded command in an interpreter's -e or -c value, also trickster in the main conversation", { timeout: 120000 }, () => {
-  refusesAll(["node -e \"require('child_process').execSync('git commit -n')\"", "node -e 'execSync(\"git\",[\"commit\",\"-n\"])'"], "Bash", nested("git", "node"));
-  refusesAll(["python -c \"import os; os.system('git push')\""], "Bash", nested("git", "python"));
-  refusesAll(["perl -e 'system(\"git push\")'"], "Bash", nested("git", "perl"));
+  refusesAll(["node -e \"require('child_process').execSync('git commit -n')\"", "node -e 'execSync(\"git\",[\"commit\",\"-n\"])'"], "Bash", coded("git", "node"));
+  refusesAll(["python -c \"import os; os.system('git push')\""], "Bash", coded("git", "python"));
+  refusesAll(["perl -e 'system(\"git push\")'"], "Bash", coded("git", "perl"));
   refusesAll(["sh -c 'node bin/trickster.js setup'"], "Bash", nested("trickster\\S*", "sh"));
   refusesAll(["sh -c 'node bin/trickster.js setup'"], "Bash", nested("trickster\\S*", "sh"), true);
 });
@@ -73,7 +73,8 @@ test("refuses a wrapper with an option the hook does not know before a guarded c
 test("refuses an approvals-file write reached through each runner kind", { timeout: 120000 }, () => {
   const word = nested("approvals\\.json");
   refusesAll(["sh -c 'echo x > .trickster/approvals.json'", "echo x | xargs -I{} sh -c 'echo {} > .trickster/approvals.json'",
-    "node -e \"require('fs').writeFileSync('.trickster/approvals.json','')\"", "eval 'echo x > .trickster/approvals.json'"], "Bash", word);
+    "eval 'echo x > .trickster/approvals.json'"], "Bash", word);
+  refusesAll(["node -e \"require('fs').writeFileSync('.trickster/approvals.json','')\""], "Bash", coded("approvals\\.json", "node"));
   refusesAll(["cmd /c copy x .trickster\\approvals.json", 'pwsh -c "Set-Content .trickster/approvals.json x"'], "PowerShell", word);
 });
 
@@ -100,6 +101,16 @@ test("passes runners, interpreters and substitutions that hold no guarded comman
 test("passes a nested read-only git and a gh call that merges nothing (Decision 1 d)", { timeout: 120000 }, () => {
   allowsAll(["git branch --merged | xargs git branch -d", "bash -c 'git status'", "wsl git log", "ssh host git pull",
     "node -e \"execSync('git rev-parse HEAD')\"", "grep -rl git docs | xargs rm", "sh -c 'gh pr view 5'"], "Bash");
+});
+
+// docs/specs/smoother-work.md value 6: the refusal names the way out first
+test("refusal-line: the substitution backstop and an interpreter's code each say their way out, whole", { timeout: 60000 }, () => {
+  const backstop = run("git commit -m \"$(cat <<'EOF'\nrun sh -c 'git push --no-verify'\nEOF\n)\"");
+  assert.equal(backstop.code, 2, backstop.stderr);
+  assert.equal(backstop.stderr.trim(), "git-flags: text or a script: use the Write tool. A command: run it alone, without $( ) or a backtick (git reached through sh can't be checked).");
+  const code = run("node -e \"require('child_process').execSync('git commit -n')\"");
+  assert.equal(code.code, 2, code.stderr);
+  assert.equal(code.stderr.trim(), 'git-flags: node code holds "git": write it to a file with the Write tool, then run node <file>');
 });
 
 const BUDGET = { TRICKSTER_GIT_FLAGS_BUDGET_MS: "1" };
@@ -134,9 +145,9 @@ test("refuses a runner whose name is written with an escape", { timeout: 60000 }
 });
 
 test("refuses an interpreter's or env's code option in a cluster or abbreviated, and -EncodedCommand after a dash variant", { timeout: 120000 }, () => {
-  refusesAll(["node -pe \"require('child_process').execSync('git push --no-verify')\""], "Bash", nested("git", "node"));
-  refusesAll(["perl -le 'system(\"git push --no-verify\")'"], "Bash", nested("git", "perl"));
-  refusesAll(["python3 -Bc \"import os; os.system('git commit -n')\""], "Bash", nested("git", "python3"));
+  refusesAll(["node -pe \"require('child_process').execSync('git push --no-verify')\""], "Bash", coded("git", "node"));
+  refusesAll(["perl -le 'system(\"git push --no-verify\")'"], "Bash", coded("git", "perl"));
+  refusesAll(["python3 -Bc \"import os; os.system('git commit -n')\""], "Bash", coded("git", "python3"));
   refusesAll(["env -iS 'git commit -n'", "env --spl='git push --no-verify'"], "Bash", nested("git", "env"));
   refusesAll(["–", "—", "―"].map((dash) => `pwsh ${dash}ec ZwBpAHQA`), "PowerShell", /-EncodedCommand can't be checked/);
 });
@@ -152,10 +163,10 @@ test("answers a megabyte line of alternating wrappers within its budget instead 
 // #391 fix round 2 (security review at be12773): a guarded command glued to the runner's option by a quote or backtick
 test("refuses a guarded command glued to a runner's option by a quote or a backtick", { timeout: 120000 }, () => {
   refusesAll(["env -S'git push --no-verify'", "env -iS'git commit -n'"], "Bash", nested("git", "env"));
-  refusesAll(["perl -e'`git push --no-verify`'"], "Bash", nested("git", "perl"));
-  refusesAll(["ruby -e'`git push --no-verify`'"], "Bash", nested("git", "ruby"));
-  refusesAll(["node -e'require(\"child_process\").execSync(\"git commit -n\")'"], "Bash", nested("git", "node"));
-  refusesAll(["python -c'import os; os.system(\"git push\")'"], "Bash", nested("git", "python"));
+  refusesAll(["perl -e'`git push --no-verify`'"], "Bash", coded("git", "perl"));
+  refusesAll(["ruby -e'`git push --no-verify`'"], "Bash", coded("git", "ruby"));
+  refusesAll(["node -e'require(\"child_process\").execSync(\"git commit -n\")'"], "Bash", coded("git", "node"));
+  refusesAll(["python -c'import os; os.system(\"git push\")'"], "Bash", coded("git", "python"));
   refusesAll(["sh -c'git commit -n'"], "Bash", nested("git", "sh"));
   refusesAll(["pwsh -c'git push --no-verify'"], "PowerShell", nested("git", "pwsh"));
 });

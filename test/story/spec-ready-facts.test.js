@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { gitIn } = require("../helpers/project");
 const { storyProject } = require("../helpers/story-mgmt");
-const { readySpec, critic, stop, doors, kinds, written, cardFile, elsewhere, hash8, VALUES, start } = require("../helpers/spec-ready");
+const { readySpec, critic, stop, doors, kinds, written, cardFile, elsewhere, hash8, VALUES, start, specText } = require("../helpers/spec-ready");
 
 function withStory(t, kind = "fix", config = {}) {
   const p = storyProject(t, config);
@@ -123,6 +123,15 @@ test("rules: a normal story whose critic ran and no test-writer keeps the normal
   const brief = p.run("card", "brief", "1");
   assert.equal(brief.status, 0, brief.stderr);
   assert.match(brief.stdout, /Chain: builder, card-reviewer\b/);
+});
+
+// docs/specs/smoother-work.md value 8
+test("rules: the branch's only new spec that does not name the story is told so, by its file", { timeout: 300000 }, (t) => {
+  const p = withStory(t);
+  readySpec(p, 1, { branch: "feature/1-ready", file: "cart.md", text: specText(1).replace(" (story #1)", "") });
+  const out = said(p);
+  assert.match(out, /#1\)?: the spec is not ready: docs\/specs\/cart\.md does not name #1/);
+  assert.doesNotMatch(out, /no spec found/);
 });
 
 test("rules: specReady is one function in scripts/story/spec-ready.js and the five doors ask it before the tests-first gate", { timeout: 60000 }, () => {
