@@ -1,7 +1,7 @@
 # Lens: Windows and processes
 
-Read by a `trickster:card-reviewer` started with the brief line `Lens: windows-process` (risky route). It reads only this
-rule and the diff: one quality verdict, no spec verdict; its verdict line ends `lens=windows-process`. Each item that
+Read by a read-only agent started with the brief line `Lens: windows-process`, once per night or batch (skill
+orchestrate, `batch.md`). It reads only this rule and the diff of the risky changes: quality only, no spec verdict. Each item that
 the diff breaks is a finding with `file:line`.
 
 - Paths: compared through `fs.realpathSync.native` (8.3 short names, case), never as strings.

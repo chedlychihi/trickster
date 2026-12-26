@@ -1,6 +1,7 @@
 # Lens: performance
 
-A risky card's second quality review, started with the brief line `Lens: performance`; its verdict line ends `lens=performance`.
+The risky changes' second quality review, once per night or batch, started with the brief line `Lens: performance` (skill
+orchestrate, `batch.md`).
 Only the items for what the project is (web, API, database) apply; a finding is low unless it was measured; each names `file:line`.
 - Responses: compression on, caching headers or a cache where the data allows it.
 - Lists: pagination or a limit, never an unbounded read; images load lazily.
