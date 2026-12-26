@@ -8,7 +8,7 @@ const START = performance.now(); // #391: the check's time budget counts from he
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly, MAIN_ONLY } = require("./git-flags-parse");
-const { ENCODED, nesting } = require("./git-flags-nest");
+const { ENCODED, nesting, said } = require("./git-flags-nest");
 const { withCleaned, pastAssignment } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -196,14 +196,14 @@ const MESSAGES = {
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
-  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
+  if (reason.word) return said(reason);
   return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.`;
 }
 
 /** A saved rule never includes the nested command, a target path, or a parser exception's text. */
 function savedRule(reason) {
   if (reason.failed) return "git-flags check failed; split the command";
-  if (reason.word) return "a guarded command reached through a runner cannot be checked; run it as a plain command";
+  if (reason.word) return reason.word.endsWith(".json") ? "trickster's own approvals.json and profile.json change only through their own command or by the user; another file of that name: the Write or Edit tool; reading: the Read tool" :"a guarded command reached through a runner cannot be checked; run it as a plain command";
   if (MESSAGES[reason]) return MESSAGES[reason];
   return ["--no-verify", "-n", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"].includes(reason)
     ? `${reason} skips git hooks; use the normal git hooks` : "trust-file writes require Claude Code's Allow prompt";
