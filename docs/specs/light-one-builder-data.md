@@ -12,12 +12,15 @@ In `light-one-builder.md`.
 | `trickster:builder`, first build or fix round | builder | counts while its entry is live (as today: 30 minutes without a sign frees it) |
 | `trickster:ci-fixer` | builder | counts, never refused by the places; still one per story (as today). In Light it takes the only builder place |
 | A resumed agent, or a message to one | builder | never refused, but counts (as today) |
-| A Codex run | Codex | one running job per project (`codex/jobs.js:run`, as today); collect and a Codex review take no place |
+| A Codex run | Codex | one running job per project; running while its `runnerPid` lives (`pidAlive`, `scripts/lib/parent-watch.js`) and it is younger than its timeout plus 10 minutes. `codex/jobs.js:run` keeps its own exact check (`runs`: pid and start time). Collect and a Codex review take no place |
 | test-writer, reviewers, pr-shipper, spec agents (#1415's preparing agent too) | none | their own numbers, as today |
 
 - A builder start passes while builder places in use are below `builders`. Cloud agents count nowhere, as today.
-- Codex can take a story: Codex on; no Codex job running; no job of this story waiting for collect; and no job of this story and no `codex-refused` newer than the card's save.
-- The card rule (value 8) is checked before the count, also when a builder place is free.
+- Checked first, for any card: this story's own job runs, or is `done` and not collected. Nobody takes the story (Refusals).
+- The card rule is for the first build only: a story with a `built` fact, or an `agent-started` fact of role `builder` newer than the card's save, goes to a builder.
+- Codex can take a story: first build; Codex on; no Codex job running; and no job of this story and no `codex-refused` newer than the card's save. So a crashed job of this story leaves it to a builder.
+- A job saves its `timeoutMinutes` (new field: `--timeout-minutes` can raise it); a job without it uses `codex.timeoutMinutes`, else 45.
+- The card rule and the own-job check (value 8) come before the count, also when a builder place is free.
 - A refused start saves no job today (`codex/jobs.js:run` throws). For value 8's four cases it now records `codex-refused` on the story.
 - A new card save ends it: the fact counts only when newer than the card's `at`. `codex-red` is not reused (it shows `check red`).
 - A builder place frees by value 10's earliest time. `quietMinutes` 0 reads as 10, as today.
@@ -28,15 +31,21 @@ One function, in `hooks/agent-slots.js`, asked by the start hook, `can-start`, t
 
 | Card | Answer |
 |---|---|
+| Any, this story's job running or not collected | nobody; the line says wait, or collect |
+| Any, not a first build | a builder |
 | `--for codex`, Codex can take it | `trickster codex run <id>`; a builder start is refused |
 | `--for codex`, still needs its `tests-written` fact | the line names the test-writer |
 | `--for codex`, Codex cannot take it | a builder |
 | `--for builder` | a builder, never `codex run` |
-| `--for either` | a builder (`codex run` is allowed); with Codex free, the note `Codex could take this` |
+| `--for either` | a builder (`codex run` is allowed); with Codex free, the note `Codex could take this`; builder places full and Codex free: the line `trickster codex run <id>` |
+
+Choosing `--for`: with Codex on and free, the conversation saves the next card, then asks `trickster codex kind <id>` (it reads the saved card). On `takes`, it saves that card `--for codex`.
 
 ## Refusals
 | When | Line |
 |---|---|
+| A builder start, this story's job runs | `#<id> is being built by Codex: wait for it.` |
+| A builder start, this story's job is not collected | `#<id> has a Codex job to collect: trickster codex collect <id>.` |
 | A card saved `--for codex` and Codex can take it | `#<id> is saved for Codex and Codex is free: trickster codex run <id>.` |
 | All builder places are taken | `<n> builder places are taken: <job> (no sign for <m> min; free at <hh:mm> if it stays silent). Start it when one is done.` |
 | `builders` 0 | today's line, unchanged |
@@ -54,7 +63,8 @@ The numbers live once, in `DEFAULTS`. The sentence on Light and on the places li
 | `hooks/agent-slots.js` | counts builder and ci-fixer together; the card rule; the free times; "who takes this card" |
 | `hooks/start-list.js:canStart`, `story/steps-plan.js:textOf` | ask the same function |
 | `story/facts.js` | kind `codex-refused` |
-| `codex/jobs.js:run` | records `codex-refused` (value 8's four) |
+| `codex/jobs.js:run` | records `codex-refused` (value 8's four); saves `timeoutMinutes` on the job |
+| `skills/orchestrate/job-card.md` | the one home of: Codex on and free, kind `takes`, save `--for codex` |
 | `story/planner.js:idleLines`, `story/orchestrate.js:202` | the same count as the start; no Away cap at 1 |
 | `checks/tool-facts.js:light` | records only in Light with `builders` 0 (today: Light alone) |
 | `ship/ship.js` | records `built` for a head `hotfixOf` accepts that has none |

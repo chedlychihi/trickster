@@ -49,7 +49,7 @@ Leaving and off:
 5. A night run has the places of the mode it started in (it keeps the clone's mode, as today).
 6. The conversation does not build where `builders` is above 0. It still does what it does in every profile: the direct path (docs, rules, skill text, `notice.md`) and its own steps. Exception: value 7.
 7. Hotfix: only while the builder places are full, the conversation may build what `hotfixOf` (`scripts/checks/hotfix.js`) accepts, and runs `trickster ship` itself. This is a rule in `skills/orchestrate/modes.md`; ship refuses nothing. Ship records `built` for a head `hotfixOf` accepts, so the reviewer is still called.
-8. "Fits Codex" means only: the card was saved `--for codex`. The start hook computes nothing else. A builder start for such a card is refused while Codex can take it; a red Codex job or a recorded refused start frees the story for a builder. Recorded: a never-kind, `codex` missing, an incomplete card, a failed clone; no other refusal. Other cards pass, with the note `Codex could take this`.
+8. "Fits Codex" means only: the card was saved `--for codex`. The start hook computes nothing else. A builder start for such a card is refused while Codex can take it, and for any card while this story's own Codex job runs or waits for collect. The card rule holds for the first build only: a story with a `built` fact, or a builder start newer than the card's save, goes to a builder. A red Codex job or a recorded refused start frees the story for a builder. Recorded: a never-kind, `codex` missing, an incomplete card, a failed clone; no other refusal. Other cards pass, with the note `Codex could take this`. With Codex on and free and `trickster codex kind` saying `takes`, the conversation saves the next card `--for codex`.
 9. `ci-fixer` counts as a builder, but its start is never refused by the places: a red main or pull request must not wait.
 10. A refusal for a builder place says the holder's last sign and when the place frees (`no sign for 12 min; free at 14:32 if it stays silent`), by the earliest that applies: a start that never ran 5 minutes, one stopped without a report `quietMinutes`, else 30. The idle line and the start use the same count, in Away too (no cap at 1).
 
@@ -124,9 +124,13 @@ Journey codex-place (`test/story/codex-place.test.js`):
 1. Normal: a builder for a card saved `--for codex` → refused with the command; another card → passes with the note.
 2. A red job, or each recorded refusal → a builder passes, no `check red`; a new card save → Codex again. Another refusal (Away, a running job) records nothing.
 3. A ci-fixer beside full builders → passes, and counts: the next builder is refused.
-4. Codex off, or its job running: a card saved `--for codex` → a builder passes; builders full → refused.
+4. Codex off, or another story's job running: a card saved `--for codex` → a builder passes; builders full → refused.
 5. Hook, `can-start`, call line and idle line name the same taker for each card (`--for`, tests written or not, Codex on or off, job running).
 6. Away: idle lines equal the free places. A never-run start frees at 5 minutes, a stopped one at `quietMinutes`.
+7. This story's job running, then done and not collected → a builder is refused with the line for each.
+8. Codex busy → a builder builds; Codex free → the fix round passes. The same with a `built` fact.
+9. A crashed job (`running`, a dead `runnerPid`), or one older than its timeout plus 10 minutes → Codex counts as free; the crashed story's builder passes.
+10. An `either` card, builders full, Codex free → the line says `trickster codex run <id>`.
 Journey light-own-number (`test/story/story-facts-by-check.test.js`):
 1. A clone with `builders: 0` in Light → builder refused; the check records `tests-written` and `built`.
 Journey hotfix-full (`test/ship/hotfix.test.js`):
@@ -150,12 +154,18 @@ The builder's read of f7cfda107 (6 findings):
 - 9: the hotfix exception had no gate or text and lost its review → Spec value 7
 - 10: "a refused start is recorded" named no fact and no list → Spec value 8
 - 11: the call line contradicts the start hook → Spec value 8
-- 12: places were counted wrong (free times, Away, a reused pid) → Spec value 10
+- 12: places were counted wrong → free times and Away: Spec value 10; a reused pid: the job's age limit (data file, Counting the places)
 - 13: the settings answer could silently turn the extra builder off → gone with the extra builder
 - 14: old tests were missed → declined: no value changes; added to the old tests
 
+The last builder's read of f26ea5230 (4 findings):
+- 15: nobody took a story whose own Codex job runs or waits for collect → Spec value 8
+- 16: the card rule would refuse a fix round → Spec value 8
+- 17: a crashed job would keep Codex busy → data file, Counting the places
+- 18: no text made the conversation use Codex → Spec value 8; data file, Who takes this card and Per place
+
 ## Status
-- 26-12: drafted from the owner's answers; the critic's 8 and the builder's 6 findings are taken (Critique).
+- 26-12: drafted from the owner's answers; the critic's 8, the builder's 6 and the last read's 4 findings are taken (Critique).
 - 26-12: the owner answered both questions; simplified, four build steps, one pull request. This writer ran nothing: not tried.
 
 | Question | Owner's answer |
