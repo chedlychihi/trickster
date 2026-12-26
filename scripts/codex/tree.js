@@ -20,7 +20,7 @@ const safe = () => ["--no-replace-objects", "-c", "core.autocrlf=false", "-c", "
 
 function git(root, args, options = {}) {
   return execFileSync("git", [...safe(), ...args], { cwd: root, encoding: "utf8", windowsHide: true,
-    env: scrubEnvironment(), stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...options });
+    env: scrubEnvironment(process.env, ["GIT_OPTIONAL_LOCKS"]), stdio: ["pipe", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024, ...options });
 }
 
 function snapshot(root) {
