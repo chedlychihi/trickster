@@ -16,4 +16,4 @@ including new files and deletions. If git add -N is denied, leave the actual fil
 Never adjust the tests after the tests-only stage just to make them pass.
 
 The runner saves your final answer with -o. Report status, branch, changed files, tests N/M and deviations,
-then `## Open after this job` with every unfinished or unverified item. Do not write another report or story fact.
+then `## Open after this job` with every unfinished or unverified item, and a line `open: <what must stop the ship>` or `open: none`. Do not write another report or story fact.

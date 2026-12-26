@@ -21,7 +21,7 @@ test("a builder's built ships its head once, with no agent, and next calls the r
   assert.equal(p.rows().length, 1, "the same head is not shipped twice");
 });
 
-test("a new head after a fix round ships again; the linked pull request keeps its own text", T, async (t) => {
+test("a new head after a fix round ships again; the linked pull request gets the newer text", T, async (t) => {
   const p = world(t);
   p.work("two"); p.handoff(); p.builds();
   await p.settle();
@@ -32,7 +32,7 @@ test("a new head after a fix round ships again; the linked pull request keeps it
   assert.equal(p.rows().length, 2, "the new head got its ship");
   assert.equal(p.rows()[1].sha, p.head());
   assert.equal(p.created().length, 1, "still one pull request");
-  assert.doesNotMatch(JSON.parse(fs.readFileSync(p.file, "utf8"))[0].body, /newer text/);
+  assert.match(JSON.parse(fs.readFileSync(p.file, "utf8"))[0].body, /newer text/);
 });
 
 test("two agent ends in a row, the first ship not yet over, start one ship", T, async (t) => {
@@ -67,7 +67,7 @@ test("built recorded by the re-read of a report ships too", T, async (t) => {
   p.work("two"); p.handoff();
   const one = p.agent("builder");
   assert.equal(one.start().status, 0);
-  one.stop(`PARTIAL: reported\nfact: built branch=feature/x commit=${p.head()}\nand a line after it`); // the stop takes no fact from it
+  one.stop(`PARTIAL: reported\nopen: none\nfact: built branch=feature/x commit=${p.head()}\nand a line after it`); // the stop takes no fact from it
   assert.equal(p.factsOf("built").length, 0);
   const done = p.run("story", ["refact", "1"], { cwd: p.main });
   assert.equal(done.status, 0, p.say(done));
