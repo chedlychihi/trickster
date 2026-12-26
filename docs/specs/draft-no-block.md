@@ -118,7 +118,7 @@ Critic: spec-reviewer 26-12 at f3eb6724, 8 findings
 - 8: the incident evidence and the test-writer case → Spec value 2
 
 Read as its builder 26-12 at c2550db6, 5 points, all taken: the warning's wording and paths (value 1), the worktree row and closed pull requests (value 2), `freed` (value 6), one more old test.
-Owner: recommended answers, unattended 26-12, values 470eada4, main b2be4152c
+Owner: recommended answers, unattended 26-12, values 338518de, main b2be4152c
 
 ## Status
 Critiqued at f3eb6724, read as its builder at c2550db6, revised 26-12; nothing built. Open questions: none.
