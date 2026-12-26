@@ -25,7 +25,9 @@ function records(root, env) {
   }
   const projects = path.join(env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects");
   return [...roots].filter(Boolean).flatMap((dir) => {
-    const folder = path.join(projects, folderName(dir));
+    const made = path.join(projects, folderName(dir)), disk = path.basename(real(made) || made);
+    // the name on disk (its drive letter may be lower case); any other name is a link's target, which trusted() must refuse
+    const folder = disk.toLowerCase() === path.basename(made).toLowerCase() ? path.join(projects, disk) : made;
     return names(folder).map((name) => path.join(folder, name)).filter((file) => trusted(file, env));
   }).map((file) => ({ file, record: path.relative(projects, file).replace(/\\/g, "/") }));
 }

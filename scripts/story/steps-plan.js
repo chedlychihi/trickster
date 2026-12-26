@@ -178,7 +178,7 @@ function callLines(store, session, options) {
   for (const [id, { item, story, facts }] of stories) {
     if (!sees(store, session, facts)) continue;
     const name = `"${oneLine(item.title)}" (#${id}): `;
-    if (story.notRead) lines.push(`${name}runs not read (PR #${story.pr}; the watch and trickster doctor read GitHub)`);
+    if (story.notRead && !options?.watch) lines.push(`${name}runs not read (PR #${story.pr}; the watch and trickster doctor read GitHub)`);
     if (story.running.some((one) => DOING.includes(one.role))) continue;
     for (const step of steps.filter((one) => one.item.id === id)) {
       const { row, who } = step;
@@ -189,6 +189,8 @@ function callLines(store, session, options) {
       }
       if (options?.watch && step.missing && story.running.some((one) => one.role === who && !one.lens)) continue; // #1375: that reviewer is at work, not only a lens of it; `next` still shows the wait
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
+      // #1385: the watch asks for no job card the story does not need
+      if (options?.watch && who === "main" && ((row === "spec-ready" && item.route?.path === "tiny") || (row === "tests-written" && !Cards.needsTests(item, store.config)))) continue;
       let missing = step.missing;
       if (options?.watch && missing) { // #1382: no call for a reviewer that judged this work, none after the merge
         const said = require("./watch-results").saidOf(store, item, facts, story.head, story.pr);

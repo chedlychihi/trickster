@@ -104,7 +104,7 @@ async function main(args) {
           if (out.length) { console.log(out.join("\n")); return 0; } // #1382: a said green with no call to print is no end
         }
       }
-      const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || one.merging || results.unsettled(one));
+      const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || one.merging || one.worked || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);
       if (!quietMinutes && !waiting && !asking) { if (!everAsked) process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return closedOr(3); }
       if (!running.length && !waiting && !asking) return closedOr(2);
