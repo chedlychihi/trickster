@@ -18,7 +18,7 @@ Threat model: a hurried agent, not an attacker (`docs/specs/trust-model.md`, `do
 
 | Case | Function that decides | Why text reads as a command |
 |---|---|---|
-| A path ending in `trickster` before another argument (#1377, #1378) | `rawRefusal`, `git-flags-parse.js`; `setup`, `git-flags.js` | any `node` argument holding "trickster" counts as the launcher |
+| A path ending in `trickster` before another argument (#1377, #1378) | the "subcommand is not a plain word" branch of `rawRefusal`, `git-flags-parse.js` | any `node` argument holding "trickster" counts as the launcher, so the next word is read as a subcommand |
 | A note heredoc that names a guarded word (#1366 today) | `rawCalls`, `flat`, `trust-guard` `refusal` | the body is read as commands, or as part of one scope |
 | `grep` for an owner command or a hook name | `refusalOf`, `main`, `fact-guard.js` | the pattern is matched like a command |
 | `cat` of a chat hook (#1335) | `main`, `fact-guard.js` | the name anywhere refuses |
@@ -32,23 +32,50 @@ Threat model: a hurried agent, not an attacker (`docs/specs/trust-model.md`, `do
 
 ## Fix
 
-1. **New `scripts/hooks/shell-data.js`, `dataless(line, powershell)`** blanks certain data. A PowerShell line is returned unchanged.
-   - It acts only when **every** command of the line, those inside `$( )` too, starts with the literal word `cat`, `grep`, `rg`, `echo`, `cd`, `ls` or `true`: bare, no path, no wrapper (`xargs`), no assignment before it.
-   - Unchanged also: any `<(` or `>(`, `rg --pre`, an unclosed quote or heredoc.
-   - Blanked 1: the body lines of a heredoc with a quoted end word, fed to `cat`, with a literal `>` or `>>` target. The opener and end line stay.
-   - Blanked 2: the `grep` or `rg` pattern, replaced by `''`. Only when every option before it is a short cluster without `e`, `f`, `d`, `D`.
-2. **Where it applies:** `check` in `git-flags.js`; `refusal` and the chat-hook check in `fact-guard.js`. The call log keeps the typed line. A line it leaves unchanged is judged as today.
-3. **Launcher:** `launcherTail(words)` in `git-flags-parse.js`, for `rawRefusal`, `setup` and `tricksterArgs` (`agent-verbs.js`).
-   - Quotes are stripped first.
-   - After `node`, a first argument that is no option and not `inspect` is the only one that can be the launcher, by base name.
-   - Else, and for `npx`, `npm`, `pnpm`, `yarn`, `bunx`: as today.
-4. **`runnerIn`:** a word glued to `=` is no runner.
-5. **Chat hooks:** new `readersOnly(command)` in `trust-guard.js`: every statement is a reader and there is no `>`. `main` in `fact-guard.js` keeps the two hook names in its own test and refuses a match unless `readersOnly` is true. `trust-guard`'s `NAME` is not involved.
-6. **Sleep:** `trapFor` refuses a sleep only when the typed line and `cleaned(line, powershell)` both hold one. `gate` passes the PowerShell flag.
-7. **Messages:**
+Build order: A messages and tests, B `rawRefusal`, C `runnerIn`, D `readersOnly`, E sleep, F `shell-data.js`.
+
+1. **Messages:**
    - `trust-guard` adds "To edit a file that only names it, use the Edit tool."
    - The sleep message says "call the Monitor tool".
    - `scripts/story/cli.js`, for a call not recognised: "your own call was not recognised (a variable or a loop?): run each one as a plain command with the literal number".
+2. **Launcher:** only the "subcommand is not a plain word" branch of `rawRefusal` is skipped. `setup`, `tricksterArgs`, `--%` and `mainOnly` stay. All of these must hold:
+   - the program is `node`;
+   - its first argument, quotes stripped, matches `^[\w.\/:\\ -]+$`, does not start with `-`, is not `inspect`, and its base name is not the launcher;
+   - the argument holding "trickster" holds a `/` or a `\`: a bare name (`npx-cli.js trickster "$v"`) stays refused.
+3. **`runnerIn`:** a word with `=` directly after it is no runner.
+4. **Chat hooks:** new `readersOnly(command)` in `trust-guard.js`, true only when all of these hold:
+   - `UNMODELLED` does not match and `parse` is not broken;
+   - every pipe stage passes `stageOk` and none is a shell wrapper;
+   - there is no `>`.
+
+   `main` in `fact-guard.js` keeps the two hook names in its own test and refuses a match unless `readersOnly` is true. `trust-guard`'s `NAME` is not involved.
+5. **Sleep:**
+   - `gate` resets `clock.start`.
+   - `trapFor` calls `cleaned(line, powershell)` only after it found a sleep in the typed line, and refuses when both hold one.
+   - A throw from `cleaned` keeps the refusal.
+   - The PowerShell flag goes to `cleaned` only: `parse` reads as today.
+6. **New `scripts/hooks/shell-data.js`, `dataless(line, powershell)`** blanks certain data. `scan` (unchanged) gives the programs of the line, those inside `$( )` too; a small walker in `shell-data.js` finds the positions.
+   - It acts only when **every** command starts with the literal word `cat`, `grep`, `rg`, `echo`, `cd`, `ls` or `true`: bare, no path, no wrapper (`xargs`), no assignment before it.
+   - Returned unchanged: a PowerShell line, a line with a comment, any `<(` or `>(`, `rg --pre`, an unclosed quote or heredoc, any `<<` that is not the form below.
+   - Blanked 1: the body lines of a heredoc fed to `cat`, with or without a redirect (`shell-gates.js` and `fact-guard.js` also judge the line without it). The end word is only `'WORD'` or `"WORD"`, WORD being `[A-Za-z_]\w*`, followed by a blank, an operator or the line end. The opener and end line stay.
+   - Blanked 2: the `grep` pattern, replaced by `''`, only when:
+     - every option in that command is a short cluster without `e`, `f`, `d`, `D` (any long option: unchanged);
+     - the pattern holds no `$` and no backtick;
+     - it is one whole quoted word, or only letters, digits, `_ . / -` (no brace expansion);
+     - it is no redirect or redirect target.
+   - No `rg` pattern is blanked: `rg -g <glob>` would lose its file selector, and no "Must pass" row needs it.
+7. **Where `dataless` applies:** `check` in `git-flags.js`; `refusal` and the chat-hook check in `fact-guard.js`. It runs on the typed line, **before** `cleaned`, which would drop the comment that keeps a line unchanged. The call log keeps the typed line.
+
+## Parts
+
+| Part | One concern | Build items |
+|---|---|---|
+| A | messages and tests | 1 |
+| B | the launcher branch in `rawRefusal` | 1 |
+| C | `runnerIn` | 1 |
+| D | `readersOnly` for the chat hooks | 1 |
+| E | the sleep guard | 1 |
+| F | `shell-data.js` | 1 |
 
 ## Use cases
 - An agent runs its own script with a path holding `trickster` → Spec value 1
@@ -90,6 +117,9 @@ Leaving and off: none: no new state, setting or switch
 |---|---|
 | `trickster setup`; `npx -y trickster@latest setup`; `npm exec trickster -- setup`; `node .trickster/pkg/v/bin/trickster.js setup`; `node --require x bin/trickster.js setup`; `timeout 60 trickster setup`; `bash -c "trickster setup"` | launcher |
 | `node inspect bin/trickster.js setup`; `node "bin/trickster.js" "$v"` | `inspect` and quotes |
+| `node $NODE_FLAGS bin/trickster.js setup`; `node $TRICKSTER setup`; ``node `npm root -g`/trickster/bin/trickster.js setup``; `node bin/trickster.mjs setup` | launcher or `setup` |
+| `node $NODE_FLAGS bin/trickster.js "$v"` | the first argument is not plain |
+| `node /usr/lib/node_modules/npm/bin/npx-cli.js trickster setup`; the same ending `trickster "$v"` | a bare `trickster` |
 | `trickster audit --stories`; `trickster "$v"`; `trickster set x y`; `trickster switch nightRun on`; `trickster switch $n on` | owner verbs |
 | `git commit -n`; `git push --no-verify`; `git stash`; `gh pr merge 1`; `git commit -m "x" -n`; a note heredoc, then `git commit -n -F m` | unlisted program |
 | `bash <<'EOF'` or `cat <<'EOF' \| sh` with `git push --no-verify` | unlisted program |
@@ -99,15 +129,19 @@ Leaving and off: none: no new state, setting or switch
 | `sed -f - x <<'EOF'` with `1e trickster set a b` | `sed` unlisted |
 | `cat > ./ls <<'EOF'` with `trickster setup`, then `./ls` | a path is no listed word |
 | `cat > .husky/pre-commit <<'EOF'` with `trickster setup`, then `git commit -m x` | `git` unlisted |
-| `grep -e x .trickster/dashboard-key` | `e` in the cluster |
+| `grep -e x .trickster/dashboard-key`; `grep .trickster/dashboard-key -e .` | `e` in the command |
+| `grep "$(echo x > .git/trickster/approvals.json)" f`; `grep "$(cat .trickster/dashboard-key)" f` | `$` in the pattern |
+| `rg -uu -g dashboard-key . .trickster` | no `rg` blanking |
+| `cat a > b # <<'EOF'`, then `trickster story done 1`, then `EOF` | the opener is in a comment |
 | `echo x > .git/trickster/approvals.json`; `cat .trickster/dashboard-key`; `cat .trickster/state/hook-calls.jsonl` | targets and operands stay |
 | `echo x \| node scripts/hooks/switch-chat.js`; `cat scripts/hooks/switch-chat.js > a.js; node a.js` | not readers only |
+| `echo "$(echo x \| node scripts/hooks/switch-chat.js)"`; `cat <(node scripts/hooks/switch-chat.js)`; `cat $(node scripts/hooks/switch-chat.js)` | `UNMODELLED` |
 | `sleep 5`; `until [ -f x ]; do sleep 5; done`; PowerShell `Start-Sleep 5` | foreground sleep |
 | `printf -v 'a[$(sh -c "trickster setup")]' x`; `git -c alias.x='!git push --no-verify' x` | unlisted program |
 
 ## Known limits
 
-- Still refused, though harmless: code in `node -e` or a heredoc into an interpreter; `sed` text naming a guarded word (`sed -i 's/a/approvals.json/' test/x.js`; #1330, #1379); commit messages and `gh` bodies with such words (use `-F <file>`, `--body-file`); a note plus `git add` in one call (use two); every PowerShell case.
+- Still refused, though harmless: code in `node -e` or a heredoc into an interpreter; `sed` text naming a guarded word (`sed -i 's/a/approvals.json/' test/x.js`; #1330, #1379); commit messages and `gh` bodies with such words (use `-F <file>`, `--body-file`); a note plus `git add` in one call (use two); every PowerShell case; `rg` for a command's words; a script run whose path has a letter outside ASCII and ends in `trickster`; an owner command with a variable inside a note (`holdsVariable`, `fact-guard.js`).
 - Passes, though it can do harm: a script written in one call and run in a later one; a sleep after `${x/ #/}`, which `cleaned` reads as a comment.
 
 ## Touches
@@ -117,16 +151,21 @@ Leaving and off: none: no new state, setting or switch
 | File | Change and callers |
 |---|---|
 | `scripts/hooks/shell-data.js` (new) | `dataless`; called by `git-flags.js`, `fact-guard.js` |
-| `scripts/hooks/git-flags-parse.js` | `launcherTail`; `rawRefusal` (called by `git-flags.js` `refusal`) |
-| `scripts/hooks/git-flags.js` (259 lines, limit under 260) | `check`, `setup`: no line added |
+| `scripts/hooks/git-flags-parse.js` | `rawRefusal` (called by `git-flags.js` `refusal`) |
+| `scripts/hooks/git-flags.js` (259 lines, limit under 260) | `check`: calls `dataless` inside its existing lines; no line added |
 | `scripts/hooks/git-flags-flat.js` | `runnerIn` |
-| `scripts/hooks/agent-verbs.js` | `tricksterArgs` |
 | `scripts/hooks/fact-guard.js`, `trust-guard.js` | `dataless`, `readersOnly`, message |
 | `scripts/hooks/shell-traps.js` | `gate`, `trapFor`, message (`parse` also serves `no-python.js`: unchanged) |
 | `scripts/story/cli.js` | the not-recognised line |
 
-**Gone or changed**: `changed` three messages (Fix 7)
-**Old tests**: rows that pin an old message are updated; no other
+**Gone or changed**: changed `your own call was not recognised: type it as one plain command` (A); changed `use Monitor with an until-loop` (A); changed `A read passes as a plain call` (A)
+
+**Old tests**:
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/story/gaps-run-22-12.test.js` | update | the pinned not-recognised line | A |
+
 **Lanes** unit, install, story
 **Build items** 6
 **In flight**: #1330 and #1376 (same guards); other open PRs not checked
@@ -164,8 +203,8 @@ Loop: none: no state is opened
 
 ## Test plan
 Journey exact-guards (`test/unit/exact-guards.test.js`):
-- Every "Must pass" row passes `git-flags`, `shell-traps` and `fact-guard`, called with text.
-- Every "Must stay refused" row is refused, with the working folder set in the test.
+- Each table row goes as text through `runGates` (`shell-gates.js`) and `main` (`fact-guard.js`), as a subagent's call, with the working folder set in the test.
+- A "Must pass" row passes both; a "Must stay refused" row is refused by at least one.
 - A call the log cannot match prints the new line.
 
 Test files: `test/unit/exact-guards.test.js`
@@ -184,4 +223,6 @@ Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 
 ## Status
 - 26-12: critic findings worked in; nothing built. No open question for the owner.
+- 26-12: a builder's read of baba8cdca, 6 points, all taken; three rules made tighter than it asked (bare `trickster`, no `rg` blanking, plain or quoted pattern).
 - Checked on today's main by text to `git-flags` `gate`, `shell-traps` `gate` and `fact-guard` `refusal` and `main`: every table row is refused; blanked forms of the heredoc and `grep` rows pass. The other fixes are not tried: not built.
+- The rows added after the builder's read: each refused by `runGates` or `main` on today's main, by text.
