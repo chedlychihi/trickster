@@ -2,10 +2,10 @@
 # Board tiles (#1411)
 
 Feature: the board's sections are tiles you place and size yourself.
-Targets: to draw by `trickster:ux-reviewer`, then the owner confirms; sections only: `board-tiles-part-grip.png`, `-part-bar.png`, `-part-move.png`, `-part-narrow.png`, and one plain outline sheet `-part-outline.png`.
+Targets: `docs/specs/pictures/board-tiles-part-grip.png@819fb4f`, `docs/specs/pictures/board-tiles-part-bar.png@3e4914d`, `docs/specs/pictures/board-tiles-part-move.png@69e06b9`, `docs/specs/pictures/board-tiles-part-narrow.png@3289b28`, `docs/specs/pictures/board-tiles-part-outline.png@ec7de62`
 Way: long
-States: full board-tiles-part-narrow; empty board-tiles-part-narrow; narrow board-tiles-part-narrow
-Components: same section, list foot, button, View menu; variant grip (shows at rest, moves by pixels); new edit bar (nearest toast: leaves by itself), drop line (nearest divider: sizes, never places), tile corner (nearest grip: one direction)
+States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
+Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@3e4914d (one more entry under a line, greyed with its reason under 900 px); variant grip docs/specs/pictures/board-tiles-part-grip.png@819fb4f (shows at rest, moves by pixels, says px); variant section row docs/specs/pictures/board-tiles-part-narrow.png@3289b28 (its words stand under the title under 786 px); new edit bar docs/specs/pictures/board-tiles-part-bar.png@3e4914d (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@69e06b9 (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@3e4914d (nearest grip: one direction only)
 Goal: the owner arranges the board to fit their screen and the page never breaks.
 Concepts: problem fixed layout; design tiled dashboard, direct manipulation, edit mode; implementation column spans, local persistence, pointer capture; code shared component
 What it is: You put the board's sections side by side, reorder them and drag their height and width.
@@ -32,6 +32,9 @@ Opened to change the order; it fails when the page breaks or an edge does not fo
 
 ## Content
 No new data: the five sections as tiles, and the columns as one full-width row.
+
+## Components
+Part by part, with what each gives up: `board-tiles-parts.md`.
 
 ## Layout note
 Standard: Needs you, Checks, Agents, Plan, Done, columns, each alone in its row. The outline sheet: one wide, two beside each other, two stacked beside a tall one.
@@ -252,4 +255,5 @@ Test files: `test/dashboard/board-tiles.test.js`, `test/dashboard/board-resize.t
 
 ## Status
 
-- 26-12: critic's 8 findings taken. Settled: a short card reaches the row's height, Esc keeps, narrow uses the saved order. Next: the drawing, the look. No build.
+- 26-12: the five sheets are drawn, improved once by their drafter; the draft read and the owner's look are open.
+- 26-12: critic's 8 findings taken. Settled: a short card reaches the row's height, Esc keeps, narrow uses the saved order. No build.
