@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# A red main and its repair (#1288)
+
 Feature: While main is red, only its repair merges, and the repair ships by itself
 Targets: none, no screen changes
 Goal: A broken main gets repaired without hand steps and gets no new work on top.
