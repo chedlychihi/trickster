@@ -117,7 +117,7 @@ Test files: `test/unit/lane-reads.test.js`
 - 6: → Spec value 1
 - 7: → Spec value 1
 - 8: → Spec value 1
-Owner: agreed 26-12, values 9f7c1158, main 7b1da6ed1
+Owner: agreed 26-12, values 9f7c1158, main f76c8e355
 
 ## Status
 Draft, not built. Build items: (1) `readers.js`, (2) planner and callers, (3) the `_reads` job, printed lines, `docs/checks.md`.
