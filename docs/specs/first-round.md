@@ -6,7 +6,7 @@ Goal: the owner is asked what they want before a spec is written, not after it.
 Concepts: problem premature solution; design entry gate (definition of ready); implementation none known; code precondition on an agent start
 What it is: A check that holds a spec draft until your answer to a short first round is on the story.
 Why: the rule is text only, its own rules say two orders, and nothing reads it (see "Root cause").
-How it works for you: you get 1 to 3 questions before any draft; before a night you answer all questions, then hear "questions closed".
+How it works for you: you get 1 to 3 questions before any draft; before a night you answer the first rounds, then one session for all spec points.
 What changes: a draft starts from your words; a night builds only what you were asked about.
 Who: the owner, at each new spec; the main conversation and the spec agents meet the check.
 Flow:
@@ -14,12 +14,12 @@ Flow:
   2. Main conversation records it: `story log <id> --kind decision --first-round --source "<their words>" "<what>"` → the story log shows the decision.
   3. It starts `trickster:spec-writer` or commits its own draft, then starts `trickster:spec-reviewer` → the start passes.
   4. Without step 2 the start is refused with one line that names step 2.
-  5. Before a night, it asks story by story, as many rounds as needed, the follow-ups of draft and critic too → then says "questions closed" and asks nothing until the end.
+  5. Before a night, it asks each story's first round, writes specs and critiques for all planned stories, then asks all their points in one session → the preparation ends and nothing more is asked until the end.
 Who can do what: only the main conversation records the decision (`fact-guard.js` already refuses a subagent's `--kind decision`); a subagent puts the questions in its hand-off.
 Created / changed: one mark `firstRound` on an ordinary `decision` log entry; nothing else is stored.
 Ends / cleanup: it ends with the story list; nothing to sweep.
 Settings: none (the owner's answer says always).
-Notifications: the refusal, the question rounds, "questions closed".
+Notifications: the refusal, the first rounds, the one answer session.
 Reuse: `--idea` marks a decision the same way (`scripts/story/log-types.js` `decision`, `owner-ideas.js`); `storyReasons` (`scripts/hooks/start-list.js`); `rowOf` and `PREPARATION` (`scripts/story/ready-list.js`); `factsOf` and `critiqueOf` (`scripts/story/spec-ready.js`); skill `questions`.
 Not included: judging whether the answers are good; a new record kind; a setting to switch it off; a refusal at the moment a file is written; the night's plan by the hour (#1415, `docs/specs/night-by-the-hour.md` on `feature/a-1415-night-by-the-hour`).
 Open questions: none.
@@ -71,15 +71,16 @@ An error in the check lets the start pass with a warning, as `readRefusal` does.
 
 | Step | What |
 |---|---|
-| Before | all questions, story by story, in as many rounds as needed; first rounds, then the follow-ups from draft and critic |
-| Closed | when no point is open the main conversation says "questions closed"; no question until the end |
-| Silence on a first round | that story waits; no default, no draft, no build |
-| Silence on a later point, small | the recommended answer is taken and stands in the report |
-| Silence on a later point that changes what the owner sees, or a safety check | the story waits |
-| Kept | what waits unattended today (`modes.md` "Unattended") |
+| 1. First rounds | each story's, before its draft |
+| 2. Specs | a spec and a critic read for every planned story that passed |
+| 3. One answer session | all their points at once; it ends the preparation |
+| After it | every open point takes the recommended answer, screens too, and stands in the report |
+| Only loosening a safety check | waits |
+| A first round never answered | that story waits; no default, no draft, no build |
 | Collected | a waiting question goes on the story's `needs` line (other lines kept); skill `questions` asks it after the night |
 
-`PREPARATION` and `preparation.md` carry this rule. When the run starts by the hour and what a round looks like is #1415's.
+This replaces today's waiting for big screen changes and hard decisions (`modes.md` "Unattended", its first bullet); drops, declines and `wont-do` are not points of a spec and stay as they are.
+`PREPARATION` and `preparation.md` carry this rule. When the run starts by the hour is #1415's.
 
 ## `spec-ready --agreed` while unattended
 It writes `Owner: agreed`, which lets a risky story start at night (`riskyHeld`).
@@ -97,7 +98,7 @@ Limit: the main conversation writes the entry; it must quote words, and nothing 
 - Owner already wrote what they want → Spec value 2
 - A fix changes how something works → Spec value 3
 - A repair only brings agreed behaviour back → Spec value 6
-- Owner answers everything before leaving for the night → Spec value 4
+- Owner answers all points in one session before leaving → Spec value 4
 - Owner leaves with a question open → Spec value 7
 - Owner was not there for a changed spec → Spec value 5
 - Owner wants to see which words opened a story → Spec value 8
@@ -115,10 +116,10 @@ Leaving and off: none: there is no switch and nothing stays running
 1. "Always, or your words: no spec draft starts before the owner's answer to a short first round (1 to 3 questions: goal, what you get, what stays out) or a saved message of theirs that already answers it"
 2. "trickster refuses the draft otherwise"
 3. "also for fixes that change how something works"
-4. All questions come before the night, story by story, in as many rounds as needed, the follow-ups of draft and critic too; then "questions closed", none until the end.
+4. Each story's first round comes before its draft; then specs and critiques for all planned stories, then one answer session for all their points; that ends the preparation.
 5. While unattended, `--agreed` needs a recorded answer of the owner's, newer than the critic's read.
 6. "A repair that only brings agreed behaviour back needs no first round; it names the old agreement."
-7. Gone by then: a story without its first round waits; small later points take the recommended answer and stand in the report; a point that changes what the owner sees or a safety check waits.
+7. After the preparation every open point takes the recommended answer, also for screens; only loosening a safety check waits. A story whose first round was never answered still waits.
 8. The `--ready` row shows the quoted words.
 
 ## Parts
@@ -141,7 +142,7 @@ Leaving and off: none: there is no switch and nothing stays running
 | B | `scripts/story/spec-agree.js` `run` | both unattended refusals | `cli-more.js` |
 | C | `scripts/story/ready-list.js:14` `PREPARATION` | the question rule | `guided-collab.js`, `work/cli.js` |
 
-Texts (C): `rules/feature-spec.md` (one order: round, draft, critic, Q&A; no net growth, the file is over its size limit), `skills/feature-build/SKILL.md` step 1, `skills/orchestrate/list.md` (step 3 and "No spec: draft it now"), `idea.md` step 4, `preparation.md`, `modes.md` "Prep", `skills/questions/SKILL.md` needs row, `skills/hotfix/SKILL.md` step 1.
+Texts (C): `rules/feature-spec.md` (one order: round, draft, critic, Q&A; no net growth, the file is over its size limit), `skills/feature-build/SKILL.md` step 1, `skills/orchestrate/list.md` (step 3 and "No spec: draft it now"), `idea.md` step 4, `preparation.md`, `modes.md` "Prep", `modes.md` "Unattended" first bullet, `skills/questions/SKILL.md` needs row, `skills/hotfix/SKILL.md` step 1.
 
 **Gone or changed**: changed `"a Fix has none"` (C); changed `"Draft first: before round 1"` (C); changed `"No spec: draft it now"` (C); changed `PREPARATION` (C)
 
@@ -207,7 +208,7 @@ Test files: `test/story/start-list.test.js`, `test/story/ready-list.test.js`, `t
 
 ## Critique
 Critic: spec-reviewer 26-12 at 1872698e9, 8 findings
-- 1: night questions all before the night, then closed → Spec value 4, 7
+- 1: first rounds, then specs and critiques, then one answer session → Spec value 4, 7
 - 2: `--agreed` held by a recorded answer, no message-time record → Spec value 5
 - 3: unattended rows ask for the mark whatever kind or route → Spec value 4
 - 4: two pass lists → Spec value 4, 7
