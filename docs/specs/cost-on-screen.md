@@ -43,7 +43,8 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | The window shows the time a story took | 5 |
+| A | The numbers: `readCosts` fast and kept, start and end of the merge line, the notes of value 8 | 3 |
+| B | The screens: the window line with its steps, History | 2 |
 
 ## Spec values
 1. **One line**, at the end of "Where it stands": "Time it took" for a finished story, else "Time so far".
@@ -139,15 +140,15 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
 | `scripts/dashboard/assets/` | built from `dashboard-src` | the dashboard page |
 | `docs/specs/lowest-cost.md`, new `docs/changes/1312-cost-on-screen.md` | value 4's start, step 7, one note | readers |
 
-**Gone or changed**: gone `runs[].read` (A), changed `runs[].written` (A), gone `tokens()` (A).
+**Gone or changed**: gone `runs[].read` (B), changed `runs[].written` (B), gone `tokens()` (B).
 
 **Old tests**
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/dashboard/new-story-data.test.js` | update | runs summed per agent, no `read` | A |
-| `test/dashboard/new-story-window-codex.test.js` | update | row words by the setting | A |
-| `test/dashboard/new-story-window-review.test.js:69-70` | update | no "tokens not recorded", no "read 0"; by the setting | A |
+| `test/dashboard/new-story-data.test.js` | update | runs summed per agent, no `read` | B |
+| `test/dashboard/new-story-window-codex.test.js` | update | row words by the setting | B |
+| `test/dashboard/new-story-window-review.test.js:69-70` | update | no "tokens not recorded", no "read 0"; by the setting | B |
 | `test/helpers/new-story-window.js:17` | update | the hook list: `data-run-read` goes | A |
 | `test/story/took-line.test.js` | add | a main row or check before the first run; from reading, its cases stay (not run) | A |
 
