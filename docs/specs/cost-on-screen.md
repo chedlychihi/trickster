@@ -40,6 +40,11 @@ Another person or machine: none: each clone shows only its own rows
 Leaving and off:
 - 1. Turn `runTokens` off 2. open the story again, no token words anywhere in it → test: window
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | The window shows the time a story took | 5 |
+
 ## Spec values
 1. **One line**, at the end of "Where it stands": "Time it took" for a finished story, else "Time so far".
 
@@ -134,7 +139,7 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
 | `scripts/dashboard/assets/` | built from `dashboard-src` | the dashboard page |
 | `docs/specs/lowest-cost.md`, new `docs/changes/1312-cost-on-screen.md` | value 4's start, step 7, one note | readers |
 
-**Gone or changed**: `runs[].read` of the story data (gone), `runs[].written` (only with the setting on), `tokens()` of `History.jsx` (gone), History time words, the merged line's start and end.
+**Gone or changed**: gone `runs[].read` (A), changed `runs[].written` (A), gone `tokens()` (A), changed `afterMerge` (A).
 
 **Old tests**
 
