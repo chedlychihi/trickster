@@ -156,6 +156,10 @@
     "syncScope": "none"
   },
   "prGate": {
+    "hotfixPaths": [
+      "docs/**",
+      "dashboard-src/**/*.css"
+    ],
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
