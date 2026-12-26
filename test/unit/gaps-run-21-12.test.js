@@ -99,8 +99,8 @@ test("verb tier: a cut mark opens the tier for its own verb only, never for an o
 });
 
 test("the hook marks a text it cut at CMD_MAX", { timeout: 60000 }, () => {
-  const mark = {}; storyText(`trickster story batch add 5 --why ${"plain ".repeat(60)}`, () => true, mark);
+  const mark = {}; storyText(`trickster story batch add 5 --why ${"plain ".repeat(60)}`, mark);
   assert.equal(mark.cut, true);
-  const none = {}; storyText("trickster story batch add 5 --why plain", () => true, none);
+  const none = {}; storyText("trickster story batch add 5 --why plain", none);
   assert.equal(none.cut, undefined);
 });

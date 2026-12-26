@@ -92,9 +92,9 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
   if (worked && grandfather && !read.some((one) => one.critique)) return { line: null }; // value 11: work that was running when the update landed goes on
   if (!read.length) {
     const mentions = found.get(item.id)?.mentions || [];
-    if (mentions.length) return not(mentions.join("\n"));
+    if (mentions.length) return { ...not(mentions.join("\n")), reason: "no-spec" };
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
-    return not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`);
+    return { ...not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`), reason: "no-spec" };
   }
   const warnings = [], agreedOf = (one) => one.critique?.owner?.hash === valuesHash(one.text);
   let line = null;
@@ -102,19 +102,19 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
   for (const one of read) {
     const { critique, fact, key } = one;
     const critic = fact || (critique?.at && isAncestor(store.root, critique.at, one.ref)); // value 12: the section stands in for the fact in another clone
-    let problem = null;
+    let problem = null, reason; // `reason`: the code of the problem, so no reader matches its English
     const count = fact ? Number(fact.data.findings) : critique?.count;
-    if (!critic) problem = `no critique (start trickster:spec-reviewer on ${key})`;
+    if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
     else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique"`;
-    else if (owner && !critique?.owner) problem = 'no "Owner: agreed" line (run the Q&A round)';
-    else if (owner && critique.owner.hash !== valuesHash(one.text)) problem = '"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too';
+    else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
+    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too', "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
     const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
     const stops = soft ? [] : ready.stops;
     if (problem || stops.length) { // the first spec that does not pass is the refusal, named when there are several
       const what = [problem, ...stops].filter(Boolean);
-      return { line: what.map((each) => not(read.length > 1 ? `${key}: ${each}` : each).line).join("\n"), warnings, ...(!worked && what[0].startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
+      return { line: what.map((each) => not(read.length > 1 ? `${key}: ${each}` : each).line).join("\n"), warnings, reason, file: key, ...(!worked && what[0].startsWith('"## Spec values"') ? { valuesChanged: true } : {}) };
     }
     const idea = stale && owner && !worked ? (strict ? Ideas.hold(item, critique) : ideaHold(item, critique)) : null; // #946: legacy starts keep their error handling
     line ||= idea || (stale && owner && !worked ? require("./stale-specs").scan(store, item, one, { git, strict, readOnly }).line : null);
