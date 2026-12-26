@@ -27,7 +27,10 @@ function takenBranch(items, item, branch) {
   if (!branch || branch === item.link?.branch || (branch.startsWith("docs/") && !/^docs\/([a-z]-)?\d+-/.test(branch))) return null;
   const main = (one) => one.parent || one.id;
   const owner = items.find((one) => one.id !== item.id && one.link?.branch === branch && !one.resolution && one.stage !== "done" && main(one) !== main(item));
-  return owner ? `#${owner.id} "${owner.title}" already has branch ${branch}: check the story number; to share its work run: trickster story put ${item.id} into ${owner.id}` : null;
+  if (!owner) return null;
+  const share = items.some((one) => one.id === item.id) ? `run: trickster story put ${item.id} into ${owner.id}`
+    : `add it without --branch and then put it into #${owner.id}, or put the step on that story: trickster story step add ${owner.id} task "<text>"`;
+  return `#${owner.id} "${owner.title}" already has branch ${branch}: check the story number; to share its work ${share}`;
 }
 
 /** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */

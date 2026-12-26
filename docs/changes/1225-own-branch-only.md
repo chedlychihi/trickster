@@ -1,1 +1,1 @@
-- Fixed: a story can no longer be given the branch of another open story by a mistyped number: the refusal names the story that has it and the command that shares the work.
+- Fixed: a mistyped story number no longer gives a story another open story's branch when the branch is set, added, or named in an agent's job card or built line: the message names the story that has it and what shares the work.
