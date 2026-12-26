@@ -141,6 +141,7 @@ Its own critic read, 27-12:
 - 2: the docs scan stands twice, drop one → Spec value 1
 - 3: two patterns never match → Spec value 3
 - 4: value 1 contradicted itself → Spec value 1
+Owner: recommended answers, unattended 27-12, values 03879a95, main f47d7d2de
 
 ## Status
 
