@@ -49,8 +49,8 @@ Leaving and off: none: there is nothing to turn off
 | Part | One concern | Build items |
 |---|---|---|
 | Hold | red is saved and read, others wait | 1 |
-| Mark | what a repair is and what it is spared | 2, 3 |
-| Call and resume | nobody waits unseen | 4 |
+| Mark | what a repair is and what it is spared | 2 |
+| Call and resume | nobody waits unseen | 1 |
 
 1. Hold, `main-red.js`:
    - The verdict comes from the `push` runs of `trickster-ci` on the base branch; red = a job in the base's `prGate.requiredChecks` failed.
@@ -91,7 +91,7 @@ Leaving and off: none: there is nothing to turn off
 - `scripts/story/steps-merge.js` (`refusalOf`, `baseLines`, `openBase`, `fixStarted`), `steps-plan.js`, `watch-results.js`.
 - `agents/ci-fixer.md`, `skills/ci-failure/SKILL.md`, `docs/checks.md`, `docs/specs/trickster.md`, a note in `docs/changes/`.
 
-**Gone or changed**: changed `an approved PR merges onto a red main`; changed `the red call asks for a ci-fixer on the merged story` (a required job; a not-required one is called as today).
+**Gone or changed**: changed `an approved PR merges onto a red main`; changed `the red call asks for a ci-fixer on the merged story`
 **Old tests**: `test/merge/next-step-merge.test.js` covers the red call (not run).
 **Lanes**: ship, merge, story, unit.
 **Build items**: 4.
