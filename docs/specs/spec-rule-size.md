@@ -84,7 +84,7 @@ Test files: `test/docs/one-pr-per-story-texts.test.js`
 Critic: spec-reviewer 26-12 at a37e8dc1, 2 findings
 - 1: → Spec value 1: every cut is named.
 - 2: → Spec value 1: Test plan names the readers in other lanes, run before the push.
-Owner: recommended answers, unattended 26-12, values 72c906a4, main 9fc70490c
+Owner: recommended answers, unattended 26-12, values 64d613e8, main 2a4301319
 
 ## Status
 Done: spec, critic, tests first a47eb3d5, fix. Next: ship. Build items: 2.
