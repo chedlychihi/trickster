@@ -54,7 +54,7 @@ Part A, shipping works again:
    - A later ship sends a changed text file, never over a text edited on GitHub (#1264).
    - Light never ships by itself: the call goes to the main conversation.
 3. **"Built with concerns" goes to the main conversation first.** The `built` fact keeps `concerns: true` and no ship starts when the report names an open problem (`open: <what>`, #1293); `open: none` ships, and `DONE_WITH_CONCERNS` without the line ships only with a green end check. Settled: a new `built` head, or the main conversation ships it.
-4. **The watch wakes the conversation.** `trickster agents --watch --session <id>` also ends when a ship or a run of this session's story has a result, and prints its new lines.
+4. **The watch wakes the conversation.** `trickster agents --watch --session <id>` also ends when a ship or a run of this session's story has a result, and prints its new lines. A green run somebody already said prints no result line and ends it only for a new call (#1382).
    - It lives while an agent, a ship or a run is open, and reads GitHub once a minute while a run is. Held or worked-on stories never end it (#1375).
    - `Stop` asks for it once per ship, run or question, only when no watch of this session runs: `A ship of "Title" runs. Start in the background: trickster agents --watch --session <id>`. Never for a subagent.
 

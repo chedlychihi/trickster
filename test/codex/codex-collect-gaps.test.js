@@ -156,6 +156,7 @@ test("collect reads the job's report file: an open problem, or a report that can
     change(p.job().report);
     const run = p.collect();
     assert.equal(run.status, 0, run.stdout + run.stderr);
-    assert.equal(p.factsOf("built")[0].data.concerns, true);
+    const built = require("../../scripts/story/facts").readFacts(p.store.factsFile).facts.find((one) => one.kind === "built");
+    assert.equal(built.data.concerns, true);
   }
 });

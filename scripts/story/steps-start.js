@@ -2,6 +2,8 @@
 // A second start is refused only while the first still works (the place count, agent-slots.js).
 // Tests: test/story/open-steps.test.js, test/story/next-step-round.test.js.
 
+const path = require("node:path");
+
 const same = (a, b) => Boolean(a && b) && (String(a).startsWith(b) || String(b).startsWith(a));
 
 /** The head of the branch a start works on, or null */
@@ -24,4 +26,12 @@ function startHead(ctx, role, story, { gate, branch, reviewer }) {
   return gate.head || (counted ? headOfBrief(ctx, branch || story.link?.branch) : null);
 }
 
-module.exports = { resultAt, startHead, same };
+/** The running agents of story `id`: the list's entries that are not gone (#1256 value 6) */
+function runningOn(store, id) {
+  const read = require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
+  const { gone } = require("./agent-pulse"), quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
+  const now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
+  return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
+}
+
+module.exports = { runningOn, resultAt, startHead, same };

@@ -11,19 +11,12 @@ const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
 const { sinceOf } = Merge;
-const { resultAt } = require("./steps-start");
+const { resultAt, runningOn } = require("./steps-start");
 const Review = require("./steps-review");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
 const quietOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
 const nowOf = (store) => Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
-
-/** The running agents of story `id`: the list's entries that are not gone (#1256 value 6) */
-function runningOn(store, id) {
-  const read = require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  const { gone } = require("./agent-pulse"), quiet = quietOf(store), now = nowOf(store);
-  return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
-}
 
 const atWork = (store, id) => runningOn(store, id).some((one) => DOING.includes(one.role));
 
@@ -196,7 +189,13 @@ function callLines(store, session, options) {
       }
       if (options?.watch && step.missing && story.running.some((one) => one.role === who && !one.lens)) continue; // #1375: that reviewer is at work, not only a lens of it; `next` still shows the wait
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
-      let text = textOf(store, step, facts, session);
+      let missing = step.missing;
+      if (options?.watch && missing) { // #1382: no call for a reviewer that judged this work, none after the merge
+        const said = require("./watch-results").saidOf(store, item, facts, story.head, story.pr);
+        missing = missing.filter((key) => !said.merged && !said.judged.includes(key));
+        if (!missing.length) continue;
+      }
+      let text = textOf(store, { ...step, missing }, facts, session);
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
       if (next && !step.waits && skips(options, id, next)) continue;
       const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;
