@@ -122,7 +122,8 @@ const lineOf = (row) => `${row.file}: ${row.onlyTest ? "only its test uses it" :
 
 /** The answer in the shape of answers.ask: sure rows first */
 function unused(root, options) {
-  const { rows, notes, partial } = find(root, options);
+  const { rows: found, notes, partial } = find(root, options);
+  const rows = partial ? found : require("../takeover/topics").offered(root, found);
   rows.sort((a, b) => Boolean(a.unsure) - Boolean(b.unsure) || a.file.localeCompare(b.file));
   const head = partial ? [`not finished: ${partial.read} of ${partial.total} read`] : rows.length ? rows.map(lineOf) : ["no unused file found"];
   return { lines: [...head, ...notes], data: { question: "unused", rows, notes, ...(partial ? { partial } : {}) } };
