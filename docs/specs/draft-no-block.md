@@ -30,24 +30,24 @@ Leaving and off: `planner.overlap=warn` still turns every refusal into a warning
 | A | A draft warns and no longer refuses | 4 |
 
 ## Spec values
-1. A story with nothing built never refuses another story's card save, card brief or ship, and needs no trial merge there. It gives one warning per story and file: `Warning: #<d> has nothing built and declares <file>; it must look again before it starts`.
-2. A story has nothing built only when all four rows are true. Anything git or gh cannot tell counts as built. A running or finished test-writer is no build: it writes tests only, and the built story's card save checks again.
+1. A story with nothing built never refuses another story's card save, card brief or ship, and needs no trial merge there. It gives one warning per story and file: `Warning: #<d> has nothing built and declares <file>; it must look again before it starts`. `startCheck` returns the line with `Warning: `; `undeclaredChanges` returns it without, since ship and the end check add it. `<file>` is `hit.file` at card save and brief, `hit.mine` at ship and end check. Such a file is not also counted in the note about files outside the declared Touches.
+2. A story has nothing built only when all four rows are true. Anything git or gh cannot tell counts as built. A running or finished test-writer is no build: it writes tests only, and the built story's card save checks again. The closed or merged filter (`finishedBranches`) applies to `hits` and `drafts` alike: such a story gives neither a refusal nor a warning.
 
 | Condition | Read from | Why |
 |---|---|---|
 | no saved job card, or the story carries `freed` | `Cards.readCard`, `item.freed` | the card is the claim at start; a Codex job needs one (`scripts/codex/jobs.js`) |
 | a local branch that changes only specs and tests; only `origin/…` counts as built | `changedOn`, `specOrTest`; an empty diff passes | cards are local files; a tests-first commit is no build |
-| its worktree has no other uncommitted file | `git status --porcelain -uall`; no worktree passes | a build without a card (Light) |
+| every uncommitted file in its worktree is a spec or test; of a rename both paths count | `git status --porcelain -uall`; no worktree passes, but a failed `git worktree list` or `git status` counts as built (`worktreeOf`'s null does not tell the two apart) | a build without a card (Light) |
 | no open pull request; no `origin` remote means none | `git remote`, `prsByBranch` | an `origin` that gh cannot read counts as built |
 
 3. Two stories with something built stop each other as today.
 4. Two drafts: neither stops the other. The first saved card makes its story built, so the other one's card save is then refused. The start lock `story-start` gives a tie one winner.
 5. `freed` voids an older saved card until the mark goes; the other three rows still apply. The next card save or brief removes the mark, and the story claims again.
-6. Catch-up after a merge counts `hits` and `drafts`, so a draft still gets main merged in. A story carrying `freed` that has nothing built stays out.
+6. Catch-up after a merge counts `hits` and `drafts`, so a draft still gets main merged in. `scan` puts a story carrying `freed` with nothing built in `drafts` too, so it warns and the map lists it; only `base-sync.js` leaves it out.
 7. "Nothing built?" is asked only for a story that has a clashing file.
 
 ## Touches
-**Files and callers**: `scripts/story/overlap.js` (`quiet`; `scan` finds the clashes first and returns `drafts` beside `hits`, on its early return too; `decide`; `undeclaredChanges`; callers `card-list.js`, `cli-cards.js`, `ship.js`, `end-check.js`, `base-sync.js`, `answers.js`); `scripts/ship/base-sync.js` (`touching`: `hits` plus `drafts`); `scripts/map/answers.js` (lists both); `docs/specs/parallel-builds.md`; `docs/specs/checked-waits.md`; `docs/changes/1367-draft-no-block.md`.
+**Files and callers**: `scripts/story/overlap.js` (`quiet`; `scan` finds the clashes first and returns `drafts` beside `hits`, on its early return too; `decide`; `undeclaredChanges`; callers `card-list.js`, `cli-cards.js`, `ship.js`, `end-check.js`, `base-sync.js`, `answers.js`); `scripts/ship/base-sync.js` (`touching`: `hits` plus `drafts`); `scripts/map/answers.js` (lists both); `docs/specs/parallel-builds.md`; `docs/specs/checked-waits.md`; `skills/orchestrate/notice.md` (the start check: a draft only warns); `docs/changes/1367-draft-no-block.md`.
 **Gone or changed**: changed `function quiet` (A); changed `item.freed` (A)
 **Old tests**:
 
@@ -55,6 +55,7 @@ Leaving and off: `planner.overlap=warn` still turns every refusal into a warning
 |---|---|---|---|
 | test/story/overlap-refuse.test.js | update | rows 8 and 9: story 1 has a spec and no card; give it built code | A |
 | test/story/part-files.test.js | update | "with no card the whole spec counts": give story 1 built code | A |
+| test/story/story.test.js | update | "card save (#326, #742 …)": #313 is a draft, so expect "has nothing built and declares rules/stories.md"; `specProject` stays, other tests share it | A |
 | test/story/checked-waits-2.test.js | keep | the mark voids the old card (value 5); freed stays out of catch-up (value 6) | A |
 | test/story/checked-waits.test.js | keep | checks the mark itself, which stays | A |
 | test/unit/checked-waits.test.js | keep | checks the mark itself, which stays | A |
@@ -99,12 +100,12 @@ No config or state format change. An older pinned copy refuses as before. Undo: 
 ## Test plan
 Journey draft (test/story/overlap-draft.test.js):
   1. a draft (spec and tests, no card), another card save on its file → exit 0, one warning
-  2. a draft with a card, committed code, uncommitted code, only `origin/…`, an open PR, or an unreadable `origin` → refused as today; no `origin` remote → warned
+  2. a draft with a card, committed code, uncommitted code, only `origin/…`, an open PR, or an unreadable `origin` → refused as today; no `origin` remote → warned; a draft whose PR is merged or closed → no warning
   3. Race: two drafts save the same file at once → one saved, one refused
   4. ship of the built story with an undeclared file only a draft declares → warning, no stop
   5. catch-up after a merge on a draft's file → the draft's branch is synced; a freed one is not
 
-Test files: `test/story/overlap-draft.test.js`, `test/story/overlap-refuse.test.js`, `test/story/part-files.test.js`
+Test files: `test/story/overlap-draft.test.js`, `test/story/overlap-refuse.test.js`, `test/story/part-files.test.js`, `test/story/story.test.js`
 ## Critique
 Critic: spec-reviewer 26-12 at f3eb6724, 8 findings
 - 1: an old card makes a freed story block again → Spec value 5
@@ -115,7 +116,9 @@ Critic: spec-reviewer 26-12 at f3eb6724, 8 findings
 - 6: "nothing built?" is asked before any clash → Spec value 7
 - 7: no `origin` must mean no pull request → Spec value 2
 - 8: the incident evidence and the test-writer case → Spec value 2
+
+Read as its builder 26-12 at c2550db6, 5 points, all taken: the warning's wording and paths (value 1), the worktree row and closed pull requests (value 2), `freed` (value 6), one more old test.
 Owner: recommended answers, unattended 26-12, values 470eada4, main b2be4152c
 
 ## Status
-Critiqued at f3eb6724 and revised 26-12; not agreed, nothing built. Open questions: none.
+Critiqued at f3eb6724, read as its builder at c2550db6, revised 26-12; nothing built. Open questions: none.
