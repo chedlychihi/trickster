@@ -51,6 +51,14 @@ test("names a worktree with a malformed settings file and skips a pruned folder,
   assert.deepEqual(behind(p.main), [line(p.wt)]);
 });
 
+test("names the first five worktrees and counts the rest", (t) => {
+  const p = template.copy(t);
+  const all = [p.wt, ...["a", "b", "c", "d", "e", "f"].map((name) => add(p, name))];
+  const [found] = behind(p.main);
+  assert.match(found, /^older rules in 7 worktree\(s\).* and 2 more; merge the base branch in$/);
+  assert.equal(all.filter((dir) => found.includes(`${real(dir)},`) || found.includes(`${real(dir)} and`)).length, 5);
+});
+
 test("update prints the line at its end", (t) => {
   const p = template.copy(t);
   const src = sourceRepo(t);
