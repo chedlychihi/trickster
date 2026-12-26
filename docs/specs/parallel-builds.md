@@ -91,7 +91,7 @@ Declared files are the spec's `Touches` plus the card's `Files`, plain paths and
   only prints a note. Under `planner.overlap=warn` the same line is printed as a warning and the ship goes on.
 - Two starts at once: the check and the branch open run under `withLock` (`scripts/lib/artifacts`) on
   `<store.dir>/story-start`, as `story-branch.js` locks `story-branch-<id>`; the second waits, then sees the first.
-- In flight: from the branch open until the PR is merged or closed (an open PR keeps blocking). A group whose part 1
+- In flight: from the branch open until the PR is merged or closed (an open PR keeps blocking); a story with [nothing built](draft-no-block.md) only warns (#1367). A group whose part 1
   merged leaves part 1 out; the later parts stay in flight.
 - Old cards without Touches: `story plan --path` and its line "N open stories declare no Touches" are gone (#1191);
   the start of such a story still names the missing Touches (`planner.requireTouches`).

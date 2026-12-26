@@ -121,4 +121,4 @@ Read as its builder 26-12 at c2550db6, 5 points, all taken: the warning's wordin
 Owner: recommended answers, unattended 26-12, values 338518de, main b2be4152c
 
 ## Status
-Critiqued at f3eb6724, read as its builder at c2550db6, revised 26-12; tests first: 62999a063. Open questions: none.
+Built 26-12: values 1 to 7; critiqued at f3eb6724, read as its builder at c2550db6, revised 26-12; tests first: 62999a063. Open questions: none.
