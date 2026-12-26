@@ -4,6 +4,6 @@ A terminal session in an older worktree runs without the newest ask and deny rul
 
 | Change | Result |
 |---|---|
-| `trickster update` | Its last line names each other worktree whose `.claude/settings.json` lacks a rule trickster writes (or has no readable one). |
+| `trickster update` | Its last line counts the other worktrees and names the first five whose `.claude/settings.json` lacks a rule trickster writes (or has no readable one). |
 | What to do | Merge the base branch into those branches. |
 | Files in a worktree | None is written. |

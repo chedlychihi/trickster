@@ -1,4 +1,4 @@
-// #1234: the update names every other worktree whose .claude/settings.json lacks an ask or deny rule; it writes nothing there.
+// #1234: the update counts every other worktree and names the first five whose .claude/settings.json lacks an ask or deny rule; it writes nothing there.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
