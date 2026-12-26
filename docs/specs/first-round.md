@@ -79,7 +79,7 @@ An error in the check lets the start pass with a warning, as `readRefusal` does.
 | A first round never answered | that story waits; no default, no draft, no build |
 | Collected | a waiting question goes on the story's `needs` line (other lines kept); skill `questions` asks it after the night |
 
-This replaces today's waiting for big screen changes and hard decisions (`modes.md` "Unattended", its first bullet); drops, declines and `wont-do` are not points of a spec and stay as they are.
+In a night run this replaces today's waiting for big screen changes and hard decisions; Away, with no preparation before it, keeps it (`modes.md` "Unattended", its first bullet); drops, declines and `wont-do` are not points of a spec and stay as they are.
 `PREPARATION` and `preparation.md` carry this rule. When the run starts by the hour is #1415's.
 
 ## `spec-ready --agreed` while unattended
