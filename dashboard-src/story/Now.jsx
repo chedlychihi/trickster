@@ -1,6 +1,7 @@
 // What the story waits for, said once (docs/specs/story-window-checks.md, value 2; #1186): the first row of the table that fits, else
 // nothing. Rows 1 to 3 are the story's entry in the one needs list, as on the board; the rest reads the board's record.
 import { NeedRow } from "../board/needs/NeedRow.jsx";
+import { question } from "../board/needs/say.js";
 import { checkOf } from "../board/card-model.js";
 import { Copy, WARNING } from "../shared/Copy.jsx";
 import { Icon } from "../shared/Icon.jsx";
@@ -54,7 +55,7 @@ export function Wait({ wait, row, record, data, state, queue, off, look }) {
   const { kind, need } = wait, pr = row.link?.pr, mark = <b>!</b>;
   if (ANSWERED.includes(kind)) return (
     <Block kind={kind} sign="you" mark={mark} title={TITLES[kind]} sub={need.since ? waitsFor(need.since, state.now) : ""}>
-      {look ? <p class="wtext">{row.needs || "Are these the screens to build?"}</p>
+      {look ? <p class="wtext">{question(row.needs) || "Are these the screens to build?"}</p>
         : <NeedRow item={{ need, row }} entry={queue.get(row.id)} queue={queue} off={off} window />}
     </Block>);
   if (kind === "merge" || kind === "codex") {

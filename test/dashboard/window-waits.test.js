@@ -42,18 +42,19 @@ test("part A: the waiting block asks the question without 'Answer step N:', and 
   const w = world(t);
   const id = building(w, "Two questions", "feature/two-asks");
   const step = (n, words) => ({ id: n, type: "question", text: words, done: false, at: ago(5) });
-  w.patch(id, { steps: [step(1, "Which colour?"), step(2, "Which size?")], needs: "Answer step 1: Which colour?\nAnswer step 2: Which size?" });
+  w.patch(id, { steps: [step(1, "Part 3: Which colour?"), step(2, "Which size?")], needs: "Answer step 1: Part 3: Which colour?\nAnswer step 2: Which size?" });
   const dashboard = await w.server();
   for (const key of [false, true]) {
     const page = await windowOf(t, dashboard, id, { key });
     const block = await waits(page);
     await page.until(() => /Which colour\?/.test(block.el.textContent), 6000, "the question");
-    assert.doesNotMatch(block.el.textContent, /Answer step/, key ? "a browser that may answer" : "a browser that can only look");
+    assert.doesNotMatch(block.el.textContent, /Answer step|Part 3:/, key ? "a browser that may answer" : "a browser that can only look");
     if (!key) { page.close(); continue; }
     type(page, await shown(page, "[data-answer-text]"), "Use the red one");
     part(page, '[data-control="answer"]').click();
     const done = () => w.store.read().items.find((one) => one.id === id).steps.filter((one) => one.done).map((one) => one.id);
-    await page.until(() => done().length, 20000, "the answer, sent after its Undo time");
+    await page.advance(12000); // past the Undo time
+    await page.until(() => done().length, 6000, "the answer sent");
     assert.deepEqual(done(), [1]);
   }
 });
