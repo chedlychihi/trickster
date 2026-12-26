@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { ROOT, gitIn, templateSet, minimalConfig } = require("../helpers/project");
 const { copy, tree } = require("../helpers/lost-worktree");
 const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
@@ -136,4 +137,11 @@ test("11: the everyday lines pass as before, for both tools, the main conversati
 test("12: a PowerShell block and a Bash line after an apostrophe in a comment still pass", { timeout: 120000 }, () => {
   check([], ["1..3 | % { Start-Sleep 30 } 2>&1", "if ($a) { python }"], { tool: "PowerShell" });
   check([], ["# don't\nsleep 30 2>&1"], { tool: "Bash" });
+});
+
+test("13: an owner command with a variable after a redirect is refused for the main conversation", { timeout: 120000 }, () => {
+  const lines = ["trickster switch 2>&1 $name", "trickster switch 2>&1 name", "echo $name 2>&1"];
+  const status = (command, tool) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")],
+    { cwd: dir, input: JSON.stringify({ tool_name: tool, cwd: dir, tool_input: { command } }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, windowsHide: true, timeout: 30000 }).status;
+  for (const tool of TOOLS) assert.deepEqual(lines.map((line) => status(line, tool)), [2, 0, 0], tool);
 });
