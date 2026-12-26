@@ -1,40 +1,38 @@
 <!-- template: spec v4 -->
 # Ship false stops (#1408)
 
-Feature: a finished fix no longer stops at the ship when nothing is wrong
+Feature: a finished fix no longer stops at the ship over a shared file name
 Targets: none (no screen changes).
 Goal: a finished fix ships unless something is wrong.
-Concepts: problem false positive; design merge gate; implementation trial merge; code `undeclaredChanges`.
-What it is: A clean fix goes out, and the word check reads only project files.
-Why: the ship stops on a shared file name, or on a drawing GitHub never sees.
+Concepts: problem false positive; design merge gate; implementation trial merge; code `undeclaredChanges`, `mergesCleanly`.
+What it is: A clean fix goes out, although it touches a file another open pull request names.
+Why: the ship stops on a shared file name, although git can merge both.
 How it works for you: you ship and see a warning; review and tests run as before.
 What changes: fewer stops.
-Who: every user of trickster, per fix (part 1); developers of trickster (part 2).
+Who: every user of trickster, per fix.
 Use case: a fix is done and nothing is wrong, yet the ship stops before the push.
 Flow:
   1. Claude ships a fix in a shared file → `Warning: Undeclared change: <file> is declared by #<id>; a trial merge of <branch> is clean`, then the pull request.
-Who can do what: only a story of kind `fix` (or a kind like it) passes by this rule; any other keeps today's refusal.
-Created / changed: nothing new; ship may fetch the other pull request's head.
+Who can do what: only a story of kind `fix` (or a kind like it) passes by this rule; short change and hotfix as today.
+Created / changed: nothing.
 Ends / cleanup: none: nothing is created that stays.
 Settings: none new. `planner.overlap=warn` stays as it is.
 Notifications: the warning or refusal line, in the chat.
-Reuse: `scripts/story/overlap.js:undeclaredChanges` and `mergesCleanly`; `scripts/lib/gh.js:prsByBranch`; `likeOf` as `scripts/checks/hotfix.js` uses it; `test/helpers/neutral.js`.
-Not included: the start check (`card save`, `card brief`); the merge command; other folder walks in tests.
-Open questions: see below.
+Reuse: `scripts/story/overlap.js:mergesCleanly`, unchanged, as one more condition beside `short || hotfix?.fits`; `likeOf` as `scripts/checks/hotfix.js` uses it.
+Not included: the start check (`card save`, `card brief`); the merge command; a feature stopped by a file that came from a review fix or a red check; a story of kind `other` on a `fix/` branch; the word checks (#1401, `docs/specs/word-checks-read-git.md`).
+Open questions: two, see below.
 
-## Root causes
+Threat model: a sloppy agent, not a hostile one. A clash must not look clean (git error, no ref here, an unpushed commit on this PC). Two edits that merge cleanly but contradict each other are caught only by the second pull request's checks and review.
 
-| | 1. Shared file | 2. Drawings |
-|---|---|---|
-| Root cause | `overlap.js` lifts a clash only for a short change or a hotfix; a fix with two code files is neither, so a name in common refuses without a trial merge | `test/helpers/neutral.js` and `test/unit/docs-neutral.test.js` walk the disk; `scripts/lib/shelf.js` keeps `docs/specs/pictures/` out of git, so this PC reads files CI does not have |
-| Improve | the gate: a fix passes on a clean trial merge with the open pull request | the tests: one file lister that asks git; the lesson as a line in `CLAUDE.md`, "Code rules" |
-| Fix | #1408 part 1 | #1408 part 2 (from #1401) |
+## Root cause
+
+- `scripts/story/overlap.js` `undeclaredChanges` lifts a clash only for a short change or a hotfix.
+- A fix with two code files is neither, so a name in common refuses without a trial merge.
 
 ## Use cases
 
 - A user wants a fix shipped while an open pull request names the same file → Spec value 1
 - A user wants a conflicting fix held back → Spec value 2
-- A developer keeps drawings on the PC and ships → Spec value 3
 - A user wants to start the fix on a claimed file → Not included
 
 ## User journeys
@@ -42,9 +40,9 @@ Open questions: see below.
 First and daily:
 - 1. a fix changes a claimed file 2. ship warns 3. the pull request is reviewed → test: clean fix
 Failure and recovery:
-- 1. the trial merge conflicts 2. ship refuses and says why 3. Claude folds or waits → test: refused fix
+- 1. the trial merge conflicts 2. ship refuses 3. Claude folds or waits → test: refused fix
 Another person or machine:
-- 1. the other head is only on GitHub 2. ship fetches it → test: clean fix
+- 1. the other story has an unpushed commit on this PC that conflicts 2. ship refuses → test: refused fix
 Leaving and off: none: nothing is switched on or left behind
 
 ## Parts
@@ -52,30 +50,27 @@ Leaving and off: none: nothing is switched on or left behind
 | Part | One concern | Build items |
 |---|---|---|
 | 1 Clean fix passes (safety gate, risky route) | loosens the overlap refusal | 2 |
-| 2 Word checks read project files (ships alone) | tests only | 3 |
 
 ## Spec values
 
 1. "Yes: a fix that touches the same file as another open pull request may go out when a trial merge has no conflict; review and tests stay." (26-12)
-2. Refused as today: a conflict; a head that cannot be read; a story with only a card and no pull request.
-3. "The check reads only files that belong to the project." Tracked files and files to be added, as CI does.
+2. Refused as today: a conflict; another story whose branch has no open pull request.
+3. The trial merge is the one short changes and hotfixes use (`mergesCleanly`): local branch and origin's copy, each where present, must merge cleanly. No `gh` call added.
+4. A fix on the risky route passes too; its card review and security review stay.
 
-## Part 1: who passes
+## Who passes
 
-All of these, else refused:
+A clash passes when every row holds; else it is refused as today.
 
-| Condition | Read from |
-|---|---|
-| This story is a `fix`, or a kind like it | the story; `likeOf` |
-| The other story's branch has an open pull request of this repository (no fork) | `gh pr list`, fields `headRefOid`, `isCrossRepository` added |
-| That head commit is here, or `git fetch origin <branch>` brings it | `git rev-parse <oid>^{commit}` |
-| `git merge-tree --write-tree HEAD <oid>` exits 0 | `mergesCleanly` |
-| The file is not listed by a later part of this story's own spec | as today (`listed`) |
+| Condition | Rule | Read from |
+|---|---|---|
+| Story kind | `fix`, or a kind like it | the story; `likeOf` |
+| Other side | its branch has an open pull request | the `gh` list `scan` already reads; unread → refused |
+| Trial merge | clean | `mergesCleanly` |
+| File on a later part of this story's own spec | refused | `listed`, as today |
 
-- The head is the pull request's, never the local branch: unpushed work there does not count.
-- A refused fix line ends with `. Not passed: <conflict | head not read | no open pull request>`. This replaces the `Not a hotfix: …` tail for a fix.
 - Short change and hotfix passes: unchanged.
-- `gh` unread, fetch failed or git error: refused.
+- The refusal line, with its `Not a hotfix: …` tail, is unchanged.
 
 ## Touches
 
@@ -83,46 +78,39 @@ All of these, else refused:
 
 | File | Change | Callers |
 |---|---|---|
-| `scripts/story/overlap.js` `undeclaredChanges` | the fix pass | `scripts/ship/ship.js` (stops the ship); `scripts/lanes/end-check.js` `staticGreen` (builder end check): same pass in both; either may fetch |
-| `scripts/lib/gh.js` `prsByBranch` | returns the open head and the fork mark too | `overlap.js` `scan`, `scripts/ship/base-sync.js`: added fields only |
-| `test/helpers/neutral.js` | lists with `git ls-files -z -co --exclude-standard`, skips a file gone from disk | `test/docs/phase1-neutral.test.js` |
-| `test/unit/docs-neutral.test.js` `docsFiles` | uses the same lister | its own tests |
-| `CLAUDE.md` | one line: a check that reads project files lists them with git | agents |
+| `scripts/story/overlap.js` `scan`, `undeclaredChanges` | `scan` also returns the pull requests it read; the fix condition | `scripts/ship/ship.js`; `scripts/lanes/end-check.js` `staticGreen` (builder end check): same pass in both |
 
-**Gone or changed**: changed `Undeclared change:` refusal tail for a fix (1).
+**Gone or changed**: none: no line, flag or key changes; one more case warns instead of refusing.
 
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/ship/ship-undeclared-touches.test.js` | keep | new cases added | 1 |
-| `test/docs/phase1-neutral.test.js` | update | the temp-folder test runs `git init` first | 2 |
+| `test/ship/hotfix.test.js` "journey not a hotfix" | update | the three fix cases ("31 changed lines", "a second code file", "raising tinyMaxLines") get a conflicting other branch, so they keep the refusal and its sentence; tail owned by `docs/specs/hotfix-suggestion.md` | 1 |
+| `test/story/part-files.test.js` | keep | changes only with open question 2 | 1 |
 
-**Lanes**: those the files select (ship, unit, docs).
-**Build items**: 5.
+**Lanes**: those the files select (ship, unit).
+**Build items**: 2.
 **In flight**:
 
 | Story | Clash | Order |
 |---|---|---|
-| #1396 Part D | edits `scripts/story/overlap.js` (`quiet`) | first to merge wins; the other merges main |
-| #1288 (PR 728) | none | any |
-| #1406, #1412, #1366 | none in their branch diffs | any |
-| #1199, #1415, #1417 | declare whole folders | any |
-
-Part 2 touches no file of these: it can ship alone, as its own pull request.
+| #1396 Part D | declares `scripts/story/overlap.js` (`quiet`); branch not changed yet | first to merge wins; the other merges main |
+| #1401 | none | any |
 
 ## Alternatives and non-goals
 
+- Read the pull request's head with new `gh` fields and a fetch: more code, and looser (an unpushed conflicting commit would not count). Rejected.
 - Raise the hotfix size limit: loosens more than the clash. Rejected.
 - Drop the refusal for every kind: more than the yes. Rejected.
-- Skip `docs/specs/pictures/` by name in the checks: misses other excluded files. Rejected.
 
 ## Design probe
 
 Uncovered: a fix refused at `card save` → Not included.
-General form: git's file list, as `scripts/lanes/plan.js` uses it.
+General form: `mergesCleanly`, one condition list in `undeclaredChanges`.
 Wins: no folding of stories to ship a fix.
-Cost: one `gh` call, one fetch per clash, fixes only.
+Cost: one trial merge per clash; no `gh` call added.
 Changeability: one condition in `undeclaredChanges`.
 Loop: none: the ship ends or goes to review.
 
@@ -134,30 +122,40 @@ No config or state change. A revert restores the refusal.
 
 | Item | State |
 |---|---|
-| `Undeclared change:` warning line | kept |
-| Refusal line for a fix | tail changed (Part 1) |
+| `Undeclared change:` warning and refusal lines | kept |
 | Exit codes, `planner.*` | kept |
 
 ## Test plan
 
 Journey clean fix (`test/ship/ship-undeclared-touches.test.js`):
   1. a fix changes a file another story declares, open pull request, clean → warning, exit 0, pushed
-  2. the head exists only on the remote → fetched, same result
 Journey refused fix (same file):
-  1. conflict with the head; head not fetchable; no open pull request; `gh` unreadable; fork pull request → exit 2, the reason, nothing pushed
+  1. Refused: conflict; conflict only in an unpushed local commit; no open pull request; `gh` unreadable → exit 2, nothing pushed
   2. Refused: the same clean case on a feature → exit 2
-  3. Race: the other head moves after the read → judged on the read head; the merge gate still needs a mergeable pull request
-Rules (`test/docs/phase1-neutral.test.js`):
-  1. a word in a file excluded by `info/exclude` → not reported
-  2. the same word in an untracked, not excluded file, and in a tracked one → reported
-  3. a tracked file deleted on disk → no crash
-Test files: `test/ship/ship-undeclared-touches.test.js`, `test/docs/phase1-neutral.test.js`
+Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.js`
 
 ## Open questions
 
-1. Does a fix on the risky route pass too? Recommended: yes; your words say "a fix", and its security review stays.
-2. Ship part 2 first, alone? Recommended: yes; it is tests only and stops today's false red.
+Each yes changes one row. Your logged words say "another open pull request" and "a fix", so both widen them.
+
+| # | Question | Evidence | Row a yes changes | Recommended |
+|---|---|---|---|---|
+| 1 | May a fix also pass when the other story has branch commits but no pull request yet? | only 2 of 9 logged fix stops had one | "Who passes", Other side → "its branch has commits" | yes |
+| 2 | May a page `docs/features/*.md` pass on a clean trial merge for every kind, also when the own spec lists it? | #1412 stopped on its area page; `scripts/checks/area-pages.js` makes changes edit the page | "Who passes", last row → "refused, except such a page" | yes |
+
+- A yes to 2 reverses part of `docs/specs/first-try.md` value 13; `test/story/part-files.test.js:65` pins that case with `docs/features/b.md` and is then updated.
+
+## Critique
+
+- 1: a story with commits but no pull request still stops → Spec value 2 (open question 1)
+- 2: reuse `mergesCleanly`; no `gh` field, fetch or fork case → Spec value 3
+- 3: the area page is a false stop → Spec value 2 (open question 2)
+- 4: `test/ship/hotfix.test.js` missing from old tests → Spec value 2
+- 5: no threat model → Spec value 2
+- 6: a review-fix file in a feature still stops → Spec value 1
+- 7: two parts cannot ship as two pull requests → Spec value 1 (the word checks are #1401 again)
+- 8: the file lister can pass by reading nothing → Spec value 1 (moved to #1401, `docs/specs/word-checks-read-git.md`)
 
 ## Status
 
-Done: draft. Next: critic, Q&A, failing tests. Not tried: any code.
+Done: draft, critic (8 findings). Next: the two open questions, failing tests. Not tried: any code.
