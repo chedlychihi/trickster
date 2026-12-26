@@ -94,8 +94,8 @@ Leaving and off: none: no new timer or job is started
 
 | Part | One concern | Build items |
 |---|---|---|
-| Change check | cheap stamps under the age limit | 1, 2 |
-| Kept answers | no git process or second read without a change | 3, 4, 5 |
+| Change check | cheap stamps under the age limit | 2 |
+| Kept answers | no git process or second read without a change | 3 |
 
 ## Spec values
 
@@ -105,18 +105,18 @@ Leaving and off: none: no new timer or job is started
 
 ## Critique
 
-1. The 30 s background check repeats the 60 s age limit: dropped, with its timer and test → Spec value 3
-2. Reports must stay stamped per file, `.md` hand-offs are edited in place → Spec value 3
-3. Profile name and clone settings need one rule that works from a worktree and needs no dashboard code → Spec value 1
-4. The cost test must compare counts, never seconds → Spec value 2
-5. The Plan reads facts and check records a second time → Spec value 2
-6. Which targets must pass: 1 and 2; 3 is measured, a miss is filed as the next step; 500 ms, no worker thread → Spec value 2
-7. Open work on the same files: no open PR touches `scripts/dashboard` or `scripts/story` → Spec value 3
+- 1: The 30 s background check repeats the 60 s age limit: dropped, with its timer and test → Spec value 3
+- 2: Reports must stay stamped per file, `.md` hand-offs are edited in place → Spec value 3
+- 3: Profile name and clone settings need one rule that works from a worktree and needs no dashboard code → Spec value 1
+- 4: The cost test must compare counts, never seconds → Spec value 2
+- 5: The Plan reads facts and check records a second time → Spec value 2
+- 6: Which targets must pass: 1 and 2; 3 is measured, a miss is filed as the next step; 500 ms, no worker thread → Spec value 2
+- 7: Open work on the same files: no open PR touches `scripts/dashboard` or `scripts/story` → Spec value 3
 
 ## Touches
 
 **Files and callers**: `state-cache.js` `signature`, `createStateCache` (callers `server.js`, `events.js` through `versionIn`, `parts.js`, `status-band.js` `filesSignature`); `handoff-folder.js` `handoffDir` (also `reports.js`, `own-folders.js`, `review-notes.js`, `config-work.js`, `auto-ship.js`, `card-rules.js`, `spec-agree.js`, `worktree-do.js`: behaviour kept); `status-band.js` `planOf` (`numbers.js`, `documents.js`, `server.js`); `cli-status.js` `build`; `tracks.js` `localFacts` (`next.js`, `night-status.js`: behaviour kept); `branch-heads.js` `headsSignature`.
-**Gone or changed**: `changed \`signature\`` (Change check); `changed \`profile name kept 2 s\`` (Kept answers)
+**Gone or changed**: changed `signature` (Change check); changed `profile name kept 2 s` (Kept answers)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
