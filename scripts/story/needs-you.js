@@ -90,10 +90,24 @@ const LATEST = ["tests-written", "built", "fixes", "approved", "red", "codex-red
 /** Each story's newest fact of the kinds a state word reads (#698): Map(String(id) → fact); facts name their story by local number, oldest first */
 const latestOf = (facts = []) => new Map(facts.filter((fact) => LATEST.includes(fact.kind)).map((fact) => [String(fact.story), fact]));
 
+/** Whether this merge waits for the owner's yes; a display decision, never a merge gate */
+function mergeNeedsUser(store, item) {
+  if (require("../lib/switches").get(store.root, "autoMerge").value !== "on") return true;
+  if (item.route?.path === "risky") {
+    const { night, day } = require("../ship/auto-merge").riskyTimes(store);
+    if (!night && !day) return true;
+  }
+  const Steps = require("./steps-merge"), state = Steps.read(store.dir), start = state.starts?.[item.id];
+  // A risky refusal also marks owner; its switch decides it, not a permanent owner-only hold.
+  if (!start?.owner || start.risky || state.merged?.[item.link?.pr] !== undefined) return false;
+  const head = item.link?.branch && require("../dashboard/branch-heads").headOf(store.root, item.link.branch);
+  return Boolean(head && start.head === head && !Steps.running(store, item.id, head, { mergeState: state }));
+}
+
 /** #698 value 10, local data only: [{ text, story, source }] in order: each open story's `needs`, each one waiting for its merge
  * (the latest fact `approved`), each at your look, one proposals line a story. `title(item)` names a story and `clean(text, max)`
  * cleans a text, as the lines print them */
-function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean = (text) => String(text) } = {}) {
+function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean = (text) => String(text), mergeNeedsUser = () => true } = {}) {
   const latest = latestOf(facts);
   const open = list.items.filter((item) => item.stage !== "done");
   const line = (source, item, text) => ({ text: `${title(item)}: ${text}`, story: item.id, source });
@@ -112,11 +126,11 @@ function needsLines(list, facts = [], { title = (item) => `#${item.id}`, clean =
   return [
     ...left,
     ...open.filter((item) => item.needs).map((item) => line("needs", item, clean(item.needs, 100))),
-    ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved").map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
+    ...open.filter((item) => item.stage === "merge" && latest.get(String(item.id))?.kind === "approved" && mergeNeedsUser(item)).map((item) => line("merge", item, `merge PR #${item.link?.pr}`)),
     ...open.filter((item) => item.stage === "look").map((item) => line("look", item, "your look")),
     ...unclear,
     ...open.filter((item) => proposals(item)).map((item) => line("proposals", item, `${proposals(item)} proposal${proposals(item) === 1 ? "" : "s"}`)),
   ];
 }
 
-module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, openProposals };
+module.exports = { needsYou, awayPlan, mergeable, needsSpec, latestOf, needsLines, mergeNeedsUser, openProposals };
