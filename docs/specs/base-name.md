@@ -80,6 +80,6 @@ Critic: spec-reviewer 26-12 at 55ae4ac68, 5 findings.
 - 3: a work branch with a local `main` was still told `master` → Spec value 1
 - 4: with both fetched, git's setting could name a branch nobody has → Spec value 1
 - 5: tests with a hand-added remote could pass without the fix → Spec value 1 (the rows delete `origin/HEAD` first)
-Owner: recommended answers, unattended 26-12, values f501cf6e, main 5fce50401
+Owner: recommended answers, unattended 26-12, values 0764a34c, main 6aaca17f6
 ## Status
 26-12: written, critic taken; nothing built; tests first: this branch's `Tests first:` commit. Open questions: none (value 4 goes in the return report).
