@@ -137,7 +137,7 @@ function area(t, base = { [PAGE]: page() }) {
   gitIn(p.wt, "branch", "-m", "feature/a-1-area");
   p.story({ files: ["B/only.txt"], branch: "feature/a-1-area", tree: false });
   p.onMain = (files, subject) => { commitIn(p.main, files, subject); p.git("push", "-q", "origin", "main"); };
-  p.onMain(base, "base");
+  p.onMain({ "docs/specs/.keep": "", ...base }, "base");
   gitIn(p.wt, "merge", "-q", "--ff-only", "main");
   p.work = (files, subject) => commitIn(p.wt, files, subject);
   p.text = (run) => p.say(run).replace(/\\/g, "/");
@@ -235,4 +235,18 @@ test("area-pages 7: a plain note or knob off asks nothing; knob ask prints and p
   assert.doesNotMatch(p.passes(), /changed and the page did not/);
   p.fold("ask");
   assert.match(p.passes(), REFUSED);
+});
+
+test("area-pages 8: narrowing Covers cannot excuse a covered change", { timeout: 120000 }, (t) => {
+  const p = area(t);
+  p.work({ "B/only.txt": "changed\n", [PAGE]: page("Covers: A/") });
+  p.refuses(REFUSED, WAYS);
+});
+
+test("area-pages 9: deleting or renaming the last matched file refuses without crashing, even with Area: none", { timeout: 120000 }, (t) => {
+  for (const renamed of [false, true]) {
+    const p = area(t, { [PAGE]: page("Covers: B/only.txt"), "B/only.txt": "original\n" });
+    p.work({ "B/only.txt": null, ...(renamed ? { "A/renamed.txt": "original\n" } : {}) }, "Area: none, only moves code around");
+    p.refuses(/docs\/features\/board\.md: B\/only\.txt matches no file/, /fix: correct line 2 of docs\/features\/board\.md/);
+  }
 });
