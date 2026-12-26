@@ -174,7 +174,8 @@ test("a folded wish is never answered old; unclear stands in Needs you, the stor
 });
 
 test("--unread marks all as looked at and still open, logs not read, and the start goes on", T, (t) => {
-  const p = project(t, [aged(1, ["Show the total", "Name the currency"])]);
+  const mark = { at: ago(1), by: "claude", type: "decision", kind: "decision", source: "their words é", text: "what é", firstRound: true }; // #1406: a night builder start
+  const p = project(t, [aged(1, ["Show the total", "Name the currency"], 27, { log: [mark] })]);
   night(p);
   p.ok("points", "1", "--apply", "--unread");
   assert.deepEqual(p.item(1).steps.map((one) => [one.done, one.resolution ?? null, Boolean(one.checkedAt)]), [[false, null, true], [false, null, true]]);

@@ -221,3 +221,10 @@ test("prGate.router false: riskyHit still finds the core and protected paths; ro
   assert.ok(!hit(["docs/guide.md"], config));
   assert.deepEqual(route(["scripts/hooks/x.js"], "- 3 changed lines", config), { path: "normal", why: "normal" });
 });
+
+// #1406 (docs/specs/first-round.md, rule route-guard)
+test("route guard: a first-round answer is not the decision that lowers a risky route", { timeout: 120000 }, () => {
+  const item = { id: 1, log: [{ type: "decision", firstRound: true, source: "their words", at: at(1) }] };
+  const chosen = lib("story", "route.js").chooseRoute(item, cardOf(["scripts/hooks/x.js"], "- 3 changed lines"), { config: configOf(), flag: "normal", savedAt: at(0) });
+  assert.match(chosen.error || "", /is risky/);
+});

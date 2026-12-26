@@ -196,5 +196,6 @@ Owner: agreed 26-12, values 18d895bd, main f47d7d2de
 
 ## Status
 Done: spec, critic, your yes; a builder's read at 30fe260aa (6 findings, all taken; values unchanged). Not tried: no test or code run.
-Next: tests first, then build A, B, C.
+Tests first: the branch's `Tests first: first round` commit; 18 tests fail until the code.
+Next: build A, B, C.
 Open: none.

@@ -18,12 +18,16 @@ test("the four texts name the order draft, critic, Q&A (value 13)", { timeout: 6
   }
 });
 
-test("feature-spec: a Feature's scope round comes before its draft: at most 3 questions on the goal, who it is for and what stays out; a Fix has none (value 16)", { timeout: 60000 }, () => {
+test("feature-spec: a Feature's scope round comes before its draft: at most 3 questions on the goal, who it is for and what stays out; a fix that changes how something works gets it too (value 16, #1406)", { timeout: 60000 }, () => {
   const text = read("rules", "feature-spec.md");
   assert.match(text, /scope round/i);
   assert.match(text, /at most 3 questions/i);
   assert.match(text, /goal[\s\S]{0,80}who it is for[\s\S]{0,80}(stays out|left out|out of scope)/i);
-  assert.match(text, /fix[^.\n]*(no scope round|has none|no round)/i);
+  assert.doesNotMatch(text, /a Fix has none/i);
+  assert.match(text, /changes how (something|it) works/i);
+  assert.match(text, /--first-round/);
+  assert.doesNotMatch(text, /Draft first: before round 1/, "one order: round, draft, critic, Q&A");
+  assert.doesNotMatch(read("skills", "orchestrate", "list.md"), /No spec: draft it now/);
   assert.match(text, /trickster story spec-ready/, "the owner's yes is written by the command (value 17)");
 });
 
