@@ -2,43 +2,43 @@
 Feature: While main is red, only its repair merges, and the repair ships by itself
 Targets: none, no screen changes
 Goal: A broken main gets repaired without hand steps and gets no new work on top.
-Concepts: problem broken trunk; design stop the line with a fix-only exception; implementation status-gated merge, a PR label that picks the CI run; code `lastFinished` in `scripts/ship/ci-result.js`
-What it is: You get a merge that waits while main's own check is red and lets only the marked repair through, once its run is green.
+Concepts: problem broken trunk; design stop the line with a fix-only exception; implementation status-gated merge with a saved verdict; code `lastFinished` in `scripts/ship/ci-result.js`, `baseLines` in `scripts/story/steps-merge.js`
+What it is: You get a merge that waits while main's own check is red and lets only the repair through.
 Why: Approved work merged onto a red main, and the repair needed hand steps before it could ship.
 How it works for you: Other approved work waits with one line and goes on by itself; the repair needs a review but no new failing test.
 What changes: A red main stops growing, and its repair ships the normal way.
 Who: every project with `prGate.ci: github` and the trickster workflow on its main; each merge.
 Use case: a session wants to ship the repair of a red main while other approved work is waiting.
 Flow:
-  1. The watch says "main is red" (as today, `baseLines` in `scripts/story/steps-merge.js`) → the line now also says `trickster story set <id> --repair`.
-  2. The fixer marks the story, fixes, ships → the PR carries the label `trickster-repair`; its CI run runs every lane and excuses none.
-  3. Review approves, the run is green → the repair merges by the usual switches.
-  4. Another approved story asks to merge → `main is red at <sha> (<lanes>): only its repair merges (run it again: gh run rerun <run> --failed; repair: trickster story set <id> --repair)`.
-  5. Main's next run is green → the waiting `--auto` merges start by themselves.
-Who can do what: the main conversation or an agent marks a repair, refused while main is not red; the owner overrides with GitHub's own merge button.
-Created / changed: at the mark, a field on the story (the red commit); at ship, the label (created once); at a held merge, the refused start in `merge-state.json`.
-Ends / cleanup: the field goes when the story merges or main is seen green; the label stays on the merged PR; the refused start goes when it is retried.
+  1. Main's run is red → `main is red at <sha> (<job>, test "<test>"): start its repair: trickster story add "Main is green again: <test>" --kind fix --repair`.
+  2. The repair is built, shipped and reviewed; its required check is green → it merges by the usual switches.
+  3. Another approved story asks to merge → `main is red at <sha> (<job>): only its repair merges; this merge starts again when main is green`.
+  4. Main's next run is green → the held `--auto` merges start, once.
+Who can do what: the main conversation or an agent adds a repair, refused while main is not red; the owner overrides with GitHub's own merge button.
+Created / changed: `merge-state.json` keeps main's verdict (commit, run, red or green, failed jobs) and the held starts; a repair story keeps red commit, run and failing test, and a note naming the merged story.
+Ends / cleanup: the hold ends with a finished green run; the mark stays until its story merges or is dropped, also when main turns green meanwhile; a held start goes when it is started again.
 Settings: none
-Notifications: the hold line once per story and head; no call for an agent on it.
-Reuse: `scripts/ship/ci-result.js:lastFinished` (also returns the run and its failed jobs); `scripts/ship/proof.js` label `trickster-serial` (same way for `trickster-repair`); `scripts/ship/merge.js:ready` (the one place merge, train and auto share); `scripts/story/steps-merge.js:refusalOf` (a third kind, `main`); new: `scripts/ship/main-red.js` (`merge.js` has no room under the 260-line limit).
-Not included: making a repair story by itself (the repair goes on the story the red call names); a red nightly or hand-started run; CI that is not the trickster workflow; a merge done on GitHub.
-Open questions:
-  1. A risky repair by day: merge by itself? Recommended: no, today's switches decide (`riskyMerge`, `nightRun`); everything behind it waits for your yes.
-  2. Is GitHub's merge button enough as your override? Recommended: yes, no new switch.
+Notifications: the hold line once per story and head; the repair call once per red commit; a needs-you line as in Call and resume.
+Reuse: `scripts/ship/ci-result.js:lastFinished` (the run read); `scripts/ship/merge.js:ready` (the one place merge, train and auto share); `scripts/story/steps-merge.js:refusalOf`, `baseLines` and `openBase`; `scripts/story/one-list.js` `move` above the line; new: `scripts/ship/main-red.js`, `scripts/ship/merge-lock.js`.
+Not included: making a repair story by itself; a red nightly or hand-started run; CI that is not the trickster workflow; a merge done on GitHub.
+Open questions: none
+
+Threat model: a hurried agent, not an attacker.
 
 ## Use cases
 
 - A session wants its repair of a red main to ship without a new failing test → Spec value 2
 - Anyone with approved work wants it not to land on a broken main → Spec value 1
-- The owner wants no other work passed off as a repair → Spec value 2
+- The owner wants no other work passed off as a repair → Spec value 3
+- The owner is away and main is held → Spec value 4
 - The owner wants to merge anyway → Not included
 
 ## User journeys
 
 First and daily:
-- 1. Main turns red 2. approved work waits 3. the repair is marked, shipped, reviewed, merged 4. main turns green, the waiting work merges → test: repair
+- 1. Main turns red 2. approved work waits 3. the repair is added, shipped, reviewed, merged 4. main turns green, the waiting work merges → test: repair
 Failure and recovery:
-- 1. Main is red from a flaky test or an outage 2. the failed jobs are run again 3. green, the waiting work merges → test: rerun
+- 1. Main is red from an outage 2. the failed jobs are run again, main stays held meanwhile 3. green, the waiting work merges → test: rerun
 Another person or machine: none: same as First and daily above
 Leaving and off: none: there is nothing to turn off
 
@@ -46,97 +46,124 @@ Leaving and off: none: there is nothing to turn off
 
 | Part | One concern | Build items |
 |---|---|---|
-| Hold | red is read, others wait and resume | 1 |
-| Mark | mark, label, tests-first | 2 |
-| Run | the repair's CI run | 3 |
-| Merge | what lets the repair through | 4 |
+| Hold | red is saved and read, others wait | 1 |
+| Mark | what a repair is and what it is spared | 2, 3 |
+| Call and resume | nobody waits unseen | 4 |
 
-1. `main-red.js` and the hold in `ready`:
-   - Red = in the newest finished `push` run of `trickster-ci` on the base branch, a job named in the base's `prGate.requiredChecks` failed.
-   - Cancelled, timed out as cancelled, still running or unread is no verdict: the last finished one stands. Never read, or none: not red.
-   - A held `--auto` merge is retried once main is not red; the watch counts it as open.
-2. `trickster story set <id> --repair`: refused while main is not red. Ship adds the label. Tests-first asks no fact and no `Tests first:` commit of a marked story (card and ship).
-3. A run of a PR with the label `trickster-repair` plans every lane and replays nothing on the base (`plan-line.js`, `replay-red.js`, read from `GITHUB_EVENT_PATH`; no workflow change).
-4. A PR passes the hold only with all of these, else the hold line names what is missing:
-   - the label;
-   - the required check green at its head, and each lane job red on main has a passing job of the same lane there;
-   - an `APPROVED` review at its head, also where the profile says review none.
-   - Then tests-first asks nothing of it, and the limit of 3 behind merges (`behind-ok.js`) does not count. Shared files or a conflict still ask for the merge-in.
+1. Hold, `main-red.js`:
+   - The verdict comes from the `push` runs of `trickster-ci` on the base branch; red = a job in the base's `prGate.requiredChecks` failed.
+   - It is saved, and only a finished run at least as new as the saved one changes it. A rerun in progress, a cancelled run or a failed read keeps it. (`lastFinished` lists finished runs only, so a rerun would answer from the older green.)
+   - Nothing ever saved = not red.
+   - `ready` reads it, and so does the last step before `mergePr`, in the train too (`stillMay`). While red only a marked repair passes.
+2. `story add … --kind fix --repair`:
+   - Always a new story. Refused while main is not red.
+   - While a line is set, plain `story add` is refused; with `--repair` it is taken and put above the line (`one-list.js` `move`, `above`, reason "main is red at <sha>").
+   - The mark stores red commit, run and failing test (the job, where the run named no test). It stands in for the tests-written fact, the `Tests first:` commit and the spec round: the red run is its spec.
+   - A story whose `built` or `pr` fact is older than the end of the red run is no repair: `ready` does not count its mark.
+3. Proof of a repair: its required check is green, and the reviewer's verdict names the failing test and that it passes at the head.
+   - Any approval that counts at the head today counts, carried ones included. Only `review: none` is overruled.
+   - Main's next run is the last word.
+4. Call and resume:
+   - The saved verdict makes the call, once per red commit, to any session of the clone, whoever merged.
+   - No running agent and no open repair: it calls again. Red for 60 minutes with no open repair: a needs-you line.
+   - Outage, no failed job failed in its check step ("Check one lane", "Check every lane serially", "Plan every lane nightly"): no repair is asked, `gh run rerun <run> --failed` is given, and main stays held until that run ends.
+   - A repair that changes `trickster.config.json` or a workflow is never merged by `--auto`: a needs-you line says main is held for it.
+   - `agents/ci-fixer.md` takes the repair without an open PR (today it stops); skill `ci-failure` allows the outage rerun (today it reads as forbidden).
+   - Green starts each held `--auto` merge once.
 
 ## Spec values
 
 1. While main's own check is red, only its repair merges; other approved work waits, with one line that says why, and goes on by itself when main is green.
 2. For a repair, the failing test on main counts as the first failing test. The independent review stays, always.
+3. A repair is its own new work: nothing built before the red passes as one.
+4. While main is held, somebody is called; it is never held unseen.
+5. A risky repair merges by itself (owner, 26-12). Story #1289 must merge first: today `mayMerge` in `scripts/ship/auto-merge.js` refuses it.
 
 ## Touches
 
 **Files and callers**:
-- `scripts/ship/main-red.js` (new): called by `ready` in `merge.js`, so by `merge`, `merge --train` and `--auto`.
-- `scripts/ship/merge.js`, `ci-merge.js` (`upToDate`, `acceptBehind`), `behind-ok.js` (the streak), `ci-result.js`, `ship.js`, `proof.js`, `auto-next.js`.
-- `scripts/story/steps-merge.js` (`refusalOf`, `baseLines`), `watch-results.js` (`openOf`), `typed-set.js`, `cards.js` (`testsRefusal`).
-- `scripts/checks/feature-tests.js` (`inspectFeatureTests`), `scripts/lanes/plan-line.js`, `replay-red.js`.
-- `docs/checks.md`, `docs/specs/trickster.md`, a note in `docs/changes/`.
+- `scripts/ship/main-red.js` (new): `ready` and the call before `mergePr` in `merge.js`; `stillMay` in `train.js` (260 lines: one existing line changes).
+- `merge.js` (259 lines): `mergeLock` moves to `scripts/ship/merge-lock.js` and is re-exported. `ship.js` (260 lines): not changed.
+- `scripts/story/cli.js` (`add`), `cards.js` (`gateReasons`), `scripts/checks/feature-tests.js` (`inspectFeatureTests`).
+- `scripts/ship/review-refusal.js` (`reviews`: review none, the verdict names the test), `auto-next.js`.
+- `scripts/story/steps-merge.js` (`refusalOf`, `baseLines`, `openBase`, `fixStarted`), `steps-plan.js`, `watch-results.js`.
+- `agents/ci-fixer.md`, `skills/ci-failure/SKILL.md`, `docs/checks.md`, `docs/specs/trickster.md`, a note in `docs/changes/`.
 
-**Gone or changed**: changed `an approved PR merges onto a red main` (Hold).
-**Old tests**: none dropped or rewritten (not run).
+**Gone or changed**: changed `an approved PR merges onto a red main`; changed `the red call asks for a ci-fixer on the merged story` (a required job; a not-required one is called as today).
+**Old tests**: `test/merge/next-step-merge.test.js` covers the red call (not run).
 **Lanes**: ship, merge, story, unit.
 **Build items**: 4.
-**In flight**: #84 and #1386 name `merge.js`, #1306 names `plan-line.js`; PR #704 and #716 are open (overlap not checked).
+**In flight**: #1289 goes first; #84 and #1386 name `merge.js`; PR #704 and #716 are open (704 changes `ship.js`, which this leaves alone).
 
 ## Alternatives and non-goals
 
 | Option | Verdict |
 |---|---|
-| Mark plus a full, unexcused run | taken |
-| No mark: any PR whose run is green on the red lanes | refused: after a flaky red every PR passes |
-| Read the excused lanes from each run's annotations | refused: more reading for the same proof |
-| The merge runs the red lanes on this PC | refused: slow, and not the system that was red |
+| A new story with a mark, proof by check and review | taken |
+| A PR label and a run of every lane, nothing excused | refused: two CI-plan changes and every lane twice; two separate reds would block each other; the review judges the fix |
+| Matching the red lanes to passing jobs | refused: split lane names; the required check already covers them |
+| The repair exempt from the limit of 3 behind merges | refused: `upToDate` returns first when the head contains main, and a held main does not move |
+| A rule for a repair run missing lanes under an older CI pin | refused: no CI change is left |
+| The repair on the story that merged | refused: one story, one PR (`samePr`), and that story is often not the cause |
 
-- Product code beyond the repair cannot be told apart by a machine: the review judges it, and its brief says "repair of main: any change not needed for it is a finding".
-- Known limit: after a flaky red, a PR someone marks by intent would pass; it still needs a review.
-- Two repairs of one red: both may pass until main's next run ends; the merge lock takes them one by one.
-- Two separate breakages: one repair PR carries both fixes.
+- `proof.js`, `plan-line.js`, `replay-red.js`, `behind-ok.js` stay untouched.
+- Product code beyond the repair cannot be told apart by a machine: the review judges it.
+- Two separate breakages: one repair carries both fixes.
 
 ## Design probe
 
-Uncovered: a required job red with no lane job (plan or audit): the label and green required check are all the proof → Spec value 2; an outage that keeps failing jobs → Not included (the merge button).
+Uncovered: a flaky red still needs a repair (the flake is fixed); an outage that keeps failing jobs → Not included (the merge button).
 General form: "main's verdict" is one reader, also usable by the board and the release.
 Wins: no more work on a red main; the repair needs no hand-made test.
-Cost: two `gh` reads per merge; while red, a repair runs every lane, again after its Version commit.
+Cost: a `gh` read at each of two points per merge.
 Changeability: what counts as red and as repair lives in `main-red.js`.
-Loop: a failed required job on main opens it; a green finished run closes it; the waiting lines and the watch's red call show it open.
+Loop: a failed required job opens it; a finished green run closes it; the call, the needs-you line and the waiting lines show it open.
+
+## Facts of 26-12
+
+Main was red three runs in a row (6aaca17f6, 5819f5f46, 64cc55cdf); PR 712 merged onto the first red, PR 714 onto the last; the repairs were PR 713 and 715.
 
 ## Rollout
 
-- No config or state migration; the story field and the refused start are ignored by older versions.
-- CI runs the pinned tag: before this release is the pin, a repair's run misses lanes, so it is held with the lane named.
+- No config or state migration; older versions ignore the new fields.
 - Undo: revert; nothing stored needs cleaning.
 
 ## Contract
 
 | What | Change |
 |---|---|
-| `trickster story set <id> --repair` | new |
-| PR label `trickster-repair` | new |
-| the hold line `main is red at <sha> (…): only its repair merges (…)` | new |
-| `main is red …` call | gains the mark command |
-| `check --plan`, `check` under the label | every lane, no replay |
+| `trickster story add … --repair` | new |
+| the hold line `main is red at <sha> (…): only its repair merges; …` | new |
+| the `main is red …` call | prints the add command, or the rerun command for an outage |
 
 ## Test plan
 
 Journey repair (test/merge/red-main.test.js):
   1. main's required job failed, an approved PR asks to merge → the hold line, nothing merged
-  2. a marked story with no tests-written fact gets a card and ships → the PR has the label
-  3. its run green on the red lane, approved → it merges, also as the 4th behind merge
-  4. main's next run is green → the held `--auto` merge starts again, once
-  5. Refused: label but the red lane has no passing job; label but no approval; `story set --repair` while main is green → each names why
+  2. `story add --repair`, a line set → above the line; card and ship ask no tests fact
+  3. check green, approval naming the test → it merges
+  4. main's next run is green → the held `--auto` merge starts, once
+  5. Refused, each naming why: a mark while main is green; a mark on older work; a marked story without approval under `review: none`
+  6. main turns red during the CI wait → nothing merged
 Journey rerun (test/merge/red-main.test.js):
-  1. main red, then the same run rerun green → the held merge starts
-  2. newest run cancelled or running after a red one → still held; after a green one → not held
-  3. `gh` fails, no run, local CI, or only the Windows job red (not required) → merge as today
-Rules (unit tests): the verdict from a list of runs; lane names of split jobs; a labelled run plans every lane and replays nothing.
+  1. outage → the rerun command, no repair asked; rerun in progress → still held; green → the held merge starts
+  2. newest run cancelled, or `gh` fails → the saved verdict stands; nothing saved, local CI or only a not-required job red → merge as today
+  3. a flaky red (check step failed) → a repair is asked; main turns green first → the mark stays
+Rules (unit tests): the verdict from a list of runs; outage or not from a run's steps.
 Test files: `test/merge/red-main.test.js`, `test/unit/red-main.test.js`
+
+## Critique
+
+Critic: spec-reviewer 26-12 at e782a7f54, 8 findings
+- 1: → Spec value 1
+- 2: → Spec value 3
+- 3: → Spec value 2
+- 4: → Spec value 4
+- 5: → Spec value 2
+- 6: → Spec value 3
+- 7: → Spec value 2
+- 8: → Spec value 5
 
 ## Status
 
-Draft 26-12: not agreed, not built. Not tried: how ship treats a story that already merged once, when its repair goes on it.
+Draft 26-12: not agreed, not built. Not tried: a rerun on a red main; whether an `APPROVED` verdict keeps its text today.
