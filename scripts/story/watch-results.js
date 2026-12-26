@@ -1,7 +1,7 @@
 // Ships and runs a session waits for (#1256 value 4), for `trickster agents --watch` (agents-cli.js) and its Stop ask
 // (hooks/watch-ask.js). <state>/runs-seen.json keeps the last GitHub answer of each story
 // (stories.<id> = { pr, head, state: open|red|green|none, failing: [check names], at }), what a watch already told a
-// session (told) and what Stop already asked for (asked). Only the watch and doctor read GitHub. Test:
+// session (told: results and reasons; called: call lines) and what Stop already asked for (asked, asked-question). Only the watch and doctor read GitHub. Test:
 // test/story/watch-result.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
@@ -22,13 +22,27 @@ const fresh = (dir, list, session, keys) => edit(dir, (data) => {
   return added;
 });
 
+/** #1375: what was told and is not in `now` any more is forgotten: true again, it is news again */
+function prune(dir, list, session, now) {
+  const gone = (one) => !now.includes(one), key = session || "-";
+  if (read(dir)[list]?.[key]?.some(gone)) edit(dir, (data) => { data[list][key] = data[list][key].filter((one) => !gone(one)); });
+}
+
 const forget = (dir, list, session) => edit(dir, (data) => { delete data[list]?.[session || "-"]; });
 /** A run with no green answer: a red one, or none, can be run again at the same head and is read while the story is open */
 const unsettled = (one) => one.kind === "run" || (one.kind === "ran" && one.state !== "green");
 
 // a watch that runs: a file with its pid, so Stop does not ask for a second one
 const markerOf = (dir, session) => path.join(dir, `watch-${/^[\w-]+$/.test(session || "") ? session : "all"}.json`);
-const mark = (file) => writeJson(file, { pid: process.pid });
+// #1375: one watch a session: false while another live one holds the marker. Not written for STALE_MS: its pid is another process's by now
+const STALE_MS = 10 * 60000;
+function mark(file) {
+  const { pid } = readJson(file, {}, { warn: () => {} });
+  const written = require("node:fs").statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  if (pid && pid !== process.pid && Date.now() - written < STALE_MS && require("../lib/parent-watch").pidAlive(pid)) return false;
+  writeJson(file, { pid: process.pid });
+  return true;
+}
 const unmark = (file) => { if (readJson(file, {}, { warn: () => {} }).pid === process.pid) require("node:fs").rmSync(file, { force: true }); };
 const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
 
@@ -118,11 +132,11 @@ function readRun(store, one, quietMinutes) {
   return state;
 }
 
-/** Why each story that waits for its ship is not shipped now → [{ key, line }]; a working agent's end asks again */
+/** Why each story that waits for its ship is not shipped now → [{ id, line }]; a working agent's end asks again */
 const reasonsOf = (store, open) => open.filter((one) => one.kind === "due" || one.kind === "held").flatMap((one) => {
   const why = require("../ship/auto-ship").whyNot(store.root, store, one.id);
   if (!why || why.includes("still working")) return [];
-  return [{ key: `why:${one.key}:${why}`, line: `"${require("./text").oneLine(one.title)}" (#${one.id}): main conversation: ${why.replace("auto-ship: ", "")}` }];
+  return [{ id: one.id, line: `"${require("./text").oneLine(one.title)}" (#${one.id}): main conversation: ${why.replace("auto-ship: ", "")}` }];
 });
 
 /** One line of a result */
@@ -131,4 +145,4 @@ function lineOf(one) {
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { prune, questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };

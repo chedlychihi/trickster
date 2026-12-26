@@ -109,7 +109,7 @@ function forTrain(ctx, repo, listed) {
 }
 
 /** `next` and the watch: each waiting draft of an open story is opened when its shipped head is green, else named
- *  → [{ key, line }]. open() compares that head, so a later push that was no ship is never opened */
+ *  → [{ pr, line }]. open() compares that head, so a later push that was no ship is never opened */
 function readSaved(store) {
   if (store.config.prGate.ci !== "github") return [];
   const active = new Set(store.read().items.filter((one) => one.stage !== "done").map((one) => one.link?.pr));
@@ -121,7 +121,7 @@ function readSaved(store) {
     const got = open(ctx, repo, { number: row.pr, headRefName: row.branch, headRefOid: row.sha, isDraft: true }, { store });
     if (!got.isDraft || (got.state && got.state !== "OPEN")) return [];
     const why = got.headRefOid === row.sha ? "until its check is green" : "and its branch moved since the ship: ship again";
-    return [{ key: `draft:${row.pr}:${got.headRefOid}`, line: `PR ${row.pr} is a draft ${why}` }];
+    return [{ pr: row.pr, line: `PR ${row.pr} is a draft ${why}` }];
   });
 }
 

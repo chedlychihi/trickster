@@ -2,8 +2,9 @@
 // command. --watch waits until a local entry of the session has been quiet for the profile's `quietMinutes` and was not asked
 // yet (it stores `askedAt`), or until a ship or run of the session's story has a result (#1256, watch-results.js), or a line is
 // queued for the session (#1273: an answer from the dashboard; it stays while a question of the session is open): it prints
-// the lines and exits 0; exit 2 when nothing runs, 3 when the knob is 0 (off) and no ship or run is open. The orchestrator
-// reads the lines and starts the watch again. Cloud entries and entries with no session are listed, never watched.
+// the lines and exits 0. A line told to the session is not printed again while it stays true (#1375), and a second watch
+// of a session waits silently for the first to end. Exit 2 when nothing runs, 3 when the knob is 0 (off) and no ship or
+// run is open. The orchestrator reads the lines and starts the watch again. Cloud entries and entries with no session are listed, never watched.
 const path = require("node:path");
 const pulse = require("./agent-pulse");
 const results = require("./watch-results");
@@ -25,6 +26,15 @@ function scan(dir, session, now) {
   return [...agents, ...rows];
 }
 
+/** #1375: a held story, or one whose agent is at work, ends no watch (`id`: the story, else the one of `pr`) */
+function idle(store, reasons) {
+  const { atWork } = require("./steps-plan"), { items } = store.read();
+  return reasons.filter((one) => {
+    const item = items.find((each) => (one.id ? each.id === one.id : each.link?.pr === one.pr));
+    return !item || (!item.hold && !atWork(store, item.id));
+  });
+}
+
 async function main(args) {
   const root = require("../../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const config = require("../lib/config").loadConfig(root);
@@ -41,13 +51,14 @@ async function main(args) {
   const marker = results.markerOf(dir, session);
   const end = Date.now() + MAX_MS;
   const shipping = new Set();
-  let looked = 0, open = [], asked = false, everAsked = false;
+  let looked = 0, open = [], reasons = [], asked = false, everAsked = false;
   const closedOr = (code) => { if (!everAsked) return code; console.log("The question is closed: nothing left to wait for."); return 0; };
   try {
-    results.mark(marker); // before the first read: Stop must not ask for a second watch while this one reads
     for (;;) {
       const now = Date.now();
       if (now > end) return 2; // a dead agent's entry lives 12 h: the watch never polls longer than 8 h
+      // marked before the first read, so Stop asks for no second watch; a second one that was started all the same waits here
+      if (!results.mark(marker)) { await sleep(Math.min(POLL_MS, every)); continue; }
       const store = require("./store").openStore(root);
       // #1273 value 12: the watch stays while a question of the session is open, one round longer (the line follows the close)
       const questions = results.questionsOf(store, session).length > 0, asking = questions || asked;
@@ -55,25 +66,29 @@ async function main(args) {
       everAsked ||= questions;
       const lib = require("../hooks/agents-status-lib"), lines = session ? lib.take(lib.queueOf(dir, session)) : [];
       if (lines.length) { console.log(lines.join("\n")); return 0; }
-      let reasons = []; // why a head that waits is not shipped, from the state: the builder's end has logged it long before
+      // `reasons`: why a head that waits is not shipped, from the state: the builder's end has logged it long before
       if (now - looked >= every) { // #1256 value 1: the watch asks for the ships too
         looked = now;
         for (const one of results.openOf(store, session)) if (results.unsettled(one)) results.readRun(store, one, quietMinutes);
         require("./steps-merge").readBase(store);
         try {
           require("../ship/auto-next").askShips(root, store, results.openOf(store, session).map((one) => one.id));
-          reasons = [...results.reasonsOf(store, results.openOf(store, session)), ...require("../ship/opens-green").readSaved(store)]; // #1282: waiting drafts are named
+          reasons = idle(store, [...results.reasonsOf(store, results.openOf(store, session)), ...require("../ship/opens-green").readSaved(store)]); // #1282: waiting drafts are named
+          results.prune(dir, "called", session, require("./steps-plan").callLines(store, session, { watch: true }));
         } catch (error) { process.stderr.write(`auto-ship not asked: ${error.message}\n`); }
       }
       open = results.openOf(store, session);
       open.filter((one) => one.kind === "ship" || one.kind === "due").forEach((one) => shipping.add(one.id));
       const ended = open.filter((one) => one.kind === "red" || one.kind === "ran" || (one.kind === "base" && one.red) || (one.kind === "shipped" && shipping.has(one.id)));
-      const told = [...ended, ...reasons].map((one) => one.key);
+      const why = reasons.map((one) => one.line); // told by its text: the same line at a new head is not news
+      const told = [...ended.map((one) => one.key), ...why];
+      results.prune(dir, "told", session, [...open.map((one) => one.key), ...why]);
       const news = told.length ? results.fresh(dir, "told", session, told) : [];
       if (news.length) {
         const said = ended.filter((one) => news.includes(one.key) && one.kind !== "base").map(results.lineOf);
-        const why = reasons.filter((one) => news.includes(one.key)).map((one) => one.line);
-        console.log([...new Set([...why, ...said, ...require("./steps-plan").callLines(store, session)])].join("\n")); // a call may be the reason's own line
+        const calls = results.fresh(dir, "called", session, require("./steps-plan").callLines(store, session, { watch: true }))
+          .filter((line) => !why.includes(line)); // a call may be a reason's own line
+        console.log([...why.filter((line) => news.includes(line)), ...said, ...calls].join("\n"));
         return 0;
       }
       const waiting = open.some((one) => ["ship", "due", "base"].includes(one.kind) || results.unsettled(one));
@@ -89,7 +104,6 @@ async function main(args) {
         console.log(quiet.map((one) => one.line).join("\n"));
         return 0;
       }
-      results.mark(marker); // again each round: a marker another watch removed comes back
       await sleep(Math.min(POLL_MS, every));
     }
   } finally {
