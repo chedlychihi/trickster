@@ -27,16 +27,19 @@ function startHead(ctx, role, story, { gate, branch, reviewer }) {
   return gate.head || (counted ? headOfBrief(ctx, branch || story.link?.branch) : null);
 }
 
+/** `once`: what one question reads once for all its stories (#1390) */
+const profileIn = (store, once) => (once.profile ??= require("../lib/workflow-mode").profileOf(store.root, store.config));
+
 /** The running agents of story `id`: the list's entries that are not gone (#1256 value 6) */
-function runningOn(store, id) {
-  const read = require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  const { gone } = require("./agent-pulse"), quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
+function runningOn(store, id, once = {}) {
+  const read = once.active ??= require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
+  const { gone } = require("./agent-pulse"), quiet = () => profileIn(store, once).quietMinutes || 10;
   const now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
-  return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
+  return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && now - Date.parse(one.doingAt || one.since) < 12 * 3600000 && !(one.stoppedAt && gone(one, now, quiet())));
 }
 
 const start = (role, brief) => `Start trickster:${role}: "${brief}"`;
 /** The call for a ship that did not happen; auto-ship's log says the same (#1333) */
 const shipperCall = (id, branch, why) => start("pr-shipper", `${Cards.brief({ id, branch })} Ship stopped${why}`);
 
-module.exports = { start, shipperCall, runningOn, resultAt, startHead, same };
+module.exports = { start, shipperCall, profileIn, runningOn, resultAt, startHead, same };
