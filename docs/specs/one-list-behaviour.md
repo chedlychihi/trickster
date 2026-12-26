@@ -253,7 +253,7 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 - 3, 4: a resting list hides that more is below, and shifts; `scrollerOf` and `stay.js` read `overflow`, hidden at rest → Spec value 2
 - 5, 6: the measured height was unsaid for open rows, counts, the narrow Done pair and grip; the list and the row would both glide → Spec value 3
 - 7, 8: a second hold file beside `stay.js`, and browser anchoring; the drawing named no states → Spec value 3
-- Draft read, 6 findings, the first three seen at 581403cc8, all taken: a scroll bar that is seen, a lighter fade, the foot's words in the legend; Done's halves end at one height, the fade stays with the wheel, only a list with more to show takes it. Breaks: 0 at 1990, the sheet's own width
+Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 87c54aff0, 6 findings, the first three seen at 581403cc8, all taken: a scroll bar that is seen, a lighter fade, the foot's words in the legend; Done's halves end at one height, the fade stays with the wheel, only a list with more to show takes it. Breaks: 0 at 1990, the sheet's own width
 
 ## Status
 
