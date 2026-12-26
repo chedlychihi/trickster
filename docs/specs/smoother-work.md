@@ -173,7 +173,7 @@ Critic: spec-reviewer 26-12 at 30aff354, 8 findings
 - 6: → Spec value 5: one last line
 - 7: → Spec value 1: values 1 to 5 are one small pull request
 - 8: → Spec value 3: rule home, #1223, in-flight stories and line limits corrected
-Owner: recommended answers, unattended 26-12, values f82c16a7, main 9fc70490c
+Owner: recommended answers, unattended 26-12, values e79c168a, main 62ef7232b
 
 ## Status
 - Numbers and The last line: merged in pull request 684. Next: tests first for "The refusal line" (#1223).
