@@ -2,13 +2,13 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: to draw, one sheet (a resting cut list, a list that owns the wheel, both at narrow width); everything else is today's board (`board-look.md`).
+Targets: to draw, one sheet by `trickster:ux-reviewer`: an opened row whole, a resting list with the bottom fade, a list that has the wheel, each also narrow; the rest is today's board (`board-look.md`).
 Way: short
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
-Concepts: problem scroll trapping, layout shift, content clipping; design click to activate scrolling, scroll anchoring; implementation measured height, focus ownership; code shared component
+Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and leave the wheel to the page until you click into them.
 Why: open rows are cut, sections open in two jerks, arriving news moves your line, and lists take the wheel.
-How it works for you: the wheel scrolls the page; click into a list and it scrolls that list; click outside or press Esc and it is the page's again.
+How it works for you: the wheel scrolls the page; click into a list and it scrolls that list; click outside or press Esc and it is the page's again. On a touch screen lists scroll as usual.
 What changes: nothing is cut, a section opens in one movement, the row you point at stays put, small controls behave alike.
 Who: the owner, all day.
 Use case: the owner reads a list on the board and opens things in it without losing the place.
@@ -17,28 +17,26 @@ Use case: the owner reads a list on the board and opens things in it without los
 
 | Fault (report rows) | Cause |
 |---|---|
-| An opened row is cut, bars for one pixel (2, 3, 8, 11) | `shared/Foot.jsx` `CutList` computes height as rows x 51 plus `extra`. Each user guesses: `NeedRow.jsx` `room()` keeps one `--open` for the list, `ChecksStrip.jsx` adds rounded heights, `Strips.jsx` adds none, `done/Done.jsx` has its own sum (`--high`) and Done rows are 61-69 px |
-| Opens, stops, jumps on (4) | `shared/Opener.jsx` glides at the click, then its `ResizeObserver` glides again when data arrives; each waiting state has its own, smaller height |
-| The row being read moves (6) | only `columns/Columns.jsx` and `plan/PlanTracks.jsx` hold their order; nothing holds the page |
+| An opened row is cut, bars for one pixel (2, 3, 8, 11) | `shared/Foot.jsx` `CutList` computes rows x 51 plus `extra`, and each user guesses: `NeedRow.jsx` `room()` keeps one `--open`, `ChecksStrip.jsx` adds rounded heights, `Strips.jsx` adds none, `done/Done.jsx` sums its own (`--high`) with rows of 61-69 px |
+| Opens, stops, jumps on (4) | `shared/Opener.jsx` glides at the click, then again when data arrives; each waiting state is smaller |
+| The row being read moves (6) | only `columns/Columns.jsx` and `plan/PlanTracks.jsx` hold their order; `shared/stay.js` holds only after a click |
 | The list takes the wheel (5) | every list is its own scroll box (`.scroll`, `.kl`, `.went-list`, `.lns`, `.k-checks .pn ul`, `.done-pair`) |
-| Small differences (12-15) | each part has its own code: `tools/Tools.jsx` closes the menu on Esc only; `Columns` is remounted by the filter; `.sres` has no largest height; hover, waiting lines and size words are written per section |
+| Small differences (12-15) | each part has its own code: the menu closes on Esc only; the filter remounts `Columns`; `.sres` has no largest height; hover, waiting lines and size words are per section |
 
-Improve: the fault came from each section adding to a shared part instead of the part knowing its own content.
-
-- Heights are read from the drawn rows, never passed in by a section.
-- A test refuses a second version, as `board-one-parts.md` value 5 does: no row height sum, `--open`, scroll box without the wheel part, or own waiting block outside `dashboard-src/shared/`.
+Improve: sections added to a shared part; now the part reads its own rows, and a unit test refuses a second version (Test plan, Rules).
 
 ## Parts
 
+In build order; each ships alone, except that A2 needs A and may follow.
+
 | Part | One concern | Build items |
 |---|---|---|
-| A | Measured lists (rows 2, 3, 8, 11) | 5 |
-| B | One glide (row 4) | 4 |
-| C | The row under the pointer holds (row 6) | 3 |
+| A | Measured lists (rows 2, 3, 11) | 5 |
+| A2 | Done halves measured (rows 3, 8) | 3 |
 | D | The wheel (row 5) | 5 |
+| C | The row under the pointer holds (row 6) | 3 |
 | E | Small ones (rows 12-15) | 6 |
-
-Each ships alone. A goes before B and D: all three edit `Foot.jsx`.
+| B | One glide (row 4) | 4 |
 
 ## Use cases
 
@@ -66,52 +64,52 @@ Leaving and off:
 
 | Item | Rule |
 |---|---|
-| Height of a cut list | the bottom of its last shown row as drawn; an open row counts with what it shows; re-read when a row changes size |
+| Height of a cut list | the first n rows as drawn, plus the open part of any open row further down |
+| Count below, load more | from the rows' positions, not `scrollTop / 51` |
+| Nothing measured yet | n x 51 |
+| When read | a layout read for the first drawing, then a `ResizeObserver` writes the height straight to the box, no animation |
+| Glides | the row's own `Opener` is the only glide on opening a row; `CutList` glides only for "n more", "Show less" and a new row count |
+| Rows shown, grips, footer words | unchanged; never one hidden row |
 | Removed | `CutList`'s `row` sum and `extra`, `room()` and `--open`, the sum in `ChecksStrip.jsx` |
-| Done halves | the same measure over their rows (`[data-of]`); an open day or group adds its height, so the half grows |
-| Unchanged | how many rows a list shows (the grips), "n more" and "Show less", never one hidden row |
 
-### B. One glide
+### A2. Done halves
 
-| Case | Rule |
+| Item | Rule |
 |---|---|
-| The size is known from the page's data (a count of rows) | the waiting state takes that room at once, as grey rows of the real row height, capped at what the list will show |
-| The size is not known (the Plan's read, a report) | the waiting state takes the small size of the list; the difference is set without a second glide |
-| Who | `Opener.jsx` and `CutList`; Done, days, groups, Checks, Plan get no code of their own |
-| Read fails | the one line with "Try again" replaces the room, one glide |
+| Each half | the same measure over its own rows (`[data-of]`); an open day or group adds its height |
+| `.done-pair` (narrow: two lists, one scroller) | counts the rows of both in drawn order: first n, plus open parts further down |
+| Done's grip | still counts rows, 51 px a step; its largest is the rows of the fuller half, at most 20 |
+
+### D. The wheel
+
+Only with a mouse or trackpad: the resting rule stands under `(hover: hover) and (pointer: fine)`. On touch, lists scroll as phones do.
+
+| Item | Rule |
+|---|---|
+| Which boxes | the board's scroll boxes (the root cause list), each marked `data-wheel` |
+| Not those | the page; what lies over it (story panel and its boxes, report window, quick look, menu, search results); `.checks-log` |
+| Owner | one box at a time, marked `data-wheel-own` by `shared/wheel.js`; document listeners, as in `shared/stay.js`. The mark decides, not focus |
+| Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached) |
+| Never takes it | focus returned by script, as after closing the story panel or quick look |
+| Clicks | every click acts as today and also takes the wheel; none is swallowed |
+| Gives it back | pointer down outside, Tab out, or Esc |
+| At rest | `overflow-y: hidden`: the wheel moves the page; a bottom fade wherever more is below |
+| Owned | 2 px accent outline, the slim scroll bar; arrow keys scroll it, but a part's own arrow keys win |
+| Given back | the scroll place stays, with today's top shade (`data-under`) |
+| No shift | `scrollbar-gutter: stable` on every wheel box |
+| At the end of an owned list | the page scrolls on, as today (#1405); Animations change nothing here |
+| Who else asks | `Done.jsx` `scrollerOf` and `shared/stay.js` find a scroll box by the mark, not the computed `overflow`, which is `hidden` at rest |
 
 ### C. The row under the pointer holds
 
 | Item | Rule |
 |---|---|
+| Where | `shared/stay.js` gets a second case: the row under the pointer, on a live update; no new file |
 | Which row | under the pointer; else the focused one; else none |
-| What | when something above it appears, grows or leaves, the page scrolls by the same amount before the picture is drawn |
-| Never | within 500 ms of the user's own click or key (what they open moves as today), or while a section grip is dragged |
+| What | when something above appears, grows or leaves, the page scrolls by the same amount before the picture is drawn |
+| Browser anchoring | `overflow-anchor: none` on `.main` while it holds |
+| Never | on what the user's own click or key opens, or while a section grip is dragged |
 | Limit | at the very top of the page nothing can scroll back when rows leave above |
-| Where | new `shared/hold.js`, used once by `board/Board.jsx` |
-
-### D. The wheel
-
-| Item | Rule |
-|---|---|
-| Which boxes | every box that scrolls inside the page or inside the right panel: the lists above, the columns' `.kl`, `.story-diff`, `.wait` |
-| Not those | the page, and whatever lies over it: panel body, report window, quick look, View menu, search results. They scroll as today |
-| At rest | the wheel and a finger move the page; no scroll bar; "n more" says there is more |
-| Taking it | a click into the list, "n more" below it, or Tab to it (only a box with more than it shows can be reached) |
-| Owned | the 2 px accent outline (today's focus), the slim scroll bar, arrow and page keys scroll it |
-| Giving it back | a click outside, Tab out, or Esc |
-| Esc order | the list first, the next Esc closes the panel or window around it |
-| At the end of an owned list | the page scrolls on, as today (#1405) |
-| Touch and phone width | the same: a tap is the click, a drag on a resting list moves the page; no rule by device |
-| Reduced motion | ownership has no movement; nothing changes with Animations off |
-| Where | new `shared/wheel.js` with one rule in `shared/list.css`: `overflow-y: hidden` until focus is inside |
-
-A click on a resting, cut list (recommended, open question 1):
-
-| Click lands on | Result |
-|---|---|
-| title words, a button, a chevron, a link | acts at once, and the list takes the wheel |
-| anywhere else in a row | takes the wheel only; the next click there opens as today |
 
 ### E. Small ones
 
@@ -122,7 +120,19 @@ A click on a resting, cut list (recommended, open question 1):
 | 14 Search | results at most `min(60vh, 480px)`, then scroll |
 | 15 Row hover | one rule; a popover sets its own shade because its ground is lighter. Section heads keep theirs |
 | 15 Waiting line | one grey row of the row's height, for every list and the search |
-| 15 Size words | "n of m rows" on every grip; if #1411 has replaced row sizes, this item is dropped |
+| 15 Size words | "n of m rows" on every grip; dropped if #1411 has replaced row sizes |
+
+### B. One glide
+
+This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" becomes no second glide.
+
+| Case | Rule |
+|---|---|
+| The size is known from the page's data (a count of rows) | the waiting state takes that room at once, as grey rows of the real row height, capped at what the list will show |
+| The size is not known (the Plan's read, a report) | the waiting state takes the list's small size; the difference is set without a glide |
+| Not met for unknown sizes | the section does not reach its final height in one movement: a difference still shows at once |
+| Who | `Opener.jsx` and `CutList`; no section gets code of its own |
+| Read fails | the one line with "Try again" replaces the room, one glide |
 
 ## Spec values
 
@@ -136,13 +146,13 @@ A click on a resting, cut list (recommended, open question 1):
 
 | File | Part | Callers |
 |---|---|---|
-| `shared/Foot.jsx` `CutList` | A, B, D | needs, checks, agents, reports, the five Plan lists, Done days and rows, story `Checklist`, `History` (`free`) |
-| `shared/Opener.jsx` | B | sections, rows, tracks, cards, story and checks pages |
-| `board/needs/NeedRow.jsx`, `board/checks/ChecksStrip.jsx`, `board/done/Done.jsx`, `done.css` | A, D | `Board.jsx` |
-| `board/plan/PlanStrip.jsx` | B | `Board.jsx` |
-| `board/Board.jsx`, new `shared/hold.js` | C | the board only |
-| new `shared/wheel.js`, `shared/list.css`, `board/columns/Columns.jsx`, `board/done/Went.jsx`, `shared/Lines.jsx`, `story/` boxes | D | board, checks page, story panel |
+| `shared/Foot.jsx` `CutList` | A, D, B | needs, checks, agents, reports, the five Plan lists, Done days and rows, story `Checklist`, `History` (`free`) |
+| `board/needs/NeedRow.jsx`, `board/checks/ChecksStrip.jsx` | A | `Board.jsx` |
+| `board/done/Done.jsx`, `done.css` | A2, D | `Board.jsx`; `scrollerOf` also feeds its foot and its observers |
+| new `shared/wheel.js`, `shared/list.css`, `columns/Columns.jsx`, `done/Went.jsx`, `shared/Lines.jsx`, `ChecksStrip.jsx` | D | the board |
+| `shared/stay.js` | D, C | imported by `shared/motion.js`, so every page |
 | `board/tools/Tools.jsx`, `tools.css`, `Columns.jsx`, section css | E | `Board.jsx` |
+| `shared/Opener.jsx`, `board/plan/PlanStrip.jsx` | B | sections, rows, tracks, cards, story and checks pages |
 | built `scripts/dashboard/assets/app.js`, `app.css` | all | committed; rebuilt after every merge |
 
 **Gone or changed**: gone `--open` (A); changed `CutList` (`row`, `extra`) (A); changed `.scroll` (D).
@@ -151,38 +161,40 @@ A click on a resting, cut list (recommended, open question 1):
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/dashboard/plan-panel-tiles.test.js` | update | reads the rows shown from `maxHeight / 51` | A |
+| `test/dashboard/board-sections.test.js` | keep | scrolls by row x 51; holds through the n x 51 fallback | A |
+| `test/dashboard/new-plan-docs.test.js` | keep | the same, on Reports | A |
 | `test/dashboard/new-plan-lazy.test.js` | keep | the Plan's waiting state stays `data-plan-skeleton` | B |
 | `test/dashboard/board-one-shape.test.js` | keep | no `overscroll-behavior:contain` on lists; Tracks has no scroll box | D |
 
 **Lanes**: dashboard.
-**Build items**: 23.
-**Docs changed in the build**: `board-look.md` ("Lists": Footer, Height), `board-one-parts.md` value 3 ("The wheel scrolls in both": after a click), `board-follow-ups-motion.md` (Open: a late read sets its height, no second glide), `docs/rules/dashboard-look-board.md`.
+**Build items**: 26.
+**Docs changed in the build**: `board-look.md` ("Lists": Footer, Height), `board-one-parts.md` values 3 ("The wheel scrolls in both": after a click) and 4, `board-follow-ups-motion.md` (Open: a late read sets its height), `docs/rules/dashboard-look-board.md`.
 **In flight**:
 
 | Story | Shares | Order |
 |---|---|---|
-| #1411 tiles | `Splitter.jsx` (read only here), `sizes.js`, `Section.jsx`, `Board.jsx`, `Tools.jsx` (its Edit layout button), `Done.jsx`, `PlanStrip.jsx`, `board.css`, built assets | spec only now; A first, so tiles measure content the same way |
-| #1412 server speed | built assets at most (its spec `fast-dashboard-server.md` names server files only) | first; it shortens every late read |
+| #1411 tiles | `sizes.js`, `Section.jsx`, `Board.jsx`, `Tools.jsx` (Edit layout button), `Done.jsx`, `PlanStrip.jsx`, `board.css`, built assets | spec only now; A first, so tiles measure content the same way |
+| #1412 server speed | built assets at most (`fast-dashboard-server.md` names server files only) | first; it shortens every late read |
 
-Report rows 7, 9 and 10 (dead, stepped and hidden grips) are #1411's.
+Rows 7, 9, 10 (grips): #1411.
 
 ## Alternatives and non-goals
 
 | Choice | Why not, or why |
 |---|---|
-| Lists grow with the page, no inner scroll | long lists (Detours 3621 px) would bury the rest; the user chose click |
-| Catch wheel events and scroll the page by script | loses the browser's smooth scrolling |
-| Chosen: `overflow-y: hidden` until focus | the browser's own focus is the ownership; no state to keep |
-| Native `overflow-anchor` for part C | it anchors the top of the view, not the pointer, and Safari lacks it |
+| Lists grow with the page | long lists (Detours 3621 px) bury the rest |
+| Scroll the page by script on wheel events | loses smooth scrolling |
+| Focus as the owner | a script returning focus would hand a list the wheel |
+| `overflow-anchor` alone for part C | anchors the top of the view, not the pointer; Safari lacks it |
 
-Not included: a new look, dragging and tiles (#1411), server speed (#1412), the columns' sideways scroll.
+Not included: a new look, dragging and tiles (#1411), server speed (#1412), the columns' sideways scroll, the story panel's boxes.
 
 ## Design probe
 
-Uncovered: phone width and Firefox were not tried in the report: Spec value 1 covers them by the same rule, the look step tries both.
-General form: `CutList`, `Opener`, one wheel part, one hold part; Checks page and story panel get them unchanged.
-Wins: part A alone ends every cut row; the tiles of #1411 then only set a height.
-Cost: five small PRs, dashboard lane; one drawing and one look; no new read or timer.
+Uncovered: phone width and Firefox were not tried; touch scrolls as today (open question), the look tries both.
+General form: `CutList`, `Opener`, one wheel part, `stay.js`; no section carries its own list behaviour.
+Wins: part A alone ends the cut rows outside Done; the tiles of #1411 then only set a height.
+Cost: six small PRs, one drawing, one look.
 Changeability: list behaviour is in `dashboard-src/shared/`; a section passes rows and a count.
 Loop: none: nothing is created that stays open
 
@@ -194,15 +206,13 @@ Page code only: no config or state format, no migration. Undo by reverting the p
 
 | Item | State |
 |---|---|
-| `data-list-foot`, `data-plan-skeleton`, grip keys, kept sizes | kept |
-| Footer words | kept |
-| `data-wheel` on a box with more than it shows | new |
-| Arrow keys while an owned list has the focus | the list's, not the quick look's (`look/keys.js`) |
+| `data-list-foot`, `data-plan-skeleton`, footer words, grip keys, kept sizes | kept |
+| `data-wheel` (a wheel box), `data-wheel-own` (the one that has it) | new |
 | `--open`, `CutList` `extra` | removed |
 
 ## Test plan
 
-The test page draws no layout: tests stub row heights. Real heights, the wheel, touch and Firefox: not tried, checked at the look step.
+The test page draws no layout (row heights are stubbed). Real heights, wheel, touch, Firefox: not tried, checked at the look.
 
 Journey board-lists-whole (test/dashboard/board-lists-behave.test.js):
   1. owner opens two rows of Needs you, closes one → the other stays whole
@@ -215,26 +225,36 @@ Journey board-one-glide (test/dashboard/board-lists-behave.test.js):
   2. Refused: the read fails → the "Try again" line, no empty room left
 
 Journey board-wheel (test/dashboard/board-lists-behave.test.js):
-  1. owner clicks an empty spot of a resting cut list → it has the focus and `data-wheel`, nothing opens
-  2. owner clicks a title → the story opens and the list has the wheel
-  3. Esc in an owned list in the panel → the panel stays; a second Esc closes it
-  4. a list with all rows in view → no `data-wheel`, not reachable by Tab, a click acts as today
-  5. Cleanup: click outside → focus leaves the list
+  1. owner clicks a row of a resting cut list → it opens as today and the list is marked `data-wheel-own`
+  2. owner presses inside a second list → only that one is marked
+  3. Refused: a script returns focus into a list → no mark
+  4. owner presses Esc, then Tabs into a list and out → no mark, mark, no mark; the scroll place stays
+  5. Cleanup: pointer down outside → no mark
 
 Journey board-small (test/dashboard/board-lists-behave.test.js):
   1. click outside closes the View menu; a choice still works
   2. filter on and off → the height animates, none with Animations off
 
-Rules (unit tests): no `--open`, no row sum and no own waiting block outside `dashboard-src/shared/`; `.sres` has a largest height; one row hover rule.
+Rules (unit tests): no `--open`, no row sum, no own waiting block outside `dashboard-src/shared/`; the resting rule stands only under the hover and fine pointer query; `.sres` has a largest height; one row hover rule.
 Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-panel-tiles.test.js`
 
 ## Open questions
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | A row's whole line opens its story. What does a click into a resting cut list do? | Words and buttons act and take the wheel; elsewhere in a row the first click only takes the wheel. Other: every click acts, and scrolling needs "n more", Tab or an empty spot |
-| 2 | On a phone, does a list also wait for a tap? | Yes, one rule; a nested scroll is worst on a small screen |
+| 1 | On a touch screen, do lists scroll as phones do, without a tap first? | Yes: the resting rule is for mouse and trackpad only |
+
+## Critique
+
+- 1: a swallowed first click breaks one-click actions → Spec value 1
+- 2: focus as owner lets a script hand a list the wheel → Spec value 1
+- 3: a resting list hides that more is below, and shifts → Spec value 2
+- 4: `scrollerOf` and `stay.js` read `overflow`, hidden at rest → Spec value 2
+- 5: the measured height was unsaid for open rows, counts, the narrow Done pair and grip → Spec value 3
+- 6: the list and the row would both glide → Spec value 3
+- 7: a second hold file beside `stay.js`, and browser anchoring → Spec value 3
+- 8: the drawing named no states → Spec value 3
 
 ## Status
 
-- 26-12: written after the first round. Next: the critic, the two questions, the drawing with them, `Targets:`, `States:`, `Components:`.
+- 26-12: critic read, 8 findings in. Next: open question 1 with the drawing, then `Targets:`, `States:`, `Components:`.
