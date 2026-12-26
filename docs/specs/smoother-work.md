@@ -52,11 +52,11 @@ Leaving and off: none: nothing is created or switched on
 4. The retro's `leadMedian` is named "pull request open to merge".
 5. `trickster check` prints one last line, after the log and the `cause:` line: `Check GREEN`, `Check RED: <files>` (lane names when no file is known) or `Check stopped: <reason>`.
 6. `git-flags` refusals, one line. No text advises a script file, because the guard never reads one:
-   - a protected file (`approvals.json`, `profile.json`), in every reading: `git-flags: a line with "<word>" and "<runner>" can't be checked. That file is changed only through its own command or by the user; read it with the Read tool.`
+   - a protected file (`approvals.json`, `profile.json`), in every reading: `git-flags: a line with "<word>" and "<runner>" can't be checked. trickster's own <word> changes only through its own command or by the user. Another file of that name: the Write or Edit tool. Reading: the Read tool.`
    - from the substitution backstop: `git-flags: $( ) or a backtick with "<runner>" and "<word>" can't be checked. A guarded command: run it plainly, on its own, without them. Text that only names it: use the Write tool.`
    - from the per-command reading of an interpreter: `git-flags: a <runner> call naming "<word>" can't be checked. A guarded command: run it plainly, on its own. Code or text that only names it: use the Write tool.`
    - from the per-command reading of another runner: as today.
-7. `spec-ready` reads only the first table of `## Parts` and names the row that does not fit. A later row in the section with three cells and a whole number last is named and stops, never dropped.
+7. `spec-ready` reads only the first table of `## Parts` and names the row that does not fit. A later row in the section with three or more cells and a digit in its last cell is named and stops, never dropped.
 8. When the branch's only new spec does not name the story, `spec-ready` says `docs/specs/<file>.md does not name #<id> in its first heading` instead of "no spec found".
 9. A merge refused for being behind its base adds why `behindOk` said no: `behind main: merge it in, CI runs again (<why>)`. Without a reason the line stays as today.
 
