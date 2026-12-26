@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { world } = require("../helpers/next-step");
 const { shipping, read, put } = require("../helpers/ship");
@@ -142,4 +143,39 @@ test("a text is not sent while the saved texts are locked, so a newer text is ne
   fs.writeFileSync(p.body, "## Changes\nThe newest text.\n");
   assert.equal(p.run("ship", p.args).status, 0);
   assert.match(read(p.file)[0].body, /The newest text/);
+});
+
+test("a draft's placeholder or empty text is ours whatever is saved; a person's text is kept", T, (t) => {
+  const { sendText, PLACEHOLDER } = require("../../scripts/ship/pr-text");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pr text é "));
+  const file = path.join(dir, "github.json"), bodyFile = path.join(dir, "body.md"), texts = path.join(dir, "pr-texts.json");
+  const before = { ...process.env };
+  Object.assign(process.env, { TRICKSTER_GH: path.join(__dirname, "../helpers/fake-gh.js"), FAKE_GH_FILE: file });
+  t.after(() => {
+    for (const name of ["TRICKSTER_GH", "FAKE_GH_FILE", "FAKE_GH_DOWN"]) if (before[name] === undefined) delete process.env[name]; else process.env[name] = before[name];
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* a locked temp folder stays */ }
+  });
+  fs.writeFileSync(bodyFile, "new text\n");
+  const draft = (body) => fs.writeFileSync(file, JSON.stringify([{ number: 1, isDraft: true, body }]));
+  const send = () => sendText({ state: dir, root: dir }, { repo: "acme/shop", pr: read(file)[0], title: "A change", bodyFile });
+  const SAVED = { nothing: {}, last: { "acme/shop#1": "last text" }, pending: { "acme/shop#1 pending": "pending text" } };
+  SAVED.both = { ...SAVED.last, ...SAVED.pending };
+  // [the draft's body, the saved forms under which it is ours]
+  const rows = [[PLACEHOLDER, Object.keys(SAVED)], ["", Object.keys(SAVED)], ["last text", ["last", "both"]],
+    ["pending text", ["pending", "both"]], ["Written by a person.", []]];
+  const wrong = [];
+  for (const [body, ours] of rows) for (const [name, saved] of Object.entries(SAVED)) {
+    draft(body); fs.writeFileSync(texts, JSON.stringify(saved)); send();
+    const got = read(file)[0].body.trim(), want = ours.includes(name) ? "new text" : body;
+    if (got !== want) wrong.push(`body "${body}", saved ${name}: "${got}"`);
+  }
+  assert.deepEqual(wrong, []);
+  // a failed edit leaves the placeholder; the next ship sends the text
+  draft(PLACEHOLDER); fs.writeFileSync(texts, "{}");
+  const pr = read(file)[0];
+  process.env.FAKE_GH_DOWN = "1";
+  assert.throws(() => sendText({ state: dir, root: dir }, { repo: "acme/shop", pr, title: "A change", bodyFile }), /could not connect/);
+  delete process.env.FAKE_GH_DOWN;
+  send();
+  assert.equal(read(file)[0].body.trim(), "new text", "after a failed edit");
 });
