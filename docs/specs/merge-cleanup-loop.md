@@ -165,7 +165,7 @@ Journey sweep-retries (same file):
   5. A folder with only deleted files → stays with its reason.
 
 Rules (unit tests): stale lock (reason, age, unreadable file); deleted-only status.
-Test files: `test/ship/merge-cleanup-loop.test.js`
+Test files: `test/ship/merge-cleanup-loop.test.js`, `test/ship/merge-cleanup-loop-lock.test.js`
 
 ## Critique
 
@@ -188,5 +188,5 @@ Owner: recommended answers, unattended 26-12, values bdc3881c, main 62ef7232b
 
 ## Status
 
-Both critic reads taken. Next: tests first for part A; part B waits for the owner.
+Both critic reads taken. Tests first for part A committed ("Tests first: …"). Next: build part A; part B waits for the owner.
 Not tried: the hand-off move inside a merge; lane selection.
