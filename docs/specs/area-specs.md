@@ -22,7 +22,7 @@ Settings: the existing `work.profiles.<name>.docs.fold` (`scripts/lib/config-wor
 Notifications: the owner gets the first page to read; the refusal goes to the agent.
 Reuse: `scripts/docs/pages.js` (`pagesOf`, `coveringPages`, built for #906, no gate or brief calls them); template `module-note` (`scripts/audit/doc-templates.js`); `scripts/checks/cheap-gates.js` `cheapGates`; `scripts/story/cli-cards.js` `card brief` and `card review`; knob `docs.fold`; the 15 KB doc limit (`scripts/checks/doc-growth.js`); the stale check (`scripts/story/stale-specs.js`, #894). New: `scripts/checks/area-pages.js`.
 Not included: the table below; sorting today's specs (story #1303); a check that reads whether a line matches the code; pages for other areas.
-Open questions: three, below the spec values.
+Open questions: none.
 
 ## Measured (26-12, this repository)
 
@@ -100,11 +100,13 @@ Leaving and off:
 
 ## Open questions
 
-| # | Question | Recommended | Other | Example of the recommended result |
-|---|---|---|---|---|
-| 1 | You agreed on 25-12 that the story spec leaves the folder at the merge. Build the page and its readers first, and removal only if the page gets used? | Yes: this order. | Everything now: named lines, removal and the finder change in one story, risky route. | Next week a Board job's brief says `Area page: docs/features/board.md`, and `docs/specs/` is unchanged. |
-| 2 | Board code changes and the page does not: does the check stop? | Yes, it stops the agent, never you. | Print a note only. | `scripts/dashboard/needs.js changed, docs/features/board.md did not: write the line, or commit "Area: none, only moves code around".` |
-| 3 | Is one rule line enough for the check before a start? | Yes, with the retro counting after ten. | A command that does the check and keeps the count. | A story's history shows `Start check: already done` and it is closed without a build. |
+None. Answered by the owner on 26-12, all three as recommended:
+
+| # | Answer |
+|---|---|
+| 1 | the page and its readers first; no spec is removed until its area has moved and the page is used |
+| 2 | the check stops the agent, never the owner |
+| 3 | one rule line, the retro counts after ten |
 
 ## Touches
 
