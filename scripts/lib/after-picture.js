@@ -5,10 +5,10 @@ const { git, changedFiles } = require("../checks/files");
 const { remoteBase } = require("./branches");
 const { isScreenChange, wordsStory, targetEntries, linePieces, heads } = require("./ui-targets");
 
-/** The reason a builder reports instead of an After picture; the stop copies it into the story's log. It counts inside a
- * line too (list mark, bold); a quoted or backticked mention and a `<why>` placeholder are the rule itself, not a report */
+/** The reason a builder reports instead of an After picture; the stop copies it into the story's log. It counts only where a
+ * line or a sentence starts (list or bold mark, "there is"): a mention, a quoted rule or a `<why>` placeholder is none */
 function noPictureOf(message) {
-  const found = /(?<!["'`“‘])\bno picture(?:\*\*)?:(?:\*\*)?[ \t]*(?![ \t<])(\S.*)/i.exec(String(message ?? ""));
+  const found = /(?:^|[.!?](?=[ \t]))[ \t]*(?:(?:[-+*]|\d+[.)])[ \t]+)?(?:\*\*)?(?:there is )?no picture(?:\*\*)?:(?![*<])[ \t]*(?![ \t<])(\S.*)/im.exec(String(message ?? ""));
   return found ? `no picture: ${found[1].replace(/\*\*\s*$/, "").trim()}` : null;
 }
 

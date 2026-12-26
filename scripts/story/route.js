@@ -80,7 +80,7 @@ function routeOf(text, config = {}, root) {
 function tinyLimit(item, config = {}) {
   const max = { ...DEFAULTS, ...config.prGate?.router }.tinyMaxLines;
   if (item.route?.path !== "tiny" || item.route.why === "docs only" || config.prGate?.router === false || !(max > 0)) return "";
-  return `Tiny route: at most ${max} changed lines; more: stop and report it.`;
+  return `Route: tiny (at most ${max} lines)`;
 }
 
 /**
