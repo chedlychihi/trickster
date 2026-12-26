@@ -39,8 +39,7 @@ Code read at `71613d839`, 26-12; neither find was run again.
 | A | the hook gets the whole report and keeps its first line, fact lines and finding lines only | `scripts/hooks/agents-entry.js` `keep` |
 | A | Claude Code refused 61 Writes in two days: 52 "belongs to a different worktree", 9 "base repo checkout" (critic's count, not rechecked) | #1386 critic |
 | B | no fact means `missing tests-written fact`, and `check` stops | `scripts/checks/feature-tests.js:89`, `scripts/checks/cheap-gates.js` |
-| B | a diff that fits the hotfix rule already needs no fact (#1314) | `feature-tests.js` `inspectFeatureTests` |
-| B | five builder reports since 12-12 show this stop (critic's count) | #1383, #1333 logs |
+| B | five builder reports since 12-12 show this stop (critic's count); a diff that fits the hotfix rule already needs no fact (#1314) | #1383, #1333 logs |
 ## Spec values
 1. The agent hook saves the text of a reviewer's or critic's hand-back in the main checkout's hand-off folder.
    - At the hand-back that passes; an agent that stops without one: its `last_assistant_message`. Roles: `reviewersOf` and `spec-reviewer`.
@@ -67,8 +66,7 @@ Code read at `71613d839`, 26-12; neither find was run again.
 **In flight**: PR 704 (`agents-status.js`, `agents-entry.js`, `fact-refusals.js`, `rules/agent-reports.md`) and PR 707 (`agents-status.js`, `secrets.js`); this story is built after both (`gh pr list`, 26-12).
 ## Alternatives and non-goals
 - Rejected: `verdict --notes` and a `handoff notes` command. Every agent would have to learn and run it, and the hook already holds the text.
-- Rejected: the builder records the fact mid-run. Agents never write facts (`agents/builder.md` step 3).
-- Rejected: asking whether a builder is running. The `endCheck` flag says who asks, and needs no running list.
+- Rejected: the builder records the fact mid-run (agents never write facts), and asking whether a builder is running: the `endCheck` flag says who asks, and needs no running list.
 ## Design probe
 Uncovered: an agent that dies before any report; details it could not write anywhere and left out of its report → Not included.
 General form: one saver for the hand-back of any agent; another role is one entry in its role list.
@@ -86,20 +84,17 @@ No config or state format change. An older pinned copy saves nothing and refuses
 |---|---|
 | ship's own call, and merge, with the commit but no fact | refused |
 | `check` that is not the end check (`--light`, `--lane`, no story) | red |
-| end check on the full chain | red |
-| end check with no qualifying commit, or a fact naming a wrong commit | red |
+| end check on the full chain, with no qualifying commit, or with a fact naming a wrong commit | red |
 ## Test plan
 Journey notes (test/story/review-notes.test.js):
   1. a reviewer's hand-back → one file, first line right; a repeat overwrites it
   2. the next start of that role is told the path; another role, lens or branch, or after a reopen, nothing
   3. a planted token → `[redacted]`; a 40,000-byte report → clipped and saved
-  4. a stop without a hand-back saves the last message; an unwritable folder changes no verdict or exit
-  5. a fourth review → three files
+  4. a stop without a hand-back saves the last message; an unwritable folder changes no verdict or exit; a fourth review → three files
 Journey fact to come (test/unit/end-check-tests-fact.test.js):
   1. the commit, no fact → the end check is green and prints the line; a chore too
   2. Refused: each row of the Contract table, ship's call included
   3. built without the line → asked once, then passes the hand-back
-Rules (unit tests): the next number; which of the two files is named.
 Test files: `test/story/review-notes.test.js`, `test/unit/end-check-tests-fact.test.js`
 ## Critique
 Critic: spec-reviewer 26-12 at 23f0ef81, 8 findings
