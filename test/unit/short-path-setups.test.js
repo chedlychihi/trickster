@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const { templateSet, minimalConfig, gitIn } = require("../helpers/project");
+const { shortOf } = require("../helpers/lost-worktree");
 const { openStore } = require("../../scripts/story/store");
 const { pathOf } = require("../../scripts/checks/short-path");
 
@@ -22,11 +23,12 @@ const huge = (tail) => `${"a".repeat(1 << 20)}${tail}\n`.repeat(34);
 
 /** main holds `base`, feature/x changes `change`; → { p, verdict() } */
 function scene(t, { base = {}, change, playbook }) {
-  const p = tpls.copy(t, { config: minimalConfig({ branches: { base: "main" }, ...(playbook ? { playbook } : {}) }) });
+  const p = tpls.copy(t, { config: minimalConfig({ branches: { base: "main" }, ...(typeof playbook === "object" ? { playbook } : {}) }) });
   for (const [file, text] of Object.entries({ "rules/house.md": "# House\n", ...base })) put(p.main, file, text);
+  if (typeof playbook === "function") put(p.main, "trickster.config.json", minimalConfig({ branches: { base: "main" }, playbook: playbook(p, t) }));
   p.git("add", "-A"); p.git("commit", "-qm", "base");
   gitIn(p.wt, "merge", "-q", "--ff-only", "main");
-  for (const [file, text] of Object.entries(change)) put(p.wt, file, text);
+  for (const [file, text] of Object.entries(change)) if (text === null) fs.rmSync(path.join(p.wt, file)); else put(p.wt, file, text);
   gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "change");
   return { p, verdict: () => pathOf(p.main, openStore(p.main), "feature/x") };
 }
@@ -48,6 +50,39 @@ test("beside an outside playbook, an inside one still counts as steering with wh
     change: { "notes/house-more.md": "# More\n\nnew\n" },
   }).verdict();
   assert.equal(got.steering, true, got.why);
+});
+
+const TEAM = "notes/team.txt";
+const inMain = (p) => path.join(p.main, TEAM);
+const inTree = (p) => path.join(p.wt, TEAM);
+const inThirdTree = (p) => {
+  const at = path.join(p.dir, "wt two");
+  p.git("worktree", "add", "-q", "--detach", at);
+  return path.join(at, TEAM);
+};
+const throughJunction = (p, t) => {
+  const at = path.join(p.dir, "linked notes");
+  fs.symlinkSync(path.join(p.main, "notes"), at, process.platform === "win32" ? "junction" : "dir");
+  t.after(() => { try { fs.unlinkSync(at); } catch { /* left in temp */ } });
+  return path.join(at, "team.txt");
+};
+const EDIT = { [TEAM]: "be kind\n" };
+const DELETE = { [TEAM]: null };
+for (const [name, spelled, change = EDIT, skip] of [
+  ["an absolute path into the main checkout", inMain],
+  ["an absolute path into the worktree", inTree],
+  ["an absolute path into another worktree", inThirdTree],
+  ["other letter case", (p) => inMain(p).toUpperCase(), EDIT, process.platform !== "win32" && "names are case-sensitive here"],
+  ["its 8.3 name", (p) => shortOf(p.main) && path.join(shortOf(p.main), TEAM)],
+  ["a junction outside that points inside", throughJunction],
+  ["a file the pull request deletes, in the main checkout", inMain, DELETE],
+  ["a file the pull request deletes, in the worktree", inTree, DELETE],
+]) test(`a changed playbook is steering when the config names it by ${name}`, { ...T, skip }, (t) => {
+  let team;
+  const { p, verdict } = scene(t, { base: { [TEAM]: "be good\n" }, change, playbook: (made) => ({ team: (team = spelled(made, t)) || TEAM }) });
+  if (!team) return t.skip("this volume makes no 8.3 names");
+  assert.equal(verdict().steering, true, "asked from the main checkout");
+  assert.equal(pathOf(p.wt, openStore(p.wt), "feature/x").steering, true, "asked from the worktree");
 });
 
 test("a search output over 32 MiB is read whole", T, (t) => {
