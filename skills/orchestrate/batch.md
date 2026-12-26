@@ -34,7 +34,12 @@ its count as evidence and its fix chosen as in rule `playbook-loop`. Unattended,
 `trickster story orchestrate` prints `Line reached: …` once nothing above the line is open. Day: propose the next
 stretch from the stories it names and ask once; only the user's yes moves the line (`trickster story line after <id>
 --goal "<goal>" --new`). Night run or Away: no new build, write the specs it names.
-First: every in-flight branch, worktree and question in its story, the improvements noted, no agent or process running,
+First the lens pair: two runs of the read-only `trickster:module-reviewer`, one after the other (the hook refuses a `trickster:card-reviewer` that names
+no story), one with the brief line `Lens: windows-process` and one with `Lens: performance`; each reads rule `lens-<name>`
+and the diff of all risky changes merged since that lens last ran, and answers in its report; a finding becomes a story
+of its own. Each report is `lens-<name>-module-reviewer.md` in the hand-off folder, kept across sessions, with a `Reviewed to: <head sha>`
+line; the next run of that lens starts at that sha (no file: the batch's first merge), so a skipped pair is covered too. Also every in-flight branch,
+worktree and question in its story, the improvements noted, no agent or process running,
 `trickster traps flush --batch` (the queued agent-trap lines, one docs PR), the intake of open GitHub issues, done unprompted
 (`gh issue list --state open --json number,title`; a story links issue N by "(#N)" or "issue #N" in its title, details or steps; each unlinked
 issue starts in the Inbox with `story idea`; record "(#N)" in its title or details, then `gh issue comment <n> --body "Tracked as story #<id> (<title>)"`;
