@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { simplify, story } = require("../helpers/simplify");
-const { seedState, entry, ownerRefusals } = require("../helpers/switch");
+const { seedState, entry, ownerRefusals, shipsGreen } = require("../helpers/switch");
 const { openStore } = require("../../scripts/story/store");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -134,7 +134,8 @@ test("night status: with GitHub silent failed says it is not readable, never not
 test("night status: waits for you names three needs then +n, leaving automatic merges out", { timeout: 120000 }, (t) => {
   const needs = [1, 2, 3, 4].map((id) => titled(id, `Ask ${"abcd"[id - 1]}`, { needs: "Which colour?" }));
   const p = night(t, [...needs, linked(5, "Ready to merge")], { autoMerge: true });
-  p.fact(5, "shipped", { pr: 5 }); p.fact(5, "approved", { pr: 5, sha: "a".repeat(40) });
+  p.fact(5, "shipped", { pr: 5 }); p.fact(5, "verdict", { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) }); p.fact(5, "approved", { pr: 5, sha: "a".repeat(40) });
+  shipsGreen(p.state, [5]);
   p.open({ 5: "SUCCESS" });
   const rows = section(p.table(), "Waits for you");
   assert.equal(rows.length, 4, rows.join("\n"));
@@ -156,7 +157,8 @@ test("night status: auto merge keeps an owner-only refusal and clears an allowed
   const rows = [1, 2].map((id) => {
     execFileSync("git", ["branch", `feature/n${id}`], { cwd: p.main, windowsHide: true });
     const head = execFileSync("git", ["rev-parse", `feature/n${id}`], { cwd: p.main, encoding: "utf8", windowsHide: true }).trim();
-    p.fact(id, "shipped", { pr: id }); p.fact(id, "approved", { pr: id, sha: head });
+    p.fact(id, "shipped", { pr: id }); p.fact(id, "verdict", { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) }); p.fact(id, "approved", { pr: id, sha: head });
+    shipsGreen(p.state, [id]);
     return { id, pr: id, head, risky: id === 2 };
   });
   ownerRefusals(p.state, rows);

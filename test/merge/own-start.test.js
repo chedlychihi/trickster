@@ -182,3 +182,12 @@ test("a later main-conversation ask replaces a queued entry; --auto never replac
   Queue.add(p.main, ["7", "--auto"], "other", "s-other");
   assert.deepEqual(queued(p), [{ args: ["7"], by: null, session: "s-main" }]);
 });
+
+test("an owner refusal of a hand `merge <pr> --auto` is written on the start's row", T, async (t) => {
+  const p = ready(t);
+  const head = p.head(), file = path.join(p.state, "merge-state.json");
+  put(p.state, "merge-state.json", JSON.stringify({ starts: { 1: { head, pid: 0, pr: 1 } } }));
+  const refuse = () => { throw Object.assign(new Error("a config change"), { owner: true }); };
+  await assert.rejects(Queue.around(["1", "--auto"], p.main, { head }, refuse, () => 0), /a config change/);
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).starts[1].owner, true);
+});

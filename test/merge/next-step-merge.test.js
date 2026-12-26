@@ -19,6 +19,7 @@ test("approved and green with autoMerge on: the merge starts by itself, once, an
   p.approveIt(); p.again("card-reviewer", { verdict: "APPROVED", sha: p.head() }); // a second start at one head is refused (value 6)
   await until(() => merges(p).length > 0 && p.factsOf("merged").length > 0);
   assert.equal(merges(p).length, 1);
+  assert.equal(rowOf(p).from, p.head(), "the head it started at stays, whatever the merge pushes"); // #1412
   assert.match(p.next(), /"A change" \(#1\).*story recap 1/);
 });
 

@@ -62,3 +62,27 @@ test("Plan keeps its branch listing across fact changes, refreshes remote heads 
   at += 60000;
   assert.equal(listings(), 1, "the age limit covers refs without loose files");
 });
+
+test("Plan asked with a state older than a write does not keep its old data for the next state", { timeout: 120000 }, (t) => {
+  const where = fixture(t, { bare: true });
+  placeAll(where);
+  const { readState } = lib("dashboard", "data.js"), { planData } = lib("dashboard", "status-band.js");
+  const before = readState(where.main);
+  const changed = where.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((one) => ({ ...one, title: `Renamed ${one.id}` })) } }), { why: "fixture" });
+  assert.equal(changed.status, 200, JSON.stringify(changed.error));
+  planData(before);
+  assert.match(JSON.stringify(planData(readState(where.main), { full: true })), /Renamed \d/);
+});
+
+test("asking whether a risky merge waits starts no git once the settings are kept", { timeout: 120000 }, (t) => {
+  const where = fixture(t, { bare: true });
+  const { seedState, entry, shipsGreen } = require("../helpers/switch");
+  const { trustDir } = require("../../scripts/lib/main-checkout");
+  seedState(trustDir(where.main), { autoMerge: entry("on"), riskyMerge: entry("on") });
+  shipsGreen(where.store.dir, [1]);
+  const { mergeNeedsUser } = lib("story", "needs-you.js");
+  const facts = [{ story: "1", kind: "verdict", data: { verdict: "APPROVED" } }];
+  const ask = () => mergeNeedsUser(where.store, { id: 1, route: { path: "risky" }, link: { pr: 1 } }, facts);
+  assert.equal(ask(), false);
+  assert.deepEqual(counted(ask).starts, []);
+});

@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { simplify, story } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
-const { seedState, entry, nightEntry, ownerRefusals } = require("../helpers/switch");
+const { seedState, entry, nightEntry, ownerRefusals, shipsGreen } = require("../helpers/switch");
 const { legacyMove } = require("../helpers/stage-moves");
 const { gitIn } = require("../helpers/project");
 const { trustDir } = require("../../scripts/lib/main-checkout");
@@ -161,7 +161,9 @@ test("with auto merge on a `merge PR` line stays only where the merge waits for 
     p.git("branch", branch);
     const head = gitIn(p.main, "rev-parse", branch).trim();
     legacyMove(openStore(p.main), id, "merge", { branch, pr: 100 + id });
+    p.record(id, "verdict", { role: "reviewer", verdict: "APPROVED", sha: head });
     p.record(id, "approved", { sha: head, pr: 100 + id });
+    shipsGreen(p.state, [id]);
     return { id, pr: 100 + id, head };
   };
   const [, risky, owners, moved] = [1, 2, 3, 4].map(merging);
@@ -180,4 +182,39 @@ test("with auto merge on a `merge PR` line stays only where the merge waits for 
   assert.deepEqual(lines(on), [2, 3], "a risky refusal also carries owner: true");
   assert.deepEqual(lines({ ...on, riskyMerge: entry("on") }), [3], "risky merge on");
   assert.deepEqual(lines({ ...on, nightRun: nightEntry() }), [3], "a night run");
+});
+
+test("with auto merge on, a `merge PR` line stays wherever trickster is not known to merge it by itself", T, (t) => {
+  const p = project(t, [1, 2, 3, 4, 5, 6, 7].map((id) => story(id)));
+  const merging = (id, { verdict = true, shipped = true, branch = true } = {}) => {
+    const name = `feature/s${id}`;
+    if (branch) p.git("branch", name);
+    const head = branch ? gitIn(p.main, "rev-parse", name).trim() : "a".repeat(40);
+    legacyMove(openStore(p.main), id, "merge", { branch: name, pr: 100 + id });
+    if (verdict) p.record(id, "verdict", { role: "reviewer", verdict: "APPROVED", sha: head });
+    p.record(id, "approved", { sha: head, pr: 100 + id });
+    if (shipped) shipsGreen(p.state, [id]);
+    return { id, pr: 100 + id, head };
+  };
+  merging(1, { verdict: false }); // approved by the owner or at the round cap: no start
+  merging(2, { shipped: false });
+  const byProfile = merging(3), pushed = merging(4), gone = merging(5, { branch: false });
+  merging(6);
+  p.patch(6, { tag: "ship-blocker" });
+  merging(7); // the control: trickster merges it
+  ownerRefusals(p.state, [{ ...byProfile, risky: true }, { ...pushed, from: pushed.head, head: "f".repeat(40) }, gone]);
+  const lines = (switches = {}) => {
+    seedState(trustDir(p.main), { autoMerge: entry("on"), ...switches });
+    const done = p.status("--json");
+    assert.equal(done.status, 0, done.stderr);
+    return JSON.parse(done.stdout).needs.filter((line) => line.source === "merge").map((line) => line.story).sort((a, b) => a - b);
+  };
+  assert.deepEqual(lines(), [1, 2, 3, 4, 5], "by day: no verdict, no green ship, risky by check profile, refused after the merge's own push, branch gone");
+  assert.deepEqual(lines({ nightRun: nightEntry() }), [1, 2, 4, 5, 6], "a night run merges the risky one, never a ship-blocker");
+  p.git("config", "--local", "trickster.mode", "away");
+  p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600e3).toISOString());
+  assert.deepEqual(lines(), [1, 2, 3, 4, 5, 6], "away: a ship-blocker waits");
+  for (const key of ["trickster.mode", "trickster.awayUntil"]) p.git("config", "--local", "--unset", key);
+  p.git("config", "--local", "trickster.awayEndedAt", new Date(Date.now() - 1000).toISOString());
+  assert.deepEqual(lines(), [1, 2, 3, 4, 5, 6, 7], "away's time ran out: every merge is the owner's");
 });

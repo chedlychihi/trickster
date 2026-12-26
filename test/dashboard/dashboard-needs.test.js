@@ -12,7 +12,7 @@ const { spawnSync } = require("node:child_process");
 const { fixture, placeAll, serve, ask, json, lib, TOKEN } = require("../helpers/dashboard-live");
 const { legacyMove } = require("../helpers/stage-moves");
 const { storyProject, CLI } = require("../helpers/story-mgmt");
-const { seedState, entry, nightEntry, ownerRefusals } = require("../helpers/switch");
+const { seedState, entry, nightEntry, ownerRefusals, shipsGreen } = require("../helpers/switch");
 const { gitIn } = require("../helpers/project");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
@@ -124,8 +124,14 @@ test("with auto merge on a merge row stays only where the merge waits for the ow
     const item = add(where, { title, kind: "fix" }), branch = `fix/a-${item.id}-merge`;
     gitIn(where.main, "branch", branch);
     legacyMove(where.store, item.id, "merge", { pr, branch });
+    ready(item.id);
     return { id: item.id, pr, head: gitIn(where.main, "rev-parse", branch).trim() };
   };
+  const ready = (id) => { // what trickster needs to merge by itself
+    assert.equal(where.store.record({ story: String(id), kind: "verdict", by: "ship", via: "tool", data: { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) } }).status, 200);
+    shipsGreen(where.dir, [id]);
+  };
+  ready(4);
   const risky = merging("Risky one", 21), owners = merging("Config change", 22), moved = merging("Moved on", 23);
   patch(where, risky.id, { route: { path: "risky", by: "owner" } });
   ownerRefusals(where.dir, [owners, { ...moved, head: "f".repeat(40) }]); // the last refusal is of an older head

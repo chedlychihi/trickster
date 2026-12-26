@@ -59,7 +59,9 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   set(p.store, 2, { log: ["Split it", "Drop it"].map((text) => ({ at: new Date().toISOString(), by: "claude", type: "proposal", kind: "later", exit: "accept", text })) });
   legacyMove(p.store, 3, "look", { branch: "feature/a-3-look", pr: 13 });
   legacyMove(p.store, 4, "merge", { branch: "feature/a-4-merge", pr: 14 });
+  fact(4, "verdict", { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) });
   fact(4, "approved", { sha: "a".repeat(40), pr: 14 });
+  require("../helpers/switch").shipsGreen(p.store.dir, [4]);
   set(p.store, 5, { hold: { reason: "waits for an answer", at: "2026-01-01", ask: "2026-01-08", days: 7 } });
   fact(6, "red", { sha: "b".repeat(40) });
   assert.equal(p.store.change(merged(() => ({ needs: [{ n: 1, text: "Pick a name", story: null, by: "claude", at: new Date().toISOString() }] }))).status, 200);

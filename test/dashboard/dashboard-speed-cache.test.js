@@ -124,3 +124,13 @@ test("a changed trickster.work, read from a worktree root, gives the new hand-of
   where.git("config", "trickster.work", "light");
   assert.equal(path.basename(handoffDir(worktree, config)), "notes-light");
 });
+
+test("an owner's refusal and a switch rebuild the state at the next tick", { timeout: 120000 }, (t) => {
+  const { where, tick } = ticking(t);
+  const { seedState, entry } = require("../helpers/switch");
+  const { trustDir } = require("../../scripts/lib/main-checkout");
+  writeText(path.join(where.store.dir, "merge-state.json"), JSON.stringify({ starts: {} }));
+  assert.equal(tick(), 1, "the merge state");
+  seedState(trustDir(where.main), { autoMerge: entry("on") });
+  assert.equal(tick(), 2, "the switches");
+});
