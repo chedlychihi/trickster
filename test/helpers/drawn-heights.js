@@ -1,0 +1,60 @@
+// Heights for the fake page (docs/specs/one-list-behaviour.md, Test plan: "row heights are stubbed"): rows stack downwards, a box
+// with a largest height clips, scrolling moves what is under it. The sizes are far from 51 on purpose. Change `size` for late content.
+const { Element } = require("./fake-dom");
+
+const has = (el, name) => el.classList.contains(name);
+const headOf = (el) => el.hasAttribute("aria-expanded") && el.parentElement?.hasAttribute("data-opener");
+
+/** Installs the layout for one test → { size, narrow, heightOf(box) } */
+function drawn(t) {
+  const layout = { narrow: false, size: { row: 80, result: 80, kid: 40, open: 100, group: 30 } };
+  const sum = (el) => el.children.reduce((all, one) => all + height(one), 0);
+  /** The largest height the box has: its own style, else what done.css gives it */
+  const limit = (el) => {
+    let css = el.style?.maxHeight;
+    if (!css && (layout.narrow ? has(el, "done-pair") : el.hasAttribute("data-done-scroll"))) css = "var(--high)";
+    const value = (name) => { for (let n = el; n?.style; n = n.parentElement) if (n.style[name] !== undefined) return n.style[name]; return undefined; };
+    const found = String(css || "").replace(/var\((--[\w-]+)(?:,\s*([^)]*))?\)/g, (_, name, other) => value(name) ?? other ?? "").match(/-?[\d.]+(?=px)/g);
+    return found ? found.reduce((all, one) => all + Number(one), 0) : Infinity;
+  };
+  function height(el) {
+    const { size } = layout;
+    if (el.hasAttribute("hidden")) return 0;
+    if (has(el, "op-body")) return sum(el) || size.open;
+    if (headOf(el)) return size.row;
+    if (has(el, "done-kid")) return size.kid;
+    if (el.hasAttribute("data-of")) return size.result; // a story of a Done half
+    if (has(el, "prow") || (el.hasAttribute("data-agent") && !el.hasAttribute("data-opener"))) return size.row;
+    if (has(el, "gl")) return size.group;
+    return Math.min(sum(el), limit(el));
+  }
+  const place = (el) => {
+    let y = 0, moved = 0;
+    for (let n = el; n.parentElement; n = n.parentElement) {
+      for (let before = n.previousElementSibling; before; before = before.previousElementSibling) y += height(before);
+      moved += n.parentElement.scrollTop || 0;
+    }
+    return { y, moved };
+  };
+  const real = Element.prototype.getBoundingClientRect;
+  const made = {
+    offsetTop() { return place(this).y; }, offsetHeight() { return height(this); }, clientHeight() { return height(this); },
+    scrollHeight() { return Math.max(sum(this), height(this)); },
+  };
+  for (const [name, get] of Object.entries(made)) Object.defineProperty(Element.prototype, name, { configurable: true, get });
+  Element.prototype.getBoundingClientRect = function rect() {
+    const { y, moved } = place(this), top = y - moved, tall = height(this);
+    return { x: 0, y: top, top, left: 0, width: 100, right: 100, height: tall, bottom: top + tall };
+  };
+  t.after(() => { Element.prototype.getBoundingClientRect = real; for (const name of Object.keys(made)) delete Element.prototype[name]; });
+  return Object.assign(layout, { heightOf: limit });
+}
+
+/** The box that cuts the list this row stands in: the nearest one with a largest height */
+function boxOf(el) {
+  let box = el.parentElement;
+  while (box && !box.style.maxHeight) box = box.parentElement;
+  return box;
+}
+
+module.exports = { drawn, boxOf };
