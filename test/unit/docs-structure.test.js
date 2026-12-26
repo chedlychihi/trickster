@@ -172,3 +172,13 @@ test("areaLines names each page once: a server file of Covers:, Windows separato
   assert.deepEqual(areaLines(dir, ["scripts\\dashboard\\data.js", "dashboard-src\\board\\a.js"]), ["Area page: docs/features/board.md"]);
   assert.deepEqual(areaLines(dir, ["scripts/dashboard/rows.js"]), []);
 });
+
+test("area check: without a page no git is asked; a page deleted by the branch still is (#1306)", (t) => {
+  const { areaGreen } = require("../../scripts/lanes/plan");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "area é ü "));
+  t.after(() => { try { fs.rmSync(root, { recursive: true, force: true }); } catch { /* left in temp */ } });
+  fs.mkdirSync(path.join(root, "docs", "features"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs", "features", "plain.md"), "# A plain note\n");
+  assert.equal(areaGreen(root, { base: "main", config: {}, files: ["src/a.js"] }), true); // no repository here: any git call would throw
+  assert.throws(() => areaGreen(root, { base: "main", config: {}, files: ["docs/features/gone.md"] }));
+});

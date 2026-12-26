@@ -1,4 +1,6 @@
 // Lane plan: which lanes a change needs from its changed files and the lane globs.
+const fs = require("node:fs");
+const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { remoteBase } = require("../lib/branches");
 const { readPart } = require("./lane-parts");
@@ -129,4 +131,17 @@ const reachLines = (plan) => [...(plan.leftOut || []).map((name) => `left out: $
   ...(plan.notSelected || []).map((row) => `not selected: ${row.lanes.join(", ")} (${row.opaque?.length ? `${row.opaque.join(", ")} cannot say what it loads` : `no test reaches ${row.file}`})`),
   ...(plan.kept || []).map((why) => `every lane the globs select runs: ${why}`)];
 
-module.exports = { fullOnly, reachLines, matches, allLanes, changedFiles, mergeBase, makePlan, checkPlan };
+const isAreaPage = (text) => /^<!-- template: module-note -->\r?$/m.test(String(text).split("\n")[0]) || /^Covers:/im.test(text);
+
+/** The area check (#1306), asked only with a page: on disk, or among the branch's changed files (a page it deleted).
+ *  Without one it starts no git and loads no module (test/unit/budgets.test.js) */
+function areaGreen(root, { base, config, files }) {
+  const folder = path.join(root, "docs", "features");
+  const page = (name) => { try { return name.endsWith(".md") && isAreaPage(fs.readFileSync(path.join(folder, name), "utf8")); } catch { return true; } };
+  let names;
+  try { names = fs.readdirSync(folder); } catch (error) { names = error.code === "ENOENT" ? [] : null; }
+  if (names && !names.some(page) && ![...files].some((file) => /^docs\/features\/[^/]+\.md$/.test(file))) return true;
+  return require("../docs/pages").areaGate(root, { base, config });
+}
+
+module.exports = { isAreaPage, areaGreen, fullOnly, reachLines, matches, allLanes, changedFiles, mergeBase, makePlan, checkPlan };

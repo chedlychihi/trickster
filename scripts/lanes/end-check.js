@@ -3,7 +3,7 @@
 // and its runs.jsonl row carries what scripts/hooks/built-gate.js reads. Tests: test/unit/builder-end-check.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { changedFiles } = require("./plan");
+const { changedFiles, areaGreen } = require("./plan");
 const { source, baseGate } = require("../ship/context");
 const { linkedStory } = require("../ship/story");
 const { specCasesOf } = require("../lib/config-work");
@@ -82,7 +82,7 @@ async function githubCheck(ctx, opts, inSlot) {
   if (!opts.all && value === "none") return profileCheck(ctx, opts, value);
   if (value === "related" && !opts.all && !opts.here) {
     const base = opts.base || ctx.config.branches.base;
-    const area = require("../docs/pages").areaGate(ctx.root, { base, config: ctx.config });
+    const area = areaGreen(ctx.root, { base, config: ctx.config, files: changedFiles(ctx.root, base) });
     const red = await require("../checks/early-tests").run(ctx, { base });
     if (red.length) { console.error(red.join("\n")); return 1; }
     if (!area) return 1;

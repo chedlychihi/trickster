@@ -3,8 +3,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { covers } = require("../story/cards");
+const { isAreaPage } = require("../lanes/plan");
 const slash = (value) => String(value).replace(/\\/g, "/");
-const isAreaPage = (text) => /^<!-- template: module-note -->\r?$/m.test(String(text).split("\n")[0]) || /^Covers:/im.test(text);
 
 /** A page's Covers line and Folded specs records; malformed lines name the page instead of throwing. */
 function readPage(file, text) {
