@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "background.json", "view.json", "runs.jsonl"]; // in the state folder
+const FILES = ["stories.json", "facts.jsonl", "agents-active.json", "background.json", "view.json", "runs.jsonl", "merge-state.json"]; // in the state folder
 const ROOT_FILES = ["trickster.config.json", path.join(".git", "config"), path.join(".git", "HEAD")]; // the mode (git config), the profile (config), the branch
 const FOLDERS = ["checks", "codex", "cards", "handoffs"]; // rename writes move the folder; in-place records use the age limit
 const GAP_MS = 1000; // at most one rebuild per gap: a request inside it gets the kept state, the live timer rebuilds after it
@@ -19,7 +19,7 @@ function signature(root, dir, config) {
   const { commonDir, mergeQueue, headsSignature } = require("./branch-heads");
   const git = commonDir(root);
   if (git) {
-    parts.push(stamp(path.join(git, "trickster", "merge")), ...mergeQueue(git), headsSignature(root));
+    parts.push(stamp(path.join(git, "trickster", "merge")), stamp(path.join(git, "trickster", "switches.json")), ...mergeQueue(git), headsSignature(root));
   }
   if (config) { // no config: the state files only (the status band keeps its story model by them)
     try { parts.push(JSON.stringify(require("./reports").listReports(root, config))); }

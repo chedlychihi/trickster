@@ -112,7 +112,8 @@ function failed(store, list, agents, since) {
 function waiting(store, list) {
   const Tracks = require("./tracks");
   const { needsLines, mergeNeedsUser } = require("./needs-you");
-  const needs = needsLines(list, Tracks.localFacts(store), { title: nameOf, clean: (value) => oneLine(value, 60), mergeNeedsUser: (item) => mergeNeedsUser(store, item) })
+  const facts = Tracks.localFacts(store);
+  const needs = needsLines(list, facts, { title: nameOf, clean: (value) => oneLine(value, 60), mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) })
     .map((line) => (line.source === "merge" ? `${nameOf(list.items.find((item) => item.id === line.story))}: your merge` : line.text));
   return [...needs, ...(Tracks.readPlan(store.dir).needs || []).map((note) => oneLine(note.text, 60))];
 }

@@ -67,7 +67,7 @@ function needsList(state) {
       const cap = (item.steps || []).some((step) => !step.done && isRoundCap(step));
       add(item.needs.startsWith("Blocker:") ? "blocker" : cap ? "round cap" : "question", item, { ...answer(item), ...(cap ? { answers: ANSWERS } : {}) });
     } else if (item.stage === "look") add("look", item, { address: `/api/story/${item.id}/look` });
-    else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !merged.has(item.id) && !mergeWaits(recordOf(item)) && mergeNeedsUser(state.store, item)) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}`, ...(recordOf(item).check?.state === "passed" ? { passed: true } : {}) });
+    else if ((item.stage === "merge" || mergedByPr(item, state.prs)) && !merged.has(item.id) && !mergeWaits(recordOf(item)) && mergeNeedsUser(state.store, item, state.facts)) add("merge", item, { command: `trickster merge ${item.link?.pr || item.id}`, ...(recordOf(item).check?.state === "passed" ? { passed: true } : {}) });
     else if ((state.jobs || []).some((job) => job.id === item.id && job.state === "done" && hasChanges(job))) {
       const { files } = state.jobs.find((job) => job.id === item.id && job.state === "done"); // the count codexDone gives (numbers.js)
       add("codex", item, { command: `trickster codex collect ${item.id}`, address: `/codex/${item.id}/changes`, ...(files?.total ? { files: Number(files.total) } : {}) });

@@ -43,7 +43,8 @@ function questionsOf(store, list) {
   const { needsLines, mergeNeedsUser } = require("../story/needs-you");
   const { localFacts } = require("../story/tracks");
   const { due, waitDaysOf } = require("../story/waits");
-  const lines = needsLines(list, localFacts(store), { mergeNeedsUser: (item) => mergeNeedsUser(store, item) });
+  const facts = localFacts(store);
+  const lines = needsLines(list, facts, { mergeNeedsUser: (item) => mergeNeedsUser(store, item, facts) });
   return lines.length + (list.needs || []).length + due(list, { now: store.now(), waitDays: waitDaysOf(store) }).length;
 }
 

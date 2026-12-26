@@ -93,7 +93,7 @@ const stepsOf = (model) => model.panel || model.goal.steps;
 function planOf(state) {
   const dir = state.store.dir, root = state.root || state.store.root, at = Date.now(), heads = require("./branch-heads").headsSignature(root);
   const settings = require("../lib/workflow-mode").keptSettings(root);
-  const sig = `${require("./state-cache").filesSignature(dir)}|${heads}`, old = planKept.get(dir);
+  const sig = `${state.stamps}|${require("./state-cache").filesSignature(dir)}|${heads}`, old = planKept.get(dir);
   let branches = branchKept.get(dir);
   const sameHeads = branches?.sig === heads && at - branches.at < 60000;
   if (old?.sig === sig && old.settings === settings && sameHeads) return old;

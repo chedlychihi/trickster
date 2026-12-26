@@ -46,7 +46,7 @@ function startMerge(root, store, id) {
       const child = spawn(process.execPath, [cli, "merge", String(story.pr), "--auto"], { cwd: main, env, detached: true, stdio: ["ignore", log, log], windowsHide: true });
       child.on("error", () => {}); // no pid: the call says so
       child.unref();
-      state.starts = { ...state.starts, [id]: { head: story.head, pid: child.pid || 0, pr: story.pr, ...(retry && { again: true }) } };
+      state.starts = { ...state.starts, [id]: { head: story.head, from: story.head, pid: child.pid || 0, pr: story.pr, ...(retry && { again: true }) } };
     } finally { fs.closeSync(log); }
   });
 }
