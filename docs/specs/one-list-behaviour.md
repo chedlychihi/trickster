@@ -2,10 +2,10 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: docs/specs/pictures/one-list-behaviour-1.png@2f18c64; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
+Targets: docs/specs/pictures/one-list-behaviour-1.png@ed77517; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
-Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@2f18c64 (measured height, a fade wherever more is below, an outline with the wheel); same section header; same needs row; same done row; same list foot
+Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@ed77517 (measured height, a fade wherever more is below, an outline with the wheel); same section header; same needs row; same done row; same list foot
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and leave the wheel to the page until you click into them.
@@ -249,19 +249,11 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 
 ## Critique
 
-- 1: a swallowed first click breaks one-click actions → Spec value 1
-- 2: focus as owner lets a script hand a list the wheel → Spec value 1
-- 3: a resting list hides that more is below, and shifts → Spec value 2
-- 4: `scrollerOf` and `stay.js` read `overflow`, hidden at rest → Spec value 2
-- 5: the measured height was unsaid for open rows, counts, the narrow Done pair and grip → Spec value 3
-- 6: the list and the row would both glide → Spec value 3
-- 7: a second hold file beside `stay.js`, and browser anchoring → Spec value 3
-- 8: the drawing named no states → Spec value 3
-
-Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 3afe7cfe3
-
-Six findings (the first three seen at 581403cc8), all taken: the bar of the list with the wheel is easy to see, a lighter fade, the foot's words in the legend; Done's halves end at one height, the fade stays with the wheel, only a list with more to show takes it.
-Breaks: 0 at 1990 (the sheet's own width, wide and narrow side by side).
+- 1, 2: a swallowed first click breaks one-click actions; focus as owner lets a script hand a list the wheel → Spec value 1
+- 3, 4: a resting list hides that more is below, and shifts; `scrollerOf` and `stay.js` read `overflow`, hidden at rest → Spec value 2
+- 5, 6: the measured height was unsaid for open rows, counts, the narrow Done pair and grip; the list and the row would both glide → Spec value 3
+- 7, 8: a second hold file beside `stay.js`, and browser anchoring; the drawing named no states → Spec value 3
+- Draft read, 6 findings, the first three seen at 581403cc8, all taken: a scroll bar that is seen, a lighter fade, the foot's words in the legend; Done's halves end at one height, the fade stays with the wheel, only a list with more to show takes it. Breaks: 0 at 1990, the sheet's own width
 
 ## Status
 
