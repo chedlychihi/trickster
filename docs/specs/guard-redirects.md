@@ -162,7 +162,7 @@ Critic: spec-reviewer 26-12 at 3ec89679, 6 findings
 - 5: one joined list carries state between readings → Spec value 4
 - 6: value 7 forbade refusals the fix must add → Spec value 7
 Read as its builder 26-12 at 678114c2, 8 points, all taken: the redirect step changes only redirects, row 11's answers, row 1's flags, the third reading, the order and texts in `runGates`, the heredoc limit, one gate table, the names.
-Owner: recommended answers, unattended 26-12, values 4129dfc7, main 8108d3624
+Owner: recommended answers, unattended 26-12, values e5030471, main 420f1cabb
 
 ## Status
 Draft, 26-12; critiqued at 3ec89679, reworked 26-12. Open questions: none.
