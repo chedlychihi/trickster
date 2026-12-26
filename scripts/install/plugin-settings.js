@@ -37,19 +37,22 @@ const RETIRED = ["Write(**/trickster/approvals.json)", ...["git * --no-verify*",
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
 // (`--upload-pack` runs a command, `--no-list -D` deletes a branch). No `git diff/log/show *` (owner 30-11): their
-// `--output` bypasses through wrappers and PowerShell escapes are story #388.
+// `--output` bypasses through wrappers and PowerShell escapes are story #388. #1285: no `git worktree remove *`, it
+// deletes an ignored drawing never saved; `trickster worktree remove` looks first.
 const ALLOW = [
-  ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *",
+  ...["trickster *", "npm test", "git worktree add *", "git merge origin/*", "git switch *",
     "git add *", "git commit *", "git status *", "git fetch origin",
     "git fetch origin main", "git branch --list", "git branch --show-current"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
 ];
+// Allow rules older versions offered: never offered again, but an install's uncommitted one is still trickster's line
+const OLDER = ["Bash(git worktree remove *)", "PowerShell(git worktree remove *)"];
 
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /** Prepare without writing: malformed settings must never be replaced by defaults. On channel "dev" the marketplace
  * follows the branch `main`, every other one the branch `stable` (docs/specs/update-no-chore-pr.md): no PR moves it. `allow`: the rules of ALLOW
- * the owner said yes to, appended once; `save.unallowed`: the rules of ALLOW the settings do not allow yet. */
+ * the owner said yes to (or of OLDER, put back after a pull), appended once; `save.unallowed`: the rules of ALLOW the settings do not allow yet. */
 function prepareSettings(top, version = VERSION, channel = "stable", allow = []) { // `version` stays for the callers: the ref is a branch now
   const file = path.join(top, SETTINGS);
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
@@ -69,12 +72,12 @@ function prepareSettings(top, version = VERSION, channel = "stable", allow = [])
 }
 
 /** #1193: do the two settings texts differ only in trickster's own lines (its marketplace, plugin entry and rules,
- * lists without order, leftovers of older versions too)? Any other difference is the user's, an allow rule of ALLOW that
+ * lists without order, leftovers of older versions too: RETIRED, OLDER)? Any other difference is the user's, an allow rule of ALLOW that
  * `right` no longer has too (an update never adds one unasked). A RETIRED rule only `left` has is an older update's removal,
  * trickster's too; one only `right` has is the user's. Unreadable: no. */
 function onlyTrickster(left, right) {
   const full = (text, gone = []) => {
-    const { next } = withTrickster(JSON.parse(text.trimStart()), "stable", ALLOW);
+    const { next } = withTrickster(JSON.parse(text.trimStart()), "stable", [...ALLOW, ...OLDER]);
     next.permissions.deny = next.permissions.deny.filter((rule) => !gone.includes(rule));
     for (const list of ["allow", "ask", "deny"]) next.permissions[list] = [...(next.permissions[list] ?? [])].sort();
     return next;
@@ -82,7 +85,7 @@ function onlyTrickster(left, right) {
   const rules = (text, list) => JSON.parse(text.trimStart()).permissions?.[list] ?? [];
   const allows = (text) => rules(text, "allow");
   const gone = () => RETIRED.filter((rule) => !rules(right, "deny").includes(rule));
-  try { return isDeepStrictEqual(full(left, gone()), full(right)) && !ALLOW.some((rule) => allows(left).includes(rule) && !allows(right).includes(rule)); } catch { return false; }
+  try { return isDeepStrictEqual(full(left, gone()), full(right)) && ![...ALLOW, ...OLDER].some((rule) => allows(left).includes(rule) && !allows(right).includes(rule)); } catch { return false; }
 }
 
 /** `next` (parsed settings) with trickster's entries and rules put in; pure, throws on a malformed shape */
@@ -107,7 +110,7 @@ function withTrickster(next, channel, allow) {
   const allowed = next.permissions?.allow ?? [];
   if (!Array.isArray(ask) || !Array.isArray(deny) || !Array.isArray(allowed)) throw new Error(`${SETTINGS}: permissions.allow, permissions.ask and permissions.deny must be lists`);
   const unallowed = ALLOW.filter((rule) => !allowed.includes(rule));
-  const add = allow.filter((rule) => unallowed.includes(rule));
+  const add = allow.filter((rule) => unallowed.includes(rule) || (OLDER.includes(rule) && !allowed.includes(rule)));
   next.permissions = { ...next.permissions, ...(add.length ? { allow: [...allowed, ...add] } : {}), ask: [...ask, ...ASK.filter((rule) => !ask.includes(rule))], deny: [...deny, ...DENY.filter((rule) => !deny.includes(rule))] };
   // Every update prepares settings, even at the same pin. All repairs and additions share one atomic write.
   for (const step of REPAIRS) if (step.settings) next = step.settings(next);
@@ -123,4 +126,4 @@ function allowHint(top) {
   return missing.length ? [`hint: not allowed yet in ${SETTINGS}: ${missing.join(", ")}; on the owner's yes run: trickster setup --allow`] : [];
 }
 
-module.exports = { onlyTrickster, prepareSettings, allowHint, SETTINGS, ASK, DENY, ALLOW };
+module.exports = { onlyTrickster, prepareSettings, allowHint, SETTINGS, ASK, DENY, ALLOW, OLDER };

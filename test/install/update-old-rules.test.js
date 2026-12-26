@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ROOT, PIN } = require("../helpers/project");
-const { text, read, real, onOne } = require("../helpers/update-finishes");
+const { text, read, real, onOne, pushedElsewhere } = require("../helpers/update-finishes");
 const { ASK, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings.js"));
 
 const slow = { timeout: 240000 };
@@ -29,6 +29,18 @@ test("the retired rules an older update removed, uncommitted, block no update an
   onOne(p, PIN);
   const { deny } = read(p.settings).permissions;
   assert.deepEqual(RETIRED.filter((rule) => !deny.includes(rule)), []);
+});
+
+// #1285: the allow rules an older version offered and this one no longer does are still trickster's lines
+const OLDER = ["Bash(git worktree remove *)", "PowerShell(git worktree remove *)"];
+test("an older version's allow rules, uncommitted, block no update and stay through the pull", slow, (t) => {
+  const p = state(t, DENY, DENY, ["Read", ...OLDER]);
+  const pushed = pushedElsewhere(p, { "from elsewhere é.txt": "one\n" });
+  const ran = p.update(["--from-chat", PIN]);
+  assert.equal(ran.status, 0, ran.text);
+  assert.equal(p.head(), pushed, ran.text);
+  const { allow } = read(p.settings).permissions;
+  assert.deepEqual(OLDER.filter((rule) => !allow.includes(rule)), []);
 });
 
 const USERS = [

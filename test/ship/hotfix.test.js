@@ -68,7 +68,7 @@ for (const mode of ["Normal", "Turbo"]) {
 }
 
 const WARN = "Warning: Undeclared change: A/input.js is declared by #2; a trial merge of feature/a-2-other is clean";
-const LINE = "Undeclared change: A/input.js is declared by #2; #1 did not declare it. Add it to Touches or put both stories on one branch";
+const LINE = "Undeclared change: A/input.js is declared by #2; #1 did not declare it. Add it to Touches or run: trickster story put 1 into 2";
 const BASE = { "A/input.js": code(40), "A/other.js": code(3) };
 
 /** story #1 (this worktree) and story #2, which claims the folder A and has `theirs` in A/input.js */

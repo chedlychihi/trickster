@@ -5,7 +5,7 @@
 // the facts and saves the list. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const { parseRef } = require("./clone");
 const { stageOf } = require("./stages");
-const { samePr } = require("./links");
+const { samePr, takenBranch } = require("./links");
 const { iso } = require("./text");
 const Management = require("./management-facts");
 const Waits = require("./waits");
@@ -91,6 +91,9 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   const changes = [];
   const notes = [];
   let next = { ...item, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) };
+  // #1225: the one place for replay: whatever its kind, a fact links no other open story's branch; the rest of it applies
+  const taken = takenBranch(items, item, target.branch);
+  if (taken) { target.branch = undefined; notes.push(`${fact.kind}: branch not linked. ${taken}`); }
   const specs = fact.kind === "merged" && !isWork(fact); // #1192: a merge of only specs ends nothing
   if (specs) { next.specsPr = target.pr; notes.push(`PR #${target.pr} held only specs: the story is not done`); }
   if (fact.kind === "merged") next = require("./round-cap").closeByMerge(next, { pr: target.pr, at: Date.parse(target.merge.at) || Date.parse(fact.ts) || now, facts: own, by: fact.by });
