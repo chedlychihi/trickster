@@ -110,7 +110,10 @@ test("the Tracks list has room for every track, with the gaps between them (#140
 test("nine tracks, the most there can be, all stand in the two halves with no more-line (#1405)", { timeout: 120000 }, async (t) => {
   const w = world(t);
   for (let n = 1; n <= 9; n += 1) w.track(`Track ${n}`, w.add(`Story ${n}`));
-  const page = await open(t, await w.server());
+  const small = new Map(), get = small.get.bind(small), has = small.has.bind(small), size = (key) => String(key).startsWith("trickster-size:");
+  small.get = (key) => size(key) ? '{"plan":4}' : get(key); // the Plan made small by its handle
+  small.has = (key) => size(key) || has(key);
+  const page = await open(t, await w.server(), { storage: small });
   await section(page, "plan", "[data-track]");
   const list = page.$('[data-list="tracks"]');
   assert.equal(list.querySelector("[data-list-foot]"), null);

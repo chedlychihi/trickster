@@ -55,12 +55,13 @@ export function PlanTracks({ tracks, meta, size }) {
   const moves = useMoves({ tracks: held.current }, { attr: "data-track" });
   const toggle = (id) => { const next = open.includes(id) ? open.filter(one => one !== id) : [...open,id]; setOpen(next); try { localStorage.setItem(key(),JSON.stringify(next)); } catch { /* no storage */ } };
   const names = new Map(stagesOf(meta).map(one => [one.id,one.label]));
-  const extra = sorted.reduce((n,track) => n + (open.includes(track.id) ? (sizes[track.id] || Math.min(track.open ?? track.all, (track.open ?? track.all) === 4 ? 4 : SHOWN)) * KID + ((track.open ?? track.all) > SHOWN ? 36 : 0) : 0), 0);
+  const halves = [0,1].map(side => sorted.filter((_,at) => at%2 === side));
+  const extra = Math.max(...halves.map(half => half.reduce((n,track) => n + (open.includes(track.id) ? (sizes[track.id] || Math.min(track.open ?? track.all, (track.open ?? track.all) === 4 ? 4 : SHOWN)) * KID + ((track.open ?? track.all) > SHOWN ? 36 : 0) : 0), 0)));
   const draw = track => <Track key={track.id} track={track} open={open.includes(track.id)} toggle={() => toggle(track.id)} meta={meta} names={names} onSize={(id,n) => setSizes(was => ({...was,[id]:n}))} />;
   return <Group name="Tracks" list="tracks" count={sorted.length} empty="None">
     <div ref={el => { list.current=el; moves.current=el; }} onpointerenter={() => { hover.current=true; }} onpointerleave={() => { hover.current=false; turn(n=>n+1); }} onfocusout={() => turn(n=>n+1)}>
-      <CutList all count={tracks.length} rows={Math.max(4,size)} row={ROW + GAP} extra={extra - GAP}>
-        {[0,1].map(side => <div class="plan-stack" key={side}>{sorted.filter((_,at)=>at%2===side).map(draw)}</div>)}
+      <CutList all count={halves[0].length} rows={Math.max(4,size)} row={ROW + GAP} extra={extra - GAP}>
+        {halves.map((half,side) => <div class="plan-stack" key={side}>{half.map(draw)}</div>)}
       </CutList>
     </div>
   </Group>;
