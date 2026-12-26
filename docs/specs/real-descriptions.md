@@ -22,7 +22,7 @@ Created / changed: `about` at a spec's yes.
 Ends / cleanup: none
 Settings: none
 Notifications: none
-Reuse: `story-data.js:describe` and `linesOf`, `documents.js:specText`, `Checklist.jsx:Line`, `steps.js:askLine`, `needs.js:needsList` (wait kinds), `story-view.js:viewsOf` (stage, merging, check; none for a finished story); new: `repeatsTitle` in `scripts/story/text.js`.
+Reuse: `story-data.js:describe` and `linesOf`, `documents.js:specText`, `Checklist.jsx:Line`, `steps.js:askLine`, `steps.js:shownQuestion`, `needs.js:needsList` (waits), `story-view.js:viewsOf` (stage; none for a finished story); new: `repeatsTitle` in `scripts/story/text.js`.
 Not included: changes to pictures, documents, last check, Codex or note; the board and "look" cards; rewriting old stories or specs; a check that refuses a text; asking for a description at filing (`## Later`).
 Open questions: none
 
@@ -67,14 +67,16 @@ Leaving and off: none: there is nothing to switch off.
 |---|---|---|
 | done | "Part 1, done", quiet | ticked box, commit at the right |
 | an agent works on it | "Part 2, now" | today's working mark; no agent name on the line |
-| open | "Part 3, next" | empty box |
+| first open | "Part 3, next" | empty box |
+| every later open one | "Part 4, later" | empty box |
 | waits for the owner | "Part 3, your call" | "!" in the waiting colour |
 
-- The label takes the part's letter or number; a step that is no part reads "Step, done" and so on. A moved step keeps today's words.
-- A part's sentence is its step text without "Part n:", which is its `One concern` cell. Rule `feature-spec` asks for one plain sentence there. Old cells are not reworded.
-3. A step waits for the owner when the story's `needs` has a line starting `Answer step <id>:` (`steps.js:askLine`). Its sentence is the rest of that line, then "Answer in the chat."
-   - `lines` also carries each open question step with such a line: no tick box, not counted, label "Step, your call".
-   - A question starting "Part n:" takes that part's line: "Part n, your call".
+- The label takes the part's letter or number. A step that is no part shows its state only: "Done", "Now", "Next", "Later", "Your call". A moved step keeps today's words.
+- A part's sentence is its step text without "Part n:", which is its `One concern` cell. Rule `feature-spec` asks there for "a whole sentence that says what the reader gets"; these words replace words of its Parts line, which is at its byte limit.
+3. A step waits for the owner when it is an open question step with its `Answer step <id>:` line in `needs` (`steps.js:askLine`).
+   - `lines` carries it: no tick box, not counted. One starting "Part n:" takes that part's line: "Part n, your call".
+   - The head shows one question (`steps.js:shownQuestion`). That step's sentence is the part's own text, then "Answer at the top." (look only: "Answer in the chat."). With no part, it is the question.
+   - Any other shows its whole question, from the step, never the clipped `needs` line, then "Answer in the chat."
    - The head's "Waits for your answer" block stays; it holds the answer field.
 4. For a browser that may write, boxes stay tickable as today, with Undo. Commit links, "ticked by you" and the folds ("2 more") stay.
 5. Two things leave the section: the "Done when" line above the steps, and a step "from #…" whose story already stands under "From other stories" (it also leaves the count).
@@ -82,15 +84,11 @@ Leaving and off: none: there is nothing to switch off.
 
 | Order | State | Words |
 |---|---|---|
-| 1 | finished | "Finished 2 days ago." or "Closed, not built." |
-| 2 | waits: question, blocker, round cap | "It waits for your answer." / "It is blocked until you answer." / "It waits for your choice." |
-| 2 | waits: look, merge | "It waits for your look." / "It waits for your merge." |
-| 2 | waits: codex, proposal | "A change waits to be collected." / "A proposal waits for your decision." |
-| 3 | merge queued | "Ready, the merge is queued." |
-| 4 | red check, any stage | "A check failed." |
-| 5 | on hold | "On hold: <reason>.", else "On hold until <dd-mm>.", else "On hold until another story is finished.", else "On hold." No story number. |
-| 6 | spec reopened (`critiqued` newer than `spec-agreed`) | "The plan is being changed." |
-| 7 | stage | `inbox` "An idea, not planned yet.", todo "Not started.", spec "The plan is being written.", tests "Tests are being written.", building "Being built.", checks "Being checked.", look "Waits for your look.", merge "Ready to be merged." |
+| 1 | finished | "Finished." or "Closed, not built." |
+| 2 | in the needs list | "It waits for you." |
+| 3 | on hold | "On hold." |
+| 4 | `inbox`, todo | "Not started." |
+| 5 | any other stage | "In progress." |
 
 7. A row without text is left out, with its label. No "No description yet." stands in the window.
 8. Plain language: no file names, no story numbers, at most two short sentences per written line.
@@ -102,7 +100,7 @@ Leaving and off: none: there is nothing to switch off.
 10. The other sections of the window stay as they are.
 11. A story's description is its `about` when that does not repeat the title, else the agreed spec's Feature and Goal, else the filed text that does not repeat it, else nothing. "Repeats the title" means the title, the whole title or its first sentence, ignoring end punctuation and spaces, or a text ending "…" that the title starts with. Notes that only repeat the title are left out.
 12. Agreeing a spec writes `about` when it has none or one that repeats the title or an earlier agreed version (`keepAbout`): from `Why:` and `What changes:` when the spec has them, else Feature and Goal as today.
-13. Old stories are not rewritten by hand, so they lack rows. With a two-sentence `about` and no spec: Why and What changes only. The four lines are written for accepted stories that have a spec, #1314 first, as a small text task after part 2.
+13. Old stories lack rows. With a two-sentence `about` and no spec: Why and What changes only. The four lines are written for accepted stories that have a spec, #1314 first, as a small text task after part 2. It also rewords the open part cells of open stories with a spec, #1314 first; done cells stay, so no done step opens again (`spec-parts.js:reconciled`).
 14. Whoever changes the Spec values of an open spec adds or updates the four lines in the same commit. The "Spec values changed" message (`spec-ready.js`) adds "check the four head lines too".
 
 ## Compare list
@@ -122,6 +120,7 @@ All lines: owner 26-12.
 - "Waits for your answer" block: today in the head, target not drawn → stays, it holds the answer field (spec read 26-12)
 - What it is in -3.png: built without it until the story has a spec; the owner was told so when asked for A or B
 - commit on a done step: as in -4.png, also in -2.png
+- step sentences and the count in -4.png are samples (the real #1194 has six steps)
 - stage bar, tabs, pictures, footer: no difference
 
 ## Components
@@ -184,7 +183,7 @@ No new state field, no migration; reverting a part's commit undoes it.
 |---|---|
 | "Spec values changed" message | gains "check the four head lines too" |
 | Spec head | new, optional: `What it is:`, `Why:`, `How it works for you:`, `What changes:` |
-| `GET /api/state/story/<id>` | gains `explain: { what, why, how, changes, stands }`, empty ones left out; `lines[]` gains `part` (letter or number as text, left out for no part) and `asks` (the needs line's rest, without "Answer in the chat."); `text` is unchanged, "Part n:" included; `own` stays the whole text, never cut, empty when nothing is known; only `explain.what` is cut |
+| `GET /api/state/story/<id>` | gains `explain: { what, why, how, changes, stands }`, empty ones left out; `lines[]` gains `part` (letter or number as text, left out for no part) and `asks` (the question step's whole text without "Part n:") and `top` (true when the head shows it); `text` is unchanged, "Part n:" included; `own` stays the whole text, never cut, empty when nothing is known; only `explain.what` is cut |
 | Window | `[data-win-details]`, `[data-checklist]` and `[data-step]` stay; each row is `[data-explain="<field>"]` |
 
 ## Test plan
@@ -193,11 +192,11 @@ Journey panel (`test/story/story-panel.test.js`, data):
   2. No spec, two-sentence `about` → why and changes. One sentence → what. Nothing known → stands only.
   3. Spec without the four lines, `about` none or its Feature and Goal → Feature is what, Goal is why, nothing split.
   4. Filed text with three sentences and a table → two sentences in what, the whole in `notes`.
-  5. `stands`: each row of value 6, and two that fit take the lower order.
-  6. `trickster story step add <id> question "…"` → `lines` has it with `asks`, not counted; with "Part 2:" it replaces part 2's line.
+  5. `stands`: each row of value 6; two that fit take the lower order.
+  6. `trickster story step add <id> question "…"` → `lines` has it with the whole `asks`, not counted; the head's one has `top`; with "Part 2:" it replaces part 2's line.
 Journey panel window (`test/dashboard/story-panel-window.test.js`):
   1. Rows on top with their labels; a missing one has no label; finished says "What changed".
-  2. "Where it stands" after the pictures and before "From other stories"; done, now, next and your call each read as value 2.
+  2. "Where it stands" after the pictures and before "From other stories"; done, now, next, later (only the first open says "next") and your call read as values 2 and 3.
   3. A browser that may write ticks a box and undoes it; a "from" step under other stories is not listed or counted.
   4. No steps → the sentence; no "Done when" line.
 Journey real description (`test/story/real-description.test.js`):
@@ -224,6 +223,13 @@ Last read: spec-reviewer 26-12 at 13447fc6, 4 findings, all taken
 - 2: → Spec value 6 and ## Contract: server sources, row 4, `inbox`, the field types.
 - 3: → Spec value 3: question steps in `lines`; one ## Compare list line.
 - 4: → ## Compare list: "What it is" in the no-spec drawing.
+
+Draft read: ux-reviewer 26-12 on the drawings, 5 findings
+- 1: → Spec value 2 and 13: whole sentences in new cells; open old cells reworded after part 2.
+- 2: → Spec value 2: only the first open step says "next".
+- 3: → Spec value 2: no "Step" word; the count in -4.png is a sample.
+- 4: → Spec value 3: "Answer at the top."; whole questions from the step.
+- 5: declined: "Where it stands" without steps stays, the owner picked that picture; the `stands` table is cut.
 
 ## Status
 Done: spec with the owner's drawing B (26-12). Tests first 448f68a6 for the title rules.
