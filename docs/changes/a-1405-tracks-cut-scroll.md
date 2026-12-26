@@ -1,1 +1,2 @@
 - Board: in the Plan, tracks always stand in two halves under Next, in a narrow window too, and every track shows: the list is never cut and never scrolls. The page scrolls on when a list or a column is at its end.
+- An opening row (a track, a check, an agent, a day) now grows smoothly; before, a row opened by its parent jumped to its full height in one frame.
