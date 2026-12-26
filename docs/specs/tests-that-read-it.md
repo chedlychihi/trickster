@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# Every test that reads a changed file runs (#1400)
+
 Feature: every test that reads a changed file runs (#1400)
 Goal: a green pull request does not leave main red because a test that names a changed file was not planned.
 Concepts: problem missed test dependency; design none known; implementation test impact analysis; code plan input, narrowed lane
