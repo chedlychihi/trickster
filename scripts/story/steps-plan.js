@@ -123,6 +123,9 @@ function sees(store, session, facts) {
 }
 
 const start = (role, brief) => `Start trickster:${role}: "${brief}"`; const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
+/** The call for a ship that did not happen; auto-ship's log says the same (#1333) */
+const shipperCall = (id, branch, why) => start("pr-shipper", `${Cards.brief({ id, branch })} Ship stopped${why}`);
+
 /** What one open row says, after `"Title" (#id): ` */
 function textOf(store, { item, story, row, who, missing }, facts, session) {
   const id = item.id, card = () => Cards.brief({ id, branch: story.branch });
@@ -151,7 +154,7 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     }
     case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
     case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
-    case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${start("pr-shipper", `${card()} Ship stopped${why}`)}`; }
+    case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${shipperCall(id, story.branch, why)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {
       const called = Review.callRound(store, facts, story.head);
@@ -248,4 +251,4 @@ function doctorLines(store) {
   return overdueLines(store, { unread });
 }
 
-module.exports = { atWork, callLines, overdueLines, doctorLines, stepsOf };
+module.exports = { shipperCall, atWork, callLines, overdueLines, doctorLines, stepsOf };
