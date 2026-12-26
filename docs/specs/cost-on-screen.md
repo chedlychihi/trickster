@@ -46,6 +46,11 @@ Leaving and off:
 | A | The numbers: `readCosts` fast and kept, start and end of the merge line, the notes of value 8 | 3 |
 | B | The screens: the window line with its steps, History | 2 |
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | The window shows the time a story took | 5 |
+
 ## Spec values
 1. **One line**, at the end of "Where it stands": "Time it took" for a finished story, else "Time so far".
 
@@ -140,7 +145,7 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
 | `scripts/dashboard/assets/` | built from `dashboard-src` | the dashboard page |
 | `docs/specs/lowest-cost.md`, new `docs/changes/1312-cost-on-screen.md` | value 4's start, step 7, one note | readers |
 
-**Gone or changed**: gone `runs[].read` (B), changed `runs[].written` (B), gone `tokens()` (B).
+**Gone or changed**: gone `runs[].read` (A), changed `runs[].written` (A), gone `tokens()` (A), changed `afterMerge` (A).
 
 **Old tests**
 
