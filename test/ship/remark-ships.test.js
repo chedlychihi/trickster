@@ -6,6 +6,10 @@ const fs = require("node:fs");
 const { world } = require("../helpers/next-step");
 const { shipping, read, put } = require("../helpers/ship");
 const { keep } = require("../../scripts/hooks/agents-entry");
+const { templateSet } = require("../helpers/project");
+
+const template = templateSet();
+test.after(() => template.dispose());
 
 const T = { timeout: 240000 };
 const report = (p, first, ...lines) => [`${first}: built`, ...lines, "Processes left: none", `fact: built branch=feature/x commit=${p.head()}`].join("\n");
@@ -47,7 +51,7 @@ test("the open: line of a hand-back is kept for the agent's stop", T, () => {
 
 /** shipped once, then a new commit and a new body file, shipped again → { pr, run } */
 function reshipped(t, onGithub) {
-  const p = shipping(t);
+  const p = shipping(t, { template });
   const ship = () => { const run = p.run("ship", p.args); assert.equal(run.status, 0, run.stderr); return run; };
   p.commit("A/input.txt", "two"); ship();
   if (onGithub) put(p.dir, "github.json", JSON.stringify(read(p.file).map((pr) => ({ ...pr, body: onGithub }))));
