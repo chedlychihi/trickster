@@ -1,6 +1,6 @@
 # Count every step once (#1247)
 
-`trickster runs --story <id> [<id> …] [--since 7d]` shows measured costs, shared work and missing numbers.
+`trickster runs --story <id> [<id> …] [--since 7d]` shows each run; `trickster runs --since 7d` shows one row per story and one shared row. Both say what was not measured.
 
 | Change | Behavior |
 |---|---|

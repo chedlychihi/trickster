@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { withLock, writeJson, writeText } = require("./artifacts");
-const { trusted, sumUsage } = require("./agent-runs");
+const { trusted, sumUsage, MAX_LINE } = require("./agent-runs");
 const { folderName, lines } = require("./transcript");
 const { retainRuns } = require("./retention");
 const { storiesOf } = require("./cost-commands");
@@ -57,12 +57,14 @@ function apply(rows, record, session, born, answer, sign) {
 function gained(file, checkpoint, born) {
   let end = checkpoint.end || 0, userAt = checkpoint.userAt ?? null;
   const answers = new Map(), old = checkpoint.last;
-  for (const line of lines(file, { start: end, end: fs.statSync(file).size, complete: true })) {
+  // a dropped line may be the user entry: the next answer's time is then unknown, never guessed
+  const dropped = (bytes) => { end += bytes + 1; userAt = null; };
+  for (const line of lines(file, { start: end, end: fs.statSync(file).size, complete: true, max: MAX_LINE, dropped })) {
     end += Buffer.byteLength(line, "utf8") + 1;
     let entry;
     try { entry = JSON.parse(line); } catch { continue; }
     const at = Date.parse(entry?.timestamp);
-    if (!Number.isFinite(at) || at < born || entry.isSidechain) continue;
+    if (!Number.isFinite(at) || at < born || entry.isSidechain || entry.message?.model === "<synthetic>") continue; // Claude Code's own entry
     if (entry.type === "user") { userAt = at; continue; }
     if (entry.type !== "assistant") continue;
     const id = typeof entry.message?.id === "string" ? entry.message.id : `@${end}`;

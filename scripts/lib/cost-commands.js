@@ -28,7 +28,7 @@ function storiesOf(text) {
     if (!/^trickster(?:\.(?:js|cmd|exe|ps1))?$/i.test(base(words[0]))) continue;
     const add = (word) => { const id = idOf(word); if (id) ids.add(id); };
     for (let at = 1; at < words.length; at += 1) {
-      if (words[at] === "--story") add(words[at + 1]);
+      if (words[at] === "--story") for (let next = at + 1; idOf(words[next]); next += 1) add(words[next]); // `runs --story 1 2`
       else if (words[at].startsWith("--story=")) add(words[at].slice(8));
     }
     const [, command, action, sub] = words;

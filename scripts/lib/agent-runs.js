@@ -54,10 +54,7 @@ function tokensOf(file, env = process.env) {
   const safe = trusted(file, env);
   if (!safe) return null;
   try {
-    function* usageLines() {
-      for (const line of require("./transcript").lines(safe)) if (line.length <= MAX_LINE) yield line;
-    }
-    return sumUsage(usageLines());
+    return sumUsage(require("./transcript").lines(safe, { max: MAX_LINE }));
   } catch { return null; }
 }
 
@@ -88,4 +85,4 @@ function readAgentRuns(state, now = Date.now(), limit = 50) {
     .map((row) => ({ ...row, line: firstLine(row.line), at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, limit);
 }
 
-module.exports = { trusted, appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };
+module.exports = { MAX_LINE, trusted, appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };

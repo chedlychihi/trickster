@@ -171,7 +171,9 @@ test("a count that fails stops neither `runs` nor a built fact", { timeout: 1200
   const { p, state, record } = setup(t);
   record.user(1); record.answer(2, "a", { output: 101 }, "trickster story show 1");
   fs.mkdirSync(path.join(state, "main-read.json"), { recursive: true }); // the read position cannot be written
-  assert.match(C.runs(p.main, "--since", "7d"), /not measured/);
+  const counted = C.cli(p.main, ["runs", "--since", "7d"]);
+  assert.equal(counted.status, 0, counted.stderr);
+  assert.match(counted.stderr, /not measured/);
   fs.mkdirSync(path.join(state, "untold-facts-chat.jsonl")); // the built line cannot be queued
   const done = C.cli(p.main, ["story", "fact", "1", "built", "--force", "built here"], { CLAUDE_CODE_SESSION_ID: "chat" });
   assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);

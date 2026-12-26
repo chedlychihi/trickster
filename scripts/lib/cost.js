@@ -44,15 +44,16 @@ function readCosts(ctx, now = Date.now()) {
 /** Short from 10,000 up (114k, 3.3M); the run log keeps the exact numbers */
 const short = (n) => n < 10000 ? String(n) : n < 999500 ? `${Math.round(n / 1000)}k` : `${(n / 1e6).toFixed(1)}M`;
 const show = (value) => number(value) ? short(value) : "not measured";
-const MANY = 5;
-const tokenColumns = (tokens) => [...FIELDS.map((key) => show(tokens?.[key])), show(tokens?.total)];
-/** `grouped`: a kind with more than MANY runs is one line */
-function table(rows, grouped) {
-  const out = ["| Run | Time | New | Written | Re-read | Cache write | Total used |", "|---|---|---|---|---|---|---|"];
-  const many = (kind) => grouped && rows.filter((row) => row.kind === kind).length > MANY;
-  for (const row of rows.filter((one) => !many(one.kind))) {
+function table(rows) {
+  const codex = rows.some((row) => row.kind === "codex"); // only a Codex job has one total
+  // a check has no tokens by nature
+  const tokenColumns = (kind, tokens) => [...FIELDS.map((key) => kind === "check" ? "-" : show(tokens?.[key])),
+    ...(codex ? [kind === "codex" ? show(tokens?.total) : "-"] : [])];
+  const head = ["Run", "Time", "New", "Written", "Re-read", "Cache write", ...(codex ? ["Total used"] : [])];
+  const out = [`| ${head.join(" | ")} |`, `|${"---|".repeat(head.length)}`];
+  for (const row of rows) {
     const name = row.kind === "agent" ? `agent ${row.role || "unknown"} ${row.agentId || ""}` : row.kind === "check" ? `check ${row.on || "local"} ${(row.lanes || []).join(", ")}` : row.kind === "main" ? "main conversation" : "Codex";
-    out.push(`| ${name.replace(/[|\r\n]/g, " ")} | ${time(row.seconds)} | ${tokenColumns(row.tokens).join(" | ")} |`);
+    out.push(`| ${name.replace(/[|\r\n]/g, " ")} | ${time(row.seconds)} | ${tokenColumns(row.kind, row.tokens).join(" | ")} |`);
   }
   for (const kind of ["agent", "main", "codex", "check"]) {
     const own = rows.filter((row) => row.kind === kind);
@@ -64,9 +65,30 @@ function table(rows, grouped) {
       summed.tokens ||= {};
       summed.tokens[key] = (summed.tokens[key] || 0) + value;
     }
-    out.push(`| ${many(kind) ? `${kind}, ${own.length} runs` : `${kind} subtotal`} | ${time(summed.seconds)} | ${tokenColumns(summed.tokens).join(" | ")} |`);
-    const missing = own.filter((row) => !row.tokens || row.seconds === null || row.missingTokens || row.missingSeconds).length;
+    out.push(`| ${kind} subtotal | ${time(summed.seconds)} | ${tokenColumns(kind, summed.tokens).join(" | ")} |`);
+    const missing = own.filter((row) => row.seconds === null || row.missingSeconds || (kind !== "check" && (!row.tokens || row.missingTokens))).length;
     if (missing) out.push(`${kind} subtotal: without ${missing} run${missing === 1 ? "" : "s"} with unmeasured values.`);
+  }
+  return out;
+}
+
+/** A sum over some rows; it says how many of them it lacks */
+function cell(rows, value, format, partial) {
+  if (!rows.length) return "-";
+  const got = rows.map(value).filter(number);
+  if (!got.length) return "not measured";
+  const without = rows.filter((row) => !number(value(row)) || row[partial]).length;
+  return `${format(got.reduce((sum, one) => sum + one, 0))}${without ? ` (without ${without} run${without === 1 ? "" : "s"})` : ""}`;
+}
+/** `--since` without `--story`: one line per story and one shared; the single runs are for `--story` */
+function overview(groups) {
+  const out = ["Written and re-read: agents and main conversation; Codex and checks have no such numbers.",
+    "| Story | Agents | Main conversation | Codex | Checks | Written | Re-read |", "|---|---|---|---|---|---|---|"];
+  for (const [name, rows] of groups) {
+    const times = ["agent", "main", "codex", "check"].map((kind) => cell(rows.filter((row) => row.kind === kind), (row) => row.seconds, time, "missingSeconds"));
+    const used = rows.filter((row) => row.kind === "agent" || row.kind === "main");
+    const tokens = ["output", "cacheRead"].map((key) => cell(used, (row) => row.tokens?.[key], short, "missingTokens"));
+    out.push(`| ${[name, ...times, ...tokens].join(" | ")} |`);
   }
   return out;
 }
@@ -75,19 +97,19 @@ function report(ctx, { stories = [], since = null } = {}) {
   const all = readCosts(ctx), rows = all.filter((row) => !since || Date.parse(row.at) >= since);
   const dates = all.map((row) => Date.parse(row.at)).filter(Number.isFinite);
   const out = [`Rows since ${dates.length ? new Date(Math.min(...dates)).toISOString() : "not measured"}; kept for ${ctx.config.state.retentionDays} days.`,
-    "Times overlap; subtotals are separate for agents, main conversation, Codex and checks."];
+    "Times overlap; subtotals are separate for agents, main conversation, Codex and checks.",
+    ...(since ? ["The main conversation is counted by whole UTC days."] : [])];
   const ids = stories.length ? stories : [...new Set(rows.map((row) => row.story).filter(Boolean))].sort((a, b) => a - b);
-  const grouped = Boolean(since) && !stories.length;
-  for (const id of ids) {
+  for (const id of stories) {
     const own = rows.filter((row) => row.story === id);
-    out.push(`Story #${id}`, ...(own.length ? table(own, grouped) : ["not measured"]));
+    out.push(`Story #${id}`, ...(own.length ? table(own) : ["not measured"]));
   }
   const main = rows.filter((row) => row.kind === "main"), shared = rows.filter((row) => row.story === null);
   const share = main.reduce((sum, row) => sum + (row.answers || 1), 0);
   const sharedCount = main.filter((row) => row.story === null).reduce((sum, row) => sum + (row.answers || 1), 0);
   const others = ["agent", "codex", "check"].flatMap((kind) => { const n = shared.filter((row) => row.kind === kind).length; return n ? [`${n} ${kind} run${n === 1 ? "" : "s"}`] : []; });
   out.push(`Shared (not tied to one story): main conversation ${sharedCount} of ${share} measured answers${share ? ` (${Math.round(sharedCount / share * 100)}%)` : "; not measured"}${others.length ? `; also ${others.join(", ")}` : ""}.`);
-  if (!stories.length && shared.length) out.push(...table(shared, grouped)); // an asked story gets the one line
+  if (!stories.length) out.push(...overview([...ids.map((id) => [`#${id}`, rows.filter((row) => row.story === id)]), ...(shared.length ? [["shared", shared]] : [])]));
   if (!main.length) out.push("Main conversation: not measured.");
   return out.join("\n");
 }
@@ -99,9 +121,10 @@ function tokensOn(ctx) {
 }
 function tokensText(ctx, rows) {
   if (!tokensOn(ctx)) return "";
-  const sums = {};
-  for (const row of rows) if (row.tokens) for (const [key, value] of Object.entries(row.tokens)) sums[key] = (sums[key] || 0) + value;
-  const missing = rows.filter((row) => !row.tokens || row.missingTokens).length;
+  const used = rows.filter((row) => row.kind !== "check"), sums = {};
+  if (!used.length) return ""; // a check has no tokens by nature
+  for (const row of used) if (row.tokens) for (const [key, value] of Object.entries(row.tokens)) sums[key] = (sums[key] || 0) + value;
+  const missing = used.filter((row) => !row.tokens || row.missingTokens).length;
   if (!Object.keys(sums).length) return "; tokens not measured";
   return `; tokens ${Object.hasOwn(sums, "output") ? `${short(sums.input)} new, ${short(sums.output)} written, ${short(sums.cacheRead)} re-read, ${short(sums.cacheWrite)} cache write` : ""}${Object.hasOwn(sums, "total") ? `${Object.hasOwn(sums, "output") ? "; " : ""}${short(sums.total)} Codex total` : ""}${missing ? ` (without ${missing} runs)` : ""}`;
 }
@@ -123,8 +146,14 @@ function startOf(rows) {
 const built = (store, fact) => safely(() => builtLine(store, fact));
 function builtLine(store, fact) {
   const ctx = { root: store.root, state: store.dir, config: store.config }, story = idOf(fact.story), now = store.now();
-  const rows = readCosts(ctx, now).filter((row) => row.story === story);
-  const build = rows.filter((row) => row.kind === "codex" || (row.kind === "agent" && ["builder", "codex"].includes(row.role)));
+  const own = () => readCosts(ctx, now).filter((row) => row.story === story);
+  const builds = (row) => row.kind === "codex" || (row.kind === "agent" && ["builder", "codex"].includes(row.role));
+  let rows = own();
+  const build = rows.filter(builds);
+  if (!build.length) { // built in the main conversation: its rows exist only once counted
+    safely(() => recordMain(ctx, { now }));
+    rows = own();
+  }
   const start = startOf(rows), seconds = build.length ? build.every((row) => row.seconds !== null) ? build.reduce((sum, row) => sum + row.seconds, 0) : null : start === null ? null : Math.max(0, (now - start) / 1000);
   const facts = rowsOf(store.factsFile);
   const session = process.env.CLAUDE_CODE_SESSION_ID || facts.findLast((one) => idOf(one.story) === story && one.data?.session)?.data.session;

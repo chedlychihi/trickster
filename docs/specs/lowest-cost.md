@@ -105,7 +105,8 @@ Leaving and off:
    - A number after `merge` is a pull request, never a story.
    - `runs` and `runs --last <n>` stay as they are.
    - Shared means not tied to one story. With `--story` it is one summary line, without its runs.
-   - `--since` without `--story`: a kind with more than 5 runs for a story (or shared) is one line.
+   - `--since` without `--story`: one row per story and one shared row, no single runs: time of agents, main conversation, Codex and checks; tokens written and re-read (agents and main conversation).
+   - With `--since`, the main conversation is counted by whole UTC days, and the output says so.
    - Tokens from 10,000 up print short (114k, 3.3M); the run log keeps the exact numbers.
 4. **At built, green and merged** the main conversation says how long it took, for all users. A queued built or merged line alone ends no watch and wakes no session: it is told with the next news or at the next turn.
 
@@ -191,10 +192,12 @@ Journey record-all (`test/lib/record-all.test.js`):
 Journey took-line (`test/story/took-line.test.js`):
   1. Built, green, merged (also by train) → the line; `runTokens` on → tokens too; a story older than the kept rows → no merged line
   2. An unattended merge → queued once for the story's session
+  7. `runs --since` without `--story` → one row per story and one shared, no single run; a sum says how many runs it lacks
 Rules (`test/unit/cost.test.js`): which command names a story; a PR number is none; the time of an answer, never below 0; overlap never summed
 Test files: `test/lib/record-all.test.js`, `test/story/took-line.test.js`, `test/unit/cost.test.js`
 
 ## Status
+- 26-12: card review round 1: value 3's `--since` view is one row per story (decided), and its test row.
 - 26-12: values 1 and 3 fixed after a run on the real records.
 - 26-12: implemented values 1–6.
 - 26-12: tests first: the commit "Tests first: count everything first (#1247) (failing)".
