@@ -89,7 +89,7 @@ test("a red run: each failed job, the failing tests' names, at most 40 clean log
   assert.match(red.out, /check \(ubuntu-latest\)/);
   assert.match(red.out, /the cart refuses a negative price/);
   assert.match(red.out, /the total rounds up/);
-  assert.ok(red.out.includes(link), "the run's address");
+  assert.ok(red.out.includes(link) && /^Check RED: check \(ubuntu-latest\)\r?$/m.test(red.out), `the run's address, and the last line names the red job (#1246): ${red.out}`);
   assert.doesNotMatch(red.out, /[\u001b\u202e]/, "no hidden characters");
   const shown = red.out.match(/noise line \d+/g) || [];
   assert.ok(shown.length >= 1 && shown.length <= 40, `log lines shown: ${shown.length}`);
@@ -251,9 +251,9 @@ test("a token in a failing test's name is stored scrubbed", { timeout: 240000 },
   const p = onGithub(t);
   const token = "ghp_" + "a1B2".repeat(9);
   p.checks([run(NAMES[0], "fail", { link: "https://github.com/acme/shop/actions/runs/7/job/9" }), run(NAMES[1])]);
-  put(p.dir, "github.json.log", `not ok 3 - refuses ${token}\nnot ok 4 - keeps this name\n`);
+  put(p.dir, "github.json.log", `✖ failing tests:\ntest at a.test.js:1:1\nnot ok 3 - refuses ${token}\nnot ok 4 - keeps this name\n`);
   const red = p.check();
-  assert.equal(red.status, 1, red.out);
+  assert.ok(red.status === 1 && /^Check RED: a\.test\.js\r?$/m.test(red.out), red.out);
   assert.match(JSON.stringify(rows(p).at(-1).red), /keeps this name/);
   assert.ok(!red.out.includes(token), "no token shown");
   assert.ok(!fs.readFileSync(path.join(p.state, "runs.jsonl"), "utf8").includes(token), "no token in the run log");

@@ -12,7 +12,7 @@ function measure(rows) {
   const last = [...first.values()].slice(-20), of = last.length;
   const right = last.filter((row) => row.answer === "green").length;
   const percent = of ? Math.round(right / of * 100) : 0;
-  return { last, right, of, percent, line: of < 5 ? "" : `Right at the first check: ${right} of the last ${of} stories (${percent} %)` };
+  return { last, right, of, percent, line: of < 5 ? "" : `Right at the first full check: ${right} of the last ${of} stories (${percent} %)` };
 }
 
 const line = (store) => measure(read(path.join(store.dir, "runs.jsonl"))).line;
