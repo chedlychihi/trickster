@@ -14,7 +14,7 @@ const TOKENS = { work: { profiles: Object.fromEntries(["light", "normal", "turbo
 
 /** the lines queued for the main conversation, per session */
 const queued = (state) => Object.fromEntries((fs.existsSync(state) ? fs.readdirSync(state) : []).filter((name) => name.startsWith("untold-facts-") && name.endsWith(".jsonl"))
-  .map((name) => [name.slice("untold-facts-".length, -".jsonl".length), fs.readFileSync(path.join(state, name), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line))]));
+  .map((name) => [name.slice("untold-facts-".length, -".jsonl".length), fs.readFileSync(path.join(state, name), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)).map((line) => line.later ?? line)]));
 const linesOf = (state, session) => (queued(state)[session] || []).join("\n");
 
 /** a builder of story 1 from `from` to `to` minutes ago, its record one answer of 111 written and 222 re-read */
@@ -62,6 +62,18 @@ test("built in the main conversation: the time since the story's first row", { t
   const done = C.cli(s.p.main, ["story", "fact", "1", "built", "--force", "built in the main conversation"], { CLAUDE_CODE_SESSION_ID: "chat" });
   assert.equal(done.status, 0, done.stderr);
   assert.match(linesOf(s.state, "chat"), /built in 3[01] min/);
+});
+
+test("a time line alone ends no watch: it is told with the next news or at the next turn", (t) => {
+  const lib = require("../../scripts/hooks/agents-status-lib");
+  const file = lib.queueOf(C.stories(project(t).main), "chat"), dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true });
+  lib.push(dir, "chat", "#1: built in 12 min", true);
+  assert.deepEqual(lib.take(file), [], "the watch's take: no news");
+  assert.deepEqual(lib.take(file, true), ["#1: built in 12 min"], "a turn's take");
+  lib.push(dir, "chat", "#1: built in 12 min", true);
+  lib.push(dir, "chat", "news");
+  assert.deepEqual(lib.take(file), ["#1: built in 12 min", "news"]);
 });
 
 test("green: the check's own output says how long it took", { timeout: 120000 }, (t) => {

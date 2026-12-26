@@ -23,7 +23,7 @@ const ASKED = {
   builders: "scripts/story/orchestrate.js", stories: "scripts/story/one-list.js", "modes.usageCap": "scripts/story/orchestrate.js",
   refinement: "scripts/story/workflow-map-steps.js", "uxFindings.proposals": "scripts/story/verdict.js",
   "agents.builder.model": "scripts/lib/config-work.js", "agents.test-writer.model": "scripts/lib/config-work.js", "agents.card-reviewer.model": "scripts/lib/config-work.js",
-  messageLines: "scripts/checks/doctor.js", recap: "scripts/story/recap.js", cleanup: "scripts/story/cleanup.js",
+  messageLines: "scripts/checks/doctor.js", runTokens: "scripts/lib/cost.js", recap: "scripts/story/recap.js", cleanup: "scripts/story/cleanup.js",
 };
 const SILENT = [ // [why no question, knobs]
   ["gate", ["specReady", "specCases", "staleSpecs", "uxFindings.rounds", "builderCheck", "wideRun"]],
