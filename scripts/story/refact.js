@@ -35,7 +35,9 @@ function run(rest, { store, out, err, local, caller, cwd }) {
       const proof = head && !head.startsWith(fact.data.commit.toLowerCase()) ? { why: `built: ${fact.data.branch} moved since the report (head ${head.slice(0, 9)})` } : require("./fact-check").factProblem(ctx, number, role, fact, row.line);
       if (proof.why) { problems.push(proof.why); continue; }
       const more = kind === "built" ? { ...require("../hooks/agents-status-lib").handoffOf(number, ctx), ...proof.data } : {};
-      if (more.handoff?.status === "DONE_WITH_CONCERNS") more.concerns = true;
+      // #1293: the answers read where the report arrived, kept with its line; the report's status or the hand-off's holds
+      const green = () => require("../hooks/built-gate").greenAt(ctx, number, fact.data.commit);
+      if (kind === "built" && [row.status, more.handoff?.status].some((first) => require("./fact-lines").concernsOf(first, row.open, green))) more.concerns = true;
       const done = store.record({ story: sid, kind, by: "hook", via: "refact", data: { agentId: row.agentId, ...fact.data, ...more } });
       if (done.error) { problems.push(done.error); continue; }
       out(`Fact ${kind} recorded for #${sid} (via refact)`);

@@ -121,8 +121,6 @@
       "PowerShell(npm test)",
       "Bash(git worktree add *)",
       "PowerShell(git worktree add *)",
-      "Bash(git worktree remove *)",
-      "PowerShell(git worktree remove *)",
       "Bash(git merge origin/*)",
       "PowerShell(git merge origin/*)",
       "Bash(git switch *)",

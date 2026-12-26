@@ -19,8 +19,13 @@
 - Never start an interactive REPL or shell (python or node with no script).
 - Only a builder's and a test-writer's report says what it did not run, before `probe:`: `Not run: <test files or lanes>: <why>`
   or `Not run: none`; the hand-back asks for a missing line once.
+- A builder's `open: <what>` (`open: none`: nothing) decides the automatic ship: an open one waits for the main conversation; a remark without it ships.
 - A report's order: the summary, the `Not run:` line (builder, test-writer), the `probe:` line, `Processes left: none`, the `for-you:` line, then the `fact:` line last (builder, test-writer); the hook reads only
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
+- A builder that committed its own tests first ends with both `fact: tests-written` and `fact: built`; its end check is
+  green before that line is recorded, and a built hand-back without it is asked for it once.
+- A reviewer's or critic's hand-back is saved by the hook as `<story>-r<n>-<role>.md` (newest 3); the next review of that
+  role is told its path at its start. Nothing to run.
 - Beside the `fact:` lines, `for-you: <one sentence>` says in the user's words what they have now or what is wrong: at most
   140 characters, no commit, path, `#n`, backticks or status word (else it is not kept). The story's History shows it.
 - A workflow gap you meet: `gap: <one sentence> [file, file]` before "Processes left", up to 3 lines; the hook
