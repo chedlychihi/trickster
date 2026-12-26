@@ -2,10 +2,10 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: docs/specs/pictures/one-list-behaviour-1.png@7ad10dc; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
+Targets: docs/specs/pictures/one-list-behaviour-1.png@0305248; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
-Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@7ad10dc (measured height, a fade at rest, an outline with the wheel); same section header; same needs row; same done row; same list foot
+Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@0305248 (measured height, a fade at rest, an outline with the wheel); same section header; same needs row; same done row; same list foot
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and leave the wheel to the page until you click into them.
@@ -96,7 +96,7 @@ Only with a mouse or trackpad: the resting rule stands under `(hover: hover) and
 | Clicks | every click acts as today and also takes the wheel; none is swallowed |
 | Gives it back | pointer down outside, Tab out, or Esc |
 | At rest | `overflow-y: hidden`: the wheel moves the page; a bottom fade wherever more is below |
-| Owned | 2 px accent outline, the slim scroll bar; arrow keys scroll it, but a part's own arrow keys win |
+| Owned | 2 px accent outline, the slim scroll bar in the muted text colour; arrow keys scroll it, but a part's own arrow keys win |
 | Given back | the scroll place stays, with today's top shade (`data-under`) |
 | No shift | `scrollbar-gutter: stable` on every wheel box |
 | At the end of an owned list | the page scrolls on, as today (#1405); Animations change nothing here |
@@ -257,4 +257,4 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 
 ## Status
 
-- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px of the panel's colour and lies over the links of a row, which stand at `z-index: 1`. The outline stands just outside the box, so it covers neither rows nor bar. Opening a row by a click also gives its list the outline (sheet A). The scroll bars are drawn by hand. Next: the owner's look.
+- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px, up to 65 % of the panel's colour, so the last row stays readable; it lies over the links of a row, which stand at `z-index: 1`. The outline stands just outside the box, so it covers neither rows nor bar. Opening a row by a click also gives its list the outline (sheet A). The scroll bars are drawn by hand. Next: the owner's look.
