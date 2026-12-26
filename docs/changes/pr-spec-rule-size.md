@@ -1,0 +1,1 @@
+- Fixed: the spec rule is back under its size limit, and the test that checks it runs in the docs lane, so a pull request that only changes a rule sees it before the merge.

@@ -171,7 +171,8 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
         for (const sha of froms) console.log(`reused green ${checked.filter((lane) => reused.get(lane.name)?.sha === sha).map((lane) => lane.name).join(", ")} of ${sha}; running ${checked.filter((lane) => !reused.has(lane.name)).map((lane) => lane.name).join(", ") || "none"}`);
       }
       results = await lanes(ctx, { ...plan, lanes: checked }, { failFast: opts.failFast, times, reused, remember, handlers, noPost: opts.noPost, all: opts.all, only, health, base, now: { sha: before.sha, dirty: before.dirty, full: opts.all && !opts.noPost } });
-      if (stopped = results.some((item) => item.status === "stopped")) return { code, sha: before.sha, lanes: names };
+      if (stopped = results.some((item) => item.status === "stopped")) Object.assign(ctx.cause || {}, { stopped: true, reason: "Stopped from the dashboard" });
+      if (stopped) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
       if (opts.noPost && !quick && !results.length && !left.length) throw new Error("check failed: no lane ran");
     }
@@ -231,19 +232,28 @@ async function withSlot(ctx, opts, work) {
   try { return await work(); } finally { await slot.release(); }
 }
 
+/** #1246: the one last line of a check: green, red and where, or stopped and why */
+function lastLine(code, { stopped, red = [], redFiles, said = "" }) {
+  if (!code) return "Check GREEN";
+  const files = redFiles || red.flatMap((one) => (one.failed?.length ? one.failed.map((file) => file.file) : [one.name]));
+  return !stopped && files.length ? `Check RED: ${[...new Set(files)].join(", ")}` : `Check stopped: ${said.split(/\r?\n/)[0]}`;
+}
+
 function main(args, cwd = process.cwd()) {
+  const cause = { command: "check" };
+  const last = (code) => { console.log(lastLine(code, cause)); return code; };
   let opts, ctx;
   try { opts = options(args); ctx = context(cwd); }
-  catch (error) { return require("../lib/causes").withCause(cwd, { command: "check" }, () => { throw error; }); }
+  catch (error) { return require("../lib/causes").withCause(cwd, cause, () => { throw error; }).then(last); }
   if (opts.plan) { console.log(require("./plan-line").planLine(ctx, opts)); return 0; }
   if (opts.mechanical) return require("../checks/mechanical").main(ctx); // #996
-  const run = (cause = {}) => {
+  const run = () => {
     console.log(require("../lib/switches").switchLine(ctx.root, "localGate"));
     ctx.cause = cause;
     cause.story = opts.story;
     return standalone(ctx, opts);
   };
-  return require("../lib/causes").withCause(cwd, { command: "check" }, run);
+  return require("../lib/causes").withCause(cwd, cause, run).then(last);
 }
 
 module.exports = { main, runCheck };

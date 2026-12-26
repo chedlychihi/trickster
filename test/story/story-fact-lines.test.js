@@ -68,6 +68,28 @@ test("strayOf names the fact and verdict lines that sit before other text, and n
   assert.deepEqual(strayOf("no lines at all"), []);
 });
 
+// ---- the finding forms (#1246, docs/specs/smoother-work.md, value 1)
+const { findingsOf } = require("../../scripts/story/fact-lines");
+/** backticks and bold are not pinned: a finding may be kept with or without them */
+const bare = (report) => findingsOf(report).map((one) => one.replace(/[`*]/g, ""));
+
+test("findingsOf reads `file:line: text` and `file:line:column`", { timeout: 120000 }, () => {
+  assert.deepEqual(bare("scripts/a.js:3: the total is wrong\n- scripts/a.js:4:7 one too many\n- scripts/a.js:5:2: one too few"),
+    ["scripts/a.js:3: the total is wrong", "scripts/a.js:4:7 one too many", "scripts/a.js:5:2: one too few"]);
+});
+
+test("findingsOf reads numbered lines beside the old forms, and leaves out numbered prose and the Later block", { timeout: 120000 }, () => {
+  const report = ["scripts/a.js:1 plain", "* scripts/a.js:2 bulleted", "1. scripts/a.js:3 first", "12. scripts/a.js:4 twelfth", "2. the cart is wrong",
+    "Later:", "3. scripts/b.js:1 not now", "- scripts/b.js:2 not now"].join("\n");
+  assert.deepEqual(bare(report), ["scripts/a.js:1 plain", "scripts/a.js:2 bulleted", "scripts/a.js:3 first", "scripts/a.js:4 twelfth"]);
+});
+
+test("findingsOf reads a path in backticks or bold, with the line number inside or outside the marks", { timeout: 120000 }, () => {
+  const report = ["- `scripts/a.js:1` ticked", "- `scripts/a.js`:2 ticked path", "**scripts/a.js:3** bold", "- **scripts/a.js**:4 bold path", "1. `scripts/a.js:5`: numbered and ticked", "**`scripts/a.js`:6** bold ticked path",
+    "Later:", "- `scripts/b.js:1` not now"].join("\n");
+  assert.deepEqual(bare(report), ["scripts/a.js:1 ticked", "scripts/a.js:2 ticked path", "scripts/a.js:3 bold", "scripts/a.js:4 bold path", "scripts/a.js:5: numbered and ticked", "scripts/a.js:6 bold ticked path"]);
+});
+
 // ---- the line for the user (#1186 part G, docs/specs/story-window-checks-words.md, rule 1, Tests 1 and 2)
 const fs = require("node:fs");
 const path = require("node:path");
