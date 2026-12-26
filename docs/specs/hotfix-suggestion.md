@@ -102,7 +102,7 @@ Threat model: a sloppy agent, not a hostile one; bug classes: a risky file not r
 | `scripts/checks/hotfix.js` (new) | value 5 | overlap, feature-tests | 1 |
 | `scripts/story/overlap.js` (`undeclaredChanges`) | a fit warns where `short` does; a refusal adds the row's sentence | `ship.js`, `scripts/lanes/end-check.js` | 1 |
 | `scripts/checks/feature-tests.js` (`inspectFeatureTests`) | a missing tests-written fact passes while the diff fits | `cheap-gates.js`, `merge.js` | 1 |
-| `trickster.config.json` | later, after the pinned copy knows the key: `hotfixPaths` = `dashboard-src/{board,checks,inbox,story}/**`, one line each | the fit rule | 1 |
+| `trickster.config.json` | later, after the pinned copy knows the key: `hotfixPaths` names the screen folders board, checks, inbox and story | the fit rule | 1 |
 | `scripts/hooks/guided-collab.js` (`CHANGE_REQUEST`, `QA_CONTEXT`) | today says spec Q&A for every fix; allows the question first | the prompt hook | 2 |
 | `scripts/story/workflow-map-print.js`, `rules/workflow.md` (generated) | the hotfix exception | `test/unit/workflow-map.test.js` | 2 |
 | `skills/orchestrate/notice.md` | the question; the direct path for a hotfix | skill orchestrate | 2 |
