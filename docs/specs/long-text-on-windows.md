@@ -96,6 +96,7 @@ Loop: none: a refusal opens nothing that needs closing
 - 4: a hook leaves the user's own window uncovered → Spec value 1
 - 5: installed launchers stay broken after an update → Spec value 2
 - 6: limits and Windows tests to write down → Spec value 1
+Owner: recommended answers, unattended 27-12, values bedc85b8, main f47d7d2de
 
 ## Rollout
 - `trickster update` rewrites an installed shim's `.cmd`, so old shims are repaired; `trickster doctor` notes a stale one.
