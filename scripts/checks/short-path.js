@@ -1,6 +1,7 @@
 // #973 (docs/specs/short-route.md): one rule reads the branch's diff and names the path, short | normal | risky. It never
 // reads a story's kind, route or card; an unread diff or base is normal. Read by next, ship, merge, the approval and the
 // in-flight caps. Tests: test/unit/short-path.test.js, test/ship/short-path.test.js.
+const fs = require("node:fs");
 const path = require("node:path");
 const { git } = require("../ship/context");
 const { branchCommits, isDocsFile, baseRef } = require("./feature-tests");
@@ -39,10 +40,15 @@ function reviewedBefore(list, refs, named) {
   return of("card").length > 0 || READERS.some((role) => of(role).some((one) => named(String(one.data.sha))));
 }
 
+const real = (file) => { try { return fs.realpathSync.native(file); } catch { return file; } };
+const within = (top, file) => { const rel = path.relative(top, file); return rel.split(path.sep)[0] !== ".." && !path.isAbsolute(rel); };
+/** #1230: git refuses a path outside the repository, and no diff holds one; another spelling of an inside path stays */
+const inRepo = (root, file) => { const at = path.resolve(root, slash(file)); return within(root, at) || within(real(root), real(at)); };
+
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
 function steeringSet(root, config, revs, files, run = git) {
   const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
-    .filter(Boolean).map(lower);
+    .filter((file) => file && inRepo(root, file)).map(lower);
   const direct = (file) => STEERING.test(file) || named.includes(file);
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
