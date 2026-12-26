@@ -110,7 +110,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
         });
       } catch (error) { return fail(`Story branch: ${error.message}`); }
       if (refused) return 1;
-      out(Cards.brief({ id: found.item.id, branch, compare: checked.comparison.compare }));
+      out(Cards.brief({ id: found.item.id, branch, compare: checked.comparison.compare, limit: Route.tinyLimit(found.item, store.config) }));
       for (const line of require("./gap-place").takenLines(store, found.item)) out(line);
       const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);

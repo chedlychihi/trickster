@@ -8,6 +8,7 @@ const USAGE = `trickster ${VERSION}
                                       --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it;
                                       --statusline [--replace] shows the running agents in Claude Code's status line;
                                       --rtk installs rtk and its hook in your home folder (on your yes), --remove-rtk undoes it
+  first-push                          your one upload of the base to an origin with no branch yet (in your own terminal)
   audit [--json | --plan <file> | --stories | --check]  how this project works today, for a take over: reads only (--stories
                                       writes its stories); trickster doctor --audit measures docs and code instead
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
