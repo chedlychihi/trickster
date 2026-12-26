@@ -47,6 +47,11 @@ function factProblem(ctx, id, role, fact, message) {
       const why = `${kind} names branch ${data.branch}, the brief says ${brief}`;
       return { why, ask: `${why}; report the branch the brief names` };
     }
+    // #1225: with no brief to name it, a built line may not claim another open story's branch
+    const list = kind === "built" && !brief && ctx.store.read();
+    const item = list && list.items.find((one) => one.id === id);
+    const taken = item && require("./links").takenBranch(list.items, item, data.branch);
+    if (taken) return { why: taken, ask: `${taken}; report your own story's branch` };
     if (kind === "built") return proofOf(ctx, { id, role, commit: data.commit, branch: data.branch, message });
     if (require("../hooks/agents-status-lib").isTiny(ctx, id)) return {};
     return testsProblem(ctx, data);

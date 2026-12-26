@@ -1,0 +1,1 @@
+- Fixed: a story can no longer be given the branch of another open story by a mistyped number: the refusal names the story that has it and the command that shares the work.
