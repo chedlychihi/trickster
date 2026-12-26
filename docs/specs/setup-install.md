@@ -147,8 +147,8 @@ Part 1 (`test/setup-install.test.js`; the deny list: `test/setup-install-deny.te
   text naming it. Refused, naming the flag:
   `git commit --no-verify`, `--no-ver`, `--no-verify=1`, `git commit -n`, `-anm x`, `git -C dir commit -n`,
   `bash -c "git commit -n"`, `git -c core.HooksPath=/x commit`, `GIT_CONFIG_COUNT=1 git commit`, `git push
-  --no-verify`; a redirect or `Copy-Item` onto the approvals file. The settings repair removes exactly the four text
-  rules once (a second run and an owner's own rule untouched). No pin loaded (the hook skipped): `git commit -n` is
+  --no-verify`; a redirect or `Copy-Item` onto the approvals file. An update only adds settings rules: every deny rule
+  already there stays (#1369; a second run changes nothing). No pin loaded (the hook skipped): `git commit -n` is
   still refused by the kept prefix deny rule. `git stash` in every form (bare, `push -u`, `pop`, `apply`, `drop`,
   `clear`), also behind `git -C dir`, is refused in Bash and PowerShell, the message naming "commit WIP on your own
   branch instead" (owner decision 25-11).
@@ -207,8 +207,8 @@ update at sync for `dev`, the PATH shim, setup creates the ruleset. Order: part 
 part 3 dev channel, part 4 tools, ruleset and CI. Spec review applied 25-11: the settings repair and kept prefix
 deny rules, a per-subcommand flag table, the real plugin CLI lines with the fallback, the dev version bumped on the PR
 branch and tagged through `gh api`, ruleset, tools-list and PATH details.
-Part 1 implemented: `git-flags` parses git arguments and shell write targets; settings repairs remove exactly the
-old text rules, preserving the prefix and `core.hooksPath` guards. Routine approvals and fact fixes already run in
+Part 1 implemented: `git-flags` parses git arguments and shell write targets; an update only adds settings
+rules and takes no deny rule away (#1369). Routine approvals and fact fixes already run in
 chat. Automated verification accompanies the build; the orchestrator's real Claude Code run remains open.
 Part 2 built (25-11): `trickster update --from-chat <version>` runs the update lines (`scripts/install/plugin-update.js`);
 `trickster setup --shim | --remove-shim` (`scripts/install/shim.js`; a copied `shim-run.js` runs the nearest project's
