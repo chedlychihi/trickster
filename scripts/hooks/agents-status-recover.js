@@ -143,7 +143,7 @@ function tell(ctx, source, role, { why, refused }) {
 
 /** The main conversation's next tool use gets the queued lines, once */
 function deliver(file) {
-  const texts = lib.take(file);
+  const texts = lib.take(file, true);
   if (texts.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: texts.join("\n") } }));
 }
 

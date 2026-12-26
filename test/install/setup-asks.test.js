@@ -20,7 +20,7 @@ test("in an empty folder, without git or config, --ready --json gives every ques
   const data = JSON.parse(ok(cli(["settings", "--ready", "--json"], dir)));
   assert.deepEqual(data.sets.map((set) => set.id), ["balanced", "careful", "fast"]);
   assert.deepEqual(data.topics.map((topic) => topic.id), ["pace", "control", "agents", "messages"]);
-  assert.deepEqual(marked(data, "now"), { pace: "few", stop: "85", refine: "ask", looks: "3", build: "sonnet", review: "sonnet", lines: "6", recap: "auto", cleanup: "on" });
+  assert.deepEqual(marked(data, "now"), { pace: "few", stop: "85", refine: "ask", looks: "3", build: "sonnet", review: "sonnet", lines: "6", recap: "auto", cleanup: "on", runTokens: "off" });
   assert.match(lineOf(data, "balanced"), /2 jobs side by side.*85%/);
   assert.deepEqual(fs.readdirSync(dir), [], "reading writes nothing");
 });
@@ -74,7 +74,7 @@ test("the change list of the spec's example, word for word", { timeout: 120000 }
     "jobs at once / stories: 2 / 6 -> 3 / 8 (work profile turbo)",
     "better versions of a screen: 3 -> 1",
     "message length: 6 -> 12 lines",
-    "6 answers stay as they are",
+    "7 answers stay as they are",
   ]);
 });
 

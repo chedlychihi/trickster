@@ -22,6 +22,7 @@ const USAGE = `trickster ${VERSION}
                                       already; reads the files at the question, writes nothing
   tests why <file> | old <story>      one test file's time and cause; old: the old tests a spec's "Gone or changed" hits, without a row
   runs [--last N]                     recent check and ship runs
+  runs --story <id> [<id> …] [--since 7d] | runs --since 7d  measured costs by story, plus shared work
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--still]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)

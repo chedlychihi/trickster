@@ -57,6 +57,7 @@ much, `builderCheckOn` where (`pc` or `github`; not set: `pc`, and where the bas
 green at the head. [Values](specs/faster-changes.md), [the GitHub wait](specs/builder-check-on-github.md).
 
 `trickster tests run <file>…` runs named test files under `maxMemory`: [spec](specs/pc-stays-usable.md).
+`trickster runs --story <id> [<id> …] [--since 7d]` shows measured agent, Codex, main-conversation and check costs separately, plus shared work (one line with `--story`) and missing measurements; `runTokens` adds tokens to built, green and merged messages.
 
 Updates write the defaults and announce it: `standard` runs the affected local tests, `prGate.profiles.default: strict` the full run.
 Choices and knob overrides are `profile-set` facts; gates read the base's profile table and the clone/story choices.

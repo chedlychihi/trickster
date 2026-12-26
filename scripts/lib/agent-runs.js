@@ -7,7 +7,6 @@ const path = require("node:path");
 const { withLock, writeText } = require("./artifacts");
 const { retainRuns } = require("./retention");
 
-const MAX_FILE = 50 * 1024 * 1024;
 const MAX_LINE = 4 * 1024 * 1024;
 const CAP = 1e12;
 const OUTCOMES = ["DONE_WITH_CONCERNS", "DONE", "BLOCKED", "APPROVED", "CHANGES", "PARTIAL", "NEEDS_CONTEXT", "GREEN", "RED"];
@@ -28,7 +27,7 @@ function trusted(file, env = process.env) {
     const rel = path.relative(projects, path.resolve(file));
     if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return null;
     const stat = fs.lstatSync(file);
-    if (!stat.isFile() || stat.size > MAX_FILE) return null;
+    if (!stat.isFile()) return null;
     return fs.realpathSync.native(file) === path.join(fs.realpathSync.native(projects), rel) ? file : null;
   } catch { return null; }
 }
@@ -36,12 +35,14 @@ function trusted(file, env = process.env) {
 /** Pure: the token sums of transcript lines, one usage per message id (the last wins); null when no line has usage */
 function sumUsage(lines) {
   const byId = new Map();
-  lines.forEach((line, i) => {
+  let i = 0;
+  for (const line of lines) {
+    i += 1;
     let entry;
-    try { entry = JSON.parse(line); } catch { return; }
+    try { entry = JSON.parse(line); } catch { continue; }
     const usage = entry?.message?.usage;
     if (usage && typeof usage === "object") byId.set(typeof entry.message.id === "string" ? entry.message.id : `#${i}`, usage);
-  });
+  }
   if (!byId.size) return null;
   const sums = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
   for (const usage of byId.values()) for (const [key, name] of Object.entries(FIELDS)) sums[key] = Math.min(CAP, sums[key] + count(usage[name]));
@@ -52,25 +53,9 @@ function sumUsage(lines) {
 function tokensOf(file, env = process.env) {
   const safe = trusted(file, env);
   if (!safe) return null;
-  const lines = [];
-  let handle;
   try {
-    handle = fs.openSync(safe, "r");
-    const chunk = Buffer.alloc(1 << 20);
-    let rest = "";
-    let skipping = false;
-    let total = 0;
-    for (let n; (n = fs.readSync(handle, chunk, 0, chunk.length, null)) > 0;) {
-      total += n;
-      if (total > MAX_FILE) return null;
-      const parts = (rest + chunk.toString("utf8", 0, n)).split("\n");
-      rest = parts.pop();
-      for (const part of parts) { if (!skipping && part.length <= MAX_LINE) lines.push(part); skipping = false; }
-      if (rest.length > MAX_LINE) { rest = ""; skipping = true; }
-    }
-    if (rest && !skipping) lines.push(rest);
-    return sumUsage(lines);
-  } catch { return null; } finally { if (handle !== undefined) try { fs.closeSync(handle); } catch { /* closed */ } }
+    return sumUsage(require("./transcript").lines(safe, { max: MAX_LINE }));
+  } catch { return null; }
 }
 
 /** Tolerant read: the parsing rows of the file, a bad line skipped */
@@ -88,6 +73,7 @@ function appendAgentRun({ state, config }, { input, mine, story, report, plain, 
     agentId: typeof input.agent_id === "string" ? input.agent_id.replace(/[^\w.-]/g, "").slice(0, 60) : null,
     at: new Date(now).toISOString(), seconds: Number.isFinite(since) && since <= now ? Math.round((now - since) / 1000) : null,
     tokens: tokensOf(input.agent_transcript_path, env), outcome: outcomeOf(report), line: firstLine(report), ...(plain ? { plain } : {}) };
+  if (row.role === "unknown" && !row.tokens && row.seconds == null) return null;
   withLock(file, () => writeText(file, [...retainRuns(readRows(file), { ...(config?.state || {}), now }), row].map((one) => `${JSON.stringify(one)}\n`).join("")), { timeoutMs: 3000 });
   return row;
 }
@@ -99,4 +85,4 @@ function readAgentRuns(state, now = Date.now(), limit = 50) {
     .map((row) => ({ ...row, line: firstLine(row.line), at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, limit);
 }
 
-module.exports = { trusted, appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };
+module.exports = { MAX_LINE, trusted, appendAgentRun, readAgentRuns, tokensOf, sumUsage, outcomeOf, roleOk };

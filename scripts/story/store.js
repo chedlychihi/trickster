@@ -236,6 +236,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       }
       Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
     }
+    if (fact.kind === "built") require("../lib/cost").built(api, { ...fact, story });
     // a merge whose card or spec asks for a real run waits for its first use (owner 29-11)
     if (Facts.isWork(fact) && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     // a typed --force is a problem for the retro (#395); story undo's forced fact is not
