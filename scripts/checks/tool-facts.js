@@ -6,7 +6,6 @@
 const { testsWrittenOf } = require("../story/cards");
 const { currentMode } = require("../lib/workflow-mode");
 const { branchCommits, testsFirst, isCodeFile } = require("./feature-tests");
-const { hotfixOf } = require("./hotfix");
 
 const light = (root, config) => { try { return currentMode(root, config) === "Light"; } catch { return false; } };
 const hasFact = (store, id, kind) => require("../story/facts").readFacts(store.factsFile).facts
@@ -16,7 +15,7 @@ const withBase = (store, base) => ({ ...store, config: { ...store.config, branch
 /** Before the gates: the Tests first commit becomes the story's tests-written fact when no agent wrote one */
 function recordTestsWritten(root, store, story, { branch, base }) {
   if (!require("./feature-tests").mayNeedTests(story, store.config) || testsWrittenOf(store, story.id, branch)) return;
-  const hotfix = hotfixOf(root, withBase(store, base), story, "HEAD").fits;
+  const hotfix = require("./hotfix").hotfixOf(root, withBase(store, base), story, "HEAD").fits;
   if (!hotfix && !light(root, store.config)) return;
   const { tests } = testsFirst(branchCommits(root, withBase(store, base), "HEAD"), store.config);
   if (!tests.length) return;
