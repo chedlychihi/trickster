@@ -41,7 +41,7 @@ const wrong = (commands, refused, options = {}) => (options.tool ? [options.tool
 /** Both lists at once, so one failure names every wrong line */
 const check = (refused, passing, options) => assert.deepEqual({ notRefused: wrong(refused, true, options), notPassing: wrong(passing, false, options) }, { notRefused: [], notPassing: [] });
 
-const FORMS = ["2>&1", ">&1", "1>&2", ">&2", ">&-", ">&1-", "<&3", "<&-", "*>&1", "3>&1", ">&log", ">& log", "&>log", "&> log", "&>>log", "&>> log", ">|log", ">| log"];
+const FORMS = ["2>&1", ">&1", "1>&2", ">&2", ">&-", ">&1-", "<&3", "<&-", "<&$fd", "<&${fd}", "<&\"$fd\"", "*>&1", "3>&1", ">&log", ">& log", "&>log", "&> log", "&>>log", "&>> log", ">|log", ">| log"];
 
 test("1: a skip flag after any redirect form is refused on a commit and a push", { timeout: 120000 }, () => {
   check(FORMS.flatMap((r) => [`git commit -m x ${r} -n`, `git commit ${r} -nm x`, `git commit -m x ${r} --no-verify`, `git push ${r} --no-verify`]),
@@ -144,4 +144,22 @@ test("13: an owner command with a variable after a redirect is refused for the m
   const status = (command, tool) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "hooks", "fact-guard.js")],
     { cwd: dir, input: JSON.stringify({ tool_name: tool, cwd: dir, tool_input: { command } }), env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, windowsHide: true, timeout: 30000 }).status;
   for (const tool of TOOLS) assert.deepEqual(lines.map((line) => status(line, tool)), [2, 0, 0], tool);
+});
+
+test("14: a subagent's verb is refused past a descriptor held in a variable", { timeout: 120000 }, () => {
+  check(["$fd", "${fd}", '"$fd"'].map((fd) => `trickster story <&${fd} done 5`), [], { agent: true });
+});
+
+test("15: a clock an earlier hook of the process started does not refuse a redirected commit", { timeout: 120000 }, () => {
+  for (const tool of TOOLS) {
+    clock.start = performance.now() - 60000;
+    let err = "";
+    const code = runGates({ tool_name: tool, cwd: dir, tool_input: { command: "git commit -m x 2>&1" } }, GATES, { err: (text) => { err += text; }, out() {} });
+    assert.deepEqual([code, err], [0, ""], tool);
+  }
+});
+
+test("16: a redirect before the verb does not hide it", { timeout: 120000 }, () => {
+  const lines = ["</dev/null git commit -n", "git </dev/null commit -n", "git 2>/dev/null commit -n"];
+  check(lines, lines.map((line) => line.replace(" -n", "")));
 });
