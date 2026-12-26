@@ -8,6 +8,7 @@ const { gitIn, templateSet } = require("../helpers/project");
 const { shipping, put } = require("../helpers/ship");
 const { gating } = require("../helpers/merge-gate");
 const { parallel } = require("../helpers/parallel-builds");
+const { cardText } = require("../helpers/planner-specs");
 
 const T = { timeout: 300000 };
 const template = templateSet();
@@ -37,10 +38,10 @@ test("journey hotfix: in Normal mode a small fix with its test ships with no spe
   const p = gating(t, { prGate: { profiles: { standard: { review: "one" } } }, template });
   onMain(p, { "A/input.js": code(5) });
   assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
-  const tests = hotfix(p, { "A/input.js": code(5, "w") });
+  hotfix(p, { "A/input.js": code(5, "w") });
   const ship = p.run("ship", [...p.args, "--story", "1"]);
   assert.equal(ship.status, 0, say(ship));
-  assert.deepEqual(written(p).map((one) => one.data.commit), [tests]);
+  assert.deepEqual(written(p), [], "no stored fact: every gate judges the head");
   const sha = p.publish();
   const early = p.merge();
   assert.equal(early.status, 1, say(early));
@@ -54,16 +55,15 @@ test("journey hotfix: in Normal mode a small fix with its test ships with no spe
 });
 
 for (const mode of ["Normal", "Turbo"]) {
-  test(`${mode} mode: the check records tests-written for a diff that fits, and no built fact`, T, (t) => {
+  test(`${mode} mode: the check passes a diff that fits and stores no fact`, T, (t) => {
     const p = shipping(t, { template });
     onMain(p, { "A/input.js": code(5) });
     assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
     p.git("config", "trickster.mode", mode);
-    const tests = hotfix(p, { "A/input.js": code(5, "w") });
+    hotfix(p, { "A/input.js": code(5, "w") });
     const run = p.run("check", ["--story", "1"]);
     assert.equal(run.status, 0, say(run));
-    assert.deepEqual(written(p).map((one) => [one.data.commit, one.data.branch]), [[tests, "feature/x"]]);
-    assert.equal(facts(p).filter((one) => one.kind === "built").length, 0);
+    assert.deepEqual(facts(p).filter((one) => ["tests-written", "built"].includes(one.kind)), []);
   });
 }
 
@@ -127,4 +127,23 @@ test("journey not a hotfix: a feature story meets today's refusal and no hotfix 
   const p = claimed(t, { kind: "feature" });
   const run = stopped(p);
   assert.doesNotMatch(run.stderr, /hotfix/i);
+});
+
+test("journey not a hotfix: a checked fix that grows meets the tests gate and the spec gate again", T, (t) => {
+  const p = shipping(t, { template });
+  onMain(p, { "A/input.js": code(5) });
+  assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
+  hotfix(p, { "A/input.js": code(5, "w") });
+  const first = p.run("check", ["--story", "1"]);
+  assert.equal(first.status, 0, say(first));
+  for (let at = 1; at <= 6; at += 1) p.commit(`A/more${at}.js`, code(100), `Grow ${at}`);
+  const ship = p.run("ship", [...p.args, "--story", "1"]);
+  assert.notEqual(ship.status, 0, say(ship));
+  assert.match(say(ship), /missing tests-written fact/);
+  const card = path.join(p.dir, "card é.md");
+  fs.writeFileSync(card, cardText("A/**"));
+  const save = p.run("story", ["card", "save", "1", card], { cwd: p.main });
+  assert.notEqual(save.status, 0, say(save));
+  const ready = p.run("story", ["spec-ready", "1"], { cwd: p.main });
+  assert.match(say(ready), /the spec is not ready/);
 });

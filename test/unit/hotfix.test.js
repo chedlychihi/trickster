@@ -43,28 +43,21 @@ function scene(t, config = {}) {
     gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", message);
   };
   p.fix = (files = FIX, tests = NEW_TEST) => { p.commit(tests, "Tests first: it (failing)"); p.commit(files); };
-  p.ask = ({ kind = "fix", branch = "feature/x", root = p.main } = {}) => {
+  p.ask = ({ kind = "fix", route, branch = "feature/x", root = p.main } = {}) => {
     const file = path.join(ROOT, "scripts", "checks", "hotfix.js");
     assert.ok(fs.existsSync(file), "scripts/checks/hotfix.js (hotfixOf) is not built");
-    return require(file).hotfixOf(root, openStore(root), { id: 1, kind }, branch);
+    return require(file).hotfixOf(root, openStore(root), { id: 1, kind, ...(route ? { route: { path: route } } : {}) }, branch);
   };
   return p;
 }
-function fits(p, options) {
-  const got = p.ask(options);
-  assert.equal(got.fits, true, got.why);
-}
+const fits = (p, options) => { const got = p.ask(options); assert.equal(got.fits, true, got.why); };
 function refused(p, why, options) {
   const got = p.ask(options);
   assert.equal(got.fits, false, "it must not fit");
   if (why) assert.equal(got.why, why);
 }
 
-test("fits: a fix with one changed line and a test committed first", T, (t) => {
-  const p = scene(t);
-  p.fix();
-  fits(p);
-});
+test("fits: a fix with one changed line and a test committed first", T, (t) => { const p = scene(t); p.fix(); fits(p); });
 
 test("fits: change notes and an appended line in an existing test stand beside the one code file", T, (t) => {
   const p = scene(t);
@@ -203,4 +196,61 @@ test("refuses when the base's config cannot be read", T, (t) => {
   const got = p.ask();
   assert.equal(got.fits, false);
   assert.match(got.why, UNREAD);
+});
+
+test("refuses a story on the risky route", T, (t) => {
+  const p = scene(t);
+  p.fix();
+  refused(p, "the story is on the risky route; a hotfix never is", { route: "risky" });
+});
+
+for (const [kind, file] of [["rule", "rules/gate.md"], ["skill", "skills/way/SKILL.md"], ["agent", "agents/reader.md"], ["project instruction", "CLAUDE.md"]]) {
+  test(`refuses a text as guarded: ${kind}`, T, (t) => {
+    const p = scene(t);
+    put(p.main, file, "one\n");
+    p.git("add", "-A"); p.git("commit", "-qm", "text");
+    gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+    p.fix({ [file]: "two\n" });
+    refused(p, guarded(file));
+  });
+}
+
+test("this repository's own list guards its gate files", T, () => {
+  const { riskyHit } = require("../../scripts/story/route");
+  const { loadConfig } = require("../../scripts/lib/config");
+  const files = ["scripts/story/spec-ready.js", "scripts/story/overlap.js", "scripts/story/facts.js", "scripts/story/fact-check.js", "scripts/lib/config.js"];
+  assert.deepEqual(files.filter((file) => riskyHit([file], loadConfig(ROOT), ROOT) === null), []);
+});
+
+/** an index entry no working file backs (a link, a submodule) */
+const entry = (tree, mode, hash, file) => gitIn(tree, "update-index", "--add", "--cacheinfo", `${mode},${hash},${file}`);
+
+test("refuses a link as the one changed file", T, (t) => {
+  const p = scene(t);
+  p.commit(NEW_TEST, "Tests first: it (failing)");
+  entry(p.wt, "120000", gitIn(p.wt, "rev-parse", "HEAD:b.js").trim(), "a.js");
+  gitIn(p.wt, "commit", "-qm", "Fix it");
+  refused(p, "a.js is a link or a submodule; a hotfix changes a file");
+});
+
+test("refuses a submodule as the one changed file", T, (t) => {
+  const p = scene(t);
+  const [one, two] = [p.git("rev-parse", "HEAD~1").trim(), p.git("rev-parse", "HEAD").trim()];
+  entry(p.main, "160000", one, "dep");
+  p.git("commit", "-qm", "a submodule");
+  gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+  put(p.wt, "test/a.test.js", "// failing\n");
+  gitIn(p.wt, "add", "test/a.test.js"); gitIn(p.wt, "commit", "-qm", "Tests first: it (failing)");
+  entry(p.wt, "160000", two, "dep");
+  gitIn(p.wt, "commit", "-qm", "Fix it");
+  refused(p, "dep is a link or a submodule; a hotfix changes a file");
+});
+
+test("fits: an executable file", T, (t) => {
+  const p = scene(t);
+  gitIn(p.main, "update-index", "--chmod=+x", "a.js");
+  p.git("commit", "-qm", "executable");
+  gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+  p.fix();
+  fits(p);
 });
