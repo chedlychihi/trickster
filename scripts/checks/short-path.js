@@ -9,6 +9,7 @@ const { slash, names } = require("./files");
 const { riskyHit } = require("../story/route");
 const { parseConfig, loadConfig, CONFIG_FILE } = require("../lib/config");
 const { profileOf } = require("../lib/workflow-mode");
+const { diskPaths } = require("../../hooks/stub-parts");
 
 const STEERING = /(?:^|\/)(?:claude|claude\.local|agents)\.md$|^(?:\.claude|agents|skills|rules|docs\/rules)\/|(?:^|\/)\.claude\/commands\/.+\.md$|^commands\/.+\.md$/;
 const LOADS = /(?:^|[\s(])@(?:~?\.{0,2}\/|[\w-]+\/|[\w./-]*\.[A-Za-z0-9]+)[^\s)`'"]*|!`[^`]*`?/g;
@@ -42,13 +43,24 @@ function reviewedBefore(list, refs, named) {
 
 const real = (file) => { try { return fs.realpathSync.native(file); } catch { return file; } };
 const within = (top, file) => { const rel = path.relative(top, file); return rel.split(path.sep)[0] !== ".." && !path.isAbsolute(rel); };
-/** #1230: git refuses a path outside the repository, and no diff holds one; another spelling of an inside path stays */
-const inRepo = (root, file) => { const at = path.resolve(root, slash(file)); return within(root, at) || within(real(root), real(at)); };
+// a missing file (the change deletes it) resolves through its nearest existing parent
+const realNear = (file) => { try { return fs.realpathSync.native(file); } catch { const up = path.dirname(file); return up === file ? file : path.join(realNear(up), path.basename(file)); } };
+/** #1230: a configured path's repository-relative names; none outside every checkout (git refuses such a path). Its own
+ * checkout is read from disk (main or any worktree, nested ones too), so no git starts */
+function repoNames(root, file) {
+  const at = path.resolve(root, slash(file)), to = realNear(at);
+  let dir = path.dirname(to);
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) dir = path.dirname(dir); // a folder the change deletes
+  const there = diskPaths(dir, {}), here = diskPaths(root, {});
+  const names = within(root, at) ? [path.relative(root, at)] : [];
+  if (there && here && real(there.common) === real(here.common)) names.push(path.relative(there.top, to));
+  return names.filter(Boolean);
+}
 
 /** The lower-case names of the steering texts: the fixed places, the config's files, and all they import with @path at any of `revs` */
 function steeringSet(root, config, revs, files, run = git) {
   const named = [config.playbook?.team, config.playbook?.owner, config.traps?.file, ...(config.extensions || []).filter((one) => one.kind === "override").map((one) => one.file)]
-    .filter((file) => file && inRepo(root, file)).map(lower);
+    .filter(Boolean).flatMap((file) => repoNames(root, file)).map(lower);
   const direct = (file) => STEERING.test(file) || named.includes(file);
   const set = new Set(files.map(lower).filter(direct));
   for (const rev of revs) {
