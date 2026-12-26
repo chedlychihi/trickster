@@ -13,11 +13,16 @@ const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const T = { timeout: 120000 };
 
-/** A project with the night run on, so the list is read as unattended work reads it */
-function night(t, config = {}) {
+/** A project with no night run */
+function day(t, config = {}) {
   const env = {};
   const p = storyProject(t, config, env);
   Object.assign(env, ghEnv(p.dir));
+  return p;
+}
+/** A project with the night run on, so the list is read as unattended work reads it */
+function night(t, config = {}) {
+  const p = day(t, config);
   seedState(trustDir(p.main), { nightRun: entry("12:00") });
   return p;
 }
@@ -46,7 +51,7 @@ test("--ready lists the stories above the line in line order, the counts last, n
 });
 
 test("--ready reads left out before a missing spec: on hold, risky route, too big", T, (t) => {
-  const p = night(t);
+  const p = day(t);
   add(p, "feature", "Held é", "Risky é", "Big é");
   p.ok("line", "after", "3");
   p.ok("set", "1", "--needs", "a key from the owner é"); // and no spec: the hold still comes first
@@ -169,7 +174,7 @@ test("--ready without a line still reads starts after and waits for a place", T,
 });
 
 test("--ready names both reasons of an unstarted risky or too big story with an open question", T, (t) => {
-  const p = night(t);
+  const p = day(t);
   add(p, "feature", "Asked risky é", "Proposed big é");
   p.ok("line", "after", "2");
   p.ok("set", "1", "--needs", "a token é");
@@ -192,4 +197,18 @@ test("--ready checks shared files and places of a story whose agreed spec is not
   const lines = listed(p);
   reads(lines, 2, /ready, starts after #1\b/);
   reads(lines, 3, /ready, waits for a place/);
+});
+
+// #1289 part B: in a night run a risky story is read by its spec, not left out
+test("--ready in a night run reads a risky story's spec: needs your answer, spec first", T, (t) => {
+  const p = night(t);
+  add(p, "feature", "No Owner line é", "Recommended é", "No spec é");
+  p.ok("line", "after", "3");
+  spec(p, 1, { owner: null });
+  spec(p, 2, { owner: "unattended" });
+  for (const id of [1, 2, 3]) patch(p, id, { route: { path: "risky" } });
+  const lines = listed(p);
+  reads(lines, 1, /needs your answer: .*docs\/specs\/ready-1\.md/);
+  reads(lines, 2, /needs your answer: risky: its spec needs your yes/);
+  reads(lines, 3, /trickster writes its spec first/);
 });

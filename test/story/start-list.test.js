@@ -8,6 +8,8 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { ROOT, templateSet } = require("../helpers/project");
 const { intake } = require("../helpers/retro-intake");
+const { seedState, entry } = require("../helpers/switch");
+const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const tpls = templateSet();
@@ -145,4 +147,17 @@ test("a start below the line is told the command that exists: story accept", { t
   assert.equal(hook.status, 2, hook.stderr);
   assert.match(hook.stderr, /below the line: trickster story accept 3\b/);
   assert.doesNotMatch(hook.stderr, /story triage/);
+});
+
+// #1289 part B
+test("in a night run a risky story without the owner's yes says so to can-start and the hook; by day, or with tests written, it does not", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const held = /risky: its spec needs your yes/;
+  assert.doesNotMatch(p.canStart(1).text, held, "by day");
+  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  const asked = p.canStart(1);
+  assert.equal(asked.status, 1, asked.text);
+  assert.equal(lineOf(p.startAgent("builder", 1).stderr, held), lineOf(asked.text, held));
+  p.ok("fact", "1", "tests-written", "--force", "test setup: no tool wrote it", "--by", "test-writer", "--data", JSON.stringify({ branch: "feature/x", commit: "abc1234", failing: 1 }));
+  assert.doesNotMatch(p.canStart(1).text, held, "work already begun goes on");
 });

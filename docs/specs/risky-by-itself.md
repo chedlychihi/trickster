@@ -226,4 +226,5 @@ Owner: agreed 26-12, values f5d31a91, main c1d561114
 
 ## Status
 - Draft; all three reads taken. Not tried: no code path above was run, only that `merge $p --auto` in a shell loop matches no logged call.
-- Next: tests first.
+- Tests first: written and failing (the "Tests first:" commit).
+- Next: the build.
