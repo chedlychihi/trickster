@@ -61,7 +61,7 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
     `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), list updated, session hand-off saved,
     then `trickster story status`: it and `status.md` are the night report, no other report file.
-- A night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
+- First the lens pair (`batch.md`, "Line reached"); a night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
   next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (keys unset; profile `night` returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the

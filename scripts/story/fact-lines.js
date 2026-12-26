@@ -33,14 +33,54 @@ function factOf(line, role) {
 const FOR_YOU = /^for-you:\s*/i;
 const TECHNICAL = [/\b(?=[0-9a-f]*\d)[0-9a-f]{7,}\b/i, /[\w.-]+[\\/][\w.-]+|\b[\w-]+\.(js|jsx|json|md|css|ts|py|png|txt|yml)\b/i, /#\d/, /`/, /\b[A-Z]+_[A-Z_]+\b|\b(DONE|PARTIAL|BLOCKED|NEEDS_CONTEXT|APPROVED|CHANGES|GREEN|RED)\b/];
 const plainOf = (words) => (words && [...words].length <= 140 && !TECHNICAL.some((one) => one.test(words)) ? words : undefined);
-/** The lines that count as a report: a for-you line alone never does */
-const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line));
+// #1293: `open: <what>` names what must stop the automatic ship, `open: none` says nothing does; read in any markdown dress,
+// as a table row, or as the lines under an `Open` heading
+const OPEN = /^(?:(?:[>#*+|-]|\d+[.)]|\[[ xX]?\])\s*)*[*_`]*open[*_`]*\s*[:|][*_`]*\s*/i;
+const OPEN_HEAD = /^#+\s*[*_`]*open[*_`]*$/i;
+const TRAILER = /^(#|(fact|verdict|for-you|not run|probe|processes left):)/i;
+const NONE = /^none\.?(\s*\([^()]*\))?\.?$/i;
+
+/** The lines under an `Open` heading, up to a blank line, the next heading or the report's trailing lines */
+function sectionOf(lines) {
+  const said = [];
+  for (const line of lines) {
+    if (TRAILER.test(line) || OPEN.test(line) || (!line && said.length)) break;
+    if (line) said.push(line.replace(/^(?:(?:[>*+|-]|\d+[.)]|\[[ xX]?\])\s+)*[*_`]*/, ""));
+  }
+  return said.length || lines.some((line) => OPEN.test(line)) ? said : [""];
+}
+/** The lines that count as a report: a for-you or open line alone never does */
+const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line) && !OPEN.test(line));
+
+/** The one reading of a report's raw text, wherever its open lines stand: the open problem, "" for none, null when it says nothing */
+function openOf(text) {
+  const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim());
+  const said = lines.flatMap((line, at) => (OPEN.test(line) ? [line.replace(OPEN, "")] : OPEN_HEAD.test(line) ? sectionOf(lines.slice(at + 1)) : []))
+    .map((one) => one.replace(/[*_`|\s]+$/, ""));
+  const problem = said.find((one) => !NONE.test(one));
+  return problem === undefined ? (said.length ? "" : null) : problem || "(not named)";
+}
+
+/** Does a built report wait for the main conversation? `open` (openOf's answer) decides; a report that says nothing
+ *  waits on DONE_WITH_CONCERNS or PARTIAL unless `green()`: the end check is green at its commit */
+function concernsOf(first, open, green) {
+  if (/^\W*BLOCKED\b/.test(first || "")) return true;
+  if (typeof open === "string") return open !== "";
+  return /^\W*(DONE_WITH_CONCERNS|PARTIAL)\b/.test(first || "") && !green();
+}
+
+/** concernsOf over a report file (#1293: the Codex job's); one that cannot be read holds */
+function heldByFile(file, green) {
+  let text;
+  try { text = require("node:fs").readFileSync(file, "utf8"); } catch { return true; }
+  return concernsOf(text, openOf(text), green);
+}
 
 /** The fact and verdict lines ending a report (its text, or lines already kept), as written: the block after the last other line */
 function linesOf(text) {
   if (Array.isArray(text)) return text;
   const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you):/i.test(line)) + 1);
+  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you):/i.test(line) && !OPEN.test(line)) + 1);
 }
 
 /** The fact and verdict lines of a report text that sit before other text (they are not the last lines, so they count for nothing) */
@@ -58,6 +98,7 @@ function parseReport(text, role) {
   let plain;
   for (const line of linesOf(text)) {
     if (FOR_YOU.test(line)) { plain = plainOf(line.replace(FOR_YOU, "").trim()); continue; }
+    if (OPEN.test(line)) continue; // read by concernsOf
     if (/^verdict:/i.test(line)) { said ??= line; continue; }
     const one = factOf(line, role);
     if (one.why) bad.push({ line, kind: one.kind, why: one.why });
@@ -108,4 +149,4 @@ const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Des
 /** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
 const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
 
-module.exports = { gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };
+module.exports = { openOf, concernsOf, heldByFile, gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };
