@@ -143,7 +143,10 @@ The first read of a 490 MB record is not tried; it happens once, in `runs` or a 
 | `scripts/settings/ready-table.js`, `scripts/lib/config-work.js` | `runTokens` | `ready.js`, `ready-list.js`, `asks.js` |
 | `rules/chat-messages.md`, `docs/checks.md`, new `docs/changes/1247-count-all.md` | one line each | agents |
 
-**Gone or changed**: changed `runs.jsonl` rows (`runs`, A: `kind: "main"` and `"codex"`, `for`, helper rows gone); other readers filter by `kind` (grep of each not tried).
+**Gone or changed**: changed `appendAgentRun` (A), changed `tokensOf` (A).
+
+New in the run log: `kind: "main"` and `"codex"` rows and the field `for`; helper rows go. Every reader must still filter by `kind`: the builder greps each one first.
+
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
