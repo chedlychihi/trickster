@@ -194,6 +194,17 @@ function nightOver() {
   } catch { return null; } // never blocks the prompt
 }
 
+/** #1318: the preparation, after the owner's accepted night phrase (the switch hook ran first), else null */
+function nightStart(payload) {
+  try {
+    if (payload.agent_id) return null;
+    const [name, value, cap] = require("./switch-chat").wordsOf(payload.prompt) || [];
+    const Switches = require("../lib/switches");
+    if (name?.toLowerCase() !== "nightrun" || value === "off" || (cap !== undefined && !Switches.isNightCap(Number(/^(\d+)\s*%?$/.exec(cap)?.[1])))) return null;
+    return Switches.nightOn(process.env.CLAUDE_PROJECT_DIR || process.cwd()) ? require("../story/ready-list").PREPARATION : null;
+  } catch { return null; /* never blocks the prompt: the line is only advice */ }
+}
+
 function main(raw) {
   let payload;
   try { payload = JSON.parse((raw ?? fs.readFileSync(0, "utf8")) || "{}"); } catch { return 0; } // unreadable input: never block the prompt
@@ -203,7 +214,7 @@ function main(raw) {
   let read;
   const settingsFor = (root) => (read ||= require("../lib/workflow-mode").settingsOf(root)); // one settings read a prompt
   const report = typeof payload?.prompt === "string" && !user; // the frame of an agent's report (the text itself is never read further)
-  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
+  const additionalContext = [pluginLine(payload?.session_id), report ? newsLine() : null, user ? endedLine(settingsFor) : null, user ? endAway(payload?.prompt, settingsFor) : null, user ? nightOver() : null, user ? nightStart(payload) : null, user ? promptContext(payload?.prompt) : null, user ? missLine(payload.prompt) : null, user ? require("./context-size").warningLine(payload, process.env.CLAUDE_PROJECT_DIR || payload?.cwd || process.cwd()) : null].filter(Boolean).join("\n") || null;
   const systemMessage = setupLines(payload);
   if (additionalContext || systemMessage) process.stdout.write(JSON.stringify({ ...(additionalContext ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext } } : {}), ...(systemMessage ? { systemMessage } : {}) }));
   return 0;

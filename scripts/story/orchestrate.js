@@ -148,11 +148,12 @@ function limitLines(store, cwd) {
   return [`weekly stop: ${stop === "off" ? "off" : `${stop}%`} (modes.usageCap)`, require("../lib/switches").switchLine(cwd, "nightRun")];
 }
 
-/** `trickster story orchestrate [--fix] [--no-status] [--limits]` → exit code */
+/** `trickster story orchestrate [--fix] [--no-status] [--limits] [--ready]` → exit code */
 async function main(rest, { store, env, out, cwd = process.cwd(), caller = () => env.TRICKSTER_AGENT }) {
   // first: nothing below may hide them. The session start (--no-status) leaves them out (its text budget): --limits is read before each job
-  if (rest.includes("--limits") || !rest.includes("--no-status")) for (const line of limitLines(store, cwd)) out(line);
+  if (rest.includes("--limits") || !(rest.includes("--no-status") || rest.includes("--ready"))) for (const line of limitLines(store, cwd)) out(line);
   if (rest.includes("--limits")) return 0;
+  if (rest.includes("--ready")) { for (const line of require("./ready-list").lines(store)) out(line); return 0; } // #1318: reads only, no lock
   let release;
   try { release = acquireCoordinator(path.join(store.dir, "coordinator.json")); } catch (error) { out(error.message); return 1; }
   try {

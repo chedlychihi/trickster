@@ -1,0 +1,64 @@
+// `trickster story orchestrate --ready` (#1318, docs/specs/night-start.md, "The list"): one row per open story above the
+// line, first match wins. No rule of its own: the reasons come from assess, readRefusal, startsOf, heldBig and needsTests.
+// Reads only, no agent, no GitHub call. Test: test/story/ready-list.test.js.
+const { aboveLine } = require("./one-list");
+const { assess, readRefusal } = require("./spec-ready");
+const { startsOf } = require("./next-start");
+const { heldBig } = require("./spec-parts");
+const { needsTests } = require("./cards");
+const { openProposals } = require("./needs-you");
+const { mergedOf, shortName } = require("./planner");
+const { oneLine } = require("./text");
+const Facts = require("./facts");
+
+/** The line an accepted night phrase and `work --away` add */
+const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`): 1. run `trickster story orchestrate --ready` and show it. 2. ask every open question in one plain message (never the question tool), each with a recommendation; the night\'s four questions join that message. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer. 5. a list already shown in this conversation: only take the new end time.';
+
+const STARTED = ["tests", "building", "checks", "look", "merge"];
+const GROUPS = ["ready", "needs your answer", "spec first", "running", "goes on", "left out"];
+const plain = (line) => oneLine(String(line).split("\n")[0].replace(/^#\d+: (?:the spec is not ready: )?/, "")).slice(0, 160);
+
+/** → [group, row text] for one story; `wait` is startsOf's reason, if any */
+function rowOf(store, item, wait) {
+  const hold = item.hold || item.stage === "hold";
+  if (hold) return ["left out", "left out: on hold"];
+  const started = item.agent || STARTED.includes(item.stage); // work under way is never left out
+  const out = !started && (item.route?.path === "risky" || heldBig(item)) ? `left out: ${item.route?.path === "risky" ? "risky route" : "too big"}` : "";
+  // both reasons: an answer does not make a left-out story one to start
+  const ask = (what) => ["needs your answer", `needs your answer: ${oneLine(what).slice(0, 160)}${out ? `; ${out}` : ""}`];
+  if (item.needs) return ask(item.needs);
+  const proposal = openProposals(item)[0];
+  if (proposal) return ask(proposal.text);
+  if (out) return ["left out", out];
+  let spec, unread;
+  try {
+    spec = assess(store, item, { readOnly: true });
+    unread = spec.line ? null : readRefusal(store, item);
+  } catch (error) { spec = { line: `the spec check failed (${error.message})` }; } // never `ready` on an error
+  if (["no-owner", "values-changed"].includes(spec.reason)) return ask(spec.file);
+  if (item.agent) return ["running", "running"];
+  if (STARTED.includes(item.stage)) return ["goes on", `goes on: ${item.stage}`];
+  if (["no-spec", "no-critic"].includes(spec.reason)) return ["spec first", "trickster writes its spec first"];
+  if (spec.line || unread) return ["spec first", `trickster finishes its spec first: ${plain(spec.line || unread)}`];
+  const after = /^(?:waits for|shares .* with) (#\d+(?:, #\d+)*)$/.exec(wait || "");
+  if (after) return ["ready", `ready, starts after ${after[1]}`];
+  if (wait === "all places taken") return ["ready", "ready, waits for a place"];
+  return ["ready", needsTests(item, store.config) ? "ready" : "ready, no spec needed"];
+}
+
+/** The rows in line order, then the counts */
+function lines(store) {
+  const list = store.read();
+  const merged = new Set(mergedOf(list, Facts.readFacts(store.factsFile).facts, store.clone()).map((one) => one.id));
+  // an empty `ready`: without it a list with no line has no blocked rows, and every row would read ready
+  // all `agreed`: assess judges the specs, and startsOf says "no agreed spec" before it looks at files and places
+  const judged = { ...list, items: list.items.map((item) => ({ ...item, agreed: true })) };
+  const waits = new Map(startsOf(judged, { store, ready: new Set() }).blocked.map(({ item, reason }) => [item.id, reason]));
+  const rows = aboveLine(list).filter((item) => item.stage !== "done" && !item.inbox && !merged.has(item.id))
+    .map((item) => [item, rowOf(store, item, waits.get(item.id))]);
+  const counts = GROUPS.map((group) => [group, rows.filter(([, row]) => row[0] === group).length]).filter(([group, count]) => count || group === "ready");
+  return [...rows.map(([item, row]) => `#${item.id} (${oneLine(shortName(item.title))}): ${row[1]}`),
+    `${rows.length} above the line: ${counts.map(([group, count]) => `${count} ${group}`).join(", ")}`];
+}
+
+module.exports = { lines, rowOf, PREPARATION };
