@@ -74,7 +74,7 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 - After each own push (`bringIn`, the Version commit of `devHead`), a proven own run writes the new head into its `starts` row.
 - The error text of `mayMerge` stays. Only the `merge refused` row shows the short reason, read from the mark, also for a story risky only by its files: `risky: waits for you, type "risky merge on"`.
 - The row ends with `trickster merge <pr> --auto`, added after the 200-character cut. A refusal that waits for the owner keeps its own words ("with their yes, …") and gets no command.
-- `refusalOf`, in this order: (1) a `trickster: ` line after the last `queued behind` line is the refusal; (2) the PR's entry is in the queue, or the merge lock's process is alive: quiet; (3) else `its queued merge never ran`, with that command.
+- `refusalOf`, in this order: (1) a `trickster: ` line after the last `queued behind` line is the refusal; (2) the merge lock's process is alive: quiet, a queued entry alone is not (a holder that died first left it, seen 26-12); (3) else `its queued merge never ran`, with that command.
 - `tell` gets the head the run's row holds. Before it asks for a session, it appends `trickster: <first line of the reason>` to `auto-merge-<id>.log`. No `starts` row with that PR and head: no log line.
 
 ### B: night start
