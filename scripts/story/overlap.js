@@ -22,20 +22,37 @@ const clash = (a, b, folder) => Cards.covers(a, b) || Cards.covers(b, a) || (fol
 function changedOn(store, branch, run) {
   const base = store.config?.branches?.base || "main", cwd = fs.realpathSync.native(store.root);
   for (const from of [remoteBase(base), base]) {
-    const done = run(["-c", "core.quotepath=off", "diff", "--name-only", `${from}...${branch}`], { cwd, timeout: TIMEOUT });
+    const done = run(["-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", `${from}...${branch}`], { cwd, timeout: TIMEOUT });
     if (!done.error && done.status === 0) return lf(done.stdout).split("\n").filter(Boolean);
   }
   return null;
 }
 
 const specOrTest = (file) => /^docs\/specs\//.test(file) || /(^|\/)(tests?|__tests__)\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
-/** A story that came free by itself (the mark `freed`, waits.js) whose branch holds only spec and test files and has no open PR is no work in flight (#931); git or gh cannot tell: it still counts */
-function quiet(store, item, entry, { git, prMap }) {
-  if (!item.freed) return false;
-  const changed = changedOn(store, entry.branch, git || runGit);
-  if (!changed?.length || !changed.every(specOrTest)) return false;
-  const seen = prMap(); // null: gh unread, never "no pull requests"
-  return Boolean(seen) && seen.get(entry.branch.replace(/^origin\//, ""))?.state !== "OPEN"; // gh unread: it still counts
+/** A local story with no live card, only specs/tests committed or uncommitted, and no open PR has nothing built; unread git or gh still counts as built. */
+function quiet(store, item, entry, { git = runGit, prMap }) {
+  if ((!item.freed && Cards.readCard(store.dir, item.id)) || entry.branch.startsWith("origin/")) return false;
+  // another PC may have pushed code to origin's copy before any PR is open
+  const changed = [entry.branch, entry.pushed].filter(Boolean).map((ref) => changedOn(store, ref, git));
+  if (!changed.every((files) => files?.every(specOrTest))) return false;
+  const run = (args, cwd = store.root) => git(args, { cwd, timeout: TIMEOUT });
+  const trees = run(["-c", "core.quotepath=off", "worktree", "list", "--porcelain"]);
+  if (trees.error || trees.status !== 0) return false; // no worktree passes; a failed listing does not
+  const tree = [...lf(trees.stdout).matchAll(/^worktree (.+)\n(?:HEAD .+\n)?branch refs\/heads\/(.+)$/gm)].find((one) => one[2] === entry.branch)?.[1];
+  if (tree) {
+    // --no-optional-locks: never take the other agent's index.lock
+    const status = run(["--no-optional-locks", "status", "--porcelain", "-z", "-uall"], tree);
+    if (status.error || status.status !== 0) return false;
+    const rows = String(status.stdout || "").split("\0").filter(Boolean);
+    for (let at = 0; at < rows.length; at += 1) {
+      const row = rows[at];
+      if (!specOrTest(row.slice(3)) || (/[RC]/.test(row.slice(0, 2)) && !specOrTest(rows[++at] || ""))) return false;
+    }
+  }
+  const remotes = run(["remote"]);
+  if (remotes.error || remotes.status !== 0) return false;
+  const seen = prMap(lf(remotes.stdout).split("\n").includes("origin"));
+  return Boolean(seen) && seen.get(entry.branch)?.state !== "OPEN";
 }
 
 /** The head branches whose PRs are all closed or merged; none when gh is unreachable: then every branch is in flight */
@@ -45,7 +62,8 @@ const finishedBranches = (prs) => new Set([...prs].filter(([, pr]) => pr.state !
 const claimOf = (sources) => (sources.some((one) => one.key.startsWith("card:") && one.files.length) ? sources.filter((one) => !one.parted) : sources);
 
 /**
- * → { mine, later, hits: [{ other, file, branch, mine }] }: `mine` is `files` plus the story's own spec files (`exact`: `files` only),
+ * → { mine, later, hits, drafts }: both lists hold { other, file, branch, mine }; drafts only warn.
+ * `mine` is `files` plus the story's own spec files (`exact`: `files` only),
  * a hit a file another in-flight story declares or changed (`declaredOnly`: declares) that clashes with one of mine.
  * Parent and part stories share a spec and never clash. Shared files never count.
  * `kept`: add the files of earlier cards (a parted spec only, specs.js). `branch`: the story's own, without origin/.
@@ -53,7 +71,7 @@ const claimOf = (sources) => (sources.some((one) => one.key.startsWith("card:") 
  */
 function scan(store, id, files, { git, items = store.read().items, env = process.env, prs, prsUnread = false, declaredOnly = false, exact = false, kept = false } = {}) {
   let cache = prsUnread ? null : prs; // one gh call a scan; undefined: not asked yet
-  const prMap = () => (cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
+  const prMap = (origin = true) => (!origin ? (cache = new Map()) : cache === undefined ? (cache = require("../lib/gh").prsByBranch(store.root, env, { unread: true })) : cache);
   const planner = store.config?.planner || {}, shared = planner.sharedFiles || [], folder = planner.overlapGranularity === "folder";
   const self = items.find((item) => item.id === id);
   const others = items.filter((item) => isOpen(item) && item.id !== id && !(self && require("./on-top").pair(store, self, item, git ? { git } : {}))); // #1273 value 4
@@ -65,26 +83,31 @@ function scan(store, id, files, { git, items = store.read().items, env = process
   const later = apart.flatMap((one) => one.files);
   const mine = unique([...files, ...(exact ? [] : own.filter((one) => !apart.includes(one)).flatMap((one) => one.files))]).filter((file) => !shared.includes(file));
   const keys = new Set(own.map((one) => one.key));
-  const hits = others.flatMap((item) => {
+  const hits = [], drafts = [];
+  for (const item of others) {
     const entry = sources.get(item.id);
-    if (!entry?.branch || quiet(store, item, entry, { git, prMap })) return [];
+    if (!entry?.branch) continue;
     const declared = claimOf(entry.sources).filter((one) => !keys.has(one.key)).flatMap((one) => one.files);
     const theirs = unique([...declared, ...(declaredOnly ? [] : changedOn(store, entry.branch, git || runGit) || [])]).filter((file) => !shared.includes(file));
-    return theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
-  });
-  if (!hits.length) return { mine, later, branch, hits };
+    const clashes = theirs.flatMap((file) => { const one = mine.find((name) => clash(name, file, folder)); return one ? [{ other: item.id, file, branch: entry.branch, mine: one }] : []; });
+    if (clashes.length) (quiet(store, item, entry, { git, prMap }) ? drafts : hits).push(...clashes);
+  }
+  if (!hits.length && !drafts.length) return { mine, later, branch, hits, drafts };
   const done = finishedBranches(prMap() || new Map());
-  return { mine, later, branch, hits: hits.filter((hit) => !done.has(hit.branch.replace(/^origin\//, ""))) };
+  const open = (hit) => !done.has(hit.branch.replace(/^origin\//, ""));
+  return { mine, later, branch, hits: hits.filter(open), drafts: drafts.filter(open) };
 }
+
+const draftWarnings = (drafts, key) => unique(drafts.map((hit) => `#${hit.other} has nothing built and declares ${hit[key]}; it must look again before it starts`));
 
 /**
  * The start check of `card save` and `card brief`: { refuse, warn }, lines. A too-wide glob or no Touches (planner.requireTouches)
- * refuses; a clash refuses, or warns under planner.overlap=warn; planner.groupSmall offers the shared branch.
+ * refuses; a clash with built work refuses, or warns under planner.overlap=warn; drafts always warn; planner.groupSmall offers the shared branch.
  */
 function startCheck(store, id, files, options) {
   const planner = store.config?.planner || {};
-  const { mine, hits } = scan(store, id, files, options);
-  const result = decide(store, id, files, mine, hits, planner);
+  const { mine, hits, drafts } = scan(store, id, files, options);
+  const result = decide(store, id, files, mine, hits, drafts, planner);
   if (!result.refuse.length && !options?.readOnly) started(store, id);
   return result;
 }
@@ -96,7 +119,7 @@ function started(store, id) {
   if (own?.freed) return store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => { const { freed, ...rest } = item; return item.id === id ? rest : item; }) } }));
 }
 
-function decide(store, id, files, mine, hits, planner) {
+function decide(store, id, files, mine, hits, drafts, planner) {
   const broad = mine.filter(wide);
   const refuse = broad.map((glob) => `refused: "${glob}" in #${id} is too wide; name folders or files`);
   if (!mine.length && planner.requireTouches !== false) refuse.push(`refused: #${id} declares no Touches; add a "Touches: <files>" line to its spec or a File column step to its card, then run again`);
@@ -104,8 +127,9 @@ function decide(store, id, files, mine, hits, planner) {
   const lines = unique(hits.map((hit) => `#${hit.other} declares ${hit.file}`));
   const folded = unique(hits.map((hit) => hit.other)).flatMap((other) => [...(offer ? [`or fold #${id} into #${other}: trickster story put ${id} into ${other}`] : []),
     `or, when #${id} is built on #${other}'s branch: trickster story set ${id} --after ${other}`]);
-  if (planner.overlap === "warn") return { refuse, warn: [...lines.map((line) => `Warning: ${line}`), ...folded] };
-  return { refuse: [...refuse, ...lines.map((line) => `refused: ${line}`), ...folded], warn: [] };
+  const warn = draftWarnings(drafts, "file").map((line) => `Warning: ${line}`);
+  if (planner.overlap === "warn") return { refuse, warn: [...lines.map((line) => `Warning: ${line}`), ...folded, ...warn] };
+  return { refuse: [...refuse, ...lines.map((line) => `refused: ${line}`), ...folded], warn };
 }
 
 /** Does HEAD of `tree` merge cleanly with `branch`, local and origin's where both are there? Neither: no */
@@ -128,21 +152,23 @@ function mainChanged(tree, base, config, git = runGit) {
     .map((file) => `main changed ${file} since your branch began: read the whole file`);
 }
 
-/** At ship: the changed files outside the story's declared files → { lines, notes }; a line when another in-flight story declares one, a note for the rest */
+/** At ship: changed files outside the story's declared files → { lines, warnings, notes }; built clashes can stop, drafts warn, unclaimed files get a note. */
 function undeclaredChanges(store, id, changed, options) {
   const shared = store.config?.planner?.sharedFiles || [];
   const card = Cards.readCard(store.dir, id);
   const { mine: declared, later, branch } = scan(store, id, card ? Cards.filesOf(card.text) : [], { ...options, declaredOnly: true, kept: true });
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
   if (!outside.length) return { lines: [], warnings: [], notes: [] };
-  const { hits } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
+  const { hits, drafts } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
   // #1273: a later part's file is held by another story's real change too, and a clean trial merge does not lift that
   const listed = outside.filter((file) => later.some((one) => Cards.covers(one, file)));
-  const changedOnly = (listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }).hits : [])
+  const changedScan = listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }) : { hits: [], drafts: [] };
+  const changedOnly = changedScan.hits
     .filter((hit) => hit.branch.replace(/^origin\//, "") !== branch) // a story on this branch changed nothing of its own
     .filter((hit) => !hits.some((one) => one.mine === hit.mine && one.other === hit.other));
   const all = [...hits, ...changedOnly];
-  const taken = new Set(all.map((hit) => hit.mine));
+  const draftHits = [...drafts, ...changedScan.drafts.filter((hit) => hit.branch.replace(/^origin\//, "") !== branch)];
+  const taken = new Set([...all, ...draftHits].map((hit) => hit.mine));
   // #973: on a short change a shared file only warns when git merges both branches cleanly
   // #1314: likewise on a hotfix; a fix that is none hears which row broke
   const story = all.length > 0 && options?.tree ? store.read().items.find((item) => item.id === id) : null;
@@ -150,7 +176,7 @@ function undeclaredChanges(store, id, changed, options) {
   const why = hotfix?.why && !hotfix.why.startsWith("this story is") ? `. Not a hotfix: ${hotfix.why}` : "";
   const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
   const clean = short || hotfix?.fits ? all.filter((hit) => !listed.includes(hit.mine) && mergesCleanly(options.tree, hit.branch, options.git)) : [];
-  const warnings = unique(clean.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; a trial merge of ${hit.branch} is clean`));
+  const warnings = unique([...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
   const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
   const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${changedOnly.includes(hit) ? "changed" : "declared"} by #${hit.other}; #${id} did not declare it${fix} put both stories on one branch${why}`));
   const free = outside.filter((file) => !taken.has(file));

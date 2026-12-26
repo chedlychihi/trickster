@@ -185,11 +185,11 @@ function storiesOn(root, files, extra) {
   try {
     const Overlap = require("../story/overlap");
     const store = require("../story/store").openStore(root);
-    const declared = Overlap.scan(store, 0, files, { exact: true, declaredOnly: true }).hits;
-    const all = Overlap.scan(store, 0, files, { exact: true }).hits;
+    const declared = Overlap.scan(store, 0, files, { exact: true, declaredOnly: true });
+    const all = Overlap.scan(store, 0, files, { exact: true });
     const found = Object.create(null), seen = new Set(); // a file may be called "constructor"
-    for (const [how, hits] of [["declares", declared], ["changes", all]]) {
-      for (const hit of hits) {
+    for (const [how, foundScan] of [["declares", declared], ["changes", all]]) {
+      for (const hit of [...foundScan.hits, ...foundScan.drafts]) {
         const key = `${hit.other}|${hit.file}`;
         if (seen.has(key)) continue;
         seen.add(key);
