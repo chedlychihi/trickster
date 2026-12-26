@@ -216,6 +216,7 @@ Critic: spec-reviewer 26-12 at 1872698e9, 8 findings
 - 6: the quoted words are shown → Spec value 8
 - 7: missing Touches and Parts → Spec value 1; "Touches", "Parts"
 - 8: rollout groups, other clone, recovery → Spec value 2; "Rollout", "The check"
+Owner: agreed 26-12, values 18d895bd, main f47d7d2de
 
 ## Status
 Done: spec changed after the critic. Not tried: no test or code run.
