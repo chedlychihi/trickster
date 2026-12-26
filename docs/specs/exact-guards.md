@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# Exact setup and sleep guards (#1366)
+
 Feature: The setup guard and the sleep guard judge what a command does (#1366)
 Targets: none (no screen change)
 Goal: A harmless command is not refused for words inside its text.
