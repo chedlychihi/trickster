@@ -4,11 +4,12 @@ const { execFileSync } = require("node:child_process");
 const { loadConfig, parseConfig, CONFIG_FILE } = require("../lib/config");
 const { stateDir, trustDir, mainCheckout } = require("../lib/main-checkout");
 
-/** git with an optional bound in ms, or a function giving it per call (#715: a hook's reads are cut); none: unbounded */
+/** git with an optional bound in ms, or a function giving it per call (#715: a hook's reads are cut); none: unbounded
+ * #1230: a diff or search is read whole, never cut; past Node's longest string it still throws and the caller refuses */
 const gitWith = (timeout) => (root, ...args) => {
   const ms = typeof timeout === "function" ? timeout() : timeout;
   return execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
-    maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) }).trimEnd();
+    maxBuffer: Infinity, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) }).trimEnd();
 };
 const git = gitWith();
 const source = (root) => ({ sha: git(root, "rev-parse", "HEAD"), dirty: git(root, "status", "--porcelain", "--untracked-files=all") });
