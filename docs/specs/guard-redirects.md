@@ -122,7 +122,7 @@ Journey redirect (test/unit/guard-redirects.test.js), through the hooks as `hook
   8. `rtk git push 2>&1 --no-verify` and `echo $(git push 2>&1 --no-verify)` → refused; no "Read behind rtk" note for a line without rtk
   9. one case for each gate that reads a line, its own refused word after `2>&1`; `bash >|log -c` with a guarded commit; `trickster audit 2>&1 --stories` from a subagent → refused
   10. from a subagent: `trickster story 2>&1 done 5`, `echo x >&.trickster/runs.jsonl`, `trickster story log 5 x 2>&1 --kind decision`, `trickster story 2>/dev/null answer 5 yes`, `gh variable 2>/dev/null set X`, `gh variable >|l set X` → refused
-  11. the 63 everyday lines of `guard-redirects-data.md`, one table, both tools → same answer as before
+  11. the 63 everyday lines of `test/fixtures/guard-redirects-lines.md`, one table, both tools → same answer as before
 
 Test files: `test/unit/guard-redirects.test.js`
 
