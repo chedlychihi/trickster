@@ -78,8 +78,17 @@ function takeHandoffs(main, folder, sources, handoffs) {
 
 const went = (ignored) => (ignored ? `: ${files(ignored)} went with it` : "");
 
+/** Windows: git deletes half of a folder a program works in, then forgets it. Such a folder cannot be renamed: asked before anything moves */
+function askInUse(dir) {
+  if (!fs.existsSync(dir)) return;
+  const aside = `${dir}.in-use-${process.pid}`;
+  try { fs.renameSync(dir, aside); } catch (error) { throw new Error(`the folder is in use (${error.code}); nothing was deleted`); }
+  try { fs.renameSync(aside, dir); } catch (error) { throw new Error(`${dir} could not be renamed back (${error.code}): it is now ${aside}; nothing was deleted`); }
+}
+
 /** Every removal takes the hand-offs along first; a failed move keeps the folder. */
 function dropFolder(ctx, main, folder, handoffs, { unlock = false, ignored } = {}) {
+  askInUse(folder);
   const unsaved = unsavedDrawings(folder); // #1252: git deletes an ignored file without a word
   if (unsaved.length) throw new Error(`${norm(folder)} stays: a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   // Git lists ./reports as reports; nested profile folders need the longest match first.
@@ -99,12 +108,6 @@ function dropFolder(ctx, main, folder, handoffs, { unlock = false, ignored } = {
 
 /** The folder of a worktree removed: every link in it unlinked first (a junction too), then git removes the rest; throws with a reason, the folder then stays */
 function removeFolder(root, dir, { unlock = false } = {}) {
-  // Windows: git deletes half of a folder a program works in, then forgets it. Such a folder cannot be renamed: asked first
-  if (fs.existsSync(dir)) {
-    const aside = `${dir}.in-use-${process.pid}`;
-    try { fs.renameSync(dir, aside); } catch (error) { throw new Error(`the folder is in use (${error.code}); nothing was deleted`); }
-    try { fs.renameSync(aside, dir); } catch (error) { throw new Error(`${dir} could not be renamed back (${error.code}): it is now ${aside}; nothing was deleted`); }
-  }
   for (const link of scan(dir).links) if (isLink(link)) unlink(link);
   if (unlock) {
     if (!staleLock(dir)) throw new Error("its initializing lock changed: kept locked");
@@ -214,4 +217,4 @@ function afterMerge(ctx, merges, config = ctx.config) {
   }
 }
 
-module.exports = { afterMerge, carryOut, removeFolder, dropFolder, takeHandoffs, handoffsIn, went, worktree, readKept, finishKept, drop, lines, keep };
+module.exports = { afterMerge, carryOut, dropFolder, takeHandoffs, handoffsIn, went, worktree, readKept, finishKept, drop, lines, keep };
