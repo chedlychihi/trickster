@@ -90,3 +90,19 @@ test("a card's facts line stands in the sign column", { timeout: 120000 }, async
   assert.match(words(facts.children[1]), /Spec not agreed yet/);
   assert.match(declared(".ku3"), /grid-template-columns:18px/);
 });
+
+test("the Tracks list has room for every track, with the gaps between them (#1405)", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  for (let n = 1; n <= 8; n += 1) w.track(`Track ${n}`, w.add(`Story ${n}`));
+  const page = await open(t, await w.server());
+  await section(page, "plan", "[data-track]");
+  assert.equal(page.$$("[data-track]").length, 8);
+  const gap = Number(/margin-top:(\d+)px/.exec(declared(".scroll>.plan-track+.plan-track"))[1]);
+  const room = Number(/calc\((\d+)px/.exec(page.$('[data-list="tracks"] .scroll').style.maxHeight)[1]);
+  assert.ok(room >= 8 * 51 + 7 * gap, `${room}px for 8 rows of 51px and 7 gaps of ${gap}px`);
+});
+
+test("a list or column at its end lets the page scroll on; only windows hold the wheel (#1405)", () => {
+  for (const list of [".scroll", ".kl", ".checks-log", ".story-diff"]) assert.doesNotMatch(declared(list), /overscroll-behavior:contain/, list);
+  for (const box of [".window", ".reader-body", ".story-body"]) assert.match(declared(box), /overscroll-behavior:contain/, box);
+});
