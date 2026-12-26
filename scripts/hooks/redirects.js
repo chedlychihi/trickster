@@ -34,12 +34,17 @@ function joined(line, powershell = false) {
   });
 }
 
-/** The line without its redirects and their targets; <<, <<<, <( and >( stay; null when it has none */
-function dropped(line, powershell = false) {
+// no word of the same command follows
+const LAST = /[ \t]*(?=$|[;&|)}\r\n#])/y;
+
+/** The line without its redirects and their targets; <<, <<<, <( and >( stay; null when it has none. beforeWords: only a
+ *  redirect with words behind it goes, so `env >/dev/null` does not read as a bare env */
+function dropped(line, powershell = false, beforeWords = false) {
   return walk(line, powershell, (out, text, at) => {
     if (text[at + 1] === "(" || (text[at] === "<" && (text[at + 1] === "<" || text[at - 1] === "<"))) return null;
     const redirect = found(TARGET[powershell], text, at);
-    return redirect ? [`${unnumbered(out)} `, redirect.length] : null;
+    if (!redirect || (beforeWords && found(LAST, text, at + redirect.length) !== undefined)) return null;
+    return [`${unnumbered(out)} `, redirect.length];
   });
 }
 

@@ -45,8 +45,8 @@ function runGates(input, gates, io) {
       const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(input.tool_name));
       require("./git-flags-parse").clock.start = performance.now(); // an earlier hook of this process may have spent the budget
       for (const [at, one] of [command, ...behind.lines].entries()) {
-        const next = joined(one, powershell); // and without the redirects: </dev/null git commit -n hides the verb
-        for (const line of [next, dropped(next ?? one, powershell)]) if (line !== null) extra.push({ line, rtk: at > 0 });
+        const next = joined(one, powershell); // and without the redirects before words: </dev/null git commit -n hides the verb
+        for (const line of [next, dropped(next ?? one, powershell, true)]) if (line !== null) extra.push({ line, rtk: at > 0 });
       }
     } catch (error) { crash("the redirect reading", error); }
   }

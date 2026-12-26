@@ -54,7 +54,7 @@ Bash, dash and PowerShell 5.1.26100 tried on this PC (26-12); PowerShell 7 not t
 |---|---|---|---|
 | typed | the line as it is today | shell gates, `fact-guard` | always |
 | new | a redirect between descriptors, or `<&` and its word, becomes one space; `&>`, `>&file`, `>\|` become `>`; `&>>` becomes `>>`; all else (comments, braces) is copied as typed; quoted text, comments and heredoc bodies are skipped | shell gates, `fact-guard` | a redirect outside quotes was rewritten |
-| without redirects | from the new reading (the typed line if nothing was rewritten), outside quotes: an optional number or `*`, then `>`, `>>` or `<`, spaces and one word, quoted or not, become one space; `<<`, `<<<`, `<(` and `>(` stay | shell gates, `fact-guard` | something was removed |
+| without redirects | from the new reading (the typed line if nothing was rewritten), outside quotes: an optional number or `*`, then `>`, `>>` or `<`, spaces and one word, quoted or not, become one space; `<<`, `<<<`, `<(` and `>(` stay. The shell gates remove only a redirect with a word of the same command behind it (`env >/dev/null` stays) | shell gates, `fact-guard` | something was removed |
 
 - `runGates`, per gate: typed, then the rtk readings, then, for the typed line and then each rtk reading, its new reading and its reading without redirects.
 - `fact-guard`: all of `refusal` on typed, new, without redirects, in that order; the first refusal's text is shown.
