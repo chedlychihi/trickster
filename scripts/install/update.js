@@ -155,7 +155,6 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     ownWrites.record(state, where.top, committed, written); // #1126: these bytes are the update's own, never the owner's work
     finished(state);
     const refreshed = refreshGitHooks(state, copy);
-    if (saveSettings.removed.length) notices.push(`removed from ${SETTINGS} permissions.deny: ${saveSettings.removed.join(", ")} (a rule trickster no longer needs)`);
     // #294, #383: every allow rule not yet allowed; written only on the owner's yes (setup --allow). No old copy is read.
     const offer = saveSettings.unallowed;
     if (offer.length) out(`offer: allow trickster's own commands in ${SETTINGS}: ${offer.join(", ")}. On the owner's yes run: trickster setup --allow`);
