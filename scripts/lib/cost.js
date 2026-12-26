@@ -55,6 +55,16 @@ function readCosts(ctx, now = Date.now()) {
 
 /** Short from 10,000 up (114k, 3.3M); the run log keeps the exact numbers */
 const short = (n) => n < 10000 ? String(n) : n < 999500 ? `${Math.round(n / 1000)}k` : `${(n / 1e6).toFixed(1)}M`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** What a sum lacks: agent and Codex rows count as runs, a main row counts its answers */
+function lacks(rows, lacking, partial = () => 0) {
+  let runs = 0, answers = 0;
+  for (const row of rows) {
+    if (row.kind === "main") answers += lacking(row) ? row.answers || 1 : partial(row);
+    else if (lacking(row) || partial(row)) runs += 1;
+  }
+  return [runs && plural(runs, "run"), answers && plural(answers, "answer")].filter(Boolean).join(" and ");
+}
 const show = (value) => number(value) ? short(value) : "not measured";
 function table(rows) {
   const codex = rows.some((row) => row.kind === "codex"); // only a Codex job has one total
@@ -78,8 +88,9 @@ function table(rows) {
       summed.tokens[key] = (summed.tokens[key] || 0) + value;
     }
     out.push(`| ${kind} subtotal | ${time(summed.seconds)} | ${tokenColumns(kind, summed.tokens).join(" | ")} |`);
-    const missing = own.filter((row) => row.seconds === null || row.missingSeconds || (kind !== "check" && (!row.tokens || row.missingTokens))).length;
-    if (missing) out.push(`${kind} subtotal: without ${missing} run${missing === 1 ? "" : "s"} with unmeasured values.`);
+    const missing = lacks(own, (row) => row.seconds === null || (kind !== "check" && !row.tokens),
+      (row) => Math.max(row.missingSeconds || 0, (kind !== "check" && row.missingTokens) || 0));
+    if (missing) out.push(`${kind} subtotal: without ${missing} with unmeasured values.`);
   }
   return out;
 }
@@ -89,8 +100,8 @@ function cell(rows, value, format, partial) {
   if (!rows.length) return "-";
   const got = rows.map(value).filter(number);
   if (!got.length) return "not measured";
-  const without = rows.filter((row) => !number(value(row)) || row[partial]).length;
-  return `${format(got.reduce((sum, one) => sum + one, 0))}${without ? ` (without ${without} run${without === 1 ? "" : "s"})` : ""}`;
+  const without = lacks(rows, (row) => !number(value(row)), (row) => row[partial] || 0);
+  return `${format(got.reduce((sum, one) => sum + one, 0))}${without ? ` (without ${without})` : ""}`;
 }
 /** `--since` without `--story`: one line per story and one shared; the single runs are for `--story` */
 function overview(groups) {
@@ -136,9 +147,9 @@ function tokensText(ctx, rows) {
   const used = rows.filter((row) => row.kind !== "check"), sums = {};
   if (!used.length) return ""; // a check has no tokens by nature
   for (const row of used) if (row.tokens) for (const [key, value] of Object.entries(row.tokens)) sums[key] = (sums[key] || 0) + value;
-  const missing = used.filter((row) => !row.tokens || row.missingTokens).length;
+  const missing = lacks(used, (row) => !row.tokens, (row) => row.missingTokens || 0);
   if (!Object.keys(sums).length) return "; tokens not measured";
-  return `; tokens ${Object.hasOwn(sums, "output") ? `${short(sums.input)} new, ${short(sums.output)} written, ${short(sums.cacheRead)} re-read, ${short(sums.cacheWrite)} cache write` : ""}${Object.hasOwn(sums, "total") ? `${Object.hasOwn(sums, "output") ? "; " : ""}${short(sums.total)} Codex total` : ""}${missing ? ` (without ${missing} runs)` : ""}`;
+  return `; tokens ${Object.hasOwn(sums, "output") ? `${short(sums.input)} new, ${short(sums.output)} written, ${short(sums.cacheRead)} re-read, ${short(sums.cacheWrite)} cache write` : ""}${Object.hasOwn(sums, "total") ? `${Object.hasOwn(sums, "output") ? "; " : ""}${short(sums.total)} Codex total` : ""}${missing ? ` (without ${missing})` : ""}`;
 }
 
 /** A count that fails never stops a fact, a check, a merge or a Codex job: it says "not measured" at most */
@@ -162,11 +173,12 @@ function builtLine(store, fact) {
   const builds = (row) => row.kind === "codex" || (row.kind === "agent" && ["builder", "codex"].includes(row.role));
   let rows = own();
   const build = rows.filter(builds);
+  let counted = true;
   if (!build.length) { // built in the main conversation: its rows exist only once counted
-    safely(() => recordMain(ctx, { now }));
+    counted = safely(() => { recordMain(ctx, { now }); return true; }, false);
     rows = own();
   }
-  const start = startOf(rows), seconds = build.length ? build.every((row) => row.seconds !== null) ? build.reduce((sum, row) => sum + row.seconds, 0) : null : start === null ? null : Math.max(0, (now - start) / 1000);
+  const start = counted ? startOf(rows) : null, seconds = build.length ? build.every((row) => row.seconds !== null) ? build.reduce((sum, row) => sum + row.seconds, 0) : null : start === null ? null : Math.max(0, (now - start) / 1000);
   const facts = rowsOf(store.factsFile);
   const session = process.env.CLAUDE_CODE_SESSION_ID || facts.findLast((one) => idOf(one.story) === story && one.data?.session)?.data.session;
   require("../hooks/agents-status-lib").push(store.dir, session, `#${story}: built in ${time(seconds)}${tokenLine(ctx, build.length ? build : rows)}`, true);
@@ -183,13 +195,15 @@ function afterMerge(ctx, merges) {
       && fact.kind === "approved" && fact.data?.sha && [merge.head, merge.from].includes(fact.data.sha)));
     const story = candidates.length === 1 ? candidates[0] : null;
     if (!story || !Number.isFinite(Date.parse(story.addedAt)) || Date.parse(story.addedAt) < oldest) continue;
-    const own = rows.filter((row) => row.story === story.id), start = startOf(own);
+    // a main row or a check before the first run does not start the clock; the merged fact ends it, as in the window
+    const own = rows.filter((row) => row.story === story.id), start = startOf(own.filter((row) => row.kind === "agent" || row.kind === "codex"));
     if (start === null) continue;
-    const line = `#${story.id}: merged, ${time(Math.max(0, (Date.now() - start) / 1000))} after the start${tokenLine(ctx, own)}`;
+    const ended = Math.max(0, ...list.facts.filter((fact) => fact.kind === "merged" && idOf(fact.story) === story.id).map((fact) => Date.parse(fact.ts) || 0));
+    const line = `#${story.id}: merged, ${time(Math.max(0, ((ended || Date.now()) - start) / 1000))} after the start${tokenLine(ctx, own)}`;
     console.log(line);
     const session = list.facts.findLast((fact) => idOf(fact.story) === story.id && fact.data?.session)?.data.session;
     if (session && (require("./switches").nightOn(ctx.root) || require("./workflow-mode").currentMode(ctx.root, ctx.config) === "Away")) require("../hooks/agents-status-lib").push(ctx.state, session, line, true);
   }
 }
 
-module.exports = { safely, recordMain, measured, readCosts, report, time, tokenLine, built, afterMerge };
+module.exports = { safely, recordMain, measured, readCosts, report, time, tokenLine, tokensOn, short, startOf, built, afterMerge };
