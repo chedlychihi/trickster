@@ -17,7 +17,7 @@ Created / changed: memory of the server process only; nothing new on disk.
 Ends / cleanup: nothing new to end; no new timer or job.
 Settings: none
 Notifications: none
-Reuse: extends `signature` (`state-cache.js`) and its 60 s age limit; `headsSignature` (`branch-heads.js`) gains the remote refs; `specSources`'s `memo` (`scripts/story/specs.js`) is kept longer; `profile` (`scripts/story/handoff-folder.js`) keys by file stamps instead of 2 s; `localFacts` (`scripts/story/tracks.js`) takes facts already read. New: none.
+Reuse: extends `signature` (`state-cache.js`) and its 60 s age limit; `headsSignature` (`branch-heads.js`) gains the remote refs; `specSources`'s `memo` (`scripts/story/specs.js`) is kept longer; `profile` (`scripts/story/handoff-folder.js`) drops its 2 s map; `quietMinutes` (`scripts/dashboard/numbers.js`) already keeps a setting until its files change; `localFacts` (`scripts/story/tracks.js`) gets a pure mapping beside it. New: `keptSettings(root)` in `scripts/lib/workflow-mode.js`.
 Not included: a worker thread; file watching; a faster story list format; any screen change.
 Open questions: none: longest block under 500 ms now, no worker thread.
 
@@ -61,7 +61,7 @@ Measured 26-12 on this clone's data (1184 stories, 25973 facts), code of `f47d7d
 Targets, on this data with the measure above:
 
 1. Pass condition. Nothing changed: no block over 100 ms, and no `git` process started.
-2. Pass condition. A change: shown within 2 s (the exceptions: Fix 2).
+2. Pass condition. A change: shown within 2 s (the exceptions: the note under Fix).
 3. Measured result. While agents work: longest block under 500 ms, server blocked under 15 % of the time. Missed: report it and file the next step; this story does not grow.
 
 "No block over 100 ms" after a change is not reachable this way: `store.read` alone took 100 to 230 ms. Whether the three targets are reached is not tried.
@@ -69,10 +69,12 @@ Targets, on this data with the measure above:
 ## Fix
 
 1. **Folder stamps.** `signature` takes one stamp per record folder (`checks`, `codex`, `cards`, `handoffs`) instead of one per file. On this PC's disk a create, delete and rename-over move the folder's time; a rewrite in place does not (tried). `writeJson` writes by rename (`scripts/lib/artifacts.js`).
-2. **The net is the existing age limit.** A json record rewritten in place, or a disk that moves no folder time: shown within 60 s (`state-cache.js` `MAX_AGE_MS`, `get` rebuilds past it). Reports stay stamped per file (`listReports`), because `.md` hand-offs are edited in place: they show at the next tick.
-3. **Profile name and clone settings.** Both are kept while the clone's git `config` and `trickster.config.json` keep their stamps, at most 60 s (the net for a global git setting). The git `config` is found in the git common folder (`trustDir`, `scripts/lib/main-checkout.js`), so a worktree root works; one rule in story or lib code, which never requires dashboard code.
-4. **Git answers in the Plan.** `status-band.js` `planOf` keeps one `memo` for `specSources` while local heads, remote refs and `packed-refs` keep their stamps. `cli-status.js` `build` takes the settings from its `snapshot`.
-5. **No repeated reads.** `planOf` passes the state's list, facts and checks into `build`'s snapshot (`cli-status.js` lines 49, 52 and 55); facts keep the story-number mapping of `localFacts` (`tracks.js`). `state-cache.js` `get` uses the signature it just computed as `before`.
+2. **Signature reused.** `state-cache.js` `get` uses the signature it just computed as `before`.
+3. **Kept settings.** One function `keptSettings(root)` in `scripts/lib/workflow-mode.js` keeps this clone's settings while the git `config` in the git common folder keeps its stamp, at most 60 s (the net for a global git setting). The stamp is taken before the read. `handoff-folder.js` `profile` and `status-band.js` `planOf` use it; `cli-status.js` `build` takes it from its `snapshot` and falls back to `settingsOf`. The 2 s map in `handoff-folder.js` goes; the comment "never shared with the next question" on `settingsOf` changes.
+4. **Kept branch list.** `planOf` keeps the `memo` for `specSources` while the heads signature (local heads, remote refs, `packed-refs`) stays the same, at most 60 s (reftable repositories have no such files). A fetch that moves a remote ref causes a rebuild: accepted.
+5. **No repeated reads.** `planOf` uses `state.list` instead of reading the store (`status-band.js` line 96) and passes the list, facts and checks into `build`'s snapshot. Facts go through a pure mapping function in `tracks.js` with the story-number mapping; `localFacts(store)` stays.
+
+Note, no build item: the net for a missed change is the existing age limit. A json record rewritten in place, or a disk that moves no folder time, shows within 60 s (`state-cache.js` `MAX_AGE_MS`, `get` rebuilds past it). Reports stay stamped per file (`listReports`), because `.md` hand-offs are edited in place: they show at the next tick.
 
 Unchanged: one server per clone, the 1 s gap, the 60 s age limit, the drop of the cache around a POST, every page's data.
 
@@ -94,8 +96,8 @@ Leaving and off: none: no new timer or job is started
 
 | Part | One concern | Build items |
 |---|---|---|
-| Change check | cheap stamps under the age limit | 2 |
-| Kept answers | no git process or second read without a change | 3 |
+| Change check | folder stamps, the signature reused as `before` | 2 |
+| Kept answers | kept settings, kept branch list, no repeated reads | 3 |
 
 ## Spec values
 
@@ -112,20 +114,28 @@ Leaving and off: none: no new timer or job is started
 - 5: The Plan reads facts and check records a second time → Spec value 2
 - 6: Which targets must pass: 1 and 2; 3 is measured, a miss is filed as the next step; 500 ms, no worker thread → Spec value 2
 - 7: Open work on the same files: no open PR touches `scripts/dashboard` or `scripts/story` → Spec value 3
+- 8: Old tests rewrite a record in place and go red with folder stamps: their fixtures write by rename → Spec value 3
+- 9: `planOf` reads the store itself: use `state.list`, count `stories.json` too, keep `localFacts(store)` → Spec value 2
+- 10: The kept branch list needs a limit and a named key; a fetch causes a rebuild, accepted → Spec value 1
+- 11: The kept settings need one shared function with its stamp taken before the read → Spec value 1
+- 12: The cost journey belongs where records and git starts can be counted → Spec value 2
+- 13: Build items per part did not match the fix; the net for a missed change is a note → Spec value 3
 Owner: recommended answers, unattended 26-12, values d2bc6498, main f47d7d2de
 
 ## Touches
 
-**Files and callers**: `state-cache.js` `signature`, `createStateCache` (callers `server.js`, `events.js` through `versionIn`, `parts.js`, `status-band.js` `filesSignature`); `handoff-folder.js` `handoffDir` (also `reports.js`, `own-folders.js`, `review-notes.js`, `config-work.js`, `auto-ship.js`, `card-rules.js`, `spec-agree.js`, `worktree-do.js`: behaviour kept); `status-band.js` `planOf` (`numbers.js`, `documents.js`, `server.js`); `cli-status.js` `build`; `tracks.js` `localFacts` (`next.js`, `night-status.js`: behaviour kept); `branch-heads.js` `headsSignature`.
+**Files and callers**: `state-cache.js` `signature`, `createStateCache` (callers `server.js`, `events.js` through `versionIn`, `parts.js`, `status-band.js` `filesSignature`); `workflow-mode.js` `keptSettings` (new; `settingsOf`'s comment); `handoff-folder.js` `handoffDir` (also `reports.js`, `own-folders.js`, `review-notes.js`, `config-work.js`, `auto-ship.js`, `card-rules.js`, `spec-agree.js`, `worktree-do.js`: behaviour kept); `status-band.js` `planOf` (`numbers.js`, `documents.js`, `server.js`); `cli-status.js` `build`; `tracks.js` `localFacts` (`next.js`, `night-status.js`, `scripts/hooks/menu-section.js`: behaviour kept); `branch-heads.js` `headsSignature`.
 **Gone or changed**: changed `signature` (Change check); changed `profile name kept 2 s` (Kept answers)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/dashboard/dashboard-speed-cache.test.js` | update | add the three journeys; the five existing tests stay | both |
-| `test/dashboard/status-safety.test.js`, `test/dashboard/light-weight.test.js` | keep | use `signature` and `versionIn` | Change check |
+| `test/dashboard/dashboard-speed-cache.test.js` | update | add the journeys "change shows" and "missed change"; the five existing tests stay | both |
+| `test/dashboard/status-safety.test.js` | keep | uses `signature` | Change check |
+| `test/dashboard/light-weight.test.js` | update | add the cost journey; its fixtures write by rename; what the tests check stays | both |
+| `test/dashboard/new-story-window-codex.test.js`, `test/dashboard/board-motion.test.js` | update | fixtures write by rename (`writeText`, `scripts/lib/artifacts.js`) in `test/helpers/new-story-window.js` and `test/helpers/board-sections-sample.js`; what the tests check stays | Change check |
 
-**Lanes**: `dashboard` (`scripts/dashboard/**`) and those that select `scripts/story/**`
+**Lanes**: `dashboard` (`scripts/dashboard/**`) and those that select `scripts/story/**` and `scripts/lib/**`; the builder runs the whole `dashboard` lane after the Change check part
 **Build items**: 5
 **In flight**: no open PR touches `scripts/dashboard` or `scripts/story` (checked by the critic, 26-12). #1400 (`fix/a-1400-tests-that-read-it`) and #1288 (`fix/a-1288-red-main`) touch only steps files under `scripts/dashboard` per the job card. #1199 declares `scripts/story/*`.
 **Docs**: `docs/features/board.md` covers `status-band.js`; add one row under `## Data`: a change shows within 2 s; a json record rewritten in place within 60 s.
@@ -153,16 +163,16 @@ CLI flags, config keys, routes and response fields: kept. `signature`'s string c
 
 ## Test plan
 
-Journey cost (`test/dashboard/dashboard-speed-cache.test.js`):
-  1. A tick on an unchanged state → the same number of `statSync` calls with 20 and with 200 json records, one `lstatSync` per report, no process started (counted calls, never seconds).
-  2. One Plan rebuild → the facts file and the check records are read no extra time.
-Journey change shows (same file):
+Journey cost (`test/dashboard/light-weight.test.js`):
+  1. A tick on an unchanged state → the same number of `statSync` calls with 20 and with 200 json records, one `lstatSync` per report, no git process started (`test/helpers/git-count.js`; counted calls, never seconds).
+  2. One Plan rebuild → `stories.json`, the facts file and the check records are read no extra time.
+Journey change shows (`test/dashboard/dashboard-speed-cache.test.js`, on `createStateCache` directly):
   1. A record written by rename into `checks` → the next tick rebuilds once.
   2. A `.md` report rewritten in place → the next tick rebuilds.
-Journey missed change (same file):
+Journey missed change (same file, on `createStateCache` directly):
   1. A json record rewritten in place → no rebuild at the next tick; past 60 s the next tick rebuilds (the clock is injected, no sleep).
 Rules (unit tests): a `git config trickster.work` change, read from a worktree root, gives the new hand-off folder at once.
-Test files: `test/dashboard/dashboard-speed-cache.test.js`
+Test files: `test/dashboard/light-weight.test.js`, `test/dashboard/dashboard-speed-cache.test.js`
 
 After the build: repeat the 60 s measure and report the three target numbers, with whether a game ran.
 
