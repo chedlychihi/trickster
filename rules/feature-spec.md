@@ -26,8 +26,8 @@ Every new feature or behaviour change starts with a short spec, built **with the
 - After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
   plan, decided from the answers, never asked), the spec file and its pictures sent (rule `chat-messages`, point 3), and one last question: build it / change something. The last round
   also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
-- Same Q&A outside a spec: two designs, a risky action (live data, a migration, a
-  deletion, someone else's branch), after each refine round, review findings (multi-select).
+- Same Q&A outside a spec: two designs, before a risky action (live data, a migration, a
+  deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
 
 ## Workflow
 

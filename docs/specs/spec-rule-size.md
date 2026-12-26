@@ -41,7 +41,7 @@ Leaving and off: none: nothing to switch off.
 | A | the rule fits and is measured where it changes | 2 |
 
 ## Spec values
-1. `rules/feature-spec.md` is at most 16157 bytes and 200 lines, as before. No instruction is lost. One sentence goes because it is outdated: "The spec review's picks come in the last round"; the critic now reads before the Q&A, and the Order bullet puts its open points there. The cuts, 16125 bytes together: that sentence; the two intro paragraphs merged; "A Fix has no scope round." into the heading; ", to continue from"; the "already answers" and "Same Q&A outside a spec" lines tightened; "A behaviour refinement starts with its test…" (Workflow step 3 says it); "The owner never writes them from scratch." ("Draft first" says it); the picture path named a second time. "An update" and the labels of the Concepts line stay.
+1. `rules/feature-spec.md` is at most 16157 bytes and 200 lines, as before. No instruction is lost. One sentence goes because it is outdated: "The spec review's picks come in the last round"; the critic now reads before the Q&A, and the Order bullet puts its open points there. The cuts, 16144 bytes together: that sentence; the two intro paragraphs merged; "A Fix has no scope round." into the heading; ", to continue from"; the "already answers" line tightened; "A behaviour refinement starts with its test…" (Workflow step 3 says it); "The owner never writes them from scratch." ("Draft first" says it); the picture path named a second time. "An update" and the labels of the Concepts line stay.
 2. The size test stands in `test/docs/`, with the same limits and checks. The story lane no longer has it.
 
 ## Touches
