@@ -69,7 +69,7 @@ function openLines(store) {
 /** #1296: one story asked for: its waiting draft is opened or named, and whether the merge is its next step */
 function askedOf(store, item, json) {
   try {
-    const drafts = json ? [] : require("../ship/opens-green").readSaved(store).filter((one) => one.key.startsWith(`draft:${item.link?.pr}:`)).map((one) => one.line);
+    const drafts = json ? [] : require("../ship/opens-green").readSaved(store).filter((one) => one.pr === item.link?.pr).map((one) => one.line);
     return { drafts, approved: Boolean(item.link?.pr) && require("./steps-plan").stepsOf(store, { only: item.id }).steps.some((one) => one.row === "approved" && !one.waits) };
   } catch (error) { return { drafts: [`Next steps not read: ${String(error.message).split("\n")[0].slice(0, 160)}`] }; }
 }
