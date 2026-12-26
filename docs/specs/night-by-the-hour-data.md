@@ -4,7 +4,7 @@
 Belongs to `night-by-the-hour.md`.
 
 ## The plan: `trickster story orchestrate --plan [--until HH:MM]`
-The script computes and prints it; the session shows it as it is. It reads only.
+The script computes and prints it; the session shows it as it is. It reads only, but for the last stock count.
 
 | Piece | Rule |
 |---|---|
@@ -68,22 +68,39 @@ Every work profile, by day. With stock in hand the night has little to prepare.
 | Piece | Rule |
 |---|---|
 | Size | knob `work.profiles.<name>.stock`, whole number 0 to 40; 0: no stock, no line |
-| Default (knob unset) | pace × the night's hours (`from` to night `until`), rounded up; without part A: 12 |
+| Default (knob unset) | pace × the night's hours (`from` to night `until`), rounded up; no pace (or no part A): 12, and the line ends `(default: no nights measured yet)` |
+| Size used | the smaller of the knob (or default) and the open stories whose row is not `left out` (on hold among them); no open story: no line |
 | Counted | every open story whose `--ready` row is `ready`, below the line too; a risky story by the night's rule (its spec decides) |
 | Not counted | a story a merge touched since its yes: `--ready` calls it `spec first` (`stale-specs.js`) until `spec-ready <id> --changes` or `--still-right` |
-| Short | counted below the size |
-| Noticed by | `story orchestrate`, run on every completion notice, so on every merge; `story status` prints the same line |
+| Refill runs | while ready + waiting for the answer round + being prepared is below the size; being prepared = its agent is `spec-writer` or `spec-reviewer` |
+| Checked | at every completion notice (a finished spec agent's too), one preparation at a time |
+| Counted when | only by the completion notice's `story orchestrate` (no `--no-status`, `--limits`, `--ready`) and by `--plan`; kept as `stock.json` in the state folder |
+| Elsewhere | `story status` and session start show the last count with its time, or nothing |
+| Time limit | 5 s for the count; then it stops, and the line says how many stories were not checked |
 | Line | `Stock: 7 of 12 ready; 3 wait for your first answers, 2 for your answer round` |
 | Refill | first the check of a touched story, else the next story in plan order, one at a time: draft, critic, answer round |
-| Plan order | `startsOf`: above the line first, then below it |
+| Order of the unprepared | `stock.js` sorts them itself (`startsOf` orders only ready ones): most open stories wait for it, smallest estimate, the list; above the line, then below; no line: the whole list |
+| Line reached | `reachedText` (`next-start.js`) names unprepared stories in this order, as many as the size less the last count's ready (no count: the size); stock 0: none |
 | First questions | not answered: no draft; the story waits and the next one that may be drafted is taken |
 | Question rounds | up to 4 questions, once 3 or more wait (first questions and answer points together) |
 | While you write | a round is put only at the end of a turn a finished agent started, never in reply to your message; typing itself cannot be seen (not tried) |
 | Nobody answers | no recommended answer by day: the question stays open, the story is not counted, the line keeps naming it; a dismissed round is not put again until a new question joins; the night start asks what is left |
 | Agents | `spec-writer`, then `spec-reviewer`; never in a builder's slot and never ahead of a waiting build, check or ship |
+| Places in flight | a preparation takes none (`one-list.js` `inFlight`, `heldBy`): an agent `spec-writer` or `spec-reviewer`, and a `doing` branch whose facts hold such an agent and no work (`sync.js` `startsWork`). shortcut: a hand build on that branch counts from its first work fact |
 | Usage limit | at the night cap or weekly stop no preparation starts (`notice.md` "Slots") |
 | Right before a build | the start check of `plan.md`, for each story, its outcome in a `Start check:` note |
 
 - Not the knob `stories`: it caps stories in flight (Light 2), and a prepared story is not in flight.
 - Cost: specs that go stale (the `Start check:` outcomes, counted by skill `retro`) and one spec and one critic read per story, earlier than needed. Tokens per story: not measured.
-- Loop: a merge opens it; a full stock closes it; a short one shows in the line every time `orchestrate` or `status` runs.
+- Loop: it runs while ready + waiting for the answer round + being prepared is below the size, checked at every completion notice, one preparation at a time; a short stock shows in the last count.
+
+## Old tests
+
+| Test file | Do | What | Part |
+|---|---|---|---|
+| `test/story/next-start.test.js` | update | `free` is an added field; "three, no more" becomes the stock gap | A, E |
+| `test/story/one-list.test.js`, `test/unit/one-list.test.js`, `test/story/start-list.test.js` | keep | work still takes its place | E |
+| `test/story/ready-list.test.js` | keep | rows unchanged | A, E |
+| `test/unit/usage-limits.test.js` | keep | by day no new line | C |
+| `test/lib/night-start.test.js`, `unattended-prep.test.js` | update | the night's preparation line | B |
+| `test/unit/ask-gate.test.js` | update | the night cases are after `from` | D |
