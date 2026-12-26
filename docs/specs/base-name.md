@@ -3,23 +3,24 @@
 Feature: base branch name
 Goal: setup and its messages name the project's real main branch.
 Concepts: problem convention-based default detection; code shared resolver (`repo-state.js:defaultBase`)
-Use case: a new folder, or a clone whose remote was added by hand, is on `main` but is told `master`.
+Use case: a new folder, or a clone without `origin/HEAD`, is on `main` but is told `master`.
 ## Use cases
-- An owner runs setup without `refs/remotes/origin/HEAD` and sees the branch that exists → Spec value 1
+- An owner runs setup without `origin/HEAD` and sees the branch that exists → Spec value 1
 ## User journeys
 First and daily:
 - 1. run setup in a hand-connected or new project 2. the named base is the real one → test: base-name
-Failure and recovery: none: two candidates or none give today's answer
+Failure and recovery: none: no candidate gives git's setting, two give one by rule
 Another person or machine: none: same as First and daily above
 Leaving and off: none: a read only, nothing is created
 ## Spec values
-1. Order: `origin/HEAD`; else the one of fetched `origin/main`, `origin/master`; else, with neither fetched, the checked-out branch if `main` or `master` (also unborn); else `init.defaultBranch`, else `main`. Both fetched: the last step.
+1. `origin/HEAD`; else the candidates: fetched `origin/main`, `origin/master`, or with neither fetched the local `main`, `master` plus the unborn checked-out one. One: it. Two: the checked-out one if among them, else `main`. None: `init.defaultBranch`, else `main`.
 2. No network. The config's `branches.base` always wins.
-3. Setup never proposes `main` for a project whose checked-out branch is an unborn `master`.
+3. `analyse` asks the same resolver, `found = defaultBase(root, env)`: `base` = `dev` if that branch exists, else `found`; `live` = `found` if `main` or `master`, else an existing `main` or `master`, else `found`.
+4. For the owner: setup proposes origin's own default branch (`trunk`, `develop`) as base, so it is protected.
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | which branch is the base | 1. `defaultBase` order (value 1). 2. `analyse.js:branchNames` also counts an unborn checked-out `main`/`master` (value 3) |
+| A | which branch is the base | 1. `defaultBase` order (value 1). 2. `analyse.js:analyse` asks it, about 3 lines, `branchNames` stays, no new function (value 3) |
 ## Touches
 | Caller of `defaultBase` | What a changed answer does |
 |---|---|
@@ -30,36 +31,47 @@ Leaving and off: none: a read only, nothing is created
 | `fresh-repo.js:run` (`git init -b`) | unchanged: no git means no branches |
 | `takeover/remote.js:remote` | unchanged: `has-base` and `other-branches` are treated alike |
 | `lib/settings.js:teamOf` ("switch to X") | names the real base |
-- **Protected branches:** they come from the config's `live` and `base`, which setup proposes from `analyse` (`setup.js:detect`), not from `defaultBase`. Today `analyse` says `main` on an unborn `master` (read, not tried), so the real main branch would be unprotected: item 2 closes that. `analyse` also feeds `takeover/remote.js:mainBranch` (same gain).
+| `analyse.js:analyse` (new), read by `setup.js:detect` and `takeover/remote.js:mainBranch` | the proposed `base` and `live` follow value 3 |
+- **Protected branches:** they come from the config's `live` and `base`, which setup proposes from `analyse`. Today an unborn `master` gets `main`/`main` (tried 26-12). Never simply `live = defaultBase`: a clone with default `dev` would leave `main` unprotected.
 - **Not callers:** `lib/config-base.js`, `git-guard.js:wayOut`, `hooks/pinned.js` read `origin/HEAD` themselves.
-- **Gone or changed:** changed `defaultBase` order (A); changed `branchNames` (A).
+- **Gone or changed:** changed `defaultBase` order (A); changed `analyse` base and live (A).
 - **Old tests:** keep `test/story/first-hour.test.js` (`origin/HEAD` first) and `test/install/fresh-repo-setup.test.js`.
-- **Older spec:** `fresh-repo-setup.md`, repo-state table, points here (done with this spec).
-- **Reuse:** extends `defaultBase` and `branchNames`. **Lanes, in flight:** not checked. **Build items:** 2.
+- **Older spec:** `fresh-repo-setup.md`, repo-state table, points here.
+- **Reuse:** extends `defaultBase` and `analyse`. **Lanes:** not checked. **In flight:** no open PR touches `analyse.js` or `repo-state.js`. **Build items:** 2.
 ## Alternatives and non-goals
-`git ls-remote --symref` for origin's default: rejected, network. `dev` as a candidate: rejected, it is never guessed to be origin's default. Non-goals: setting `origin/HEAD`; other names such as `trunk`.
+`git ls-remote --symref` for origin's default: rejected, network. `dev` as a candidate: rejected, it is never guessed to be origin's default. Non-goals: setting `origin/HEAD`; `trunk` and other names as candidates.
 ## Design probe
 Uncovered: a main branch of another name without `origin/HEAD` → Not included
-General form: one resolver, already shared by the callers above.
+General form: one resolver, now also behind setup's proposal.
 Wins: a right name with no typed command.
-Cost: two or three local git reads.
+Cost: a few local git reads.
 Changeability: the candidate names are one list in `defaultBase`.
 Loop: none: a read at each call, nothing stays open.
 ## Rollout
 Next version; no config or state change. Undo: revert.
 ## Contract
-Output lines keep their wording; only the branch name in them changes.
+Output lines keep their wording. Branch names in them, and setup's proposed `base` and `live`, may change.
 ## Test plan
-Journey base-name (`test/install/base-name.test.js`), temp repositories, no network:
-| Case | `init.defaultBranch` | Expected |
+Journey base-name (`test/install/base-name.test.js`), temp repositories, no network. Rows without `origin/HEAD` delete it after the fetch and assert it is absent (git 2.54 writes it on a plain fetch).
+
+| Case | `init.defaultBranch` | Expected (`analyse` base/live where paired) |
 |---|---|---|
-| unborn `main` | `master` | `main` |
-| unborn `master` | `main` | `master`, and `analyse` gives base and live `master` |
+| unborn `master` | `main` | `master`, `master`/`master` |
+| unborn `main`, fetched origin has only `master` | `main` | `master`, `master`/`master` |
+| default `trunk` (`origin/HEAD`) | `main` | `trunk`/`trunk` |
+| default `develop`, `main` exists | `main` | `develop`/`main` |
+| default `dev`, `main` exists | `main` | `dev`/`main`, as today |
+| work branch, local `main`, no remote | `master` | `main` |
+| fetched both, on a work branch / on `master` | `trunk` | `main` / `master` |
 | hand-added remote, fetched `origin/main`, on a work branch | `master` | `main` |
-| fetched `origin/master` only, on a local `main` | `main` | `master` |
-| fetched both, no `origin/HEAD` | `trunk` | `trunk` |
-| remote not fetched, on a work branch | `master` | `master` |
+| no `main` or `master` anywhere, on a work branch | `master` | `master` |
 | `origin/HEAD` names `release/2`, `origin/main` fetched | `master` | `release/2` |
 | config `branches.base: dev`, on `main` | `master` | `repoState` says `dev` |
+## Critique
+1. Two candidates fell to git's setting, local branches were skipped → Spec value 1
+2. Which base setup proposes for another default branch → owner: recommended, origin's default, unattended 26-12 (Spec value 4)
+3. A second rule in `analyse` broke unborn `main` over origin `master`; `live = defaultBase` would unprotect `main` → Spec value 3
+4. Test rows missed base/live and did not remove `origin/HEAD` → Spec value 3
+5. The use case did not say "without `origin/HEAD`"; lanes and in-flight work unchecked → Spec value 1
 ## Status
-26-12: written from the story and the code; nothing built. Open questions: none.
+26-12: written, critic taken; nothing built. Open questions: none (value 4 goes in the return report).
