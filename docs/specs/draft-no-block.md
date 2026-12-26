@@ -88,10 +88,8 @@ Wins: no hold is needed to free finished work.
 Cost: `git status`, `git remote` and at most the one `gh` call, only for clashing stories.
 Changeability: the four conditions live in `quiet`.
 Loop: a warning over a draft opens it; catch-up after a merge names each agreed spec the merge touched, and card save refuses a stale spec, which closes it; those two notice it.
-
 ## Rollout
 No config or state format change. An older pinned copy refuses as before. Undo: revert.
-
 ## Contract
 - New: the warning of value 1.
 - Kept: `refused: #<other> declares <file>` and its fold lines, `Undeclared change:`, the catch-up lines, exit codes, `planner.*`.
@@ -107,7 +105,6 @@ Journey draft (test/story/overlap-draft.test.js):
   5. catch-up after a merge on a draft's file → the draft's branch is synced; a freed one is not
 
 Test files: `test/story/overlap-draft.test.js`, `test/story/overlap-refuse.test.js`, `test/story/part-files.test.js`
-
 ## Critique
 Critic: spec-reviewer 26-12 at f3eb6724, 8 findings
 - 1: an old card makes a freed story block again → Spec value 5
