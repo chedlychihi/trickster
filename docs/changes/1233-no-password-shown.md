@@ -1,0 +1,1 @@
+- A password or token inside a git remote address is no longer shown: not in git's error messages that trickster quotes, not in the update's source lines and saved record, not in logs. This also covers a password that holds an "@", which git itself shows. Git is still given the address as you wrote it. Limit: a password with a raw "/" (not a valid address) is not recognised.

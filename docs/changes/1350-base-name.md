@@ -1,0 +1,1 @@
+- Fixed: setup and its messages name the branch the project really has (`main`, `master` or origin's own default such as `trunk`), and setup proposes that one to protect.

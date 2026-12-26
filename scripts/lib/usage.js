@@ -8,6 +8,7 @@ const USAGE = `trickster ${VERSION}
                                       --shim puts trickster on your own terminal's PATH (on your yes), --remove-shim undoes it;
                                       --statusline [--replace] shows the running agents in Claude Code's status line;
                                       --rtk installs rtk and its hook in your home folder (on your yes), --remove-rtk undoes it
+  first-push                          your one upload of the base to an origin with no branch yet (in your own terminal)
   audit [--json | --plan <file> | --stories | --check]  how this project works today, for a take over: reads only (--stories
                                       writes its stories); trickster doctor --audit measures docs and code instead
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
@@ -22,6 +23,7 @@ const USAGE = `trickster ${VERSION}
                                       already; reads the files at the question, writes nothing
   tests why <file> | old <story>      one test file's time and cause; old: the old tests a spec's "Gone or changed" hits, without a row
   runs [--last N]                     recent check and ship runs
+  runs --story <id> [<id> …] [--since 7d] | runs --since 7d  measured costs by story, plus shared work
   changes [--since <date|24h|7d|handoff>]  merged work by main story since a point (default: the last session hand-off)
   shot <url> <out.png> [--width N] [--height N] [--steps <file.json>] [--still]  a full-page picture with the installed Chrome or Edge, headless, temp profile removed
                                       (agents never start a browser themselves; ui.browser names another)
@@ -55,7 +57,8 @@ const USAGE = `trickster ${VERSION}
   doctor [--git-hooks [--chain] | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
                                       installs the git safety hooks (--chain: the project's own hooks run after them); --restore [--clone <letter>]
                                       rebuilds the stories from the facts log and the merged PRs; --audit
-                                      [--update-baseline] doc sizes, doc templates and near copies against their ratchets
+                                      [--update-baseline] [--all] doc sizes, doc templates and near copies against their ratchets; on a
+                                      branch red only for what it added (--all: every finding)
                                       (trickster audit reads the project's workflow instead)
   doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
   doctor --packages | --specs | --docs-impact [--base branch]  installed dependencies; spec/story status; docs map notes for a branch

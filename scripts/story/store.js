@@ -106,7 +106,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         const seen = look();
         const loaded = floored(current(stored), seen);
         // the one-time Inbox repair (sync.js), saved only with a write that saves the list
-        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir) }), seen);
+        const before = observed(loaded.inboxRepaired ? loaded : repairInbox(loaded, seen.facts, { now: now(), clone: seen.letter, view: require("./view").readView(dir), config: settings }), seen);
         let result = apply(before);
         if (!result?.list) return result;
         const known = new Set(before.items.map((item) => item.id));
@@ -121,7 +121,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
         }
         if (events.length) {
           const now2 = look(); // read again: apply() may have appended
-          const applied = applyFacts(result.list, [...now2.facts, ...added, ...events], { now: now(), clone: now2.letter });
+          const applied = applyFacts(result.list, [...now2.facts, ...added, ...events], { now: now(), clone: now2.letter, config: settings });
           applied.list = observed(applied.list, now2);
           const named = new Set([...added, ...events].map((fact) => parseRef(fact.story)?.id));
           const items = [];
@@ -179,7 +179,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     const letter = clone();
     const scope = only ? [...only] : undefined;
     const done = change((list) => {
-      const applied = applyFacts(list, only ? facts.filter((fact) => only.includes(localIdOf(fact, letter))) : facts, { now: now(), clone: letter, view: list.view });
+      const applied = applyFacts(list, only ? facts.filter((fact) => only.includes(localIdOf(fact, letter))) : facts, { now: now(), clone: letter, view: list.view, config: settings });
       if (!applied.touched.length) return { status: 200, list, changes: [], unchanged: true };
       // A merge repair also owns the wishes it reopens, committed in the same list write.
       if (scope) scope.push(...list.items.filter((item) => only.includes(item.id)).flatMap((item) => item.steps.filter(require("./steps").isFolded).map((step) => step.from)).filter((id) => applied.touched.includes(id)));
@@ -222,7 +222,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
     if (starts) {
       // the check and the append under the list's lock, on the list as the facts already written leave it (a start another process appended and has not reconciled yet counts)
       const done = change((list) => {
-        const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone() }).list;
+        const fresh = applyFacts(list, Facts.readFacts(factsFile).facts, { now: now(), clone: clone(), config: settings }).list;
         held = require("./one-list").heldBy(fresh, fresh.items.find((item) => item.id === parseRef(story).id), settings, root);
         const line = held ? { story, kind: "capped", by: fact.by, data: { ...held, role: fact.data?.role || "codex" } } : { ...fact, story };
         Facts.appendFact(factsFile, Facts.stamp(line), now());
@@ -236,6 +236,7 @@ function openStore(root, { now = Waits.clock(), config, importing = false } = {}
       }
       Facts.appendFact(factsFile, Facts.stamp({ ...fact, story }), now());
     }
+    if (fact.kind === "built") require("../lib/cost").built(api, { ...fact, story });
     // a merge whose card or spec asks for a real run waits for its first use (owner 29-11)
     if (Facts.isWork(fact) && story && story === refOf(parseRef(story).id, clone())) require("./first-use").afterMerge({ dir, root, factsFile, record }, parseRef(story).id, story);
     // a typed --force is a problem for the retro (#395); story undo's forced fact is not

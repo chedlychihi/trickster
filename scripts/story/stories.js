@@ -104,6 +104,8 @@ function applyFields(list, item, fields, kinds = [], config = {}, move = false) 
   const linked = linkFrom(fields, item.link); if (linked.error) return linked;
   const conflict = links.samePr(item, linked.link || { pr: null, branch: null }, list.view, { asked: "pr" in fields, items: list.items });
   if (conflict && !move) return refused(409, conflict); // move: typed-set allowed an unpushed branch to move (#887)
+  const taken = "branch" in fields && links.takenBranch(list.items, item, linked.link?.branch, config);
+  if (taken) return refused(409, taken);
   if (JSON.stringify(linked.link) !== JSON.stringify(item.link)) item.linkedAt = linked.link ? item.updatedAt : null;
   const fresh = item.reopenedPr && item.reopenedPr === item.link?.pr && linked.link && linked.link.pr !== item.link.pr && !("branch" in fields); // a new PR on a reopened story leaves the old merged branch
   item.link = fresh ? { ...linked.link, branch: null } : linked.link;

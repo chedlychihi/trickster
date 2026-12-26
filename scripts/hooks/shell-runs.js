@@ -143,18 +143,19 @@ function endWord(text, at) {
 }
 
 /** The line as the shell's own rules read it: comments gone, a heredoc's end word unmistakable, $'…' as '…' (spec value
- *  2). It is judged as well as the line, never instead, so a misreading here only adds a refusal. */
-function cleaned(line, powershell = false) {
+ *  2). It is judged as well as the line, never instead, so a misreading here only adds a refusal.
+ *  With redirect (redirects.js, #1371) all is copied as typed, but for what it rewrites outside quotes, comments and heredocs. */
+function cleaned(line, powershell = false, redirect) {
   const text = String(line || ""), escape = powershell ? "`" : "\\";
   let unique = "TRICKSTER_END";
   while (text.includes(unique)) unique += "_";
   const stack = [{ close: null, depth: 0 }], pending = [];
-  let out = "", at = 0, math = 0;
+  let out = "", at = 0, math = 0, kept = "", got;
   const take = (length) => { out += text.slice(at, at + length); at += length; };
   const upTo = (mark, from) => { const found = text.indexOf(mark, from); return found < 0 ? text.length : found + mark.length; };
   for (let step = 0; at < text.length; step += 1) {
     if (!(step & 255)) tick();
-    const top = stack.at(-1), c = text[at], two = text.slice(at, at + 2);
+    const top = stack.at(-1), c = text[at], two = text.slice(at, at + 2), from = at;
     if (!powershell && two === "((" && at >= math) math = mathEnd(text, at);
     if (c === escape) take(2);
     else if (two === "$(") {
@@ -194,13 +195,15 @@ function cleaned(line, powershell = false) {
           out += body;
         }
       }
-    } else {
+    } else if (redirect && (got = redirect(kept, text, at))) { [kept] = got; at += got[1]; continue; }
+    else {
       if (c === "(") top.depth += 1;
       else if (c === ")") { if (top.depth) top.depth -= 1; else if (top.close === ")") stack.pop(); }
       take(1);
     }
+    if (redirect) kept += text.slice(from, at);
   }
-  return out;
+  return redirect ? kept : out;
 }
 
 /** The readings [command, powershell] of a line, each cleaned one that differs added */

@@ -89,29 +89,22 @@ test("setup and update write the ask rules of `trickster work` once, in both she
   for (const rule of ["Bash(rm:*)", ...WORK_ASK]) assert.equal(ask.filter((one) => one === rule).length, 1, rule);
 });
 
-test("the settings repair removes exactly the text rules once; the owner's rules and the kept ones stay", () => {
-  const { REPAIRS } = lib("migrations");
-  const repair = (settings) => REPAIRS.reduce((next, step) => step.settings ? step.settings(next) : next, structuredClone(settings));
-  const own = ["Bash(curl:*)", "Bash(git * --no-verify-docs*)", "Bash(rm -rf:*)"];
-  const before = { model: "x", permissions: { allow: ["Read"], ask: ["Bash(trickster approve:*)"], deny: [...own.slice(0, 1), ...TEXT_RULES, ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1)] } };
-  const after = repair(before);
-  assert.deepEqual(after.permissions.deny, [own[0], ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)", ...own.slice(1), "Edit(**/trickster/switches.json)", "Edit(.git/trickster/settings.json)", "Edit(**/trickster/settings.json)"]); // #749, #631: the repair also adds the switches and clone settings deny rules
-  assert.deepEqual(after.permissions.allow, ["Read"]);
-  assert.equal(after.model, "x");
-  assert.deepEqual(repair(after), after, "a second run changes nothing");
-});
-
-test("update runs the repair: prepareSettings drops the old text rules from a project's settings", (t) => {
-  const { prepareSettings } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
+test("two updates (prepareSettings) keep a project's own deny rules, in order, with every other key (#1369)", (t) => {
+  const { prepareSettings, DENY } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   const top = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "trickster é ü "));
   t.after(() => { try { fs.rmSync(top, { recursive: true, force: true, maxRetries: 3 }); } catch { /* never throws */ } });
   fs.mkdirSync(path.join(top, ".claude"));
   const file = path.join(top, ".claude", "settings.json");
-  fs.writeFileSync(file, JSON.stringify({ permissions: { deny: ["Bash(curl:*)", ...TEXT_RULES, ...KEPT_PREFIX] } }));
+  const own = ["Bash(curl:*)", ...TEXT_RULES, "Write(**/trickster/approvals.json)", "Bash(rm -rf:*)"];
+  fs.writeFileSync(file, JSON.stringify({ model: "x", permissions: { allow: ["Read"], deny: own } }));
   prepareSettings(top)();
-  const deny = JSON.parse(fs.readFileSync(file, "utf8")).permissions.deny;
-  for (const rule of TEXT_RULES) assert.ok(!deny.includes(rule), rule);
-  for (const rule of ["Bash(curl:*)", ...KEPT_PREFIX, "Edit(**/trickster/approvals.json)"]) assert.ok(deny.includes(rule), rule);
+  const once = fs.readFileSync(file, "utf8");
+  prepareSettings(top)();
+  assert.equal(fs.readFileSync(file, "utf8"), once, "a second update changes nothing");
+  const after = JSON.parse(once);
+  assert.deepEqual(after.permissions.deny, [...own, ...DENY]);
+  assert.deepEqual(after.permissions.allow, ["Read"]);
+  assert.equal(after.model, "x");
 });
 
 /** Claude Code's rule matching (the same reading as test/lib/phase2-config.test.js): `prefix:*` is `prefix *` and the bare prefix */
@@ -153,17 +146,23 @@ test("no pin loaded (the hook skipped): git commit -n and --no-verify are still 
 
 // #383: the git rules of the allow list, read as Claude Code matches them: git status in both shells, fetch and branch
 // only as the exact commands, so an option that deletes a branch, runs a command or moves a ref still prompts; owner
-// 30-11: diff, log and show prompt (their --output bypasses are story #388)
-test("the allow list lets git status through and no diff, log, show or fetch and branch command with other options", () => {
+// 30-11: diff, log and show prompt (their --output bypasses are story #388). #1285: git's own worktree removal prompts, it
+// deletes an ignored drawing never saved without a word; `trickster worktree remove` looks first and stays allowed
+test("the allow list lets git status through and no diff, log, show, worktree removal or fetch and branch command with other options", () => {
   const { ALLOW } = require(path.join(ROOT, "scripts", "install", "plugin-settings"));
   for (const shell of ["Bash", "PowerShell"]) {
-    for (const command of ["git status", "git status --short", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"]) {
+    for (const command of ["git status", "git status --short", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current", "trickster worktree remove 1"]) {
       assert.equal(denies(ALLOW, shell, command), true, `${shell} allows: ${command}`);
     }
-    for (const command of ["git log --oneline -n 3", "git diff HEAD", "git show HEAD",
+    for (const command of ["git log --oneline -n 3", "git diff HEAD", "git show HEAD", "git worktree remove ../trees/x", "git worktree remove --force ../trees/x",
       "git branch --list --no-list -D main", "git branch --list -D x", "git fetch --upload-pack=calc origin", "git fetch --upload-p=calc .",
       "git fetch . +HEAD:refs/tags/v0.1.0", "git fetch origin --update-head-ok +x:main", "git fetch origin main --upload-pack=calc"]) {
       assert.equal(denies(ALLOW, shell, command), false, `${shell} prompts: ${command}`);
     }
   }
+});
+
+test("the orchestrator's reader takes and drops its detached copy through trickster, never git's own removal", () => {
+  const text = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "list.md"), "utf8");
+  for (const verb of ["add", "remove"]) assert.match(text, new RegExp(`trickster worktree ${verb} <id> --review <sha> --as points`), verb);
 });

@@ -5,8 +5,12 @@ const { git, changedFiles } = require("../checks/files");
 const { remoteBase } = require("./branches");
 const { isScreenChange, wordsStory, targetEntries, linePieces, heads } = require("./ui-targets");
 
-/** The line a builder reports instead of an After picture; the stop copies it into the story's log */
-const noPictureOf = (message) => /^[ \t]*no picture:[ \t]*\S.*$/m.exec(String(message ?? ""))?.[0].trim() || null;
+/** The reason a builder reports instead of an After picture; the stop copies it into the story's log. It counts only where a
+ * line or a sentence starts (list or bold mark, "there is"): a mention, a quoted rule or a `<why>` placeholder is none */
+function noPictureOf(message) {
+  const found = /(?:^|[.!?](?=[ \t]))[ \t]*(?:(?:[-+*]|\d+[.)])[ \t]+)?(?:\*\*)?(?:there is )?no picture(?:\*\*)?:(?![*<])[ \t]*(?![ \t<])(\S.*)/im.exec(String(message ?? ""));
+  return found ? `no picture: ${found[1].replace(/\*\*\s*$/, "").trim()}` : null;
+}
 
 /** The base to compare with: origin's, else (no remote) the local branch */
 function baseOf(root, base) {

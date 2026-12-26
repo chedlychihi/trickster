@@ -32,7 +32,7 @@ test("Fast prints its changes without writing, then writes exactly those for eve
   assert.match(printed, /^After this: Fast/);
   assert.ok(printed.includes("jobs at once / stories: 2 / 6 -> 3 / 8 (work profile turbo)"), printed);
   assert.ok(printed.includes("better versions of a screen: 3 -> 1"), printed);
-  assert.match(printed, /7 answers stay as they are/);
+  assert.match(printed, /8 answers stay as they are/);
   assert.equal(p.saved(), null, "showing writes nothing");
   assert.equal(p.own("work"), "");
 

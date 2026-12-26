@@ -11,6 +11,7 @@ const asked = (context) => context.questions.filter((one) => !one.hidden);
 function valueOf(config, root, profile, knob) {
   if (knob === "modes.usageCap") return config.modes.usageCap;
   if (knob === "stories") return require("../story/one-list").storyCap(config, root, profile).cap;
+  if (knob === "runTokens") return config.work.profiles[profile].runTokens ?? "off";
   const kind = /^agents\.(.+)\.model$/.exec(knob)?.[1];
   if (kind) return config.work.profiles[profile].agents?.[kind]?.model ?? Work.SHIPPED[kind].model;
   return knob.split(".").reduce((value, part) => value?.[part], config.work.profiles[profile]);

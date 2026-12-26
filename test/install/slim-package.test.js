@@ -94,8 +94,9 @@ test("trickster init names the onboarding guide by its GitHub URL", { timeout: 1
 // ---------- the repair of update from chat
 
 /** update from chat with a fake claude; `moves` false runs the repair (remove, add, install) */
-function chat(t, { moves = false, dev = false, fail = "", local = null } = {}) {
+function chat(t, { moves = false, dev = false, fail = "", local = null, shared = null } = {}) {
   const p = project(t, { config: minimalConfig(dev ? { channel: "dev" } : {}) });
+  if (shared !== null) { fs.mkdirSync(path.join(p.main, ".claude"), { recursive: true }); fs.writeFileSync(path.join(p.main, SETTINGS), shared); }
   if (local !== null) { fs.mkdirSync(path.join(p.main, ".claude"), { recursive: true }); fs.writeFileSync(path.join(p.main, ".claude", "settings.local.json"), local); }
   const home = temp(t);
   const files = { log: path.join(home, "calls.jsonl"), state: path.join(home, "state.json"), records: path.join(home, ".claude", "plugins", "installed_plugins.json") };
@@ -124,7 +125,16 @@ for (const dev of [false, true]) {
   });
 }
 
-test("a claude that refuses the folders gets the full package", { timeout: 120000 }, (t) => {
+test("update from chat keeps the project's own deny rules, in order, with every other key (#1369)", { timeout: 120000 }, (t) => {
+  const own = ["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"].flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]);
+  const c = chat(t, { shared: JSON.stringify({ model: "x", permissions: { deny: ["Bash(curl:*)", ...own] } }) });
+  assert.equal(c.code, 0, c.said.join(" | "));
+  const settings = read(path.join(c.p.main, SETTINGS));
+  assert.deepEqual(settings.permissions.deny.slice(0, own.length + 1), ["Bash(curl:*)", ...own]);
+  assert.equal(settings.model, "x");
+});
+
+test("a claude that refuses the folders gets the full package",{ timeout: 120000 }, (t) => {
   const c = chat(t, { fail: "sparse" });
   assert.equal(c.code, 0, c.said.join(" | "));
   assert.deepEqual(c.adds.map((args) => args.includes("--sparse")), [true, false]);

@@ -138,7 +138,8 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
   const configured = fs.existsSync(configFile);
   const current = configured ? readJson(configFile, {}, { warn: () => {} }) || {} : {};
   const settings = prepareSettings(top, VERSION, current.channel); // an invalid .claude/settings.json is named before anything
-  const facts = analyse(top, { env, home, suggested: SUGGESTED });
+  const { branches: onOrigin, ...repo } = require("./fresh-repo").summary(top, env); // origin's list: analyse guards a main never fetched
+  const facts = analyse(top, { env, home, suggested: SUGGESTED, onOrigin });
   const known = withDefaults(validateConfig(current).length ? {} : current);
   const saved = { ci: current.prGate?.ci, profile: current.prGate?.profiles?.default, goals: current.project?.goals };
   const answers = {
@@ -147,10 +148,9 @@ function detect(root, { env = process.env, home = os.homedir() } = {}) {
     lanes: current.lanes || facts.lanes,
     extras: { ui: current.ui ? { command: current.ui.screenshotLane?.command, url: current.ui.screenshotLane?.url, files: current.ui.files, tokens: current.ui.tokens, reference: current.ui.reference } : facts.ui || false, codex: current.codex?.enabled ?? facts.codex, need: "", ...Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined)) },
   };
-  // a teammate: the config is committed and this clone never ran setup (no clone letter)
-  const teammate = configured && !cloneIdOf(stateDir(top, { config: known }));
+  const teammate = configured && !cloneIdOf(stateDir(top, { config: known })); // the config is committed, this clone never ran setup
   const profiles = Object.fromEntries(PROFILES.map((name) => [name, profileLine(name, known)]));
-  return { configured, teammate, repo: require("./fresh-repo").summary(top, env), answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing, profiles, sweep: sweep(top) }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
+  return { configured, teammate, repo, answers, allow: settings.unallowed, found: { version: VERSION, languages: facts.languages, codexFound: facts.codex, suggestedTools: facts.tools.missing, profiles, sweep: sweep(top) }, hooks: ownHooks(top, path.join(top, known.state.dir, "githooks")) };
 }
 
 /** The answers' own shape (the config check below covers the rest) */

@@ -7,6 +7,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
+// #1372: our `git status` in another agent's worktree must not take its index.lock; every git we start inherits this
+process.env.GIT_OPTIONAL_LOCKS ??= "0";
+
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const usage = () => require("../scripts/lib/usage").USAGE;
@@ -109,11 +112,17 @@ function audit(args) {
   const { loadConfig, withDefaults } = require("../scripts/lib/config");
   const root = require("../hooks/pinned.js").gitPaths(process.cwd())?.top || process.cwd();
   const config = loadConfig(root) || withDefaults({});
-  const done = require("../scripts/audit/run").audit(root, config, { update: args.includes("--update-baseline"), specCases: config.work ? require("../scripts/lib/workflow-mode").profileOf(root, config).specCases : "block" }); // the clone's active profile (#896)
+  const { audit: judge } = require("../scripts/audit/run");
+  const specCases = config.work ? require("../scripts/lib/workflow-mode").profileOf(root, config).specCases : "block"; // the clone's active profile (#896)
+  const done = judge(root, config, { update: args.includes("--update-baseline"), specCases });
   for (const area of done.updated) console.log(`baseline ${area} updated (.trickster-baselines/)`);
   for (const line of done.warnings) console.log(`warning: ${line}`);
-  console.log(done.problems.length ? done.problems.map((line) => `- ${line}`).join("\n") : "Audit clean.");
-  return done.problems.length ? 1 : 0;
+  const since = done.problems.length && !args.includes("--all") ? require("../scripts/audit/branch").sinceBase(root, config, done, (dir, options) => judge(dir, config, { ...options, specCases })) : null;
+  const listed = since ? since.added.map((one) => one.text) : done.problems;
+  if (listed.length) console.log(listed.map((line) => `- ${line}`).join("\n"));
+  if (since?.older) console.log(`${since.older} older finding${since.older === 1 ? "" : "s"}, ${listed.length ? "not listed here" : "none from this branch"}: trickster doctor --audit --all lists them`);
+  else if (!listed.length) console.log("Audit clean.");
+  return listed.length ? 1 : 0;
 }
 
 /** `trickster rule [<kind>:<name>]`: the file a session uses (the project's override, else the core one), or the list */

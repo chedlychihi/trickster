@@ -21,6 +21,23 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
   return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a step of the same story`;
 }
 
+const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
+
+/** Why `item` may not take `branch`, else null: it is protected (#1109; without a config: main) or another open story has it (#1225). Parts of one main story share it, and so do
+ *  stories on a docs branch named for none of them (#1142, shared specs) */
+function takenBranch(items, item, branch, config = {}) {
+  if (!branch || branch === item.link?.branch) return null;
+  const guarded = config.branches ? require("../lib/branches").branches(config).protected : ["main"];
+  if (guarded.some((one) => one && plain(one) === plain(branch))) return `${branch} is a protected branch, never a story's own: leave it out, or name the story's own branch with --branch <feature|fix|chore|docs>/<name>`;
+  if (branch.startsWith("docs/") && !/^docs\/([a-z]-)?\d+-/.test(branch)) return null;
+  const main = (one) => one.parent || one.id;
+  const owner = items.find((one) => one.id !== item.id && one.link?.branch === branch && !one.resolution && one.stage !== "done" && main(one) !== main(item));
+  if (!owner) return null;
+  const share = items.some((one) => one.id === item.id) ? `run: trickster story put ${item.id} into ${owner.id}`
+    : `add it without --branch and then put it into #${owner.id}, or put the step on that story: trickster story step add ${owner.id} task "<text>"`;
+  return `#${owner.id} "${owner.title}" already has branch ${branch}: check the story number; to share its work ${share}`;
+}
+
 /** True when the link is a branch with no PR and origin lacks it (onRemote: true, false, or null when unknown): it may move with a reason (#887) */
 const movableLink = (item, { onRemote }) => Boolean(item.link?.branch) && !item.link.pr && onRemote(item.link.branch) === false;
 
@@ -129,4 +146,4 @@ function markMerged(list, prs, now) {
   return { list: changed ? { ...list, items } : list, changed };
 }
 
-module.exports = { leftBehind, sharedBranch, staleMerge, samePr, movableLink, groupStage, repoint, parseAfter, waitsFor, settle, markMerged };
+module.exports = { takenBranch, leftBehind, sharedBranch, staleMerge, samePr, movableLink, groupStage, repoint, parseAfter, waitsFor, settle, markMerged };

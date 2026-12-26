@@ -204,15 +204,15 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     return { code, sha: before.sha, lanes: names };
   } finally {
     holdSource(ctx.root, false);
-    const slowest = slowestLine(times);
-    if (slowest) console.log(slowest);
-    health?.report();
     if (!opts.noPost && code !== 0 && !certified) Status.uncertify(ctx, before.sha);
     // the red lanes with their first failing test: the retro's red-check entries (#395); ship reads ctx.redLanes
     const failed = results.filter((item) => item.status === "red" && item.reason !== "unapproved"); // #1326: not approved is not failed
     const red = failed.map((item) => ({ lane: item.name, test: require("../lib/failing-tests").failing(item.output)[0] || item.reason }));
     ctx.redLanes = red.map((one) => one.lane);
     appendRun(ctx, "check", { sha: before.sha, lanes: names, status: code === 0 ? "green" : stopped ? "stopped" : "red", reason, started, red, story: opts.story, redOnBase: ctx.redOnBase, extra: rowOf(opts, before.dirty, left) });
+    const slowest = slowestLine(times);
+    if (slowest) console.log(slowest);
+    health?.report();
     if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: failed, printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
   }
 }

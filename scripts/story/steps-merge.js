@@ -26,6 +26,10 @@ function noteMerge(root, config, pr, session) {
   } catch (error) { process.stderr.write(`merge not noted: ${String(error.message).split("\n")[0]}\n`); }
 }
 
+/** Did a merge of this clone merge PR `pr` (the watcher's fact may come later) */
+const stateIn = (store, once) => (once.mergeState ??= read(store.dir));
+const mergedHere = (store, pr, once = {}) => Boolean(pr) && stateIn(store, once).merged?.[pr] !== undefined;
+
 const logOf = (dir, id) => path.join(dir, `auto-merge-${id}.log`);
 
 /** Why the merge started at `head` did not merge → { kind: "conflict"|"other", text }, or null */
@@ -42,7 +46,7 @@ function refusalOf(store, id, head, pr) {
 }
 
 /** Is the merge of `head` running now */
-const running = (store, id, head) => { const one = read(store.dir).starts?.[id]; return one?.head === head && Boolean(one.pid) && pidAlive(one.pid); };
+const running = (store, id, head, once = {}) => { const one = stateIn(store, once).starts?.[id]; return one?.head === head && Boolean(one.pid) && pidAlive(one.pid); };
 
 /** The "merged, no recap line" rows: merges after the start mark → [{ item, story, facts, row, who }] */
 function mergedRows(store, list) {
@@ -54,7 +58,8 @@ function mergedRows(store, list) {
     const facts = byId.get(item.id) || [];
     const merge = facts.findLast((fact) => fact.kind === "merged");
     if (!merge || Date.parse(merge.ts) < since || store.now() - Date.parse(merge.ts) > store.config.state.retentionDays * 86400000) return [];
-    const story = { merged: { recap: Date.parse(item.recap?.at) >= Date.parse(merge.data?.at || merge.ts), retro: false }, running: [] };
+    const recap = require("./recap").covered(item, facts.filter((fact) => fact.kind === "merged"));
+    const story = { merged: { recap, retro: false }, running: [] };
     return rowsOf(story).map((row) => ({ item, story, facts, ...row }));
   });
 }
@@ -173,4 +178,4 @@ function recent(store, stories) {
   };
 }
 
-module.exports = { sinceOf, recent, sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };
+module.exports = { mergedHere, sinceOf, recent, sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };

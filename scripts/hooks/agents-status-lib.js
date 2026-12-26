@@ -21,7 +21,7 @@ function edit(ctx, change) {
   });
 }
 
-const failed = (ctx, error) => { try { ctx.store.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: String(error?.message || error).slice(0, 300) } }, { reconcile: false }); } catch (lost) { process.stderr.write(`trickster: hook failure not recorded: ${lost.message}\n`); } };
+const failed = (ctx, error) => { try { ctx.store.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: require("../lib/error-line")(error) } }, { reconcile: false }); } catch (lost) { process.stderr.write(`trickster: hook failure not recorded: ${require("../lib/error-line")(lost)}\n`); } };
 
 function fact(ctx, id, kind, data) {
   if (kind === "built" && saidAlready(ctx, id, data)) return; // #1190: the stop hook may run twice
@@ -89,7 +89,7 @@ const changesBefore = (ctx, id, role) => (ctx.store.read().items.find((one) => o
 function flush(ctx) {
   const list = ctx.problems || [];
   ctx.problems = [];
-  if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch (error) { process.stderr.write(`retro entry not recorded: ${error.message}\n`); }
+  if (list.length) try { require("../story/retro-log").recordProblems(ctx.store, list, { lockMs: 2000 }); } catch (error) { process.stderr.write(`retro entry not recorded: ${require("../lib/error-line")(error)}\n`); }
 }
 
 /** The story is on the tiny route */
@@ -98,19 +98,24 @@ const isTiny = (ctx, id) => ctx.store.read().items.find((one) => one.id === id)?
 /** The fact lines waiting for a session's main conversation (agents-status-recover.js writes and hands them out) */
 const queueOf = (dir, session) => path.join(dir, `untold-facts-${/^[\w-]+$/.test(session || "") ? session : "no-session"}.jsonl`);
 
-/** A line queued for a session's main conversation, under the queue's lock */
-function push(dir, session, text) {
+/** A line queued for a session's main conversation, under the queue's lock; `later`: no news of its own (a built or merged time) */
+function push(dir, session, text, later) {
   const file = queueOf(dir, session);
-  withLock(file, () => fs.appendFileSync(file, `${JSON.stringify(text)}\n`));
+  withLock(file, () => fs.appendFileSync(file, `${JSON.stringify(later ? { later: text } : text)}\n`));
 }
 
-/** The whole queue file, taken: under the same lock, so two sessions never tell a line twice */
-function take(file) {
+/** The whole queue file, taken: under the same lock, so two sessions never tell a line twice. Without `turn` (a watch),
+ *  `later` lines alone stay queued: they end no watch and wake no session */
+function take(file, turn) {
   if (!fs.existsSync(file)) return [];
   return withLock(file, () => {
-    let text;
-    try { text = fs.readFileSync(file, "utf8"); fs.rmSync(file, { force: true }); } catch { return []; }
-    return [...new Set(text.split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } }))];
+    let lines;
+    try {
+      lines = fs.readFileSync(file, "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } });
+      if (!turn && lines.every((line) => line?.later)) return [];
+      fs.rmSync(file, { force: true });
+    } catch { return []; }
+    return [...new Set(lines.map((line) => line?.later ?? line))];
   });
 }
 

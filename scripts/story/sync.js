@@ -5,7 +5,7 @@
 // the facts and saves the list. Tests: test/story/phase3-stories.test.js, test/unit/two-clones.test.js.
 const { parseRef } = require("./clone");
 const { stageOf } = require("./stages");
-const { samePr } = require("./links");
+const { samePr, takenBranch } = require("./links");
 const { iso } = require("./text");
 const Management = require("./management-facts");
 const Waits = require("./waits");
@@ -68,7 +68,7 @@ function mergeEntries(item, from, fact, at) {
 }
 
 /** One fact applied (`items`: the list's, for the sub-stories; `own`: this story's facts) → { item, changes: [{ story, field, old, new, why }], notes } */
-function applyFact(item, fact, now, items = [], own = [], view = {}) {
+function applyFact(item, fact, now, items = [], own = [], view = {}, config = {}) {
   if (Management.ownKinds.includes(fact.kind)) {
     const next = Management.applyOwn(item, fact, now);
     return { item: { ...next, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) }, changes: [], notes: [] };
@@ -91,6 +91,9 @@ function applyFact(item, fact, now, items = [], own = [], view = {}) {
   const changes = [];
   const notes = [];
   let next = { ...item, touchedAt: iso(Math.max(Date.parse(item.touchedAt) || 0, Date.parse(fact.ts) || now)) };
+  // #1225, #1109: the one place for replay: whatever its kind, a fact links no protected and no other open story's branch; the rest of it applies
+  const taken = takenBranch(items, item, target.branch, config);
+  if (taken) { target.branch = undefined; notes.push(`${fact.kind}: branch not linked. ${taken}`); }
   const specs = fact.kind === "merged" && !isWork(fact); // #1192: a merge of only specs ends nothing
   if (specs) { next.specsPr = target.pr; notes.push(`PR #${target.pr} held only specs: the story is not done`); }
   if (fact.kind === "merged") next = require("./round-cap").closeByMerge(next, { pr: target.pr, at: Date.parse(target.merge.at) || Date.parse(fact.ts) || now, facts: own, by: fact.by });
@@ -138,7 +141,7 @@ function localIdOf(fact, clone) {
  * Inbox with work among their facts already seen leave it by the same rule, a merged one Done at its merge's time.
  * Work from before a park does not count: the parked date brought that story back (#805).
  */
-function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } = {}) {
+function repairInbox(list, facts, { now = Date.now(), clone = null, view = {}, config = {} } = {}) {
   const items = list.items.map((item) => {
     if (!item.inbox || item.resolution) return item;
     const seen = facts.filter((fact) => localIdOf(fact, clone) === item.id).slice(0, item.factsSeen || 0);
@@ -148,7 +151,7 @@ function repairInbox(list, facts, { now = Date.now(), clone = null, view = {} } 
     const merge = work.findLast((fact) => fact.kind === "merged");
     if (!merge) return outOfInbox(item);
     // the story's own clocks stay: an old merge's log entries must not date it back
-    return { ...applyFact(item, merge, now, list.items, facts.filter((one) => localIdOf(one, clone) === item.id), view).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
+    return { ...applyFact(item, merge, now, list.items, facts.filter((one) => localIdOf(one, clone) === item.id), view, config).item, updatedAt: item.updatedAt, touchedAt: item.touchedAt };
   });
   return { ...list, items, inboxRepaired: true };
 }
@@ -178,7 +181,7 @@ function closeSettled(list, facts, clone) {
 }
 
 /** Pure: each story's unseen facts applied, one step for them → { list, changes, touched: [ids] }; nothing new: the same list */
-function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = list.view || {} } = {}) {
+function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = list.view || {}, config = {} } = {}) {
   const changes = [];
   const touched = [];
   const counts = new Map();
@@ -190,7 +193,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = l
     counts.set(id, count);
     const item = after.items.find((one) => one.id === id);
     if (!item || count <= (item.factsSeen || 0)) continue;
-    const done = applyFact(item, fact, now, after.items, facts.filter((one) => localIdOf(one, clone) === id), view);
+    const done = applyFact(item, fact, now, after.items, facts.filter((one) => localIdOf(one, clone) === id), view, config);
     let next = done.item;
     changes.push(...done.changes);
     const at = fact.ts || iso(now);
@@ -204,7 +207,7 @@ function applyFacts(list, facts = [], { now = Date.now(), clone = null, view = l
   // A merge an older version left pending (open steps) is applied now; no fact is lost or replayed twice.
   for (const item of after.items.filter((one) => one.pendingMerge)) {
     const { pendingMerge, ...ready } = item;
-    const done = applyFact(ready, pendingMerge, now, after.items, facts.filter((one) => localIdOf(one, clone) === item.id), view);
+    const done = applyFact(ready, pendingMerge, now, after.items, facts.filter((one) => localIdOf(one, clone) === item.id), view, config);
     changes.push(...done.changes);
     touched.push(item.id);
     const next = { ...done.item, log: [...(done.item.log || []), ...require("./management").reports(done.notes, pendingMerge.by, iso(now))] };

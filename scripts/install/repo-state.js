@@ -2,6 +2,7 @@
 // state, never a saved answer. Tests: test/install/fresh-repo-setup.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
+const redact = (text) => require("../lib/address").redact(text); // loaded only for a repository with an address (module budget)
 const { spawnSync } = require("node:child_process");
 
 function git(root, args, env = process.env) {
@@ -12,18 +13,25 @@ const GITHUB = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\
 // a local path is a GitHub origin only in the journeys (TRICKSTER_TEST_ORIGIN=1); it grants no gate
 const isOrigin = (url, env) => GITHUB.test(url) || (env.TRICKSTER_TEST_ORIGIN === "1" && (path.isAbsolute(url) || /^\.\.?[/\\]/.test(url)));
 
-/** A URL or text with its userinfo (a token, a password) removed: nothing printed or matched carries one. ssh:// keeps the user */
-const redact = (text) => String(text).replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^/\s]*)@/gi, (all, scheme, user) => (scheme.toLowerCase() === "ssh://" ? `${scheme}${user.split(":")[0]}@` : scheme));
-
-/** origin's default branch, else git's init.defaultBranch, else main */
+/** origin's default branch, else the main or master that exists, else main with an origin, else git's init.defaultBranch or main (base-name.md) */
 function defaultBase(root, env = process.env) {
   const head = lines(git(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], env))[0];
-  if (head) return head.replace("refs/remotes/origin/", "");
+  // a pruned fetch can leave it naming a deleted branch
+  if (head && git(root, ["rev-parse", "--verify", "-q", head], env).status === 0) return head.replace("refs/remotes/origin/", "");
+  const names = ["main", "master"];
+  const refs = lines(git(root, ["for-each-ref", "--format=%(refname)", ...names.flatMap((name) => [`refs/remotes/origin/${name}`, `refs/heads/${name}`])], env));
+  const current = lines(git(root, ["symbolic-ref", "--quiet", "HEAD"], env))[0];
+  let found = names.filter((name) => refs.includes(`refs/remotes/origin/${name}`));
+  // nothing fetched: the local ones, and the checked-out one that has no commit yet
+  if (!found.length) found = names.filter((name) => refs.includes(`refs/heads/${name}`) || current === `refs/heads/${name}`);
+  if (found.length) return found.find((name) => current === `refs/heads/${name}`) || found[0];
+  // with an origin, this PC's setting says nothing about the project's branch
+  if (lines(git(root, ["config", "--get", "remote.origin.url"], env)).length) return "main";
   return lines(git(root, ["config", "--get", "init.defaultBranch"], env))[0] || "main";
 }
 
 /** { status, base, top, commit, branches }: status is one of no-git, no-commit, no-origin, unsupported-origin,
- * unreadable-origin, empty-origin, other-branches, has-base. `base`: the config's, else git's default. */
+ * unreadable-origin, empty-origin, other-branches, has-base. `base`: the config's, else defaultBase. */
 function repoState(root, { env = process.env } = {}) {
   const top = lines(git(root, ["rev-parse", "--show-toplevel"], env))[0];
   const base0 = readJson(path.join(top || root, "trickster.config.json"), {}, { warn: () => {} })?.branches?.base;
