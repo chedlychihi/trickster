@@ -8,7 +8,6 @@ What it is: What a reviewer hands back is saved for the next one, and a builder 
 Why: Claude Code mostly refuses a reviewer's Write of its notes, and a builder's end check asks for a fact only its last report records.
 How it works for you: The next reviewer is told where the earlier notes are, and a builder that wrote its own tests finishes in one go.
 What changes: Second reviews check what was found, and nobody starts the end check again by hand.
-Part of: none
 Who: every review, and every builder that writes its own tests first.
 Use case: a builder's end check stops on the `tests-written` fact that its own hand-back would record.
 Not included: a command or flag for notes; a new way to record a verdict; any change to what ship or merge ask.
