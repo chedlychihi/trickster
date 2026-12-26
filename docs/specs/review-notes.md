@@ -82,7 +82,7 @@ No config or state format change. An older pinned copy saves nothing and refuses
 | No weaker gate, proven by test | Result |
 |---|---|
 | ship's own call, and merge, with the commit but no fact | refused |
-| `check` that is not the end check (`--light`, `--lane`, no story) | red |
+| `check` that is not the end check (`--light`, no story) | red (`--lane` skips the gates, unchanged) |
 | end check on the full chain, with no qualifying commit, or with a fact naming a wrong commit | red |
 ## Test plan
 Journey notes (test/story/review-notes.test.js):

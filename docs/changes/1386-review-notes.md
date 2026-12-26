@@ -1,1 +1,2 @@
 - A reviewer's and critic's findings are saved by themselves, and the next review is told where they are (#1386).
+- A builder's end check no longer stops on its own tests line that only its report records; ship and merge still ask for it (#1386).

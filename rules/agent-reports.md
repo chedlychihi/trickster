@@ -22,6 +22,8 @@
 - A builder's `open: <what>` (`open: none`: nothing) decides the automatic ship: an open one waits for the main conversation; a remark without it ships.
 - A report's order: the summary, the `Not run:` line (builder, test-writer), the `probe:` line, `Processes left: none`, the `for-you:` line, then the `fact:` line last (builder, test-writer); the hook reads only
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
+- A builder that committed its own tests first ends with both `fact: tests-written` and `fact: built`; its end check is
+  green before that line is recorded, and a built hand-back without it is asked for it once.
 - A reviewer's or critic's hand-back is saved by the hook as `<story>-r<n>-<role>.md` (newest 3); the next review of that
   role is told its path at its start. Nothing to run.
 - Beside the `fact:` lines, `for-you: <one sentence>` says in the user's words what they have now or what is wrong: at most
