@@ -1,4 +1,6 @@
 <!-- template: spec v4 -->
+# A cut text is refused on Windows (#1241)
+
 Feature: A text of several lines is never cut silently on Windows
 Goal: a note or hand-off is saved whole, or the call is refused.
 Concepts: problem silent truncation; design fail loudly; implementation raw command line check; code cmd delayed expansion
