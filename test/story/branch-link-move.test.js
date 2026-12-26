@@ -51,3 +51,47 @@ test("replay: a forced fact with movedFrom frees only a branch move, never a PR 
   forced(wrong, { branch: NEW, movedFrom: "x" });
   assert.equal(wrong.store().read().items[0].link.branch, OLD, "movedFrom must be the linked branch");
 });
+
+// #1225: a branch that another open story has is refused to a second one (stories.js, so set, add and the dashboard), with its owner named.
+const S = require("../../scripts/story/stories");
+const now = new Date("2026-12-26T12:00:00Z");
+const TAKEN = "feature/a-1-first";
+/** story 1 on TAKEN, story 2 on its own branch, story 3 unlinked; `extra` patches story 1 */
+function three(extra = {}) {
+  let list = S.emptyList();
+  for (const title of ["First", "Second", "Third"]) list = S.addStory(list, { title }, { now }).list;
+  const links = { 1: TAKEN, 2: "feature/a-2-second" };
+  return { ...list, items: list.items.map((one) => ({ ...one, link: links[one.id] ? { pr: null, branch: links[one.id] } : null, ...(one.id === 1 ? extra : {}) })) };
+}
+const give = (list, id, branch = TAKEN) => S.setStory(list, id, { branch }, { now, move: true });
+
+test("another open story's branch is refused to a sibling and to an unlinked story, naming its owner", () => {
+  for (const id of [2, 3]) {
+    const done = give(three(), id);
+    assert.equal(done.status, 409, `story ${id}`);
+    assert.ok(done.error.includes('#1 "First"') && done.error.includes(`trickster story put ${id} into 1`), done.error);
+    assert.ok(!done.error.includes("\n"), "one line");
+  }
+  assert.equal(S.addStory(three(), { title: "New", branch: TAKEN }, { now }).status, 409);
+});
+
+test("a branch may be shared by parts of one main story, a put-into story, a finished one, itself and a shared docs branch", () => {
+  const ok = (list, id, branch) => assert.equal(give(list, id, branch).error, undefined);
+  const parts = three({ parent: 3 });
+  parts.items[1] = { ...parts.items[1], parent: 3 };
+  ok(parts, 2);
+  ok(three({ parent: 2 }), 2); // the main story and its part
+  ok(three({ resolution: { kind: "put into", to: 2 } }), 2);
+  ok(three({ resolution: { kind: "done" } }), 3);
+  ok(three(), 1);
+  const docs = three({ link: { pr: null, branch: "docs/night-specs" } });
+  ok(docs, 3, "docs/night-specs");
+  assert.equal(give(three({ link: { pr: null, branch: "docs/a-1-first" } }), 3, "docs/a-1-first").status, 409, "a docs branch named for one story is its own");
+});
+
+test("a built line naming another open story's branch is refused when no brief named it", () => {
+  const list = three();
+  const ctx = { store: { factsFile: "no such file é", config: { branches: { base: "main" } }, read: () => list } };
+  const said = require("../../scripts/story/fact-check").factProblem(ctx, 3, "builder", { kind: "built", data: { branch: TAKEN, commit: "abcdef0" } }, "");
+  assert.match(said.ask || "", /#1 "First"/);
+});
