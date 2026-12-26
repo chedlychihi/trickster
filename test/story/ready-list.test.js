@@ -155,3 +155,27 @@ test("--ready reads ready, waits for a place when all places are taken", T, (t) 
   patch(p, 1, { agent: "builder" });
   reads(listed(p), 2, /ready, waits for a place/);
 });
+
+test("--ready without a line still reads starts after and waits for a place", T, (t) => {
+  const p = night(t, { stories: { caps: { inFlight: 1 } } });
+  add(p, "docs", "Running é", "Waits é", "Same file é", "No place é");
+  for (const id of [1, 3]) saveCard(p.state, id, CARD.replace("`value.js`", "`docs/shared.md`"));
+  patch(p, 1, { agent: "builder" });
+  p.ok("set", "2", "--after", "1");
+  const lines = listed(p);
+  reads(lines, 2, /ready, starts after #1\b/);
+  reads(lines, 3, /ready, starts after #1\b/);
+  reads(lines, 4, /ready, waits for a place/);
+});
+
+test("--ready names both reasons of an unstarted risky or too big story with an open question", T, (t) => {
+  const p = night(t);
+  add(p, "feature", "Asked risky é", "Proposed big é");
+  p.ok("line", "after", "2");
+  p.ok("set", "1", "--needs", "a token é");
+  patch(p, 1, { route: { path: "risky" } });
+  patch(p, 2, { route: { path: "normal", tooBig: true }, log: [{ type: "proposal", kind: "later", text: "Drop the old view é?", at: new Date().toISOString() }] });
+  const lines = listed(p);
+  reads(lines, 1, /needs your answer: a token é.*left out: risky route/);
+  reads(lines, 2, /needs your answer: Drop the old view é\?.*left out: too big/);
+});

@@ -37,3 +37,12 @@ test("SKILL.md: a user who leaves for the night is offered the night's round", T
   const leaving = text.slice(text.indexOf("## Leaving"), text.indexOf("## Priorities"));
   assert.match(leaving, /\bnight\b[^.]{0,80}\bround\b|\bround\b[^.]{0,80}\bnight\b/i);
 });
+
+test("preparation.md: a timeout leaves what waits for the owner open, and answers start only what --ready then calls ready", T, () => {
+  const text = read("preparation.md");
+  assert.match(text, /waits for the owner[^.]*modes\.md[^.]*stays/i, "the list is modes.md's");
+  assert.match(text, /--ready` again[^.]*only what it then calls ready/);
+  const modes = read("modes.md"), rule = modes.slice(modes.indexOf("- Unattended"), modes.indexOf("a round cap: answer"));
+  for (const kept of [/big screen change/, /hard decision/, /\bdrop\b/, /\bdecline\b/, /wont-do/, /loosens a safety rule/]) assert.match(rule, kept);
+  assert.match(nightRun(), /work --away <time>`/, "open starts no preparation");
+});

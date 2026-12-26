@@ -29,6 +29,9 @@ test("unattended-prep: an accepted night phrase brings the switch line, then the
   assert.match(switched, /night run: until 07:00/);
   assert.match(prep, PREP);
   assert.match(prep, /10[- ]minute/);
+  assert.match(prep, /one plain message[^.]*never the question tool/);
+  assert.match(prep, /trickster rule skill:orchestrate\/preparation/);
+  assert.match(prep, /four questions/);
 });
 
 test("unattended-prep: --ready shows the rows and the counts and writes nothing", T, (t) => {
@@ -47,15 +50,18 @@ test("unattended-prep: --ready shows the rows and the counts and writes nothing"
 
 test("unattended-prep: no preparation line for a subagent's prompt, a refused phrase or night run off", T, (t) => {
   const p = chatProject(t);
-  assert.doesNotMatch(say(p, "night run until 07:00, cap 150")[1], PREP, "refused");
+  assert.doesNotMatch(say(p, "night run until 07:00, cap 150")[1], PREP, "refused, switch off");
   p.seed({ nightRun: entry("07:00") });
+  assert.doesNotMatch(say(p, "night run until 07:00, cap 150")[1], PREP, "refused, switch already on");
+  assert.match(say(p, "night run until 07:00")[1], PREP, "said again with the switch on");
   assert.doesNotMatch(say(p, "night run until 07:00", { agent_id: "a1" })[1], PREP, "a subagent");
   assert.doesNotMatch(say(p, "night run off")[1], PREP, "off");
 });
 
-test("unattended-prep: work --away prints the preparation line, work --away off does not", T, (t) => {
+test("unattended-prep: work --away prints the preparation line, work --away off and open do not", T, (t) => {
   const p = chatProject(t);
   const work = (value) => { const done = cli(["work", "--away", value], p.wt, { TRICKSTER_AGENT: "" }); assert.equal(done.status, 0, done.stderr); return done.stdout; };
   assert.match(work("1"), PREP);
   assert.doesNotMatch(work("off"), PREP);
+  assert.doesNotMatch(work("open"), PREP, "brb: no new plan");
 });
