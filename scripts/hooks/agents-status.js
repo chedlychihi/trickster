@@ -136,7 +136,7 @@ function handBack(input, ctx) {
       if (kept) own().keep(kept, input);
       return kept ? entries : null;
     });
-    notes().save(ctx, input, { id, role: kept?.role || input.agent_type, mine: kept, text: input.tool_input?.message });
+    notes().save(ctx, input, { id, role: kept?.role || input.agent_type, mine: kept, text: input.tool_input?.message, via: "handback" });
     return 0;
   }
   process.stderr.write(`${why}\n`);

@@ -84,7 +84,8 @@ function clipNote(text) {
   return head.slice(0, Math.max(0, line > 0 ? line : head.lastIndexOf(" ")));
 }
 
-const cleanNote = (text) => require("../checks/secrets").scrub(require("../../hooks/pinned.js").hide(text));
+// scrub first: hide cuts a value at `&` or a zero-width character, and scrub would no longer find the rest
+const cleanNote = (text) => require("../../hooks/pinned.js").hide(require("../checks/secrets").scrub(text));
 
 /** The saved notes of one role on one story, oldest first: { n, file, head } (head: the first line's key=value fields) */
 function notesOf(folder, id, role) {
@@ -99,27 +100,33 @@ function notesOf(folder, id, role) {
   }).sort((a, b) => a.n - b.n);
 }
 
-/** One file per agent (`overwrite` false: an existing one stays); the newest 3 per role and story are kept. A cleaner that throws writes nothing */
-function saveNote(folder, { id, role, lens, verdict, sha, branch, start, agent, at }, text, { overwrite = true, clean = cleanNote } = {}) {
+/** One file per agent (`overwrite` false: an existing one stays); the newest 3 per role and story are kept. A cleaner that throws writes nothing.
+ *  `via`: handback or stop. A stop's last message never replaces a hand-back's text, unless the harness `refused` that hand-back */
+function saveNote(folder, { id, role, lens, verdict, sha, branch, start, agent, at, via = "stop", refused }, text, { overwrite = true, clean = cleanNote } = {}) {
   const body = clean(clipNote(text));
   fs.mkdirSync(folder, { recursive: true });
   withLock(path.join(folder, `${Number(id)}-${role}.notes`), () => {
     const all = notesOf(folder, id, role), mine = all.find((one) => one.head.agent === agent);
-    if (mine && !overwrite) return;
+    if (mine && (!overwrite || (via === "stop" && mine.head.via === "handback" && !refused))) return;
     const file = mine?.file || path.join(folder, `${Number(id)}-r${(all.at(-1)?.n || 0) + 1}-${role}.md`);
-    const head = `${role} lens=${lens || "none"} verdict=${verdict || "none"} sha=${sha || "unknown"} branch=${branch || "unknown"} date=${iso(at)} start=${start || iso(at)} agent=${agent}`;
+    const head = `${role} lens=${lens || "none"} verdict=${verdict || "none"} sha=${sha || "unknown"} branch=${branch || "unknown"} date=${iso(at)} start=${start || iso(at)} agent=${agent} via=${via}`;
     writeText(file, `${head}\n\n${body}\n`);
     for (const one of notesOf(folder, id, role).slice(0, -NOTES_KEPT)) fs.rmSync(one.file, { force: true });
   });
 }
 
-/** The newest note of this role, lens and branch after `since` (ms), or null. The reviewer's own <id>-<role>.md is named instead when newer than that review's start */
+/** The newest note of this role, lens and branch after `since` (ms), or null; a critic's note with no branch counts for the story. The reviewer's
+ *  own <id>-<role>.md is named instead when written during that review and no other lens's or branch's review ran over it */
 function earlierNote(folder, { id, role, lens, branch, since }) {
-  const found = notesOf(folder, id, role).findLast(({ head }) => head.lens === (lens || "none") && head.branch === branch && Date.parse(head.date) > since);
+  const all = notesOf(folder, id, role);
+  const found = all.findLast(({ head }) => head.lens === (lens || "none") && Date.parse(head.date) > since
+    && (head.branch === branch || (role === "spec-reviewer" && head.branch === "unknown"))); // a critic's brief often names none
   if (!found) return null;
   const own = path.join(folder, `${Number(id)}-${role}.md`);
-  const newer = isFile(own) && fs.statSync(own).mtimeMs > Date.parse(found.head.start);
-  return { file: newer ? own : found.file, ...found.head };
+  const start = Date.parse(found.head.start), written = isFile(own) ? fs.statSync(own).mtimeMs : 0;
+  const theirs = written > start && written <= Date.parse(found.head.date)
+    && !all.some(({ head }) => (head.lens !== found.head.lens || head.branch !== found.head.branch) && Date.parse(head.date) >= start);
+  return { file: theirs ? own : found.file, ...found.head };
 }
 
 /** Generated when printed, from the clone's own stories; session.json never holds a snapshot of the notes. */

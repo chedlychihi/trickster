@@ -5,8 +5,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { templateSet, gitIn } = require("../helpers/project");
+const { templateSet, gitIn, ROOT } = require("../helpers/project");
 const { parallel } = require("../helpers/parallel-builds");
+const { put } = require("../helpers/lanes");
+const { both } = require("../helpers/ci-clock");
 const { gating } = require("../helpers/review-gate");
 const { NAMES } = require("../helpers/ci-clock");
 const Facts = require("../../scripts/story/facts");
@@ -53,6 +55,23 @@ test("fact to come: the end check is green with the tests commit and no fact; ev
   const wrong = say("check", END);
   assert.notEqual(wrong.status, 0, wrong.out);
   assert.match(wrong.out, /not a qualifying Tests first: commit/);
+});
+
+test("fact to come: the end check on GitHub is green without the fact and names it", T, (t) => {
+  const p = parallel(t, { template: tpls, prGate: { ci: "github", requiredChecks: NAMES, testsFirst: ["feature"] },
+    work: { profiles: { normal: { builderCheck: "touched" } } } });
+  p.story({ files: ["test/x.test.js", "src/x.js"], branch: "feature/x", tree: false, kind: "feature" });
+  p.commit("test/x.test.js", 'require("node:test")("x é", () => {});\n', "Tests first: x (failing)");
+  p.commit("src/x.js", "module.exports = 1;\n", "x é");
+  p.env = { ...p.env, TRICKSTER_GH: path.join(ROOT, "test/helpers/fake-gh-draft.js"), TRICKSTER_CHECK_GITHUB_TIMES: JSON.stringify({ wait: 0.4, start: 0.3, poll: 0.05 }),
+    TRICKSTER_AGENT: "", CLAUDECODE: "", CLAUDE_PROJECT_DIR: p.main };
+  put(p.dir, "github.json.checks", JSON.stringify({ 1: both() }));
+  const set = p.run("work", ["--checks", "github"]);
+  assert.equal(set.status, 0, p.say(set));
+  const run = p.run("check", END);
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(p.say(run), COMING);
+  assert.match(p.say(run), /Check green on GitHub/);
 });
 
 test("fact to come: a built hand-back without the tests line is asked for it once", T, (t) => {

@@ -43,14 +43,15 @@ Code read at `71613d839`, 26-12; neither find was run again.
 1. The agent hook saves the text of a reviewer's or critic's hand-back in the main checkout's hand-off folder.
    - At the hand-back that passes; an agent that stops without one: its `last_assistant_message`. Roles: `reviewersOf` and `spec-reviewer`.
    - `<story>-r<n>-<role>.md`; one file per agent, and a repeat overwrites its own. `roleOf` of `scripts/dashboard/report-results.js` still reads it.
-   - First line: role, lens, verdict (`none` without one), full sha, branch, date.
+   - First line: role, lens, verdict (`none` without one), full sha, branch, date, and whether the text came from a hand-back or a stop.
+   - A stop's last message never replaces a saved hand-back, unless the harness refused that hand-back.
    - The raw input is measured first and clipped at a line end to 32,000 bytes, never refused.
    - Scrubbed before the write by `scrub()`, plus the hidden forms of #1204 once PR 707 is on main. A cleaner that fails writes no text.
    - A failed save never blocks a verdict, a hand-back or a stop.
    - The newest 3 per role and story are kept.
 2. At SubagentStart a reviewer or critic is told: `Earlier notes <path>: <verdict> at <sha9>, <date>. Check whether each is fixed, then review the whole diff as usual.`
-   - Only its own role and lens; none from another branch; none from before the story's last merge or reopen; no line when the brief cannot be read.
-   - A file the reviewer wrote itself (`<id>-<role>.md`, moved by `takeHandoffs`) stays. The line names it when it is newer than that review's start, else the saved hand-back.
+   - Only its own role and lens; none from another branch (a critic's note saved with no branch counts for its story); none from before the story's last merge or reopen; no line when the brief cannot be read.
+   - A file the reviewer wrote itself (`<id>-<role>.md`, moved by `takeHandoffs`) stays. The line names it when it was written during that review (after its start, before its hand-back) and no other lens's or branch's review of that role ran over it, else the saved hand-back.
 3. The end check passes `endCheck: true` (default off) to the tests-first gate. Then a missing recorded fact is not a problem when:
    - the story is not on the full chain (`fullChain`, `scripts/story/cards.js`);
    - the missing fact is the only cause; the "counts as a fix" heading line does not count (#1333 and #1285 are chores).

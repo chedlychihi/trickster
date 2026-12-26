@@ -19,13 +19,13 @@ function fieldsOf(ctx, input, id) {
   return { lens, branch: branch || ctx.store.read().items.find((one) => one.id === id)?.link?.branch };
 }
 
-function save(ctx, input, { id, role, mine, text, overwrite }) {
+function save(ctx, input, { id, role, mine, text, overwrite, via }) {
   try {
     if (!id || !input.agent_id || !String(text || "").trim() || !reviews(ctx, role)) return;
     const { lens, branch } = fieldsOf(ctx, input, id);
     const said = factsOf(ctx).findLast((one) => one.kind === "verdict" && one.data?.agentId === input.agent_id)?.data;
     require("../story/handoffs").saveNote(folderOf(ctx), { id, role, lens: mine?.lens || lens, verdict: said?.verdict, branch, start: mine?.since,
-      sha: said?.sha || (branch && require("./review-gate").headOf(ctx, branch)), agent: input.agent_id, at: ctx.now }, text, { overwrite });
+      sha: said?.sha || (branch && require("./review-gate").headOf(ctx, branch)), agent: input.agent_id, at: ctx.now, via, refused: mine?.refused }, text, { overwrite });
   } catch (error) { failed(ctx, error); }
 }
 

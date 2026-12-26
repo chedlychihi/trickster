@@ -22,7 +22,7 @@ function world(t) {
   p.notes = () => (fs.existsSync(p.folder) && fs.statSync(p.folder).isDirectory() ? fs.readdirSync(p.folder).filter((name) => name.endsWith(".md")).sort() : []);
   p.note = (name) => fs.readFileSync(path.join(p.folder, name), "utf8");
   let count = 0;
-  p.agent = (role, { branch = "feature/x", lens, brief = true } = {}) => {
+  p.agent = (role, { branch = "feature/x", lens, brief = true, says } = {}) => {
     const id = `${role}-n${++count}`;
     fs.rmSync(path.join(p.main, ".trickster", "agents-active.json"), { force: true }); // agents here are not all stopped: none holds a place
     const started = p.start(role, { branch, lens });
@@ -30,14 +30,15 @@ function world(t) {
     const own = path.join(session, "subagents", `agent-${id}.jsonl`);
     if (brief) {
       fs.mkdirSync(path.dirname(own), { recursive: true });
-      const content = `Job card on story #1, branch ${branch}. Read it with: trickster story card show 1${lens ? `\nLens: ${lens}` : ""}`;
+      const content = says || `Job card on story #1, branch ${branch}. Read it with: trickster story card show 1${lens ? `\nLens: ${lens}` : ""}`;
       fs.writeFileSync(own, `${JSON.stringify({ isSidechain: true, agentId: id, type: "user", message: { role: "user", content } })}\n`);
     }
     const base = { session_id: "s-1", agent_id: id, agent_type: `trickster:${role}`, ...(brief ? { transcript_path: `${session}.jsonl` } : {}) };
     const hook = (more) => { const run = p.hook({ ...base, ...more }); assert.equal(run.status, 0, run.stderr); return run; };
     const begun = hook({ hook_event_name: "SubagentStart" });
     return {
-      id,
+      id, transcript: own,
+      wake: () => hook({ hook_event_name: "SubagentStart" }),
       told: begun.stdout.trim() ? String(JSON.parse(begun.stdout).hookSpecificOutput?.additionalContext || "") : "",
       handBack: (message) => p.hook({ ...base, hook_event_name: "PreToolUse", tool_name: "SubagentHandback", tool_input: { message } }),
       stop: (message) => hook({ hook_event_name: "SubagentStop", last_assistant_message: message }),
@@ -141,17 +142,81 @@ test("notes: the next review of that role, lens and branch is told the file, unt
   // a file the reviewer wrote itself, newer than that review's start, is the one named
   const own = path.join(p.folder, "1-card-reviewer.md");
   fs.writeFileSync(own, "my own notes é\n");
-  const later = new Date(Date.now() + 5000);
-  fs.utimesSync(own, later, later);
+  const at = (key) => Date.parse(new RegExp(` ${key}=(\\S+)`).exec(p.note(NAME).split("\n")[0])[1]);
+  const written = (ms) => fs.utimesSync(own, new Date(ms), new Date(ms));
+  written((at("start") + at("date")) / 2);
   assert.match(p.agent("card-reviewer").told, /Earlier notes .*[\\/]1-card-reviewer\.md:/);
+  written(at("date") + 5000);
+  assert.ok(p.agent("card-reviewer").told.includes(NAME), "written after that review: not its file");
+  written((at("start") + at("date")) / 2);
+  const other = path.join(p.folder, "1-r9-card-reviewer.md");
+  fs.writeFileSync(other, `card-reviewer lens=speed verdict=CHANGES sha=${p.head()} branch=feature/x date=${new Date(at("date") + 1000).toISOString()} start=${new Date(at("start")).toISOString()} agent=other\n`);
+  assert.ok(p.agent("card-reviewer").told.includes(NAME), "another lens ran over that review: the file may be its own");
+  fs.rmSync(other);
 
   p.fact({ kind: "merged", data: { pr: 1, branch: "feature/x" } });
   require("../../scripts/story/store").openStore(p.main).reconcile();
   assert.doesNotMatch(p.agent("card-reviewer").told, /Earlier notes/, "after the merge");
+  const after = p.agent("card-reviewer");
+  assert.equal(after.handBack(report("src/a.js:1 found after the merge é")).status, 0);
+  after.stop("sent é");
+  assert.match(p.agent("card-reviewer").told, /Earlier notes/, "a note saved after the merge");
   delete p.env.TRICKSTER_AGENT;
   const reopened = p.run("story", ["reopen", "1", "not done é"], { cwd: p.main });
   assert.equal(reopened.status, 0, reopened.stderr);
   assert.doesNotMatch(p.agent("card-reviewer").told, /Earlier notes/, "after the reopen");
+});
+
+test("notes: a stop's text never replaces a hand-back that went through, also after a wake or with an unreadable transcript", T, (t) => {
+  const p = world(t);
+  const woken = p.agent("card-reviewer");
+  assert.equal(woken.handBack(report("src/a.js:1 the full findings é")).status, 0);
+  woken.stop("sent é");
+  woken.wake();
+  woken.stop("you are welcome é");
+  assert.deepEqual(p.notes(), [NAME]);
+  assert.match(p.note(NAME), /the full findings é/);
+
+  const blind = p.agent("security-reviewer");
+  assert.equal(blind.handBack(report("src/a.js:1 the security findings é")).status, 0);
+  fs.rmSync(blind.transcript);
+  blind.stop("done é");
+  assert.match(p.note("1-r1-security-reviewer.md"), /the security findings é/);
+
+  const refused = p.agent("spec-reviewer");
+  assert.equal(refused.handBack(report("src/a.js:1 never delivered é")).status, 0);
+  const rows = [{ type: "assistant", message: { content: [{ type: "tool_use", id: "t-1", name: "SubagentHandback" }] } },
+    { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t-1", is_error: true }] } }];
+  fs.appendFileSync(refused.transcript, rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
+  refused.stop(report("src/a.js:1 the last message é"));
+  assert.match(p.note("1-r1-spec-reviewer.md"), /the last message é/);
+  assert.doesNotMatch(p.note("1-r1-spec-reviewer.md"), /never delivered/);
+});
+
+test("notes: a critic whose brief names no branch is told its note once the story has one", T, (t) => {
+  const p = world(t);
+  const store = () => require("../../scripts/story/store").openStore(p.main);
+  const link = store().read().items.find((one) => one.id === 1).link;
+  const setLink = (value) => store().change((list) => ({ list: { ...list, items: list.items.map((one) => (one.id === 1 ? { ...one, link: value } : one)) } }));
+  const says = "Critique the spec of story #1 é";
+  const critic = p.agent("spec-reviewer", { says });
+  setLink(undefined); // a new story: no branch yet at the first hand-back
+  critic.stop(report("the spec misses a case é"));
+  assert.match(p.note("1-r1-spec-reviewer.md").split("\n")[0], / branch=unknown /);
+  setLink(link);
+  assert.match(p.agent("spec-reviewer", { says }).told, /Earlier notes .*1-r1-spec-reviewer\.md/);
+});
+
+test("notes: the hidden forms are taken after the scrub, so neither cleaner leaves a tail", (t) => {
+  const folder = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "notes é "));
+  process.env.NOTES_FAKE_TOKEN = ["firsthalf", "secondhalf"].join("&");
+  t.after(() => { delete process.env.NOTES_FAKE_TOKEN; fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 }); });
+  const split = ["ghp", "_", "A1b2".repeat(4), "\u200b", "Zz9y".repeat(5)].join(""); // built from pieces: no token in this file
+  require("../../scripts/story/handoffs").saveNote(folder, { id: 1, role: "card-reviewer", agent: "a-1", at: Date.now() },
+    `token=${process.env.NOTES_FAKE_TOKEN}\nthe key ${split} é`);
+  const saved = fs.readFileSync(path.join(folder, "1-r1-card-reviewer.md"), "utf8");
+  assert.ok(!saved.includes("secondhalf"), saved);
+  assert.ok(!saved.includes("Zz9y"), saved);
 });
 
 test("notes: a cleaner that fails writes no text", (t) => {
