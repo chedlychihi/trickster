@@ -49,14 +49,15 @@ A natural guard crash: none found in this clone's saved refusal causes, runs, fa
 3. After a safety hook crashed or was lost (a timeout too), the stub refuses a subagent's Bash, PowerShell, Monitor, Write and Edit.
    - It tests `agent_id` and `tool_name` of a PreToolUse call: no word list, no entry per guard.
    - It is asked in the stub's catch and for hooks in `lost`, never in `refuses()` on healthy calls. It lives in `hooks/stub-parts.js`.
+   - Only in a trickster project: a plain file check for `trickster.config.json` in the call's folder or a folder above it, no git start. Elsewhere nothing new is refused.
    - Safety hooks: `fact-guard`, `shell-gates`, `references-write`. If the check cannot load, today's rule applies.
    - The line: `Blocked: the <hook> check crashed: <cause>. Report this line in your hand-off.`
 4. An unusable pinned copy or config keeps today's rule (git writes only), else a fresh clone stops every agent.
 5. The main conversation gets no new refusal at all.
 
-Stays open: a crashed `secret-read` lets anyone read `.env`; one thrown gate inside `shell-gates` switches off its own rule only; an unusable copy or config lets subagent calls run; a git timeout or unreadable `plugin.json` in the stub refuses a subagent even outside a trickster project.
+Stays open: a crashed `secret-read` lets anyone read `.env`; one thrown gate inside `shell-gates` switches off its own rule only; an unusable copy or config lets subagent calls run.
 ## Touches
-**Files and callers**: `hooks/stub-parts.js` (the subagent check and the small cleaner); `hooks/pinned.js` (`answerWith`, `unfinished`, the catch; it holds 260 lines, so no net growth); `scripts/hooks/run.js` (`one`, `run`: keep each thrown message; callers `pinned.js`, `own`); `scripts/hooks/shell-gates.js` (`runGates` crash line); `scripts/hooks/own-folders.js` (`unfinished`, caller `fact-guard.js` and `agent-verbs.js`; `fileHit`); `scripts/hooks/fact-guard.js` (`main` catch); `docs/specs/hook-fail-closed.md` (values 2 and 3); `docs/specs/fast-hooks.md` (value 5); `docs/changes/1204-crashed-guard.md`; `trickster.config.json` (lane of the new test).
+**Files and callers**: `hooks/stub-parts.js` (the subagent check and the small cleaner); `hooks/pinned.js` (`answerWith`, `unfinished`, the catch; it holds 260 lines, so no net growth); `scripts/hooks/run.js` (`one`, `run`: keep each thrown message; callers `pinned.js`, `own`); `scripts/hooks/shell-gates.js` (`runGates` crash line); `scripts/hooks/own-folders.js` (`unfinished`, caller `fact-guard.js` and `agent-verbs.js`; `fileHit`); `scripts/hooks/fact-guard.js` (`main` catch); `docs/specs/hook-fail-closed.md` (values 2 and 3); `docs/specs/fast-hooks.md` (value 5); `docs/changes/1204-crashed-guard.md`. The new test falls under the lane glob `test/install/**`, no config change.
 **Gone or changed**: changed `function unfinished` of `pinned.js` (A); changed `function answerWith` (A)
 **Old tests**: keep all four: test/install/hook-fail-closed.test.js, test/install/fast-hooks-throw.test.js, test/unit/guard-fixes.test.js (`rm -rf build` passes on a git timeout), test/story/shell-runs-agent.test.js (`git status` stays refused when the words cannot be read).
 **Lanes**: those the files select; `hooks/pinned.js` reaches nearly every test (`trickster map touches`).
@@ -83,7 +84,7 @@ Journey crash (test/install/crashed-guard.test.js):
   3. the main conversation under each fault → only git writes refused
 Journey fallback (test/install/crashed-guard.test.js):
   1. the check cannot load → git writes refused, the rest passes
-Rules (unit tests): the check per tool name, with and without `agent_id`; a non-PreToolUse event is not refused.
+Rules (unit tests): the check per tool name, with and without `agent_id`; a non-PreToolUse event is not refused; a folder without `trickster.config.json` is not refused.
 Test files: `test/install/crashed-guard.test.js`
 ## Critique
 Critic: spec-reviewer 26-12 at 221bd669, 8 findings
