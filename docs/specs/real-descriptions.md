@@ -3,6 +3,7 @@
 
 Feature: the story window explains a story in plain words
 Targets: docs/specs/pictures/real-descriptions-1.png@9c6cc5b, -2.png@af943f1, -3.png@907d8ce, -4.png@cf9775c (owner confirmed)
+Built: docs/specs/pictures/real-descriptions-built-1.png@a49efd0 (#1356, replaces 9c6cc5b-real-descriptions-1.png, af943f1-real-descriptions-2.png, 907d8ce-real-descriptions-3.png, cf9775c-real-descriptions-4.png, 9c6cc5b--1.png, af943f1--2.png)
 Way: short
 States: full -1.png, -2.png, -4.png; empty -3.png; narrow none: the story window has one column
 Components: new story-rows -1.png@9c6cc5b (nearest Details: one block of text, no labels); variant step-line -2.png@af943f1 (a label and a sentence, to say where the story stands)
@@ -121,7 +122,7 @@ All lines: owner 26-12.
 - What it is in -3.png: built without it until the story has a spec; the owner was told so when asked for A or B
 - commit on a done step: as in -4.png, also in -2.png
 - step sentences and the count in -4.png are samples (the real #1194 has six steps)
-- stage bar, tabs, pictures, footer: no difference
+- all else: no difference
 
 ## Components
 | Row | story-rows | step-line |
@@ -158,13 +159,11 @@ Callers: `storyData` by `dashboard/server.js`; `Details`, `Checklist` by `Story.
 
 **Lanes**: `story`, `dashboard`.
 **Build items**: 8.
-**In flight**: PR #685 (`rules/feature-spec.md`) lands before part 1.
 
 ## Later
 For a later spec: `story idea --about`, the hint at filing, `story accept` asking for a description, the status line (`no-description`).
 
 ## Alternatives and non-goals
-- Drawing A, five rows: the owner picked B.
 - A copy of the lines in the story: goes stale.
 
 ## Design probe
@@ -216,8 +215,6 @@ Critic: spec-reviewer 26-12 at 6e6a80c1, 8 findings
 - 7: → ## Contract: field names, computed on the server, the window's hooks stay.
 - 8: → Spec value 8: one splitter; tables and lists to the notes.
 
-First read, at fc832085, 5 findings, all kept.
-
 Last read: spec-reviewer 26-12 at 13447fc6, 4 findings, all taken
 - 1: → Spec value 8 and ## Contract: `own` whole, only `explain.what` cut; the old expects change in part 1.
 - 2: → Spec value 6 and ## Contract: server sources, row 4, `inbox`, the field types.
@@ -234,4 +231,4 @@ Owner: recommended answers, unattended 26-12, values cc9a75e7, main 9fc70490c
 
 ## Status
 Done: spec with the owner's drawing B (26-12). Tests first 448f68a6 for the title rules; tests first: d7c461a4 for part 1, ac901e62 for part 2.
-Built: part 1 (Codex, then a builder), part 2 (ed7c03b0), the four lines in rule `feature-spec`. Next: ship, reviews, then the text task of Spec value 13.
+Built: parts 1 and 2. Next: reviews, then the text task of Spec value 13.
