@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# The story window explains the story: data (#1356)
+# The story window explains the story: data
 
 ## Spec values
 In `real-descriptions.md`.
