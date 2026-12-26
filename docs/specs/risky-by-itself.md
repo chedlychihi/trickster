@@ -182,7 +182,7 @@ Critic: spec-reviewer 26-12 at 16d04c825, 5 findings
 - 3: → Spec value 2
 - 4: → Spec value 2
 - 5: → Spec value 1
-Owner: agreed 26-12, values f5d31a91, main 5b7e4b159
+Owner: agreed 26-12, values f5d31a91, main c1d561114
 
 ## Status
 - Draft, both reads' findings taken. Not tried: no code path above was run, except that `merge $p --auto` in a shell loop matches no logged call.
