@@ -107,7 +107,7 @@ Leaving and off: none: there is nothing to switch off.
 
 ## Compare list
 All lines: owner 26-12.
-- top heading: today "Details", target none → no group title
+- top heading: today "Details", target none
 - description: today one paragraph, target four labelled rows → four rows
 - What it is text: today body weight, target larger and bold → larger and bold
 - notes opener: today under the text, target under the rows → under the rows
@@ -121,6 +121,7 @@ All lines: owner 26-12.
 - no steps: today "Comes with the spec.", target "Not started. The parts come with the spec." → the target
 - "Waits for your answer" block: today in the head, target not drawn → stays, it holds the answer field (spec read 26-12)
 - What it is in -3.png: built without it until the story has a spec; the owner was told so when asked for A or B
+- commit on a done step: as in -4.png, also in -2.png
 - stage bar, tabs, pictures, footer: no difference
 
 ## Components
