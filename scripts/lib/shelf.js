@@ -4,6 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { redact } = require("./address");
 const { typeOfFile, SIGNATURES } = require("../story/pictures");
 
 const PICS = "docs/specs/pictures";
@@ -15,7 +16,7 @@ const run = (cwd, args, { input, raw = false, timeout = 20000 } = {}) => spawnSy
   maxBuffer: 16 * 1024 * 1024, encoding: raw ? "buffer" : "utf8", env: { ...process.env, ...WHO, GIT_TERMINAL_PROMPT: "0" } });
 function git(cwd, args, options) {
   const done = run(cwd, args, options);
-  if (done.status !== 0) throw new Error(`git ${args[0]}: ${String(done.stderr || done.error?.message).trim().split(/\r?\n/)[0]}`);
+  if (done.status !== 0) throw new Error(`git ${args[0]}: ${redact(String(done.stderr || done.error?.message).trim().split(/\r?\n/)[0])}`);
   return done.stdout.trim();
 }
 const rootOf = (cwd) => fs.realpathSync.native(git(cwd, ["rev-parse", "--show-toplevel"]));

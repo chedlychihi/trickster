@@ -2,6 +2,7 @@
 // state, never a saved answer. Tests: test/install/fresh-repo-setup.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
+const { redact } = require("../lib/address");
 const { spawnSync } = require("node:child_process");
 
 function git(root, args, env = process.env) {
@@ -11,9 +12,6 @@ const lines = (run) => (run.status === 0 ? run.stdout : "").split(/\r?\n/).map((
 const GITHUB = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?\/?$/;
 // a local path is a GitHub origin only in the journeys (TRICKSTER_TEST_ORIGIN=1); it grants no gate
 const isOrigin = (url, env) => GITHUB.test(url) || (env.TRICKSTER_TEST_ORIGIN === "1" && (path.isAbsolute(url) || /^\.\.?[/\\]/.test(url)));
-
-/** A URL or text with its userinfo (a token, a password) removed: nothing printed or matched carries one. ssh:// keeps the user */
-const redact = (text) => String(text).replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^/\s]*)@/gi, (all, scheme, user) => (scheme.toLowerCase() === "ssh://" ? `${scheme}${user.split(":")[0]}@` : scheme));
 
 /** origin's default branch, else git's init.defaultBranch, else main */
 function defaultBase(root, env = process.env) {
