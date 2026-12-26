@@ -1,18 +1,19 @@
 // Living pages carry their own coverage and folded-spec history (#906).
-// Tests and interface: test/{unit,journeys}/docs-structure.test.js. These reads never write.
+// Tests and interface: test/{unit,docs}/docs-structure.test.js. These reads never write.
 const fs = require("node:fs");
 const path = require("node:path");
 const { covers } = require("../story/cards");
 const slash = (value) => String(value).replace(/\\/g, "/");
+const isAreaPage = (text) => /^<!-- template: module-note -->\r?$/m.test(String(text).split("\n")[0]) || /^Covers:/im.test(text);
 
 /** A page's Covers line and Folded specs records; malformed lines name the page instead of throwing. */
 function readPage(file, text) {
   const page = { file: slash(file), covers: [], folded: [], problems: [] };
   const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
-  const coverage = /^Covers:[ \t]*(.+)$/.exec(lines[1] ?? "");
+  const coverage = /^Covers:[ \t]*(.+)$/i.exec(lines[1] ?? "");
   const patterns = coverage?.[1].split(",").map((one) => slash(one.trim()));
   if (patterns?.length && patterns.every(Boolean)) page.covers = patterns;
-  else page.problems.push(`${page.file}: expected Covers: <patterns> on line 2`);
+  else page.problems.push(`${page.file}: line 2 is no valid Covers: line`);
   let folded = false;
   for (const [at, line] of lines.entries()) {
     if (/^#{1,2} /.test(line)) { folded = line.trim() === "## Folded specs"; continue; }
@@ -27,7 +28,7 @@ function readPage(file, text) {
   return page;
 }
 
-/** Every docs/features/*.md in the working tree, sorted; unreadable pages also carry a problem. */
+/** Area notes in docs/features/*.md, sorted; unreadable pages also carry a problem. */
 function pagesOf(root) {
   const folder = path.join(root, "docs", "features");
   const broken = (file, error) => ({ file, covers: [], folded: [], problems: [`${file}: cannot read page (${error.code || error.message})`] });
@@ -38,12 +39,25 @@ function pagesOf(root) {
     const file = `docs/features/${entry.name}`;
     try {
       if (!entry.isFile()) return broken(file, { message: "not a regular file" });
-      return readPage(file, fs.readFileSync(path.join(folder, entry.name), "utf8"));
+      const text = fs.readFileSync(path.join(folder, entry.name), "utf8");
+      return isAreaPage(text) ? readPage(file, text) : null;
     } catch (error) { return broken(file, error); }
-  });
+  }).filter(Boolean);
 }
 
 /** Folder and star patterns share the card matcher; broken pages cannot authorize a fold. */
 const coveringPages = (pages, file) => pages.filter((page) => !page.problems.length && page.covers.some((pattern) => covers(pattern, slash(file)))).map((page) => page.file).sort();
 
-module.exports = { readPage, pagesOf, coveringPages };
+/** One reading line per covering page, even when several card files belong to it. */
+const areaLines = (root, files) => {
+  const pages = pagesOf(root);
+  return [...new Set(files.flatMap((file) => coveringPages(pages, file)))].sort().map((file) => `Area page: ${file}`);
+};
+
+/** Supply readers here so the checker does not import the story and ship modules that call it. */
+const areaGate = (root, options) => require("../checks/area-pages").gate(root, options, {
+  mode: require("../lib/config-work").docsOf(options.config?.work).fold, git: require("../ship/context").git,
+  readPage, isAreaPage, coveringPages, covers,
+});
+
+module.exports = { readPage, pagesOf, coveringPages, areaLines, isAreaPage, areaGate };

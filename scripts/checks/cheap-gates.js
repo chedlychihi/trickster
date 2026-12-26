@@ -55,6 +55,7 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base, en
   const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
   growth.lines.forEach((line) => (growth.ok ? console.log : console.error)(line));
   if (!growth.ok) return false;
+  if (!require("../docs/pages").areaGate(root, { base: wide, config })) return false;
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }

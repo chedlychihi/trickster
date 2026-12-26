@@ -1,6 +1,8 @@
 <!-- template: spec v4 -->
 # One home for every fact: finished specs fold into living pages (story #906)
 
+Current rule: #1306 replaces the builder, brief and `docs.fold` rules below; `docs/features/board.md` is the first page. Builders update their area's page in the same pull request; no spec is folded in part one.
+
 Feature: a spec lives while its feature is planned and built. Afterwards what is still true moves to the living page of that feature, and the spec file goes. The same pattern holds for trickster itself and
   for the projects it works on.
 Goal: the owner, 12-12: no overgrowing docs, no scattered files, a clear pattern for the core, the features and the things trickster builds. Measured 12-12 on this repository: 169 specs, 1.9 MB, about 470,000

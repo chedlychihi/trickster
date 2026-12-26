@@ -106,8 +106,9 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   writeJson(marker, { pid: process.pid, job: "codex-run", story: item.id, start: job.runnerStart });
   let result;
   try {
+    const area = require("../docs/pages").areaLines(job.worktree, Cards.filesOf(card.text)).join("\n");
     result = await require("../lanes/runner").attempt(job.worktree, { executable: launch.executable,
-      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text.replace(/^[ \t]*\|[ \t]*Work in[ \t]*\|.*\n?/gim, "")}\n\n${rules}\n`, timeoutMinutes, // no `Work in` row: Codex works in its own clone
+      args: [...launch.prefix, ...codexArgs(job.worktree, job.report)], input: `${card.text.replace(/^[ \t]*\|[ \t]*Work in[ \t]*\|.*\n?/gim, "")}\n\n${area}\n${rules}\n`, timeoutMinutes, // no `Work in` row: Codex works in its own clone
       lowerPriority: require("../lib/workflow-mode").profileOf(root, store.config).priority === "low" },
     { ...require("../lanes/environment").scrubEnvironment(env), TRICKSTER_HEAVY_HELD: String(process.pid), TRICKSTER_AGENT: "codex" }, undefined, undefined, 1, null, { root: source, agent: true }); // the job counts as one run (#1260)
   } finally { fs.rmSync(marker, { force: true }); }
