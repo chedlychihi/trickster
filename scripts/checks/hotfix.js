@@ -3,7 +3,7 @@
 const { git } = require("../ship/context");
 const { branchCommits, testsFirst, isTestFile, baseRef } = require("./feature-tests");
 const { names } = require("./files");
-const { riskyHit } = require("../story/route");
+const { riskyHit, matches, lightFile } = require("../story/route");
 const { extensionKinds, likeOf } = require("../story/stages");
 const { parseConfig, CONFIG_FILE } = require("../lib/config");
 
@@ -33,8 +33,10 @@ function broken(root, store, story, branch) {
   if (code.length !== 1) return `${code.length} code files changed${code.length ? ` (${code.map((row) => row.file).join(", ")})` : ""}; a hotfix changes one`;
   const [{ file, added, removed }] = code;
   if (!before.has(file)) return `1 code file changed (${file}); a hotfix changes one that existed before`;
-  // 120000 a link, 160000 a submodule: the line count says nothing of what is behind one
-  if (git(root, "diff", "--raw", "--no-renames", fork, branch, "--", file).slice(1).split(" ", 2).some((mode) => mode === "120000" || mode === "160000")) return `${file} is a link or a submodule; a hotfix changes a file`;
+  // 120000 a link, 160000 a submodule, anywhere in the diff: the line count says nothing of what is behind one
+  const raw = names(git(root, "diff", "--raw", "--no-renames", "-z", fork, branch, "--")); // pairs: modes and hashes, then the path
+  const linked = raw.find((one, at) => at % 2 && raw[at - 1].slice(1).split(" ", 2).some((mode) => mode === "120000" || mode === "160000"));
+  if (linked !== undefined) return `${linked} is a link or a submodule; a hotfix changes a file`;
   if (Number.isNaN(added + removed)) return `the change could not be read: ${file} is binary`;
   if (added + removed > router.tinyMaxLines) return `${added + removed} lines changed in ${file}; a hotfix changes at most ${router.tinyMaxLines}`;
 
@@ -50,7 +52,11 @@ function broken(root, store, story, branch) {
   const files = rows.map((row) => row.file);
   const steers = require("./short-path").steeringSet(root, config, [ref, branch], files);
   const text = files.find(steers);
-  return text === undefined ? null : `${text} is guarded; a hotfix never changes it`;
+  if (text !== undefined) return `${text} is guarded; a hotfix never changes it`;
+  // an allow list: a project whose gate code no name tells apart says where a hotfix may be (a new file there is its own call)
+  const allowed = config.prGate.hotfixPaths;
+  if (allowed === undefined || allowed.some((one) => matches(lightFile(root, one), lightFile(root, file)))) return null;
+  return `${file} is not on this project's hotfix list (prGate.hotfixPaths)`;
 }
 
 /** → { fits: true } | { fits: false, why } for `branch` (a branch, ref or commit) */

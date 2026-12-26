@@ -55,7 +55,7 @@ Leaving and off:
 
 - Tips are not in this build: they wait for the owner.
 
-- Part 1: the fit function; its call in `overlap.js`; its call in `inspectFeatureTests`. It also refuses a story on the risky route, a link or submodule, a rule, skill, agent or project instruction text, and in this repository five gate files (`prGate.router.riskyPaths`)
+- Part 1: the fit function; its call in `overlap.js`; its call in `inspectFeatureTests`. It also refuses a story on the risky route, a link or submodule, a rule, skill, agent or project instruction text, and a file outside `prGate.hotfixPaths` where a project sets it
 - Part 2: `guided-collab.js`; `workflow-map-print.js` with `rules/workflow.md`; `notice.md`; the three "a fix gets a spec" texts
 
 Part 1 ships alone; part 2 needs it merged.
@@ -75,7 +75,7 @@ Threat model: a sloppy agent, not a hostile one; bug classes: a risky file not r
 
 1. The question is the one line of Flow 1, in the user's language, before any change.
 2. It is asked every time. A no covers that bug only.
-3. It is asked only when all hold: cause proven in the code, one place, a failing test first, nothing agreed changes. Never for safety gate code, secrets, permissions, data loss or money.
+3. It is asked only when all hold: cause proven in the code, one place, a failing test first, nothing agreed changes. Never for safety gate code, secrets, permissions, data loss or money. A project whose gate code no name tells apart lists where a hotfix may be (`prGate.hotfixPaths`).
 4. The ship accepts a hotfix without a spec when the pull request holds cause, fix and test, also when a story in progress claims a folder it touches. Review, green check and merge rules stay.
 5. One function decides from the diff, every row holding:
 
@@ -102,7 +102,7 @@ Threat model: a sloppy agent, not a hostile one; bug classes: a risky file not r
 | `scripts/checks/hotfix.js` (new) | value 5 | overlap, feature-tests | 1 |
 | `scripts/story/overlap.js` (`undeclaredChanges`) | a fit warns where `short` does; a refusal adds the row's sentence | `ship.js`, `scripts/lanes/end-check.js` | 1 |
 | `scripts/checks/feature-tests.js` (`inspectFeatureTests`) | a missing tests-written fact passes while the diff fits | `cheap-gates.js`, `merge.js` | 1 |
-| `trickster.config.json` | `riskyPaths`: the gate files of this repository | the guard list | 1 |
+| `trickster.config.json` | later, after the pinned copy knows the key: `hotfixPaths` = `dashboard-src/{board,checks,inbox,story}/**`, one line each | the fit rule | 1 |
 | `scripts/hooks/guided-collab.js` (`CHANGE_REQUEST`, `QA_CONTEXT`) | today says spec Q&A for every fix; allows the question first | the prompt hook | 2 |
 | `scripts/story/workflow-map-print.js`, `rules/workflow.md` (generated) | the hotfix exception | `test/unit/workflow-map.test.js` | 2 |
 | `skills/orchestrate/notice.md` | the question; the direct path for a hotfix | skill orchestrate | 2 |
@@ -149,7 +149,8 @@ No config or state format change. An older pinned copy behaves as before. Undo: 
 | The row sentences (value 5), added to a fix story's `Undeclared change:` refusal | new |
 | `Undeclared change:` warning and refusal lines | kept |
 | `tests-written` fact | none for a hotfix; `check` records it in Light mode only, as before |
-| Refusals without a table row | `the story is on the risky route; a hotfix never is`, `<file> is a link or a submodule; a hotfix changes a file` |
+| `prGate.hotfixPaths` (new, optional globs) | set: a hotfix fits only when its one code file matches one, on top of every other check; empty: no hotfix; not set: the guard list decides. This repository adds its list (the dashboard's screen folders) after its pinned copy knows the key: an older copy refuses the unknown key |
+| Refusals without a table row | `the story is on the risky route; a hotfix never is`, `<file> is a link or a submodule; a hotfix changes a file`, `<file> is not on this project's hotfix list (prGate.hotfixPaths)` |
 
 ## Test plan
 
