@@ -59,7 +59,7 @@ Leaving and off:
    session start or in the block before leaving, at most 4 in one question, oldest first, each with its reason and age. Answers: still true (`trickster story hold <id> --still-true`, refused to a subagent), free it (`story resume`), drop the
    story (`story resolve <id> wont-do`). Only this clone's stories. The knob: `work.profiles.<name>.waitDays`, 7 in every profile, 0 = never ask.
 5. A story that came free by itself carries the mark `freed` with the day and the reason. While it has it, the status shows `Free again: #836 (One git helper): #874 is done`, at most 5, then `+<n> more`; and its old branch does not count as work
-   in flight when it has no open pull request and holds only its spec and tests, no code, so it blocks no other story's files (seen 13-12: #836 blocked #874 one minute after it was freed by hand, through its branch). The mark goes when an agent starts on it, its card is saved or its brief printed, it is held again or
+   in flight when it has [nothing built](draft-no-block.md): its old card is void, it only warns and stays out of catch-up (#1367). The mark goes when an agent starts on it, its card is saved or its brief printed, it is held again or
    done, and at the latest after 14 days. `story resume` by hand sets the same mark.
 6. Holds from before the update: no format step. A hold without an end and without a stored day (all of today's) is asked at the first session start, in one round; nobody wrote down when it was set. One whose reason names a story that is done comes first, with
    `#870 is done since 12-12`.

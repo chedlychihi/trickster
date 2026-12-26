@@ -184,8 +184,10 @@ function specSources(store, items, { git = runGit, budgetMs = null, punch = fals
     const card = Cards.readCard(store.dir, item.id);
     if (card?.text) sources.push({ key: `card:${item.id}`, ids: [item.id], ...parseSource(card.text, "card"), ...(sources.some((one) => one.parted) && { files: Cards.cardFiles(card) }) });
     const all = (name) => unique(sources.flatMap((one) => one[name]));
+    const origin = `origin/${branch}`; // pushed: origin's copy, only when it is another commit than the local one
     found.set(item.id, { files: all("files"), depends: all("depends").filter((id) => !own.has(id)), formats: all("formats"),
-      specs: sources.filter((one) => !one.key.startsWith("card:")).map((one) => one.key), branch, sources, mentions });
+      specs: sources.filter((one) => !one.key.startsWith("card:")).map((one) => one.key), branch, sources, mentions,
+      ...(refs.has(origin) && (!shas.has(origin) || shas.get(origin) !== shas.get(branch)) && { pushed: origin }) });
   }
   return found;
 }
