@@ -5,6 +5,19 @@ How a change is checked from a branch to a release. The lanes are the project's 
 
 Without a lane or own `prGate.localCheck`, `check`, `ship` and `merge` are red ([spec](specs/never-stuck.md)).
 
+Tests that name a changed file also run, under their own lane's approved command ([reader rules](specs/tests-that-read-it.md)).
+The plan keeps these files beside its selected lanes, and adds one unsplit `_reads` CI job when another lane has readers.
+
+| Check | Reader behaviour |
+|---|---|
+| `check --plan` | Prints `_reads:` with its test files; `may read`, `readers unknown` and `reads not scanned` explain uncertain or failed scans. |
+| `check`, local `ship` and the merge gate | Run extra readers alone, without saving or reusing their green; readers keep a complete run complete and eligible to post. |
+| A profile that narrows a lane | Merges that lane's readers into its affected files; the profile still decides whether the run is narrowed. |
+| `check --lane _reads` | Rebuilds the readers from the diff and runs only readers outside selected lanes; an empty or failed scan fails with `no lane ran`. |
+| `check --all` | Runs every lane as before; version-only changes add no readers. |
+
+`_reads` and `_all` are reserved job names. The scan reports helper reads and unproven root-level names without running them.
+
 ## Choosing a check profile
 
 `trickster profile` prints the effective choice, its source and its knobs. Set a clone-wide choice with

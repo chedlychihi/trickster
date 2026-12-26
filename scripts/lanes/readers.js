@@ -1,0 +1,133 @@
+// Tests naming changed files (#1400): exact paths, or an exact folder and a quoted base name.
+// Unproven roots, folder walks and helper reads are reported; they never select a whole lane.
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { isDeepStrictEqual } = require("node:util");
+const { scan, resolve } = require("./import-map");
+const { expandLane } = require("./globs");
+const { testParts } = require("./approval");
+const { VERSION_FILES } = require("../lib/source");
+const { mergeBase } = require("./plan");
+
+const helper = (file) => /(?:^|\/)helpers\//.test(file);
+const normal = (name) => path.posix.normalize(name.replace(/\\/g, "/")).replace(/\/$/, "");
+const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 5000,
+  maxBuffer: 64 * 1024 * 1024, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+
+/** Version-only changes do not add readers; unreadable or missing versions still do. */
+function versionOnly(root, base, file) {
+  if (!VERSION_FILES.includes(file)) return false;
+  try {
+    const before = JSON.parse(git(root, "show", `${mergeBase(root, base)}:${file}`));
+    const after = JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
+    if (typeof before.version !== "string" || typeof after.version !== "string" || before.version === after.version) return false;
+    delete before.version; delete after.version;
+    return isDeepStrictEqual(before, after);
+  } catch { return false; } // No proof of a version-only change means it is scanned.
+}
+
+/** Lazy input of makePlan: one scan of the judged tree, no partial result after a scan failure. */
+function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
+  let state;
+  const build = () => {
+    const started = now();
+    const withinTime = () => { if (now() - started > 20000) throw new Error("over 20 seconds"); };
+    const tracked = git(root, "ls-files", "-z").split("\0").filter(Boolean);
+    const known = new Map();
+    const inspect = (file) => {
+      withinTime();
+      if (known.has(file)) return known.get(file);
+      const text = fs.readFileSync(path.join(root, file), "utf8").split("\n")
+        .map((line) => /^\s*(?:\/\/|\/\*|\*)/.test(line) ? "" : line).join("\n");
+      const result = { paths: new Set(), names: new Set(), anchored: new Set(), exports: new Map() };
+      known.set(file, result);
+      const roots = new Map([["__dirname", path.posix.dirname(file)]]);
+      for (const found of text.matchAll(/\bconst\s*\{([^}]+)\}\s*=\s*require\(\s*(["'])([^"']+)\2\s*\)/g)) {
+        if (!found[3].startsWith(".")) continue;
+        const target = resolve(root, file, found[3]);
+        if (!target || !helper(target) || !fs.existsSync(path.join(root, target))) continue;
+        const exported = inspect(target).exports;
+        for (const field of found[1].split(",")) {
+          const [name, local = name] = field.trim().split(/\s*:\s*/);
+          if (exported.has(name)) roots.set(local, exported.get(name));
+        }
+      }
+      for (const run of scan(text).runs) {
+        const before = text.slice(Math.max(0, run.start - 300), run.start);
+        const anchor = /([\w$]+)\s*,\s*$/.exec(before)?.[1];
+        const parts = run.parts.map((part) => part.replace(/\\/g, "/"));
+        parts.forEach((part) => { result.names.add(part); result.paths.add(normal(part)); });
+        result.paths.add(normal(parts.join("/")));
+        if (roots.has(anchor)) {
+          const at = normal(path.posix.join(roots.get(anchor), ...parts));
+          if (!run.open) result.anchored.add(at);
+          const binding = /\bconst\s+([\w$]+)\s*=\s*(?:path\.)?(?:join|resolve)\(\s*[\w$]+\s*,\s*$/.exec(before);
+          if (binding && !run.open) roots.set(binding[1], at);
+        }
+      }
+      // scan intentionally drops interpolated templates; only a leading ${NAME}/ has an exact suffix.
+      for (const found of text.matchAll(/`\$\{([\w$]+)\}\/([^`\n$]+)`/g)) {
+        result.paths.add(normal(found[2]));
+        if (roots.has(found[1])) result.anchored.add(normal(path.posix.join(roots.get(found[1]), found[2])));
+      }
+      for (const found of text.matchAll(/module\.exports\s*=\s*\{([^}]+)\}/g)) {
+        for (const field of found[1].split(",")) {
+          const [name, value = name] = field.trim().split(/\s*:\s*/);
+          if (roots.has(value)) result.exports.set(name, roots.get(value));
+        }
+      }
+      return result;
+    };
+    const listed = lanes.map((lane) => {
+      withinTime();
+      const tests = testParts(expandLane(root, lane).command)?.paths;
+      return { name: lane.name, tests: tests && !tests.some((file) => /[*?[{]/.test(file)) ? [...new Set(tests)].sort() : null };
+    });
+    for (const lane of listed) for (const file of lane.tests || []) inspect(file);
+    const helpers = tracked.filter((file) => helper(file) && /\.[cm]?js$/.test(file));
+    helpers.forEach(inspect);
+    withinTime();
+    return { listed, known, helpers };
+  };
+  return (files) => {
+    if (!files.length) return { readers: {}, readLines: [] };
+    try {
+      if (!state) state = build();
+      const readers = {}, readLines = state.listed.filter((lane) => !lane.tests).map((lane) => `readers unknown: ${lane.name}`);
+      const reads = (one, file) => file.includes("/")
+        ? one.paths.has(file) || (one.paths.has(path.posix.dirname(file)) && one.names.has(path.posix.basename(file)))
+        : one.anchored.has(file);
+      const may = (one, file) => one.paths.has(path.posix.dirname(file)) || one.paths.has(file);
+      for (const file of files) {
+        if (versionOnly(root, base, file)) continue;
+        const unsure = new Set();
+        for (const lane of state.listed) for (const test of lane.tests || []) {
+          const one = state.known.get(test);
+          if (reads(one, file)) (readers[lane.name] ||= new Set()).add(test);
+          else if (may(one, file)) unsure.add(test);
+        }
+        if (unsure.size) readLines.push(`may read ${file}: ${unsure.size} test files ${file.includes("/") ? `build paths under ${path.posix.dirname(file)}/` : "name it without a proven repository root"} (${[...unsure].slice(0, 3).join(", ")})`);
+        const helped = state.helpers.filter((test) => reads(state.known.get(test), file) || may(state.known.get(test), file));
+        if (helped.length) readLines.push(`may read ${file}: ${helped.length} test helper files name it (${helped.slice(0, 3).join(", ")})`);
+      }
+      return { readers: Object.fromEntries(Object.entries(readers).map(([name, tests]) => [name, [...tests].sort()])), readLines };
+    } catch (error) {
+      return { readers: {}, readLines: [`reads not scanned: ${String(error.message).split("\n")[0]}`] };
+    }
+  };
+}
+
+/** Extra runs retain their own approved command; profile subsets keep both sets of files. */
+function readerRuns(root, plan, available, only = {}) {
+  const extras = [];
+  for (const [name, files] of Object.entries(plan.readers || {})) {
+    if (!files.length) continue;
+    if (plan.lanes.some((lane) => lane.name === name)) {
+      if (only[name]) only[name] = [...new Set([...only[name], ...files])].sort();
+    } else extras.push({ ...expandLane(root, available.find((lane) => lane.name === name)), readerFiles: files });
+  }
+  return extras;
+}
+
+module.exports = { readersOf, readerRuns };

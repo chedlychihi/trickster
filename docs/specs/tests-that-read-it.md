@@ -120,4 +120,4 @@ Test files: `test/unit/lane-reads.test.js`, `test/unit/lane-reads-rules.test.js`
 Owner: agreed 26-12, values 9f7c1158, main f76c8e355
 
 ## Status
-Draft, not built; tests first: beb730480. Build items: (1) `readers.js`, (2) planner and callers, (3) the `_reads` job, printed lines, `docs/checks.md`.
+Built; tests first: beb730480. Includes the reader scan, planner and callers, the `_reads` job, printed lines and `docs/checks.md`.
