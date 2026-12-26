@@ -63,10 +63,12 @@ Leaving and off:
 | Added (`addedAt`) before the kept rows, as in the merge message | `Not measured. Numbers go back 30 days.` (30 = `state.retentionDays`) |
 
 Order of sentences: start to merge, agents ran, not measured, tokens.
+While the first agent works and none has finished, the line has no chevron and no token sentence.
+It stands after both part lists and the moved lines, never inside a folded list; its label is the regular, muted one of the picture, also for "Time so far".
 
 2. **Words.** "agents ran", never "worked"; no "long", no "usual".
    - Every time in the line, the steps and the History run rows (the day's line too): rounded to the nearest minute, then split.
-   - `2 h 34 min`, `5 h`, `33 h 56 min`; never days; under a minute `40 s`.
+   - `2 h 34 min`, `5 h`, `33 h 56 min`; never days; under a minute `40 s`. No-break spaces inside each time and count (`2 runs`, `371k tokens`).
    - One new function; `span` stays for its other callers. Tokens use `short` (`cost.js`); `tokens()` in `History.jsx` goes.
 3. **Opened:** one line a step, in this order; a step without time is left out.
 
@@ -83,7 +85,7 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
 
 - Steps come from the single stretches, before History sums them.
 - A `ux-reviewer` stretch is Look when it starts at or after the first builder or Codex run or the first `built` fact; else Spec.
-- Agent steps add up to "agents ran"; each is rounded to minutes, so the shown sum may differ by one.
+- Agent steps add up to "agents ran"; each is rounded to minutes, so the shown sum may differ by a few minutes; no step is changed to make it fit. A test compares the seconds, never the shown minutes.
 
 4. **Under the steps**, one quiet line, always the same: `Without the main conversation, which works on many stories at once.`
 5. **Tokens** only when the token setting is on, and then only what was written (`written` in `runs`).
@@ -203,6 +205,7 @@ Test files: `test/dashboard/story-time.test.js`, `test/unit/cost-time.test.js`
 - 26-12: redrawn as `time-it-took.png`. The owner confirmed it on 26-12.
 - 26-12: six points of a second spec-reviewer read taken (values 1, 2, 3, 5, 6, 7, 8).
 - `cost-on-screen-2` and `-3` pictures belong to the earlier drawing.
+- 26-12: "A watch and a cost count that read once" (#1390) is merged: `measured` already has its map of stops; part A keeps only the rest of that item.
 
 ## Open questions
 
@@ -227,4 +230,4 @@ Critic: spec-reviewer 26-12 at 03979f2c, 6 findings, read as the builder
 - 5: → Spec value 3, value 6
 - 6: → Spec values 5, 6, 7, 8; Old tests
 Taken by the coordinator: all six; not the owner's yes.
-Draft read: ux-reviewer 26-12 at 709ef535 (of the drawing before this rewrite)
+Draft read: ux-reviewer 26-12 at 06afcdf8b, 4 findings, all taken: values 1, 2 and 3
