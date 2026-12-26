@@ -2,8 +2,8 @@
 # Time a story took, on screen (#1312)
 
 Feature: the story window says how long a story took, and shows its steps on a click.
-Targets: not confirmed yet; the picture is `docs/specs/pictures/time-it-took.png`, drawn by the brief under Design probe. Way: short
-States: finished, being built, partly measured, not measured, tokens on; narrow none: the dashboard is desktop only
+Targets: not confirmed yet; the picture is `docs/specs/pictures/time-it-took.png`, its words and numbers are the picture's (brief: this file at 03979f2c). Way: short
+States: not started, first agent at work, being built, merged, closed, partly measured, not measured, tokens on; narrow none: the dashboard is desktop only
 Components: new story-time (nearest: the folding line of `Opener.jsx`); same story-line, History row
 Goal: the user sees what a finished piece of work cost in time.
 Concepts: problem cost attribution; design progressive disclosure; implementation none known; code `readCosts`, the run log `runs.jsonl`
@@ -16,17 +16,12 @@ Flow:
   1. The user opens a story → under "Where it stands": "Time it took: 2 h 34 min from start to merge. Agents ran 1 h 28 min."
   2. The user clicks the line → one line a step, and one quiet line about the main conversation.
 Who can do what: whoever may open the dashboard reads; nobody changes a number.
-Created / changed: nothing is written; the window reads `runs.jsonl` and `facts.jsonl`.
+Created / changed: nothing is written; the window reads `runs.jsonl`, `facts.jsonl` and the Codex job file.
 Ends / cleanup: none; rows go after `state.retentionDays` (30) as today.
 Settings: none new; `runTokens` (default `off`, #1247) now also rules the window.
 Notifications: none new.
-Reuse: `readCosts`, `tokensOn`, `short`, `startOf` (`scripts/lib/cost.js`); `runsOf` (`scripts/dashboard/story-data.js`); `Opener.jsx`, `span` (`shared/words.js`). New: no code maps a run to a step.
-Not included:
-- Time per part.
-- The day line in Done.
-- The "Long" mark in Done, and any "usual": waiting and a sleeping PC count into run time (#1172: 1,491 min of runs in 959 min).
-- Main-conversation time per story: 86% of its answers cannot be tied to one story.
-- A row for the CI run that `ship` starts (`lowest-cost.md`, open question 4).
+Reuse: `readCosts`, `tokensOn`, `short`, `startOf` (`scripts/lib/cost.js`); `runsOf` (`story-data.js`); the kept read of `allAgentRuns` (`numbers.js:67-76`); `Opener.jsx`. New: a run's step; one time function.
+Not included: time per part; the day line in Done; a "Long" mark or any "usual" (waiting and a sleeping PC count into run time, #1172: 1,491 min of runs in 959 min); main-conversation time per story (86% of its answers cannot be tied to one story); a row for the CI run that `ship` starts (`lowest-cost.md`, open question 4).
 Open questions: see the last section.
 
 ## Use cases
@@ -46,20 +41,28 @@ Leaving and off:
 - 1. Turn `runTokens` off 2. open the story again, no token words anywhere in it → test: window
 
 ## Spec values
-1. **One line, "Time it took"** ("Time so far" until the story is finished), at the end of "Where it stands".
+1. **One line**, at the end of "Where it stands": "Time it took" for a finished story, else "Time so far".
 
 | Story | Words after the label |
 |---|---|
-| Merged | `2 h 34 min from start to merge. Agents ran 1 h 28 min.` |
-| Run sum longer than start to merge | `… Agents ran 5 h 9 min, some side by side.` |
-| Being built | `1 h 24 min since the start. Agents ran 41 min.` |
-| Closed, not merged | `Agents ran 41 min.` |
-| Some runs without a time | adds `2 runs were not measured.` |
-| No agent or Codex run | `Not measured.` |
-| Older than the kept rows (the rule of the merge message) | `Not measured. Numbers go back 30 days.` |
+| Not started, no run | no line |
+| First agent or Codex job at work, none finished | `12 min since the start.` (it counts as the start) |
+| Merged: finished, with a `merged` fact (the newest ends the time) | `2 h 34 min from start to merge. Agents ran 1 h 28 min.` |
+| Closed, not merged: finished, no such fact | `Agents ran 41 min.` |
+| Being built: every other story with a run, also on hold | `1 h 24 min since the start. Agents ran 41 min.` |
+| Run sum longer than the time before it | `… Agents ran 5 h 9 min, some side by side.` |
+| Some runs without a time | `1 run was not measured.`, `2 runs were not measured.` |
+| All runs without a time | no `Agents ran` sentence; the line does not open |
+| Started or finished, no agent or Codex run | `Not measured.` |
+| Added (`addedAt`) before the kept rows, as in the merge message | `Not measured. Numbers go back 30 days.` (30 = `state.retentionDays`) |
 
-2. **Words.** "agents ran", never "worked". No "long", no "usual". Full hours without minutes: `5 h`, never `5 h 0 min`.
-3. **Opened:** one line a step, in this order; a step without time is left out. "Not measured" lines do not open.
+Order of sentences: start to merge, agents ran, not measured, tokens.
+
+2. **Words.** "agents ran", never "worked"; no "long", no "usual".
+   - Every time in the line, the steps and the History run rows (the day's line too): rounded to the nearest minute, then split.
+   - `2 h 34 min`, `5 h`, `33 h 56 min`; never days; under a minute `40 s`.
+   - One new function; `span` stays for its other callers. Tokens use `short` (`cost.js`); `tokens()` in `History.jsx` goes.
+3. **Opened:** one line a step, in this order; a step without time is left out.
 
 | Step | Rows |
 |---|---|
@@ -72,7 +75,8 @@ Leaving and off:
 | Merge | `pr-shipper`, `ci-fixer` |
 | Other | every other role, also a project's own |
 
-- "The build" starts at the first builder or Codex run, or the `built` fact, whichever is first.
+- Steps come from the single stretches, before History sums them.
+- A `ux-reviewer` stretch is Look when it starts at or after the first builder or Codex run or the first `built` fact; else Spec.
 - Agent steps add up to "agents ran"; each is rounded to minutes, so the shown sum may differ by one.
 
 4. **Under the steps**, one quiet line, always the same: `Without the main conversation, which works on many stories at once.`
@@ -80,18 +84,33 @@ Leaving and off:
    - The line ends with a sentence of its own, `371k tokens written.`; each agent step adds `· 178k`.
    - Never a sum with what was stored for re-use or read again.
    - Codex has one total only, so it is left out: `371k tokens written, without Codex.`
-   - A run without tokens: `371k tokens written, without 2 runs.`; none measured: `Tokens not measured.`
+   - Runs without tokens: `371k tokens written, without 2 runs.`; both: `…, without Codex and 2 runs.`
+   - None measured, or only Codex: `Tokens not measured.`; a step with only Codex shows no tokens.
    - The setting is `tokensOn` (`cost.js`): the value all work profiles share, else that of the profile the clone runs now (`trickster.work`, else an old `trickster.mode`, else `work.default`), read in the main checkout.
 6. **One window, one total.** The History tab reads the same `readCosts` rows.
-   - A resumed agent is one row: its time and written tokens are the sum of its stretches.
-   - At work again: a second row for what runs now; it is in no total until it stops.
-   - A finished Codex job comes from its cost row, never a second time from the job file.
-   - Row words: `12 min`, with the setting on `12 min · wrote 12k tokens`. No "read", no "tokens not recorded" with the setting off.
+
+| Case | Rule |
+|---|---|
+| Resumed agent | one row: time and written tokens are the sum of its stretches |
+| Its day and words | time of day, words and outcome of the newest stretch; it stands on that day |
+| A stretch without time or tokens | the row shows the sum of the others |
+| At work again | a second row for what runs now, in no total until it stops |
+| Day's line | adds finished runs only (today `History.jsx:58` adds all) |
+| Codex, finished | from its cost row. The job file gives the row only when no cost row has `job` equal to its `startedAt`; it counts as any run, tokens not measured |
+| Codex, running | always from the job file |
+| Row words | `12 min`, with the setting on `12 min · wrote 12k tokens`; no "read", no "tokens not recorded" with it off |
+| Same numbers | window, History and merge message give the same minutes. Tokens in chat also count the main conversation; the window's do not |
+
+- Cost of a read: `measured` (`cost.js`) searches all facts for each agent's first row (about 2 s here, on the dashboard's thread; spec-reviewer's figure, not tried).
+- It first builds one map `agentId` → earliest `agent-stopped` time; same results.
+- The dashboard keeps the `readCosts` rows while size and time of `runs.jsonl` and `facts.jsonl` are unchanged, as `allAgentRuns` does, and applies `retentionDays` on each read.
+
 7. **Start to merge** begins at the first agent or Codex run, not the first row (#1247: 246 against 2,036 min).
-   - The merge message and the window use this one start, and the `merged` fact's time as the end: the same minutes (`154 min` in chat, `2 h 34 min` in the window).
+   - `afterMerge` passes only agent and Codex rows to `startOf`; `startOf` and the `built` line keep their start.
+   - The merge message and the window end at the `merged` fact's time: the same minutes (`154 min` in chat, `2 h 34 min` in the window).
    - No agent or Codex run: no merged line.
 8. **From the review of #1247** (story log, 26-12 06:32):
-   - `without N runs` counts day rows for the main conversation: it says `without N answers`.
+   - Agent and Codex rows count as runs, main rows count their missing answers: `without 2 runs and 3 answers`, `without 1 run and 1 answer`; in `tokensText`, `cell` and the subtotal line.
    - `built` in the main conversation after a failed count: `not measured`, never the time since the first check.
    - `lowest-cost.md` lists journey step 7 under `took-line`; it is in `test/lib/record-all.test.js`.
 
@@ -106,14 +125,16 @@ Leaving and off:
 
 | File | Change | Callers |
 |---|---|---|
-| `scripts/lib/cost.js` | start, "answers", `built`, export `tokensOn` | `runs`, `store.js`, `worktree-do.js`, `codex/jobs.js` |
-| new `scripts/dashboard/story-time.js` | sentence, steps, quiet line | `story-data.js` |
-| `scripts/dashboard/story-data.js` | `time`; `runs` from `readCosts` | `server.js` |
-| new `dashboard-src/story/TimeTook.jsx`, `Checklist.jsx`, `History.jsx`, `story.css` | the line, its steps, the row words | `Story.jsx` |
+| `scripts/lib/cost.js` | the map in `measured`; merge start and end; "answers"; `built`; export `tokensOn` | `runs`, `store.js`, `worktree-do.js`, `codex/jobs.js` |
+| `scripts/dashboard/numbers.js` | the kept `readCosts` rows | `story-data.js` |
+| new `scripts/dashboard/story-time.js` | state, seconds, steps, counts | `story-data.js` |
+| `scripts/dashboard/story-data.js` | `time`; `runs` from the kept rows | `server.js` |
+| `dashboard-src/shared/words.js` | the one time function | `TimeTook.jsx`, `History.jsx` |
+| new `dashboard-src/story/TimeTook.jsx`, `Checklist.jsx`, `History.jsx`, `story.css` | the line's words, its steps, the row words | `Story.jsx` |
 | `scripts/dashboard/assets/` | built from `dashboard-src` | the dashboard page |
 | `docs/specs/lowest-cost.md`, new `docs/changes/1312-cost-on-screen.md` | value 4's start, step 7, one note | readers |
 
-**Gone or changed**: changed `runs[].read` of the story data (gone), changed `runs[].written` (only with the setting on), changed merged line's start.
+**Gone or changed**: `runs[].read` of the story data (gone), `runs[].written` (only with the setting on), `tokens()` of `History.jsx` (gone), History time words, the merged line's start and end.
 
 **Old tests**
 
@@ -121,10 +142,12 @@ Leaving and off:
 |---|---|---|---|
 | `test/dashboard/new-story-data.test.js` | update | runs summed per agent, no `read` | A |
 | `test/dashboard/new-story-window-codex.test.js` | update | row words by the setting | A |
-| `test/story/took-line.test.js` | update | start at the first run (not read through; which cases change: not tried) | A |
+| `test/dashboard/new-story-window-review.test.js:69-70` | update | no "tokens not recorded", no "read 0"; by the setting | A |
+| `test/helpers/new-story-window.js:17` | update | the hook list: `data-run-read` goes | A |
+| `test/story/took-line.test.js` | add | a main row or check before the first run; from reading, its cases stay (not run) | A |
 
 **Lanes**: dashboard, lib, story, unit, docs
-**Build items**: 4: the start of the merge line; the window line with steps; History from `readCosts`; the three notes
+**Build items**: 5: `readCosts` fast and kept; start and end of the merge line; the window line with steps and token words; History; the notes of value 8
 **In flight**: PR 698 (audit) changes other files. Other stories in Doing: not checked.
 
 ## Alternatives and non-goals
@@ -140,27 +163,9 @@ Leaving and off:
 Uncovered: a story built in the main conversation: its first run is often the reviewer, so start to merge reads short → accepted for this version.
 General form: `readCosts` rows plus one role-to-step table; the day line and time per part reuse it.
 Wins: now one honest number a story; later a real "usual" once waiting can be told from running.
-Cost: two files read when a story opens; no new process, nothing per turn.
+Cost: two files, read again only after a change; no new process, nothing per turn.
 Changeability: the role-to-step table in `story-time.js`.
 Loop: a run ends → a row; the window reads it; a missing one shows as "not measured".
-
-### Redraw brief for picture 1
-Only the story window, "Where it stands". Real numbers from `readCosts`, 26-12.
-
-| Change | From | To |
-|---|---|---|
-| Time beside a part | 4 min, 23 min | gone |
-| "of it", "about as usual", "Long" (cases 1 to 4) | shown | gone |
-| Step names | with "Checks" for reviews | value 3 |
-| Main conversation | a step, "2 min, on top" | gone; value 4's quiet line |
-
-| Case (#1356 unless named) | Exact words |
-|---|---|
-| Closed | `Time it took` `2 h 34 min from start to merge. Agents ran 1 h 28 min.` |
-| Opened | Spec 29 min, Tests 8 min, Building 27 min, Review 8 min, Look 9 min, Merge 8 min; no Checks line (no check row); then value 4's line |
-| Tokens on | top ends with `371k tokens written.`; steps add `· 178k`, 51k, 62k, 35k, 20k, 25k |
-| #1316 | `5 h from start to merge. Agents ran 5 h 9 min, some side by side.`; Spec 57 min, Building 2 h 49 min, Review 4 min, Checks `47 min on GitHub`, Look 1 h 19 min |
-| Nothing known | `Not measured. Numbers go back 30 days.`; no chevron |
 
 ## Rollout
 - No state or config format change; an older pinned copy shows the window as before.
@@ -171,25 +176,26 @@ Only the story window, "Where it stands". Real numbers from `readCosts`, 26-12.
 
 | Item | Change |
 |---|---|
-| Story data: `time`; `runs[]` | new; summed per agent, `read` gone |
-| `merged, <t> after the start` | kept words, new start |
+| Story data: `time`; `runs[]` | new, numbers only; summed per agent, `read` gone |
+| `merged, <t> after the start` | kept words, new start and end |
 | `built in <t>` | `not measured` after a failed count |
-| `without N answers` in `runs` and the token words | new for main rows |
+| `without N runs and M answers` in `runs` and the token words | answers new, for main rows |
 | `runTokens` | kept; also rules the window |
 
 ## Test plan
 Journey window (`test/dashboard/story-time.test.js`):
-  1. A merged story with resumed, side-by-side, Codex and GitHub check rows → the sentence, the steps, History rows summed, one total
+  1. A merged story with resumed, side-by-side, Codex and GitHub check rows → the sentence, the steps, History rows summed, one total, a Codex job once
   2. An early main row and a check before the first run → start at the run; the merge line says the same minutes
-  3. A run without time, no rows, an old story → the words of value 1, never 0; full hours say `5 h`
-  4. `runTokens` off → no token words in the window; on → `371k tokens written.` at the end, written only
+  3. Each row of value 1's table → its words, never 0; `5 h`, `33 h 56 min`, `40 s`; all runs untimed → no chevron
+  4. `runTokens` off → no token words in the window; on → `371k tokens written.` at the end, written only; only Codex → `Tokens not measured.`
   5. A running agent, also resumed → not in "agents ran"
-Rules (`test/unit/cost-time.test.js`): every role to its step; `ux-reviewer` before and after the build; unknown role to Other; "answers"; `built` after a failed count
+Rules (`test/unit/cost-time.test.js`): every role to its step; `ux-reviewer` before and after the build, also one resumed across it; unknown role to Other; "runs and answers"; `built` after a failed count; `measured` gives the same rows with the map
 Test files: `test/dashboard/story-time.test.js`, `test/unit/cost-time.test.js`
 
 ## Status
 - 26-12: rewritten to the first version after the critic (the earlier drawing at 6237e054 showed more). Not agreed, nothing built.
-- 26-12: the picture is redrawn as `time-it-took.png`, its words taken over here. Open: the owner's look at it, and the owner's answers.
+- 26-12: redrawn as `time-it-took.png`. Open: the owner's look at it, and the owner's answers.
+- 26-12: six points of a second spec-reviewer read taken (values 1, 2, 3, 5, 6, 7, 8).
 - `cost-on-screen-2` and `-3` pictures belong to the earlier drawing.
 
 ## Open questions
@@ -210,4 +216,12 @@ Critic: spec-reviewer 26-12 at 6237e054, 8 findings
 - 7: → Spec value 6
 - 8: → Spec value 8
 Taken by the coordinator: the recommended answer to all eight, night run 26-12; not the owner's yes.
+Critic: spec-reviewer 26-12 at 03979f2c, 6 findings, read as the builder
+- 1: → Spec value 6, cost of a read
+- 2: → Spec value 2
+- 3: → Spec value 6, Codex rows
+- 4: → Spec value 1
+- 5: → Spec value 3, value 6
+- 6: → Spec values 5, 6, 7, 8; Old tests
+Taken by the coordinator: all six; not the owner's yes.
 Draft read: ux-reviewer 26-12 at 709ef535 (of the drawing before this rewrite)
