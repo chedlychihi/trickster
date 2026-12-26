@@ -140,8 +140,8 @@ test("a merge that runs holds the watch, and its refusal is told", T, async (t) 
   put(p.state, "merge-state.json", JSON.stringify({ since: new Date(0).toISOString(), starts: { 1: { head: p.head(), pid: merge.pid } } }));
   put(p.state, "auto-merge-1.log", "trickster: the base moved\n");
   const watch = p.watching();
-  await until(() => fs.existsSync(path.join(p.state, "watch-s1.json")) || watch.child.exitCode !== null);
-  await new Promise((resolve) => setTimeout(resolve, 1500)); // several polls of 100 ms; a slow start only weakens this, never fails it
+  const seen = path.join(p.state, "runs-seen.json"); // the watch stores what it was told, the running merge too
+  await until(() => watch.child.exitCode !== null || (fs.existsSync(seen) && JSON.stringify(read(seen).told || {}).includes(":merging")));
   assert.equal(watch.child.exitCode, null);
   merge.kill();
   assert.match((await watch.done).output, /merge refused: the base moved/);
