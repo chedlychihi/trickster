@@ -19,6 +19,7 @@
 - Never start an interactive REPL or shell (python or node with no script).
 - Only a builder's and a test-writer's report says what it did not run, before `probe:`: `Not run: <test files or lanes>: <why>`
   or `Not run: none`; the hand-back asks for a missing line once.
+- A builder's `open: <what>` (`open: none`: nothing) decides the automatic ship: an open one waits for the main conversation; a remark without it ships.
 - A report's order: the summary, the `Not run:` line (builder, test-writer), the `probe:` line, `Processes left: none`, the `for-you:` line, then the `fact:` line last (builder, test-writer); the hook reads only
   that last block. A reviewer's verdict is the command `trickster verdict` (a `verdict:` text line records nothing).
 - Beside the `fact:` lines, `for-you: <one sentence>` says in the user's words what they have now or what is wrong: at most
