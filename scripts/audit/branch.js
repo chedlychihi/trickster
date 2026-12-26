@@ -17,13 +17,18 @@ function headBranch(root) {
 
 const git = (root, args, input) => execFileSync("git", args, { cwd: root, input, windowsHide: true, maxBuffer: 512 * 1024 * 1024, stdio: ["pipe", "pipe", "ignore"] });
 
-/** Writes the merge base's tree into `dir` and returns its file list; throws when the base cannot be read */
+/** Writes the merge base's tree into `dir` and returns { files, renamed: old path -> new path }; throws when the base cannot be read */
 function writeBase(root, base, tracked, dir) {
-  const parts = git(root, ["diff", "--raw", "-z", "--no-renames", "--abbrev=64", "--merge-base", remoteBase(base)]).toString("utf8").split("\0");
+  const parts = git(root, ["diff", "--raw", "-z", "-M", "--abbrev=64", "--merge-base", remoteBase(base)]).toString("utf8").split("\0");
   const old = new Map(); // changed file -> its blob at the merge base, null when the base has no such file
+  const renamed = new Map();
   for (let i = 0; i + 1 < parts.length; i += 2) {
     const [, , blob, , status] = parts[i].split(" ");
-    old.set(parts[i + 1], status === "A" ? null : blob);
+    if (status.startsWith("R")) { // old path, new path: the base tree keeps the old one
+      renamed.set(parts[i + 1], parts[i + 2]);
+      old.set(parts[i + 1], blob);
+      old.set(parts[i++ + 2], null);
+    } else old.set(parts[i + 1], status === "A" ? null : blob);
   }
   const put = (file, write) => {
     const to = path.join(dir, file);
@@ -36,7 +41,7 @@ function writeBase(root, base, tracked, dir) {
     if (fs.statSync(from, { throwIfNoEntry: false })?.isFile()) put(file, (to) => fs.copyFileSync(from, to));
   }
   const back = [...old].filter(([, blob]) => blob);
-  if (!back.length) return files;
+  if (!back.length) return { files, renamed };
   const out = git(root, ["cat-file", "--batch"], back.map(([, blob]) => `${blob}\n`).join(""));
   let at = 0;
   for (const [file] of back) {
@@ -49,7 +54,7 @@ function writeBase(root, base, tracked, dir) {
     files.push(file);
     at += Number(size) + 1;
   }
-  return files;
+  return { files, renamed };
 }
 
 // A finding is the same one when only its numbers differ; how many there are is its `count`
@@ -63,9 +68,11 @@ function sinceBase(root, config, done, judge) {
   try {
     if (branches(config).protected.includes(headBranch(root))) return null;
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster-audit-"));
-    const tracked = writeBase(root, branches(config).base, done.tracked, dir);
+    const { files, renamed } = writeBase(root, branches(config).base, done.tracked, dir);
+    // a renamed file's old findings are told under its new name
+    const moved = (one) => (renamed.has(one.file) ? { ...one, file: renamed.get(one.file), text: one.text.split(one.file).join(renamed.get(one.file)) } : one);
     // both trees are judged by this checkout's baselines
-    const before = sums(judge(dir, { tracked, baselines: path.join(root, Baseline.DIR) }).findings);
+    const before = sums(judge(dir, { tracked: files, baselines: path.join(root, Baseline.DIR) }).findings.map(moved));
     const now = sums(done.findings);
     const added = done.findings.filter((one) => now.get(keyOf(one)) > (before.get(keyOf(one)) || 0));
     return { added, older: done.findings.length - added.length };

@@ -13,7 +13,7 @@ function trackedFiles(root) {
   try { return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).split("\0").filter(Boolean); } catch { return []; }
 }
 
-/** [{ file, text }] for each measured doc over the limit */
+/** [{ file, count: lines, text }] for each measured doc over the limit */
 function longDocs(root, config, listed = trackedFiles(root)) {
   const exempt = new Set(config.audit?.longDocsExempt || []);
   const found = [];
@@ -21,7 +21,7 @@ function longDocs(root, config, listed = trackedFiles(root)) {
     let text;
     try { text = fs.readFileSync(path.join(root, file), "utf8"); } catch { continue; } // listed but deleted
     const count = text.split(/\r?\n/).length - (/\n$/.test(text) ? 1 : 0);
-    if (count > LIMIT) found.push({ file, text: `${file}: ${count} lines, over the ${LIMIT}-line limit: move a section to its own file and leave a one-line pointer` });
+    if (count > LIMIT) found.push({ file, count, text: `${file}: ${count} lines, over the ${LIMIT}-line limit: move a section to its own file and leave a one-line pointer` });
   }
   return found;
 }

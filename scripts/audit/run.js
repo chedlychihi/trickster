@@ -74,7 +74,7 @@ function audit(root, config, { update = false, baselines, timeoutLanes = [], spe
     ...copies.filter((copy) => counts[copy.file] > (nearBase[copy.file] || 0)).map((copy) => ({ file: copy.file, text: `${copy.file}: ${Near.describe(copy)}: pass the variant as data to the existing function (skill reuse-first)` })),
     ...Object.entries(smells).filter(([key, count]) => count > (smellBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), count, text: `${key.slice(0, key.lastIndexOf(":"))}: ${count} ${key.slice(key.lastIndexOf(":") + 1)}, baseline ${smellBase[key] || 0}` })),
-    ...Budgets.judge(text, budgetFile.text || {}).map((text) => ({ file: `${Baseline.DIR}/budgets.json`, text })),
+    ...Object.entries(text).flatMap(([key, count]) => Budgets.judge({ [key]: count }, budgetFile.text || {}).map((line) => ({ file: `${Baseline.DIR}/budgets.json`, count, text: line }))),
     ...hygiene(root, sourcesOf(root, config.runtime.scanRoots || [])),
     ...Object.entries(quality).filter(([key, count]) => count > (qualityBase[key] || 0))
       .map(([key, count]) => ({ file: key.slice(0, key.lastIndexOf(":")), count, text: `${key}: ${count} call sites, baseline ${qualityBase[key] || 0} (rule test-quality)` })),
