@@ -52,7 +52,7 @@ test("--as is refused when the newest line with that text is another caller's", 
 });
 
 test("quoted text is never a call of its own", () => {
-  assert.equal(storyText('echo "trickster story log 1 --kind note x"'), null);
+  assert.equal(storyText('echo "trickster story log 1 --kind decision --source chat x"'), null);
   assert.equal(storyText("grep 'x; trickster story undo 3' log"), null);
 });
 
@@ -172,10 +172,10 @@ const SHELL_TEXT = [
   ["PowerShell", "a path ending in a backslash", `cd "C:\\x\\"; ${MERGE}; echo "done"`],
 ];
 for (const [tool, name, command] of SHELL_TEXT) {
-  test(`${tool}: ${name} hides no later call`, () => assert.deepEqual(storyText(command, undefined, null, tool), ["merge 603 --auto"]));
+  test(`${tool}: ${name} hides no later call`, () => assert.deepEqual(storyText(command, null, tool), ["merge 603 --auto"]));
 }
 
 test("a comment or here-document body is never a call", () => {
-  for (const tool of ["Bash", "PowerShell"]) assert.equal(storyText(`ls # ; ${MERGE}`, undefined, null, tool), null, tool);
-  assert.equal(storyText(`cat <<EOF\n${MERGE}\nEOF`, undefined, null, "Bash"), null);
+  for (const tool of ["Bash", "PowerShell"]) assert.equal(storyText(`ls # ; ${MERGE}`, null, tool), null, tool);
+  assert.equal(storyText(`cat <<EOF\n${MERGE}\nEOF`, null, "Bash"), null);
 });

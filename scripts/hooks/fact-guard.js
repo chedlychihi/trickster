@@ -11,7 +11,7 @@
 //    input is read from tool_input.command, else from every string field (the field is not documented).
 // 2. Text layer: a command part holding `story fact|set` with `--force`, `look-ok` after `fact`, `story undo|restore` (#376),
 //    `story retro close` (#395), a write of tracks or plan notes (#698) or `story answer` (#84), typed by a subagent (the
-//    input carries agent_id), is refused (exit 2). It matches words after dropping quotes, escape characters and empty
+//    input carries agent_id), is refused (exit 2), a `story log` decision too (#1299). It matches words after dropping quotes, escape characters and empty
 //    $() / ${...}; the launcher is not matched. A leading echo is text, unless the part holds a backtick or a parenthesis.
 //    Limits: variables, splatting and command substitution inside a word (the call log covers them). A commit message
 //    quoting the words is refused too (accepted).
@@ -66,6 +66,7 @@ function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
     const part = raw.replace(/["']/g, "").replace(/\$\(\)|\$\{[^}]*\}/g, "").replace(/\\|`/g, "");
     const found = FACT.exec(part);
     if (/^\s*echo\b/.test(raw) && !/[`(]/.test(raw)) continue;
+    if (/\bstory\s+log\b[^\n]*\s--kind[\s=]+decision(?![\w-])/i.test(part)) return "only the main conversation records a decision: put the user's words in your hand-off"; // #1299
     if (/\bcodex\s+review\b/i.test(part)) return "codex review runs only in the main conversation or a terminal: a subagent never chooses the Codex on PATH";
     const note = /\bstory\s+log\s+(\S+)\b[^\n]*\s--kind\s+note(?:\s|$)/i.exec(part);
     if (note && require("../story/list-notes").punchTarget(note[1], cwd)) return 'punch lists take no new note: a find is one line under Ideas (trickster story idea), or --low with your verdict';
@@ -152,7 +153,7 @@ function record(input) {
     const agent = input.agent_id ? (type.replace(/^[\w.-]+:/, "") || String(input.agent_id)) : null;
     const from = input.agent_id ? /^([\w.-]+):/.exec(type)?.[1] || entry?.from : undefined;
     const mark = { agent: Boolean(agent) };
-    if (dir) logCall(dir, { agent, from, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), (ref) => require("../story/list-notes").punchTarget(ref, root), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
+    if (dir) logCall(dir, { agent, from, agentId: input.agent_id ? String(input.agent_id) : null, cwd: input.cwd || root, cmd: storyText(commandOf(input.tool_input), mark, input.tool_name), cut: mark.cut, verdict: verdictText(commandOf(input.tool_input)), run: input.agent_id ? require("../story/agent-pulse").runText(commandOf(input.tool_input)) : null }); // #983: what the agent waits on
   } catch { /* a bad config or no git checkout: nothing to log */ }
 }
 

@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 // Every place that asks who called stands here with its calls; a new one changes a count and fails until its verb is named
-const ASKS = { "checklist.js": [2, "tick 2.3 abc1234", "untick 2 1", "step drop 2.2 --why no"], "cli-inbox.js": [3, "idea t", "answer 1 2 yes", "log 1 t --kind note"],
+const ASKS = { "checklist.js": [2, "tick 2.3 abc1234", "untick 2 1", "step drop 2.2 --why no"], "cli-inbox.js": [3, "idea t", "answer 1 2 yes", "log 1 t --kind decision"],
   "cli-line.js": [1, "line none", "move 2 3"], "cli-moves.js": [1, "restore f.json"], "cli-status.js": [1, "track add t"],
   "cli.js": [11, "add t --step a", "set 2 --force why", "step add 2 task x", "fact 2 merged --force why"], "ends.js": [1, "put 1 into 2", "end 3 dropped --why no", "accept 6"],
   "list-notes.js": [1, "notes take n1"], "look-shown.js": [1, "look-shown 2"], "orchestrate.js": [2, "orchestrate"], "points-apply.js": [1, "points 2 --apply f.txt --yes none"],
@@ -24,7 +24,7 @@ test("every story verb that asks who called is logged: the main conversation is 
   const calls = Object.values(ASKS).flatMap(([, ...own]) => own);
   const asked = (agent, call) => {
     logCall(dir, { agent: "builder", agentId: "a1" });
-    logCall(dir, { ...(agent ? { agent: "tester", agentId: "a2" } : {}), cmd: storyText(`trickster story ${call}`, undefined, agent ? { agent: true } : null) });
+    logCall(dir, { ...(agent ? { agent: "tester", agentId: "a2" } : {}), cmd: storyText(`trickster story ${call}`, agent ? { agent: true } : null) });
     return callerAgent(dir, Date.now(), call.split(" "));
   };
   assert.deepEqual(calls.filter((call) => asked(false, call) !== null), [], "the main conversation");
