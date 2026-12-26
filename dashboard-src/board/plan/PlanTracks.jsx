@@ -12,7 +12,7 @@ import { Opener } from "../../shared/Opener.jsx";
 import { useMoves } from "../../shared/motion.js";
 import { segmentsOf, stagesOf } from "./plan.js";
 
-const SHOWN = 3, ROW = 51, KID = 32;
+const SHOWN = 3, ROW = 51, GAP = 24, KID = 32; // GAP: the space above a track but the first (plan.css)
 const DRAWN = ["inbox", "todo", "spec", "tests", "building", "checks", "look", "merge"];
 const rankOf = (track) => track.waiting ? 0 : track.working ? 1 : 2;
 const key = () => `trickster-tracks:${document.getElementById("app")?.getAttribute("data-project") ?? ""}`;
@@ -59,7 +59,7 @@ export function PlanTracks({ tracks, meta, size, wide }) {
   const draw = track => <Track key={track.id} track={track} open={open.includes(track.id)} toggle={() => toggle(track.id)} meta={meta} names={names} onSize={(id,n) => setSizes(was => ({...was,[id]:n}))} />;
   return <Group name="Tracks" list="tracks" count={sorted.length} empty="None">
     <div ref={el => { list.current=el; moves.current=el; }} onpointerenter={() => { hover.current=true; }} onpointerleave={() => { hover.current=false; turn(n=>n+1); }} onfocusout={() => turn(n=>n+1)}>
-      <CutList all count={tracks.length} rows={Math.max(4,size)} row={ROW} extra={extra}>
+      <CutList all count={tracks.length} rows={Math.max(4,size)} row={ROW + GAP} extra={extra - GAP}>
         {wide ? [0,1].map(side => <div class="plan-stack" key={side}>{sorted.filter((_,at)=>at%2===side).map(draw)}</div>) : sorted.map(draw)}
       </CutList>
     </div>

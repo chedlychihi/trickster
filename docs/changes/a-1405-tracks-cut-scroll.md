@@ -1,0 +1,1 @@
+- Board: the Plan's Tracks list shows every track (its height left out the gaps between them), and the page scrolls on when a list or a column is at its end.
