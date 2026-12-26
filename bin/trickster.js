@@ -7,6 +7,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
+// #1372: our `git status` in another agent's worktree must not take its index.lock; every git we start inherits this
+process.env.GIT_OPTIONAL_LOCKS ??= "0";
+
 const ROOT = path.join(__dirname, "..");
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 const usage = () => require("../scripts/lib/usage").USAGE;
