@@ -24,8 +24,8 @@ Flow:
        `Route: tiny (at most <tinyMaxLines> lines)`: the diff and the changed files' lanes only. The merge gate's
        audit still runs.
      - normal: today's chain, unchanged (card-reviewer; the ux-reviewer when `ui.uxReviewer` and a screen change).
-     - risky: the card-reviewer, the security-reviewer, and two card-reviewer lens briefs, `Lens: windows-process`
-       and `Lens: performance` (#270); the ux-reviewer only on a screen change (rule `feature-spec`).
+     - risky: the card-reviewer, and the security-reviewer (the `Lens: windows-process` and `Lens: performance` pair runs
+       once per night or batch, not per story: #1395); the ux-reviewer only on a screen change (rule `feature-spec`).
   5. Each reviewer ends with its verdict line; the agent-stop hook writes one `report` log entry per reviewer. The
      round's verdict: BLOCKED if any is BLOCKED, else CHANGES if any is CHANGES, else APPROVED. The `approved` fact
      (and auto-ship) waits until every reviewer of the route reported APPROVED on the same SHA.
