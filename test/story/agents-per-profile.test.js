@@ -5,41 +5,17 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn, spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const { ROOT, templateSet } = require("../helpers/project");
-const { pulse } = require("../helpers/agent-pulse");
+const { world: build } = require("../helpers/agents-world");
 const { smallCard } = require("../helpers/card");
 
-const CLI = path.join(ROOT, "bin", "trickster.js");
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
+const TAKEN = (n) => new RegExp(`${n} builder places? (?:is|are) taken: `);
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
-/** Stories #1..#n; p.set / p.cli run trickster as the owner; p.start feeds an agent's start (claimed unless claim: false) */
-function world(t, { stories = 1, profile } = {}) {
-  const p = pulse(t, tpls);
-  for (let n = 2; n <= stories; n += 1) p.ok("add", `Story ${n} é`, "--kind", "docs");
-  if (profile) p.git("config", "--local", "trickster.work", profile);
-  p.useProfile = (name) => p.git("config", "--local", "trickster.work", name);
-  p.cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: p.wt, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, ...p.env, TRICKSTER_AGENT: "" } });
-  p.set = (key, value) => { const done = p.cli("set", `work.profiles.${key}`, String(value)); assert.equal(done.status, 0, `set ${key}: ${done.stderr}`); };
-  let count = 0;
-  p.input = (role, { story = 1, model, effort, line } = {}) => ({ hook_event_name: "PreToolUse", session_id: "s1", tool_name: "Agent",
-    tool_input: { subagent_type: `trickster:${role}`, description: `job ${count += 1}`, prompt: `Job card on story #${story}, branch feature/x.${line ? `\n${line}` : ""}`, ...(model ? { model } : {}), ...(effort ? { effort } : {}) } });
-  p.start = (role, { min = 0, claim = true, ...options } = {}) => {
-    const env = min ? { TRICKSTER_HOOK_NOW: String(Date.now() - min * 60000) } : {};
-    const done = p.hook("agents-status", p.input(role, options), env);
-    const id = `a${count}`;
-    const own = { session_id: "s1", agent_id: id, agent_type: `trickster:${role}` };
-    if (done.status === 0 && claim) p.hook("agents-status", { ...own, hook_event_name: "SubagentStart" }, env);
-    const event = (hook_event_name, more) => p.feed("agents-status", { ...own, hook_event_name, ...more });
-    return { status: done.status, err: done.stderr, said: done.stdout + done.stderr,
-      tool: () => event("PostToolUse", { tool_name: "Read", tool_input: { file_path: "a.js" } }), stop: () => event("SubagentStop", { last_assistant_message: "PARTIAL" }) };
-  };
-  p.passes = (role, options) => { const done = p.start(role, options); assert.equal(done.status, 0, `${role} ${JSON.stringify(options || {})}: ${done.err}`); return done; };
-  p.refused = (role, options) => { const done = p.start(role, options); assert.equal(done.status, 2, `${role} ${JSON.stringify(options || {})} must be refused: ${done.said}`); assert.match(done.err, /^Blocked: /m); return done.err; };
-  return p;
-}
+const world = (t, options) => build(t, tpls, options);
 
 test("a setting holds in its profile alone: a given or missing model that differs is refused, and clearing it lifts that", { timeout: 120000 }, (t) => {
   const p = world(t);
@@ -93,9 +69,9 @@ test("the third builder is refused with who runs and since when, and passes afte
   const first = p.passes("builder", { min: 12 });
   p.passes("builder", { story: 2, min: 4 });
   const why = p.refused("builder", { story: 3 });
-  assert.match(why, /2 builders run:/);
-  assert.match(why, /Story 1 é[^,]*\(12 min\)/);
-  assert.match(why, /Story 2 é[^,]*\(4 min\)/);
+  assert.match(why, TAKEN(2));
+  assert.match(why, /Story 1 é[^,]*\(no sign for 12 min; free at \d\d:\d\d if it stays silent\)/);
+  assert.match(why, /Story 2 é[^,]*\(no sign for 4 min; free at \d\d:\d\d if it stays silent\)/);
   assert.match(why, /Start it when one is done/);
   assert.equal(p.listed().length, 2, "a refused start takes no place");
   first.stop();
@@ -107,7 +83,7 @@ test("one refusal names the number first, then the wrong model", { timeout: 1200
   p.set("normal.agents.builder.model", "haiku");
   p.passes("builder", { model: "haiku" });
   p.passes("builder", { model: "haiku" });
-  assert.match(p.refused("builder", { model: "opus" }), /2 builders run[\s\S]*haiku/);
+  assert.match(p.refused("builder", { model: "opus" }), /2 builder places are taken[\s\S]*haiku/);
 });
 
 test("starts at the same time take no more places than there are", { timeout: 120000 }, async (t) => {
@@ -130,7 +106,7 @@ test("a place is free after 30 minutes without a sign, and after 5 for a start n
   p.passes("builder", { min: 40 }).tool(); // an old start, a sign now: it counts
   p.passes("builder", { min: 6, claim: false }); // never came up
   p.passes("builder", { claim: false });
-  assert.match(p.refused("builder"), /2 builders run/);
+  assert.match(p.refused("builder"), TAKEN(2));
 });
 
 test("a started agent's entry keeps its model: the given one, else the role's; a resume that names none keeps none (#1256)", { timeout: 120000 }, (t) => {
@@ -151,7 +127,7 @@ test("a resumed builder passes and counts; a cloud entry does not count",{ timeo
   one.stop();
   for (const id of ["r1", "r2"]) p.feed("agents-status", { hook_event_name: "SubagentStart", session_id: "s1", agent_id: id, agent_type: "trickster:builder" });
   assert.equal(p.listed().filter((entry) => !entry.cloud).length, 3, "both resumed past the number");
-  assert.match(p.refused("builder"), /3 builders run/);
+  assert.match(p.refused("builder"), TAKEN(3));
 });
 
 test("reviewers count per story and lens: three lenses pass, the same lens twice does not", { timeout: 120000 }, (t) => {
@@ -205,7 +181,7 @@ test("an entry dated in the future counts as now, so its place frees", { timeout
   const p = world(t);
   const later = new Date(Date.now() + 5 * 3600000).toISOString();
   p.write("agents-active.json", ["f1", "f2"].map((agentId) => ({ role: "builder", job: "#1 later", since: later, doingAt: later, agentId })));
-  assert.match(p.refused("builder"), /2 builders run/);
+  assert.match(p.refused("builder"), TAKEN(2));
   for (const one of p.listed()) for (const key of ["since", "doingAt"]) assert.ok(Date.parse(one[key]) <= Date.now(), `${key} ${one[key]}`);
 });
 
@@ -238,4 +214,28 @@ test("in Light a builder is refused and the refusal names Light, not a wait for 
   assert.match(why, /light/i);
   assert.match(why, /builder/i);
   assert.doesNotMatch(why, /when one is done/, "there is none to wait for");
+});
+
+// #1078 (docs/specs/light-one-builder.md value 10): a full house says who holds the place and when it frees
+const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
+
+test("the refusal says the holder's last sign and when the place frees: 30 minutes when silent, 5 when never run, quietMinutes when stopped", { timeout: 120000 }, (t) => {
+  const p = world(t);
+  p.set("normal.builders", 1);
+  for (const [name, more, silent, frees] of [["silent", { agentId: "a1" }, 12, 30], ["never ran", {}, 2, 5], ["stopped without a report", { agentId: "a1", stopped: true }, 4, 10]]) {
+    const since = Date.now() - silent * 60000, at = new Date(since).toISOString();
+    const { stopped, ...own } = more;
+    p.write("agents-active.json", [{ role: "builder", job: "#1 Story 1 é", since: at, ...own, ...(stopped ? { stoppedAt: at } : {}) }]);
+    const why = p.refused("builder");
+    assert.match(why, TAKEN(1), name);
+    assert.ok(why.includes(`#1 Story 1 é (no sign for ${silent} min; free at ${clock(since + frees * 60000)} if it stays silent). Start it when one is done.`), `${name}: ${why}`);
+  }
+});
+
+test("a ci-fixer takes a builder place and is never refused one", { timeout: 120000 }, (t) => {
+  const p = world(t, { stories: 3 });
+  p.passes("builder");
+  p.passes("ci-fixer", { story: 2 });
+  assert.match(p.refused("builder", { story: 3 }), TAKEN(2));
+  p.passes("ci-fixer", { story: 3 }); // past the number: a red run does not wait
 });

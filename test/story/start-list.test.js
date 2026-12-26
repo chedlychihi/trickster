@@ -17,7 +17,7 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const SPEC = /the spec is not ready/;
 const TESTS = /has no tests-written fact/;
-const PLACE = /\bbuilders? runs?: #2/;
+const PLACE = /\bbuilder places? (?:is|are) taken: #2/;
 const YES = /can start \(not checked: Away, the brief\)/;
 
 /** p.canStart(id, ...args) → { status, text }; p.startAgent(role, id) → the hook's run (claimed when it passes); p.set(key, value) */
@@ -77,7 +77,7 @@ test("one thing missing prints as today; with nothing missing can-start says so 
   assert.doesNotMatch(one.text, /things are missing/);
   const hook = p.startAgent("builder", 3);
   assert.equal(hook.status, 2);
-  assert.match(hook.stderr, /^Blocked: 1 builder runs: #2/m, "today's line");
+  assert.match(hook.stderr, /^Blocked: 1 builder places? (?:is|are) taken: #2/m, "the place line");
   p.set("builders", 2);
   const yes = p.canStart(3);
   assert.equal(yes.status, 0, yes.text);
