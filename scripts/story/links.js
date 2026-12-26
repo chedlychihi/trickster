@@ -2,6 +2,7 @@
 // (readyAt, the top of Next). Pure rules on a list. Tests: test/story/phase3-stories.test.js.
 const { WORKFLOW } = require("./stages");
 const { iso } = require("./text");
+const { branches } = require("../lib/branches");
 
 const refusal = (status, error) => ({ ok: false, status, error });
 
@@ -21,10 +22,15 @@ function samePr(item, proposed, view = {}, { asked = false, items = [] } = {}) {
   return `#${item.id} is linked to ${link.pr ? `PR #${link.pr}: one story, one PR` : `branch ${link.branch}: one story, one branch`}. Put the rest in a step of the same story`;
 }
 
-/** #1225: why `item` may not take `branch` (another open story has it), else null. Parts of one main story share it, and so do
+const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLowerCase();
+
+/** Why `item` may not take `branch`, else null: it is protected (#1109; without a config: main) or another open story has it (#1225). Parts of one main story share it, and so do
  *  stories on a docs branch named for none of them (#1142, shared specs) */
-function takenBranch(items, item, branch) {
-  if (!branch || branch === item.link?.branch || (branch.startsWith("docs/") && !/^docs\/([a-z]-)?\d+-/.test(branch))) return null;
+function takenBranch(items, item, branch, config = {}) {
+  if (!branch || branch === item.link?.branch) return null;
+  const guarded = config.branches ? branches(config).protected : ["main"];
+  if (guarded.some((one) => one && plain(one) === plain(branch))) return `${branch} is a protected branch, never a story's own: leave it out, or name the story's own branch with --branch <feature|fix|chore|docs>/<name>`;
+  if (branch.startsWith("docs/") && !/^docs\/([a-z]-)?\d+-/.test(branch)) return null;
   const main = (one) => one.parent || one.id;
   const owner = items.find((one) => one.id !== item.id && one.link?.branch === branch && !one.resolution && one.stage !== "done" && main(one) !== main(item));
   if (!owner) return null;
