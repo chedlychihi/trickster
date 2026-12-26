@@ -180,6 +180,7 @@ Critic: spec-reviewer 26-12 at c73ee79bb, 8 findings, all taken
 - 6: `launcherTail` loosened `inspect` and quoted forms. → Spec value 2
 - 7: False claims in the text. → Spec value 2
 - 8: One small change, two data positions, seven programs. → Spec value 1
+Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 
 ## Status
 - 26-12: critic findings worked in; nothing built. No open question for the owner.
