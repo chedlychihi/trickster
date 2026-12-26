@@ -14,8 +14,8 @@ const PROFILES = ["light", "normal", "turbo"];
 const SETS = ["balanced", "careful", "fast"];
 // every option of every question once, three commands
 const ANSWERS = [
-  ["pace=one", "stop=75", "refine=ask", "looks=1", "build=sonnet", "review=sonnet", "lines=3", "recap=auto", "cleanup=on"],
-  ["pace=few", "stop=85", "refine=always", "looks=3", "build=opus", "review=opus", "lines=6", "recap=ask", "cleanup=local"],
+  ["pace=one", "stop=75", "refine=ask", "looks=1", "build=sonnet", "review=sonnet", "lines=3", "recap=auto", "cleanup=on", "runTokens=off"],
+  ["pace=few", "stop=85", "refine=always", "looks=3", "build=opus", "review=opus", "lines=6", "recap=ask", "cleanup=local", "runTokens=on"],
   ["pace=many", "stop=95", "looks=5", "lines=12", "cleanup=off"],
 ];
 // asked knob -> the file that reads it
@@ -23,7 +23,7 @@ const ASKED = {
   builders: "scripts/story/orchestrate.js", stories: "scripts/story/one-list.js", "modes.usageCap": "scripts/story/orchestrate.js",
   refinement: "scripts/story/workflow-map-steps.js", "uxFindings.proposals": "scripts/story/verdict.js",
   "agents.builder.model": "scripts/lib/config-work.js", "agents.test-writer.model": "scripts/lib/config-work.js", "agents.card-reviewer.model": "scripts/lib/config-work.js",
-  messageLines: "scripts/checks/doctor.js", recap: "scripts/story/recap.js", cleanup: "scripts/story/cleanup.js",
+  messageLines: "scripts/checks/doctor.js", runTokens: "scripts/lib/cost.js", recap: "scripts/story/recap.js", cleanup: "scripts/story/cleanup.js",
 };
 const SILENT = [ // [why no question, knobs]
   ["gate", ["specReady", "specCases", "staleSpecs", "uxFindings.rounds", "builderCheck", "wideRun"]],
