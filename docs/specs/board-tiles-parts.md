@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Board tiles: the parts in words (#1411)
+# Board tiles: the parts in words
 
 Part of `board-tiles.md`, which names the pictures in `Targets:`.
 
