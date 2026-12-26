@@ -3,6 +3,7 @@
 
 Feature: the story window says how long a story took, and shows its steps on a click.
 Targets: `docs/specs/pictures/time-it-took.png@48b6ef8` (owner confirmed)
+Built: docs/specs/pictures/cost-on-screen-built-1.png@d5185b2 (#1312, replaces 48b6ef8-time-it-took.png, 5db5e1e-time-it-took.html)
 States: full docs/specs/pictures/time-it-took.png; empty none: a story not started has no line (value 1); narrow none: the dashboard is desktop only
 Components: new story-time (nearest: the folding line of `Opener.jsx`); same story-line, History row
 Goal: the user sees what a finished piece of work cost in time.
