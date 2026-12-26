@@ -57,7 +57,9 @@ function readState(root, { now = Date.now() } = {}) {
   const waits = (item) => item.stage === "done" && columnOf(item, stages, kinds, null, extra) !== "done";
   // #1273 value 11: the page gets one open question a story; the list keeps its hidden `view` and `facts`
   const drawn = Object.create(Object.prototype, { ...Object.getOwnPropertyDescriptors(list), items: { value: list.items.map(shownNeeds), enumerable: true, writable: true, configurable: true } });
-  return { stamps, waits, root, store, config: store.config, list: drawn, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
+  // the story window names every waiting question, so it reads the needs-you lines `drawn` narrows (#1356)
+  const needsOf = (id) => list.items.find((item) => item.id === id)?.needs;
+  return { stamps, waits, needsOf, root, store, config: store.config, list: drawn, plan, drift, facts, kinds, agents, jobs, codexCards: cards, checks: readChecks(store.dir), agentRuns: require("../lib/agent-runs").readAgentRuns(store.dir, now), session: readSession(store.dir), now };
 }
 
 module.exports = { readState, readChecks, flat, unparented, RUN_ID };

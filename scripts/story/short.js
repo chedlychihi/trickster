@@ -42,7 +42,7 @@ function renamed(text, items) {
     stories.set(Number(item.id), item);
     if (item.link?.pr) prs.set(Number(item.link.pr), item);
   }
-  const protectedSpans = [...text.matchAll(SKIPPED), ...text.matchAll(/\blist it in the heading, "[^"\r\n]+"/g)].filter((hit) => !/^[ \t]*Next: /.test(hit[0])).map( // "Next: #1" is a person's hand-off, "next: #1" the machine's line
+  const protectedSpans = [...text.matchAll(SKIPPED), ...text.matchAll(/\blist it in the heading, "[^"\r\n]+"|\.md does not name #\d+/g)].filter((hit) => !/^[ \t]*Next: /.test(hit[0])).map( // "Next: #1" is a person's hand-off, "next: #1" the machine's line
     (hit) => [hit.index, hit.index + hit[0].length]);
   const mentions = [...text.matchAll(MENTION)], labels = new Map();
   const labelOf = (item) => {
@@ -89,7 +89,8 @@ function renamed(text, items) {
 function printed(run, { store, before, command, args, out, err }) {
   const json = args.includes("--json");
   const rawOutput = json || command === "pr-name" || (command === "learn" && !args.includes("--apply")) || (command === "card" && ["show", "brief", "rules"].includes(args[0])) ||
-    (command === "handoff" && args[0] === "show") || (command === "short" && args[0] === "--list");
+    (command === "handoff" && args[0] === "show") || (command === "short" && args[0] === "--list") ||
+    (command === "orchestrate" && args.includes("--ready")); // #1318: its rows title their story and keep "after #n"
   let items;
   const name = (text, raw) => {
     if (raw) return text;

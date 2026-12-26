@@ -16,8 +16,10 @@ test("modes.md: a night has a round of four questions, then prep, then the build
   for (const question of [/\bfocus\b/i, /how many stories/i, /until when/i, /done early/i]) assert.match(text, question);
 });
 
-test("modes.md: a night phrase with no round before takes the recommended answers after 10 minutes, and the recap starts with the goal", T, () => {
+test("modes.md: the preparation shows --ready, takes the recommended answers after 10 minutes, and the recap starts with the goal", T, () => {
   const text = nightRun();
+  assert.match(text, /story orchestrate --ready/, "the preparation");
+  assert.doesNotMatch(text, /Phrase with no round/, "replaced by the preparation");
   assert.match(text, /10 minutes[^.]*recommended|recommended[^.]*10 minutes/i);
   assert.match(text, /planned\b[^.]{0,30}\bmerged/i, "the recap's goal line");
 });
@@ -34,4 +36,13 @@ test("SKILL.md: a user who leaves for the night is offered the night's round", T
   const text = read("SKILL.md");
   const leaving = text.slice(text.indexOf("## Leaving"), text.indexOf("## Priorities"));
   assert.match(leaving, /\bnight\b[^.]{0,80}\bround\b|\bround\b[^.]{0,80}\bnight\b/i);
+});
+
+test("preparation.md: a timeout leaves what waits for the owner open, and answers start only what --ready then calls ready", T, () => {
+  const text = read("preparation.md");
+  assert.match(text, /waits for the owner[^.]*modes\.md[^.]*stays/i, "the list is modes.md's");
+  assert.match(text, /--ready` again[^.]*only what it then calls ready/);
+  const modes = read("modes.md"), rule = modes.slice(modes.indexOf("- Unattended"), modes.indexOf("a round cap: answer"));
+  for (const kept of [/big screen change/, /hard decision/, /\bdrop\b/, /\bdecline\b/, /wont-do/, /loosens a safety rule/]) assert.match(rule, kept);
+  assert.match(nightRun(), /work --away <time>`/, "open starts no preparation");
 });

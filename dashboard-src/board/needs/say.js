@@ -1,9 +1,8 @@
 // What a needs row says (docs/specs/new-dashboard.md, value 3). Pure.
-import { cut, plural, waitsFor } from "../../shared/words.js";
+import { asked, cut, plural, waitsFor } from "../../shared/words.js";
 
 /** The word of a needs row's button */
 export const VERBS = { question: "Answer", blocker: "Answer", "round cap": "Choose", look: "Look", merge: "Merge", codex: "Collect", proposal: "Review", check: "Open" };
-const asked = (text) => String(text || "").replace(/^(Blocker|Answer step \d+):\s*/, "");
 /** The whole of what a row asks, for hover */
 export const askOf = (item) => (["question", "blocker", "round cap"].includes(item.need.kind) && item.row?.needs ? asked(item.row.needs) : sayOf(item));
 

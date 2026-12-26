@@ -84,9 +84,10 @@ function pickNote(ctx, gate, pr) {
 /**
  * #866: with merge.behindOk "clean" in the BASE's config (never the PR's) and the clone's switch on, a head behind its base that git shows
  * clean and disjoint (behind-ok.js) is accepted → the judged result, or null. A fork PR is never accepted. A moved head throws.
+ * `said.why` gets the reason of a refusal (smoother-work.md value 9).
  * A final call (`after`) says so once and marks the PR for the merged fact (the watcher adds `behind: true`).
  */
-function acceptBehind(ctx, gate, pr, { after = false } = {}) {
+function acceptBehind(ctx, gate, pr, { after = false, said = {} } = {}) {
   const BO = require("./behind-ok"), base = baseOf(gate, pr);
   if (!BO.enabled(ctx.root, gate.config) || pr.isCrossRepository !== false) return null;
   let got;
@@ -94,7 +95,7 @@ function acceptBehind(ctx, gate, pr, { after = false } = {}) {
     if (error.message === headMoved().message) throw error;
     return null;
   }
-  if (!got.ok) return null;
+  if (!got.ok) { said.why = got.why; return null; }
   if (after) {
     console.log(`behind ${base} accepted: clean merge, ${got.files} PR files, base ${got.since.slice(0, 7)}`);
     try { require("../story/behind-marks").mark(ctx.state, pr.number); } catch (error) { throw new Error(`behind ${base} not accepted: the mark of this merge is not written (${String(error.message).slice(0, 120)}); nothing merged`); }
@@ -125,8 +126,9 @@ function upToDate(ctx, gate, pr, { after = false } = {}) {
     fetched(ctx, pr, (ref) => git(ctx.root, "merge-base", "--is-ancestor", remoteBase(base), ref));
   } catch (error) {
     if (error.message === headMoved().message) throw error;
-    if (acceptBehind(ctx, gate, pr, { after })) return;
-    throw new Error(behind);
+    const said = {};
+    if (acceptBehind(ctx, gate, pr, { after, said })) return;
+    throw new Error(said.why ? `${behind} (${clean(said.why).slice(0, 200)})` : behind); // the reason can hold a file name from the base
   }
 }
 
