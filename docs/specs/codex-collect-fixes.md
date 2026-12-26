@@ -3,7 +3,7 @@
 
 Feature: Codex collect for a story built in parts
 Goal: a finished Codex job is collected without taking its files over by hand
-Concepts: problem false red, stale entry; design fail closed; implementation baseline comparison, liveness; code `collect`, `fastForward`, `listed`
+Concepts: problem false red, stale entry; design fail closed; implementation baseline comparison; code `collect`, `fastForward`, `listed`
 What it is: collect judges the part the job built, on the branch as it is now.
 Why: later parts' failing tests, a new spec commit or a dead agent stop a good job today.
 How it works for you: the same command.
@@ -15,7 +15,7 @@ Flow:
   1. You run collect → it commits and prints the files left red for later parts.
 Who can do what: unchanged; collect asks for `--yes` or a typed yes.
 Created / changed: B: the job record gains `tests` (at `run`) and `excused` (at collect).
-Ends / cleanup: nothing new to remove.
+Ends / cleanup: nothing new.
 Settings: B: `work.profiles.<name>.collectQuietMinutes`, default 30.
 Notifications: the printed lines only.
 Reuse: `collect.js:lanes`, `early-tests.js:failures`, `key`, `replay-red.js:replayRed` (when a red is complete), `agent-pulse.js:listed`, `rowsOf`, `callsOf`
@@ -25,12 +25,12 @@ Open questions:
 
 ## Checked on origin/main (read in code)
 
-| Fault | Today | Part |
-|---|---|---|
-| Later parts' tests | `collect.js:lanes` throws on any red lane | B |
-| Branch moved | `tree.js:fastForward` says "Merge or rebase"; `jobHead` then refuses | A |
-| Agents | `fastForward` ignores an entry's age | B |
-| Exit 0 when red | `cli.js` exits 1 on a refusal and a red `run`; a red job now green exits 0, as agreed (#888) | none: right |
+| Fault | Today |
+|---|---|
+| Later parts' tests (B) | any red lane throws (`collect.js:lanes`) |
+| Branch moved (A) | "Merge or rebase", then `jobHead` refuses |
+| Dead agent (B) | `fastForward` ignores an entry's age |
+| Exit 0 when red | already right: a red exits 1; a red job now green exits 0, as agreed (#888) |
 
 ## Use cases
 
@@ -96,17 +96,17 @@ Leaving and off: none: Codex off behaves as today
 | `test/codex/codex-collect-gaps.test.js` | keep | the "Job HEAD moved" text keeps its start | A |
 | `test/unit/early-tests.test.js` | keep | exports only add | B |
 
-**Lanes**: `codex`, `workflow-gaps`; the two new test files go into `codex`
+**Lanes**: `codex` (gets both new test files), `workflow-gaps`
 **Build items**: 5
-**In flight**: no open PR changes `scripts/codex/`; #1415 and #1417 declare `scripts/`
+**In flight**: no open PR on `scripts/codex/`
 
 ## Alternatives and non-goals
 
 | Not taken | Why |
 |---|---|
 | Run only the card's tests | a break elsewhere would pass |
-| A second clone, matching by line | more code for little more proof |
-| A folder match for agents | the logged folder is the session's, not the agent's |
+| A second clone, matching by line | more code, little more proof |
+| A folder match for agents | the logged folder is the session's |
 
 ## Design probe
 
@@ -143,11 +143,11 @@ Test files: `test/codex/codex-collect-moved.test.js`, `test/codex/codex-collect-
 
 | Can fail | Test |
 |---|---|
-| crash halfway | moved 2: record unchanged |
-| stale state | Rules: a dead entry; a card edited after `run` |
+| crash halfway | moved 2 |
+| stale state | Rules: dead entry, late card edit |
 | two at once | moved 3 |
-| a resumed agent | Rules: a woken entry blocks |
-| a manual change | moved 2: a hand commit |
+| a resumed agent | Rules: a woken entry |
+| a manual change | moved 2 |
 
 ## Critique
 
