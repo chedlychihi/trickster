@@ -79,7 +79,7 @@ function saidOf(store, item, facts, head, pr) {
     merged: require("./steps-merge").mergedHere(store, pr),
     built: facts.some((one) => one.kind === "built" && on(one.data?.commit)),
     running: facts.some((one) => one.kind === "agent-started" && busy.includes(one.data?.role) && on(one.data.head)),
-    judged: verdicts.map((one) => one.data.role),
+    judged: verdicts.filter((one) => one.data.verdict !== "BLOCKED").map((one) => one.data.role),
     approved: verdicts.some((one) => one.data.verdict === "APPROVED" && same(one.data.sha, head)),
   };
 }
@@ -130,7 +130,9 @@ function openOf(store, session) {
     const answer = seen[item.id];
     const ended = answer?.head === snap.head && answer.state !== "open";
     const said = ended && answer.state === "green" && !answer.reran && heard(store, item, facts, snap.head, snap.pr);
-    return [{ ...one, said, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
+    // #1382: while the merge it asked for runs the watch waits; the key changes at its end, so a refusal's call is printed
+    const merging = said && require("./steps-merge").running(store, item.id, snap.head);
+    return [{ ...one, said, merging, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}${merging ? ":merging" : ""}` }];
   })];
 }
 
@@ -173,7 +175,7 @@ function readRun(store, one, quietMinutes) {
   // #1375: a head that moved after the ship has had no time for a run: counted from when it was first read, not from the ship
   const seen = read(store.dir).stories?.[one.id];
   const since = new Date(seen?.head === one.head && seen.since ? seen.since : one.moved ? store.now() : one.shippedAt).toISOString();
-  const reran = seen?.head === one.head && (seen.state === "red" || seen.reran); // #1382: a red told before: its green is news
+  const reran = seen?.head === one.head && (["red", "none"].includes(seen.state) || seen.reran); // #1382: a red or "no run comes" told before: its green is news
   let state = "open";
   if (failing.length) state = "red";
   else if (checks.some((check) => check.cancelled)) state = "none";

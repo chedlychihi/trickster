@@ -192,7 +192,7 @@ function callLines(store, session, options) {
       let missing = step.missing;
       if (options?.watch && missing) { // #1382: no call for a reviewer that judged this work, none after the merge
         const said = require("./watch-results").saidOf(store, item, facts, story.head, story.pr);
-        missing = missing.filter((key) => !said.merged && !said.judged.includes(key.split("/")[0]));
+        missing = missing.filter((key) => !said.merged && !said.judged.includes(key));
         if (!missing.length) continue;
       }
       let text = textOf(store, { ...step, missing }, facts, session);
