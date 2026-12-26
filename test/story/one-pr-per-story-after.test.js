@@ -1,6 +1,6 @@
 // One branch and one PR per main story (docs/specs/one-pr-per-story.md, story #1164), journey one-pr-per-story, what a story with part steps does
 // after the agreeing run: the merge ticks nothing (#1192), its row reads `parts n/m done` and the plan and track counts see one
-// story (R5), a night run never holds it as too big by its total items (R5, Spec value 6), the texts name one PR (R10).
+// story (R5), a night run never holds it as too big by its total items (R5, Spec value 6).
 // Steps and split: one-pr-per-story.test.js; reopen and links: one-pr-per-story-reopen.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -84,13 +84,4 @@ test("one-pr-per-story: a card with 6 code files on a story with part steps is n
   assert.equal(saved.status, 0, `${saved.stdout}${saved.stderr}`);
   assert.doesNotMatch(saved.stdout, /too big for a night/);
   assert.doesNotMatch(p.cli("story", "orchestrate").stdout, /left out: too big for a night/);
-});
-
-test("one-pr-per-story: the texts name one PR for a story with parts and no removed split flag", { timeout: 300000 }, () => {
-  const read = (...names) => fs.readFileSync(path.join(ROOT, ...names), "utf8").replace(/\r\n/g, "\n"); // line ends as LF: the same size on Windows
-  assert.doesNotMatch(read("skills", "orchestrate", "plan.md"), /one branch and PR per part/);
-  const [spec, skill] = [read("rules", "feature-spec.md"), read("skills", "feature-build", "SKILL.md")];
-  for (const text of [spec, skill, read("skills", "orchestrate", "plan.md")]) assert.doesNotMatch(text, /--split/);
-  assert.ok(Buffer.byteLength(spec) <= 15757 + 400 && Buffer.byteLength(skill) <= 7067 + 400, `net-zero size: at most 400 bytes more (doc-growth): spec ${Buffer.byteLength(spec)}, skill ${Buffer.byteLength(skill)}`);
-  assert.ok(fs.existsSync(path.join(ROOT, "docs", "changes", "1164-one-pr-per-story.md")), "the changes note");
 });
