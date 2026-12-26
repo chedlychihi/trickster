@@ -17,7 +17,7 @@ function riskyOpen(root, config) {
 
 /** #1289: the one retry of a start refused for risk by day asks what the approved row asks, itself */
 function mayRetry(root, store, { item, story }) {
-  if (!riskyOpen(root, store.config) || story.waitingOnUser) return false;
+  if (!riskyOpen(root, store.config) || story.waitingOnUser || story.mainRed) return false;
   if (story.ci === "github" && story.run?.state !== "green") return false;
   if (story.review) return story.review === "APPROVED";
   const carried = require("./approval-carry").atHead({ root, config: store.config }, store, item, story.head);
@@ -25,7 +25,7 @@ function mayRetry(root, store, { item, story }) {
 }
 
 /** Starts `merge <pr> --auto` for story `id` when its approved row is trickster's and green (value 7), once per head;
- * once more for a row marked `risky` (#1289) */
+ * once more for a row held as `risky` (#1289), and again for one held by a red main once it is green (#1288) */
 function startMerge(root, store, id) {
   if (require("../lib/switches").get(root, "autoMerge").value !== "on") return;
   if (!factsBy(store.read(), store.clone()).get(id)?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return;
@@ -39,7 +39,9 @@ function startMerge(root, store, id) {
   if (!cli) return;
   change(store.dir, (state) => {
     const row = state.starts?.[id], same = row?.head === story.head;
-    if (same ? !(retry && row.risky && !row.again) : retry) return;
+    const red = same && row.held === "red" && !(row.pid && pidAlive(row.pid));
+    if (red && story.route === "risky" && !riskyOpen(root, store.config)) return; // a risky and red hold needs both
+    if (same ? !(red || (retry && row.held === "risky" && !row.again)) : retry) return;
     const log = fs.openSync(logOf(store.dir, id), "w");
     try {
       const env = require("../lib/own-temp").putBack({ ...process.env, TRICKSTER_AGENT: "auto-merge" });
@@ -51,10 +53,12 @@ function startMerge(root, store, id) {
   });
 }
 
-/** Every marked story is asked again, whichever event it is (#1289) */
+/** Every held story is asked again, whichever event it is (#1289, #1288); while main is red its run is read first */
 function retryMarked(root, store, but) {
-  const marked = Object.entries(read(store.dir).starts || {}).filter(([id, row]) => row.risky && !row.again && !(row.pid && pidAlive(row.pid)) && Number(id) !== but);
-  if (marked.length && riskyOpen(root, store.config)) for (const [id] of marked) startMerge(root, store, Number(id));
+  if (require("./main-red").redOf(store.dir)) require("./main-red").refresh(root, store.config);
+  const marked = Object.entries(read(store.dir).starts || {}).filter(([id, row]) => (row.held === "red" || (row.held === "risky" && !row.again)) && !(row.pid && pidAlive(row.pid)) && Number(id) !== but);
+  const open = marked.length && riskyOpen(root, store.config);
+  for (const [id, row] of marked) if (row.held === "red" || open) startMerge(root, store, Number(id));
 }
 
 function autoShip(root, store, id, except = null) {

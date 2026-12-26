@@ -8,7 +8,7 @@ const { checkBody } = require("../hooks/pr-format");
 const { readFacts, codexVerdicts, handVerdicts } = require("../story/facts");
 const { refOf } = require("../story/clone");
 const { gh, ghJson } = require("../lib/gh");
-const { tryMachineLock } = require("../lib/artifacts");
+const { mergeLock } = require("./merge-lock");
 const { remoteBase } = require("../lib/branches");
 const { waitChecks, clean } = require("./pr-checks");
 const { stands } = require("../hooks/review-settle");
@@ -32,26 +32,6 @@ const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone(
 function hasFact(store, id, kind, by, { forced = true } = {}) {
   const refs = refsOf(store, { id });
   return readFacts(store.factsFile).facts.some((one) => one.kind === kind && (!by || one.by === by) && (forced || one.via !== "forced") && refs.includes(String(one.story)));
-}
-
-/**
- * The merge lock (docs/specs/merge-train.md, Flow 4): one `merge <pr>` or `merge --train` per repository at a time, in
- * <git common dir>/trickster/merge; a dead holder's lock is taken over. → { release, relabel(prs) }
- */
-async function mergeLock(root, prs) {
-  const file = path.join(path.resolve(root, git(root, "rev-parse", "--git-common-dir")), "trickster", "merge");
-  for (;;) {
-    const got = await tryMachineLock(file, { prs });
-    if (got.again) continue;
-    if (got.holder) throw Object.assign(new Error(`a merge is running (PR ${got.holder.prs || "?"}; pid ${got.holder.pid}); wait for it, then run this again`), { holder: got.holder });
-    let text = fs.readFileSync(file, "utf8");
-    return {
-      release: () => { try { if (fs.readFileSync(file, "utf8") === text) fs.unlinkSync(file); } catch (error) {
-        if (error.code !== "ENOENT") console.error(`Merge lock not released: ${error.message}`);
-      } },
-      relabel: (label) => { const next = JSON.stringify({ ...JSON.parse(text), prs: label }); fs.writeFileSync(file, next); text = next; },
-    };
-  }
 }
 
 /** #671: tests-first counted again at the PR's fetched head (never a local branch), since origin/<its base>, with that base's config; throws the refusal */
@@ -109,6 +89,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
   if (approved && story && !standing()) settleAtHead(ctx, store, story, pr, carry);
   if (approved && !standing() && !(mine && AC.forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr })) && !(story && AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts)) throw new Error(`PR #${pr.number}: ${story ? `#${story.id} has no approved fact` : "no story linked"}`);
+  require("./main-red").gate(ctx, gate.config, { store, story, pr }); // #1288: last, so a PR with another blocker names that one
   return { story, store, checks, added, carry, profile, changed: files || undefined, standing: look?.standing };
 }
 
@@ -137,7 +118,7 @@ async function main(args, cwd = process.cwd(), cause) {
   const wait = !args.includes("--no-wait"), auto = args.includes("--auto");
   args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto] | merge --train [--auto] [--max <n>]: name the PR number");
-  const ctx = context(cwd);
+  const ctx = context(cwd); ctx.auto = auto;
   ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   AM.early(ctx); // away's time up
@@ -174,6 +155,7 @@ async function main(args, cwd = process.cwd(), cause) {
     if (route.skipped) console.log("local gate: off, skipped for this PR (config, workflow or risky path); the required check decides");
     const plain = gate; // #957: what a merge waits for follows the systems `pr` runs
     gate = CS.atMerge(ctx.root, repo, plain, base);
+    const own = gate.config; // #1288: main is judged by the base's own checks, without the PR's strict adds
     const got = ready(ctx, gate, repo, pr, { ...route, wait, show: true, approved: away || auto }), { checks, story, store } = got;
     if (auto) require("./auto-merge").mayMerge(ctx, gate, pr, got); // #978: config and workflow PRs always, a risky PR by day wait
     require("./proof").prepare(gate, route, got);
@@ -219,6 +201,7 @@ async function main(args, cwd = process.cwd(), cause) {
       Object.assign(pr, require("./opens-green").open({ ...ctx, config: gate.config }, repo, { ...pr, headRefOid: head }, { required: route.fallback ? demanded : gate.config.prGate.requiredChecks }));
       if (pr.isDraft) throw new Error(`PR ${pr.number}: draft until its check is green; run merge again`);
     }
+    require("./main-red").gate(ctx, own, { store, story, pr: { ...pr, headRefOid: head } }); // #1288: main may have turned red during the wait
     mergePr(ctx, repo, pr, head, got); require("./look-gate").recordStanding(got, pr.number); CI.recordMerge(ctx, repo, pr); // #866, #1328
     require("../story/check-invariants").refresh(ctx.root, { repo }); // what the merge leaves is known, never blocks the next
     console.log(pr.url || `PR #${args[0]} merged`);

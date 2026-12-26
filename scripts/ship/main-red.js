@@ -1,0 +1,161 @@
+// #1288 (docs/specs/red-main.md): the one reader of main's own check, and who may merge while it is red. The verdict is
+// kept as `main` in <state>/merge-state.json. Tests: test/unit/red-main.test.js, test/merge/red-main.test.js.
+const { change, read } = require("./merge-lock");
+const { readFacts } = require("../story/facts");
+const { refOf } = require("../story/clone");
+const { stateDir } = require("../lib/main-checkout");
+const { gh, ghJson } = require("../lib/gh");
+
+const failed = (one) => ["failure", "timed_out"].includes(one.conclusion);
+const checkStep = (job) => (job.steps || []).some((step) => failed(step) && (/^Check /.test(step.name) || step.name === "Plan every lane nightly"));
+// a job's or test's name goes into a command to paste: only characters no shell reads
+const safe = (text) => String(text).replace(/[^\p{L}\p{N} .,:_#/()-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+
+/** The verdict after `runs` (main's push runs, jobs included): `saved` itself unless a run at least as new ends red or green */
+function verdictOf(saved, runs, required) {
+  for (const run of [...runs].sort((a, b) => b.databaseId - a.databaseId)) {
+    if (saved && (run.databaseId < saved.id || (run.databaseId === saved.id && run.attempt < saved.attempt))) break;
+    if (run.conclusion === "cancelled") continue;
+    const jobs = run.jobs.filter((job) => required.includes(job.name));
+    const red = jobs.filter(failed);
+    // `skipped`: a system switched off (#957)
+    const green = !red.length && jobs.some((job) => job.conclusion === "success")
+      && required.every((name) => jobs.some((job) => job.name === name && ["success", "skipped"].includes(job.conclusion)));
+    if (!red.length && !green) continue;
+    const got = { id: run.databaseId, attempt: run.attempt, sha: run.headSha, state: green ? "green" : "red", failed: red.map((job) => job.name) };
+    if (green) return got;
+    const since = saved?.state === "red" ? saved.redSince : new Date(Math.min(...red.map((job) => Date.parse(job.completedAt) || Date.now()))).toISOString();
+    return { ...got, redSince: since };
+  }
+  return saved;
+}
+
+/** The files of a job log's `Check RED:` lines (scripts/lanes/check.js) */
+const testsOf = (log) => [...new Set([...String(log).matchAll(/Check RED: ([^\r\n]+)/g)].flatMap((one) => one[1].split(",").map((file) => file.trim())))];
+
+/** No failed job failed in its check step: nothing to repair, only to run again */
+const isOutage = (jobs) => !jobs.filter(failed).some(checkStep);
+
+/** What the call says of a red run: the failed lanes behind the required check (else that check), the failing tests */
+function detailsOf(root, repo, got, jobs) {
+  const bad = jobs.filter(failed), system = (name) => /\([^()]*\)$/.exec(name)?.[0];
+  const lanes = bad.filter((job) => /^lane /.test(job.name) && got.failed.some((name) => system(name) === system(job.name)));
+  const outage = isOutage(bad);
+  const tests = bad.filter(checkStep).flatMap((job) => {
+    try { return testsOf(gh(["run", "view", "--job", String(job.databaseId), "--log-failed", "--repo", repo], { cwd: root, timeout: 30000 })); }
+    catch (error) { process.stderr.write(`main's log not read: ${String(error.message).split("\n")[0].slice(0, 160)}\n`); return []; }
+  });
+  return { jobs: (lanes.length ? lanes.map((job) => job.name) : got.failed).map(safe), tests: [...new Set(tests)].map(safe), outage };
+}
+
+/** GitHub's push runs of the base read and the verdict saved → it; a failed read keeps the saved one. Local CI: none */
+function refresh(root, config) {
+  if (config.prGate?.ci !== "github") return undefined;
+  const dir = stateDir(root, { config });
+  const saved = read(dir).main;
+  try {
+    const repo = require("./context").originRepo(root);
+    if (!repo) return saved;
+    const ask = (...args) => ghJson([...args, "--repo", repo], { cwd: root, timeout: 15000 });
+    const runs = (ask("run", "list", "--workflow", "trickster-ci", "--branch", config.branches.base, "--event", "push", "--limit", "10",
+      "--json", "databaseId,headSha,status,conclusion,attempt") || []).sort((a, b) => b.databaseId - a.databaseId);
+    let next = saved;
+    for (const run of runs) {
+      if (saved && run.databaseId < saved.id) break;
+      const { jobs } = ask("run", "view", String(run.databaseId), "--json", "jobs");
+      const got = verdictOf(saved, [{ ...run, jobs }], config.prGate.requiredChecks || []);
+      if (got === saved) continue;
+      const same = saved?.id === got.id && saved.attempt === got.attempt && String(saved.failed) === String(got.failed);
+      next = same ? { ...saved, ...got } : { ...got, ...(got.state === "red" && detailsOf(root, repo, got, jobs)) };
+      break;
+    }
+    if (!next) return undefined;
+    return change(dir, (state) => {
+      const newer = state.main && (state.main.id > next.id || (state.main.id === next.id && state.main.attempt > next.attempt));
+      if (!newer) state.main = { ...next, busy: Boolean(runs[0]) && runs[0].status !== "completed" };
+      return state.main;
+    });
+  } catch (error) {
+    process.stderr.write(`main's run not read: ${String(error.message).split("\n")[0].slice(0, 160)}\n`);
+    return saved;
+  }
+}
+
+/** The saved verdict while it is red, else null (GitHub not read) */
+const redOf = (dir) => { const main = read(dir).main; return main?.state === "red" ? main : null; };
+
+/** Is `item` the repair of this red: marked, and nothing of it built before the red */
+function counts(store, item, main) {
+  if (!item?.repair) return false;
+  const since = Date.parse(main.redSince), refs = [String(item.id), refOf(item.id, store.clone())];
+  return !readFacts(store.factsFile).facts.some((one) => ["built", "pr"].includes(one.kind) && refs.includes(String(one.story)) && Date.parse(one.ts) < since);
+}
+
+/** The repairs of this red: one not done yet, or one that carries the fix of this very commit; a dropped one is none */
+const repairsOf = (list, main) => list.items.filter((item) => item.repair && !["dropped", "wont-do"].includes(item.resolution?.kind)
+  && ((item.stage !== "done" && !item.resolution) || item.repair.sha === main.sha));
+
+/** The test, else the job: what the repair is about */
+const testOf = (main) => main.tests?.join(", ") || main.jobs.join("; ");
+
+/** `story add … --kind fix --repair`: a new story marked as the repair, above the line → the store's answer */
+function addRepair(store, fields, { by, agent, track }) {
+  const no = (error) => ({ status: 409, error: `--repair: ${error}` });
+  if (fields.kind !== "fix") return no("a repair is a fix: add --kind fix");
+  refresh(store.root, store.config);
+  const main = redOf(store.dir);
+  if (!main) return no("main is not red");
+  const S = require("../story/stories"), now = store.now();
+  const made = store.change((list) => {
+    const [open] = repairsOf(list, main);
+    if (open) return no(`#${open.id} is the repair of this red already`);
+    const added = S.addStory(list, fields, { by, now, kinds: store.kinds, config: store.config });
+    if (added.error) return added;
+    added.list.items.find((one) => one.id === added.item.id).repair = { sha: main.sha, run: main.id, test: testOf(main) };
+    return added;
+  }, { placement: { agent, track } });
+  if (made.error || !store.read().line) return made;
+  const why = `main is red at ${main.sha.slice(0, 7)}`;
+  const moved = store.change((list) => require("../story/one-list").move(list, made.item.id, { above: true }, { now }), { why });
+  return moved.error ? moved : made;
+}
+
+/** The hold line; `auto`: the merge is started again by itself */
+function holdLine(main, auto) {
+  const minutes = Math.floor((Date.now() - Date.parse(main.redSince)) / 60000);
+  return `main is red at ${main.sha.slice(0, 7)} (${main.jobs.join("; ")}): only its repair merges; ${auto ? "this merge starts again when main is green" : "run it again when main is green"}`
+    + (minutes >= 60 ? ` (red for ${minutes} minutes)` : "");
+}
+
+/** Every merge asks here, at `ready` and right before it merges: throws the hold line (`held`), and an --auto one is noted */
+function gate(ctx, config, { store, story, pr }) {
+  const main = refresh(ctx.root, config);
+  if (main?.state !== "red" || (story && counts(store, story, main))) return;
+  if (ctx.auto && story) change(stateDir(ctx.root, { config: ctx.config }), (state) => {
+    state.starts = { ...state.starts, [story.id]: { head: pr.headRefOid, pid: 0, pr: pr.number, held: "red" } };
+  });
+  throw Object.assign(new Error(holdLine(main, ctx.auto)), { held: "red" });
+}
+
+/** The calls about a red main, from the saved verdict: none while a newer run or a rerun is under way */
+function callLines(store) {
+  const main = redOf(store.dir);
+  if (!main || main.busy || store.config.prGate.ci !== "github") return [];
+  const at = `main is red at ${main.sha.slice(0, 7)}`, what = main.jobs.join("; ");
+  const list = store.read(), repairs = repairsOf(list, main);
+  const minutes = Math.floor((store.now() - Date.parse(main.redSince)) / 60000);
+  // ended without a PR: nobody is on it any more
+  const abandoned = repairs.find((item) => {
+    const facts = list.facts.filter((one) => String(one.story).replace(/^[a-z]-/, "") === String(item.id));
+    return item.stage !== "done" && !item.link?.pr && facts.some((one) => one.kind === "agent-stopped") && !facts.some((one) => one.kind === "built")
+      && !require("../story/steps-start").runningOn(store, item.id).length;
+  });
+  const lines = [];
+  if (main.outage) lines.push(`${at} (${what}): an outage, no check step failed: gh run rerun ${main.id} --failed; main stays held until that run ends`);
+  else if (!repairs.length) lines.push(`${at} (${what}, test "${testOf(main)}"): start its repair: trickster story add "Main is green again: ${testOf(main)}" --kind fix --repair`);
+  else if (abandoned) lines.push(`${at} (${what}): its repair #${abandoned.id} ended without a PR: start it again (trickster next ${abandoned.id})`);
+  if (!repairs.length && minutes >= 60) lines.push(`needs you: ${at} for ${minutes} minutes and no repair is open`);
+  return lines;
+}
+
+module.exports = { verdictOf, testsOf, isOutage, detailsOf, refresh, redOf, counts, holdLine, gate, repairsOf, testOf, addRepair, callLines };

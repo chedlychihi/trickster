@@ -1,20 +1,15 @@
 // Part D of the next steps (#1256 values 7 and 8): the merge that starts by itself (`merge --auto`, once per head), its
 // refusal, the recap of a merge, and a red run at the newest merge commit. `<state>/merge-state.json`: { since (only merges
-// after it count), starts: {id: {head, pid, pr, used, risky, again, owner}}, merged: {pr: session}, base, answered }. Only readBase reads GitHub.
+// after it count), starts: {id: {head, pid, pr, used, held, again, owner}}, merged: {pr: session}, main, base, answered }. Only readBase reads GitHub.
 // Tests: test/merge/next-step-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
-const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { pidAlive } = require("../lib/parent-watch");
 const { oneLine } = require("./text");
 const { localIdOf } = require("./sync");
 const { spawnSync } = require("node:child_process");
 
-const FILE = "merge-state.json";
-const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
-function change(dir, fn) {
-  return withLock(path.join(dir, "merge-state.lock"), () => { const state = read(dir); const answer = fn(state); writeJson(path.join(dir, FILE), state); return answer; });
-}
+const { read, change } = require("../ship/merge-lock");
 /** The start mark, set on the first ask */
 const sinceMark = (store) => read(store.dir).since || change(store.dir, (state) => (state.since ||= new Date(store.now()).toISOString()));
 
@@ -43,7 +38,7 @@ function mergeRuns(root) {
 /** Why the merge started at `head` did not merge → { kind: "conflict"|"other", text }, or null */
 function refusalOf(store, id, head, pr) {
   const state = read(store.dir), one = state.starts?.[id];
-  if (!one || one.head !== head || (one.pid && pidAlive(one.pid)) || state.merged?.[pr] !== undefined) return null;
+  if (!one || one.head !== head || one.held === "red" || (one.pid && pidAlive(one.pid)) || state.merged?.[pr] !== undefined) return null; // #1288: a red hold waits, it was not refused
   let said = [];
   try { said = fs.readFileSync(logOf(store.dir, id), "utf8").split(/\r?\n/).filter((line) => line.trim()); } catch { said = ["its log is gone"]; }
   const queued = said.findLastIndex((line) => line.startsWith("queued behind"));
@@ -57,8 +52,8 @@ function refusalOf(store, id, head, pr) {
   why ||= said.findLast((line) => !line.startsWith("cause: ")) || "no output";
   const own = oneLine(why.replace(/^trickster: /, "")).slice(0, 200);
   const kind = /\bconflict/i.test(own) ? "conflict" : "other";
-  const text = one.risky ? 'risky: waits for you, type "risky merge on"' : own; // #1289: the mark is the reason
-  const command = kind === "other" && (one.risky || !one.owner);
+  const risky = one.held === "risky", text = risky ? 'risky: waits for you, type "risky merge on"' : own; // #1289: the mark is the reason
+  const command = kind === "other" && (risky || !one.owner);
   return { kind, text: command ? `${text}; trickster merge ${pr} --auto` : text };
 }
 
@@ -85,7 +80,9 @@ function mergedRows(store, list) {
 function keysOf(store, item, head, pr) {
   const refused = refusalOf(store, item.id, head, pr);
   const yours = item.needs ? oneLine(item.needs.split("\n")[0]).slice(0, 120) : item.stage === "look" ? "your Look OK" : "";
-  return { ...(refused && { refusal: refused.kind, refusalText: refused.text }), ...(yours && { waitingOnUser: yours }) };
+  const Red = require("../ship/main-red"), main = Red.redOf(store.dir);
+  const held = main && !Red.counts(store, item, main) ? Red.holdLine(main, require("../lib/switches").get(store.root, "autoMerge").value === "on") : "";
+  return { ...(refused && { refusal: refused.kind, refusalText: refused.text }), ...(yours && { waitingOnUser: yours }), ...(held && { mainRed: held }) };
 }
 
 /** The merged rows joined to the open steps (a closed story is none of openSteps') */
@@ -123,6 +120,7 @@ const testOf = (red) => red.test || red.name;
 
 /** The newest merge commit's runs from GitHub, saved; not reached: nothing changes */
 function readBase(store) {
+  require("../ship/main-red").refresh(store.root, store.config); // #1288
   const merge = newest(store);
   if (!merge) return;
   try {
@@ -157,12 +155,12 @@ function openBase(store, session) {
   const state = read(store.dir), by = state.merged?.[merge.pr];
   const age = store.now() - Date.parse(merge.ts), seen = state.base?.sha === merge.sha ? state.base : null;
   if ((session && by && by !== session) || age > (seen ? 3600000 : 600000) || seen?.state === "green") return null;
-  return { id: merge.item.id, title: merge.item.title, kind: "base", key: `base:${merge.sha}:${seen?.state === "red" ? "red" : "open"}`, red: seen?.state === "red" };
+  return { id: merge.item.id, title: merge.item.title, kind: "base", key: `base:${merge.sha}:${seen?.state === "red" ? "red" : "open"}`, red: seen?.state === "red" || require("../ship/main-red").redOf(store.dir)?.sha === merge.sha };
 }
 
-/** The main-red calls `session` sees → { first: required, last: optional } */
+/** The main-red calls `session` sees → { first: required (the saved verdict, every session: #1288), last: optional } */
 function baseLines(store, session) {
-  const none = { first: [], last: [] };
+  const none = { first: require("../ship/main-red").callLines(store), last: [] };
   const merge = newest(store), state = read(store.dir), base = state.base;
   if (!merge || base?.sha !== merge.sha || !base.red.length) return none;
   const by = state.merged?.[merge.pr];
@@ -173,9 +171,8 @@ function baseLines(store, session) {
     const what = red.map((one) => `lane ${one.name}${one.test ? `, test "${one.test}"` : ""}`).join("; ");
     return `main is red at ${merge.sha.slice(0, 7)} after "${oneLine(merge.item.title)}" (#${id}): ${what}${note}. Start trickster:ci-fixer: "Job card on story #${id}, new fix branch. main is red at ${merge.sha.slice(0, 9)}: ${what}"`;
   };
-  const required = base.red.filter((one) => one.required);
   const optional = base.red.filter((one) => !one.required && !(state.answered || []).includes(testOf(one)));
-  return { first: required.length ? [line(required, "")] : [], last: optional.length ? [line(optional, " (not required: holds nothing)")] : [] };
+  return { first: none.first, last: optional.length ? [line(optional, " (not required: holds nothing)")] : [] };
 }
 
 /** The last fact that is not an agent's own start or stop: since when the step is open, or null */
