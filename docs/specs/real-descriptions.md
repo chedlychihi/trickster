@@ -233,5 +233,5 @@ Draft read: ux-reviewer 26-12 on the drawings, 5 findings
 Owner: recommended answers, unattended 26-12, values cc9a75e7, main 9fc70490c
 
 ## Status
-Done: spec with the owner's drawing B (26-12). Tests first 448f68a6 for the title rules.
+Done: spec with the owner's drawing B (26-12). Tests first 448f68a6 for the title rules; tests first: d7c461a4 for part 1.
 Spec closed. Next: `spec-ready --unattended`; Codex builds part 1 from this head (its earlier diff is not used); then part 2.
