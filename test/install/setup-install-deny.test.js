@@ -161,3 +161,8 @@ test("the allow list lets git status through and no diff, log, show, worktree re
     }
   }
 });
+
+test("the orchestrator's reader takes and drops its detached copy through trickster, never git's own removal", () => {
+  const text = fs.readFileSync(path.join(ROOT, "skills", "orchestrate", "list.md"), "utf8");
+  for (const verb of ["add", "remove"]) assert.match(text, new RegExp(`trickster worktree ${verb} <id> --review <sha> --as points`), verb);
+});
