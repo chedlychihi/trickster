@@ -4,12 +4,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { gitIn } = require("../helpers/project");
+const { gitIn, templateSet } = require("../helpers/project");
 const { shipping, put } = require("../helpers/ship");
 const { gating } = require("../helpers/merge-gate");
 const { parallel } = require("../helpers/parallel-builds");
 
 const T = { timeout: 300000 };
+const template = templateSet();
+test.after(() => { try { template.check(); } finally { template.dispose(); } });
 const say = (run) => `${run.stdout}\n${run.stderr}`;
 const code = (count, word = "v") => Array.from({ length: count }, (_, at) => `const ${word}${at + 1} = 1;\n`).join("");
 const facts = (p) => {
@@ -32,7 +34,7 @@ function hotfix(p, files) {
 }
 
 test("journey hotfix: in Normal mode a small fix with its test ships with no spec and merges after the review", T, (t) => {
-  const p = gating(t, { prGate: { profiles: { standard: { review: "one" } } } });
+  const p = gating(t, { prGate: { profiles: { standard: { review: "one" } } }, template });
   onMain(p, { "A/input.js": code(5) });
   assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
   const tests = hotfix(p, { "A/input.js": code(5, "w") });
@@ -53,7 +55,7 @@ test("journey hotfix: in Normal mode a small fix with its test ships with no spe
 
 for (const mode of ["Normal", "Turbo"]) {
   test(`${mode} mode: the check records tests-written for a diff that fits, and no built fact`, T, (t) => {
-    const p = shipping(t);
+    const p = shipping(t, { template });
     onMain(p, { "A/input.js": code(5) });
     assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
     p.git("config", "trickster.mode", mode);
