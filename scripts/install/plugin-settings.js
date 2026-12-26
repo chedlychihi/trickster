@@ -37,9 +37,10 @@ const RETIRED = ["Write(**/trickster/approvals.json)", ...["git * --no-verify*",
 // update's offer): its CLI, the tests and the git flow in both shells, the read-only PowerShell helpers. Never an arbitrary-code
 // pattern: no `node --test *` (`--import data:` runs inline code). #383: git fetch and branch only as exact commands
 // (`--upload-pack` runs a command, `--no-list -D` deletes a branch). No `git diff/log/show *` (owner 30-11): their
-// `--output` bypasses through wrappers and PowerShell escapes are story #388.
+// `--output` bypasses through wrappers and PowerShell escapes are story #388. #1285: no `git worktree remove *`, it
+// deletes an ignored drawing never saved; `trickster worktree remove` looks first.
 const ALLOW = [
-  ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *",
+  ...["trickster *", "npm test", "git worktree add *", "git merge origin/*", "git switch *",
     "git add *", "git commit *", "git status *", "git fetch origin",
     "git fetch origin main", "git branch --list", "git branch --show-current"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
