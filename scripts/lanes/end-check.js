@@ -122,7 +122,7 @@ async function profileCheck(ctx, opts, value) {
         lanes = [lane.name];
         const result = await require("./runner").runLane(ctx.root, lane, { trust: ctx.trust, pass: ctx.config.env.pass });
         if (result.output) console.log(result.output);
-        if (result.status !== "green") { reason = result.reason || result.error || "new tests failed"; console.error(reason); return 1; }
+        if (result.status !== "green") { if (ctx.cause) ctx.cause.redFiles = result.failed?.length ? result.failed.map((file) => file.file) : [lane.name]; reason = result.reason || result.error || "new tests failed"; console.error(reason); return 1; }
       }
     }
     if (source(ctx.root).sha !== before.sha || sourceVersion(ctx.root).fingerprint !== fingerprint)

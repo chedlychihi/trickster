@@ -94,7 +94,8 @@ function appendAgentRun({ state, config }, { input, mine, story, report, plain, 
 
 /** The agent rows that pass validation, newest first (the Runs page) */
 function readAgentRuns(state, now = Date.now(), limit = 50) {
-  return readRows(path.join(state, "runs.jsonl")).filter((row) => row.kind === "agent" && Number.isFinite(Date.parse(row.at)))
+  return readRows(path.join(state, "runs.jsonl")).filter((row) => row.kind === "agent" && Number.isFinite(Date.parse(row.at))
+    && !(row.role === "unknown" && !row.tokens && row.seconds == null)) // the host's own helper, not an agent
     .map((row) => ({ ...row, line: firstLine(row.line), at: new Date(Math.min(Date.parse(row.at), now)).toISOString() })).reverse().slice(0, limit);
 }
 

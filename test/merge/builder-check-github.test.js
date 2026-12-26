@@ -89,7 +89,7 @@ test("a red run: each failed job, the failing tests' names, at most 40 clean log
   assert.match(red.out, /check \(ubuntu-latest\)/);
   assert.match(red.out, /the cart refuses a negative price/);
   assert.match(red.out, /the total rounds up/);
-  assert.ok(red.out.includes(link), "the run's address");
+  assert.ok(red.out.includes(link) && /^Check RED: check \(ubuntu-latest\)\r?$/m.test(red.out), `the run's address, and the last line names the red job (#1246): ${red.out}`);
   assert.doesNotMatch(red.out, /[\u001b\u202e]/, "no hidden characters");
   const shown = red.out.match(/noise line \d+/g) || [];
   assert.ok(shown.length >= 1 && shown.length <= 40, `log lines shown: ${shown.length}`);
