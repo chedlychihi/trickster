@@ -149,8 +149,8 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | Typed settings and switches at night | 1-7 |
-| B | One usage limit | 8-10 |
+| A | Typed settings and switches at night | 7 |
+| B | One usage limit | 3 |
 
 ## Spec values
 1. "a setting the user types themself works at once during a night run"
