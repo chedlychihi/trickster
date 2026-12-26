@@ -118,7 +118,7 @@ function describe(state, item, own, spec, lines) {
   const fields = { what: known(headText(text, "What it is")) || (defaults && known(feature)) || (!split.length && (cut ? short : description)),
     why: known(headText(text, "Why")) || (defaults && known(goal)) || split[0], how: known(headText(text, "How it works for you")),
     changes: known(headText(text, "What changes")) || split[1], ...(!lines.length ? { stands: standsOf(state, item, spec) } : {}) };
-  const notes = known(item.details) && ((item.details.trim() !== description && own.trim() !== description) || cut);
+  const notes = known(item.details) && ((item.details.trim() !== description && own.trim() !== description) || (!about && !fallback && Boolean(fromFiled) && fields.what !== description));
   return { own: description, ...(notes ? { notes: item.details } : {}), explain: Object.fromEntries(Object.entries(fields).filter(([, value]) => value)) };
 }
 
@@ -174,7 +174,7 @@ function storyData(state, item) {
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
     prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
-    lines, ...others, ...describe(state, item, others.own, docs.spec, lines), lastCheck: lastCheckOf(state, item),
+    lines, ...others, ...describe(state, item, others.own, docs.spec, lines.filter((one) => !others.others.some((other) => other.id === one.from))), lastCheck: lastCheckOf(state, item),
     docs, documents: storyDocuments(state, item, facts, docs.spec), facts: listed, history: historyRows(item, listed, titleOf), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }
 module.exports = { storyData, promptOf, runsOf };

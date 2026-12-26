@@ -180,20 +180,32 @@
 .story-card .story-files .morefiles{padding-inline:0;text-align:left;font-weight:600;font-size:12px}
 .story-card .story-diff{border-radius:8px}
 /* #1186 part C: the checklist and History */
-.story-body .story-goal,.story-body .story-quiet{margin:0 0 6px;color:var(--muted)}
+.story-body .story-quiet{margin:0;color:var(--muted)}
 .story-body>.story-quiet{padding:16px 16px 16px 50px}
-.story-line{display:flex;align-items:flex-start;gap:12px;min-height:30px;padding:5px 8px;margin:0 -8px 0 -36px;border-radius:6px;line-height:20px}
+.story-line{display:flex;align-items:flex-start;gap:12px;min-height:30px;padding:6px 8px;margin:0 -8px 0 -36px;border-radius:6px;line-height:20px}
 .story-line>input,.story-line>.x-m,.story-line>.story-mark{flex:none;width:16px;height:16px;margin:2px 0;font-style:normal;text-align:center;color:var(--muted)}
+.story-line>.x-m.you{color:var(--bg)}
 .story-line>input{appearance:none;display:grid;place-items:center;border:1px solid var(--muted);border-radius:4px}
 .story-line>input:checked{background:var(--green);border-color:var(--green)}
 .story-line>input:checked:after{content:"✓";color:var(--bg);font-size:12px}
 .story-line-text{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .story-line-text>small{display:block;color:var(--muted);font-size:12px}
-.story-line[data-done]>.story-line-text{color:var(--muted)}
-.story-line[data-work]{background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.story-label{flex:none;width:140px;font-weight:600;overflow-wrap:anywhere}
+.story-line[data-done]>:is(.story-label,.story-line-text){color:var(--muted);font-weight:400}
+.story-line:not([data-work],[data-done])>.story-line-text{color:var(--colhead)}
+.story-line[data-asks]>.story-label{color:var(--you)}
+.story-ask{display:block}
+/* #1356: the four plain rows; their labels share the steps' label column */
+.story-rows{display:flex;flex-direction:column;gap:12px;margin:0 0 10px;line-height:20px}
+.story-rows>div{display:flex;align-items:baseline;gap:12px}
+.story-rows dt{flex:none;width:140px;font-weight:600}
+.story-rows dd{flex:1;min-width:0;margin:0}
+.story-rows .md,.story-body .story-rows .md p{line-height:inherit}
+.story-body .story-rows dd .md p{color:var(--colhead)}
+.story-body .story-rows [data-explain=what] dd .md p{color:var(--text);font-size:15px;font-weight:600}
 .story-line>small{color:var(--muted);font-size:12px;max-width:45%;text-align:right;overflow-wrap:anywhere}
 .story-role{text-transform:capitalize}
-.story-commit{flex:none;font:12px var(--mono);color:var(--muted)}
+.story-commit{flex:none;font:400 12px/20px var(--mono);color:var(--muted)}
 .story-switch{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:8px 16px 8px 50px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px}
 .story-switch>span{margin-right:auto;color:var(--muted)}
 .story-switch>button{padding:4px 10px;border:0;border-radius:6px;background:none;color:var(--muted)}

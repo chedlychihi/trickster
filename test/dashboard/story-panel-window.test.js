@@ -41,7 +41,7 @@ test("panel window: four labelled rows stand on top, a missing row has no label,
   assert.doesNotMatch(text(page, "[data-win-details]"), /^Details/, "no group title");
   page.close();
   page = await boxOf(two);
-  assert.deepEqual(parts(page, "[data-explain]:not([data-explain='stands'])").map((el) => el.getAttribute("data-explain")), ["why", "changes"]);
+  assert.deepEqual(parts(page, "[data-explain]").map((el) => el.getAttribute("data-explain")), ["why", "changes"]);
   assert.doesNotMatch(text(page, "[data-win-details]"), /What it is|How it works for you/);
   page.close();
   page = await boxOf(finished);
@@ -99,7 +99,7 @@ test("panel window: 'Where it stands' is after the pictures and before the other
   const names = ["data-win-details", "data-picture", "data-checklist", "data-other"];
   const sections = parts(page, names.map((name) => `[${name}]`).join(", "));
   assert.deepEqual(sections.map((el) => names.find((name) => el.hasAttribute(name))).filter((name, n, all) => name !== all[n - 1]), names, "the order of the sections");
-  const stored = () => w.store.load().items.find((one) => one.id === id).steps[0].done;
+  const stored = () => w.store.read().items.find((one) => one.id === id).steps[0].done;
   part(page, '[data-step="1"] [data-control="step-tick"]').click();
   await page.until(() => stored() && part(page, '[data-step="1"] [data-undo]'), 9000, "ticked, with Undo");
   part(page, '[data-step="1"] [data-undo]').click();
@@ -110,8 +110,12 @@ test("panel window: without steps 'Where it stands' says one sentence", { timeou
   const w = world(t);
   const fresh = w.add("Fresh"), finished = w.add("Over");
   w.finish(finished);
+  // its only step is already said under "From other stories"
+  const host = w.add("Host only"), put = w.add("Put here");
+  w.patch(put, { doneAt: ago(30), resolution: { kind: "put into", to: host, by: "you", at: ago(30) } });
+  w.patch(host, { steps: [task(1, "The wish put here", { from: put })] });
   const dashboard = await w.server();
-  for (const [id, said] of [[fresh, "Not started. The parts come with the spec."], [finished, "Finished."]]) {
+  for (const [id, said] of [[fresh, "Not started. The parts come with the spec."], [finished, "Finished."], [host, "Not started. The parts come with the spec."]]) {
     const page = await windowOf(t, dashboard, id);
     await shown(page, "[data-checklist]", `'Where it stands' of #${id}`);
     assert.equal(text(page, "[data-checklist]").replace(/^Where it stands\s*/, ""), said);
