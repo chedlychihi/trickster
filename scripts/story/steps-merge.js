@@ -54,7 +54,8 @@ function mergedRows(store, list) {
     const facts = byId.get(item.id) || [];
     const merge = facts.findLast((fact) => fact.kind === "merged");
     if (!merge || Date.parse(merge.ts) < since || store.now() - Date.parse(merge.ts) > store.config.state.retentionDays * 86400000) return [];
-    const story = { merged: { recap: Date.parse(item.recap?.at) >= Date.parse(merge.data?.at || merge.ts), retro: false }, running: [] };
+    const recap = require("./recap").covered(item, facts.filter((fact) => fact.kind === "merged"));
+    const story = { merged: { recap, retro: false }, running: [] };
     return rowsOf(story).map((row) => ({ item, story, facts, ...row }));
   });
 }

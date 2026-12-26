@@ -83,7 +83,7 @@ function openOf(store, session) {
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
     const answer = seen[item.id];
     const ended = answer?.head === snap.head && answer.state !== "open";
-    return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
+    return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
   })];
 }
 
@@ -122,13 +122,16 @@ function readRun(store, one, quietMinutes) {
   const named = result.checks.filter((check) => required.includes(check.name));
   const checks = required.length && (named.length || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
   const failing = checks.filter((check) => check.bucket === "fail").map((check) => clean(check.name).slice(0, 200));
+  // #1375: a head that moved after the ship has had no time for a run: counted from when it was first read, not from the ship
+  const seen = read(store.dir).stories?.[one.id];
+  const since = new Date(seen?.head === one.head && seen.since ? seen.since : one.moved ? store.now() : one.shippedAt).toISOString();
   let state = "open";
   if (failing.length) state = "red";
   else if (checks.some((check) => check.cancelled)) state = "none";
   else if (checks.length && !checks.some((check) => check.bucket === "pending") && required.every((name) => checks.some((check) => check.name === name))) state = "green";
-  else if (!checks.length && store.now() - Date.parse(one.shippedAt) > (quietMinutes || 10) * 60000) state = "none";
+  else if (!checks.length && store.now() - Date.parse(since) > (quietMinutes || 10) * 60000) state = "none";
   if (state === "green") require("../ship/opens-green").onGreen(store, repo, one);
-  save(store.dir, one.id, { pr: one.pr, head: one.head, state, failing, at: new Date(store.now()).toISOString() });
+  save(store.dir, one.id, { pr: one.pr, head: one.head, since, state, failing, at: new Date(store.now()).toISOString() });
   return state;
 }
 

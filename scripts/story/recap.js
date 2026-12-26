@@ -120,6 +120,15 @@ function returnLines(store, from, cwd) {
   return entries.length ? ["", ...text(store, entries, from).split("\n"), ""] : []; // a table ends only at a blank line
 }
 
+/** #1294, #1375: a line covers the story's first pull request, also one merged after it was saved; a second one merged
+ *  after the line needs a new one. `merges`: the story's merged facts */
+function covered(item, merges) {
+  if (!item.recap) return false;
+  const first = new Map();
+  for (const fact of merges) first.set(fact.data?.pr, Math.min(first.get(fact.data?.pr) ?? Infinity, Date.parse(fact.ts)));
+  return ![...first.values()].sort((a, b) => a - b).slice(1).some((at) => at > Date.parse(item.recap.at));
+}
+
 /** `--next`: what merged since the last one; its time moves only after a whole recap is printed (a crash shows it twice) */
 function next(store, shape, out) {
   if (onRequest(store, store.root)) { out('recap is "ask": nothing comes by itself (/recap shows it)'); return 0; }
@@ -130,14 +139,8 @@ function next(store, shape, out) {
     const since = Number.isNaN(Date.parse(saved)) ? sincePoint("24h", { now }) : saved;
     const entries = mergedStories(store, since);
     const all = mergedSince(require("./facts").readFacts(store.factsFile).facts, undefined, store.clone());
-    // #1294: a line covers the story's first pull request, also one merged after it was saved; a second one after it needs a new line
-    const laterPr = (item) => {
-      const first = new Map();
-      for (const fact of all.get(item.id)) first.set(fact.data?.pr, Math.min(first.get(fact.data?.pr) ?? Infinity, Date.parse(fact.ts)));
-      return [...first.values()].sort((a, b) => a - b).slice(1).some((at) => at > Date.parse(item.recap.at));
-    };
     const long = ({ kind, what, gives }) => kind !== "fixed" && ([...what].length > NAME || [...gives].length > SENTENCE);
-    const missing = entries.filter(({ item }) => !item.recap || laterPr(item) || long(item.recap));
+    const missing = entries.filter(({ item }) => !covered(item, all.get(item.id)) || long(item.recap));
     if (missing.length) { out(missing.map(({ item }) => WRITE.replace("<id>", item.id)).join("\n")); return 0; }
     out(text(store, entries, since, shape));
     writeJson(file, { recapAt: new Date(now).toISOString() });
@@ -176,4 +179,4 @@ function run(rest, { store, out, err, local, terminal, columns }) {
   return 0;
 }
 
-module.exports = { run, returnLines, mergedStories, cell, shortName, NAME, WRITE };
+module.exports = { covered, run, returnLines, mergedStories, cell, shortName, NAME, WRITE };

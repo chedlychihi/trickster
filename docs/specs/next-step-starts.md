@@ -54,11 +54,9 @@ Part A, shipping works again:
    - An open pull request keeps its own text; only a new one takes the file.
    - Light never ships by itself: the call goes to the main conversation.
 3. **"Built with concerns" goes to the main conversation first.** The `built` fact now keeps the status word (`concerns: true`); no ship starts. Settled: a new `built` head, or the main conversation ships it.
-4. **The watch wakes the conversation.** `trickster agents --watch --session <id>` also ends when a ship or a run of this session's story has a result, and prints the lines of value 5 that are new to the session.
-   - Only news ends it (#1375): a line told to the session is not printed again while it stays true; gone and true again, it is news. A held story, or one whose agent is at work, ends no watch. A red run, a new pull request result and a queued line end it at once.
-   - One watch a session works: a second one waits silently. `Stop` asks once for each open question.
-   - It lives while an agent, a ship or a run is open, and reads GitHub once a minute while a run is. `quietMinutes: 0` turns off only its question to quiet agents.
-   - `Stop` asks for it once per open ship or run, only when no watch of this session runs: `A ship of "Title" runs. Start in the background: trickster agents --watch --session <id>`. Never for a subagent.
+4. **The watch wakes the conversation.** `trickster agents --watch --session <id>` also ends when a ship or a run of this session's story has a result, and prints its new lines.
+   - It lives while an agent, a ship or a run is open, and reads GitHub once a minute while a run is. Held or worked-on stories never end it (#1375).
+   - `Stop` asks for it once per ship, run or question, only when no watch of this session runs: `A ship of "Title" runs. Start in the background: trickster agents --watch --session <id>`. Never for a subagent.
 
 Parts B and D (values 7 and 8), from `built` to the next story:
 5. **One table, one function, one place.** The table names every event, its next step and who does it. `openSteps` computes the open rows from facts, run log and the last GitHub answer. `trickster next` prints them; session start, watch, starter and doctor reuse it.

@@ -26,10 +26,11 @@ function scan(dir, session, now) {
   return [...agents, ...rows];
 }
 
-/** #1375: a held story, or one whose agent is at work, ends no watch (`id`: the story, else the one of `pr`) */
+/** #1375: a draft that only waits for its check, a held story, or one whose agent is at work, ends no watch (`id`: the story, else the one of `pr`) */
 function idle(store, reasons) {
   const { atWork } = require("./steps-plan"), { items } = store.read();
   return reasons.filter((one) => {
+    if (one.waits) return false;
     const item = items.find((each) => (one.id ? each.id === one.id : each.link?.pr === one.pr));
     return !item || (!item.hold && !atWork(store, item.id));
   });
