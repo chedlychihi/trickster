@@ -143,15 +143,16 @@ function linesOf(state, item, job) {
   const agent = who === "codex" && job?.state === "running" ? { role: who, since: job.startedAt } : state.agents.find((one) => one.story === item.id && one.role === who);
   const titleOf = (id) => state.list.items.find((one) => one.id === id)?.title;
   const partOf = (text) => /^Part ([^\s:]+):/.exec(text)?.[1], top = shownQuestion(item);
-  const needs = String(item.needs || "").split("\n");
-  const questions = (item.steps || []).filter((step) => step.type === "question" && isOpenStep(step) && needs.some((line) => line.startsWith(askLine(step.id))));
+  const needs = String(state.needsOf(item.id) || "").split("\n");
+  const questions = (item.steps || []).filter((step) => step.type === "question" && isOpenStep(step) && needs.some((line) => line.startsWith(askLine(step.id))))
+    .sort((a, b) => (b.id === top?.id) - (a.id === top?.id)); // the head's question takes its part's line first
   const waiting = (step) => ({ asks: step.text.replace(/^Part [^\s:]+:\s*/, ""), ...(step.id === top?.id ? { top: true } : {}) });
   const steps = (item.steps || []).filter((step) => (step.type ?? "task") === "task" && !AGENT_REPORT.test(String(step.text).trim()) && (!step.resolution || ["done", "moved"].includes(step.resolution.kind)));
   const repo = steps.some((step) => step.commit) ? githubRepo(state.store.root, { fresh: true }) : null;
   const used = new Set();
   const lines = steps.map(({ id, text, done, doneBy, commit, from, movedTo, resolution }) => {
     const part = partOf(text), open = !done && !resolution && movedTo === undefined;
-    const question = open && part && (questions.find((one) => !used.has(one.id) && one.id === top?.id && partOf(one.text) === part) || questions.find((one) => !used.has(one.id) && partOf(one.text) === part));
+    const question = open && part && questions.find((one) => !used.has(one.id) && partOf(one.text) === part);
     if (question) used.add(question.id);
     const to = movedTo ?? (resolution?.kind === "moved" ? resolution.to : undefined), works = !done && agent && named.includes(part);
     const sha = /^[0-9a-f]{7,40}$/.test(commit ?? "") ? commit : undefined;
