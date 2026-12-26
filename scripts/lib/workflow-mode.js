@@ -69,7 +69,7 @@ function profileName(root, config, settings = settingsOf(root)) {
   return pick(settings.read("trickster.work")) || pick(settings.read("trickster.mode")) || config.work.default;
 }
 /** The profile's knobs: { name, builders, heavy, priority, stories } */
-const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, ...config.work.profiles[name] }; };
+const profileOf = (root, config, settings) => { const name = profileName(root, config, settings); return { name, runTokens: "off", ...config.work.profiles[name] }; };
 
 /** Where the builder checks: clone, profile, else this PC (#1260: asked, never assumed). An unread base never enables GitHub. */
 function checksSetting({ profile, clone, ci }) {

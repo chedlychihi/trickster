@@ -186,6 +186,7 @@ function finishKept(ctx, record, verdict, result, { remote = true, dry = false }
  */
 function afterMerge(ctx, merges, config = ctx.config) {
   if (!merges.length) return;
+  try { require("../lib/cost").afterMerge(ctx, merges); } catch (error) { console.log(`Costs not measured: ${first(error)}`); }
   let knob = "on";
   try { knob = require("../lib/workflow-mode").profileOf(ctx.root, ctx.config).cleanup || "on"; } catch (error) { knob = "on"; } // an unreadable setting is the default
   if (knob === "off") return;

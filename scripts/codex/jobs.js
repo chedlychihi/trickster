@@ -116,6 +116,11 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
   if (reason) try { require("./sweep").sweep(job.worktree); } catch (error) { reason += ` (sweep failed: ${error.message})`; }
   const done = { ...job, state: reason ? "red" : "done", reason, finishedAt: new Date().toISOString() };
   require("../lib/artifacts").writeText(path.join(store.dir, "codex", `${item.id}.log`), result.output);
+  const lastTokens = [...result.output.matchAll(/tokens used\s*\r?\n\s*([\d,]+)/g)].at(-1)?.[1];
+  const total = lastTokens === undefined ? null : Number(lastTokens.replace(/,/g, ""));
+  require("../lib/runs").appendRun({ root, state: store.dir, config: store.config, branch: job.branch }, "codex", {
+    started: Date.parse(job.startedAt), status: reason ? "red" : "green",
+    extra: { story: item.id, job: job.startedAt, tokens: Number.isSafeInteger(total) && total >= 0 ? { total } : null } });
   // Needs reads this instead of cloning the job (#1175); a diff that is refused or fails saves no answer
   if (!reason) try { const set = changeSet(done); done.changed = set.length > 0; done.files = { names: set.slice(0, 3).map((one) => one.path), total: set.length }; } catch (error) { done.changeError = error.message; } // Needs then reads the job itself
   saveJob(store, done); record(store, done, reason ? "codex-red" : "codex-done", { reason, report: job.report });

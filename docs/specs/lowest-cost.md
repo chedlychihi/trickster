@@ -199,9 +199,10 @@ Rules (`test/unit/cost.test.js`): which command names a story; a PR number is no
 Test files: `test/lib/record-all.test.js`, `test/story/took-line.test.js`, `test/unit/cost.test.js`
 
 ## Status
+- 26-12: implemented values 1–6; all 51 target tests and 109 additional regression tests pass after fixes, including the unchanged budget ceiling. The live `runs --story 1247` reports missing measurements explicitly; the first 490 MB read remains untried.
 - 26-12: tests first: the commit "Tests first: count everything first (#1247) (failing)".
 - 26-12: refreshed against `origin/main` 10c49693, measured, critiqued. Not agreed. Next: the questions.
-- Not tried: the first read of a large record; the built line from `store.js`; answer time from the records here (the critic measured 13.94 h by value 1's rule).
+- Not tried: the first 490 MB main-record read and answer time from real session records; synthetic records verify the built line and per-answer time.
 
 ## Open questions
 | # | Question | Recommended | The other way |

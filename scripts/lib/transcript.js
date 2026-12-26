@@ -51,18 +51,19 @@ function locate({ flag, cwd = process.cwd(), state, since, env = process.env }) 
 }
 
 /** Every line of a file, read in 1 MB chunks (a transcript can be large) */
-function* lines(file) {
+function* lines(file, { start = 0, end = Infinity, complete = false } = {}) {
   const handle = fs.openSync(file, "r");
   const chunk = Buffer.alloc(1 << 20);
   const decoder = new StringDecoder("utf8"); // a letter split across two chunks stays whole
   let rest = "";
   try {
-    for (let read; (read = fs.readSync(handle, chunk, 0, chunk.length, null)) > 0;) {
+    for (let read; start < end && (read = fs.readSync(handle, chunk, 0, Math.min(chunk.length, end - start), start)) > 0;) {
+      start += read;
       const parts = (rest + decoder.write(chunk.subarray(0, read))).split("\n");
       rest = parts.pop();
       yield* parts;
     }
-    if (rest) yield rest;
+    if (rest && !complete) yield rest;
   } finally { fs.closeSync(handle); }
 }
 

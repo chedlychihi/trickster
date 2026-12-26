@@ -28,6 +28,8 @@ You need: Windows, macOS or Linux; Node 22.5 or later; git; Claude Code 2.1.275 
 
 How trickster works for you (pace, checks, messages): type `/trickster:settings`, or say "make trickster faster".
 
+- Measured costs: `trickster runs --story <id> [--since 7d]` shows time and tokens, shared work and missing measurements.
+
 ### The release
 Releases live on the branch `stable`. For the newest release, run these two in place of step 1, then go on with step 2.
 
