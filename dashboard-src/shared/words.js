@@ -43,6 +43,13 @@ export function span(ms) {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
+/** A story's and a run's time (cost-on-screen.md, value 2): rounded to the minute first, never days, no-break spaces inside */
+export function took(seconds) {
+  if (Math.round(seconds) < 60) return `${Math.max(0, Math.round(seconds))}\u00a0s`;
+  const minutes = Math.round(seconds / 60), hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return [hours && `${hours}\u00a0h`, rest && `${rest}\u00a0min`].filter(Boolean).join("\u00a0");
+}
+
 /** "1:20" for seconds, as a check part shows its time */
 export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 

@@ -59,15 +59,16 @@ test("open steps block Not doing before any held write; resolving remains guarde
   assert.equal(response.status, 409);
 });
 
-test("a run's unrecorded tokens are said so, while a recorded zero is zero", { timeout: 120000 }, async (t) => {
-  const { where, dashboard } = await served(t);
+test("with runTokens on an unmeasured run has no token words, while a recorded zero is zero", { timeout: 120000 }, async (t) => {
+  const { where } = H.sample(t, { extra: require("../helpers/story-time").TOKENS });
+  const dashboard = await H.serve(t, where.main);
   H.runRow(where, "builder", "one");
-  H.runRow(where, "reviewer", "two", { tokens: { input: 0, output: 0 } });
+  H.runRow(where, "reviewer", "two", { tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
   const page = await H.windowOf(t, dashboard, 1);
   await H.tab(page, "history");
   (await shown(page, "[data-day-runs], [data-run]", "the agent runs")).click();
-  assert.match(words(await shown(page, '[data-run="builder"]')), /tokens not recorded/);
-  assert.match(words(await shown(page, '[data-run="reviewer"]')), /read 0, wrote 0 tokens/);
+  assert.doesNotMatch(words(await shown(page, '[data-run="builder"]')), /token/i);
+  assert.match(words(await shown(page, '[data-run="reviewer"]')), /1 min · wrote 0 tokens/);
 });
 
 test("Escape, outside clicks and close preserve a typed note or edit; Cancel explicitly discards it", { timeout: 120000 }, async (t) => {

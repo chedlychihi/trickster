@@ -3,6 +3,7 @@
 import { keyOf } from "../shared/write.js";
 import { CutList } from "../shared/Foot.jsx";
 import { Group } from "./Group.jsx";
+import { TimeTook } from "./TimeTook.jsx";
 
 const OPEN = 6, DONE = 3;
 const PART = /^Part [^\s:]+:\s*/;
@@ -31,7 +32,8 @@ export function Checklist({ row, record, data, off, send, ticked, setTicked }) {
   const lines = (data.lines || []).filter((one) => !(data.others || []).some((other) => other.id === one.from));
   const onTick = (id, done) => setTicked((was) => (done ? [...was, id] : was.filter((one) => one !== id)));
   const stands = data.explain?.stands;
-  if (!lines.length) return stands ? <section class="story-card" data-checklist><Group title="Where it stands" /><p class="story-quiet">{stands}</p></section> : null;
+  const time = data.time && <TimeTook time={data.time} />;
+  if (!lines.length) return stands || time ? <section class="story-card" data-checklist><Group title="Where it stands" />{stands && <p class="story-quiet">{stands}</p>}{time}</section> : null;
   const questions = new Set((data.steps || []).filter((step) => step.type === "question").map((step) => step.id));
   const moved = lines.filter((one) => one.movedTo !== undefined), kept = lines.filter((one) => one.movedTo === undefined);
   const counted = kept.filter((one) => !questions.has(one.id));
@@ -43,6 +45,6 @@ export function Checklist({ row, record, data, off, send, ticked, setTicked }) {
   const merging = record.stage === "merge" && record.open;
   return <section class="story-card" data-checklist>
     <Group title="Where it stands" count={`${counted.filter((one) => one.done).length} of ${counted.length} done${merging ? `, the merge waits for ${record.open}` : ""}`} />
-    {" "}{folds ? <><CutList all free rows={OPEN} count={open.length}>{open.map(draw)}</CutList><CutList all free rows={DONE} count={done.length}>{done.map(draw)}</CutList>{moved.map(draw)}</> : lines.map(draw)}
+    {" "}{folds ? <><CutList all free rows={OPEN} count={open.length}>{open.map(draw)}</CutList><CutList all free rows={DONE} count={done.length}>{done.map(draw)}</CutList>{moved.map(draw)}</> : lines.map(draw)}{time}
   </section>;
 }
