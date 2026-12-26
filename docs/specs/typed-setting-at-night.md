@@ -20,7 +20,7 @@ Settings: none new; `modes.usageCap` (default 85, this clone) is the only usage 
 Notifications: the reply.
 Reuse: `switch-chat.js`, `chatMain` (`lib/chat-hook.js`), `Settings.valueOf` and `resolve`; new: `scripts/settings/typed.js`.
 Not included: `unset`, `set --…`, `work --…`, `profile`, other wording.
-Open questions: see below.
+Open questions: none.
 
 Two PRs: A ships alone; B builds on A.
 
@@ -44,8 +44,10 @@ Whole message: `work light|normal|turbo|night` or `set <key> <value>` (`trickste
 
 **Writers:** `Settings.changeFromChat` and `WM.setProfileFromChat`.
 
-- Both pass one shared helper in `lib/chat-hook.js`: the `require.main` check `switches.js` has today, which `switches.changeFromChat` then uses too.
-- Neither reads the agent call log; the check is who runs.
+- Both, and `switches.changeFromChat`, pass one helper in `lib/chat-hook.js`: today's `require.main` check.
+- Neither reads the agent call log.
+- Both wait at most 3 s for the lock: `cloneSettings.update` (`lib/main-checkout.js`) takes the wait, as `switches.changeFromChat` does.
+- Lock busy: `Not set: busy. Say it again.`
 
 **Direction:** one `direction` beside each knob's schema, read by `typed.js` and `settings/ready.js` (`RANK`, `strict`, `looser`).
 
@@ -91,7 +93,7 @@ The `doctor --setup` note on a looser `modes.usageCap` stays as it is.
 ## Part B: one usage limit
 
 Today a phrase such as `night run until 12:00, cap 60` stores a second limit, `cap`, on the `nightRun` entry in `switches.json`.
-(`usage-cap-profile-knob.md`). `switches.js` only prints it; the skills `orchestrate/modes.md` and `notice.md` tell the session to stop at it.
+(`usage-cap-profile-knob.md`). Only the skills `orchestrate/modes.md` and `notice.md` stop at it.
 
 - `modes.usageCap` is the only limit, for every profile, day and night. The day estimate stays.
 - The phrase with a cap sets `modes.usageCap` for this clone, through `Settings.changeFromChat`.
@@ -99,12 +101,12 @@ Today a phrase such as `night run until 12:00, cap 60` stores a second limit, `c
 - The value **stays after the night run ends**, until the user changes it.
 - Reply, first line: `weekly stop: 85% -> 60% (modes.usageCap). It stays after the night run.` Then the night run line.
 - A wrong value sets nothing, no night run either: `Switch not set: modes.usageCap: a whole number from 50 to 100, or off`.
-- The limit is written first. If the night run then cannot be written, the reply says the limit is set and the night run is not.
+- The limit is written first. If the night run then cannot be written (a busy lock too), the reply says the limit is set and the night run is not.
+- The `switch-set` fact no longer carries `cap`. A typed setting writes no fact: its `settings.json` entry has `at` and `by`.
 - A phrase without a cap leaves `modes.usageCap` alone.
 
 **An older clone's stored night cap:** ignored after the update, with no migration.
-It is one night's value, so it is never copied into the lasting setting.
-It stays unread in `switches.json` until the entry is replaced or removed.
+A night value is never copied into the lasting setting.
 A night running across the update stops only at `modes.usageCap`; the change entry says so.
 
 ## Threat model
@@ -114,7 +116,8 @@ Actor: a sloppy agent. Proof: `chatMain` and the whole-message match.
 | "Agent types it" | Result |
 |---|---|
 | `trickster set`/`work` in a shell | as today |
-| Shell or script reaches the hook or a writer | refused (`fact-guard.js`, `require.main` check) |
+| A shell line naming the hook, or a script calling a writer directly | refused (`fact-guard.js`, `require.main` check) |
+| A script starts the hook itself with a made-up message | not stopped, see Known limits |
 | Subagent frame, tool result, pasted block with other text | ignored |
 | Unmarked scheduled prompt, an app's message, headless session | counts as the user (#1420), see Known limits |
 
@@ -122,6 +125,7 @@ Actor: a sloppy agent. Proof: `chatMain` and the whole-message match.
 
 Today an unmarked scheduled prompt, an app's message and a headless session count as the user (#1420).
 They can send any line that passes: stricter or harmless settings, more builders and stories, and **a raised usage limit or `off`**.
+Nor is a script that starts the hook with a made-up message; no new guard.
 
 ## Use cases
 - The owner types `set work.builders 1` at night on Light -> Spec value 1
@@ -135,6 +139,7 @@ First and daily:
 - 1. "night run until 12:00 cap 60" 2. the reply says old and new limit -> test: usage-limits
 Failure and recovery:
 - 1. a looser line is refused 2. "night run off" 3. sent again -> test: typed
+- 1. the lock is held 2. `Not set: busy` 3. sent again -> test: typed
 - 1. "cap 30" is refused, nothing set 2. sent again with 60 -> test: usage-limits
 Another person or machine: none: settings belong to one clone
 Leaving and off:
@@ -160,9 +165,8 @@ Leaving and off:
 - B: `lib/switches.js` (`isNightCap`, `write`, the `nightRun` line, read by `story/orchestrate.js`, `work/cli.js`, `ship/auto-merge.js`), `hooks/switch-chat.js`, `hooks/guided-collab.js` `nightStart`, `story/workflow-map-kinds.js` (night line). Also `skills/orchestrate/modes.md`, `notice.md`, notes in `usage-cap-profile-knob.md`, `night-run.md`, `night-run-stays-normal-not-away.md`, a `docs/changes/` entry.
 
 **Gone or changed:**
-- changed `looser switches at night`, `dashboardStart off in Away`, `night refusal text` (A)
-- gone `night cap` (the stored field, the switch line's second half, `never applies` reply, `paused: night cap N% reached`) (B)
-- changed `night run phrase cap`: sets `modes.usageCap`, 50-100 or `off` instead of 1-100 (B)
+- A: looser switches at night, `dashboardStart off` in Away, night refusal text
+- B gone: stored night cap, its line half, `never applies` reply, `paused: night cap N% reached`
 
 **Old tests:**
 
@@ -172,28 +176,20 @@ Leaving and off:
 | `test/unit/switches-from-chat.test.js` | update | `dashboardStart off` now passes in Away | A |
 | `test/unit/switch-chat-words.test.js` | update | new phrases | A |
 | `test/unit/ask-gate.test.js` | update | refusal text | A |
-| `test/unit/usage-limits.test.js` | update | night cap tests become the B journey; the setting test stays | B |
+| `test/unit/usage-limits.test.js` | update | night cap tests become the B journey; the fact test (lines 58-62) is dropped; the setting test stays | B |
 | `test/lib/attended-away-rules.test.js` | update | skill texts: no night cap, one `paused:` line | B |
-| `test/unit/unattended-prep.test.js` | keep | `cap 150` is still refused | B |
+| `test/lib/unattended-prep.test.js` | keep | `cap 150` is still refused | B |
 
 **Lanes:** unit, lib.
-**Build items:** A has 7, B has 3. Each part's failing tests are its first commit. In this order:
+**Build items** (failing tests first in each part):
 
-1. Directions in the schema.
-2. `typed.js`.
-3. The two chat writers.
-4. Hook words and replies.
-5. Switches at night and `dashboardStart` `awayOk`.
-6. The `ask-gate` sentence.
-7. Docs and change entry (A).
-8. The phrase sets `modes.usageCap`; `nightStart` uses the same value check.
-9. Remove the stored night cap from `switches.js`.
-10. Skill texts, map line, notes and change entry (B).
+1. Schema directions. 2. `typed.js`. 3. Chat writers. 4. Hook words, replies. 5. Night switches, `awayOk`. 6. `ask-gate`. 7. Docs (A).
+8. Phrase sets the limit (`nightStart` same check). 9. Stored night cap removed. 10. Texts, map line, docs (B).
 
 **In flight:** not checked.
 
 ## Alternatives and non-goals
-- Rejected: the agent's `set` after an owner message (a new record of trust); refusing `off` at night (100 means the same); a night limit beside the setting (value 5).
+- Rejected: the agent's `set` after an owner message (new record of trust); refusing `off` at night; a night limit beside the setting.
 
 ## Design probe
 Uncovered: none.
@@ -204,12 +200,10 @@ Changeability: the knob's schema.
 Loop: the typed line opens it, the reply closes it.
 
 ## Rollout
-No format change or migration. An old pinned copy behaves as today until its update.
-After B an old entry's `cap` is ignored (part B). Undo: revert the PR; the clone setting stays.
+No format change or migration; an old pinned copy changes at its update. Undo: revert the PR; the clone setting stays.
 
 ## Contract
-- A: new chat lines and replies; commands are kept.
-- B: the phrase's `cap` sets `modes.usageCap`; `paused: weekly stop N% reached` is kept.
+New chat lines and replies (A); the phrase's `cap` sets `modes.usageCap` (B). Commands and `paused: weekly stop N% reached` are kept.
 
 ## Test plan
 Journey typed (test/unit/typed-setting-chat.test.js):
@@ -220,6 +214,7 @@ Journey typed (test/unit/typed-setting-chat.test.js):
   5. By day a looser line: no reply, unchanged.
   6. Away on (also with a night run on), Away's time over: each its text.
   7. Ignored: `agent_id`, agent frame, other `source`, extra words; a script calling a chat writer is refused.
+  8. Lock held: `set work.builders 1` -> `Not set: busy. Say it again.`, unchanged.
 
 Journey usage-limits (test/unit/usage-limits.test.js):
   1. "night run until 12:00, cap 75%" -> `modes.usageCap` 75, reply `85% -> 75%`, the entry has no `cap`; `--limits` prints two lines.
@@ -227,29 +222,35 @@ Journey usage-limits (test/unit/usage-limits.test.js):
   3. Refused: `cap 30`, `101`, `abc` -> the setting's words, neither written.
   4. A seeded old entry with `cap: 75` -> the night run line has no cap.
   5. "night run off" -> the limit stays.
+  6. Lock held: busy line, nothing written; only the night run write busy -> limit set, night run not.
 
 Rules (unit tests): each direction both ways; every `builderCheck` move; the knobs without a direction, listed; `work turbo` with differing `codexNever`; the skills name one limit and the day estimate.
-Test files: `test/unit/typed-setting-chat.test.js`, `test/unit/usage-limits.test.js`, `test/lib/attended-away-rules.test.js`
+Test files: the two journey files and `test/lib/attended-away-rules.test.js`
 
 ## Critique
 - 1: only non-loosening lines, no day branch → Spec value 3
 - 2: refused `work` names knobs and what passes → Spec value 2
 - 3: old test, documents, paths → Spec value 2
 - 4: one direction per knob, in the schema → Spec value 2
-- 5: three refusal texts, narrower `ask-gate` sentence → Spec value 2
+- 5: three refusal texts, narrower `ask-gate` text → Spec value 2
 - 6: `maxMemory` lower passes; usage cap asked → Spec value 5
 - 7: 0 builders to more starts self-shipping → Spec value 1
 - 8: headless and scheduled exception, #1420 → Spec value 3
-- 9: builder's read: `builderCheck` has allowed moves, not an order → Spec value 2
-- 10: builder's read: two named chat writers behind one `require.main` helper → Spec value 3
-- 11: builder's read: the exception also raises builders, stories, usage cap → Spec value 3
-- 12: builder's read: leaf keys through `Settings.valueOf`; `codexNever` can refuse `work turbo` → Spec value 2
-- 13: builder's read: key case, silent keys, Away text first → Spec value 4
-- 14: builder's read: one judge in `settings/typed.js`, night check there → Spec value 2
+- 9: `builderCheck` has allowed moves, not an order → Spec value 2
+- 10: two chat writers, one `require.main` helper → Spec value 3
+- 11: the exception raises builders, stories, cap too → Spec value 3
+- 12: leaf keys compared; `codexNever` can refuse `work turbo` → Spec value 2
+- 13: key case, silent keys, Away text first → Spec value 4
+- 14: one judge, night check there → Spec value 2
+- 15: writers wait 3 s, then busy → Spec value 1
+- 16: a script starting the hook is not stopped; no new guard → Spec value 3
+- 17: no `cap` in the fact; no fact for a typed setting → Spec value 5
+- 18: path of `unattended-prep.test.js` → Spec value 5
+- 19: range stays (owner told, no objection); smaller cap, no night run → Spec value 5
 
 ## Open questions
-1. The night cap took 1-100; the one limit takes 50-100 or `off`, so "cap 30" is now refused. Keep 50-100? Recommended: yes, one limit has one range, and no config change is needed.
+None.
 
 ## Status
-Done: spec, critique of part A, builder's read, the owner's usage cap answer. Part B and value 5 have no critic read yet.
-Next: that read, the open question, then failing tests.
+Done: spec, critique, builder's reads (last one done), the owner's usage cap answer.
+Next: failing tests.
