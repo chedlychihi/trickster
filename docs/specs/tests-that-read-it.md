@@ -71,6 +71,11 @@ Job start adds about 12 s.
 
 Open questions: none.
 
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | Tests that read a changed file run on the pull request | 3 |
+
 ## Alternatives and non-goals
 1. Add the texts to lane `files` globs: rejected. It runs whole lanes (lib alone 182 s), drifts with every new test, needs the owner's yes for the config, and helps no other project.
 2. The import map's quoted-path edges (`affected`): rejected as the selector. Its folder edges make nearly every lane reach nearly everything (`docs/specs/helper-lanes.md`), and it keeps lanes whole for non-JS files.
