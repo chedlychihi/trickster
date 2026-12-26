@@ -90,6 +90,23 @@ test("replay: an agent start naming another open story's branch keeps the agent 
   assert.ok(item.log.some((entry) => entry.text.includes(`already has branch ${OLD}`) && entry.text.includes("#1 ")), JSON.stringify(item.log));
 });
 
+// Every kind whose replay links a branch; the others (built, codex-done, cloud-done, critiqued, spec-agreed, merged, ...) name none
+const LINKING = { "agent-resumed": { role: "builder" }, "codex-started": {}, "tests-written": { commit: "abcdef0", failing: 1 }, pr: { pr: 7 }, shipped: { pr: 8 }, forced: { reason: "r" } };
+
+test("replay: no fact kind links another open story's branch, and every linking kind still links a free one", T, (t) => {
+  const kinds = Object.keys(LINKING);
+  const others = kinds.flatMap((kind, at) => [story(2 + 2 * at, { kind: "chore" }), story(3 + 2 * at, { kind: "chore" })]);
+  const p = inbox(t, [story(1, { kind: "chore", link: { pr: null, branch: OLD } }), ...others]);
+  const record = (id, kind, branch) => {
+    const data = kind === "forced" ? { ...LINKING[kind], fields: { branch } } : { ...LINKING[kind], branch, ...(LINKING[kind].pr ? { pr: LINKING[kind].pr * 100 + id } : {}) };
+    assert.equal(p.store().record({ story: String(id), kind, by: "claude", data }).error, undefined, kind);
+  };
+  kinds.forEach((kind, at) => { record(2 + 2 * at, kind, OLD); record(3 + 2 * at, kind, `${NEW}-${at}`); });
+  const items = p.store().read().items;
+  const linked = (id) => items.find((one) => one.id === id).link?.branch ?? null;
+  assert.deepEqual(kinds.map((kind, at) => [kind, linked(2 + 2 * at), linked(3 + 2 * at)]), kinds.map((kind, at) => [kind, null, `${NEW}-${at}`]));
+});
+
 test("a branch may be shared by parts of one main story, a put-into story, a finished one, itself and a shared docs branch", () => {
   const ok = (list, id, branch) => assert.equal(give(list, id, branch).error, undefined);
   const parts = three({ parent: 3 });
