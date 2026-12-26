@@ -119,6 +119,7 @@ Test files: `test/ship/opens-green.test.js`
 ## Status
 - 26-12: compared with main, cut to one part after the critic's read. Next: `spec-ready`.
 - Unattended 26-12: the catch-up and the lens line are dropped; the story's old checklist lines are handled by the orchestrator.
+- tests first: eca4076a
 
 ## Critique
 The first three reads were of the longer spec; "dropped" marks what has since left it.
