@@ -1,23 +1,22 @@
 <!-- template: spec v4 -->
 # From "built" to "merged" without steps to remember (#1157)
 
-Feature: `trickster merge` finishes by itself and brings the other branches up to date; `trickster ship` names every reader still missing.
+Feature: `trickster merge` finishes in one run when the last check is still running.
 Targets: none (no screen change).
-Goal: after a build, no step between shipping and merging depends on somebody remembering it.
-Concepts: problem prospective memory failure; implementation post-merge hook
-Who: the main conversation and the merge it starts by itself, at every PR.
+Goal: a merge started while the last check is still running ends merged, without a second start.
+Concepts: problem race condition
+Who: the main conversation and the merge it starts by itself, in a project that publishes dev versions on the GitHub route.
 Flow:
-  1. The conversation or trickster runs `ship` → the last line names who still has to approve, lenses included.
-  2. `merge` meets a draft whose check is still running → it waits, opens the draft and merges.
-  3. `merge` has merged → it brings the other open story branches up to date and prints the catch-up's lines.
+  1. The conversation runs `merge` on a shipped draft whose check is running → it waits, opens the draft and merges.
+  2. The draft cannot be opened after the wait → nothing is pushed, and the output says why.
 Who can do what: nothing new; who may ship, approve or merge stays as today.
-Created / changed: merge commits of the base in other stories' local worktrees, after a merge; nothing is pushed.
+Created / changed: nothing new; the Version commit is pushed only once the draft is open.
 Ends / cleanup: nothing new is stored.
-Settings: none new; `merge.syncScope`, `syncMax` and `syncTimeoutSeconds` tune the catch-up as today.
+Settings: none.
 Notifications: none new.
-Reuse: `catchUp` (`scripts/ship/base-sync.js`), `afterMerge` (`scripts/story/worktree-do.js`, the one place all three merge paths call), `open` (`scripts/ship/opens-green.js`), `owedLine` (`scripts/ship/review-refusal.js`), `has` (`scripts/ship/merge-queue.js`). New: `scripts/ship/after-merge.js`, the loop over merged commits.
-Not included: see Alternatives and non-goals.
-Open questions: see Design probe, "Uncovered".
+Reuse: `open` (`scripts/ship/opens-green.js`), called from `devHead` (`scripts/ship/dev-release.js`) after its own wait.
+Not included: re-ship and delta review after a catch-up run by hand; a train that leaves out a draft whose check is pending (`opens-green.js:107`).
+Open questions: none.
 
 ## Compared with main (26-12)
 
@@ -27,153 +26,134 @@ Read from the code at `origin/main`; no command was run against it.
 |---|---|
 | 1 a never reviewed story is not asked for its card-reviewer | solved: PR 670 (#1307), `review-refusal.js` |
 | 2 code without a story merges unread | solved for this project's work branches: PR 670 (#1307); a fork or automation PR is a person's plain merge, by choice |
-| 3 the two lens reviews are only a line in `notice.md` | still true |
+| 3 the two lens reviews are only a line in `notice.md` | solved: #1256, the next step names both lenses (`steps-review.js:32-33`, `steps-plan.js:144`, `test/story/open-steps.test.js:116-142`); the merge does not require them |
 | 4 reviewers start right after each ship | still true |
 | 5 the conversation runs the catch-up after each merge | still true |
 | 6 the conversation never ships, an agent does | solved: PR 642 (#1256), trickster ships a built head itself |
 | 7 an open line or low is found by the merge | still true |
 
-| Value of the 23-12 spec | Now | Here |
-|---|---|---|
-| 1 one `rolesNeeded()` | changed: `reviews()` and `owed()` are that function; lenses are not in it | value 2 |
-| 2 reviews at the PR's turn | changed: ship ends with "still to approve" (PR 670); no turn | turn dropped |
-| 3 open lines first | still true | dropped: merge refuses with the commands |
-| 4 merge does the catch-up | still true | value 3 |
-| 5 a silent reviewer is named at every stop | still true; the second stop asks (`agent-gates.js`) | dropped |
-| 6 who ships | solved: PR 642 | value 3, one stale line |
+| Value of the 23-12 spec | Now |
+|---|---|
+| 1 one `rolesNeeded()` | changed: `reviews()` and `owed()` name the readers; lenses are the next step's |
+| 2 reviews at the PR's turn | changed: ship ends with "still to approve" (PR 670); no turn |
+| 3 open lines first | still true, dropped: merge refuses with the commands |
+| 4 merge does the catch-up | still true, dropped |
+| 5 a silent reviewer is named at every stop | still true, dropped: the second stop asks (`agent-gates.js`) |
+| 6 who ships | solved: PR 642 |
 
-Rows and values together: 7 still true, 4 solved, 2 changed.
+Rows and values together: 6 still true, 5 solved, 2 changed.
 
 ## Use cases
-- Merges while the last check job still runs → Spec value 1
-- Has a risky story and forgets a lens review → Spec value 2
-- Merges and has other stories open → Spec value 3
-- Queues two merges → Spec value 3
-- Runs a merge train → Spec value 3
-- Wants the lens reviews enforced → Not included
-- Was cut off between merge and catch-up → Not included
+- Starts a merge while the last check is still running → Spec value 1
 
 ## User journeys
 First and daily:
-- 1. A story is shipped 2. "still to approve 3f2a91c: card-reviewer" 3. it approves 4. `merge 12 --auto` merges and prints the catch-up's lines. → test: finish
+- 1. A story is shipped as a draft 2. `merge 12 --auto` while its check runs 3. the check passes 4. the draft opens and the PR merges. → test: merge-waits
 Failure and recovery:
-- 1. The catch-up meets a conflict 2. the merge stays done, the story and file are named. → test: finish
+- 1. The draft cannot be opened 2. nothing is pushed, the reason is printed 3. the same command again merges. → test: merge-waits
 Another person or machine:
-none: a catch-up only touches worktrees of this clone
+none: the wait and the draft are read from GitHub
 Leaving and off:
-- 1. `syncScope: none` 2. the merge prints "skipped: syncScope none". → test: finish
+none: nothing to switch off or to leave behind
 
 ## Spec values
-1. **A merge waits for the last check job, then merges.** A shipped draft that the merge's own wait turned green is opened before the Version commit is pushed. It never ends with "draft until its check is green; run merge again" for a check the merge waited for.
-2. **Ship names a lens that never read a risky story**: the "still to approve" line also lists `card-reviewer/windows-process` and `card-reviewer/performance`. Ship and `trickster next <id>` print it. A lens that gave any verdict on the story is not listed again. It is a line, never a refusal.
-3. **The merge runs the catch-up**, for a single merge and both trains, after the cleanup, once per merge commit.
-   - It prints the catch-up's lines word for word.
-   - A branch whose PR waits in the merge queue is skipped: "skipped: queued to merge".
-   - A conflict, a dirty folder or a failure never changes the merge's exit code: `catch-up not finished: trickster story catch-up --merged <sha>`.
-   - `notice.md` and the orchestrate skill stop asking the conversation to run it. Re-ship and delta review stay as written there.
+1. **A merge waits for the last check, then merges.** After the merge's own wait on the PR's head, a shipped draft is opened before the Version commit is pushed.
+   - It never ends with "draft until its check is green; run merge again" for a check the merge waited for.
+   - Still a draft: the merge stops before the push, nothing is pushed, and it says why.
 
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | A draft opens after the merge's own wait | 1 |
-| B | Ship and next name a lens that never read | 1 |
-| C | The merge runs the catch-up; texts | 3 |
-
-Each ships alone, in any order. B edits a gate file and takes the security review; A and C change no gate.
+| A | The draft opens after the merge's own wait, before the push | 1 |
 
 ## Touches
 **Files and callers**:
-- A: `scripts/ship/dev-release.js` `devHead` (caller: `merge.js`): after `waitChecks` on the PR's own head, call `open` of `opens-green.js`. Cause, read and not reproduced: a carried Version commit's checks are pending when `merge.js` tries to open the draft.
-- B: `scripts/ship/review-refusal.js` `owedLine` (callers: `sayOwed` for `ship.js`, `scripts/story/next.js`); `owed` stays as it is.
-- C: new `scripts/ship/after-merge.js`; `scripts/story/worktree-do.js` `afterMerge` (callers: `merge.js`, `train.js`, `train-github.js`); `scripts/ship/base-sync.js` (queued skip); `scripts/ship/train-github.js` (the merged commit on each `landed` entry: its members have none on GitHub).
+- `scripts/ship/dev-release.js` `devHead` (caller: `merge.js`): after `waitChecks` (`dev-release.js:161`), a draft PR goes to `open` of `opens-green.js` with `required`; the PR object `merge.js` holds gets the result. Still a draft: throw before `push`.
+- Cause, read and not reproduced: a carried Version commit's checks are still pending when `merge.js` tries to open the draft.
 
-**Texts**: C: `skills/orchestrate/notice.md` (the catch-up; the tiny route no longer ends at `pr-shipper`), `skills/orchestrate/SKILL.md`; one `docs/changes/` note.
 **Gone or changed**: none: no command, key or message is removed.
-**Old tests**: `| Test file | Do | What, or into which test | Part |`
+**Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
-| `test/ship/opens-green.test.js` | keep | gets the Version commit case | A |
-| `test/story/catch-up.test.js` | keep | the command by hand | C |
-| `test/ship/own-cleanup-keeps.test.js` | keep | runs `afterMerge`; extra catch-up lines | C |
+| `test/ship/opens-green.test.js` | keep | gets the two new cases | A |
 
-**Lanes**: ship, story, unit, docs (not checked with `trickster map touches`).
-**Build items**: 5
-**In flight**: #1351 (cleanup) may edit `worktree-do.js`; C lands first. Open PRs not checked.
+**Lanes**: ship (not checked with `trickster map touches`).
+**Build items**: 1
+**In flight**: open PRs not checked.
 
 ## Alternatives and non-goals
-| Left out | Cost higher than gain |
+| Left out | Reason |
 |---|---|
-| Reviews only at the PR's turn, with a turn order | new ordering logic; void reviews were never measured, and approvals carry over a clean merge |
-| Lens approvals required by the merge | gate and carry code; without the carry every catch-up voids them |
-| Ship prints open lines and lows first | the merge already refuses with the commands |
-| A silent reviewer named at every stop | the second stop already asks; the completion notice shows the first |
-| The owner's accept no longer covers a steering text's security review | only the owner's own accept does that (`accept.js`) |
-| `merge` on a merged PR redoes the catch-up; a "Next:" line | rare; `story catch-up --merged` and `trickster next` exist |
+| The merge runs the catch-up | `syncScope: none` here makes it a no-op, and the merge already handles a behind PR (`bring-in.js`, #756; `upToDate` on the dev channel; `behindOk`) |
+| Ship and `next` name a lens that never read | row 3: the next step already names both |
+| Reviews only at the PR's turn | new ordering logic; void reviews were never measured |
+| Open lines at ship; a silent reviewer named at every stop | the merge refuses with the commands; the second stop asks |
 | One `finish` command | two commands, the owner's choice 23-12 |
-| #1351, the merge keeping its own branch and worktree | stays its own story: it deletes branches, needs its own review, and shares no rule with these parts. Its Version commit half would fit one part (`worktree-rule.js`); `merged.from` already covers one such commit, so its cause needs a reproduction first |
+| #1351, the merge keeping its own branch and worktree | its own story: it deletes branches and needs its own review |
 
 ## Design probe
-Uncovered: an own merge logs the catch-up, not the chat: Not included; an old head's lens review counts: Not included; a base merge under a clean busy worktree: Not included (as today).
-General form: each command does its own follow-up, at the one place all its paths pass.
-Wins: one remembered command less per merge; no second `merge` after a late check job (three times in two days).
-Cost: a merge takes up to `syncTimeoutSeconds` longer and holds the merge lock that long; later merges queue.
-Changeability: a new step after a merge is one call in `after-merge.js`.
-Loop: none: every step ends inside the command that opens it
+Uncovered: a merge with `--no-wait` and the train's left-out draft: Not included.
+General form: whoever waits for a check acts on it in the same run.
+Wins: no second `merge` after a late check job (three times in two days).
+Cost: two or three GitHub calls more for a draft.
+Changeability: the one place is after the wait in `devHead`.
+Loop: none: the step ends inside the command that opens it
 
 ## Rollout
 - No state, config or format change; the older version undoes it.
-- The catch-up runs only when the clone has an open story with a branch.
+- Opening the draft earlier may start a CI run on the old head: not tried.
 
 ## Contract
 | Item | Change |
 |---|---|
-| `trickster merge`, `merge --train` | print the catch-up's lines; exit codes as today |
-| `trickster ship`, `trickster next <id>` | "still to approve" may name the lenses |
-| `trickster story catch-up --merged <sha>` | kept; one new line, "skipped: queued to merge" |
+| `trickster merge` | waits and merges where it refused; a draft it cannot open: refused before the push, nothing pushed |
 
 ## Test plan
-Journey finish (`test/story/merge-catch-up.test.js`), fake `gh`, real git:
-  1. Merge with another story open on a shared file → that branch holds the base, its lines are printed, nothing is pushed
-  2. A conflict, a dirty folder, a failing catch-up → merged, exit 0, the line says what to run
-  3. `syncScope: none` → "skipped: syncScope none"
-  4. Two queued merges → the queued PR's branch is skipped and its worktree is cleaned after its own merge
-  5. Local train of two, GitHub train → a catch-up per merge commit, one for the GitHub train
-Rules:
-- `test/ship/opens-green.test.js`: a dev-channel merge `--auto` on a draft with the check pending → waits, opens, merges; a red check → still refused, stays a draft
-- `test/unit/owed-lenses.test.js`: risky story, no lens verdict → both named; one verdict → the other; normal story → none; the merge's refusals unchanged
-Test files: `test/story/merge-catch-up.test.js`, `test/ship/opens-green.test.js`, `test/unit/owed-lenses.test.js`
+Journey merge-waits (`test/ship/opens-green.test.js`), fake `gh`, real git, dev channel:
+  1. `merge --auto` on a draft: the parent's check goes from pending to green, the Version commit's own check stays pending → opened, merged
+  2. `FAKE_GH_READY_DOWN`: `pr ready` fails → refused with the reason, no Version commit on the PR's branch; the same command again, `pr ready` working → merged
+Rules: none beyond the journey.
+Test files: `test/ship/opens-green.test.js`
 
 ## Status
-- 26-12: compared with main and cut to three parts. Next: a critic reads the changed values, then `spec-ready`.
-- Recommended answers taken, unattended 26-12: keep values 1 to 3 as written; drop the rows under "Alternatives and non-goals"; #1351 stays apart.
+- 26-12: compared with main, cut to one part after the critic's read. Next: `spec-ready`.
+- Unattended 26-12: the catch-up and the lens line are dropped; the story's old checklist lines are handled by the orchestrator.
 
 ## Critique
-The first three reads were of the longer spec; "dropped 26-12" marks what has since left it.
+The first three reads were of the longer spec; "dropped" marks what has since left it.
 
 Critic: spec-reviewer at 76b2a8531e383a20bfc1057c75c56faeb29f0e76, 7 findings
-- 1 taken: no second queue → value 3.
-- 2 dropped 26-12: the PR's turn.
+- 1 dropped: no second queue, no catch-up now.
+- 2 dropped: the PR's turn.
 - 3 done on main, PR 670: one function names the readers.
 - 4 falls away: no exit codes.
-- 5 dropped 26-12: the silent reviewer.
-- 6 dropped 26-12: open lines first.
-- 7 taken: the catch-up's own words → value 3.
+- 5 dropped: the silent reviewer.
+- 6 dropped: open lines first.
+- 7 dropped: the catch-up's own words.
 
 Critic: spec-reviewer 23-12 at 7a452869, 8 findings
 - 1 done on main, PR 670: code without a story.
-- 2 dropped 26-12: `review: none`, main's rule stands.
-- 3 dropped 26-12: rerun after a kill, the command by hand stays.
-- 4 taken: the queued branch is not moved → value 3.
-- 5 dropped 26-12: the turn's table.
-- 6 dropped 26-12: the silent reviewer's line.
-- 7 dropped 26-12: lens approvals in the gate; lens names → value 2.
-- 8 taken: the 260-line files get no lines → Touches C.
+- 2 dropped: `review: none`, main's rule stands.
+- 3 dropped: rerun after a kill.
+- 4 dropped: the queued branch, no catch-up now.
+- 5 dropped: the turn's table.
+- 6 dropped: the silent reviewer's line.
+- 7 dropped: lens approvals in the gate.
+- 8 dropped: the 260-line files are not touched.
 
 Critic: spec-reviewer 23-12 at 14c03677, 6 findings
-- 1 dropped 26-12: the turn after a CHANGES.
-- 2 dropped 26-12: open lines' check.
-- 3 taken: one caller of the catch-up → value 3.
-- 4 dropped 26-12: inputs of `rolesNeeded()`.
-- 5 dropped 26-12: turn outputs.
-- 6 dropped 26-12: approvals in the merge tests, no gate change now.
+- 1 dropped: the turn after a CHANGES.
+- 2 dropped: open lines' check.
+- 3 dropped: the catch-up's caller.
+- 4 dropped: inputs of `rolesNeeded()`.
+- 5 dropped: turn outputs.
+- 6 dropped: approvals in the merge tests, no gate change.
+
+Critic: spec-reviewer 26-12 at 46c9bc5e, 6 findings
+- 1 taken: still a draft after the wait stops before the push → value 1, test 2.
+- 2 taken: the catch-up is dropped → Alternatives.
+- 3 taken: the lens line is dropped, row 3 is solved → Alternatives.
+- 4 declined: the story's old checklist lines are not the spec's; the orchestrator handles them.
+- 5 taken: Feature and Goal say only the one run → Not included names the rest.
+- 6 falls away with the catch-up.
