@@ -8,8 +8,10 @@ const { stateDir, trustDir, mainCheckout } = require("../lib/main-checkout");
  * #1230: a diff or search is read whole, never cut; past Node's longest string it still throws and the caller refuses */
 const gitWith = (timeout) => (root, ...args) => {
   const ms = typeof timeout === "function" ? timeout() : timeout;
-  return execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
-    maxBuffer: Infinity, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) }).trimEnd();
+  try {
+    return execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
+      maxBuffer: Infinity, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) }).trimEnd();
+  } catch (error) { throw String(error.message).includes("@") ? require("../lib/address").clean(error) : error; } // #1233: git's own message can quote a password; loaded only then (module budget)
 };
 const git = gitWith();
 const source = (root) => ({ sha: git(root, "rev-parse", "HEAD"), dirty: git(root, "status", "--porcelain", "--untracked-files=all") });

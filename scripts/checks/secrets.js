@@ -149,8 +149,7 @@ function scrub(text, env = process.env) {
   for (const [name, value] of Object.entries(env)) {
     if (value && /secret|token|password|passwd|api.?key|private.?key|credential|authorization/i.test(name)) clean = clean.split(value).join("[redacted]");
   }
-  clean = clean.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
-    .replace(/(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1[redacted]@")
+  clean = require("../lib/address").redact(clean, "[redacted]").replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
     .replace(/\b(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key)\s*[:=][^\r\n]*/gi, "[redacted header]")
     .replace(/\bBearer\s+[^\s"']+/gi, "[redacted header]")
     // Scrub-only: even short values in assignments and query strings must never be saved.

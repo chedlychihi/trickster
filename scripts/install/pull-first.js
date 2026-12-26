@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { redact } = require("../lib/address");
 const { trustDir } = require("../lib/main-checkout");
 const { UpdateError } = require("./update-parts");
 const { ownFiles, foreign, trickstersSettings } = require("./own-writes");
@@ -17,7 +18,7 @@ const refuse = (message) => { throw new UpdateError(message); };
 function checked(main, ...args) {
   const ran = git(main, ...args);
   if (ran.error || ran.status !== 0) {
-    const reason = ran.stderr?.toString("utf8").trim() || ran.error?.message || `exit ${ran.status}`;
+    const reason = redact(ran.stderr?.toString("utf8").trim() || ran.error?.message || `exit ${ran.status}`);
     refuse(`git ${args.join(" ")} failed: ${reason.split(/\r?\n/).pop()}`);
   }
   return ran.stdout;
