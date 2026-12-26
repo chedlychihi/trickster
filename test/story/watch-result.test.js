@@ -150,7 +150,7 @@ function stoppedSecond(p) {
   p.fact(2, "built", { branch: "feature/y", commit: p.head() });
   p.row({ kind: "ship", story: "2", branch: "feature/y", sha: p.head(), status: "red", reason: "Light check red" });
 }
-/** story #1 has pull request #1, a draft that waits for its check at the pushed head */
+/** story #1 has pull request #1, a draft whose branch moved since its ship: someone has to ship again */
 function drafted(p, text = "two") {
   p.work(text); p.push();
   p.pull([p.check("pending")]);
@@ -158,8 +158,8 @@ function drafted(p, text = "two") {
   p.story("set", "1", "--pr", "1");
   draftShip(p);
 }
-const draftShip = (p) => p.row({ kind: "ship", story: "1", pr: 1, draft: true, sha: p.head(), status: "green" });
-const DRAFT = /PR 1 is a draft/;
+const draftShip = (p) => p.row({ kind: "ship", story: "1", pr: 1, draft: true, sha: "0".repeat(40), status: "green" });
+const DRAFT = /PR 1 is a draft .*ship again/;
 const once = (p) => p.watching().done;
 
 test("a line told once is not printed again at the next result: a story with no one on it", T, async (t) => {
@@ -239,4 +239,18 @@ test("one watch a session: a live one keeps its marker; a silent one is taken ov
   fs.utimesSync(file, old, old);
   assert.equal(results.mark(file), true);
   assert.equal(read(file).pid, process.pid);
+});
+
+test("no run yet at a head that just moved is no result, however old the ship is", T, async (t) => {
+  const p = world(t);
+  p.work("two"); p.push(); p.idle();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() }, 60);
+  p.row({ kind: "ship", story: "1", sha: p.head(), status: "green" }, 60);
+  for (const kind of ["pr", "shipped"]) p.fact(1, kind, { pr: 1, branch: "feature/x" }, 60, "ship");
+  p.work("three"); p.push();
+  p.pull([]);
+  stoppedSecond(p);
+  const done = await once(p);
+  assert.match(done.output, /Light check red/);
+  assert.doesNotMatch(done.output, /no run comes/);
 });
