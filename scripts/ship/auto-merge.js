@@ -34,7 +34,7 @@ function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
   // #1265 value 7: the one exception to FORBIDDEN sits here
   if (!train && !AM.away(ctx) && bad.includes(SD.FILE) && require("../story/route").riskyHit([SD.FILE], gate.config, ctx.root, { settings: true }) === null
     && SD.sinceFork(ctx.root, require("../lib/branches").remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid))) bad = bad.filter((file) => file !== SD.FILE);
-  if (bad.length) throw AM.owners(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge ${pr.number}`);
+  if (bad.length) throw AM.owners(`PR #${pr.number} changes ${bad.join(", ")}: --auto never merges a config or workflow change, only the owner does: with their yes, trickster merge ${pr.number}${got.story?.repair ? "; main is held for it" : ""}`);
   const risky = got.story?.route?.path === "risky" || got.profile?.knobs?.review === "risky";
   const { night, day } = riskyTimes(ctx);
   const blocker = (night || (risky && day)) && AM.blockerFix(ctx, pr);

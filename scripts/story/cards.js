@@ -85,6 +85,7 @@ function check(text, config = {}, { for: who = "either" } = {}) {
 // a project's own kind is gated when it or the kind it behaves as (its like) is listed; a kind neither core nor
 // configured (a config without its extension, e.g. the base's) is gated: the gate fails closed
 function needsTests(item, config) {
+  if (item.repair) return false; // #1288: main's red run is its failing test and its spec
   const extra = extensionKinds(config);
   if (!KINDS.includes(item.kind) && !extra.some((one) => one.name === item.kind)) return true;
   return [item.kind, likeOf(item.kind, extra)].some((kind) => (config.prGate?.testsFirst || []).includes(kind));
