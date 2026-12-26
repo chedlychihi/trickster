@@ -153,6 +153,15 @@ test("a format that shipped is no clash, also when the config's version stays be
   assert.doesNotMatch(report(p), /config FORMAT/);
 });
 
+test("startsOf also returns the free stories in their start order", T, (t) => {
+  const p = world(t, { n: 3 });
+  p.ok("line", "after", "3");
+  p.ok("set", "3", "--after", "2"); // #2 has a waiter: first; #3 waits
+  const store = openStore(p.main);
+  const { free } = require("../../scripts/story/next-start").startsOf(store.read(), { store, ready: new Set() });
+  assert.deepEqual(free?.map((item) => item.id), [2, 1]);
+});
+
 const HELD = "risky: its spec needs your yes";
 
 /** Story #1: an agreed risky feature above the line, its spec's Owner line as `owner` says; the night run on */
