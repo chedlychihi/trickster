@@ -4,6 +4,7 @@
 // failed (its stderr is passed on); 2: cut.
 const { spawn, spawnSync } = require("node:child_process");
 const path = require("node:path");
+const { redact } = require("../lib/address");
 
 const [root, spec, ms] = process.argv.slice(2);
 const windows = process.platform === "win32";
@@ -13,7 +14,7 @@ const child = spawn("git", [...flags, "fetch", "--quiet", "--no-tags", "origin",
 });
 let err = "";
 let cut = false;
-child.stderr.on("data", (chunk) => { err = (err + chunk).slice(-400); });
+child.stderr.on("data", (chunk) => { err = (err + chunk).slice(-8000); });
 const kill = () => {
   try {
     if (windows) spawnSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe"), ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true, timeout: 5000, stdio: "ignore" });
@@ -25,6 +26,6 @@ child.on("error", (error) => { clearTimeout(timer); process.stderr.write(error.m
 child.on("close", (code) => {
   clearTimeout(timer);
   if (!cut && !windows) kill(); // a helper that outlived git (the group is ours)
-  process.stderr.write(cut ? `cut after ${ms} ms` : err.trim());
+  process.stderr.write(cut ? `cut after ${ms} ms` : redact(err).trim().slice(-400)); // redacted before the cut: a cut address has no scheme to find
   process.exitCode = cut ? 2 : code === 0 ? 0 : 1;
 });
