@@ -10,14 +10,19 @@ function worktreeOf(root, branch) {
   return [...listed.replace(/\r/g, "").matchAll(/^worktree (.+)\n(?:HEAD .+\n)?branch refs\/heads\/(.+)$/gm)].find((one) => one[2] === branch)?.[1] ?? null;
 }
 
+/** The first table of the section as [{ line, cells }]; a later table is no part of the sheet */
+function firstTable(body) {
+  const table = /(?:^[^\S\n]*\|.*(?:\n|$))+/m.exec(String(body ?? "").replace(/\r/g, ""))?.[0].trim().split("\n") ?? [];
+  return table.map((line) => ({ line: line.trim(), cells: line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()) }));
+}
+const fits = ({ cells }) => cells.length === 3 && /^\d+$/.test(cells[2]);
+
 /** The rows of `| Part | One concern | Build items |` as [{ part, concern, items }]; null when there is no such table or a row is unreadable */
 function partsOf(body) {
-  const rows = String(body ?? "").split("\n").map((line) => line.trim()).filter((line) => line.startsWith("|"))
-    .map((line) => line.replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim()));
-  const [head, rule, ...parts] = rows;
-  if (head?.join("|").toLowerCase() !== "part|one concern|build items" || !rule?.every((cell) => /^:?-+:?$/.test(cell)) || !parts.length) return null;
-  if (!parts.every((row) => row.length === 3 && /^\d+$/.test(row[2]))) return null;
-  return parts.map(([part, concern, items]) => ({ part, concern, items: Number(items) }));
+  const [head, rule, ...parts] = firstTable(body);
+  if (head?.cells.join("|").toLowerCase() !== "part|one concern|build items" || !rule?.cells.every((cell) => /^:?-+:?$/.test(cell)) || !parts.length) return null;
+  if (!parts.every(fits)) return null;
+  return parts.map(({ cells: [part, concern, items] }) => ({ part, concern, items: Number(items) }));
 }
 
 const SPLIT_ITEMS = 8; // story #1164 R4: over this many build items in all, a split into part PRs is suggested
@@ -77,7 +82,8 @@ function check(store, { text, parts, touches, branch, ref, file, fetch = false }
   for (const problem of templateLines(store, text, branch, file)) (problem.level === "warning" ? warns : stops).push(problem.text);
   if (limit) {
     const rows = partsOf(parts);
-    if (!rows) stops.push('no readable "## Parts" table (| Part | One concern | Build items |, a whole number of items per row)');
+    const bad = !rows && firstTable(parts).slice(2).find((row) => !fits(row));
+    if (!rows) stops.push(`no readable "## Parts" table (| Part | One concern | Build items |, a whole number of items per row)${bad ? `: the row "${bad.line.slice(0, 80)}" does not fit` : ""}`);
     else for (const one of rows) if (one.items > limit) stops.push(`Part ${one.part} has ${one.items} build items, over partItems ${limit}: split it`);
   }
   const files = Cards.pathsIn(touches);
