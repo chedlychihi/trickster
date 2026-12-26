@@ -186,7 +186,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       require("../lanes/plan").reachLines(plan).forEach((line) => console.log(`Merge gate: ${line}`));
       const refused = lanes.map((lane) => ({ name: lane.name, command: lane.command, pass: [...new Set(pass)].sort(), why: refusal(trust, lane.command, pass, dir, lane.testGlob) }))
         .filter((row) => row.why !== null);
-      if (refused.length) throw new Error(unapprovedText(refused, root, `${own?.fromHead ? "The PR's own lanes run here (the base has none): approve from this PR's checkout" : `The base's lanes run here: approve from a checkout of ${base}`}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
+      if (refused.length) throw require("./away-merge").owners(unapprovedText(refused, root, `${own?.fromHead ? "The PR's own lanes run here (the base has none): approve from this PR's checkout" : `The base's lanes run here: approve from a checkout of ${base}`}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
       const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
       const reusedFrom = {};

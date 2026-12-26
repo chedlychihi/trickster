@@ -16,7 +16,7 @@ const DEFAULTS = { tinyMaxLines: 20, tinyPaths: ["docs/**", "*.md"], riskyPaths:
   "**/.claude/settings.json", "**/.claude/settings.local.json", "scripts/lib/switches.js", "scripts/lib/switch-rules.js",
   "scripts/lib/settings-deny.js", "scripts/lib/settings.js", "scripts/lib/workflow-mode.js",
   // who counts as the owner, and what may merge by itself (#851)
-  "scripts/lib/not-the-user.js", "scripts/lib/chat-hook.js", "scripts/ship/auto-merge.js", "scripts/ship/away-merge.js"] };
+  "scripts/lib/not-the-user.js", "scripts/lib/chat-hook.js", "scripts/ship/auto-merge.js", "scripts/ship/away-merge.js", "scripts/ship/own-start.js"] };
 
 /** #1265 value 5: names harmless by name → which core entries (and no other) they are lifted from. Each is matched
  * against the path as typed. `test` is read by scripts/ship/approval-subject.js too. */

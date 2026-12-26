@@ -8,8 +8,13 @@ const path = require("node:path");
 const { world, CARD } = require("../helpers/facts-kept");
 const { fixture } = require("../helpers/codex");
 const { ROOT } = require("../helpers/project");
+const { put } = require("../helpers/ship");
 const { openStore } = require("../../scripts/story/store");
 const { saveCard } = require("../../scripts/story/cards");
+const { storyProject, CLI } = require("../helpers/story-mgmt");
+const { seedState, entry, ghEnv } = require("../helpers/switch");
+const SR = require("../helpers/spec-ready");
+const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const T = { timeout: 180000 };
 const { CARD: JOB_CARD } = require("../helpers/codex");
@@ -146,4 +151,70 @@ test("a format that shipped is no clash, also when the config's version stays be
   p.ok("line", "after", "2");
   started(p, 1);
   assert.doesNotMatch(report(p), /config FORMAT/);
+});
+
+const HELD = "risky: its spec needs your yes";
+
+/** Story #1: an agreed risky feature above the line, its spec's Owner line as `owner` says; the night run on */
+function risky(t, owner) {
+  const env = {};
+  const p = storyProject(t, {}, env);
+  Object.assign(env, ghEnv(p.dir));
+  p.ok("add", "Risky é", "--kind", "feature");
+  p.ok("line", "after", "1");
+  const spec = SR.readySpec(p, 1, { owner, parts: { Touches: "- `src/s1.js`" } });
+  // read as its builder too, so nothing but the Owner line can hold it
+  const read = require("../../scripts/story/store").openStore(p.main).record({ story: 1, kind: "critiqued", data: { branch: spec.branch, commit: spec.sha, spec: spec.file, pass: "builder", findings: 0 } });
+  assert.equal(read.error, undefined);
+  const file = path.join(p.state, "stories.json"), list = JSON.parse(fs.readFileSync(file, "utf8"));
+  list.items[0] = { ...list.items[0], route: { path: "risky" }, agreed: true };
+  fs.writeFileSync(file, JSON.stringify(list));
+  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  p.dayAgain = () => seedState(trustDir(p.main), {});
+  p.next = () => {
+    const done = require("node:child_process").spawnSync(process.execPath, [CLI, "next"], { cwd: p.main, env: { ...process.env, ...env }, encoding: "utf8", windowsHide: true, timeout: 120000 });
+    assert.equal(done.status, 0, done.stderr);
+    return done.stdout;
+  };
+  return p;
+}
+
+test("journey night-start: in a night run the owner-agreed risky story is next and reads ready; Away or no night run holds it", T, (t) => {
+  const p = risky(t, "agreed");
+  assert.match(p.ok("line"), /next: #1(?!\d)/);
+  assert.match(p.ok("orchestrate", "--ready"), /#1 \([^)]*\): ready$/m);
+  p.git("config", "trickster.mode", "away");
+  p.git("config", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
+  says(p.ok("line"), 1, "risky route");
+  p.git("config", "--unset", "trickster.mode");
+  p.git("config", "--unset", "trickster.awayUntil");
+  p.dayAgain();
+  says(p.ok("orchestrate", "--ready"), 1, "left out: risky route");
+});
+
+test("journey night-start: a spec with recommended answers holds the risky story: no call, and the start hook refuses both roles", T, (t) => {
+  const p = risky(t, "unattended");
+  says(p.ok("line"), 1, HELD); // the list's agreed mark is not the owner's yes
+  assert.doesNotMatch(p.next(), /Start trickster:(test-writer|builder)/);
+  for (const role of ["test-writer", "builder"]) {
+    const started = SR.start(p, role);
+    assert.ok(started.blocked && started.text.includes(HELD), `${role}: ${started.text}`);
+  }
+  p.dayAgain();
+  assert.match(p.next(), /Start trickster:test-writer/, "by day the same spec is work to start");
+});
+
+test("journey night-start: a Codex job on a risky story without the owner's yes is refused", T, (t) => {
+  const p = fixture(t, true, "patches", {}, { ready: false });
+  put(p.main, "docs/specs/value.md", SR.specText(1, { at: p.git("rev-parse", "HEAD").trim().slice(0, 9), owner: "unattended" }));
+  p.git("add", "-A"); p.git("commit", "-qm", "spec");
+  p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  fs.rmSync(p.store.factsFile, { force: true }); // no tests-written fact: the work has not begun
+  const recorded = p.store.record({ story: 1, kind: "critiqued", data: { branch: "feature/a-1-value", spec: "docs/specs/value.md", pass: "builder", commit: p.git("rev-parse", "HEAD").trim(), findings: 0 } });
+  assert.equal(recorded.error, undefined);
+  p.store.change((list) => ({ status: 200, list: { ...list, items: list.items.map((item) => ({ ...item, route: { path: "risky" } })) } }));
+  seedState(trustDir(p.main), { nightRun: entry("12:00") });
+  const done = p.run(["run", "1"]);
+  assert.notEqual(done.status, 0, done.stdout);
+  assert.ok((done.stdout + done.stderr).includes(HELD), done.stdout + done.stderr);
 });

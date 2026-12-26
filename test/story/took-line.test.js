@@ -144,3 +144,11 @@ test("an unattended merge queues the line once for the story's session", { timeo
   assert.equal(all.length, 1, JSON.stringify(queued(p.state)));
   assert.match(linesOf(p.state, "story-session"), MERGED);
 });
+
+test("merged: a main row and a check before the first agent run do not start the clock", { timeout: 120000 }, (t) => {
+  const { p, merge } = shipping(t, 1);
+  const ago = (min) => new Date(Date.now() - min * C.MIN).toISOString();
+  C.addRows(p.state, { kind: "main", story: 1, at: ago(200), startedAt: ago(201), seconds: 60, tokens: null, answers: 1, missingTokens: 1, missingSeconds: 0 },
+    { kind: "check", story: 1, at: ago(150), seconds: 60, status: "green" });
+  assert.match(merge([]).stdout, /merged, 4[5-9] min after the start/);
+});

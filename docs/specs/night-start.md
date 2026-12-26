@@ -28,7 +28,7 @@ One row per open story above the line, in line order: no agent, no GitHub call (
 | `left out: on hold` | `startsOf` (hold) |
 | `needs your answer: <spec path or needs line>` | a `needs` line, open proposals; or, except for a story the fourth row leaves out, reason: no owner yes, or values changed since it |
 | `running`, `goes on: <stage>` | a story already started: with an agent, without one |
-| `left out: <risky route \| too big>` | a story not yet started: `startsOf` (risky), `heldBig` |
+| `left out: <risky route \| too big>` | a story not yet started: `startsOf` (risky: Away, or no night run; #1289), `heldBig` |
 | "trickster writes its spec first" | reason: no spec, or no critic yet |
 | "trickster finishes its spec first: (plain line)" | any other line of `assess` or `readRefusal` |
 | `ready, starts after #n` | waits for a story, or shares a file with one |

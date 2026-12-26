@@ -115,7 +115,7 @@ test("panel window: without steps 'Where it stands' says one sentence", { timeou
   w.patch(put, { doneAt: ago(30), resolution: { kind: "put into", to: host, by: "you", at: ago(30) } });
   w.patch(host, { steps: [task(1, "The wish put here", { from: put })] });
   const dashboard = await w.server();
-  for (const [id, said] of [[fresh, "Not started. The parts come with the spec."], [finished, "Finished."], [host, "Not started. The parts come with the spec."]]) {
+  for (const [id, said] of [[fresh, "Not started. The parts come with the spec."], [finished, "Finished.Time it tookNot measured."], [host, "Not started. The parts come with the spec."]]) {
     const page = await windowOf(t, dashboard, id);
     await shown(page, "[data-checklist]", `'Where it stands' of #${id}`);
     assert.equal(text(page, "[data-checklist]").replace(/^Where it stands\s*/, ""), said);

@@ -46,11 +46,12 @@ export function Opener({ as: Tag = "details", head, open: controlled, defaultOpe
   const change = (value) => {
     if (inert || state.current === value) return;
     state.current = value;
-    if (value) { setPresent(true); if (Tag === "details") ref.current.open = true; }
+    if (value && Tag === "details") ref.current.open = true;
     setOwn(value); onOpen?.(value);
     if (fold) try { localStorage.setItem(`trickster-fold:${document.getElementById("app")?.getAttribute("data-project") ?? ""}:${fold}`, value ? "1" : "0"); } catch { /* no storage */ }
   };
   state.current = open;
+  useLayoutEffect(() => { if (open) setPresent(true); }, [open]); // not at the click: a body drawn before `open` arrives is measured as the closed height
   useLayoutEffect(() => {
     const box = ref.current;
     controls.set(box, change);

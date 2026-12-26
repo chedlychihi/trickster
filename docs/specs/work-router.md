@@ -123,8 +123,8 @@ Decided by the spec writer (owner, check): rounds count from the story's latest 
   (`sync.js:89-91`, `resolve.js:17-18`). The question replaces the card-reviewer's "Ruling: …" steps.
 - Verdict line: `verdict: APPROVED|CHANGES|BLOCKED sha=<full 40-character head sha> [lens=<name>]`; `report.role` = `<agent>` or
   `<agent>/<lens>`. Required roles: tiny `card-reviewer`; normal `card-reviewer` (+ `ux-reviewer` when it runs
-  today); risky `card-reviewer`, `security-reviewer`, `card-reviewer/windows-process`, `card-reviewer/performance`
-  (+ `ux-reviewer` on a screen change).
+  today); risky `card-reviewer`, `security-reviewer` (+ `ux-reviewer` on a screen change); the two lens reviews run once
+  per night or batch.
 - Lens briefs, the security-reviewer's checks and the light-path replacement: parts file.
 - `## First real run` (risky cards): how the first run on real state is made safe: a dry run, a stale-branch test (a
   branch behind its base) or a fresh temp project. Missing → `A risky card needs ## First real run: a dry run, a

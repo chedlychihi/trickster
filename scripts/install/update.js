@@ -26,7 +26,7 @@ const { readJson, writeJson, withLock, sleep } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
 const { defaultSource, checkSource, tagCommit, fetchTag, differences, redact } = require("./source");
 const { backUp, restore, prune, markRunning, finished, recoverRunning } = require("./backup");
-const { prepareSettings, SETTINGS } = require("./plugin-settings");
+const { prepareSettings, SETTINGS } = require("./plugin-settings"), { rulesBehind } = require("./worktree-rules");
 const { playbooks, repairPlaybooks } = require("../lib/playbooks");
 const CI = require("./ci-file");
 const { FLOW } = require("./ci-workflow");
@@ -40,7 +40,6 @@ const HELD = "TRICKSTER_UPDATE_HELD"; // the pid of a parent that holds the upda
 const WAIT_MS = 10000; // the daily upkeep holds the lock for moments (docs/specs/keep-light.md, value 8)
 
 const ATTEMPTS = 3, RETRY_MS = 1000; // docs/specs/update-lock-race.md, value 3
-
 const unnumbered = ({ version, ...rest }) => rest; // #1253: the config is never written for its number alone
 const refuse = (message, cause) => { throw new UpdateError(message, { cause }); };
 
@@ -243,6 +242,7 @@ function main(args, { cwd = process.cwd(), out = console.log, err = (line) => pr
     if (at >= 0 && !args[at + 1]) throw new UpdateError("--source needs a repository (a URL or a folder)");
     const code = update(cwd, { source: at >= 0 ? args[at + 1] : undefined, workflow: args.includes("--workflow"), to: toAt >= 0 ? args[toAt + 1] : undefined, auto: args.includes("--auto"), rollback: args.includes("--rollback"), out: (line) => { output += `${line}\n`; out(line); } });
     if (oldAutoMerge(cwd)) out("the git key trickster.autoMerge is no longer read: run `trickster switch autoMerge on`"); // #978: no migration, the owner's switch
+    if (code === 0) for (const line of rulesBehind(cwd)) out(line); // #1234
     return code;
   } catch (error) {
     const reason = `trickster update: ${error.message}`;

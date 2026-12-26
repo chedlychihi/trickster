@@ -57,7 +57,7 @@ function reasons(root, fork, head, specs, heads, config) {
     if (row.do.startsWith("merge") && !into.some((one) => one !== row.file && heads.has(one) && isTest(one, config))) continue;
     found.push({ file: row.file, why: row.what });
   }
-  return found.filter((one) => words(one.why) >= WORDS);
+  return found.filter((one) => words(one.why) >= WORDS && !one.why.trim().startsWith("<")); // `<`: the printed example, not a reason
 }
 
 /** The tests the branch deletes whose code is not gone: [{ file, living, reason }]; `reason` null without one */

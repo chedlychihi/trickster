@@ -82,6 +82,7 @@ function push(ctx, pr, commit, version) {
   try { git(ctx.root, "push", "--quiet", "origin", `${commit}:refs/heads/${pr.headRefName}`); } catch (error) {
     throw new Error(`could not push the version commit to ${pr.headRefName} (${error.message.split("\n")[0]}); run trickster merge ${pr.number} again`);
   }
+  require("./own-start").moved(ctx, commit);
   console.log(`Version ${version}: committed ${commit.slice(0, 7)} on ${pr.headRefName}`);
 }
 

@@ -123,5 +123,5 @@ function reds(checks, list, repo, github) {
   return red.length ? refusal({ checks: red }, [...new Set(red.map((one) => one.name))], { repo, list, github }) : null;
 }
 
-const refuse = (lines, added = []) => { if (lines.filter(Boolean).length) throw new Error(keyed([...new Set(lines.filter(Boolean).map(clean))].join("; "), added)); };
+const refuse = (lines, added = [], owner = false) => { if (lines.filter(Boolean).length) throw Object.assign(new Error(keyed([...new Set(lines.filter(Boolean).map(clean))].join("; "), added)), { owner }); };
 module.exports = { owed, owedLine, sayOwed, reviews, reds, refuse, lows, lines, stillClear };

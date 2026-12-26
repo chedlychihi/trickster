@@ -76,4 +76,4 @@
 @container (max-width:560px){.way b{display:none}}
 
 .kc:has(>[data-expanded]){max-height:calc(200vh - 40px)}
-.kl{scrollbar-gutter:stable;overscroll-behavior:contain}
+.kl{scrollbar-gutter:stable}

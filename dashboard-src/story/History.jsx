@@ -4,13 +4,12 @@ import { useState } from "preact/hooks";
 import { Opener } from "../shared/Opener.jsx";
 import { CutList } from "../shared/Foot.jsx";
 import { Markdown } from "../shared/Markdown.jsx";
-import { span } from "../shared/words.js";
+import { took } from "../shared/words.js";
 import { Group } from "./Group.jsx";
 
 const DAY = 8;
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "–");
 const role = (name) => String(name).charAt(0).toUpperCase() + String(name).slice(1);
-const tokens = (n) => n == null ? "–" : n >= 1000000 ? `${Number((n / 1000000).toFixed(1))}M` : n >= 1000 ? `${Number((n / 1000).toFixed(1))}k` : String(n);
 
 function dayName(ms) {
   if (!ms) return "No date";
@@ -34,9 +33,6 @@ function daysOf(rows) {
   return days;
 }
 
-const Numbers = ({ run }) => (run.read == null && run.written == null ? <>tokens not recorded</>
-  : <>read <span data-run-read>{tokens(run.read)}</span>, wrote <span data-run-written>{tokens(run.written)}</span> tokens</>);
-
 function Row({ row }) {
   const run = row.run, [open, setOpen] = useState(false);
   return <div class="story-entry" data-entry data-strong={row.strong ? "" : undefined} data-fact={row.fact} data-run={run?.role} data-outcome={run?.outcome} title={run ? `${run.role}, ${run.outcome}` : undefined}>
@@ -44,7 +40,7 @@ function Row({ row }) {
     <div>{row.more ? <Opener as="div" headClass="story-say" open={open} onOpen={setOpen} endSign head={<span>{row.text}</span>}><Markdown text={row.more} /></Opener> : <span>{row.text}</span>}
       {row.who && <small>{row.who}</small>}
       {row.times > 1 && <small>{row.times} times since {clock(row.since)}</small>}
-      {run && <small>{run.seconds == null ? "" : `${span(run.seconds * 1000)} · `}<Numbers run={run} /></small>}
+      {" "}{run && <small>{[run.seconds != null && took(run.seconds), run.wrote && `wrote ${run.wrote} tokens`].filter(Boolean).join(" · ")}</small>}
     </div>
     {" "}<time>{clock(row.ms)}</time>
   </div>;
@@ -55,10 +51,10 @@ function Runs({ runs }) {
   const [open, setOpen] = useState(false);
   const by = new Map();
   for (const { run } of runs) by.set(run.role, (by.get(run.role) || 0) + 1);
-  const seconds = runs.reduce((sum, { run }) => sum + (run.seconds || 0), 0);
+  const seconds = runs.reduce((sum, { run }) => sum + (run.outcome === "running" ? 0 : run.seconds || 0), 0);
   return <>
     <Opener as="div" headClass="story-entry" headProps={{"data-day-runs":""}} open={open} onOpen={setOpen} head={<>
-      <div>{runs.length} agent {runs.length === 1 ? "run" : "runs"}: {[...by].map(([name, n]) => `${role(name)} ${n}`).join(", ")}</div><time>{seconds ? span(seconds * 1000) : ""}</time></>}>
+      <div>{runs.length} agent {runs.length === 1 ? "run" : "runs"}: {[...by].map(([name, n]) => `${role(name)} ${n}`).join(", ")}</div><time>{seconds ? took(seconds) : ""}</time></>}>
     {runs.map((row, n) => <Row key={n} row={row} />)}</Opener>
   </>;
 }
