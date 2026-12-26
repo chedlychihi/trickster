@@ -4,11 +4,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { isDeepStrictEqual } = require("node:util");
-const { scan, resolve } = require("./import-map");
+const { scan } = require("./import-map");
 const { expandLane } = require("./globs");
 const { testParts } = require("./approval");
 const { VERSION_FILES } = require("../lib/source");
-const { mergeBase } = require("./plan");
+const { mergeBase, matches } = require("./plan");
 
 const helper = (file) => /(?:^|\/)helpers\//.test(file);
 const normal = (name) => path.posix.normalize(name.replace(/\\/g, "/")).replace(/\/$/, "");
@@ -30,10 +30,27 @@ function versionOnly(root, base, file) {
 /** Lazy input of makePlan: one scan of the judged tree, no partial result after a scan failure. */
 function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
   let state;
+  const versions = new Map();
   const build = () => {
     const started = now();
     const withinTime = () => { if (now() - started > 20000) throw new Error("over 20 seconds"); };
     const tracked = git(root, "ls-files", "-z").split("\0").filter(Boolean);
+    const folders = new Map();
+    const isFile = (file) => {
+      const folder = path.posix.dirname(file);
+      if (!folders.has(folder)) {
+        let entries;
+        try { entries = fs.readdirSync(path.join(root, folder), { withFileTypes: true }); }
+        catch (error) { if (error.code !== "ENOENT") throw error; entries = []; }
+        folders.set(folder, new Set(entries.filter((one) => one.isFile()).map((one) => one.name)));
+      }
+      return folders.get(folder).has(path.posix.basename(file));
+    };
+    const locate = (from, spec) => {
+      const at = normal(path.posix.join(path.posix.dirname(from), spec));
+      if (at.startsWith("../") || !helper(at)) return null;
+      return [at, `${at}.js`, `${at}.json`, `${at}/index.js`, `${at}.cjs`, `${at}.mjs`].find(isFile);
+    };
     const known = new Map();
     const inspect = (file) => {
       withinTime();
@@ -45,15 +62,25 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
       const roots = new Map([["__dirname", path.posix.dirname(file)]]);
       for (const found of text.matchAll(/\bconst\s*\{([^}]+)\}\s*=\s*require\(\s*(["'])([^"']+)\2\s*\)/g)) {
         if (!found[3].startsWith(".")) continue;
-        const target = resolve(root, file, found[3]);
-        if (!target || !helper(target) || !fs.existsSync(path.join(root, target))) continue;
+        const target = locate(file, found[3]);
+        if (!target) continue;
         const exported = inspect(target).exports;
         for (const field of found[1].split(",")) {
           const [name, local = name] = field.trim().split(/\s*:\s*/);
           if (exported.has(name)) roots.set(local, exported.get(name));
         }
       }
+      const defaults = [...text.matchAll(/[(,]\s*([\w$]+)\s*=\s*([\w$]+)\s*(?=[,)])/g)];
+      let nextDefault = 0;
+      const bindDefaults = (until) => {
+        while (nextDefault < defaults.length && defaults[nextDefault].index < until) {
+          const [, name, value] = defaults[nextDefault++];
+          if (roots.has(value)) roots.set(name, roots.get(value));
+          else roots.delete(name);
+        }
+      };
       for (const run of scan(text).runs) {
+        bindDefaults(run.start);
         const before = text.slice(Math.max(0, run.start - 300), run.start);
         const anchor = /([\w$]+)\s*,\s*$/.exec(before)?.[1];
         const parts = run.parts.map((part) => part.replace(/\\/g, "/"));
@@ -62,10 +89,11 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
         if (roots.has(anchor)) {
           const at = normal(path.posix.join(roots.get(anchor), ...parts));
           if (!run.open) result.anchored.add(at);
-          const binding = /\bconst\s+([\w$]+)\s*=\s*(?:path\.)?(?:join|resolve)\(\s*[\w$]+\s*,\s*$/.exec(before);
+          const binding = /\bconst\s+([\w$]+)\s*=\s*(?:fs\.realpathSync(?:\.native)?\(\s*)?(?:path\.)?(?:join|resolve)\(\s*[\w$]+\s*,\s*$/.exec(before);
           if (binding && !run.open) roots.set(binding[1], at);
         }
       }
+      bindDefaults(Infinity);
       // scan intentionally drops interpolated templates; only a leading ${NAME}/ has an exact suffix.
       for (const found of text.matchAll(/`\$\{([\w$]+)\}\/([^`\n$]+)`/g)) {
         result.paths.add(normal(found[2]));
@@ -81,7 +109,9 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
     };
     const listed = lanes.map((lane) => {
       withinTime();
-      const tests = testParts(expandLane(root, lane).command)?.paths;
+      // Execution still expands and validates paths; discovery shares this one tracked snapshot.
+      const paths = lane.testGlob ? tracked.filter((file) => matches(file, [].concat(lane.testGlob))) : null;
+      const tests = testParts(paths ? [testParts(lane.command)?.head || lane.command, ...paths].join(" ") : lane.command)?.paths;
       return { name: lane.name, tests: tests && !tests.some((file) => /[*?[{]/.test(file)) ? [...new Set(tests)].sort() : null };
     });
     for (const lane of listed) for (const file of lane.tests || []) inspect(file);
@@ -98,9 +128,10 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
       const reads = (one, file) => file.includes("/")
         ? one.paths.has(file) || (one.paths.has(path.posix.dirname(file)) && one.names.has(path.posix.basename(file)))
         : one.anchored.has(file);
-      const may = (one, file) => one.paths.has(path.posix.dirname(file)) || one.paths.has(file);
+      const may = (one, file) => one.paths.has(file) || (file.includes("/") && one.paths.has(path.posix.dirname(file)));
       for (const file of files) {
-        if (versionOnly(root, base, file)) continue;
+        if (!versions.has(file)) versions.set(file, versionOnly(root, base, file));
+        if (versions.get(file)) continue;
         const unsure = new Set();
         for (const lane of state.listed) for (const test of lane.tests || []) {
           const one = state.known.get(test);
@@ -124,6 +155,8 @@ function readerRuns(root, plan, available, only = {}) {
   for (const [name, files] of Object.entries(plan.readers || {})) {
     if (!files.length) continue;
     if (plan.lanes.some((lane) => lane.name === name)) {
+      // A lane key covers its globs, not the changed text its readers name.
+      plan.forced = [...new Set([...(plan.forced || []), name])];
       if (only[name]) only[name] = [...new Set([...only[name], ...files])].sort();
     } else extras.push({ ...expandLane(root, available.find((lane) => lane.name === name)), readerFiles: files });
   }

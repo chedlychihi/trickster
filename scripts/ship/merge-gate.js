@@ -182,7 +182,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
       const certified = { trust, config: config };
       const behind = !every && parts.length && behindPlan(root, config, certified, commit, parts);
       const plan = planOf(files, sha), lanes = behind ? behind.gated.map(expand) : plan.lanes;
-      const readers = plan.readers ? require("../lanes/readers").readerRuns(dir, { ...plan, lanes }, allLanes(config)) : [];
+      const readers = plan.readers ? require("../lanes/readers").readerRuns(dir, Object.assign(plan, { lanes }), allLanes(config)) : [];
       const shorts = froms.map((one) => one.slice(0, 7)).join(", ");
       console.log(`Merge gate: PR #${pr.number} at ${short}: lanes ${lanes.map((lane) => lane.name).join(", ")} on ${files.length} changed file${files.length === 1 ? "" : "s"}`);
       require("../lanes/plan").reachLines(plan).forEach((line) => console.log(`Merge gate: ${line}`));
@@ -190,7 +190,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
         .filter((row) => row.why !== null);
       if (refused.length) throw require("./away-merge").owners(unapprovedText(refused, root, `${own?.fromHead ? "The PR's own lanes run here (the base has none): approve from this PR's checkout" : `The base's lanes run here: approve from a checkout of ${base}`}, then run trickster merge ${pr.number} again. Agents never approve: report this list.`));
       const content = sourceVersion(dir), keys = Status.keysOf(certified, lanes, dir);
-      const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes, { root: dir, forced: plan.forced });
+      const found = full || content.dirty ? new Map() : Status.findGreens(certified, commit, lanes.filter((lane) => !plan.readers?.[lane.name]?.length), { root: dir, forced: plan.forced });
       const reusedFrom = {};
       if (behind) for (const name of plan.forced || []) {
         if (found.has(name)) { behind.why.delete(name); behind.reusedFrom[name] = found.get(name).sha; }
@@ -215,7 +215,7 @@ async function runGate(ctx, gate, pr, { local = false, reuseFrom, proof = gate.p
         for (const lane of [...lanes.filter((one) => !reused.includes(one)), ...readers]) {
           console.log(`${lane.name}: running ${lane.readerFiles ? `${lane.readerFiles.length} reader files: ${lane.readerFiles.join(" ")}` : lane.command}`);
           const result = lane.readerFiles ? await require("../lanes/runner").runLane(dir, lane, { trust, pass, reuse: () => subset(lane, testParts(lane.command), lane.readerFiles) })
-            : await runCachedLane(dir, lane, { trust, pass, cache, noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
+            : await runCachedLane(dir, lane, { trust, pass, cache, fresh: plan.readers?.[lane.name], noCache: full || plan.forced?.includes(lane.name) || !lane.files?.length });
           console.log(`${lane.name}: ${result.status}${result.reason ? ` ${result.reason}` : ""}`);
           if (result.status === "red") {
             Status.invalidate(certified, commit, [lane], { root: dir, keys });

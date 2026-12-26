@@ -46,7 +46,7 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
       console.log(`${lane.name}: running ${files ? `${files.length} affected files: ${files.join(" ")}` : lane.command}`);
       const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
       const options = { trust, pass, env, side, signal, onTail: (lines) => run.tail(index, lines), log: run.logFile(index) };
-      const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
+      const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, fresh: plan.readers?.[lane.name], noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
       result = noPost || lane.readerFiles || (files && plan.readers?.[lane.name]?.length) ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
         : await runCachedLane(root, lane, cached);
     }
@@ -157,7 +157,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       return { status: "skipped", reason: "no screenshots required", ...shots, name: "screenshot", seconds: 0 };
     };
     const reusable = !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
-    const reused = reusable ? Status.findGreens(ctx, before.sha, checked.filter((lane) => !lane.readerFiles), { forced: plan.forced }) : new Map();
+    const reused = reusable ? Status.findGreens(ctx, before.sha, checked.filter((lane) => !lane.readerFiles && !plan.readers?.[lane.name]?.length), { forced: plan.forced }) : new Map();
     for (const [name, entry] of reused) { reusedFrom[name] = entry.sha; delete only[name]; } // a saved full green is not narrowed
     const toRun = checked.filter((lane) => !reused.has(lane.name));
     const missing = toRun.length && require("../checks/deps-installed").stop(ctx, toRun); // #1154; loaded only with a lane to run (check.modules budget)

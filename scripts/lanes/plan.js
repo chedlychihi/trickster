@@ -119,6 +119,8 @@ function makePlan(config, files, { readers = null, ...opts } = {}) {
   const plan = lanePlan(config, files, { ...(readers ? { configLanes: [] } : {}), ...opts, ...(readsJob ? { lane: undefined } : {}) });
   if (opts.all || (opts.lane && !readsJob)) return plan;
   const found = readers ? readers(files) : null;
+  if (found && files.includes("trickster.config.json") && opts.configLanes === undefined)
+    found.readLines = [...(found.readLines || []), "readers unknown: configLanes not supplied for trickster.config.json; config lane selection is unknown"];
   if (!readsJob) return found ? { ...plan, ...found } : plan;
   return { ...plan, ...found, lanes: [], readers: Object.fromEntries(Object.entries(found?.readers || {})
     .filter(([name]) => !plan.lanes.some((lane) => lane.name === name))) };
