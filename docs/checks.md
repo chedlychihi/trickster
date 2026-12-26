@@ -214,6 +214,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - `trickster doctor --audit` on a branch compares with the merge base and is red only for what the branch added: a new
   finding, or a count that rose. Older ones are one line; `--all` lists them.
 - On a protected branch, or when the base cannot be read, every finding is listed.
+- The merge check does not use this comparison: it counts finding lines per changed file.
 
 ## The release run
 

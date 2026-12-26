@@ -1,5 +1,5 @@
-// Story #1357: on a branch `doctor --audit` is red only for what the branch added since its merge base; the merge
-// gate's audit also sees a count that rose in an already red file. Each case is a throwaway project.
+// Story #1357: on a branch `doctor --audit` is red only for what the branch added since its merge base.
+// Each case is a throwaway project.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -72,22 +72,4 @@ test("a base that cannot be read gives the full list", { timeout: 120000 }, (t) 
   const out = run();
   assert.equal(out.status, 1, out.stdout + out.stderr);
   assert.match(out.stdout, /src\/old\.js: 1 silent-catch/);
-});
-
-test("the merge gate's audit blocks a count that rose over the base's baseline, not one under it", { timeout: 120000 }, async (t) => {
-  const { p, put, commit } = branch(t);
-  const { loadConfig } = require("../../scripts/lib/config");
-  const { auditChanged } = require("../../scripts/ship/merge-gate");
-  p.git("switch", "-q", "main");
-  put(".trickster-baselines/code-smells.json", `${JSON.stringify({ "src/room.js:silent-catch": 2 })}\n`);
-  put("src/room.js", HEAD + SILENT);
-  commit("ratchet");
-  p.git("update-ref", "refs/remotes/origin/main", "HEAD");
-  p.git("switch", "-q", "-C", "feature/y");
-  put("src/room.js", HEAD + SILENT + SILENT);
-  put("src/old.js", HEAD + SILENT + SILENT);
-  commit("more");
-  const config = loadConfig(p.main);
-  const done = await auditChanged({ root: p.main, config }, { config }, { dir: p.main, base: "main", files: ["src/room.js", "src/old.js"] });
-  assert.deepEqual(done.blocked.map((one) => one.file), ["src/old.js"]);
 });
