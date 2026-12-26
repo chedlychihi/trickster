@@ -8,7 +8,7 @@ const START = performance.now(); // #391: the check's time budget counts from he
 const fs = require("node:fs");
 const { parse } = require("./shell-traps");
 const { UNCLEAR, TOO_COMPLEX, PREFIXES, POWERSHELL, RUNNERS, GLOBAL_VALUES, OUTPUT, trustFile, clock, program, plain, pastOptions, rawRefusal, tick, unwrapAt, writeTarget, coreConfig, LAUNCHER, detourKey, detourConfig, mainOnly, MAIN_ONLY } = require("./git-flags-parse");
-const { ENCODED, nesting } = require("./git-flags-nest");
+const { ENCODED, nesting, said } = require("./git-flags-nest");
 const { withCleaned, pastAssignment } = require("./shell-runs");
 const { REF_WRITE, ghRefWrite, storyPush } = require("./story-refs");
 clock.start = START;
@@ -196,7 +196,7 @@ const MESSAGES = {
 };
 function message(reason) {
   if (reason.failed) return `git-flags: the check failed (${reason.failed}); split the command`;
-  if (reason.word) return `git-flags: ${reason.word} reached through ${reason.runner} can't be checked; run it as a plain command: ${reason.plain || reason.word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
+  if (reason.word) return said(reason);
   return MESSAGES[reason] || `Blocked: ${reason} skips git hooks or writes a trust file. Use the normal git hooks and Claude Code's Allow prompt.`;
 }
 

@@ -139,7 +139,8 @@ function call(command, upstream) {
   if (INTERPRETERS.has(name)) { // a code option, alone, in a cluster (-pe, -le, -Bc) or long: every later word is in scope
     const code = flat.findIndex((arg) => /^-[A-Za-z]*[ecp]|^--(?:eval|print)/.test(arg));
     const stdin = code < 0 && flat.every((arg) => arg.startsWith("-"));
-    return judge(`${code < 0 ? "" : args.slice(code).join(" ")}\n${command.body}\n${stdin ? data() : ""}`, name);
+    const refused = judge(`${code < 0 ? "" : args.slice(code).join(" ")}\n${command.body}\n${stdin ? data() : ""}`, name);
+    return refused && { ...refused, code: true };
   }
   const values = [];
   flat.forEach((arg, k) => {
@@ -168,7 +169,15 @@ function nesting(text, ps) {
       if (refusal) return { refusal, bodies: out.bodies };
     }
   }
-  return { refusal: flat(line, isRunner, INTERPRETERS, judge), bodies: out.bodies }; // Decision 3, the flat backstop
+  const backstop = flat(line, isRunner, INTERPRETERS, judge); // Decision 3, the flat backstop
+  return { refusal: backstop && { ...backstop, flat: true }, bodies: out.bodies };
 }
 
-module.exports = { ENCODED, nesting };
+/** The line of a nesting refusal: the way out depends on the reading it comes from (smoother-work.md value 6) */
+function said({ word, runner, plain, code, flat }) {
+  if (flat) return `git-flags: text or a script: use the Write tool. A command: run it alone, without $( ) or a backtick (${word} reached through ${runner} can't be checked).`;
+  if (code) return `git-flags: ${runner} code holds "${word}": write it to a file with the Write tool, then run ${runner} <file>`;
+  return `git-flags: ${word} reached through ${runner} can't be checked; run it as a plain command: ${plain || word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
+}
+
+module.exports = { ENCODED, nesting, said };
