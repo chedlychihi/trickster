@@ -69,8 +69,8 @@ test("a red run leaves the draft a draft; merge treats it like an open pull requ
   p.checks("fail");
   const watched = await p.watched();
   assert.match(watched, /run red/);
-  assert.match(watched, WAITS, "the watch names the waiting draft");
-  assert.match(p.next(), WAITS, "and so does next");
+  assert.doesNotMatch(watched, WAITS, "nothing to do with a waiting draft: the watch says nothing (#1375)");
+  assert.match(p.next(), WAITS, "next names it");
   const merge = p.run("merge", ["1"], { cwd: p.main });
   assert.notEqual(merge.status, 0, p.say(merge));
   assert.doesNotMatch(p.say(merge), NEVER);

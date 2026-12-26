@@ -80,3 +80,13 @@ test("main red after a merge is one ci-fixer call per commit, first in the list"
   assert.equal((said.match(red) || []).length, 1, said);
   assert.match(said.split("\n").find((line) => line.trim()), /main is red/);
 });
+
+test("a recap line saved before the merge counts; a second pull request merged after it wants a new one (#1375)", T, (t) => {
+  const p = world(t);
+  p.next(); // the start mark
+  p.story("recap", "1", "new", "Quiet watch", "Only news wakes the conversation.");
+  p.fact(1, "merged", { pr: 1, sha: p.head() }, 0, "merge");
+  assert.doesNotMatch(p.next(), /story recap 1/);
+  p.fact(1, "merged", { pr: 2, sha: p.head() }, 0, "merge");
+  assert.match(p.next(), /story recap 1/);
+});
