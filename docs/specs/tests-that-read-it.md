@@ -119,5 +119,18 @@ Test files: `test/unit/lane-reads.test.js`, `test/unit/lane-reads-rules.test.js`
 - 8: → Spec value 1
 Owner: agreed 26-12, values 9f7c1158, main f76c8e355
 
+## Commands
+The plan keeps these files beside its selected lanes, and adds one unsplit `_reads` CI job when another lane has readers.
+
+| Check | Reader behaviour |
+|---|---|
+| `check --plan` | Prints `_reads:` with its test files; `may read`, `readers unknown` and `reads not scanned` explain uncertain or failed scans. |
+| `check`, local `ship` and the merge gate | Run extra readers alone, without saving or reusing their green; readers keep a complete run complete and eligible to post. |
+| A profile that narrows a lane | Merges that lane's readers into its affected files; the profile still decides whether the run is narrowed. |
+| `check --lane _reads` | Rebuilds the readers from the diff and runs only readers outside selected lanes; an empty or failed scan fails with `no lane ran`. |
+| `check --all` | Runs every lane as before; version-only changes add no readers. |
+
+`_reads` and `_all` are reserved job names. The scan reports helper reads and unproven root-level names without running them.
+
 ## Status
 Built; tests first: beb730480. Includes the reader scan, planner and callers, the `_reads` job, printed lines and `docs/checks.md`.
