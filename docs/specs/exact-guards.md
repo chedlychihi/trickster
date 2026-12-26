@@ -226,3 +226,4 @@ Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 - 26-12: a builder's read of baba8cdca, 6 points, all taken; three rules made tighter than it asked (bare `trickster`, no `rg` blanking, plain or quoted pattern).
 - Checked on today's main by text to `git-flags` `gate`, `shell-traps` `gate` and `fact-guard` `refusal` and `main`: every table row is refused; blanked forms of the heredoc and `grep` rows pass. The other fixes are not tried: not built.
 - The rows added after the builder's read: each refused by `runGates` or `main` on today's main, by text.
+- 26-12: tests first: the commit "Tests first: exact setup and sleep guards (failing)".
