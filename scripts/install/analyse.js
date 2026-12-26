@@ -95,7 +95,9 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   const pkg = readJson(path.join(root, "package.json"));
   const languages = [...new Set(LANGUAGES.filter(([file]) => fs.existsSync(path.join(root, file))).map(([, language]) => language))];
   const branches = branchNames(root);
-  const live = ["main", "master"].find((name) => branches.includes(name)) || "main";
+  const found = require("./repo-state").defaultBase(root, env);
+  // never simply live = found: origin's default may be dev or develop beside a main that must stay protected
+  const live = ["main", "master"].includes(found) ? found : ["main", "master"].find((name) => branches.includes(name)) || found;
   const hasUi = hasUiPackage(pkg) || fs.existsSync(path.join(root, "index.html")) || fs.existsSync(path.join(root, "public", "index.html"));
   const server = pkg?.scripts?.dev ? "npm run dev" : pkg?.scripts?.start ? "npm start" : "";
   const subfolders = hasUi ? [] : frontends(root);
@@ -111,7 +113,7 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   const installed = installedTools(suggested, { home, env });
   return {
     languages, name: pkg?.name || path.basename(root), lanes,
-    base: branches.includes("dev") ? "dev" : live, live, ui,
+    base: branches.includes("dev") ? "dev" : found, live, ui,
     codex: Boolean(onPath("codex", env)),
     tools: { installed, missing: suggested.filter((name) => !installed.includes(name)) },
   };

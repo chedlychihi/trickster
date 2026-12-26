@@ -13,15 +13,22 @@ const GITHUB = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\
 // a local path is a GitHub origin only in the journeys (TRICKSTER_TEST_ORIGIN=1); it grants no gate
 const isOrigin = (url, env) => GITHUB.test(url) || (env.TRICKSTER_TEST_ORIGIN === "1" && (path.isAbsolute(url) || /^\.\.?[/\\]/.test(url)));
 
-/** origin's default branch, else git's init.defaultBranch, else main */
+/** origin's default branch, else the main or master that exists, else git's init.defaultBranch, else main (base-name.md) */
 function defaultBase(root, env = process.env) {
   const head = lines(git(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], env))[0];
   if (head) return head.replace("refs/remotes/origin/", "");
+  const names = ["main", "master"];
+  const refs = lines(git(root, ["for-each-ref", "--format=%(refname)", ...names.flatMap((name) => [`refs/remotes/origin/${name}`, `refs/heads/${name}`])], env));
+  const current = lines(git(root, ["symbolic-ref", "--quiet", "HEAD"], env))[0];
+  let found = names.filter((name) => refs.includes(`refs/remotes/origin/${name}`));
+  // nothing fetched: the local ones, and the checked-out one that has no commit yet
+  if (!found.length) found = names.filter((name) => refs.includes(`refs/heads/${name}`) || current === `refs/heads/${name}`);
+  if (found.length) return found.find((name) => current === `refs/heads/${name}`) || found[0];
   return lines(git(root, ["config", "--get", "init.defaultBranch"], env))[0] || "main";
 }
 
 /** { status, base, top, commit, branches }: status is one of no-git, no-commit, no-origin, unsupported-origin,
- * unreadable-origin, empty-origin, other-branches, has-base. `base`: the config's, else git's default. */
+ * unreadable-origin, empty-origin, other-branches, has-base. `base`: the config's, else defaultBase. */
 function repoState(root, { env = process.env } = {}) {
   const top = lines(git(root, ["rev-parse", "--show-toplevel"], env))[0];
   const base0 = readJson(path.join(top || root, "trickster.config.json"), {}, { warn: () => {} })?.branches?.base;
