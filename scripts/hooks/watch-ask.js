@@ -14,10 +14,13 @@ function main(raw) {
     const store = require("../story/store").openStore(root);
     const results = require("../story/watch-results");
     if (results.watched(store.dir, session)) return 0;
+    results.bury(store.dir, session); // #1375: a killed watch
     const open = results.openOf(store, session).filter((one) => !one.red && (["ship", "due", "base"].includes(one.kind) || results.unsettled(one)));
-    const waits = [...open, ...results.questionsOf(store, session)]; // #1273: an open question too
+    const questions = results.questionsOf(store, session); // #1273: an open question too
+    const waits = [...open, ...questions];
     if (!waits.length) return 0;
-    const added = results.fresh(store.dir, "asked", session, waits.map((one) => one.key));
+    // #1375: a question only the user ends has its own list, which a watch's end does not clear: it asks once
+    const added = [["asked", waits.filter((each) => !each.once)], ["asked-question", waits.filter((each) => each.once)]].flatMap(([list, each]) => results.fresh(store.dir, list, session, each.map((one) => one.key)));
     const one = waits.find((each) => added.includes(each.key));
     if (!one) return 0;
     const title = require("../story/text").oneLine(one.title);

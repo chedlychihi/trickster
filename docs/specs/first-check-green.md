@@ -73,7 +73,7 @@ Leaving and off:
    | Whoever reads that commit's run as green first (the watch, `next`, `merge`, `merge --auto`) | opens it: `PR 660 opened: its check is green` |
    | The run is red | stays a draft; ci-fixer as today, its push starts the next run |
 
-   - A draft waits for its check only when its last green ship row says `draft` and nothing saw it open since; any other draft is left alone until a new ship. A waiting one is named by `next`, the watch and the train.
+   - A draft waits for its check only when its last green ship row says `draft` and nothing saw it open since; any other draft is left alone until a new ship. A waiting one is named by `next` and the train; it ends no watch and the watch does not print it (#1375). A moved branch (ship again) the watch does name.
    - Green: a row with `on: github` and `status: green` at that commit (one with `part` counts, one from this PC never does), or the green required checks of that commit on GitHub.
    - A project that asks for more systems on an open pull request than on a draft: the ship sets the full-check label on the draft at once, so nothing runs a second time after the opening.
    - Reviews, the merge gates and the steps treat a shipped draft like an open pull request. A draft that was never shipped stays what it is today.
