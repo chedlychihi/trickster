@@ -39,17 +39,32 @@ const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 /** The shell text of a call: `command`, else (a Monitor call: its field is not documented) every string field */
 const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
 
-/** The refusal for a command a subagent typed, or null; also judged past its redirects, and without them (#1371) */
-function refusal(command, options) {
-  const typed = refusalOf(command, options);
-  if (typed) return typed;
-  const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(options?.tool));
+/** The line as typed, then past its redirects and without them (#1371), each to be judged alone */
+function* readings(command, tool) {
+  yield command;
+  const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(tool));
   const next = joined(command, powershell);
-  for (const line of [next, dropped(next ?? command, powershell)]) {
-    const why = line !== null && refusalOf(line, options);
+  if (next !== null) yield next;
+  const bare = dropped(next ?? command, powershell);
+  if (bare !== null) yield bare;
+}
+
+/** The refusal for a command a subagent typed, or null */
+function refusal(command, options) {
+  for (const line of readings(command, options?.tool)) {
+    const why = refusalOf(line, options);
     if (why) return why;
   }
   return null;
+}
+
+/** An owner verb with a variable among its words */
+function holdsVariable(command, tool) {
+  const owner = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i;
+  try {
+    for (const line of readings(command, tool)) if (owner.test(line.replace(/'[^']*'/g, "''"))) return true;
+  } catch { process.stderr.write("fact-guard: the line past its redirects could not be read\n"); } // the typed line was judged first
+  return false;
 }
 
 function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
@@ -197,7 +212,7 @@ function main(raw) {
   const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
     : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
-  const literal = /\btrickster(?:\.(?:exe|cmd|ps1|js))?\s+(?:switch|profile|work|story\s+(?:set|sweep\s+apply|fact\b[^\n;&|]*--force)|traps\s+flush)\b[^\n;&|]*\$/i.test(command.replace(/'[^']*'/g, "''"))
+  const literal = holdsVariable(command, input.tool_name)
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   let why = feed || literal;

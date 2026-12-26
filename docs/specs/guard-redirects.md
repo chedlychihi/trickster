@@ -57,6 +57,7 @@ Bash, dash and PowerShell 5.1.26100 tried on this PC (26-12); PowerShell 7 not t
 
 - `runGates`, per gate: typed, then the rtk readings, then the new readings (of the typed line, then of each rtk reading).
 - `fact-guard`: all of `refusal` on typed, new, without redirects, in that order; the first refusal's text is shown.
+- `fact-guard`'s owner-variable check (`main`, every caller: `trickster switch 2>&1 $name`) judges the same three readings.
 - The note "Read behind rtk" is added only when the refused reading came from rtk. `rtk git push 2>&1 --no-verify` is refused with the note: only the new reading of its rtk reading refuses.
 5. `>&file`, `&>file`, `&>>file` and `>|file` are writes to that file, for every check that judges where a command writes. `>&1` and `>&-` write to no file.
 6. Quoted text stays text: a commit message with `2>&1 -n` in it passes.
@@ -151,6 +152,8 @@ Gate table (rows 5 and 9); only a row that passes today counts as failing first:
 | secret-read | `cat <&3 .env` | main | `.env` exists | refused | refused |
 | fact-guard, write | `echo x >&.trickster/runs.jsonl` | subagent | none | passes | refused |
 
+  13. main conversation: `trickster switch 2>&1 $name` → refused; without the variable, and `echo $name 2>&1` → passes
+
 Test files: `test/unit/guard-redirects.test.js`
 
 ## Critique
@@ -165,5 +168,5 @@ Read as its builder 26-12 at 678114c2, 8 points, all taken: the redirect step ch
 Owner: recommended answers, unattended 26-12, values e5030471, main 420f1cabb
 
 ## Status
-Draft, 26-12; critiqued at 3ec89679, reworked 26-12. Open questions: none.
+Draft, 26-12; critiqued at 3ec89679, reworked 26-12; the owner-variable check added to value 4 while building (test row 13). Open questions: none.
 tests first: 22458d46
