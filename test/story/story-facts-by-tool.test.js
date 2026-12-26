@@ -29,7 +29,7 @@ test("the main conversation's own story call is not taken for an agent's that ra
     return callerAgent(dir, Date.now(), call.split(" ")) !== null;
   });
   assert.deepEqual(wrong, []);
-  logCall(dir, { agent: "builder", agentId: "a1", cmd: storyText("trickster story end 7 dropped --why no", undefined, { agent: true }) });
+  logCall(dir, { agent: "builder", agentId: "a1", cmd: storyText("trickster story end 7 dropped --why no", { agent: true }) });
   logCall(dir, { cmd: storyText("trickster story end 7 answered --why no") });
   assert.equal(callerAgent(dir, Date.now(), ["end", "7", "dropped", "--why", "no"]), "builder", "the kind is matched by position");
 });

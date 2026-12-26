@@ -160,6 +160,10 @@ async function devHead(ctx, gate, repo, pr, before, { wait = true } = {}) {
   if (built.carry !== null) {
     if (wait) await waitChecks(ctx, repo, pr, required, { minutes: gate.config.prGate.ciWaitMinutes, list: required }); // the one wait: the PR's own head, before any push
     else { const why = refusal(readChecks(ctx, repo, pr.number), required, { anyRed: true, repo, list: required, github: repo }); if (why) throw new Error(why); }
+    if (pr.isDraft) { // #1157: opened before the push, when the new head's checks are not yet pending
+      pr.isDraft = require("./opens-green").open({ ...ctx, config: gate.config }, repo, pr, { required }).isDraft; // only the draft state: a moved head is never adopted
+      if (pr.isDraft) throw new Error(`PR ${pr.number} is still a draft, it was not opened: nothing pushed; run trickster merge ${pr.number} again, or open it on GitHub`);
+    }
     built = build(); // main may have moved during the wait: judged again, once
     fetchBase();
     if (built.carry && git(ctx.root, "rev-parse", remoteBase(base)) !== built.since) built.carry = null; // moved a second time: the new head waits for its own checks

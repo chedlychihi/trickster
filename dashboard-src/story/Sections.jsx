@@ -1,20 +1,22 @@
-// The sections of tab Story (value 5, #1186): Details, the stories put into this one, the last check and the note.
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+// The sections of tab Story (value 5, #1186): the plain rows, the stories put into this one, the last check and the note.
+import { useState } from "preact/hooks";
 import { githubLink } from "../shared/markdown.js";
-import { Opener, Clip } from "../shared/Opener.jsx";
+import { Opener } from "../shared/Opener.jsx";
 import { Markdown } from "../shared/Markdown.jsx";
 import { checkOf } from "../board/card-model.js";
-import { Group, More } from "./Group.jsx";
+import { Group } from "./Group.jsx";
 import { clockOf, dayOf } from "./Now.jsx";
 
-const CLOSED = 264; // px: Details closes at this height
+const ROWS = [["what", "What it is"], ["why", "Why"], ["how", "How it works for you"], ["changes", "What changes"]];
 
-export function Details({ text, notes }) {
-  const box = useRef(null), [rest, setRest] = useState(0), [open, setOpen] = useState(false), [builders, setBuilders] = useState(false);
-  useLayoutEffect(() => { setRest(Math.max(0, Math.ceil(((box.current?.scrollHeight || 0) - CLOSED) / 20))); }, [text]);
-  return <section class="story-card" data-win-details><Group title="Details" />
-    <Clip boxRef={box} open={open} height={CLOSED}><Markdown text={text} /></Clip>
-    {rest > 0 && <More open={open} onClick={() => setOpen(!open)}>{`${rest} more`}</More>}
+/** The story in plain words: a row without text is left out, with its label */
+export function Details({ explain = {}, notes, built }) {
+  const [builders, setBuilders] = useState(false);
+  const rows = ROWS.filter(([field]) => explain[field]);
+  return (rows.length > 0 || notes) && <section class="story-card" data-win-details>
+    {rows.length > 0 && <dl class="story-rows">{rows.map(([field, label]) => <div key={field} data-explain={field}>
+      <dt>{field === "changes" && built ? "What changed" : label}</dt><dd><Markdown text={explain[field]} /></dd>
+    </div>)}</dl>}
     {notes && <Opener as="div" open={builders} onOpen={setBuilders} headClass="story-more" head="Notes for the builders"><Markdown text={notes} /></Opener>}
   </section>;
 }
