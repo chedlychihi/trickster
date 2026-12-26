@@ -6,6 +6,7 @@ const path = require("node:path");
 
 const LISTED = ["builder", "test-writer"];
 const GATED = [...LISTED, "codex"];
+const SPEC_ROLES = ["spec-writer", "spec-reviewer"];
 
 /** One reason as it is; several under one head line */
 const { listText, ask } = require("../story/reason-list");
@@ -14,9 +15,16 @@ const { listText, ask } = require("../story/reason-list");
 function storyReasons(ctx, role, story, mark = () => {}, { recovering = false } = {}) {
   // #689: unchecked points hold a first start; the spec-reviewer is asked this and nothing else
   const points = () => (recovering ? [] : ask("points", () => require("../story/points").pointsRefusal(ctx.store, story)));
-  if (!GATED.includes(role)) return { reasons: role === "spec-reviewer" ? points() : [], held: false };
+  // #1406: a spec draft waits for the owner's first round; unattended, a build does too
+  const first = () => {
+    const spec = SPEC_ROLES.includes(role);
+    if (recovering || !(spec || GATED.includes(role))) return [];
+    const night = require("../story/round-cap").unattendedSince(ctx.root, ctx.store.config) !== null;
+    return spec || night ? ask("first round", () => require("../story/spec-ready").firstRound(ctx.store, story, { night })) : [];
+  };
+  if (!GATED.includes(role)) return { reasons: [...first(), ...(role === "spec-reviewer" ? points() : [])], held: false };
   const Cards = require("../story/cards");
-  const reasons = recovering ? [] : [...ask("round cap", () => require("../story/round-cap").startRefusal(story)), ...ask("line", () => Cards.batchRefusal(ctx.store, story)), ...points()];
+  const reasons = recovering ? [] : [...first(), ...ask("round cap", () => require("../story/round-cap").startRefusal(story)), ...ask("line", () => Cards.batchRefusal(ctx.store, story)), ...points()];
   reasons.push(...ask("card", () => Cards.gateReasons(ctx.store, story, { for: role })));
   mark("card gate");
   let held = false;

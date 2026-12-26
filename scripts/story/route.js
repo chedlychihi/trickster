@@ -91,7 +91,7 @@ function chooseRoute(item, text, { config, root, flag, savedAt }) {
   const computed = routeOf(text, config, root);
   const route = flag ? { path: flag, by: "owner", why: "owner: card save --route" }
     : item.route?.by === "owner" ? item.route : { path: computed.path, by: "auto", why: computed.why.replace(`${computed.path}: `, "") };
-  const decided = (item.log || []).some((entry) => entry.type === "decision" && (!savedAt || Date.parse(entry.at) >= Date.parse(savedAt)));
+  const decided = (item.log || []).some((entry) => entry.type === "decision" && !entry.firstRound && (!savedAt || Date.parse(entry.at) >= Date.parse(savedAt)));
   if (computed.path === "risky" && route.path !== "risky" && !decided) {
     return { error: `#${item.id} is risky (${computed.why.slice("risky: ".length)}): record the owner's decision first (trickster story log ${item.id} --kind decision)` };
   }
