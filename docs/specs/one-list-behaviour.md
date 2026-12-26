@@ -2,10 +2,10 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: docs/specs/pictures/one-list-behaviour-1.png@c184cd3; not confirmed yet. A an opened row whole, B lists at rest, the right one pointed at, C the list that has the wheel, each in a wide and a narrow desktop window; the rest is today's board (`board-look.md`)
+Targets: docs/specs/pictures/one-list-behaviour-1.png@ce35cd9; not confirmed yet. A an opened row whole, B lists at rest, one row pointed at, C the list that has the wheel, each in a wide and a narrow desktop window; the rest is today's board (`board-look.md`)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
-Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@c184cd3 (measured height, a fade, a slim bar at rest, pointed at and with the wheel); same section header; same needs row; same done row; same list foot
+Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@ce35cd9 (measured height, a fade, one slim bar: quiet at rest, bright with the wheel); same section header; same needs row; same done row; same list foot
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and take the wheel only after a click.
@@ -72,6 +72,7 @@ Leaving and off:
 | When read | a layout read for the first drawing, then a `ResizeObserver` writes the height straight to the box, no animation |
 | Glides | the row's own `Opener` is the only glide on opening a row; `CutList` glides only for "n more", "Show less" and a new row count |
 | Rows shown, grips, footer words | unchanged; never one hidden row |
+| What opens under a Needs you row | ends at the row's button (`.need-in`: 10 px above, 8 px at the right) |
 | Removed | `CutList`'s `row` sum and `extra`, `room()` and `--open`, the sum in `ChecksStrip.jsx` |
 
 ### A2. Done halves
@@ -79,7 +80,7 @@ Leaving and off:
 | Item | Rule |
 |---|---|
 | Each half | the same measure over its own rows (`[data-of]`); an open day or group adds its height |
-| Side by side | both halves end at the taller half's height; the shorter fills it with its next rows, the last may be cut under the fade |
+| Side by side | both halves end at the taller half's height; the shorter shows as many whole rows as fit, the rest stays empty |
 | `.done-pair` (narrow: two lists, one scroller) | counts the rows of both in drawn order: first n, plus open parts further down |
 | Done's grip | still counts rows, 51 px a step; at most the fuller half's rows, or 20 |
 
@@ -92,11 +93,12 @@ Leaving and off:
 | Owner | one box at a time, marked `data-wheel-own` by `shared/wheel.js`; document listeners, as in `shared/stay.js`. The mark decides, not focus: a script returning focus would hand a list the wheel |
 | Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached). Every click also acts as today. |
 | Gives it back | pointer down outside, Tab out, or Esc; the scroll place stays, with today's top shade (`data-under`) |
-| At rest | `overflow-y: hidden`: the wheel moves the page. A quiet bar, 4 px in `--line2`, says the list holds more, also at its end, where no fade shows |
-| The quiet bar | the box's own background (hidden overflow has no real bar), in the gutter every wheel box keeps (`scrollbar-gutter: stable`); `shared/wheel.js` sets `--bar-size` and `--bar-at` in per cent. A sign, not a handle: a press gives the list the wheel and the real bar |
-| Pointed at | the quiet bar one step lighter (`--faint`), over `--t-fast`; the row under the pointer keeps its shade |
+| At rest | `overflow-y: hidden`: the wheel moves the page. The quiet bar says the list holds more, also at its end, where no fade shows |
+| One bar | 6 px, round ends, same place: `--faint` at rest, `--muted` with the wheel; only the colour changes |
+| The quiet bar | the box's own background picture (hidden overflow has no real bar), in the gutter every wheel box keeps (`scrollbar-gutter: stable`); `shared/wheel.js` sets `--bar-size` and `--bar-at` in per cent. A sign, not a handle: a press gives the list the wheel and the real bar |
+| Pointed at | only the row under the pointer gets a bit lighter (`--card-h`, as today); list and bar do not change |
 | Fade | at rest and owned alike, wherever more is below; it stays at the box's lower edge while the list scrolls |
-| Owned | the real slim bar, 6 px in `--muted`; no outline; arrow keys scroll it, a part's own win |
+| Owned | the real slim bar; no outline; arrow keys scroll it, a part's own win |
 | Keyboard | a list reached by Tab shows the board's 2 px focus ring (`:focus-visible`), which a click never shows |
 | At the end of an owned list | the page scrolls on, as today (#1405); Animations change nothing here |
 | Who else asks | `Done.jsx` `scrollerOf` and `shared/stay.js` find a scroll box by the mark, not the computed `overflow`, which is `hidden` at rest |
@@ -140,7 +142,7 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 1. "Click, then the list": the page always scrolls; a list scrolls by itself only after a click into it; a click outside or Esc gives the wheel back to the page.
 2. "sometime doesnt work section can scrooll or not both . and block page scroll"
 3. "search for similar dynamics / shared componant/ behaviour , smoothness , things that break and slugghish/sloppy in the board"
-4. "no blue contour, just the scroll; show more when it can scroll in the section, maybe a colour effect for hover, I'm not sure"
+4. "no blue contour, just the scroll; show more when it can scroll in the section, maybe a colour effect for hover, I'm not sure"; asked again: "Row a bit lighter"
 5. "no phone, only desktop"
 
 ## Touches
@@ -241,9 +243,7 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 
 ## Open questions
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | What changes on a list you point at? | Only its bar, one step lighter (drawn). A lighter list would flash as the pointer crosses the board, and hide the shade of the row |
+None.
 
 ## Critique
 
@@ -251,8 +251,8 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 - 3, 4: a resting list hides that more is below, and shifts; `scrollerOf` and `stay.js` read `overflow`, hidden at rest → Spec value 2
 - 5, 6: the measured height was unsaid for open rows, counts, the narrow Done pair and grip; the list and the row would both glide → Spec value 3
 - 7, 8: a second hold file beside `stay.js`, and browser anchoring; the drawing named no states → Spec value 3
-Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 87c54aff0, 6 findings, the first three seen at 581403cc8, all taken. Breaks: 0 at 1990, the sheet's own width. Correction 26-12 (Spec values 4, 5), checked by its drawer, no new read. Breaks: 0
+Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 87c54aff0, 6 findings, the first three seen at 581403cc8, all taken. Breaks: 0 at 1990, the sheet's own width. Second read 26-12 at bfb2883d8, 5 findings, all taken: hover on the row only; one bar; the quiet bar was too faint; no half row at rest; the open row ends at its button. Breaks: 0
 
 ## Status
 
-- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px: the panel's colour at the edge, 60 % of it from 7 px up, then to nothing; it lies over the links of a row (`z-index: 1`). Opening a row by a click also gives its list the wheel (sheet A). Only the bright bars are drawn by hand. Next: the owner's look.
+- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px: the panel's colour at the edge, 60 % of it from 7 px up, then to nothing; it lies over the links of a row (`z-index: 1`). Opening a row by a click also gives its list the wheel (sheet A). Next: the owner's look.
