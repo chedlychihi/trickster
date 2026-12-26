@@ -70,6 +70,16 @@ test("two failed jobs in one workflow each show their failing names and at most 
   assert.equal(log.mock.callCount(), 2);
 });
 
+test("the red names are each failed job's own test files, else its job name, never a passed job (#1246)", { timeout: 120000 }, async (t) => {
+  const jobs = [run(NAMES[0]), run(NAMES[1], "fail", { link: `${LINK}8` }), run("lint", "fail", { link: `${LINK}9` })];
+  const p = fixture(t, jobs);
+  t.mock.method(GH, "gh", (args) => (args[args.indexOf("--job") + 1] === "8"
+    ? "✖ one (1ms)\n✖ failing tests:\ntest at test/a.test.js:1:1\n✖ one (1ms)" : "too long a line"));
+  const result = await p.wait();
+  assert.deepEqual(result.names, ["test/a.test.js", "lint"]);
+  assert.deepEqual(result.red.map((one) => one.test), ["one"], "the header is no test");
+});
+
 test("a skipped job that is not required is not listed as failed", { timeout: 120000 }, async (t) => {
   const p = fixture(t, [run(NAMES[0], "fail"), run("docs (macos-latest)", "skipping")]);
   t.mock.method(GH, "gh", () => "");
