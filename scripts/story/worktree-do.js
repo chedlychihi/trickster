@@ -20,14 +20,35 @@ const handoffsIn = (ctx, main) => norm(path.relative(main, require("./handoff-fo
 const linked = (folder, file) => { let at = folder; return norm(file).split("/").some((name) => fs.lstatSync(at = path.join(at, name), { throwIfNoEntry: false })?.isSymbolicLink()); };
 
 /**
+ * Is there anything at `source`, in any letter case? Asked of the disk, so a folder without one costs no git start;
+ * what cannot be told is git's to list.
+ */
+function present(folder, source) {
+  const names = source.split("/");
+  if (!source || names.includes("..") || path.isAbsolute(source)) return true;
+  try {
+    return names.reduce((dirs, name) => dirs.flatMap((dir) => (fs.statSync(dir).isDirectory() ? fs.readdirSync(dir) : [])
+      .filter((one) => one.toLowerCase() === name.toLowerCase()).map((one) => path.join(dir, one))), [folder]).length > 0;
+  } catch { return true; }
+}
+
+/** The hand-offs git does not track in `folder`, in any letter case */
+function handoffsOf(folder, sources) {
+  const there = sources.filter((source) => present(folder, source));
+  if (!there.length) return [];
+  return local(folder, "ls-files", "--others", "-z", "--", ...there.map((source) => (source ? `:(literal,icase)${source}/` : "."))).split("\0").filter((file) => file && !linked(folder, file));
+}
+
+/**
  * Hand-offs from every profile moved to the current folder, never over one (`-2`). All are copied before any is
  * deleted: a failed copy takes its copies back and keeps every source; links are never followed.
  */
 function takeHandoffs(main, folder, sources, handoffs) {
-  const found = local(folder, "ls-files", "--others", "-z", "--", ...sources.map((source) => source ? `:(literal)${source}/` : ".")).split("\0").filter((file) => file && !linked(folder, file));
+  const found = handoffsOf(folder, sources);
   const made = [];
+  const back = () => { for (const one of made) fs.rmSync(one, { force: true }); };
   for (const file of found) {
-    const source = sources.find((one) => !one || file.startsWith(`${one}/`));
+    const source = sources.find((one) => !one || file.toLowerCase().startsWith(`${one.toLowerCase()}/`));
     const { dir, name, ext } = path.parse(path.join(main, handoffs, file.slice(source ? source.length + 1 : 0)));
     try {
       if (linked(main, path.relative(main, dir))) throw new Error("the destination is a link");
@@ -37,10 +58,12 @@ function takeHandoffs(main, folder, sources, handoffs) {
       fs.copyFileSync(path.join(folder, file), to, fs.constants.COPYFILE_EXCL);
       made.push(to);
     } catch (error) {
-      for (const one of made) fs.rmSync(one, { force: true });
+      back();
       throw new Error(`${file} could not be moved to the main checkout (${error.code || error.message}); nothing was removed`);
     }
   }
+  const late = found.find((file, at) => !fs.readFileSync(path.join(folder, file)).equals(fs.readFileSync(made[at])));
+  if (late) { back(); throw new Error(`${late} was written while it was moved; nothing was removed`); }
   const moved = found.map((file, at) => `Moved ${file} to ${norm(made[at])}`);
   try { for (const file of found) fs.rmSync(path.join(folder, file)); }
   catch (error) { throw Object.assign(new Error([error.message, ...moved].join("\n")), { moved }); }
@@ -50,17 +73,21 @@ function takeHandoffs(main, folder, sources, handoffs) {
 const went = (ignored) => (ignored ? `: ${files(ignored)} went with it` : "");
 
 /** Every removal takes the hand-offs along first; a failed move keeps the folder. */
-function dropFolder(ctx, main, folder, handoffs = handoffsIn(ctx, main), { unlock = false } = {}) {
+function dropFolder(ctx, main, folder, handoffs, { unlock = false, ignored } = {}) {
   const unsaved = unsavedDrawings(folder); // #1252: git deletes an ignored file without a word
   if (unsaved.length) throw new Error(`${norm(folder)} stays: a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   // Git lists ./reports as reports; nested profile folders need the longest match first.
   const sources = [...new Set([".trickster/handoffs", "handoff", handoffs, ...Object.values(ctx.config.work?.profiles || {}).map((one) => one.handoffDir).filter(Boolean)]
     .map((one) => path.posix.normalize(norm(one)).replace(/\/+$/, "").replace(/^\.$/, "")))].sort((a, b) => b.length - a.length);
-  const moved = takeHandoffs(main, folder, sources, handoffs);
+  // the profile's destination is asked only when something is there to move (a git start)
+  const to = handoffs ?? (sources.some((source) => present(folder, source)) ? handoffsIn(ctx, main) : "");
+  const moved = takeHandoffs(main, folder, sources, to);
   try {
-    const { ignored } = statusOf(folder);
+    // the verdict's count holds while nothing moved out
+    const left = moved.length || ignored === undefined ? statusOf(folder).ignored : ignored;
+    if (handoffsOf(folder, sources).length) throw new Error(`${norm(folder)} stays: a hand-off was written while it was moved`);
     removeFolder(ctx.root, folder, { unlock });
-    return { moved, ignored };
+    return { moved, ignored: left };
   } catch (error) { throw Object.assign(new Error([error.message, ...moved].join("\n")), { moved }); } // moved is moved: say where
 }
 
@@ -91,7 +118,7 @@ function carryOut(ctx, verdict, { remote = true, dry = false } = {}) {
     try { if (!dry) run(); went.push(what); return true; } catch (error) { moved.push(...(error.moved || [])); kept.push([what, `${what === "worktree" ? "not removed" : "not deleted"}: ${first(error)}`]); }
   };
   const removed = step("worktree", verdict.tree, () => {
-    const gone = dropFolder(ctx, verdict.main, verdict.tree.dir, undefined, { unlock: verdict.tree.unlock });
+    const gone = dropFolder(ctx, verdict.main, verdict.tree.dir, undefined, verdict.tree);
     moved.push(...gone.moved);
     ignored = gone.ignored;
   });
@@ -118,9 +145,9 @@ const keptFile = (ctx) => path.join(ctx.state, "cleanup-kept.json");
 function readKept(ctx) {
   let records;
   try { records = JSON.parse(fs.readFileSync(keptFile(ctx), "utf8")); }
-  catch (error) { if (error.code === "ENOENT") return []; throw error; }
+  catch (error) { if (error.code === "ENOENT") return []; records = null; }
   const sha = (one) => typeof one === "string" && /^[0-9a-f]{40}$/i.test(one);
-  if (!Array.isArray(records) || records.some((one) => !one || !Number.isInteger(one.story) || one.story < 1 || !Number.isInteger(one.pr) || one.pr < 1 || !sha(one.head) || !sha(one.from))) throw new Error("the cleanup record cannot be read");
+  if (!Array.isArray(records) || records.some((one) => !one || !Number.isInteger(one.story) || one.story < 1 || !Number.isInteger(one.pr) || one.pr < 1 || !sha(one.head) || !sha(one.from))) throw Object.assign(new Error(`cannot read ${norm(keptFile(ctx))} (it may be deleted)`), { whole: true });
   return records;
 }
 
@@ -140,12 +167,14 @@ function remember(ctx, story, merged) {
   return record;
 }
 
+const drop = (ctx, done) => editKept(ctx, (records) => records.filter((one) => !done.some((record) => ["story", "pr", "head", "from"].every((key) => one[key] === record[key]))));
+
 /** Drop only this completed record; another merge may have recorded the story meanwhile. */
 function finishKept(ctx, record, verdict, result, { remote = true, dry = false } = {}) {
   if (!record || dry || verdict.unread) return;
   const parts = [["worktree", verdict.tree], ["branch", verdict.local], ...(remote ? [["GitHub branch", verdict.remote]] : [])];
   if (parts.some(([what, part]) => here(part) && !result.went.includes(what))) return;
-  editKept(ctx, (records) => records.filter((one) => !["story", "pr", "head", "from"].every((key) => one[key] === record[key])));
+  drop(ctx, [record]);
 }
 
 /**
@@ -172,4 +201,4 @@ function afterMerge(ctx, merges, config = ctx.config) {
   }
 }
 
-module.exports = { afterMerge, carryOut, removeFolder, dropFolder, takeHandoffs, handoffsIn, went, worktree, readKept, finishKept, lines, keep };
+module.exports = { afterMerge, carryOut, removeFolder, dropFolder, takeHandoffs, handoffsIn, went, worktree, readKept, finishKept, drop, lines, keep };

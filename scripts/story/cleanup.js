@@ -8,7 +8,7 @@ const path = require("node:path");
 const { context } = require("../ship/context");
 const { withLock, writeJson } = require("../lib/artifacts");
 const { judge, judgeTree, listTrees, local, first } = require("./worktree-rule");
-const { carryOut, dropFolder, went, readKept, finishKept } = require("./worktree-do");
+const { carryOut, dropFolder, went, readKept, finishKept, drop } = require("./worktree-do");
 const { openStore } = require("./store");
 const kinds = require("./cleanup-kinds");
 const daily = require("./daily");
@@ -38,6 +38,13 @@ function stories(ctx, report, { dry, remote, listed }) {
     found = { trees: listTrees(ctx.root), heads: new Set(refs.filter((one) => one.startsWith("refs/heads/")).map((one) => one.slice(11))),
       remotes: new Set(refs.filter((one) => one.startsWith("refs/remotes/origin/")).map((one) => one.slice(20))) };
     records = readKept(ctx);
+    // a record goes when its story no longer links its PR, or nothing of the story is left (cleanup local: GitHub does not count)
+    const stale = records.filter((record) => {
+      const link = items.find((one) => one.id === record.story)?.link, branch = link?.branch;
+      return !branch || link.pr !== record.pr || !(found.heads.has(branch) || found.trees.some((one) => one.branch === branch) || (remote && found.remotes.has(branch)));
+    });
+    records = records.filter((record) => !stale.includes(record));
+    if (stale.length && !dry) drop(ctx, stale);
   } catch (error) {
     report.worktrees.kept.push(["worktrees, branches", `${found ? "the cleanup record" : items ? "git" : "the story list"} cannot be read (${first(error)})`]);
     return { trees: null, merged: new Set() };
@@ -49,7 +56,7 @@ function stories(ctx, report, { dry, remote, listed }) {
     const held = found.trees.find((one) => one.branch === branch);
     const record = records.find((one) => one.story === story.id);
     if (held === found.trees[0]) continue; // the main folder's own branch is no story's to clean
-    if (!(held || found.heads.has(branch) || found.remotes.has(branch) || listed.has(story.id) || record)) continue;
+    if (!(held || found.heads.has(branch) || found.remotes.has(branch) || listed.has(story.id))) continue;
     own.add(branch);
     try {
       const verdict = judge(ctx, String(story.id), { merged: record ? { number: record.pr, head: record.head, from: record.from } : null, wait: true });

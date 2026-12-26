@@ -67,12 +67,16 @@ Leaving and off:
 ## Spec values
 
 1. **Hand-offs are never lost.** The merge, the sweep and `worktree remove` take a story folder out through `dropFolder`: hand-offs move to the main folder first, never over one. When the move fails, the folder and its local branch stay with that reason.
-   - Moved are the default `.trickster/handoffs`, every profile's `handoffDir` and `handoff` at the top of the folder, each into the main folder's current hand-off folder.
+   - Moved are the default `.trickster/handoffs`, every profile's `handoffDir` and `handoff` at the top of the folder, each into the main folder's current hand-off folder. Their names are matched in any letter case.
+   - A hand-off that changed or appeared while it was moved keeps the folder.
 2. **A merge that keeps something is retried.** `afterMerge` writes `{ story, pr, head, from }` to `<state>/cleanup-kept.json` before it cleans, and removes it when nothing is left, so a crash leaves the record.
+   - A record goes when its story no longer links its PR, or nothing of the story is left, also when the PR reads as not merged.
+   - A record that cannot be read stops the cleanup; the line names `<state>/cleanup-kept.json` and says it may be deleted.
    - The sweep judges a recorded story with the merge's own allowance: the local branch may be at `head` or `from`, only while GitHub's merged head is `head`.
    - The sweep's 2-hour wait stays on: `judge` gets `wait` as its own argument (today `wait: !merged`).
 3. **No record, no change.** A story without a record is judged as today, so the old backlog cannot go by itself. One exception: a folder whose only obstacle is a stale lock (value 4).
 4. **Stale lock and stopped git.**
+   - A story folder that is a link, or not a worktree of this repository by its own `.git` file, stays.
    - A lock is stale only when its reason is exactly `initializing` and its `locked` file is over 1 hour old. It is unlocked right before the removal, after every other check, for a loose folder also after "a commit no branch has".
    - Every other lock stays: `it is locked: <reason>`.
    - `git worktree add` (also the review copy) and `git worktree remove` get 10 minutes, not 20 s.
@@ -194,5 +198,6 @@ Part A is built; the tests-first cases and the extra relative-folder regression 
 |---|---|
 | Hand-offs, retry records, stale locks, deleted files and time limits | Verified with the fake GitHub service and real git in temporary repositories |
 | Docs | own-cleanup values 2 and 3, worktree and project-cleanup skills updated |
+| Review round 1 | Letter case, stale records, late hand-offs, linked or foreign folders and the record's name covered; a merge makes at most 9 more git starts than with the knob off |
 | Offline audit | Nine existing findings outside the changed files; no increased smells or import cycles |
 | Real checkout and lane runner | Real-checkout cleanup deliberately unrun; the runner's lane approval is missing in this clone, so Node runs the tests directly |

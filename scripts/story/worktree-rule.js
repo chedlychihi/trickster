@@ -17,7 +17,7 @@ const HOURS = 3600000;
 const real = (dir) => { try { return fs.realpathSync.native(dir); } catch { return path.resolve(dir); } };
 const same = (a, b) => process.platform === "win32" ? real(a).toLowerCase() === real(b).toLowerCase() : real(a) === real(b);
 const inside = (dir, folder) => { const rel = path.relative(real(dir), real(folder)); return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
-const first = (error) => clean(String(error.stderr || error.message).trim().split(/\r?\n/)[0]).slice(0, 120);
+const first = (error) => clean(String(error.stderr || error.message).trim().split(/\r?\n/)[0]).slice(0, error.whole ? undefined : 120); // whole: it names a file to act on
 const s7 = (sha) => String(sha).slice(0, 7);
 const keep = (why) => ({ go: false, why });
 /** every part kept for one reason (what could not be read, or why the story does not count): the parts are not known to exist */
@@ -72,6 +72,7 @@ function staleLock(dir) {
 
 /** The ignored drawings of a folder whose bytes git does not hold, links left out */
 function unsavedDrawings(dir) {
+  if (!fs.existsSync(path.join(dir, PICS))) return [];
   const listed = local(dir, "-c", "core.quotepath=false", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", PICS).split("\0").filter(Boolean);
   return unheld(dir, listed.filter((file) => !linked(dir, file)));
 }
@@ -86,11 +87,27 @@ function sessionIn(ctx, dir) {
   } catch (error) { return "the record of Claude sessions cannot be read"; }
 }
 
+/** Where `<dir>/.git` points: itself when it is a folder, else its `gitdir:` line */
+function gitDirOf(dir) {
+  const at = path.join(dir, ".git");
+  return fs.lstatSync(at).isDirectory() ? at : path.resolve(dir, fs.readFileSync(at, "utf8").replace(/^gitdir:\s*/, "").trim());
+}
+
+/** Is `dir` a worktree of the repository of `main`, told by its own files with no git start: its `.git` and git's record point at each other */
+function ownWorktree(dir, main) {
+  try {
+    const admin = gitDirOf(dir), back = path.resolve(admin, fs.readFileSync(path.join(admin, "gitdir"), "utf8").trim());
+    return same(path.dirname(admin), path.join(gitDirOf(main), "worktrees")) && same(path.dirname(back), dir);
+  } catch { return false; }
+}
+
 /** May the folder `held` of the story go? → { go, why, dir, ignored, unlock } (unlock is only permission to recheck a stale lock) */
 function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   const dir = held.path, out = (why) => ({ go: false, why, dir });
   if (!fs.existsSync(dir)) return out("its folder is missing: run git worktree prune");
+  if (fs.lstatSync(dir).isSymbolicLink()) return out("it is a link");
   if (same(dir, main)) return out("it is the main folder");
+  if (!ownWorktree(dir, main)) return out("it is not a worktree of this repository");
   const unlock = held.locked === "initializing" && staleLock(dir);
   if (held.locked !== null && held.locked !== undefined && !unlock) return out(`it is locked${held.locked ? `: ${clean(held.locked).slice(0, 80)}` : ""}`);
   const all = (why) => ({ ...out(why), all: true }); // all: the GitHub branch stays too
