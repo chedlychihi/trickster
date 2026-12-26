@@ -101,7 +101,20 @@ test("the Tracks list has room for every track, with the gaps between them (#140
   assert.deepEqual(page.$$(".plan-stack").map((half) => half.querySelectorAll("[data-track]").length), [4, 4], "always two halves, also under a filled Next");
   const gap = Number(/margin-top:(\d+)px/.exec(declared(".plan-stack>.plan-track+.plan-track"))[1]);
   const room = Number(/calc\((\d+)px/.exec(page.$('[data-list="tracks"] .scroll').style.maxHeight)[1]);
-  assert.ok(room >= 8 * 51 + 7 * gap, `${room}px for 8 rows of 51px and 7 gaps of ${gap}px`);
+  assert.ok(room >= 4 * 51 + 3 * gap, `${room}px for 4 rows of 51px and 3 gaps of ${gap}px in each half`);
+  assert.doesNotMatch(declared('.p-wide [data-list="tracks"] .scroll'), /grid-template-columns:minmax\(0,1fr\)(;|$)/, "two halves in a narrow window too");
+  const [narrow] = fs.readFileSync(path.join(__dirname, "../../dashboard-src/board/plan/plan.css"), "utf8").match(/@container \(max-width:786px\).*/);
+  assert.doesNotMatch(narrow, /tracks/, "no narrow rule stacks the halves");
+});
+
+test("nine tracks, the most there can be, all stand in the two halves with no more-line (#1405)", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  for (let n = 1; n <= 9; n += 1) w.track(`Track ${n}`, w.add(`Story ${n}`));
+  const page = await open(t, await w.server());
+  await section(page, "plan", "[data-track]");
+  const list = page.$('[data-list="tracks"]');
+  assert.equal(list.querySelector("[data-list-foot]"), null);
+  assert.ok(Number(/calc\((\d+)px/.exec(list.querySelector(".scroll").style.maxHeight)[1]) >= 5 * 51 + 4 * 24, "room for five rows");
 });
 
 test("a list or column at its end lets the page scroll on; only windows hold the wheel (#1405)", () => {
