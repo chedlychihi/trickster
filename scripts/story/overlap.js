@@ -22,7 +22,7 @@ const clash = (a, b, folder) => Cards.covers(a, b) || Cards.covers(b, a) || (fol
 function changedOn(store, branch, run) {
   const base = store.config?.branches?.base || "main", cwd = fs.realpathSync.native(store.root);
   for (const from of [remoteBase(base), base]) {
-    const done = run(["-c", "core.quotepath=off", "diff", "--name-only", `${from}...${branch}`], { cwd, timeout: TIMEOUT });
+    const done = run(["-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", `${from}...${branch}`], { cwd, timeout: TIMEOUT });
     if (!done.error && done.status === 0) return lf(done.stdout).split("\n").filter(Boolean);
   }
   return null;
@@ -32,14 +32,16 @@ const specOrTest = (file) => /^docs\/specs\//.test(file) || /(^|\/)(tests?|__tes
 /** A local story with no live card, only specs/tests committed or uncommitted, and no open PR has nothing built; unread git or gh still counts as built. */
 function quiet(store, item, entry, { git = runGit, prMap }) {
   if ((!item.freed && Cards.readCard(store.dir, item.id)) || entry.branch.startsWith("origin/")) return false;
-  const changed = changedOn(store, entry.branch, git);
-  if (!changed || !changed.every(specOrTest)) return false;
+  // another PC may have pushed code to origin's copy before any PR is open
+  const changed = [entry.branch, entry.pushed].filter(Boolean).map((ref) => changedOn(store, ref, git));
+  if (!changed.every((files) => files?.every(specOrTest))) return false;
   const run = (args, cwd = store.root) => git(args, { cwd, timeout: TIMEOUT });
   const trees = run(["-c", "core.quotepath=off", "worktree", "list", "--porcelain"]);
   if (trees.error || trees.status !== 0) return false; // no worktree passes; a failed listing does not
   const tree = [...lf(trees.stdout).matchAll(/^worktree (.+)\n(?:HEAD .+\n)?branch refs\/heads\/(.+)$/gm)].find((one) => one[2] === entry.branch)?.[1];
   if (tree) {
-    const status = run(["status", "--porcelain", "-z", "-uall"], tree);
+    // --no-optional-locks: never take the other agent's index.lock
+    const status = run(["--no-optional-locks", "status", "--porcelain", "-z", "-uall"], tree);
     if (status.error || status.status !== 0) return false;
     const rows = String(status.stdout || "").split("\0").filter(Boolean);
     for (let at = 0; at < rows.length; at += 1) {

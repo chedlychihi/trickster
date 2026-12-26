@@ -10,7 +10,7 @@ How it works for you: Your work goes on with a warning that names the draft and 
 Part of: none
 Who: the main conversation and every agent that saves a card or ships.
 Use case: a built story's card save or ship is refused because a draft spec names the same file.
-Not included: two known limits, where the other story's warning is the signal. A Light build without a card that ships its own declared file counts as nothing built; so does a story whose whole work is tests, until its pull request is open.
+Not included: two known limits, where the other story's warning is the signal. A Light build without a card that ships its own declared file counts as nothing built; so does a story whose whole work is tests, until its pull request is open. Also not seen: a build without a card in a worktree with a detached HEAD or mid-rebase, since the worktree list names no branch for it.
 
 ## Use cases
 - The main conversation wants to start or ship a story although a draft names its files → Spec value 1
@@ -36,7 +36,7 @@ Leaving and off: `planner.overlap=warn` still turns every refusal into a warning
 | Condition | Read from | Why |
 |---|---|---|
 | no saved job card, or the story carries `freed` | `Cards.readCard`, `item.freed` | the card is the claim at start; a Codex job needs one (`scripts/codex/jobs.js`) |
-| a local branch that changes only specs and tests; only `origin/…` counts as built | `changedOn`, `specOrTest`; an empty diff passes | cards are local files; a tests-first commit is no build |
+| a local branch that changes only specs and tests, and `origin/<branch>` too when it exists; a branch found only as `origin/…` counts as built; a failed diff counts as built | `changedOn`, `specOrTest`; an empty diff passes | cards are local files; a tests-first commit is no build; another PC can push code before its pull request is open |
 | every uncommitted file in its worktree is a spec or test; of a rename both paths count | `git status --porcelain -uall`; no worktree passes, but a failed `git worktree list` or `git status` counts as built (`worktreeOf`'s null does not tell the two apart) | a build without a card (Light) |
 | no open pull request; no `origin` remote means none | `git remote`, `prsByBranch` | an `origin` that gh cannot read counts as built |
 
