@@ -72,7 +72,22 @@ test("another open story's branch is refused to a sibling and to an unlinked sto
     assert.ok(done.error.includes('#1 "First"') && done.error.includes(`trickster story put ${id} into 1`), done.error);
     assert.ok(!done.error.includes("\n"), "one line");
   }
-  assert.equal(S.addStory(three(), { title: "New", branch: TAKEN }, { now }).status, 409);
+});
+
+test("adding a new story on a taken branch names what works for a story that does not exist yet", () => {
+  const done = S.addStory(three(), { title: "New", branch: TAKEN }, { now });
+  assert.equal(done.status, 409);
+  assert.ok(done.error.includes('#1 "First"') && done.error.includes("add it without --branch") && done.error.includes("trickster story step add 1 task"), done.error);
+  assert.ok(!done.error.includes("story put 4 "), "story 4 was never made");
+});
+
+test("replay: an agent start naming another open story's branch keeps the agent and does not link", T, (t) => {
+  const p = inbox(t, [story(1, { kind: "chore", link: { pr: null, branch: OLD } }), story(2, { kind: "chore" })]);
+  p.store().record({ story: "2", kind: "agent-started", by: "claude", data: { role: "builder", branch: OLD } });
+  const item = p.store().read().items[1];
+  assert.equal(item.agent, "builder");
+  assert.equal(item.link?.branch ?? null, null);
+  assert.ok(item.log.some((entry) => entry.text.includes(`already has branch ${OLD}`) && entry.text.includes("#1 ")), JSON.stringify(item.log));
 });
 
 test("a branch may be shared by parts of one main story, a put-into story, a finished one, itself and a shared docs branch", () => {
