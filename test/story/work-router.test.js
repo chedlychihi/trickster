@@ -159,10 +159,11 @@ test("lens rules: windows-process and performance exist, hold their checklists a
   const [batch, modes, notice] = ["batch.md", "modes.md", "notice.md"].map((name) => read("skills", "orchestrate", name).replace(/\s+/g, " "));
   const end = batch.split("## Line reached")[1];
   for (const lens of ["windows-process", "performance"]) assert.ok(end.includes(`Lens: ${lens}`), `the line-reached steps name the brief line Lens: ${lens}`);
-  assert.match(end, /`general-purpose` agents/); // a card-reviewer that names no story is refused at its start
+  assert.match(end, /`trickster:module-reviewer`, one after the other/); // a card-reviewer that names no story is refused at its start
   assert.match(end, /all risky changes merged since the last such pair/);
   assert.match(modes, /night run or an Away block ends: first the lens pair \(`batch\.md`/);
   assert.match(notice, /once per night or batch, not per story \(`batch\.md`/);
+  assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^.]*rule `lens-<name>`/);
 });
 
 // #438 Fix 6 (docs/specs/workflow-simplify-part2.md): the files whose change starts a process or guards a commit or a

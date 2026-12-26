@@ -1,6 +1,6 @@
 # Lens: performance
 
-The risky changes' second quality review, once per night or batch, started with the brief line `Lens: performance` (skill
+The risky changes' second quality review, once per night or batch, by a `trickster:module-reviewer` with the brief line `Lens: performance` (skill
 orchestrate, `batch.md`).
 Only the items for what the project is (web, API, database) apply; a finding is low unless it was measured; each names `file:line`.
 - Responses: compression on, caching headers or a cache where the data allows it.

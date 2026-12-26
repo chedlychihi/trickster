@@ -1,6 +1,6 @@
 # Lens: Windows and processes
 
-Read by a read-only agent started with the brief line `Lens: windows-process`, once per night or batch (skill
+Read by a `trickster:module-reviewer` started with the brief line `Lens: windows-process`, once per night or batch (skill
 orchestrate, `batch.md`). It reads only this rule and the diff of the risky changes: quality only, no spec verdict. Each item that
 the diff breaks is a finding with `file:line`.
 
