@@ -139,4 +139,21 @@ function world(t, { ci = "github", profile = {}, extra = {}, base = shipping } =
   return p;
 }
 
-module.exports = { world, until, read, put, script, gitIn };
+/** story #1 of session s1 is built and shipped at the head; its run reads `bucket` */
+function shipped(p, bucket) {
+  p.work("two"); p.push();
+  p.idle();
+  p.pull([p.check(bucket)]);
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.row({ kind: "ship", story: "1", sha: p.head(), status: "green" });
+  for (const kind of ["pr", "shipped"]) p.fact(1, kind, { pr: 1, branch: "feature/x" }, 0, "ship");
+}
+/** story #2 "Second" of s1 whose ship stopped: a result that ends the watch at once */
+function stoppedSecond(p) {
+  p.add("Second", "--branch", "feature/y");
+  p.idle({ id: 2 });
+  p.fact(2, "built", { branch: "feature/y", commit: p.head() });
+  p.row({ kind: "ship", story: "2", branch: "feature/y", sha: p.head(), status: "red", reason: "Light check red" });
+}
+
+module.exports = { shipped, stoppedSecond, world, until, read, put, script, gitIn };

@@ -1,7 +1,7 @@
 // Ships and runs a session waits for (#1256 value 4), for `trickster agents --watch` (agents-cli.js) and its Stop ask
 // (hooks/watch-ask.js). <state>/runs-seen.json keeps the last GitHub answer of each story
 // (stories.<id> = { pr, head, state: open|red|green|none, failing: [check names], at }), what a watch already told a
-// session (told) and what Stop already asked for (asked). Only the watch and doctor read GitHub. Test:
+// session (told: results and reasons; called: call lines) and what Stop already asked for (asked, asked-question). Only the watch and doctor read GitHub. Test:
 // test/story/watch-result.test.js.
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
@@ -22,15 +22,43 @@ const fresh = (dir, list, session, keys) => edit(dir, (data) => {
   return added;
 });
 
+/** `keys` not yet in data[list][session]; nothing stored */
+const unseen = (dir, list, session, keys) => keys.filter((key) => !(read(dir)[list]?.[session || "-"] || []).includes(key));
+
+/** #1375: what was told and is not in `now` any more is forgotten: true again, it is news again */
+function prune(dir, list, session, now) {
+  const gone = (one) => !now.includes(one), key = session || "-";
+  if (read(dir)[list]?.[key]?.some(gone)) edit(dir, (data) => { data[list][key] = data[list][key].filter((one) => !gone(one)); });
+}
+
 const forget = (dir, list, session) => edit(dir, (data) => { delete data[list]?.[session || "-"]; });
 /** A run with no green answer: a red one, or none, can be run again at the same head and is read while the story is open */
 const unsettled = (one) => one.kind === "run" || (one.kind === "ran" && one.state !== "green");
 
 // a watch that runs: a file with its pid, so Stop does not ask for a second one
 const markerOf = (dir, session) => path.join(dir, `watch-${/^[\w-]+$/.test(session || "") ? session : "all"}.json`);
-const mark = (file) => writeJson(file, { pid: process.pid });
-const unmark = (file) => { if (readJson(file, {}, { warn: () => {} }).pid === process.pid) require("node:fs").rmSync(file, { force: true }); };
-const watched = (dir, session) => [session, null].some((one) => { const { pid } = readJson(markerOf(dir, one), {}, { warn: () => {} }); return Boolean(pid) && require("../lib/parent-watch").pidAlive(pid); }); // pid 0 reads as alive
+const STALE_MS = 10 * 60000;
+const ownerOf = (file) => readJson(file, {}, { warn: () => {} }).pid;
+/** #1375, the one judge of a marker: its process runs and wrote it within STALE_MS (else the pid is another process's by now) */
+function alive(file) {
+  const pid = ownerOf(file), written = require("node:fs").statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  return Boolean(pid) && Date.now() - written < STALE_MS && require("../lib/parent-watch").pidAlive(pid); // pid 0 reads as alive
+}
+// one watch a session: false while another live one holds the marker
+function mark(file) {
+  if (ownerOf(file) !== process.pid && alive(file)) return false;
+  writeJson(file, { pid: process.pid });
+  return true;
+}
+const unmark = (file) => { if (ownerOf(file) === process.pid) require("node:fs").rmSync(file, { force: true }); };
+const watched = (dir, session) => [session, null].some((one) => alive(markerOf(dir, one)));
+/** A killed watch never ended: its marker goes and what Stop asked for is forgotten, as a watch's end does. Only with no watch alive */
+function bury(dir, session) {
+  const dead = [session, null].map((one) => markerOf(dir, one)).filter((file) => require("node:fs").existsSync(file));
+  if (!dead.length) return;
+  for (const file of dead) require("node:fs").rmSync(file, { force: true });
+  forget(dir, "asked", session);
+}
 
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
  * kind "ship" (in the queue), "due" (waits for its ship), "held" (never shipped by itself), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
@@ -69,18 +97,19 @@ function openOf(store, session) {
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
     const answer = seen[item.id];
     const ended = answer?.head === snap.head && answer.state !== "open";
-    return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
+    return [{ ...one, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}` }];
   })];
 }
 
 /** #1273 value 12: the open questions `session` waits for: it asked them, else it started the story's last agent */
 function questionsOf(store, session) {
   if (!session) return [];
-  const list = store.read(), byId = factsBy(list, store.clone());
+  const list = store.read(), byId = factsBy(list, store.clone()), { isRoundCap } = require("./steps");
   return list.items.filter((item) => item.stage !== "done").flatMap((item) => {
     const last = () => (byId.get(item.id) || []).findLast((fact) => fact.kind === "agent-started" && fact.data?.session)?.data.session;
     return (item.steps || []).filter((step) => step.type === "question" && !step.done && !step.resolution && (step.session || last()) === session)
-      .map((step) => ({ title: item.title, key: `question:${item.id}:${step.id}` }));
+      // #1375: `once`: only the user ends this wait (a hold with no end of its own, a round-cap question): no watch can answer it
+      .map((step) => ({ title: item.title, key: `question:${item.id}:${step.id}`, once: Boolean(item.hold && !item.hold.until && !item.after?.length) || isRoundCap(step) }));
   });
 }
 
@@ -91,7 +120,7 @@ function unheard(dir, session, now) {
   const busy = (owner) => watched(dir, owner) || agents.some((one) => one?.session_id === owner && now - Date.parse(one.since) < 12 * 3600000);
   return require("node:fs").readdirSync(dir).flatMap((name) => {
     const owner = /^untold-facts-([\w-]+)\.jsonl$/.exec(name)?.[1];
-    return owner && (owner === session || !busy(owner)) ? lib.take(path.join(dir, name)) : [];
+    return owner && (owner === session || !busy(owner)) ? lib.take(path.join(dir, name), true) : [];
   });
 }
 
@@ -104,25 +133,28 @@ function readRun(store, one, quietMinutes) {
   const result = readChecks({ root }, repo, one.pr, { timeout: 30000 });
   if (result.error) return null;
   const required = store.config.prGate.requiredChecks || [];
-  // no required check reported yet: a failed check is red already (a lane job before its result job)
+  // no required check ended yet: a failed check is red already (a lane job before its result job)
   const named = result.checks.filter((check) => required.includes(check.name));
-  const checks = required.length && (named.length || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
+  const checks = required.length && (named.some((check) => check.bucket !== "pending") || !result.checks.some((check) => check.bucket === "fail")) ? named : result.checks;
   const failing = checks.filter((check) => check.bucket === "fail").map((check) => clean(check.name).slice(0, 200));
+  // #1375: a head that moved after the ship has had no time for a run: counted from when it was first read, not from the ship
+  const seen = read(store.dir).stories?.[one.id];
+  const since = new Date(seen?.head === one.head && seen.since ? seen.since : one.moved ? store.now() : one.shippedAt).toISOString();
   let state = "open";
   if (failing.length) state = "red";
   else if (checks.some((check) => check.cancelled)) state = "none";
   else if (checks.length && !checks.some((check) => check.bucket === "pending") && required.every((name) => checks.some((check) => check.name === name))) state = "green";
-  else if (!checks.length && store.now() - Date.parse(one.shippedAt) > (quietMinutes || 10) * 60000) state = "none";
+  else if (!checks.length && store.now() - Date.parse(since) > (quietMinutes || 10) * 60000) state = "none";
   if (state === "green") require("../ship/opens-green").onGreen(store, repo, one);
-  save(store.dir, one.id, { pr: one.pr, head: one.head, state, failing, at: new Date(store.now()).toISOString() });
+  save(store.dir, one.id, { pr: one.pr, head: one.head, since, state, failing, at: new Date(store.now()).toISOString() });
   return state;
 }
 
-/** Why each story that waits for its ship is not shipped now → [{ key, line }]; a working agent's end asks again */
+/** Why each story that waits for its ship is not shipped now → [{ id, line }]; a working agent's end asks again */
 const reasonsOf = (store, open) => open.filter((one) => one.kind === "due" || one.kind === "held").flatMap((one) => {
   const why = require("../ship/auto-ship").whyNot(store.root, store, one.id);
   if (!why || why.includes("still working")) return [];
-  return [{ key: `why:${one.key}:${why}`, line: `"${require("./text").oneLine(one.title)}" (#${one.id}): main conversation: ${why.replace("auto-ship: ", "")}` }];
+  return [{ id: one.id, line: `"${require("./text").oneLine(one.title)}" (#${one.id}): main conversation: ${why.replace("auto-ship: ", "")}` }];
 });
 
 /** One line of a result */
@@ -131,4 +163,4 @@ function lineOf(one) {
   return `"${require("./text").oneLine(one.title)}" (#${one.id}): ${what}${one.pr ? `, PR #${one.pr}` : ""}`;
 }
 
-module.exports = { questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };
+module.exports = { prune, unseen, bury, questionsOf, unheard, openOf, readRun, reasonsOf, lineOf, unsettled, forget, fresh, read, save, markerOf, mark, unmark, watched };

@@ -7,7 +7,7 @@
 // A step with state(stateDir) → notice | null repairs the state folder the same way (test/lib/story-migration.test.js).
 // Optional keys with defaults (audit.longDocsExempt, #20) need no step or config rewrite.
 // A step has config and notice, or settings(raw) → raw (or both): settings repairs .claude/settings.json, run wherever
-// trickster writes it (setup, update); `trickster update` names the deny rules it removed.
+// trickster writes it (setup, update); it only adds: no step takes a deny rule away, a project may have written it (#1369).
 const MIGRATIONS = [{
   // Story management (#22): steps that are notes, decisions or ideas leave the steps
   to: 2,
@@ -146,10 +146,6 @@ function globLane(lane, lanes = []) {
 const { stageRepair } = require("./stage-repair");
 const { repairPlaybooks } = require("./playbooks");
 const { readJson, writeJson, withLock } = require("./artifacts");
-const STALE_DENY = "Write(**/trickster/approvals.json)";
-const TEXT_DENY = new Set(["git * --no-verify*", "git commit * -n", "git commit * -n *", "*approvals.json*"]
-  .flatMap((rule) => [`Bash(${rule})`, `PowerShell(${rule})`]));
-
 const { SWITCH_ASK, SWITCH_DENY } = require("./switch-rules"); // #749
 
 function plans(raw) {
@@ -178,20 +174,6 @@ const REPAIRS = [{
   // Night became Away (#22), which is time-boxed (awayUntil) and never a default: modes.default Night becomes Normal
   notice: (raw) => (raw.modes?.default === "Night" ? 'modes.default "Night" is now "Normal" (Away is a mode you start, never a default)' : null),
   config: (raw) => (raw.modes?.default === "Night" ? { ...raw, modes: { ...raw.modes, default: "Normal" } } : raw),
-}, {
-  // an earlier setup wrote Write(**/trickster/approvals.json): Claude Code never matches it (Edit(...) does the job)
-  settings: (raw) => {
-    const deny = raw.permissions?.deny;
-    if (!Array.isArray(deny) || !deny.includes(STALE_DENY)) return raw;
-    return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => rule !== STALE_DENY) } };
-  },
-}, {
-  // git-flags checks arguments and write targets; remove only the shipped text rules, never an owner's variant.
-  settings: (raw) => {
-    const deny = raw.permissions?.deny;
-    if (!Array.isArray(deny) || !deny.some((rule) => TEXT_DENY.has(rule))) return raw;
-    return { ...raw, permissions: { ...raw.permissions, deny: deny.filter((rule) => !TEXT_DENY.has(rule)) } };
-  },
 }, {
   // #749: an install from before `trickster switch` gets its ask and deny rules
   settings: (raw) => {

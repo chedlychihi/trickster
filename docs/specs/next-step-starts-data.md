@@ -63,7 +63,7 @@ Each row in `test/unit/workflow-map-events.test.js`: the facts that open it, the
 | shipped | the head is pushed | every reviewer of the route started | not this pull request's turn |
 | round-due | red and CHANGES, all ended | the builder's new head | a reviewer still runs; the run is open |
 | run-red | red and APPROVED | ci-fixer started at this head | CHANGES: round-due has it |
-| run-missing | no run after `quietMinutes` | a run | GitHub not reached |
+| run-missing | no run after `quietMinutes` (a head that moved: from when it was first read) | a run | GitHub not reached |
 | approved | approved, green, `autoMerge` on, a feature too | `merged`, or a refusal | a due Look OK, an open question, an owner-only step: the row names it; `autoMerge` off: a call |
 | merged | no recap line | the line | a retro story, which is never merged |
 | base-red | a red run at the merge commit | a fix branch for this commit, or a newer green run | a superseded run: the newer one is read |

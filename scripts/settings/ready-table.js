@@ -27,6 +27,8 @@ const QUESTIONS = [
     options: options(["auto", "yes"], ["ask", "only when you ask"]) },
   { id: "cleanup", topic: "messages", label: "clean-up after a merge", knobs: ["cleanup"], question: "What goes away once a change is merged?",
     options: options(["on", "its folder and both branches"], ["local", "the branch on GitHub stays"], ["off", "nothing"]) },
+  { id: "runTokens", topic: "messages", label: "tokens beside time", knobs: ["runTokens"], profiles: true, question: "Should these lines also show tokens?",
+    options: options(["off", "no"], ["on", "yes"]) },
 ];
 
 module.exports = { SETS, TOPICS, QUESTIONS };

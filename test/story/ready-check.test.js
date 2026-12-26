@@ -55,6 +55,28 @@ test("ready-check: a spec agreed before passes without a sheet; a new one with n
   }
 });
 
+test("ready-check: only the first table of ## Parts is read, and a row that does not fit is named", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  p.spec({ parts: { Touches: CODE, Parts: `${sheet(2)}\n| Zeta | The other | two |` } });
+  refused(p, /## Parts/, /Zeta/);
+  p.spec({ parts: { Touches: CODE, Parts: `${sheet(2)}\n\nWho calls it:\n\n| File | Callers |\n|---|---|\n| a.js | b.js |` } });
+  const done = p.ready("--agreed");
+  assert.equal(done.status, 0, done.text);
+});
+
+test("ready-check: a Parts row outside the first table is named and stops, never dropped", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  for (const gap of ["\n\n", "\nand then:\n", "\n\n| Part | One concern | Build items |\n|---|---|---|\n"]) {
+    p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}${gap}| Zeta | The other | 30 |` } });
+    refused(p, /## Parts/, /Zeta/, /first table/);
+  }
+  // not a whole number, or a fourth cell: a digit in the last cell is enough
+  for (const row of ["| Zeta | x | 30 items |", "| Zeta | x | **30** |", "| Zeta | x | y | 30 |"]) {
+    p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}\n\n${row}` } });
+    refused(p, /## Parts/, /Zeta/, /first table/);
+  }
+});
+
 test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {
   const p = scene(t, { specReady: "warn" });
   p.spec({ parts: { Touches: SCREEN, Parts: sheet(5) } });

@@ -59,6 +59,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
   pointsDays, // #689: an open point unchecked this many days is checked before its story starts; 0: off
   chatTitles, // #988: the titles line under a reply that names a story or PR bare
+  runTokens: { type: "enum", values: ["off", "on"] },
   waitDays: { type: "integer", min: 0, max: 90 }, // #931: a hold in words is asked again after this many days (7, 14, 28); 0 asks never
   cleanup: { type: "enum", values: ["on", "local", "off"] }, // #877: a merge removes the story's folder, local branch and GitHub branch (on), not the GitHub branch (local), nothing (off)
   specReady: { type: "enum", values: ["block", "warn"] }, refinement: { type: "enum", values: ["always", "ask", "never"] }, // #857

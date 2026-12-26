@@ -8,6 +8,9 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { absorb, join } = require("../../hooks/stub-parts");
 
+// #1372: the hooks run in the stub's process, which never loads bin/trickster.js (where the CLI sets this)
+process.env.GIT_OPTIONAL_LOCKS ??= "0";
+
 // the hooks that take the owner's words: their answer is kept before the next hook starts
 const WORDS = new Set(["look-ok-chat", "lane-ok-chat", "switch-chat"]);
 
