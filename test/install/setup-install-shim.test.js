@@ -120,12 +120,13 @@ const homeEnv = (home) => ({ ...process.env, USERPROFILE: home, HOME: home });
 const cli = (cwd, args, home) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: homeEnv(home) });
 const untouched = { get() { throw new Error("the user Path was read"); }, set() { throw new Error("the user Path was written"); } };
 
-test("refreshShim re-copies the runner of an installed shim without reading or writing the user Path", (t) => {
+test("refreshShim re-copies the runner and rewrites the .cmd of an installed shim, without reading or writing the user Path", (t) => {
   const { home, file, runner } = staleShim(t, "win32"); // the Windows shim on every system: refresh never touches the Path
-  const shimBytes = fs.readFileSync(file, "utf8");
+  const installed = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, '@echo off\r\nrem stale\r\n'); // an older version's
   shim().refreshShim({ home, platform: "win32", registry: untouched, broadcast: () => { throw new Error("broadcast"); } });
   assert.equal(fs.readFileSync(runner, "utf8"), fs.readFileSync(RUNNER_SRC, "utf8"), "the runner is the package's");
-  assert.equal(fs.readFileSync(file, "utf8"), shimBytes, "the shim file itself is unchanged");
+  assert.equal(fs.readFileSync(file, "utf8"), installed, "the .cmd is the one this version installs");
 });
 
 test("refreshShim installs nothing when the home holds no shim", (t) => {

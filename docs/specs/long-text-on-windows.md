@@ -118,4 +118,4 @@ Rules (unit tests): an empty or unset variable runs the command; `shimNote` flag
 Test files: `test/install/cmd-long-text.test.js`
 
 ## Status
-Done: reproduced, critic, spec. Next: tests first. Open: none.
+Done: reproduced, critic, spec, tests first (this branch's `Tests first:` commit). Next: build. Open: none.
