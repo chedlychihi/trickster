@@ -47,12 +47,12 @@ function build(store, { since = null, specBudget = SPEC_BUDGET_MS, deadline = In
     return empty;
   };
   const list = snapshot.list || store.read();
-  let read; // this clone's settings: one git call for both readers below, none when neither reads
+  let read = snapshot.settings; // this clone's settings: one git call for both readers below, none when neither reads
   const settings = () => (read ||= require("../lib/workflow-mode").settingsOf(store.root));
-  const facts = timed("facts", () => T.localFacts(store), []);
+  const facts = snapshot.facts ? T.factsForClone(snapshot.facts, store.clone()) : timed("facts", () => T.localFacts(store), []);
   const plan = snapshot.plan || timed("plan.json", () => T.readPlan(store.dir), {});
   const view = snapshot.view || timed("PR and branch states", () => readView(store.dir), {});
-  const checks = Date.now() < deadline ? readChecks(store.dir) : null; // never throws; null is named by the model
+  const checks = snapshot.checks !== undefined ? snapshot.checks : Date.now() < deadline ? readChecks(store.dir) : null; // never throws; null is named by the model
   // Spec presence (rows 16-17) only for the To do stories that print a row
   const todo = specStories(list, plan);
   const specs = todo.length ? require("./specs").specSources(store, todo, { budgetMs: Math.max(0, Math.min(specBudget, deadline - Date.now())), memo: snapshot.memo }) : new Map();

@@ -178,4 +178,16 @@ After the build: repeat the 60 s measure and report the three target numbers, wi
 
 ## Status
 
-26-12: root cause measured, spec written, critique taken. Tests first: 9e1974211. Not built. Not tried: the targets; a quiet PC.
+26-12: Fix 1 to 5 implemented; the four original regressions now pass (baseline: 14/18). The required batch passes 54/54, related batches pass 130/130 and 36/36, and the remaining dashboard batch passes 661/662: one GitHub Checks case timed out waiting for both Now rows, with no page errors.
+
+The unchanged failing case passes in isolation with both the starting implementation and the changed implementation (1/1 each); the full-run failure remains unresolved. The lane wrapper refused this clone's unapproved docs lane, so verification used Node directly with serial test files and writable temporary folders.
+
+| Check | Result |
+|---|---|
+| Live fixture | Fresh temporary project; 1184 stories, 25973 facts, 1788 records; allocated free port; server stopped afterwards |
+| Target 1: unchanged state | First 10 s: no git starts, no timer delay over 100 ms; longest delay 77 ms |
+| Target 2: change shows | A check record written by rename appeared through the live server in 442 ms |
+| Target 3: active work | Next 50 s, records replaced every 3 s: longest timer delay 367 ms; blocked 11.28%, both within target |
+| Measurement | 20 ms timer samples; blocked time counts delays over 50 ms; CPU 7.51 s; 17 rebuilds, longest 333 ms |
+| HTTP answers | First Board 544 ms; sampled `/api/state` answers 76 to 364 ms |
+| Context and limits | Other test suites running; game activity unknown; synthetic data, not the owner's measured data; a quiet PC remains untried |

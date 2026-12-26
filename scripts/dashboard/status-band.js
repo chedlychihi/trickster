@@ -3,6 +3,7 @@ const { titleFields } = require("../story/text");
 const shortOf = item => { const fields=titleFields(item);return fields.short || fields.title; };
 const named = item => ({ id:item.id,...titleFields(item),short:shortOf(item) });
 const planKept = new Map(); // dir -> { sig, plan, model, items, body }: checks never invalidate this model (#947 value 6)
+const branchKept = new Map(); // dir -> { sig, at, memo }: fact changes can reuse the same branch listing
 const { OF_STATE, WORK, followOf } = require("../story/plan-computed");
 const ASKS = ["question", "blocker", "round cap", "look", "merge", "proposal"]; // the needs rows that wait for the owner (shared/pipeline.js, WAITS)
 const newest = (a, b) => Date.parse(b.at) - Date.parse(a.at);
@@ -90,10 +91,16 @@ function planData(state, { full = false } = {}) {
 const stepsOf = (model) => model.panel || model.goal.steps;
 
 function planOf(state) {
-  const dir = state.store.dir, sig = require("./state-cache").filesSignature(dir), old = planKept.get(dir);
-  if (old?.sig === sig) return old;
-  const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot: { list: state.list, plan: state.plan, view: state.list.view, drift: state.drift, memo: state } }).model;
-  const { tracks } = model, goal = { steps: stepsOf(model) }, list = state.store.read(), items = new Map(list.items.map((item) => [item.id, item]));
+  const dir = state.store.dir, root = state.root || state.store.root, at = Date.now(), heads = require("./branch-heads").headsSignature(root);
+  const settings = require("../lib/workflow-mode").keptSettings(root);
+  const sig = `${require("./state-cache").filesSignature(dir)}|${heads}`, old = planKept.get(dir);
+  let branches = branchKept.get(dir);
+  const sameHeads = branches?.sig === heads && at - branches.at < 60000;
+  if (old?.sig === sig && old.settings === settings && sameHeads) return old;
+  if (!sameHeads) branchKept.set(dir, branches = { sig: heads, at, memo: {} });
+  const snapshot = { list: state.list, facts: state.facts, checks: state.checks, settings, plan: state.plan, view: state.list.view, drift: state.drift, memo: branches.memo };
+  const model = require("../story/cli-status").build(state.store, { modelOnly: true, snapshot }).model;
+  const { tracks } = model, goal = { steps: stepsOf(model) }, list = state.list, items = new Map(list.items.map((item) => [item.id, item]));
   const next = goal.steps.find((step) => !step.done && !step.hold), story = items.get(next?.story); // a typed step may have no story: its text is Next
   const lit = (row) => WORK.includes(stageOfStory({ list, items, model }, row.id)); // the bar's highlight: any open story of the track
   const plan = { tracks: tracks.map((track) => { const rows = [...track.rows, ...(track.later || [])], merged = track.mergedCount || 0;
@@ -103,7 +110,7 @@ function planOf(state) {
   ...(list.line ? { startedAt: list.line.at } : {}), ...(story ? { next: { id: story.id, short: shortOf(story) } } : next ? { next: { short: next.text } } : {}) };
   const session = sessionOf(state, list);
   if (session) Object.assign(plan, { detoursTotal: session.detours.length, doneTotal: session.done.length, mergedTotal: session.done.filter((one) => one.pr).length });
-  const kept = { sig, plan, model, list, facts: state.facts, items, line: list.line, session };
+  const kept = { sig, settings, plan, model, list, facts: state.facts, items, line: list.line, session };
   planKept.set(dir, kept);
   return kept;
 }
