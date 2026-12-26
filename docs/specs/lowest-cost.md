@@ -199,6 +199,7 @@ Rules (`test/unit/cost.test.js`): which command names a story; a PR number is no
 Test files: `test/lib/record-all.test.js`, `test/story/took-line.test.js`, `test/unit/cost.test.js`
 
 ## Status
+- 26-12: tests first: the commit "Tests first: count everything first (#1247) (failing)".
 - 26-12: refreshed against `origin/main` 10c49693, measured, critiqued. Not agreed. Next: the questions.
 - Not tried: the first read of a large record; the built line from `store.js`; answer time from the records here (the critic measured 13.94 h by value 1's rule).
 

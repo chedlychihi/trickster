@@ -48,7 +48,7 @@ test("an unknown first word is outcome ended; a forged role is sanitised", (t) =
   assert.deepEqual(rows.map((row) => row.role), ["unknown", "unknown"]);
 });
 
-test("a missing, linked, foreign or huge transcript gives tokens null, still a row, and never fails the hook", (t) => {
+test("a missing, linked or foreign transcript gives tokens null, still a row, and never fails the hook", (t) => {
   const s = setup(t, null);
   // outside the projects folder, in the test's own temp folder (spaces, non-ASCII)
   const away = fs.mkdtempSync(path.join(os.tmpdir(), "outside é "));
@@ -61,14 +61,18 @@ test("a missing, linked, foreign or huge transcript gives tokens null, still a r
   // a file link only where this machine lets the test make one (Windows needs Developer Mode)
   try { fs.symlinkSync(outside, s.file); files.push(s.file); } catch (error) { if (error.code !== "EPERM") throw error; }
   fs.writeFileSync(path.join(s.config, "projects", "p", "note.txt"), usage("m1", 1, 1));
-  const big = path.join(s.config, "projects", "p", "big.jsonl");
-  fs.writeFileSync(big, `${usage("m1", 1, 1)}\n`);
-  fs.truncateSync(big, 51 * 1024 * 1024);
-  files.push(big, "\\\\host\\share\\x.jsonl", 7);
+  files.push("\\\\host\\share\\x.jsonl", 7);
   for (const file of files) assert.equal(stop(s, { agent_transcript_path: file, agent_id: `i${String(file).length}` }).status, 0);
   const rows = rowsOf(s.p);
   assert.equal(rows.length, files.length);
   assert.ok(rows.every((row) => row.tokens === null), "no readable transcript: null tokens");
+});
+
+// #1247 (docs/specs/lowest-cost.md, value 1): the host's helper writes no row
+test("a helper with no role, tokens or time writes no row", { timeout: 120000 }, (t) => {
+  const s = setup(t, null);
+  assert.equal(stop(s, { agent_type: "", agent_id: "h1", agent_transcript_path: path.join(s.config, "none.jsonl") }).status, 0);
+  assert.equal(rowsOf(s.p).length, 0);
 });
 
 test("a 40 MB line is dropped and the other lines still count", (t) => {
