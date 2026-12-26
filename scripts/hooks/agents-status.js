@@ -184,7 +184,7 @@ function stopped(input, ctx) {
     if (invalid) bad.push({ line: `fact: ${one.kind}`, kind: one.kind, why: invalid }); else fact(ctx, id, one.kind, { agentId, ...one.data, ...(one.kind === "built" ? { ...handoffOf(id, ctx), ...proof.data, ...concerns } : {}) });
   }
   const kept = require("./fact-refusals"), last = bad.findLast((one) => ["tests-written", "built"].includes(one.kind)); // #1001: the evidence for `story refact`, the refusal's note
-  kept.keep(ctx, id, agentId, [...kept.linesOf(input.last_assistant_message).slice(-8), ...(mine?.lines || [])], open);
+  kept.keep(ctx, id, agentId, [...kept.linesOf(input.last_assistant_message).slice(-8), ...(mine?.lines || [])], { first: report, open });
   if (last && !mine?.handed) kept.logCause(ctx, id, agentId, last.why, false);
   // no fact line of that kind (and no bad one): the first line still decides, as before the fact lines
   if (!claimed && !blocked("built") && BUILDS.includes(role) && built().saysDone(report)) {

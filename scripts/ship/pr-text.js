@@ -5,6 +5,7 @@ const path = require("node:path");
 const { gh } = require("../lib/gh");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 
+const PLACEHOLDER = "A builder works on this story."; // the body of the end check's draft (lanes/check-github.js)
 const norm = (text) => String(text ?? "").replace(/\r\n?/g, "\n").trim();
 
 /** The title and text go to GitHub (#1293): the secret scan's refusal lines, or "" */
@@ -15,18 +16,21 @@ function secretsIn(title, bodyFile) {
 
 /** `pr`: as `pr list` shows it (with `body`); `created`: this ship just opened it with the body file */
 function sendText(ctx, { repo, pr, title, bodyFile, created }) {
-  const file = path.join(ctx.state, "pr-texts.json"), saved = readJson(file, {}), key = `${repo}#${pr.number}`;
+  const file = path.join(ctx.state, "pr-texts.json"), saved = readJson(file, {}), key = `${repo}#${pr.number}`, pending = `${key} pending`;
   const body = norm(fs.readFileSync(bodyFile, "utf8")), last = saved[key], now = norm(pr.body);
   // read again under the lock: another ship may have saved its PR's text during the gh call
-  const keep = () => withLock(file, () => writeJson(file, { ...readJson(file, {}), [key]: body }));
+  const save = (change) => withLock(file, () => { const all = readJson(file, {}); change(all); writeJson(file, all); });
+  const keep = () => save((all) => { all[key] = body; delete all[pending]; });
   if (created) return keep();
-  // nothing sent from here yet: a draft holds the end check's placeholder, an open PR's text may be a person's
-  const theirs = now !== body && (last === undefined ? !pr.isDraft : now !== last);
-  if (theirs && body !== last) console.log(`PR ${pr.number}: its text on GitHub is not what ship sent last, kept; change it there`);
-  const send = !theirs && (pr.isDraft || now !== body);
+  // ours: what was sent last, or was about to be; nothing saved: only a draft's placeholder (or no text) is
+  const ours = now === body || now === last || now === saved[pending]
+    || (last === undefined && saved[pending] === undefined && pr.isDraft && (!now || now === PLACEHOLDER));
+  if (!ours && body !== last) console.log(`PR ${pr.number}: its text on GitHub is not what ship sent last, kept; change it there`);
+  const send = ours && (pr.isDraft || now !== body);
   const args = [...(pr.isDraft ? ["--title", title] : []), ...(send ? ["--body-file", bodyFile] : [])];
+  if (send) save((all) => { all[pending] = body; }); // before the edit: a text sent is never taken for a person's
   if (args.length) gh(["pr", "edit", String(pr.number), "--repo", repo, ...args], { cwd: ctx.root });
-  if (!theirs) keep();
+  if (ours) keep();
 }
 
-module.exports = { sendText, secretsIn };
+module.exports = { sendText, secretsIn, PLACEHOLDER };

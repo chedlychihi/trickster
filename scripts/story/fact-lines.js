@@ -33,15 +33,31 @@ function factOf(line, role) {
 const FOR_YOU = /^for-you:\s*/i;
 const TECHNICAL = [/\b(?=[0-9a-f]*\d)[0-9a-f]{7,}\b/i, /[\w.-]+[\\/][\w.-]+|\b[\w-]+\.(js|jsx|json|md|css|ts|py|png|txt|yml)\b/i, /#\d/, /`/, /\b[A-Z]+_[A-Z_]+\b|\b(DONE|PARTIAL|BLOCKED|NEEDS_CONTEXT|APPROVED|CHANGES|GREEN|RED)\b/];
 const plainOf = (words) => (words && [...words].length <= 140 && !TECHNICAL.some((one) => one.test(words)) ? words : undefined);
-// #1293: `open: <what>` names what must stop the automatic ship, `open: none` says nothing does; read in any markdown dress
-const OPEN = /^(?:(?:[>#*+-]|\d+[.)]|\[[ xX]?\])\s*)*[*_`]*open[*_`]*\s*:[*_`]*\s*/i;
+// #1293: `open: <what>` names what must stop the automatic ship, `open: none` says nothing does; read in any markdown dress,
+// as a table row, or as the lines under an `Open` heading
+const OPEN = /^(?:(?:[>#*+|-]|\d+[.)]|\[[ xX]?\])\s*)*[*_`]*open[*_`]*\s*[:|][*_`]*\s*/i;
+const OPEN_HEAD = /^#+\s*[*_`]*open[*_`]*$/i;
+const TRAILER = /^(#|(fact|verdict|for-you|not run|probe|processes left):)/i;
+const NONE = /^none\.?(\s*\([^()]*\))?\.?$/i;
+
+/** The lines under an `Open` heading, up to a blank line, the next heading or the report's trailing lines */
+function sectionOf(lines) {
+  const said = [];
+  for (const line of lines) {
+    if (TRAILER.test(line) || OPEN.test(line) || (!line && said.length)) break;
+    if (line) said.push(line.replace(/^(?:(?:[>*+|-]|\d+[.)]|\[[ xX]?\])\s+)*[*_`]*/, ""));
+  }
+  return said.length || lines.some((line) => OPEN.test(line)) ? said : [""];
+}
 /** The lines that count as a report: a for-you or open line alone never does */
 const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line) && !OPEN.test(line));
 
-/** The one reading of a report's raw text, wherever its `open:` lines stand: the open problem, "" for none, null when it says nothing */
+/** The one reading of a report's raw text, wherever its open lines stand: the open problem, "" for none, null when it says nothing */
 function openOf(text) {
-  const said = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => OPEN.test(line)).map((line) => line.replace(OPEN, "").replace(/[*_`\s]+$/, ""));
-  const problem = said.find((one) => !/^none\.?$/i.test(one));
+  const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim());
+  const said = lines.flatMap((line, at) => (OPEN.test(line) ? [line.replace(OPEN, "")] : OPEN_HEAD.test(line) ? sectionOf(lines.slice(at + 1)) : []))
+    .map((one) => one.replace(/[*_`|\s]+$/, ""));
+  const problem = said.find((one) => !NONE.test(one));
   return problem === undefined ? (said.length ? "" : null) : problem || "(not named)";
 }
 
