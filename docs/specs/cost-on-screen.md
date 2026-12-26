@@ -2,8 +2,8 @@
 # Time a story took, on screen (#1312)
 
 Feature: the story window says how long a story took, and shows its steps on a click.
-Targets: `docs/specs/pictures/time-it-took.png@48b6ef8` (owner confirmed 26-12; its words and numbers are the picture's). Way: short
-States: not started, first agent at work, being built, merged, closed, partly measured, not measured, tokens on; narrow none: the dashboard is desktop only
+Targets: `docs/specs/pictures/time-it-took.png@48b6ef8` (owner confirmed)
+States: full docs/specs/pictures/time-it-took.png; empty none: a story with no measured run shows no line; narrow none: the dashboard is desktop only
 Components: new story-time (nearest: the folding line of `Opener.jsx`); same story-line, History row
 Goal: the user sees what a finished piece of work cost in time.
 Concepts: problem cost attribution; design progressive disclosure; implementation none known; code `readCosts`, the run log `runs.jsonl`
