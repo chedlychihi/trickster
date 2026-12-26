@@ -13,7 +13,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
-1. **Spec Q&A**: a Feature starts with its scope round (rule `feature-spec`: at most 3 questions on the goal, who it is for and what stays out); then run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
+1. **Spec Q&A**: a Feature, or a fix that changes how something works, starts with its scope round (rule `feature-spec`: at most 3 questions on the goal, who it is for and what stays out), recorded with `--first-round`; then run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
    taking first, the rest on demand. No pick, or only dates older than `referenceMaxAgeDays` (default 180 days):
    offer suggestions with skill `references` before the first question tool round; offer new research for stale
    picks. The user picks in one round, recorded by the CLI; `trickster:researcher` runs in the background while the
