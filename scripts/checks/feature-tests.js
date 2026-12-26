@@ -86,7 +86,7 @@ function checkFeatureTests({ story, config, commits, fact, factCommit, branch, n
   if (exempt(commits, config, net)) return [];
   if (branch && fact?.data?.branch !== branch) fact = factCommit = null;
   const problems = [];
-  if (!fact) problems.push("missing tests-written fact");
+  if (!fact) problems.push(UNRECORDED);
   else if (!factCommit) problems.push("tests-written commit does not exist in git");
   const { tests } = testsFirst(commits, config);
   if (!tests.length) problems.push('branch needs a commit with a "Tests first:" line adding or changing a test file before its first code commit');
@@ -145,7 +145,12 @@ function netFiles(root, store, branch) {
 /** Whether the branch is exempt from tests-first (test-only or docs-only); an unreadable diff throws, the caller refuses */
 const branchExempt = (root, store, branch) => exempt(branchCommits(root, store, branch), store.config, netFiles(root, store, branch));
 
-function inspectFeatureTests(root, store, story, { factBranch } = {}) {
+const UNRECORDED = "missing tests-written fact";
+/** #1386: the missing recorded fact is the only cause (the "counts as a fix" heading line does not count) */
+const onlyUnrecorded = (problems) => problems.includes(UNRECORDED) && problems.every((line) => line === UNRECORDED || / counts as a fix: tests first$/.test(line));
+
+// `endCheck`: asked by the builder's end check, which runs before the report that records the fact (off the full chain only)
+function inspectFeatureTests(root, store, story, { factBranch, endCheck = false } = {}) {
   if (!mayNeedTests(story, store.config)) return [];
   const named = factBranch || (story.link?.branch !== "HEAD" ? story.link?.branch : undefined);
   const fact = testsWrittenOf(store, story.id, named);
@@ -156,7 +161,11 @@ function inspectFeatureTests(root, store, story, { factBranch } = {}) {
   const ref = story.link?.branch || fact?.data?.branch || "HEAD";
   const problems = checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), fact, factCommit, branch: named, net: netFiles(root, store, ref) });
   // #1314: a hotfix needs no stored fact, and only while its diff at this ref still fits: a branch that grew is judged again
-  return problems.length && !fact && require("./hotfix").hotfixOf(root, store, story, ref).fits ? [] : problems;
+  if (problems.length && !fact && require("./hotfix").hotfixOf(root, store, story, ref).fits) return [];
+  if (!endCheck || !onlyUnrecorded(problems) || require("../story/cards").fullChain(store, story)) return problems;
+  const first = testsFirst(branchCommits(root, store, ref), store.config).tests[0];
+  console.log(`#${story.id}: tests-written not recorded yet; your report must end with fact: tests-written branch=${named || ref} commit=${first.hash} failing=<n>; ship asks for it`);
+  return [];
 }
 
 function run(root, store, id, { out = console.log, err = console.error } = {}) {
@@ -168,4 +177,4 @@ function run(root, store, id, { out = console.log, err = console.error } = {}) {
   return 0;
 }
 
-module.exports = { laterTests, isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, isDocsFile, mayNeedTests, branchExempt, inspectFeatureTests, baseRef, run };
+module.exports = { laterTests, isTestFile, isTestSource, isCodeFile, checkFeatureTests, testsFirst, branchCommits, testOnly, docsOnly, exempt, isDocsFile, mayNeedTests, branchExempt, inspectFeatureTests, onlyUnrecorded, baseRef, run };
