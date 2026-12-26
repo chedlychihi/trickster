@@ -51,7 +51,7 @@ Part A, shipping works again:
    - **Old state is silent on the first day.** `openSteps` first drops each story that is done, merged after its last `built`, resolved, on hold or in the Inbox, and a `built` older than `state.retentionDays` (its ship row is gone).
 2. **Every way to `built` counts.** The fact is recorded at the agent's end, by the Codex collect, by the re-read of a report and by the check in Light mode; each asks value 1 right after.
    - No saved hand-off: branch from the fact, worktree from `git worktree list`, text from `<handoffDir>/<id>-pr-body.md`. No text: a call.
-   - A later ship sends a changed text file, never over a text edited on GitHub (#1264).
+   - A later ship sends a changed text file, never over a text edited on GitHub (#1264); a draft's empty text or placeholder is always replaced.
    - Light never ships by itself: the call goes to the main conversation.
 3. **"Built with concerns" goes to the main conversation first.** The `built` fact keeps `concerns: true` and no ship starts when the report names an open problem (`open: <what>`, #1293); `open: none` ships, and `DONE_WITH_CONCERNS` without the line ships only with a green end check. Settled: a new `built` head, or the main conversation ships it.
 4. **The watch wakes the conversation.** `trickster agents --watch --session <id>` also ends when a ship or a run of this session's story has a result, and prints its new lines. A green run somebody already said prints no result line and ends it only for a new call (#1382).

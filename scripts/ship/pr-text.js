@@ -22,9 +22,8 @@ function sendText(ctx, { repo, pr, title, bodyFile, created }) {
   const save = (change) => withLock(file, () => { const all = readJson(file, {}); change(all); writeJson(file, all); });
   const keep = () => save((all) => { all[key] = body; delete all[pending]; });
   if (created) return keep();
-  // ours: what was sent last, or was about to be; nothing saved: only a draft's placeholder (or no text) is
-  const ours = now === body || now === last || now === saved[pending]
-    || (last === undefined && saved[pending] === undefined && pr.isDraft && (!now || now === PLACEHOLDER));
+  // ours: what was sent last, or was about to be; a draft's placeholder (or no text) always, also after a failed edit
+  const ours = now === body || now === last || now === saved[pending] || (pr.isDraft && (!now || now === PLACEHOLDER));
   if (!ours && body !== last) console.log(`PR ${pr.number}: its text on GitHub is not what ship sent last, kept; change it there`);
   const send = ours && (pr.isDraft || now !== body);
   const args = [...(pr.isDraft ? ["--title", title] : []), ...(send ? ["--body-file", bodyFile] : [])];
