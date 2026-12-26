@@ -47,6 +47,7 @@ async function staticGreen(ctx, opts) {
     }
   }
   if (isEndCheck(opts) && !problems.length) problems.push(...await require("../checks/early-tests").run(ctx, { base, files }));
+  if (problems.length && ctx.cause) ctx.cause.reason = `End check red before any lane: ${problems[0]}`;
   if (problems.length) console.error(["End check red before any lane (ship or CI would refuse these):", ...problems.map((line) => `- ${line}`)].join("\n"));
   return !problems.length;
 }

@@ -86,14 +86,14 @@ function gapsOf(lines) {
 
 const FINDING = /^\s*(?:(?:[-*]|\d+[.)])\s+)?((?=[^\s:]*[./\\])[^\s:]+:\d+(?::\d+)?:?(?:\s.*)?)$/;
 // the backticks or bold around a line's leading path, with or without its line number
-const MARKED = /^(\s*(?:(?:[-*]|\d+[.)])\s+)?)(?:\*\*|`)+([^\s`*]+)(?:\*\*|`)+/;
+const MARKED = /^(\s*(?:(?:[-*]|\d+[.)])\s+)?)(?:\*\*|`)+([^\s`*]+)(?:\*\*|`)+((?::\d+){0,2}:?)(?:\*\*|`)*/;
 
 /** The findings a report lists: its lines that start `<file>:<line>` (bulleted or numbered; the path may be in backticks or bold), each clipped to 200 characters, at most 20 */
 function findingsOf(text) {
   let later = false;
   const found = [];
   for (const raw of String(text ?? "").split(/\r?\n/)) {
-    const line = raw.replace(MARKED, "$1$2");
+    const line = raw.replace(MARKED, "$1$2$3");
     if (/^\s*(?:#{1,4}\s*)?Later:/i.test(line)) { later = true; continue; }
     if (/^\s*(?:#{1,4}\s*)?(?:Must-fix|Findings|Processes left|verdict):/i.test(line)) later = false;
     const finding = FINDING.exec(line)?.[1];

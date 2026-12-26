@@ -76,7 +76,7 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
       code = verdict.code; reason = verdict.state; lanes = required;
       if (["green", "red"].includes(verdict.state)) answer = verdict.state;
       red = verdict.red;
-      if (answer === "red" && ctx.cause) ctx.cause.redFiles = red?.length ? red.map((one) => one.file || one.lane) : required;
+      if (answer === "red" && ctx.cause) ctx.cause.redFiles = verdict.names;
       if (code === 0) console.log(`Check green on GitHub at ${sha.slice(0, 9)} ${pr.url || ""}`);
       return code;
     } catch (error) { return stop(3, `GitHub not reachable: ${error.message}; ${AGAIN}`); }
