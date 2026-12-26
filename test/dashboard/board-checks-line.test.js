@@ -182,7 +182,9 @@ test("part 3: of two red parts the one outside the required checks is named, rea
   const both = w.add("Summary and unit red"), alone = w.add("Only the summary red");
   w.patch(both, { link: { branch: "feature/both", pr: 61 } });
   w.patch(alone, { link: { branch: "feature/alone", pr: 62 } });
-  const gh = github(t, w, [pr(61, "feature/both", [["all green", "FAILURE"], ["unit", "FAILURE"]]), pr(62, "feature/alone", [["all green", "FAILURE"], ["unit", "SUCCESS"]])], LOG);
+  const newer = pr(62, "feature/alone", [["all green", "FAILURE"], ["unit", "SUCCESS"]]);
+  for (const check of newer.statusCheckRollup) check.startedAt = ago(4); // the other red row stands first and opens by itself: its lines and pressed part are on the page too
+  const gh = github(t, w, [pr(61, "feature/both", [["all green", "FAILURE"], ["unit", "FAILURE"]]), newer], LOG);
   const dashboard = await w.server();
   const rows = await poll(async () => { const got = (await stateOf(dashboard)).prChecks?.rows; return got?.length === 2 && got.every((one) => one.lines) && got; }, "both rows with lines");
   const of = (number) => rows.find((one) => one.pr === number);
@@ -191,9 +193,10 @@ test("part 3: of two red parts the one outside the required checks is named, rea
   assert.deepEqual(logReads(gh).map((args) => args[args.indexOf("--job") + 1]).sort(), ["611", "620"]);
   const page = await open(t, dashboard);
   await section(page, "checks", "[data-check]");
-  openRow(rowOf(page, `${CHECKS} [data-check]`, both));
-  await page.until(() => words(need(page, CHECKS)).includes("not ok 1 - cart total"), 6000, "the lines of the named part");
-  assert.equal(page.$(`${CHECKS} [data-lane][aria-pressed="true"]`).getAttribute("data-lane"), "unit");
+  const row = () => rowOf(page, `${CHECKS} [data-check]`, both); // this row's only: rows stand open beside each other (#1316)
+  openRow(row());
+  await page.until(() => words(row()).includes("not ok 1 - cart total"), 6000, "the lines of the named part");
+  assert.equal(row().querySelector('[data-lane][aria-pressed="true"]').getAttribute("data-lane"), "unit");
 });
 
 test("part 3: lines that could not be read offer Try again, which reads them again", { timeout: 120000 }, async (t) => {
