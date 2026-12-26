@@ -1,0 +1,1 @@
+- A small proven fix (a hotfix: one code file, a failing test first, nothing risky) ships without a spec in every work mode, also past a folder another story claims when the trial merge is clean (#1314).
