@@ -16,7 +16,9 @@ Part of `one-audit.md`, Touches.
 | `test/docs/test-audit.test.js` | keep | must still pass | A1 |
 | `test/story/test-audit-offer.test.js` | update | offer line, 30 days, 20 files | A2 |
 
-## Later parts (Spec values 11 and 12 in full)
+## Spec values
+
+Values 11 and 12 in full.
 
 11. **Screens** (part C, own spec):
     - Any screen of the project, on request: one list, worst first (what is wrong, where, suggested fix). Nothing changes until rows are ticked.
@@ -25,3 +27,11 @@ Part of `one-audit.md`, Touches.
     - Every redesign starts with the same reading (the `Problems:` run), unasked.
     - A project without screens does not get the topic. Talked through with the owner before any build.
 12. **Why slow** (part D, own spec, topic tests), rows in the same table: (1) a test much slower on one system than another; (2) a file above about half its time limit, before it turns red; (3) what it waits for: disk, process starts, work repeated for every item; (4) is the product slow or only the test. 1 and 2 come from times GitHub already has, without an agent; only the worst few files are looked into. Lane dealing by time too, if still needed.
+
+## Test plan
+
+None: see `one-audit.md`.
+
+## Status
+
+None: see `one-audit.md`.

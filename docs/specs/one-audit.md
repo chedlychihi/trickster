@@ -146,7 +146,7 @@ Owner: first topics dead weight (unused files, parts, old specs), tests (the tes
 | `docs/onboarding.md`, `skills/where/SKILL.md` | new words and ledger | none |
 | `skills/orchestrate/batch.md` (A2), `docs/features/` (the map's page) | one line each | none |
 
-**Gone or changed**: changed `trickster audit` words in a set-up project (A1); changed offer line (A2).
+**Gone or changed**: changed `uses or touches` (A1); changed `offer a test audit` (A2).
 
 **Old tests**: `one-audit-data.md`.
 
