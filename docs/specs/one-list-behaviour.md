@@ -2,8 +2,10 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: to draw, one sheet by `trickster:ux-reviewer`: an opened row whole, a resting list with the bottom fade, a list that has the wheel, each also narrow; the rest is today's board (`board-look.md`).
+Targets: docs/specs/pictures/one-list-behaviour-1.png@7ad10dc; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
 Way: short
+States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
+Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@7ad10dc (measured height, a fade at rest, an outline with the wheel); same section header; same needs row; same done row; same list foot
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and leave the wheel to the page until you click into them.
@@ -176,8 +178,6 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 | #1411 tiles | `sizes.js`, `Section.jsx`, `Board.jsx`, `Tools.jsx` (Edit layout button), `Done.jsx`, `PlanStrip.jsx`, `board.css`, built assets | spec only now; A first, so tiles measure content the same way |
 | #1412 server speed | built assets at most (`fast-dashboard-server.md` names server files only) | first; it shortens every late read |
 
-Rows 7, 9, 10 (grips): #1411.
-
 ## Alternatives and non-goals
 
 | Choice | Why not, or why |
@@ -187,7 +187,7 @@ Rows 7, 9, 10 (grips): #1411.
 | Focus as the owner | a script returning focus would hand a list the wheel |
 | `overflow-anchor` alone for part C | anchors the top of the view, not the pointer; Safari lacks it |
 
-Not included: a new look, dragging and tiles (#1411), server speed (#1412), the columns' sideways scroll, the story panel's boxes.
+Not included: a new look, dragging, tiles and grips (rows 7, 9, 10; #1411), server speed (#1412), the columns' sideways scroll, the story panel's boxes.
 
 ## Design probe
 
@@ -257,4 +257,4 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 
 ## Status
 
-- 26-12: critic read, 8 findings in. Next: open question 1 with the drawing, then `Targets:`, `States:`, `Components:`.
+- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px of the panel's colour and lies over the links of a row, which stand at `z-index: 1`. The outline stands just outside the box, so it covers neither rows nor bar. Opening a row by a click also gives its list the outline (sheet A). The scroll bars are drawn by hand. Next: the owner's look.
