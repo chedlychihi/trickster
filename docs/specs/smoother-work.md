@@ -4,6 +4,10 @@
 Feature: smoother work
 Goal: agents find the way out of a refusal at once, and the numbers trickster shows are true.
 Concepts: problem false positive; design actionable error message; implementation none known; code none known
+What it is: A refused agent is told what to do instead, and the numbers you read say what they measure.
+Why: Many refusals said only what cannot be checked, so agents tried again in other forms.
+How it works for you: You do nothing, because the refusal line itself names the way out, such as the Write tool.
+What changes: Agents find the way out of a refusal at once, and nothing new is refused or let through.
 Who: every agent run; the user who reads the recap, the retro and the check.
 Targets: none (no screen change).
 Flow:
@@ -180,4 +184,4 @@ Critic: spec-reviewer 26-12 at 30aff354, 8 findings
 Owner: recommended answers, unattended 26-12, values e79c168a, main 62ef7232b
 
 ## Status
-- Numbers and The last line: merged in pull request 684. "The refusal line" (#1223): tests first in the commit "Tests first: the refusal line (failing)"; next the build.
+- Numbers and The last line: merged in pull request 684. "The refusal line" (#1223): built on its branch.

@@ -67,7 +67,7 @@ chose (01-12) to stop parsing deeper and refuse instead.
   git with no literal subcommand) and `echo a | xargs -I{} bash -c 'git {}'` (xargs's replace string inside a nested
   git call) are refused.
 - Refused (exit 2) when a runner call's scope holds a trigger word. Message: `git-flags: <word> reached through
-  <runner> can't be checked; run it as a plain command: <word> …`.
+  <runner> can't be checked; run it as a plain command: <word> …` (backstop, interpreter code: `smoother-work.md` value 6).
 - Substitutions `$(…)`, backticks, `<(…)`, `>(…)`, PowerShell `$(…)`: read level by level, each body as a plain
   command line with the plain checks (so `echo "$(git commit --no-verify)"` refuses by the flag check); the budget
   bounds the depth. A substitution is never refused for nesting itself; only a runner call inside it is. A heredoc or
