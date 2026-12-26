@@ -74,4 +74,16 @@ async function older(dir, names, input, env, budget, safety) {
   return { answer: names.length === 1 ? answers[0] || {} : join(answers), lost, asToday: true };
 }
 
-module.exports = { diskPaths, absorb, join, hasMain, older };
+/** #1204: after safety hook `hook` crashed or was lost, refuses a subagent's shell call or write (writes the line, true). Only
+ * in a trickster project (a plain file check, no git start); asked only then, never on a healthy call */
+function stopsAgent(hook, input, cause, folder = process.env.CLAUDE_PROJECT_DIR || process.cwd()) {
+  let call;
+  try { call = JSON.parse(input); } catch { return false; }
+  if (call?.hook_event_name !== "PreToolUse" || !call.agent_id || !/^(?:Bash|PowerShell|Monitor|Write|Edit)$/.test(call.tool_name)) return false;
+  for (let dir = path.resolve(folder); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, "trickster.config.json"))) return process.stderr.write(`Blocked: the ${hook} check crashed: ${cause}. Report this line in your hand-off.\n`), true;
+    if (dir === path.dirname(dir)) return false;
+  }
+}
+
+module.exports = { diskPaths, absorb, join, hasMain, older, stopsAgent };
