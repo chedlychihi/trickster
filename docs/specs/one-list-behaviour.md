@@ -2,7 +2,7 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: docs/specs/pictures/one-list-behaviour-1.png@608932b; not confirmed yet. A an opened row whole, B lists at rest, one row pointed at, C the list that has the wheel, each in a wide and a narrow desktop window, D a board column at rest; the rest is today's board (`board-look.md`)
+Targets: docs/specs/pictures/one-list-behaviour-1.png@608932b (owner confirmed); by their night answer of 26-12 ("after it take recommended screens too"), picture sent 27-12, not looked at yet. A an opened row whole, B lists at rest, one row pointed at, C the list that has the wheel, each in a wide and a narrow desktop window, D a board column at rest; the rest is today's board (`board-look.md`)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
 Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@608932b (measured height, a fade, one slim bar: quiet at rest, bright with the wheel); same section header; same needs row; same done row; same list foot
@@ -205,4 +205,4 @@ Draft read: ux-reviewer 26-12 at bfb2883d8, improved at 70a1f0fd5, 5 findings, a
 ## Status
 
 - 26-12: critic read, 8 findings in.
-- 27-12: the builder's read, 8 findings in; the rules of each part moved to `one-list-behaviour-parts.md`; the sheet's lists really scroll. Opening a row by a click also gives its list the wheel (sheet A). Next: the owner's look.
+- 27-12: the builder's read, 8 findings in; the rules of each part moved to `one-list-behaviour-parts.md`; the sheet's lists really scroll. Opening a row by a click also gives its list the wheel (sheet A). The draft read has 0 findings. The owner answered the questions on 26-12 and lets the night take recommended screens; the picture was sent to them, a remark of theirs goes first.
