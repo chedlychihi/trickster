@@ -22,7 +22,7 @@ Ends / cleanup: none: nothing new is stored.
 Settings: none
 Notifications: none
 Reuse: the existing test, moved as it is; the docs lane.
-Not included: a general check that every text is measured in the lane of its folder (#1321, its critic found only this one case).
+Not included: a general check that every text is measured in the lane of its folder (#1321; for size limits its critic found only this one case).
 Open questions: none.
 
 ## Use cases
@@ -41,7 +41,7 @@ Leaving and off: none: nothing to switch off.
 | A | the rule fits and is measured where it changes | 2 |
 
 ## Spec values
-1. `rules/feature-spec.md` is at most 16157 bytes and 200 lines, as before. No instruction is lost. One sentence goes because it is outdated: "The spec review's picks come in the last round"; the critic now reads before the Q&A, and the Order bullet puts its open points there.
+1. `rules/feature-spec.md` is at most 16157 bytes and 200 lines, as before. No instruction is lost. One sentence goes because it is outdated: "The spec review's picks come in the last round"; the critic now reads before the Q&A, and the Order bullet puts its open points there. The cuts, 16125 bytes together: that sentence; the two intro paragraphs merged; "A Fix has no scope round." into the heading; ", to continue from"; the "already answers" and "Same Q&A outside a spec" lines tightened; "A behaviour refinement starts with its test…" (Workflow step 3 says it); "The owner never writes them from scratch." ("Draft first" says it); the picture path named a second time. "An update" and the labels of the Concepts line stay.
 2. The size test stands in `test/docs/`, with the same limits and checks. The story lane no longer has it.
 
 ## Touches
@@ -77,9 +77,13 @@ None: no code, no format.
 Journey size test in the docs lane (`test/docs/one-pr-per-story-texts.test.js`):
   1. The rule and the skill are at or under their limits; the texts name one pull request per story → fails on main today, passes with the shorter text.
   2. Cleanup: none: nothing is created.
+Before the push, once: the tests in lanes this pull request does not select that read the rule: unit `design-probe-text`, `docs-neutral`, `job-card-builder-check`, `picture-steps`, `spec-use-cases`, `stale-specs`; lib `night-run-rules`; `workflow-gaps`; install `update`.
 Test files: `test/docs/one-pr-per-story-texts.test.js`
 
 ## Critique
+Critic: spec-reviewer 26-12 at a37e8dc1, 2 findings
+- 1: → Spec value 1: every cut is named.
+- 2: → Spec value 1: Test plan names the readers in other lanes, run before the push.
 
 ## Status
-Next: critic, tests first, fix. Build items: 2.
+Done: spec, critic. Next: tests first, fix. Build items: 2.
