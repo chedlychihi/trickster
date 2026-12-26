@@ -27,7 +27,7 @@ Leaving and off: none: no setting, the person's own terminal runs no plugin hook
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | A guard that cannot judge | 4: cause on crash lines; `fact-guard` catch; stub check; tests and docs |
+| A | A guard that cannot judge | 4 |
 ## Measured today
 Real stub, temporary projects, injected faults, 26-12, `main` efed4ac0. `run` = the call goes on, `no` = refused. `(a)` = a subagent's call.
 
