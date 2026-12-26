@@ -2,7 +2,10 @@
 // story #2's stopped ship ends it, so a silent green is seen without waiting.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { world, shipped, stoppedSecond, put, gitIn } = require("../helpers/next-step");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
+const { world, shipped, stoppedSecond, until, read, put, gitIn } = require("../helpers/next-step");
 
 const T = { timeout: 120000 };
 const GREEN = /"A change" \(#1\): run green/;
@@ -88,4 +91,58 @@ test("a red run ends the watch while a reviewer works on the commit", T, async (
   shipped(p, "fail");
   reviewing(p);
   assert.match(await once(p), /"A change" \(#1\): run red/);
+});
+
+test("a silent green still prints a call not told yet", T, async (t) => {
+  const p = world(t);
+  shipped(p, "pass");
+  const output = await once(p);
+  assert.match(output, REVIEW);
+  assert.doesNotMatch(output, GREEN);
+});
+
+test("a green run after \"no run comes\" at the same head is told", T, async (t) => {
+  const p = world(t);
+  shipped(p, "cancel");
+  assert.match(await once(p), /"A change" \(#1\): no run comes/);
+  p.pull([p.check("pass")]);
+  assert.match(await once(p), GREEN);
+});
+
+test("a main card-reviewer verdict keeps the lens calls", T, async (t) => {
+  const p = world(t);
+  shipped(p, "pass");
+  const stories = read(path.join(p.state, "stories.json"));
+  stories.items[0].route = { path: "risky" };
+  put(p.state, "stories.json", JSON.stringify(stories));
+  moved(p, "Merge of the base");
+  verdict(p, "APPROVED");
+  assert.match(await once(p), /Lens: performance/);
+});
+
+test("a blocked reviewer judged nothing: the green run is told", T, async (t) => {
+  const p = world(t);
+  shipped(p, "pass");
+  moved(p, "Merge of the base");
+  verdict(p, "BLOCKED");
+  stoppedSecond(p);
+  assert.match(await once(p), GREEN);
+});
+
+test("a merge that runs holds the watch, and its refusal is told", T, async (t) => {
+  const p = world(t);
+  shipped(p, "pass");
+  verdict(p, "APPROVED");
+  const on = p.run("switch", ["autoMerge", "on"], { cwd: p.main });
+  assert.equal(on.status, 0, p.say(on));
+  const merge = spawn(process.execPath, ["-e", "setTimeout(() => {}, 100000)"], { windowsHide: true });
+  t.after(() => merge.kill());
+  put(p.state, "merge-state.json", JSON.stringify({ since: new Date(0).toISOString(), starts: { 1: { head: p.head(), pid: merge.pid } } }));
+  put(p.state, "auto-merge-1.log", "trickster: the base moved\n");
+  const watch = p.watching();
+  await until(() => fs.existsSync(path.join(p.state, "watch-s1.json")) || watch.child.exitCode !== null);
+  await new Promise((resolve) => setTimeout(resolve, 1500)); // several polls of 100 ms; a slow start only weakens this, never fails it
+  assert.equal(watch.child.exitCode, null);
+  merge.kill();
+  assert.match((await watch.done).output, /merge refused: the base moved/);
 });
