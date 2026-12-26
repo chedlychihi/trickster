@@ -24,7 +24,7 @@ const { isRelease } = require("../lib/dev-version");
 const ownWrites = require("./own-writes");
 const { readJson, writeJson, withLock, sleep } = require("../lib/artifacts");
 const { trustDir } = require("../lib/main-checkout");
-const { defaultSource, checkSource, tagCommit, fetchTag, differences } = require("./source");
+const { defaultSource, checkSource, tagCommit, fetchTag, differences, redact } = require("./source");
 const { backUp, restore, prune, markRunning, finished, recoverRunning } = require("./backup");
 const { prepareSettings, SETTINGS } = require("./plugin-settings");
 const { playbooks, repairPlaybooks } = require("../lib/playbooks");
@@ -104,9 +104,9 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
   const before = bytesOf(), written = ownWrites.snapshot(committed);
 
   const src = source || defaultSource();
-  out(`Fetching trickster v${VERSION} from ${src}`);
+  out(`Fetching trickster v${VERSION} from ${redact(src)}`);
   const commit = tagCommit(src, VERSION);
-  out(`Source: ${src}, tag v${VERSION} at commit ${commit}`); // shown before anything changes
+  out(`Source: ${redact(src)}, tag v${VERSION} at commit ${commit}`); // shown before anything changes
   const recordFile = path.join(state, "pkg", `v${VERSION}.json`);
   const record = readJson(recordFile, null);
   if (record?.commit && record.commit !== commit) refuse(`refused: the tag v${VERSION} moved to another commit: saved ${record.commit}, now ${commit}. Nothing changed.`);
@@ -147,7 +147,7 @@ function updateNow(root, { source, out = console.log, rename = fs.renameSync, wo
     if (fs.existsSync(copy)) rename(copy, aside);
     rename(staging, copy);
     installed = true;
-    writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: src });
+    writeJson(recordFile, { version: VERSION, commit, sha256: hashDir(copy), source: redact(src) });
     if (!auto) saveSettings(); // --auto changes no committed file: the owner's update writes settings, config and workflow
     if (!auto && !isDeepStrictEqual(unnumbered(next), unnumbered(raw))) writeJson(configFile, next);
     writeJson(path.join(state, MARKER), { format: FORMAT, version: VERSION });

@@ -15,7 +15,7 @@ const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/i;
 const many = (count) => `${count} spec${count === 1 ? "" : "s"}`;
 const late = (done) => done.error?.code === "ETIMEDOUT" || done.status === Bounded.CUT;
 const LIMITS = { push: 120000 };
-const firstLine = (done) => String(done.stderr || done.error?.message || "").trim().split(/\r?\n/)[0];
+const firstLine = (done) => require("../lib/address").redact(done.stderr || done.error?.message || "").trim().split(/\r?\n/)[0]; // #1233; loaded only on a failure
 
 /** A drawing the spec names that lies only in the folder, with its page and style sheet, put on the shelf → failure lines */
 function saveForgotten(root, spec) {
