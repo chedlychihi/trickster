@@ -239,7 +239,7 @@ test("merge --auto on a draft whose check is still running waits, opens the draf
   assert.doesNotMatch(p.say(run), DRAFT);
   assert.equal(p.readies(), 1);
   assert.equal(p.pr().state, "MERGED");
-  assert.equal(gitIn(p.dir, "--git-dir", p.remote, "rev-parse", `${p.tip()}^`).trim(), p.head0, "the merged head is one Version commit on the shipped one");
+  assert.equal(gitIn(p.dir, "--git-dir", p.remote, "rev-parse", `${p.pr().mergeCommit.oid}^2^`).trim(), p.head0, "the merged head is one Version commit on the shipped one");
 });
 
 test("merge refuses a draft it cannot open: says why and pushes nothing; the same command again merges", T, (t) => {
