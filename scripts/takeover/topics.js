@@ -4,8 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
-const { rowFor } = require("../map/read");
-const { isTest } = require("../map/answers");
+const { rowFor, isTest } = require("../map/read");
 const { trustDir } = require("../lib/main-checkout");
 
 const LEDGER = ".trickster-baselines/audit.json"; // tracked, the dead weight rows only: tests and documentation keep their own
@@ -35,8 +34,8 @@ function hashOf(root, file) {
 function readLedger(root) {
   let text;
   try { text = fs.readFileSync(path.join(root, LEDGER), "utf8"); } catch (error) { if (error.code === "ENOENT") return { left: [], stories: {} }; throw error; }
-  let data = null;
-  try { data = JSON.parse(text); } catch { /* refused below */ }
+  let data;
+  try { data = JSON.parse(text); } catch { data = null; }
   if (!data || !Array.isArray(data.left ?? []) || typeof (data.stories ?? {}) !== "object") throw new Error(`${LEDGER} is not readable: fix or restore it`);
   return { ...data, left: data.left ?? [], stories: data.stories ?? {} };
 }

@@ -3,12 +3,11 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { readProject } = require("./read");
+const { readProject, isTest } = require("./read");
 
 const QUESTIONS = ["parts", "uses", "touches", "unused"];
 const PLAIN = /^[a-z][a-z0-9]*$/;
 const MAX_LINES = 400, MIN_USERS = 3, MIN_NAME = 3, NOTE_FILES = 10;
-const isTest = (file) => /(^|\/)tests?\//.test(file) || /(^|\/)(?:[^/]*\.test\.[^/]*|[^/]*_test\.[^/]*|test_[^/]*)$/.test(file);
 const number = (n) => n.toLocaleString("en-US");
 const slashes = (text) => String(text).replace(/\\/g, "/").replace(/^\.\//, "");
 const cap = (list, more = NOTE_FILES) => list.slice(0, more).join(", ") + (list.length > more ? ` and ${list.length - more} more` : "");

@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { readProject, rowFor } = require("./read");
+const { readProject, rowFor, isTest: inTestFolder } = require("./read");
 
 const COVERED = new Set(["JavaScript", "TypeScript", "Python"]);
 const OTHER = /\.(?:rb|php|rs|kt|swift|c|cc|cpp|h|hpp|cs|java|go|scala|lua|sh|ps1|dart|ex|clj|pl|vb|fs|vue|svelte)$/i;
@@ -20,7 +20,7 @@ const BY_RULE = [
   [/(?:^|\/)(?:index\.\w+|__init__\.py)$/, "loaded by its folder's name"],
 ];
 
-const isTest = (file) => require("./answers").isTest(file) || /(^|\/)(__tests__|e2e|fixtures)\/|\.spec\.[^/]+$/.test(file);
+const isTest = (file) => inTestFolder(file) || /(^|\/)(__tests__|e2e|fixtures)\/|\.spec\.[^/]+$/.test(file);
 const stemOf = (file) => path.posix.basename(file).replace(/\.[^.]*$/, "").replace(/\.d$/, "");
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const whole = (name) => new RegExp(`(?<![\\p{L}\\p{N}_$-])${escape(name)}(?![\\p{L}\\p{N}_$-])`, "u");
