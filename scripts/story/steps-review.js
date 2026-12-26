@@ -50,7 +50,10 @@ function callRound(store, facts, head) {
   return [lookCalled(facts, refsOf(facts), store.root) ? "security-reviewer" : "card-reviewer"];
 }
 
-/** "Start …" for every reviewer still owed, `card`: the story's brief */
-const startLines = (missing, card, start) => missing.map((role) => start(role, card)).join(" and ");
+/** "Start …" for every reviewer still owed, `card`: the story's brief; a repair's names the failing test of main (#1288) */
+function startLines(missing, card, start, item) {
+  const brief = item?.repair ? `${card}\nThis repairs a red main: check that test "${item.repair.test}" passes at the PR head.` : card;
+  return missing.map((role) => start(role, brief)).join(" and ");
+}
 
 module.exports = { reviewersFor, reviewOf, callRound, startLines };
