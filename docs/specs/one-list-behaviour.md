@@ -9,11 +9,11 @@ Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@c184cd
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
 What it is: The board's lists show what you open, stay where you read and take the wheel only after a click.
-Why: open rows are cut, sections open in two jerks, arriving news moves your line, and lists take the wheel.
+Why: open rows are cut, sections open in two jerks, news moves your line, lists take the wheel.
 How it works for you: the wheel scrolls the page; click into a list and it scrolls that; click outside or press Esc and it is the page's again. A slim bar marks a list that holds more, bright on the one with the wheel.
-What changes: nothing is cut, a section opens in one movement, the row you point at stays put, small controls behave alike.
+What changes: nothing is cut, a section opens in one movement, the row you point at stays put.
 Who: the owner, all day.
-Use case: the owner reads a list on the board and opens things in it and keeps the place.
+Use case: the owner reads a list and opens things in it without losing the place.
 
 ## Root cause
 
@@ -25,11 +25,11 @@ Use case: the owner reads a list on the board and opens things in it and keeps t
 | The list takes the wheel (5) | every list is its own scroll box (`.scroll`, `.kl`, `.went-list`, `.lns`, `.k-checks .pn ul`, `.done-pair`) |
 | Small differences (12-15) | each part has its own code: the menu closes on Esc only; the filter remounts `Columns`; `.sres` has no largest height; hover, waiting lines and size words are per section |
 
-Improve: sections added to a shared part; now the part reads its own rows, and a unit test refuses a second version (Test plan, Rules).
+Improve: the shared part reads its own rows; a unit test refuses a second version.
 
 ## Parts
 
-In build order; each ships alone, except that A2 needs A and may follow.
+In build order; each ships alone, A2 after A.
 
 | Part | One concern | Build items |
 |---|---|---|
@@ -47,7 +47,7 @@ In build order; each ships alone, except that A2 needs A and may follow.
 - The owner wants to keep reading a line when something arrives above it → Spec value 3
 - The owner wants the wheel to move the page when the pointer rests on a list → Spec value 1
 - A keyboard user wants to scroll a list and get out of it again → Spec value 1
-- The owner wants to drag sizes freely and place sections → follow-up #1411
+- The owner wants to drag sizes and place sections → follow-up #1411
 
 ## User journeys
 
@@ -89,8 +89,8 @@ Leaving and off:
 |---|---|
 | Which boxes | the board's scroll boxes (the root cause list), each marked `data-wheel` while it holds more than it shows; without more: no bar, no wheel, no fade |
 | Not those | the page; what lies over it (story panel and its boxes, report window, quick look, menu, search results); `.checks-log` |
-| Owner | one box at a time, marked `data-wheel-own` by `shared/wheel.js`; document listeners, as in `shared/stay.js`. The mark decides, not focus |
-| Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached). Every click also acts as today. Never: focus returned by script, as after closing the story panel |
+| Owner | one box at a time, marked `data-wheel-own` by `shared/wheel.js`; document listeners, as in `shared/stay.js`. The mark decides, not focus: a script returning focus would hand a list the wheel |
+| Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached). Every click also acts as today. |
 | Gives it back | pointer down outside, Tab out, or Esc; the scroll place stays, with today's top shade (`data-under`) |
 | At rest | `overflow-y: hidden`: the wheel moves the page. A quiet bar, 4 px in `--line2`, says the list holds more, also at its end, where no fade shows |
 | The quiet bar | the box's own background (hidden overflow has no real bar), in the gutter every wheel box keeps (`scrollbar-gutter: stable`); `shared/wheel.js` sets `--bar-size` and `--bar-at` in per cent. A sign, not a handle: a press gives the list the wheel and the real bar |
@@ -107,7 +107,7 @@ Leaving and off:
 |---|---|
 | Where | `shared/stay.js` gets a second case: the row under the pointer, on a live update; no new file |
 | Which row | under the pointer; else the focused one; else none |
-| What | when something above appears, grows or leaves, the page scrolls by the same amount before the picture is drawn |
+| What | when something above appears, grows or leaves, the page scrolls by as much before it is drawn |
 | Browser anchoring | `overflow-anchor: none` on `.main` while it holds |
 | Never | on what the user's own click or key opens, or while a section grip is dragged |
 | Limit | at the very top of the page nothing can scroll back when rows leave above |
@@ -119,7 +119,7 @@ Leaving and off:
 | 12 View menu | also closes on a click outside |
 | 13 Filter | the columns' height glides (`useOpen`); cards still vanish at once (motion rule 11) |
 | 14 Search | results at most `min(60vh, 480px)`, then scroll |
-| 15 Row hover | one rule; a popover sets its own shade because its ground is lighter. Section heads keep theirs |
+| 15 Row hover | one rule; popovers (lighter ground) and section heads keep their own |
 | 15 Waiting line | one grey row of the row's height, for every list and the search |
 | 15 Size words | "n of m rows" on every grip; dropped if #1411 has replaced row sizes |
 
@@ -191,10 +191,10 @@ Not included: phones and touch (Spec value 5), a new look, dragging, tiles and g
 
 ## Design probe
 
-Uncovered: Firefox was not tried; the look tries it.
-General form: `CutList`, `Opener`, one wheel part, `stay.js`; no section carries its own list behaviour.
-Wins: part A alone ends the cut rows outside Done; the tiles of #1411 then only set a height.
-Cost: six small PRs, one drawing, one look.
+Uncovered: Firefox; the look tries it.
+General form: `CutList`, `Opener`, `wheel.js`, `stay.js`; no section has its own.
+Wins: part A alone ends the cut rows outside Done.
+Cost: six small PRs, one look.
 Changeability: all in `dashboard-src/shared/`; a section passes rows and a count.
 Loop: none: nothing is created that stays open
 
@@ -212,7 +212,7 @@ Page code only, no migration. Undo: revert the part's PR.
 
 ## Test plan
 
-The test page draws no layout (row heights are stubbed). Real heights, wheel, bar colours, Firefox: not tried, checked at the look.
+The test page draws no layout (row heights are stubbed). Real heights, wheel, bar colours, Firefox: checked at the look.
 
 Journey board-lists-whole (test/dashboard/board-lists-behave.test.js):
   1. owner opens two rows of Needs you, closes one → the other stays whole
