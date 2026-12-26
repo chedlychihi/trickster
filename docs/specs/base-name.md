@@ -20,7 +20,7 @@ Leaving and off: none: a read only, nothing is created
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | which branch is the base | 1. `defaultBase` order (value 1). 2. `analyse.js:analyse` asks it, about 3 lines, `branchNames` stays, no new function (value 3) |
+| A | which branch is the base | 2 |
 ## Touches
 | Caller of `defaultBase` | What a changed answer does |
 |---|---|
@@ -68,10 +68,11 @@ Journey base-name (`test/install/base-name.test.js`), temp repositories, no netw
 | `origin/HEAD` names `release/2`, `origin/main` fetched | `master` | `release/2` |
 | config `branches.base: dev`, on `main` | `master` | `repoState` says `dev` |
 ## Critique
-1. Two candidates fell to git's setting, local branches were skipped → Spec value 1
-2. Which base setup proposes for another default branch → owner: recommended, origin's default, unattended 26-12 (Spec value 4)
-3. A second rule in `analyse` broke unborn `main` over origin `master`; `live = defaultBase` would unprotect `main` → Spec value 3
-4. Test rows missed base/live and did not remove `origin/HEAD` → Spec value 3
-5. The use case did not say "without `origin/HEAD`"; lanes and in-flight work unchecked → Spec value 1
+Critic: spec-reviewer 26-12 at 55ae4ac68, 5 findings.
+- 1: a new list in `analyse` would unprotect a real `master` → Spec value 3
+- 2: two resolvers disagree about the real main branch → owner: setup proposes origin's own default branch (recommended, unattended 26-12)
+- 3: a work branch with a local `main` was still told `master` → Spec value 1
+- 4: with both fetched, git's setting could name a branch nobody has → Spec value 1
+- 5: tests with a hand-added remote could pass without the fix → Spec value 1 (the rows delete `origin/HEAD` first)
 ## Status
 26-12: written, critic taken; nothing built. Open questions: none (value 4 goes in the return report).
