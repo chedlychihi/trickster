@@ -5,7 +5,7 @@ Targets: none (no screen change)
 Goal: the owner is asked what they want before a spec is written, not after it.
 Concepts: problem premature solution; design entry gate (definition of ready); implementation none known; code precondition on an agent start
 What it is: A check that holds a spec draft until your answer to a short first round is on the story.
-Why: the rule is text only, its own rules say two orders, and nothing reads it (see "Root cause").
+Why: the rule is text only, its own rules say two orders, and nothing reads it (see `first-round-data.md`, "Root cause").
 How it works for you: you get 1 to 3 questions before any draft; before a night you answer the first rounds, then one session for all spec points.
 What changes: a draft starts from your words; a night builds only what you were asked about.
 Who: the owner, at each new spec; the main conversation and the spec agents meet the check.
@@ -24,21 +24,11 @@ Reuse: `--idea` marks a decision the same way (`scripts/story/log-types.js` `dec
 Not included: judging whether the answers are good; a new record kind; a setting to switch it off; a refusal at the moment a file is written; the night's plan by the hour (#1415, `docs/specs/night-by-the-hour.md` on `feature/a-1415-night-by-the-hour`).
 Open questions: none.
 
-## Root cause
-
-| Cause | Where |
-|---|---|
-| Nothing checks it: `spec-writer` has no start gate and may name no story; `spec-reviewer` checks only old points; `spec-ready` asks for critic and `Owner:` line only | `lib/own-agents.js` `gatedRoles`, `hooks/start-list.js` `storyReasons`, `story/spec-ready.js` `assess` |
-| Two orders in one rule: "Scope round ... before its draft" and "Draft first: before round 1, draft" | `rules/feature-spec.md` |
-| Ways out: "a Fix has none"; "nothing left to ask, no round", judged by the one who skips | `rules/feature-spec.md` "Scope round" |
-| The accept step names one Q&A round, not its place before the draft | `skills/orchestrate/list.md`, `skills/hotfix/SKILL.md` step 1 |
-| The night starts "the spec and critic of the spec first rows" with no question asked | `skills/orchestrate/preparation.md` step 3, `modes.md` "Prep" |
-
 ## The check
 
-`firstRound(store, item)` in `scripts/story/spec-ready.js` (no new module), with two pass lists. "Unattended" means night run or Away.
+`firstRound` in `scripts/story/spec-ready.js` (no new module), with two pass lists. Signature and details: `first-round-data.md`.
 
-| Passes when | Spec agent start, day row | Night row, `spec-ready --unattended` |
+| Passes when | Spec agent start, day list | Night list |
 |---|---|---|
 | a `decision` log entry carries `firstRound` | yes | yes |
 | the spec has an `Owner: agreed` line | yes | yes |
@@ -46,24 +36,18 @@ Open questions: none.
 | a `critiqued` or `spec-agreed` fact, or a `## Critique` section (another clone has no facts) | yes | no |
 | the kind needs no tests (`needsTests`) | yes | no |
 
-| Story | What applies |
-|---|---|
-| Feature, or a fix that changes how something works | the round |
-| Repair that only restores agreed behaviour | no questions; the mark's source is the agreement: `"docs/specs/<x>.md value <n>: <text>"` |
-| Hotfix or fix the owner reported | their report is the saved message; record it, ask nothing more |
-| Fix trickster or an agent found that changes behaviour | the round |
-| Tiny route | no exemption; by day with no spec draft it never meets the check |
+Which story needs what, and the refusal line: `first-round-data.md`.
 
 | Where | Effect |
 |---|---|
-| Start of `spec-writer` and `spec-reviewer` (`storyReasons`, also `story can-start`) | refused; `spec-writer` joins `gatedRoles`, so its brief names a story |
-| A lost start being recovered (`agents-status-recover.js:73`, `recovering`) | not checked |
+| Start of `spec-writer` and `spec-reviewer` (`storyReasons`, also `story can-start`) | day list: refused; `spec-writer` joins `gatedRoles`, so its brief names a story |
+| While unattended: start of `test-writer`, `builder`, `codex` (same function) | night list, any kind: refused; a `tests-written` or `built` fact passes |
+| Also on the night list | the night `--ready` row, `spec-ready --unattended`, the step text of `steps-plan.js` |
+| A lost start being recovered (`agents-status-recover.js:73`, `recovering`), any role | not checked |
 | A draft the main conversation wrote itself | caught at the critic start |
 | `story orchestrate --ready`, unattended | every not-started story that does not pass, of any kind or route: `needs your answer: questions wait for you` |
 | `story orchestrate --ready`, by day | the same row for a story with no spec or no critic |
 | `--ready` row of a marked, not-started story | ends with `your words: "<source, clipped>"`, so a wrong record is seen |
-
-Refusal line: `#<id>: no first round: ask 1-3 questions (goal, what you get, what stays out), then: trickster story log <id> --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`
 
 An error in the check lets the start pass with a warning, as `readRefusal` does.
 
@@ -71,27 +55,19 @@ An error in the check lets the start pass with a warning, as `readRefusal` does.
 
 | Step | What |
 |---|---|
-| 1. First rounds | each story's, before its draft |
-| 2. Specs | a spec and a critic read for every planned story that passed |
-| 3. One answer session | all their points at once; it ends the preparation |
-| After it | every open point takes the recommended answer, screens too, and stands in the report |
-| Only loosening a safety check | waits |
-| A first round never answered | that story waits; no default, no draft, no build |
+| Before the night phrase | first questions of every planned story, then specs and critiques, then ONE answer session |
+| After the phrase | show `--ready`, ask only what is still open, keep the 10-minute timer |
+| When the answer session ends | the recommended answers are taken, screens too, and stand in the report |
+| Never taken | for a first round that was not answered (that story waits: no draft, no build); for loosening a safety check |
 | Collected | a waiting question goes on the story's `needs` line (other lines kept); skill `questions` asks it after the night |
 
-In a night run this replaces today's waiting for big screen changes and hard decisions; Away, with no preparation before it, keeps it (`modes.md` "Unattended", its first bullet); drops, declines and `wont-do` are not points of a spec and stay as they are.
-`PREPARATION` and `preparation.md` carry this rule. When the run starts by the hour is #1415's.
+In a night run this replaces today's waiting for big screen changes and hard decisions; Away keeps it (`modes.md` "Unattended", first bullet). Drops, declines and `wont-do` are not spec points and stay as they are.
+
+The exact new `PREPARATION` line: `first-round-data.md`; `preparation.md` carries the same rule.
+When the run starts by the hour is #1415's.
 
 ## `spec-ready --agreed` while unattended
-It writes `Owner: agreed`, which lets a risky story start at night (`riskyHeld`).
-
-| Part | What |
-|---|---|
-| Check | unattended: `--agreed` needs a `decision` entry on that story with `--source`, newer than its spec's last `critiqued` fact (no fact here: the critic commit's time) |
-| Line | `#<id>: unattended and no answer of yours is recorded since the critic read this spec: record it (trickster story log <id> --kind decision --source "<their words>" "<what>"), or use --unattended` |
-| Kept | `--still-right`, and `--agreed` by day |
-
-Limit: the main conversation writes the entry; it must quote words, and nothing proves they were a yes.
+It writes `Owner: agreed`, which lets a risky story start at night (`riskyHeld`). While unattended it needs a recorded answer of yours, newer than the critic's read; an `orchestrator` or `unattended:` entry is none. Check, line and limit: `first-round-data.md`.
 
 ## Use cases
 - Owner files a story and wants to be asked before a draft → Spec value 1
@@ -125,40 +101,35 @@ Leaving and off: none: there is no switch and nothing stays running
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | the mark and the start check | 3 |
-| B | the `--ready` rows and the unattended yes | 3 |
+| A | the mark, the start check, the route guard | 4 |
+| B | the waiting text and the unattended yes | 3 |
 | C | the question rule in the preparation and the rule texts | 2 |
+
+Build order: A, B, C.
 
 ## Touches
 **Files and callers**
 
 | Part | File | Change | Callers |
 |---|---|---|---|
-| A | `scripts/story/spec-ready.js` | `firstRound`, both lists, its line | `start-list.js`, `ready-list.js`, `spec-agree.js` |
-| A | `scripts/hooks/start-list.js` `storyReasons` | the reason for the two spec roles, not when `recovering` | `agents-status-recover.js` `startGates`, `canStart` |
+| A | `scripts/story/spec-ready.js` | `firstRound`, both lists, its line | `start-list.js`, `ready-list.js`, `spec-agree.js`, `steps-plan.js` |
+| A | `scripts/hooks/start-list.js` `storyReasons` | the reason for both spec roles and, unattended, `test-writer`, `builder`, `codex`; not when `recovering` | `agents-status-recover.js` `startGates`, `canStart` |
 | A | `scripts/lib/own-agents.js` `gatedRoles` | `spec-writer` added | `agent-gates.js`, `agents-status.js`, `start-list.js` |
-| A | `scripts/story/log-types.js`, `cli-inbox.js` | `--first-round`, a flag with no value, needs `--source` | `management.js` `logEntry` |
+| A | `scripts/story/log-types.js`, `cli-inbox.js` | `--first-round`, a flag with no value, needs `--kind decision` and `--source` | `management.js` `logEntry` |
+| A | `scripts/story/route.js` `chooseRoute` | a `firstRound` entry is not the decision that lowers a risky route | `card save` |
 | B | `scripts/story/ready-list.js` `rowOf` | the waiting row, the quoted words | `orchestrate.js`, `guided-collab.js`, `work/cli.js` |
 | B | `scripts/story/spec-agree.js` `run` | both unattended refusals | `cli-more.js` |
+| B | `scripts/story/steps-plan.js` `textOf` (`spec-answered`) | at night without a first round: `needs your answer: questions wait for you`, not `spec-ready --unattended` | `trickster next`, session start |
 | C | `scripts/story/ready-list.js:14` `PREPARATION` | the question rule | `guided-collab.js`, `work/cli.js` |
 
 Texts (C): `rules/feature-spec.md` (one order: round, draft, critic, Q&A; no net growth, the file is over its size limit), `skills/feature-build/SKILL.md` step 1, `skills/orchestrate/list.md` (step 3 and "No spec: draft it now"), `idea.md` step 4, `preparation.md`, `modes.md` "Prep", `modes.md` "Unattended" first bullet, `skills/questions/SKILL.md` needs row, `skills/hotfix/SKILL.md` step 1.
 
 **Gone or changed**: changed `"a Fix has none"` (C); changed `"Draft first: before round 1"` (C); changed `"No spec: draft it now"` (C); changed `PREPARATION` (C)
 
-**Old tests**
-
-| Test file | Do | What | Part |
-|---|---|---|---|
-| `test/story/start-list.test.js` | update | the roles that need a story | A |
-| `test/story/brief-names-story.test.js`, `points-net.test.js` | update if the start passes the hook (not tried) | the story gets the decision first | A |
-| `test/story/ready-list.test.js` | update | "writes its spec first" rows get the decision | B |
-| `test/story/spec-ready-agreed.test.js` | keep | by day | B |
-| `test/docs/spec-ready-docs.test.js` | update | lines 21-26: "a Fix has none" | C |
-| `test/lib/unattended-prep.test.js` | update | the preparation line | C |
+**Old tests**: the table in `first-round-data.md`
 
 **Lanes**: those the files select
-**Build items**: 8
+**Build items**: 9
 **In flight**: #1288 (`fix/a-1288-red-main`) may change `cards.js`, `cli.js` and the steps files; none is edited here. It lands first. #1415 builds its plan on this question rule and lands after. The step folded in from #1409 is the `--agreed` section.
 
 ## Alternatives and non-goals
@@ -182,13 +153,13 @@ Loop: a refused start or a waiting row opens it; the recorded decision closes it
 - No migration: an old entry has no mark.
 - Refused once, until marked: a story with an uncritiqued draft at the update.
 - Refused once too: a story whose answers are unmarked `decision` entries (#1406 itself).
-- At night also: a story with only a critique or an unattended yes.
+- At night also: a story with only a critique or an unattended yes; its builder, test-writer and Codex job too, of any kind.
 - Another clone has no facts: the spec's `## Critique` section passes a spec agent's start.
 - An older pinned copy refuses `--first-round` as an unknown flag and checks nothing.
 
 ## Contract
 - New: `story log <id> --kind decision --first-round`, the refusal lines, the row `needs your answer: questions wait for you`, `your words:` on a row.
-- Changed: a `spec-writer` brief names a story; `spec-ready --agreed` and `--unattended` can be refused while unattended; the preparation line.
+- Changed: a `spec-writer` brief names a story; `spec-ready --agreed` and `--unattended`, and `test-writer`, `builder`, `codex` starts, can be refused while unattended; the preparation line; the `--source` of unattended choices.
 - Kept: `--still-right`, the other rows.
 
 ## Test plan
@@ -200,11 +171,16 @@ Journey first-round (`test/story/start-list.test.js`):
 Journey first-round-night (`test/story/ready-list.test.js`):
   1. Night run on, a chore and a critiqued story with no mark → `needs your answer: questions wait for you`
   2. With the mark → the row goes on and shows the quoted words
-Journey unattended-yes (`test/story/spec-ready-agreed.test.js`):
+Journey first-round-build (`test/story/start-list.test.js`):
+  1. Refused: night run on, a chore with no mark → `builder`, `test-writer`, `codex` refused with the line
+  2. With the mark, with a `built` fact, or recovering → passes
+Rule route-guard (`test/story/work-router.test.js`): a risky card with only a `firstRound` entry → `--route normal` still refused
+Journey unattended-yes (`test/story/spec-ready-unattended-yes.test.js`, new: `spec-ready-agreed.test.js` has 244 lines):
   1. Night run on, no decision since the critic → `--agreed` and `--unattended` refused, file unchanged
-  2. A decision with `--source` → `--agreed` writes the line
+  2. Refused: only an `orchestrator` or `unattended:` decision; a later `pass=builder` fact changes nothing
+  3. A decision with `--source` → `--agreed` writes the line
 Rules (unit tests): the two pass lists of `firstRound`.
-Test files: `test/story/start-list.test.js`, `test/story/ready-list.test.js`, `test/story/spec-ready-agreed.test.js`, `test/lib/unattended-prep.test.js`, `test/docs/spec-ready-docs.test.js`
+Test files: `test/story/start-list.test.js`, `test/story/work-router.test.js`, `test/story/ready-list.test.js`, `test/story/before-build.test.js`, `test/story/spec-ready-unattended-yes.test.js`, `test/story/phase4-tests-first.test.js`, `test/lib/unattended-prep.test.js`, `test/lib/night-start.test.js`, `test/docs/spec-ready-docs.test.js`
 
 ## Critique
 Critic: spec-reviewer 26-12 at 1872698e9, 8 findings
@@ -219,6 +195,6 @@ Critic: spec-reviewer 26-12 at 1872698e9, 8 findings
 Owner: agreed 26-12, values 18d895bd, main f47d7d2de
 
 ## Status
-Done: spec changed after the critic. Not tried: no test or code run.
-Next: the owner's yes.
+Done: spec, critic, your yes; a builder's read at 30fe260aa (6 findings, all taken; values unchanged). Not tried: no test or code run.
+Next: tests first, then build A, B, C.
 Open: none.
