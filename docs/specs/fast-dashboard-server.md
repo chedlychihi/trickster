@@ -112,6 +112,7 @@ Leaving and off: none: no new timer or job is started
 - 5: The Plan reads facts and check records a second time → Spec value 2
 - 6: Which targets must pass: 1 and 2; 3 is measured, a miss is filed as the next step; 500 ms, no worker thread → Spec value 2
 - 7: Open work on the same files: no open PR touches `scripts/dashboard` or `scripts/story` → Spec value 3
+Owner: recommended answers, unattended 26-12, values d2bc6498, main f47d7d2de
 
 ## Touches
 
