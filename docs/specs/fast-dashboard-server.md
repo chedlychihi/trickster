@@ -178,4 +178,4 @@ After the build: repeat the 60 s measure and report the three target numbers, wi
 
 ## Status
 
-26-12: root cause measured, spec written, critique taken. Not built. Not tried: the targets; a quiet PC.
+26-12: root cause measured, spec written, critique taken. Tests first: 9e1974211. Not built. Not tried: the targets; a quiet PC.
