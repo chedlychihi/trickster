@@ -67,10 +67,11 @@ Leaving and off:
 ## Spec values
 
 1. **Hand-offs are never lost.** The merge, the sweep and `worktree remove` take a story folder out through `dropFolder`: hand-offs move to the main folder first, never over one. When the move fails, the folder and its local branch stay with that reason.
+   - Moved are the default `.trickster/handoffs`, every profile's `handoffDir` and `handoff` at the top of the folder, each into the main folder's current hand-off folder.
 2. **A merge that keeps something is retried.** `afterMerge` writes `{ story, pr, head, from }` to `<state>/cleanup-kept.json` before it cleans, and removes it when nothing is left, so a crash leaves the record.
    - The sweep judges a recorded story with the merge's own allowance: the local branch may be at `head` or `from`, only while GitHub's merged head is `head`.
    - The sweep's 2-hour wait stays on: `judge` gets `wait` as its own argument (today `wait: !merged`).
-3. **No record, no change.** A story without a record is judged as today, so the old backlog cannot go by itself.
+3. **No record, no change.** A story without a record is judged as today, so the old backlog cannot go by itself. One exception: a folder whose only obstacle is a stale lock (value 4).
 4. **Stale lock and stopped git.**
    - A lock is stale only when its reason is exactly `initializing` and its `locked` file is over 1 hour old. It is unlocked right before the removal, after every other check, for a loose folder also after "a commit no branch has".
    - Every other lock stays: `it is locked: <reason>`.
@@ -152,14 +153,14 @@ Loop: a merge opens a record; the merge or a later sweep closes it; an open one 
 ## Test plan
 
 Journey handoffs-kept (`test/ship/merge-cleanup-loop.test.js`):
-  1. A story folder with a hand-off merges → hand-off in the main folder, folder gone; the same through the sweep and `worktree remove`.
+  1. A story folder with a hand-off merges → hand-off in the main folder, folder gone; the same through the sweep and `worktree remove`; a report in another profile's git-ignored folder is moved too.
   2. Refused: the hand-off cannot be moved → folder, hand-off and local branch stay, with the reason.
 
 Journey sweep-retries (same file):
   1. Kept at the merge for a listed agent, local branch one behind → agent goes → next sweep removes folder and branches, record gone.
   2. The same without a record → stays `local branch moved since the merge`.
   3. A file changed within 2 hours, a later commit, `--dry-run` → nothing removed; `off` → no record.
-  4. Lock `initializing` 2 hours old, clean folder → removed; 1 minute old, another reason, or a changed file → stays.
+  4. Lock `initializing` 2 hours old, clean folder → removed; 1 minute old, another reason, or a changed file → stays; no record and one commit behind → stays, still locked.
   5. A folder with only deleted files → stays with its reason.
 
 Rules (unit tests): stale lock (reason, age, unreadable file); deleted-only status.
@@ -178,7 +179,12 @@ Critic: spec-reviewer 26-12 at 2abf9c8a, 8 findings
 7. The lock fix covers half the interrupted cases → Spec value 4
 8. Printing every GitHub branch changes own-cleanup value 4 → declined: moot, that value is dropped
 
+Critic: spec-reviewer 26-12 at 203538fd, 2 findings
+
+1. Value 4 contradicts "no record, no change" → Spec value 3 names the exception
+2. Only the current profile's hand-off folder is moved → Spec value 1
+
 ## Status
 
-Reworked after the critic. Next: a last read by a new spec-reviewer (values changed), then the owner's yes for part A; part B waits.
+Both critic reads taken. Next: tests first for part A; part B waits for the owner.
 Not tried: the hand-off move inside a merge; lane selection.
