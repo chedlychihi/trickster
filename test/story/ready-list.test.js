@@ -179,3 +179,17 @@ test("--ready names both reasons of an unstarted risky or too big story with an 
   reads(lines, 1, /needs your answer: a token é.*left out: risky route/);
   reads(lines, 2, /needs your answer: Drop the old view é\?.*left out: too big/);
 });
+
+test("--ready checks shared files and places of a story whose agreed spec is not marked on the list", T, (t) => {
+  const p = night(t, { stories: { caps: { inFlight: 1 } } });
+  add(p, "docs", "Running é");
+  add(p, "feature", "Same file é", "No place é");
+  p.ok("line", "after", "3");
+  saveCard(p.state, 1, CARD.replace("`value.js`", "`src/s2.js`"));
+  patch(p, 1, { agent: "builder" });
+  spec(p, 2);
+  spec(p, 3);
+  const lines = listed(p);
+  reads(lines, 2, /ready, starts after #1\b/);
+  reads(lines, 3, /ready, waits for a place/);
+});
