@@ -18,10 +18,8 @@ Settings: none. Not included: the table under Alternatives. Open questions: one,
 - A part adds its tests after a sibling's finished code → Spec value 3
 
 ## User journeys
-First and daily:
-- 1. tests 2. code 3. rebase 4. check passes → test: own
-Failure and recovery:
-- 1. code 2. its tests 3. refused, naming the uncovered commit 4. the sibling's `built` line recorded, or the commits reordered → test: own
+First and daily: 1. tests 2. code 3. rebase 4. check passes → test: own
+Failure and recovery: 1. code 2. its tests 3. refused, naming the uncovered commit 4. the sibling's `built` line recorded, or the commits reordered → test: own
 Another person or machine: a clone without the old commit refuses a rebased fact, as today → test: own
 Leaving and off: none: a safety gate, no switch
 
