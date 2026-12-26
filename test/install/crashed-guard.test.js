@@ -27,6 +27,7 @@ const write = (dir, who = {}, tool = "Write") => ({ names: WRITE, input: { hook_
 const fire = (dir, { names, input }, { stub = STUB, env = {} } = {}) => new Promise((resolve) => {
   const child = spawn(process.execPath, [stub, ...names], { cwd: dir, windowsHide: true, timeout: 90000, env: { ...process.env, CLAUDE_PROJECT_DIR: dir, TRICKSTER_LOAD_FACTOR: "3", ...env } });
   let stderr = "";
+  child.on("error", () => child.kill()); // a child that could not be run or stopped: the close below still answers
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   child.stdout.resume();
   child.stdin.on("error", () => {});
@@ -161,4 +162,24 @@ test("fallback: only git writes are refused when the subagent check cannot load"
   assert.equal(commit.status, 2, commit.stderr);
   assert.match(commit.stderr, /^Blocked:/m);
   assert.equal(list.status, 0, list.stderr);
+});
+
+test("cleans the cause when the folder check of a Write cannot finish", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  const { clock } = require(path.join(ROOT, "scripts", "hooks", "git-flags-parse.js"));
+  const { fileHit } = require(path.join(ROOT, "scripts", "hooks", "own-folders.js"));
+  const kept = Object.getOwnPropertyDescriptor(clock, "budget");
+  Object.defineProperty(clock, "budget", { configurable: true, get: () => { throw new Error(MESSAGE); } });
+  t.after(() => Object.defineProperty(clock, "budget", kept));
+  const why = fileHit(path.join(p.main, "notes.md"), { root: p.main });
+  assert.match(why, /could not finish \(boom \? \[redacted\]/);
+  for (const hidden of [TOKEN, PASSWORD, "SECOND-LINE"]) assert.ok(!why.includes(hidden), why);
+});
+
+test("the stub's cleaner hides every secret form and keeps the words around it", { timeout: 120000 }, () => {
+  const { ascii } = require(path.join(ROOT, "hooks", "pinned.js"));
+  for (const form of [`GITHUB_TOKEN=${PASSWORD}`, `"password": "${PASSWORD}"`, `client_secret: ${PASSWORD}`, `api-key=${PASSWORD}`, `Bearer ${PASSWORD}`, `https://${PASSWORD}@host.example`, TOKEN]) {
+    const said = ascii(`boom ${form} end`);
+    assert.ok(said.startsWith("boom ") && said.includes("[redacted]") && !said.includes(PASSWORD) && !said.includes(TOKEN), said);
+  }
 });

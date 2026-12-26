@@ -19,10 +19,10 @@ const kill = () => {
   try {
     if (windows) spawnSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "taskkill.exe"), ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true, timeout: 5000, stdio: "ignore" });
     else process.kill(-child.pid, "SIGKILL");
-  } catch (error) { err += ` kill: ${error.message}`; }
+  } catch (error) { err += ` kill: ${require("../checks/secrets").errorLine(error)}`; }
 };
 const timer = setTimeout(() => { cut = true; kill(); }, Number(ms) || 8000);
-child.on("error", (error) => { clearTimeout(timer); process.stderr.write(error.message); process.exitCode = 1; });
+child.on("error", (error) => { clearTimeout(timer); process.stderr.write(require("../checks/secrets").errorLine(error)); process.exitCode = 1; });
 child.on("close", (code) => {
   clearTimeout(timer);
   if (!cut && !windows) kill(); // a helper that outlived git (the group is ours)

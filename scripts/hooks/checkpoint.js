@@ -22,7 +22,7 @@ function main(raw) {
     const status = require("../story/cli-status");
     status.write(store, status.build(store, { specBudget: 0, deadline: Date.now() + status.HOOK_MS }));
   } catch (error) {
-    try { store?.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: String(error?.message || error).slice(0, 300) } }, { reconcile: false }); } catch { /* the facts log itself is unwritable: nothing left to tell */ }
+    try { store?.record({ kind: "hook-failed", by: "hook", data: { hook: HOOK, error: require("../checks/secrets").errorLine(error) } }, { reconcile: false }); } catch { /* the facts log itself is unwritable: nothing left to tell */ }
   }
   return 0;
 }

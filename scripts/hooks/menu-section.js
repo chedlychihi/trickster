@@ -58,4 +58,4 @@ async function answer(request, root) {
 
 const request = attempt(() => JSON.parse(fs.readFileSync(0, "utf8")), null);
 const root = attempt(() => require("../../hooks/pinned.js").gitPaths(process.cwd())?.top, null) || process.cwd();
-answer(request, root).then((out) => process.stdout.write(`${JSON.stringify(out)}\n`), (error) => { process.stderr.write(`menu-section: ${error.message}\n`); process.exitCode = 1; });
+answer(request, root).then((out) => process.stdout.write(`${JSON.stringify(out)}\n`), (error) => { process.stderr.write(`menu-section: ${require("../checks/secrets").errorLine(error)}\n`); process.exitCode = 1; });

@@ -157,4 +157,12 @@ function scrub(text, env = process.env) {
   return clean.split(/\r?\n/).map((line) => RULES.some(([, pattern]) => pattern.test(line)) ? "[redacted]" : line).join("\n");
 }
 
-module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };
+/** An error as a hook prints it (#1204): its first line, secrets redacted in place, printable ASCII, 200 at most */
+function errorLine(error) {
+  let line = String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000);
+  // the token shapes go first: scrub drops a whole line that still holds one, and the error's words with it
+  for (const [, pattern] of RULES) if (pattern.source) line = line.replace(new RegExp(pattern.source, "g"), "[redacted]");
+  return scrub(line).replace(/[^\x20-\x7e]/g, "?").slice(0, 200);
+}
+
+module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub, errorLine };

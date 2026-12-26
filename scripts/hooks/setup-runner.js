@@ -37,7 +37,7 @@ async function main([job]) {
   const lock = path.join(state, "setup-check.lock");
   const mine = { pid: process.pid, startedAt: new Date().toISOString(), start: await ownStart() };
   // a write Windows denies to the end: the check runs all the same, under the lock the hook wrote
-  try { writeJson(lock, mine); } catch (error) { process.stderr.write(`setup-check.lock not written: ${error.message}\n`); }
+  try { writeJson(lock, mine); } catch (error) { process.stderr.write(`setup-check.lock not written: ${require("../checks/secrets").errorLine(error)}\n`); }
   try {
     const done = check ? await run(check, top, timeoutMs) : null;
     let found = null;

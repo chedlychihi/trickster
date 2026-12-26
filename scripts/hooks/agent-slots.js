@@ -81,7 +81,7 @@ function wouldTake(ctx, args, entry) {
     const count = args.resume ? null : full(running(ctx, Array.isArray(read) ? read : [], entry, now), entry, rules.profile, rules.most, now);
     return { reasons: [count, ...rules.wrong].filter(Boolean), notes: rules.notes };
   } catch (error) { // as take: an unreadable setting passes and is told
-    return { reasons: [tooHigh(args.effort)].filter(Boolean), notes: [`this start was not checked against the profile (${lib.clip(error.message, 120)})`] };
+    return { reasons: [tooHigh(args.effort)].filter(Boolean), notes: [`this start was not checked against the profile (${lib.clip(require("../checks/secrets").errorLine(error), 120)})`] };
   }
 }
 
@@ -116,7 +116,7 @@ function take(ctx, args, entry) {
   } catch (error) { // a locked or unwritable list, an unreadable setting: the start passes and is told
     lib.failed(ctx, error);
     if (!reasons.length && high) reasons = [high];
-    notes.push(`this start was not checked against the profile (${lib.clip(error.message, 120)})`);
+    notes.push(`this start was not checked against the profile (${lib.clip(require("../checks/secrets").errorLine(error), 120)})`);
     if (!added && !reasons.length) try { lib.edit(ctx, add); } catch (again) { lib.failed(ctx, again); }
   }
   return reasons.length ? { why: reasons.join(" "), reasons } : { notes };

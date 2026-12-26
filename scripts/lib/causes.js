@@ -145,10 +145,11 @@ function causeTrust(root) {
 }
 
 /** Hooks keep their refusal bytes. The CLI prints the cause after its own bookkeeping, through a separate pipe. */
-function hookCause(input, command, reason, extra = {}) {
+function hookCause(input, command, reason, { quiet, ...extra } = {}) {
   try {
     const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
     const saved = saveCause(causeTrust(root), { command, reason, output: reason, ...extra });
+    if (quiet) return saved; // a crashed check's line already names it: no path line, which may hold any letters
     if (saved && process.env.TRICKSTER_CAUSE_FD === "3") fs.writeSync(3, `${saved.line}\n`);
     else if (saved && process.env.TRICKSTER_CAUSE_FD === "run") process.stderr.write(`${saved.line}\n`); // hooks/run.js: the hook's own stderr
     return saved;

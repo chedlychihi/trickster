@@ -33,7 +33,7 @@ function githubGreen(root, store, id, sha, base, timeout) {
     if (String(view.headRefOid).toLowerCase() !== sha) return none(`PR #${number} head ${String(view.headRefOid).slice(0, 9)} is not ${sha.slice(0, 9)}`);
     const { result, why } = require("../ship/ci-merge").decideChecks({ root }, base, repo, { number, headRefOid: view.headRefOid }, { timeout });
     return result.error ? unread(why) : why ? none(why) : green();
-  } catch (error) { return error.held ? none(error.message) : unread(error.message); }
+  } catch (error) { const why = require("../checks/secrets").errorLine(error); return error.held ? none(why) : unread(why); }
 }
 
 /**
@@ -44,7 +44,7 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
   let base = null;
   try { base = baseGate(root, store.config.branches.base, { fetch: false, timeout }); } catch { base = null; } // an unreadable base: the local route
   if (base?.config.prGate.ci === "github") return githubGreen(root, store, id, sha, base, timeout);
-  try { return Object.hasOwn(gate.greensOf({ root, store }), sha) ? green() : none(`no green check at ${sha.slice(0, 9)} in checks.json`); } catch (error) { return unread(error.message); }
+  try { return Object.hasOwn(gate.greensOf({ root, store }), sha) ? green() : none(`no green check at ${sha.slice(0, 9)} in checks.json`); } catch (error) { return unread(require("../checks/secrets").errorLine(error)); }
 }
 
 /** Whether the verdicts at `sha` are all there (a role in `carry`, #611: carried by the merge gate), the story is open and no round-cap question is */
@@ -108,8 +108,8 @@ function settle(ctx, id, sha, by, opts = {}) {
     if (done.error) throw new Error(done.error); // nothing was written then (a refused change appends no fact)
     return wrote ? { written: true } : held ? { held } : { skipped: true };
   } catch (error) {
-    process.stderr.write(`trickster: approval of #${id} not settled at ${sha.slice(0, 9)}: ${clip(error.message, 200)}\n`);
-    return { error: error.message };
+    process.stderr.write(`trickster: approval of #${id} not settled at ${sha.slice(0, 9)}: ${require("../checks/secrets").errorLine(error)}\n`);
+    return { error: require("../checks/secrets").errorLine(error) };
   }
 }
 
