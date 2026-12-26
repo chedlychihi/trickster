@@ -142,7 +142,8 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
     case "spec-unread": return `not read as its builder. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}. Pass: builder`)}`;
-    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}` : `no owner here: trickster story spec-ready ${id} --unattended`;
+    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}`
+      : require("./spec-ready").firstRound(store, item, { night: true }) ? "needs your answer: questions wait for you" : `no owner here: trickster story spec-ready ${id} --unattended`;
     case "spec-ready": return who === "test-writer" ? `spec agreed. ${start("test-writer", card())}` : `spec agreed: save its job card (trickster story card save ${id} <file>)`;
     case "tests-written": return `tests written: save its job card (trickster story card save ${id} <file>)`;
     case "card-saved": {

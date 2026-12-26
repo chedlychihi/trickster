@@ -9,7 +9,8 @@ const { readySpec, critic } = require("../helpers/spec-ready");
 const { seedState, entry } = require("../helpers/switch");
 const { trustDir } = require("../../scripts/lib/main-checkout");
 
-const LINE = /#1: unattended and no answer of yours is recorded since the critic read this spec: record it \(trickster story log 1 --kind decision --source "<their words>" "<what>"\), or use --unattended/;
+// `\)?`: the CLI prints "#1:" as "<title> (#1):"
+const LINE = /#1\)?: unattended and no answer of yours is recorded since the critic read this spec: record it \(trickster story log 1 --kind decision --source "<their words>" "<what>"\), or use --unattended/;
 
 test("unattended-yes: --agreed waits for the owner's own answer, newer than the critic's read", { timeout: 120000 }, (t) => {
   const p = inbox(t, [idea(1, { kind: "feature", link: { branch: "feature/x" } })]);
