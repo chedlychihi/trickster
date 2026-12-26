@@ -53,6 +53,17 @@ test("auto-ship: an agent still working there: the line says the ship starts by 
   assert.match(p.notes().at(-1), /could not start/);
 });
 
+test("auto-ship: concerns are read first, also with no saved PR text: no pr-shipper call", T, (t) => {
+  const p = approving(t, { handoff: false, template: templates });
+  const sha = p.git("rev-parse", "feature/x").trim();
+  const built = p.story(["fact", "1", "built", "--force", "test setup: no tool wrote it", "--by", "builder", "--data", JSON.stringify({ commit: sha, branch: "feature/x", concerns: true })]);
+  assert.equal(built.status, 0, built.stderr);
+  const approved = p.story(["fact", "1", "approved", "--force", "test setup: the local route ships at this fact", "--by", "hook", "--data", JSON.stringify({ sha })]);
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.equal(p.approve().status, 0); // the agent end asks auto-ship
+  assert.deepEqual(p.notes(), ["auto-ship: feature/x skipped: built with concerns; the main conversation reads them first"]);
+});
+
 test("worktree add on a checked-out branch restores a missing link and leaves folders and other links alone", T, (t) => {
   const names = ["node_modules", "own", "elsewhere", "dangling"];
   const p = cleaning(t, { worktree: false, config: { devEnv: { linkDirs: names, worktreeRoot: "../trees é" } } });
@@ -73,4 +84,18 @@ test("worktree add on a checked-out branch restores a missing link and leaves fo
   assert.deepEqual(fs.readdirSync(at("own")), ["mine.txt"]);
   assert.equal(fs.readFileSync(path.join(at("elsewhere"), "marker.txt"), "utf8"), "other's\n", "a link elsewhere stays");
   assert.match(fs.readlinkSync(at("dangling")), /gone/, "a dangling link stays");
+});
+
+test("worktree add on a checked-out branch makes nothing under a parent that is a link", T, (t) => {
+  const p = cleaning(t, { worktree: false, config: { devEnv: { linkDirs: ["pkgs/a/deps"], worktreeRoot: "../trees é" } } });
+  put(p.main, "pkgs/a/deps/marker.txt", "main's\n");
+  const folder = path.join(p.dir, "held é"), outside = path.join(p.dir, "outside é");
+  assert.equal(p.run("worktree", ["add", "1", "--at", folder]).status, 0);
+  fs.unlinkSync(path.join(folder, "pkgs", "a", "deps"));
+  fs.rmSync(path.join(folder, "pkgs"), { recursive: true });
+  fs.mkdirSync(outside);
+  fs.symlinkSync(outside, path.join(folder, "pkgs"), "junction");
+  const run = p.run("worktree", ["add", "1"]);
+  assert.equal(run.status, 0, p.say(run));
+  assert.deepEqual(fs.readdirSync(outside), []);
 });

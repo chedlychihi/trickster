@@ -32,11 +32,15 @@ function storyOf(ctx, arg) {
   return { story, store };
 }
 
+/** Is a folder on the way to `name` a link or a file: making `name` would reach outside `folder` */
+const blocked = (folder, name) => path.normalize(name).split(path.sep).slice(0, -1)
+  .some((_, at, parts) => fs.lstatSync(path.join(folder, ...parts.slice(0, at + 1)), { throwIfNoEntry: false })?.isDirectory() === false);
+
 /** The shared folders of devEnv.linkDirs, linked from the main checkout into `folder` */
 function link(ctx, main, folder) {
   for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
     const source = path.join(main, name), target = path.join(folder, name);
-    if (!fs.existsSync(source) || fs.lstatSync(target, { throwIfNoEntry: false })) continue; // a dangling link stays too
+    if (!fs.existsSync(source) || blocked(folder, name) || fs.lstatSync(target, { throwIfNoEntry: false })) continue; // a dangling link stays too
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.symlinkSync(source, target, "junction");
   }

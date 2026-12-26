@@ -61,15 +61,15 @@ function decide(root, store, id, except, dry = false) {
   // never a ship command: the main conversation starts the pr-shipper (in Light nothing gets here: builders 0 above)
   const call = (why) => require("../story/steps-start").shipperCall(id, branch, `: ${why}`);
   const worktree = own?.worktree && fs.existsSync(own.worktree) ? own.worktree : branch && worktreeOf(root, branch);
-  if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: ${call(`no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md)`)}`;
   if (due.concerns) return `auto-ship: ${branch} skipped: built with concerns; the main conversation reads them first`;
-  if (Steps.openPart(story)) return `auto-ship: ${branch} skipped. ${call("a part of the story is still open")}`;
+  if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: ${call(`no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md)`)}`;
+  if (Steps.openPart(story)) return `auto-ship: ${branch} skipped: ${call("a part of the story is still open")}`;
   const lower = require("../story/on-top").waits(store, id); // #1273: no run is counted while it waits
   if (lower) return `auto-ship: ${branch} skipped: ${lower}`;
   const why = busy(store, id, worktree, branch, except); // except: the reviewer whose own verdict command asks (still running)
   if (why) return `auto-ship: ${branch} skipped: ${why}`;
   const cli = require("./start-cli").startCli(mainCheckout(root) || root, store.dir);
-  if (!cli) return `auto-ship: ${branch} skipped. ${call("no verified pinned copy to ship with")}`;
+  if (!cli) return `auto-ship: ${branch} skipped: ${call("no verified pinned copy to ship with")}`;
   if (dry) return null; // asked only why it would not start
   const title = story.title || `Story ${id}`; // ship puts it under the commit rule (#1345)
   let outcome = "running";
