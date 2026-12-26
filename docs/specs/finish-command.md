@@ -157,3 +157,4 @@ Critic: spec-reviewer 26-12 at 46c9bc5e, 6 findings
 - 4 declined: the story's old checklist lines are not the spec's; the orchestrator handles them.
 - 5 taken: Feature and Goal say only the one run → Not included names the rest.
 - 6 falls away with the catch-up.
+Owner: recommended answers, unattended 26-12, values 28dd4d4f, main 9fc70490c
