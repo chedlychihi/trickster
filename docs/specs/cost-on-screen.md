@@ -139,7 +139,7 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
 | `scripts/dashboard/assets/` | built from `dashboard-src` | the dashboard page |
 | `docs/specs/lowest-cost.md`, new `docs/changes/1312-cost-on-screen.md` | value 4's start, step 7, one note | readers |
 
-**Gone or changed**: gone `runs[].read` (A), changed `runs[].written` (A), gone `tokens()` (A), changed `afterMerge` (A).
+**Gone or changed**: gone `runs[].read` (A), changed `runs[].written` (A), gone `tokens()` (A).
 
 **Old tests**
 
