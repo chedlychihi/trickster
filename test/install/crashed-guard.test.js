@@ -176,10 +176,44 @@ test("cleans the cause when the folder check of a Write cannot finish", { timeou
   for (const hidden of [TOKEN, PASSWORD, "SECOND-LINE"]) assert.ok(!why.includes(hidden), why);
 });
 
-test("the stub's cleaner hides every secret form and keeps the words around it", { timeout: 120000 }, () => {
+test("both cleaners hide every secret form and keep the words around it", { timeout: 120000 }, () => {
   const { ascii } = require(path.join(ROOT, "hooks", "pinned.js"));
-  for (const form of [`GITHUB_TOKEN=${PASSWORD}`, `"password": "${PASSWORD}"`, `client_secret: ${PASSWORD}`, `api-key=${PASSWORD}`, `Bearer ${PASSWORD}`, `https://${PASSWORD}@host.example`, TOKEN]) {
-    const said = ascii(`boom ${form} end`);
-    assert.ok(said.startsWith("boom ") && said.includes("[redacted]") && !said.includes(PASSWORD) && !said.includes(TOKEN), said);
+  const { errorLine } = require(path.join(ROOT, "scripts", "checks", "secrets.js"));
+  const jwt = ["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIi" + PASSWORD, "sig" + PASSWORD].join(".");
+  const key = "-----BEGIN RSA PRIVATE" + ` KEY-----${PASSWORD}`;
+  const forms = [`GITHUB_TOKEN=${PASSWORD}`, `"password": "${PASSWORD}"`, `client_secret: ${PASSWORD}`, `api-key=${PASSWORD}`, `Bearer ${PASSWORD}`, `https://${PASSWORD}@host.example`, TOKEN,
+    `DB_PASSWORD=${PASSWORD}`, `aws_secret_access_key=${PASSWORD}`, `clientSecret: '${PASSWORD}'`, `pwd=${PASSWORD}`, `--password ${PASSWORD}`, `curl -u bob:${PASSWORD}`, `password=aa,${PASSWORD}`, jwt, key];
+  for (const [name, clean] of [["stub", ascii], ["copy", (text) => errorLine(new Error(text))]]) {
+    for (const form of forms) {
+      const said = clean(`boom ${form}`);
+      assert.ok(said.startsWith("boom ") && said.includes("[redacted") && !said.includes(PASSWORD) && !said.includes(TOKEN), `${name}: ${said}`);
+    }
   }
+});
+
+// no cleaner at all, or one that throws
+const CLEANERS = [["cannot load", 'throw new Error("no cleaner");'], ["throws", 'module.exports.errorLine = module.exports.scrub = () => { throw new Error("cleaner broke"); };']];
+for (const [fault, code] of CLEANERS) {
+  test(`refuses the main conversation's refused calls when the cleaner ${fault}`, { timeout: 120000 }, async (t) => {
+    const p = withCopy(project(t));
+    const copy = setHooks(p.main, patched("git-flags", 'module.exports.gate = () => { throw new Error("boom"); };'));
+    fs.appendFileSync(path.join(copy, "scripts", "checks", "secrets.js"), `\n${code}\n`);
+    setHooks(p.main, {}); // records the changed copy
+    const trusted = { names: WRITE, input: { hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path: path.join(p.main, ".git", "trickster", "approvals.json"), content: "x" } } };
+    const calls = { "python -c": shell("python -c 'print(1)'"), "--no-verify": shell("git commit --no-verify -m x"), "Write of a trust file": trusted,
+      // secret-read itself needs the module's isEnvFile
+      ...(fault === "throws" && { "cat .env": shell("cat .env") }) };
+    await Promise.all(Object.entries(calls).map(async ([label, call]) => {
+      const run = await fire(p.main, call);
+      assert.equal(run.status, 2, `${label}: ${run.stderr}`);
+      assert.match(run.stderr, /^Blocked:/m, label);
+    }));
+  });
+}
+
+test("refuses a subagent's call when a safety hook ends the process without an answer, not the main conversation's", { timeout: 120000 }, async (t) => {
+  const dir = broken(t, { "fact-guard": fakeHook("  process.exit(0);") });
+  const [agent, main] = await Promise.all([fire(dir, shell("trickster work turbo", AGENT)), fire(dir, shell("git status"))]);
+  passes(main, "main conversation");
+  refused(agent, "subagent");
 });
