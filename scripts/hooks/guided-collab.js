@@ -35,8 +35,14 @@ const QA_CONTEXT = [
 ].join(" ");
 // An idea or a wish is discussed first (#1104): a line that opens like one, or a long message that is no plain command
 const IDEA = /(?:^|[.!?])[ \t]*(?:new idea\b|idea[ \t]*:|i have an idea\b|what if\b|i wish\b|it would be nice\b|we should (?!be\b|not be\b)\w+)/im;
-const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
+const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:(?:can|could|would) you\s+(?:please\s+)?)?(?:fix|build|file|continue|ship|merge|run)\b/i;
 const LONG_MESSAGE = 600;
+// A pasted log: at least half of its lines are stack frames, error heads or timestamps
+const LOG_LINE = /^\s*(?:at \S+.*[:)]\d*\)?$|\w*(?:Error|Exception)\b.*:|npm (?:ERR!|error)\b|Traceback\b|File "[^"]+", line \d|\[?(?:\d{4}-\d\d-\d\d[T ])?\d\d:\d\d:\d\d)/;
+function looksLikePaste(text) {
+  const lines = text.split("\n").filter((line) => line.trim());
+  return lines.length >= 5 && lines.filter((line) => LOG_LINE.test(line)).length * 2 >= lines.length;
+}
 const IDEA_CONTEXT = "An idea or wish: play it back as a table, ask with the question tool, and confirm spec now or save. Nothing is agreed, specced or built before the answer.";
 // Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
@@ -99,7 +105,7 @@ function promptContext(prompt) {
   if (/^\s*sync\s*$/i.test(text)) return SYNC_CONTEXT;
   if (/^\s*tour\s*$/i.test(text)) return TOUR_CONTEXT;
   const skipped = REVIEW_REQUEST.test(text) || READ_ONLY_REQUEST.test(text) || DECLINED_REQUEST.test(text);
-  const idea = !skipped && (IDEA.test(text) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text)));
+  const idea = !skipped && (IDEA.test(text) || (text.length > LONG_MESSAGE && !PLAIN_COMMAND.test(text) && !looksLikePaste(text) && !looksLikeBrief(text)));
   if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return idea ? `${LEAVING_CONTEXT}\n${IDEA_CONTEXT}` : LEAVING_CONTEXT;
   if (skipped) return null;
   if (idea) return IDEA_CONTEXT;
