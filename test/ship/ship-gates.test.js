@@ -89,13 +89,13 @@ test("auto-ship: a card-reviewer's APPROVED ships the hand-off's branch with no 
   assert.ok(onRemote(p, "feature/x"), "the branch was pushed");
 });
 
-test("auto-ship: an APPROVED story with no hand-off is not shipped; its log tells to ship it by hand", { timeout: 120000 }, (t) => {
+test("auto-ship: an APPROVED story with no hand-off is not shipped; its log names the pr-shipper", { timeout: 120000 }, (t) => {
   const p = approving(t, { handoff: false });
   assert.equal(p.approve().status, 0);
   const entry = p.item().log.find((one) => /auto-ship/i.test(one.text));
   assert.ok(entry, JSON.stringify(p.item().log));
   assert.match(entry.text, /hand-off/i);
-  assert.match(entry.text, /trickster ship --title "[^"]+" --body "[^"]+" --story 1\)/); // #426: the command ship accepts
+  assert.match(entry.text, /Start trickster:pr-shipper: .Job card on story #1, branch feature\/x\./); // #1333
   assert.equal(p.calls().length, 0, "no gh call: nothing shipped");
 });
 
@@ -117,15 +117,14 @@ test("auto-ship: a live ship of the branch in the queue (a resumed reviewer) sta
   assert.equal(fs.existsSync(path.join(p.state, "auto-ship-1.log")), false, "no ship started");
 });
 
-test("auto-ship: a ship that cannot start is logged as not started (ship it by hand) and holds no queue place", { timeout: 120000 }, (t) => {
+test("auto-ship: a ship that cannot start is logged as not started (names the pr-shipper) and holds no queue place", { timeout: 120000 }, (t) => {
   const p = approving(t);
   p.env.TRICKSTER_AUTO_SHIP_EXEC = path.join(p.dir, "no such node", "node.exe"); // the spawn fails: no executable there
   assert.equal(p.approve().status, 0);
   p.watch();
   const notes = p.notes().join("\n");
-  assert.match(notes, /could not start/i); assert.match(notes, /by hand/i);
-  const body = read(path.join(p.state, "handoffs", "1.json")).prBody;
-  assert.ok(/trickster ship --title "[^"]+" --body "[^"]+" --story 1\)/.test(notes) && notes.includes(`--body "${body}"`), notes);
+  assert.match(notes, /could not start/i);
+  assert.match(notes, /Start trickster:pr-shipper: .Job card on story #1, branch feature\/x\./); // #1333
   assert.doesNotMatch(notes, /\bstarted\b/i);
   const queue = path.join(p.trust, "ship-queue.json");
   assert.equal(fs.existsSync(queue) && read(queue).items.some((item) => item.branch === "feature/x"), false, "no reservation left");
