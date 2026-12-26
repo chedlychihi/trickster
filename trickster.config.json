@@ -151,6 +151,15 @@
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],
+    "router": {
+      "riskyPaths": [
+        "scripts/story/spec-ready.js",
+        "scripts/story/overlap.js",
+        "scripts/story/facts.js",
+        "scripts/story/fact-check.js",
+        "scripts/lib/config.js"
+      ]
+    },
     "profiles": {
       "default": "standard",
       "quick": {

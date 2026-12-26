@@ -14,6 +14,7 @@ const GUARDED_FOLDER = /auth|secret|permission/i;
 function broken(root, store, story, branch) {
   const kinds = extensionKinds(store.config);
   if (![story.kind, likeOf(story.kind, kinds)].includes("fix")) return `this story is a ${story.kind}; a hotfix is a fix`;
+  if (story.route?.path === "risky") return "the story is on the risky route; a hotfix never is";
   const ref = baseRef(root, store.config.branches.base);
   const config = parseConfig(git(root, "show", `${ref}:${CONFIG_FILE}`), `${ref}:${CONFIG_FILE}`);
   const router = config.prGate.router;
@@ -32,17 +33,24 @@ function broken(root, store, story, branch) {
   if (code.length !== 1) return `${code.length} code files changed${code.length ? ` (${code.map((row) => row.file).join(", ")})` : ""}; a hotfix changes one`;
   const [{ file, added, removed }] = code;
   if (!before.has(file)) return `1 code file changed (${file}); a hotfix changes one that existed before`;
+  // 120000 a link, 160000 a submodule: the line count says nothing of what is behind one
+  if (git(root, "diff", "--raw", "--no-renames", fork, branch, "--", file).slice(1).split(" ", 2).some((mode) => mode === "120000" || mode === "160000")) return `${file} is a link or a submodule; a hotfix changes a file`;
   if (Number.isNaN(added + removed)) return `the change could not be read: ${file} is binary`;
   if (added + removed > router.tinyMaxLines) return `${added + removed} lines changed in ${file}; a hotfix changes at most ${router.tinyMaxLines}`;
 
-  const commits = branchCommits(root, { ...store, config: { ...store.config, branches: { ...store.config.branches, base: config.branches.base } } }, branch);
+  const commits = branchCommits(root, store, branch);
   const fixed = commits.findIndex((one) => !one.merge && one.files.includes(file));
   const gained = rows.some((row) => test(row.file) && row.added > 0);
   if (!gained || !testsFirst(commits, byName).tests.some((one) => commits.indexOf(one) < fixed)) return "no failing test was committed before the fix";
   const lost = rows.find((row) => test(row.file) && before.has(row.file) && row.removed !== 0);
   if (lost) return `${lost.file} loses a line; a hotfix changes nothing agreed`;
   const guarded = riskyHit(rows.map((row) => row.file), config, root) ?? (file.split("/").slice(0, -1).some((folder) => GUARDED_FOLDER.test(folder)) ? file : null);
-  return guarded === null ? null : `${guarded} is guarded; a hotfix never changes it`;
+  if (guarded !== null) return `${guarded} is guarded; a hotfix never changes it`;
+  // a rule, skill or agent text steers the agents, so it is gate code too (#973's list)
+  const files = rows.map((row) => row.file);
+  const steers = require("./short-path").steeringSet(root, config, [ref, branch], files);
+  const text = files.find(steers);
+  return text === undefined ? null : `${text} is guarded; a hotfix never changes it`;
 }
 
 /** → { fits: true } | { fits: false, why } for `branch` (a branch, ref or commit) */

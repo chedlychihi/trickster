@@ -19,9 +19,9 @@ Reuse: see the table.
 
 | Piece | Extends |
 |---|---|
-| Fit rule | new: `scripts/checks/hotfix.js`, one function; calls `pathOf` (`scripts/checks/short-path.js`, risky, base's config) and `testsFirst` (`scripts/checks/feature-tests.js`) |
+| Fit rule | new: `scripts/checks/hotfix.js`, one function; calls `riskyHit` (`scripts/story/route.js`), `steeringSet` (`scripts/checks/short-path.js`) and `testsFirst` (`scripts/checks/feature-tests.js`), all with the base's config. Not `pathOf`: it names a path, not the file, and lifts the settings file |
 | Claimed folder | `scripts/story/overlap.js:undeclaredChanges`: the clean-trial-merge warning a short change gets |
-| Tests-first fact | `recordTestsWritten` (`scripts/checks/tool-facts.js`); today Light mode only |
+| Tests-first gate | `inspectFeatureTests` (`scripts/checks/feature-tests.js`): no stored fact; a missing one passes only while the diff at the judged ref fits, so check, ship and merge each judge the current head |
 | Way and review | the direct path, `skills/orchestrate/notice.md` |
 
 Not included: hotfixes without asking (a later setting); new features; the `/hotfix` skill for live bugs; reading `Hotfix` lines from the pull request; a merge check of its own.
@@ -50,12 +50,12 @@ Leaving and off:
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and has its tests-first fact | 3 |
+| 1 Ship accepts (safety gate code) | a diff that fits passes a claimed folder and the tests-first gate | 3 |
 | 2 The question | trickster offers the way | 4 |
 
 - Tips are not in this build: they wait for the owner.
 
-- Part 1: the fit function; its call in `overlap.js`; the fact in `tool-facts.js`
+- Part 1: the fit function; its call in `overlap.js`; its call in `inspectFeatureTests`. It also refuses a story on the risky route, a link or submodule, a rule, skill, agent or project instruction text, and in this repository five gate files (`prGate.router.riskyPaths`)
 - Part 2: `guided-collab.js`; `workflow-map-print.js` with `rules/workflow.md`; `notice.md`; the three "a fix gets a spec" texts
 
 Part 1 ships alone; part 2 needs it merged.
@@ -99,9 +99,10 @@ Threat model: a sloppy agent, not a hostile one; bug classes: a risky file not r
 
 | File | Change | Callers | Part |
 |---|---|---|---|
-| `scripts/checks/hotfix.js` (new) | value 5 | overlap, tool-facts | 1 |
+| `scripts/checks/hotfix.js` (new) | value 5 | overlap, feature-tests | 1 |
 | `scripts/story/overlap.js` (`undeclaredChanges`) | a fit warns where `short` does; a refusal adds the row's sentence | `ship.js`, `scripts/lanes/end-check.js` | 1 |
-| `scripts/checks/tool-facts.js` (`recordTestsWritten`) | also records in any mode when the diff fits | `cheap-gates.js` | 1 |
+| `scripts/checks/feature-tests.js` (`inspectFeatureTests`) | a missing tests-written fact passes while the diff fits | `cheap-gates.js`, `merge.js` | 1 |
+| `trickster.config.json` | `riskyPaths`: the gate files of this repository | the guard list | 1 |
 | `scripts/hooks/guided-collab.js` (`CHANGE_REQUEST`, `QA_CONTEXT`) | today says spec Q&A for every fix; allows the question first | the prompt hook | 2 |
 | `scripts/story/workflow-map-print.js`, `rules/workflow.md` (generated) | the hotfix exception | `test/unit/workflow-map.test.js` | 2 |
 | `skills/orchestrate/notice.md` | the question; the direct path for a hotfix | skill orchestrate | 2 |
@@ -147,7 +148,8 @@ No config or state format change. An older pinned copy behaves as before. Undo: 
 | The question line (value 1) | new |
 | The row sentences (value 5), added to a fix story's `Undeclared change:` refusal | new |
 | `Undeclared change:` warning and refusal lines | kept |
-| `tests-written` record by `check` | now also in Normal and Turbo, only for a diff that fits |
+| `tests-written` fact | none for a hotfix; `check` records it in Light mode only, as before |
+| Refusals without a table row | `the story is on the risky route; a hotfix never is`, `<file> is a link or a submodule; a hotfix changes a file` |
 
 ## Test plan
 
@@ -196,5 +198,5 @@ The owner answered none tonight.
 
 - Done: draft, critique taken in.
 - Tests first: 8a3b57e0d (parts 1 and 2, failing).
-- Part 1 (the ship accepts a hotfix) built; part 2 (the question and the texts) is open, its tests come back with it.
+- Part 1 (the ship accepts a hotfix) built, review round 1 taken in; part 2 (the question and the texts) is open, its tests come back with it.
 - Tried: the part 1 tests of the Test plan.
