@@ -77,7 +77,8 @@ test("no case b (a file both changed, or merge.behindOk off): a PR behind main i
   for (const [name, [options, change]] of Object.entries(cases)) await t.test(name, { timeout: 240000 }, (t) => {
     const p = dev(t, { behind: true, prPending: true, ...options });
     change(p);
-    refusedAt(p, p.go(), /behind main: merge it in, CI runs again/);
+    // smoother-work.md value 9: behindOk off gives no reason, so the line ends as before
+    refusedAt(p, p.go(), name === "merge.behindOk off" ? /behind main: merge it in, CI runs again\r?$/m : /behind main: merge it in, CI runs again/);
     noPush(p);
     assert.equal(p.waits(), 0);
   });

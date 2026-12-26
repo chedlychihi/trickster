@@ -139,7 +139,8 @@ function call(command, upstream) {
   if (INTERPRETERS.has(name)) { // a code option, alone, in a cluster (-pe, -le, -Bc) or long: every later word is in scope
     const code = flat.findIndex((arg) => /^-[A-Za-z]*[ecp]|^--(?:eval|print)/.test(arg));
     const stdin = code < 0 && flat.every((arg) => arg.startsWith("-"));
-    return judge(`${code < 0 ? "" : args.slice(code).join(" ")}\n${command.body}\n${stdin ? data() : ""}`, name);
+    const refused = judge(`${code < 0 ? "" : args.slice(code).join(" ")}\n${command.body}\n${stdin ? data() : ""}`, name);
+    return refused && { ...refused, code: true };
   }
   const values = [];
   flat.forEach((arg, k) => {
@@ -168,7 +169,17 @@ function nesting(text, ps) {
       if (refusal) return { refusal, bodies: out.bodies };
     }
   }
-  return { refusal: flat(line, isRunner, INTERPRETERS, judge), bodies: out.bodies }; // Decision 3, the flat backstop
+  const backstop = flat(line, isRunner, INTERPRETERS, judge); // Decision 3, the flat backstop
+  return { refusal: backstop && { ...backstop, flat: true }, bodies: out.bodies };
 }
 
-module.exports = { ENCODED, nesting };
+/** The line of a nesting refusal: the way out depends on the word and the reading (smoother-work.md value 6). No text
+ *  may advise a script file: the guard never reads one */
+function said({ word, runner, plain, code, flat }) {
+  if (word.endsWith(".json")) return `git-flags: a line with "${word}" and "${runner}" can't be checked. trickster's own ${word} changes only through its own command or by the user. Another file of that name: the Write or Edit tool. Reading: the Read tool.`;
+  if (flat) return `git-flags: $( ) or a backtick with "${runner}" and "${word}" can't be checked. A guarded command: run it plainly, on its own, without them. Text that only names it: use the Write tool.`;
+  if (code) return `git-flags: a ${runner} call naming "${word}" can't be checked. A guarded command: run it plainly, on its own. Code or text that only names it: use the Write tool.`;
+  return `git-flags: ${word} reached through ${runner} can't be checked; run it as a plain command: ${plain || word} …. If it is only text, write it with the Write or Edit tool, not through the shell.`;
+}
+
+module.exports = { ENCODED, nesting, said };
