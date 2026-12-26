@@ -159,6 +159,7 @@ Critic: spec-reviewer r1 at f6aabc58f, 7 findings
 - 5: the folder match misses and over-blocks → Spec value 3
 - 6: background rows; the quiet time as a setting → Spec value 3
 - 7: no threat model, tests missing → Spec value 1
+Owner: recommended answers, unattended 27-12, values 99073290, main f47d7d2de
 
 ## Status
 
