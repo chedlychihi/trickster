@@ -206,6 +206,7 @@ Test files: `test/dashboard/story-time.test.js`, `test/unit/cost-time.test.js`
 - 26-12: six points of a second spec-reviewer read taken (values 1, 2, 3, 5, 6, 7, 8).
 - `cost-on-screen-2` and `-3` pictures belong to the earlier drawing.
 - 26-12: "A watch and a cost count that read once" (#1390) is merged: `measured` already has its map of stops; part A keeps only the rest of that item.
+- 26-12: tests first: the commit "Tests first: time a story took, on screen (failing)".
 
 ## Open questions
 
