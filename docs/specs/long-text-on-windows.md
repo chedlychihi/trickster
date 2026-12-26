@@ -41,6 +41,7 @@ Leaving and off: none: no variable or file is left behind
 
 ## Spec values
 1. A hand-off or note of several lines is saved whole, or refused; never only its first line.
+2. An update repairs a launcher installed earlier.
 
 ## Touches
 **Files and callers**:
@@ -49,7 +50,16 @@ Leaving and off: none: no variable or file is left behind
 - `scripts/install/shim.js`: `installShim` writes the same three lines; `refreshShim` rewrites the `.cmd` too; `shimNote` compares it. Callers: `scripts/install/update.js`, `trickster doctor`, `trickster setup --shim`.
 
 **Gone or changed**: changed `refreshShim` (it also rewrites the `.cmd`)
-**Old tests**: none dropped; `test/install/setup-install-shim.test.js` stays.
+**Old tests**:
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/install/setup-install-shim.test.js` | update | the shim refresh also rewrites the `.cmd` | 1 |
+| `test/merge/merge-train.test.js` | keep | another program's `.cmd` | 1 |
+| `test/unit/ask-gate-parts.test.js` | keep | words of a hook, not the launcher | 1 |
+| `test/unit/ask-gate.test.js` | keep | words of a hook, not the launcher | 1 |
+| `test/unit/known-errors.test.js` | keep | an error text | 1 |
+
 **Lanes**: not tried
 **Build items**: 3
 **In flight**: #1396 also edits `bin/trickster.js`; nothing is shared with #1366.
@@ -84,6 +94,8 @@ Loop: none: a refusal opens nothing that needs closing
 - 2: a text from a variable or a file passes a hook → Spec value 1
 - 3: a hook refuses harmless here-strings → Spec value 1
 - 4: a hook leaves the user's own window uncovered → Spec value 1
+- 5: installed launchers stay broken after an update → Spec value 2
+- 6: limits and Windows tests to write down → Spec value 1
 
 ## Rollout
 - `trickster update` rewrites an installed shim's `.cmd`, so old shims are repaired; `trickster doctor` notes a stale one.
