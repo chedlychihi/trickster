@@ -8,7 +8,7 @@ const { inspectFeatureTests, baseRef } = require("./feature-tests");
 const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
 const { git, trustedBranches } = require("../ship/context");
-const { changedFiles } = require("../lanes/plan");
+const { changedFiles, areaGreen } = require("../lanes/plan");
 const { mainCheckout } = require("../lib/main-checkout");
 const { loadConfig } = require("../lib/config");
 const { FINISHED } = require("../lib/finished");
@@ -37,7 +37,8 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base, en
   const wide = scanBase(root, base);
   const fork = git(root, "merge-base", "HEAD", baseRef(root, wide));
   const hits = scanSecrets(root, { staged: false });
-  for (const file of wide === base ? files : new Set([...files, ...changedFiles(root, wide)])) {
+  const changed = wide === base ? files : new Set([...files, ...changedFiles(root, wide)]);
+  for (const file of changed) {
     const diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, "--", file);
     const added = diff.split(/\r?\n/).filter((line) => line.startsWith("+") && !line.startsWith("+++"));
     hits.push(...scanText(file, added.map((line) => line.slice(1)).join("\n")));
@@ -55,6 +56,7 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base, en
   const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
   growth.lines.forEach((line) => (growth.ok ? console.log : console.error)(line));
   if (!growth.ok) return false;
+  if (!areaGreen(root, { base: wide, config, files: changed })) return false;
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }

@@ -44,7 +44,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | Done in this plan | stories done since the line was set, without the detours | newest first | "76 stories" | one less than Detours shows, at least 3 |
 | Detours | finished stories that came above the line one by one after it was set | newest first | number | up to 4 |
 | Next | every story with a place (`board-record.md`, "Place"): the plan's in To do; without a line all of To do | places in the plan, as To do's first group | "6 stories" | up to 8 |
-| Tracks | the active tracks | one that waits for the owner, then at work, then the plan's order | number | as many as Next, 4 to 8 |
+| Tracks | the active tracks | one that waits for the owner, then at work, then the plan's order | number | every active track, 9 at most |
 
 | Question | Answer |
 |---|---|
@@ -176,7 +176,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 
 | Item | Rule |
 |---|---|
-| What moves | an open section's lower edge (the Plan's sets the rows of Next and Tracks only; Agents moves by 80 px; an open check adds its panel to the rows); the line between the halves of a pair |
+| What moves | an open section's lower edge (the Plan's sets the rows of Next only; Agents moves by 80 px; an open check adds its panel to the rows); the line between the halves of a pair |
 | Largest | all rows, at most 20 |
 | By pointer | pointer capture, `touch-action:none` on the grip, Escape cancels; an update during a drag waits for the release |
 | Grab | edge: 12 px along it and 80 x 24 px in its middle, never over a button. Divider: 24 px in the gap |

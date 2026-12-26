@@ -30,6 +30,7 @@ Rank by what it costs now (minutes, failures a week), not by effort. Each findin
   skill `assess` on a folder (`assess <folder>`), with the number that shows why; **gain**: what it saves.
 - **metric**: the key of `numbers` the change should move, so the next retro says whether the pick helped.
 - First, last retro's picks: did their number get better? One line each.
+- At ten or more `Start check:` story notes, report the count per outcome: still right, changed, already done, dropped.
 - The 6 sections, each a list of `{ line, evidence }` (`{ line: "none found" }` when empty): tokens, lifecycle,
   parallelism, kept (a past pick whose metric improved), missing (an open item with no story), inconsistencies
   (two rule lines that disagree, both file:line).

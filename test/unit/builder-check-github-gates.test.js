@@ -47,15 +47,20 @@ test("a secret brought in by the base merge stops the push after the initial che
   assert.equal(gitIn(p.wt, "merge-base", "HEAD", base).trim(), base, "the base was merged before the second scan");
 });
 
-test("an explicit PC check with builderCheck related runs its lanes and catches static failures", T, (t) => {
+test("related on the PC starts no lane; explicit --all and --here keep the larger check (#1306 value 4)", T, (t) => {
   const p = fixture(t, { on: "pc", amount: "related" });
   const green = p.run("check", ARGS);
   assert.equal(green.status, 0, p.say(green));
-  assert.equal(count(p, "B"), 1, "the requested local check ran");
+  assert.equal(count(p, "B"), 0, "related starts no lane on the PC route");
   p.commit("B/big.js", Array.from({ length: 6 }, () => "// line\n").join(""));
-  const red = p.run("check", ARGS);
-  assert.equal(red.status, 1, p.say(red));
-  assert.match(p.say(red), /B\/big\.js: 6 lines/);
+  const ordinary = p.run("check", ARGS);
+  assert.equal(ordinary.status, 0, p.say(ordinary));
+  assert.equal(count(p, "B"), 0);
+  for (const flag of ["--all", "--here"]) {
+    const red = p.run("check", [...ARGS, flag]);
+    assert.equal(red.status, 1, p.say(red));
+    assert.match(p.say(red), /B\/big\.js: 6 lines/);
+  }
 });
 
 test("builderCheck related on GitHub starts no larger check", T, (t) => {
