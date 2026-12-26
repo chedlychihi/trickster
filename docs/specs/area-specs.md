@@ -24,7 +24,7 @@ Reuse: `scripts/docs/pages.js` (`pagesOf`, `coveringPages`, built for #906, no g
 Not included: the table below; sorting today's specs (story #1303); a check that reads whether a line matches the code; pages for other areas.
 Open questions: none.
 
-Measured: `area-specs-data.md`.
+Measured: `git show 8feac0812:docs/specs/area-specs.md`.
 
 ## Use cases
 
@@ -95,13 +95,14 @@ None. Answered by the owner on 26-12, all three as recommended:
 ## Touches
 
 **Files and callers**: new `scripts/checks/area-pages.js`, called by `scripts/lanes/end-check.js` (its `related` branch returns before `cheapGates`) and by `cheapGates` in `scripts/checks/cheap-gates.js` (callers: `lanes/check.js`, `lanes/check-github.js`, `lanes/end-check.js`, `lanes/plan-line.js`, `ship/ship.js`; `ship/merge-gate.js` and `ship/ci-merge.js` take only its line lint); `scripts/story/builder-check.js` (the card text for `related` gets the exception); `scripts/story/cli-cards.js` `brief` and `review`; `scripts/story/steps-plan.js` (start lines); `scripts/codex/jobs.js` (Codex input); `scripts/docs/pages.js` (`areaLines`, which pages are broken); `skills/orchestrate/plan.md`; `skills/retro/SKILL.md`; new `docs/features/board.md`; `docs/specs/docs-structure.md` (mark what this replaces)
-**Gone or changed**: changed `docs.fold` meaning (part 3); changed, from #906: the builder writes the page's lines, no docs agent folds after a batch (parts 1 and 3)
+**Gone or changed**: changed `docs.fold` meaning (part 3); changed `the builder never edits a page` (part 1)
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/docs/docs-structure.test.js` | keep | fold list and pages | 3 |
 | `test/unit/docs-structure.test.js` | keep | `docs.fold` values and page reading stay | 3 |
+| `test/unit/ready-sets-rules.test.js:30` | keep | `docs.fold` values stay | 3 |
 
 **Lanes**: docs, story, unit (not tried: which lanes the files select).
 **Build items**: 4.
