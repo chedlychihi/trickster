@@ -114,8 +114,10 @@ function chainOf(store, item) {
 
 /** Every reason the gates refuse the card or brief with (none: it passes); small-route builders write their own tests. */
 function gateReasons(store, item, { route = item.route?.path, for: who = "builder", start = true } = {}) {
-  return [require("./spec-ready").specReady(store, item, { route }), // the spec is ready first (#857)
-    start ? require("./spec-ready").readRefusal(store, item, { route }) : null, // a start, not a card: read as its builder (#1189)
+  const Spec = require("./spec-ready"), held = start && Spec.riskyHeld(store, item, { route }); // #1289: before the tests refusal, Codex prints the first
+  return [Spec.specReady(store, item, { route }), // the spec is ready first (#857)
+    start ? Spec.readRefusal(store, item, { route }) : null, // a start, not a card: read as its builder (#1189)
+    held ? `#${item.id}: ${held}` : null,
     testsRefusal(store, item, route, who)].filter(Boolean);
 }
 

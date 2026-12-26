@@ -25,7 +25,7 @@ const Refusal = require("./review-refusal");
 
 const PR_FIELDS = "number,state,title,body,headRefName,headRefOid,baseRefName,url,isCrossRepository,files,mergeable,isDraft,labels";
 
-/** The names a story's facts carry: its id and its clone-scoped ref */
+/** A story's names in its facts: its id and its clone-scoped ref */
 const refsOf = (store, story) => [String(story.id), refOf(story.id, store.clone())];
 
 /** A fact `kind` on the story (the user's Look OK: recorded by "you"; a step's text carries no author, so it proves nothing) */
@@ -82,8 +82,7 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   try { files = CI.diffOf(ctx, gate, pr); } catch (error) { unread = clean((String(error.stderr || "").trim() || error.message).split(/\r?\n/)[0]); /* unread diff: strict, forced */ }
   const profile = profileAt(ctx, { config: gate.config, story, files, settings: require("./settings-diff").sinceFork(ctx.root, remoteBase(pr.baseRefName || gate.config.branches.base), String(pr.headRefOid)) });
   if (show) console.log(lineOf(profile, gate.config.prGate.prRuns));
-  const problems = [], collect = (run) => { try { run(); } catch (error) { problems.push(error.message); } };
-  let checks = { checks: [] }, added = [];
+  const problems = [], collect = (run) => { try { run(); } catch (error) { problems.push(error.message); } }; let checks = { checks: [] }, added = [];
   collect(() => { const got = require("./proof").checks(ctx, gate, repo, pr, profile, { wait, fallback }); ({ checks, added } = got); problems.push(got.refusal); });
   const format = checkBody(pr.body, gate.template);
   if (!format.ok) problems.push(format.errors.join("; "));
@@ -101,9 +100,10 @@ function ready(ctx, gate, repo, pr, { approved = false, plain = !approved, fallb
   const accept = AC.latestAccept(list, refs), mine = accept?.by === "orchestrator";
   // by day it is the owner's plain merge that takes it: --auto does not, unless the card-reviewer itself approved the head since
   const unattended = mine && require("../story/round-cap").unattendedSince(ctx.root, ctx.config) !== null;
-  if (mine && (plain ? unattended : !unattended && require("../story/facts").verdictAt(list, refs, "card-reviewer", head) !== "APPROVED")) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
+  const capped = mine && (plain ? unattended : !unattended && require("../story/facts").verdictAt(list, refs, "card-reviewer", head) !== "APPROVED");
+  if (capped) problems.push(`PR #${pr.number}: #${story.id}'s round cap was answered by the orchestrator: while unattended merge it with trickster merge ${pr.number} --auto; by day it is the owner's`);
   if (problems.some(Boolean)) problems.push(Refusal.reds(checks, requiring(gate, added).config.prGate.requiredChecks, repo, gate.config.prGate.ci === "github" && repo)); // a red check alone keeps its own reader: the merge's wait, the train's tip
-  Refusal.refuse(problems, added); // before settling an approval or starting the existing CI wait
+  Refusal.refuse(problems, added, capped || Boolean(look?.refusal)); // before settling an approval or starting the existing CI wait
   // the train merges only on an approved fact the hook, the check or the merge wrote (#715: `ready` proved the head's status and checks, so a held
   // APPROVED at this head counts now); a round-cap accept's forced one is the owner's own `trickster merge` (#84 Part 0); #702: `stands` counts the head only
   const standing = () => Boolean(story) && stands(readFacts(store.factsFile).facts.filter((one) => refsOf(store, story).includes(String(one.story))), String(pr.headRefOid).toLowerCase());
@@ -138,22 +138,22 @@ async function main(args, cwd = process.cwd(), cause) {
   args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto] | merge --train [--auto] [--max <n>]: name the PR number");
   const ctx = context(cwd);
-  ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); // #934 R7; a queued run is judged as who queued it
+  ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
     if (!error.holder) throw error;
-    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID); // the queued run is judged as this caller
-    console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")}`);
+    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID, ctx.ownStart); // the queued run is judged as this caller
+    console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")} (pid ${error.holder.pid})`);
     cause.queued = true;
     return 0;
   }
   let added = [];
   try {
     let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
-    Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
+    Object.assign(cause, { pr: pr.number, head: pr.headRefOid }); require("./own-start").seen(ctx, pr);
     if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; } // the train that held the lock had it
     require("./opens-green").openHead(ctx, pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
@@ -231,7 +231,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } catch (error) { console.log(`Story repair skipped: ${error.message}; run trickster story watch --once`); }
     if (!auto) require("../lib/offers").offer(store, "autoMerge", ctx.caller); return 0;
   } catch (error) {
-    error.message = keyed(error.message, added); // #677 C3
+    error.message = keyed(error.message, added); if (error.risky) require("./own-start").mark(ctx); // #677 C3, #1289
     throw error;
   } finally { lock.release(); }
 }
@@ -256,4 +256,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session) => module.exports.main(more, cwd, { fromQueue: true, session }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session, own) => module.exports.main(more, cwd, { fromQueue: true, session, own }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };

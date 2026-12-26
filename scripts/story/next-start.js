@@ -37,7 +37,8 @@ function startsOf(list, { store, config = store.config, facts = list.facts || []
     const clash = clashOf(item);
     if (clash) return `shares ${oneLine(clash.files[0] || `config FORMAT ${clash.format}`)} with #${clash.a === item.id ? clash.b : clash.a}`;
     if (full && !ready?.has(item.id)) return "all places taken";
-    if (unattended && item.route?.path === "risky") return "risky route";
+    const held = unattended && require("./spec-ready").riskyHeld(store, item, { always: true });
+    if (held) return held;
     return unattended && item.needs ? "needs you" : null;
   };
   const blocked = [], free = [];
