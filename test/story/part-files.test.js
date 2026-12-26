@@ -75,6 +75,7 @@ test("ship stops on a later part's text file although a trial merge is clean", {
 
 test("an earlier card's file stays claimed when another story starts; with no card the whole spec counts", { timeout: 240000 }, (t) => {
   const p = parts(t);
+  p.commit("D/built.js", "code\n"); // #1367: with nothing built, story 1 would only warn
   p.story();
   const before = p.save(2, "A/b.txt");
   assert.equal(before.status, 1, p.say(before));

@@ -54,7 +54,9 @@ function catchUp(store, { merged, env = process.env, out = console.log, err = co
   if (none) { out("skipped: syncScope none"); return 0; }
   if (!held.length) { err(`catch-up: origin/${baseOf} does not hold ${short(merged)} after ${syncTimeoutSeconds} s; nothing synced`); return 1; }
   const files = syncScope === "all" ? null : String(tryGit(root, "diff", "--name-only", `${merged}^`, merged) || "").split(/\r?\n/).filter(Boolean);
-  const touching = files ? new Set(require("../story/overlap").scan(store, 0, files, { env, prs, prsUnread: !read, exact: true }).hits.map((hit) => hit.other)) : null;
+  const overlap = files ? require("../story/overlap").scan(store, 0, files, { env, prs, prsUnread: !read, exact: true }) : null;
+  const freed = new Set(stories.filter((one) => one.item.freed).map((one) => one.item.id));
+  const touching = overlap ? new Set([...overlap.hits, ...overlap.drafts.filter((hit) => !freed.has(hit.other))].map((hit) => hit.other)) : null;
   let updated = 0, conflicts = 0, tried = 0, dirty = false;
   for (const { item, branch, pr } of stories) {
     const line = (text) => out(`#${item.id} ${text}`);
