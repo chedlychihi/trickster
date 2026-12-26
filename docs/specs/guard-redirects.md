@@ -133,7 +133,7 @@ Journey redirect (test/unit/guard-redirects.test.js), through the hooks as `hook
   8. `rtk git push 2>&1 --no-verify` and `echo $(git push 2>&1 --no-verify)` → refused; no "Read behind rtk" note for a line without rtk
   9. one case for each gate that reads a line: the gate table below
   10. from a subagent: `trickster story 2>&1 done 5`, `trickster story log 5 x 2>&1 --kind decision`, `trickster story 2>/dev/null answer 5 yes`, `trickster story < in done 5` (a `<`), `trickster story > "a b" done 5` (a quoted target), `gh variable 2>/dev/null set X`, `gh variable >|l set X` → refused
-  11. the 63 everyday lines of `test/fixtures/guard-redirects-lines.md`, one table, both tools, as main conversation and as subagent → 59 pass; refused: `python 2>&1 x.py` and `node server.js &> out.log & sleep 2` (as today), the two `node … 2>&1 <<'EOF'` lines (new: refused today without the redirect)
+  11. the 63 everyday lines of `test/fixtures/guard-redirects-lines.md`, one table, both tools, as main conversation and as subagent → 57 pass; refused: `python 2>&1 x.py` and `node server.js &> out.log & sleep 2` (as today), the two `node … 2>&1 <<'EOF'` lines and the two lines whose comment names a skip flag, fixture lines 66 and 68 (new: all four are refused today without the redirect)
   12. passes: PowerShell `1..3 | % { Start-Sleep 30 } 2>&1` and `if ($a) { python }`; Bash `# don't`, a new line, `sleep 30 2>&1`
 
 Gate table (rows 5 and 9); only a row that passes today counts as failing first:
