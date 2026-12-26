@@ -96,5 +96,6 @@ Critic: spec-reviewer 26-12 at 221bd669, 8 findings
 - 6 taken: the new check is asked only for `lost` hooks and in the catch.
 - 7 taken: crash lines use `scrub()`; only the stub's catch cleans by itself.
 - 8 taken: verb list and plain read are gone with the table; `ETIMEDOUT` keeps #991; `Threat model:` added.
+Owner: recommended answers, unattended 26-12, values d8f8b411, main 2faa955a7
 ## Status
 Drafted and criticised 26-12, not agreed. Both earlier open questions took the recommended answer of this smaller version (unattended night run).
