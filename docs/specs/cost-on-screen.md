@@ -2,7 +2,7 @@
 # Time a story took, on screen (#1312)
 
 Feature: the story window says how long a story took, and shows its steps on a click.
-Targets: not confirmed yet; picture 1 (`docs/specs/pictures/cost-on-screen-1.png`) is redrawn by the brief under Design probe. Way: short
+Targets: not confirmed yet; the picture is `docs/specs/pictures/time-it-took.png`, drawn by the brief under Design probe. Way: short
 States: finished, being built, partly measured, not measured, tokens on; narrow none: the dashboard is desktop only
 Components: new story-time (nearest: the folding line of `Opener.jsx`); same story-line, History row
 Goal: the user sees what a finished piece of work cost in time.
@@ -58,7 +58,7 @@ Leaving and off:
 | No agent or Codex run | `Not measured.` |
 | Older than the kept rows (the rule of the merge message) | `Not measured. Numbers go back 30 days.` |
 
-2. **Words.** "agents ran", never "worked". No "long", no "usual".
+2. **Words.** "agents ran", never "worked". No "long", no "usual". Full hours without minutes: `5 h`, never `5 h 0 min`.
 3. **Opened:** one line a step, in this order; a step without time is left out. "Not measured" lines do not open.
 
 | Step | Rows |
@@ -75,13 +75,12 @@ Leaving and off:
 - "The build" starts at the first builder or Codex run, or the `built` fact, whichever is first.
 - Agent steps add up to "agents ran"; each is rounded to minutes, so the shown sum may differ by one.
 
-4. **Under the steps**, one quiet line: `Without the main conversation: 86% of its answers cannot be tied to one story.`
-   - The share is counted from the kept rows, as `trickster runs` does. No main rows: `Without the main conversation.`
+4. **Under the steps**, one quiet line, always the same: `Without the main conversation, which works on many stories at once.`
 5. **Tokens** only when the token setting is on, and then only what was written (`written` in `runs`).
-   - The line adds `, 371k written`; each agent step adds `· 178k written`.
+   - The line ends with a sentence of its own, `371k tokens written.`; each agent step adds `· 178k`.
    - Never a sum with what was stored for re-use or read again.
-   - Codex has one total only: it is left out, and the line says `without Codex`.
-   - A run without tokens: `without 2 runs`; none measured: `tokens not measured`.
+   - Codex has one total only, so it is left out: `371k tokens written, without Codex.`
+   - A run without tokens: `371k tokens written, without 2 runs.`; none measured: `Tokens not measured.`
    - The setting is `tokensOn` (`cost.js`): the value all work profiles share, else that of the profile the clone runs now (`trickster.work`, else an old `trickster.mode`, else `work.default`), read in the main checkout.
 6. **One window, one total.** The History tab reads the same `readCosts` rows.
    - A resumed agent is one row: its time and written tokens are the sum of its stretches.
@@ -107,8 +106,8 @@ Leaving and off:
 
 | File | Change | Callers |
 |---|---|---|
-| `scripts/lib/cost.js` | start, "answers", `built`, export `tokensOn` and the shared share count | `runs`, `store.js`, `worktree-do.js`, `codex/jobs.js` |
-| new `scripts/dashboard/story-time.js` | sentence, steps, share line | `story-data.js` |
+| `scripts/lib/cost.js` | start, "answers", `built`, export `tokensOn` | `runs`, `store.js`, `worktree-do.js`, `codex/jobs.js` |
+| new `scripts/dashboard/story-time.js` | sentence, steps, quiet line | `story-data.js` |
 | `scripts/dashboard/story-data.js` | `time`; `runs` from `readCosts` | `server.js` |
 | new `dashboard-src/story/TimeTook.jsx`, `Checklist.jsx`, `History.jsx`, `story.css` | the line, its steps, the row words | `Story.jsx` |
 | `scripts/dashboard/assets/` | built from `dashboard-src` | the dashboard page |
@@ -158,9 +157,9 @@ Only the story window, "Where it stands". Real numbers from `readCosts`, 26-12.
 | Case (#1356 unless named) | Exact words |
 |---|---|
 | Closed | `Time it took` `2 h 34 min from start to merge. Agents ran 1 h 28 min.` |
-| Opened | Spec 29 min, Tests 8 min, Building 27 min, Review 8 min, Look 9 min, Merge 8 min; no Checks line (no check row); then value 4's line with 86% |
-| Tokens on | top adds `, 371k written`; steps add 178k, 51k, 62k, 35k, 20k, 25k |
-| #1316 | `5 h 0 min from start to merge. Agents ran 5 h 9 min, some side by side.`; Checks `47 min on GitHub` |
+| Opened | Spec 29 min, Tests 8 min, Building 27 min, Review 8 min, Look 9 min, Merge 8 min; no Checks line (no check row); then value 4's line |
+| Tokens on | top ends with `371k tokens written.`; steps add `· 178k`, 51k, 62k, 35k, 20k, 25k |
+| #1316 | `5 h from start to merge. Agents ran 5 h 9 min, some side by side.`; Spec 57 min, Building 2 h 49 min, Review 4 min, Checks `47 min on GitHub`, Look 1 h 19 min |
 | Nothing known | `Not measured. Numbers go back 30 days.`; no chevron |
 
 ## Rollout
@@ -182,14 +181,15 @@ Only the story window, "Where it stands". Real numbers from `readCosts`, 26-12.
 Journey window (`test/dashboard/story-time.test.js`):
   1. A merged story with resumed, side-by-side, Codex and GitHub check rows → the sentence, the steps, History rows summed, one total
   2. An early main row and a check before the first run → start at the run; the merge line says the same minutes
-  3. A run without time, no rows, an old story → the words of value 1, never 0
-  4. `runTokens` off → no token words in the window; on → written only
+  3. A run without time, no rows, an old story → the words of value 1, never 0; full hours say `5 h`
+  4. `runTokens` off → no token words in the window; on → `371k tokens written.` at the end, written only
   5. A running agent, also resumed → not in "agents ran"
-Rules (`test/unit/cost-time.test.js`): every role to its step; `ux-reviewer` before and after the build; unknown role to Other; the share; "answers"; `built` after a failed count
+Rules (`test/unit/cost-time.test.js`): every role to its step; `ux-reviewer` before and after the build; unknown role to Other; "answers"; `built` after a failed count
 Test files: `test/dashboard/story-time.test.js`, `test/unit/cost-time.test.js`
 
 ## Status
-- 26-12: rewritten to the first version after the critic (the earlier drawing at 6237e054 showed more). Not agreed, nothing built. Next: the owner's answers, the redraw of picture 1.
+- 26-12: rewritten to the first version after the critic (the earlier drawing at 6237e054 showed more). Not agreed, nothing built.
+- 26-12: the picture is redrawn as `time-it-took.png`, its words taken over here. Open: the owner's look at it, and the owner's answers.
 - `cost-on-screen-2` and `-3` pictures belong to the earlier drawing.
 
 ## Open questions
