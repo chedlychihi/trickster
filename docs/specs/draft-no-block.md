@@ -115,6 +115,7 @@ Critic: spec-reviewer 26-12 at f3eb6724, 8 findings
 - 6: "nothing built?" is asked before any clash → Spec value 7
 - 7: no `origin` must mean no pull request → Spec value 2
 - 8: the incident evidence and the test-writer case → Spec value 2
+Owner: recommended answers, unattended 26-12, values 470eada4, main b2be4152c
 
 ## Status
 Critiqued at f3eb6724 and revised 26-12; not agreed, nothing built. Open questions: none.
