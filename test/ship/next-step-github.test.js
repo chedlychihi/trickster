@@ -67,7 +67,7 @@ test("built recorded by the re-read of a report ships too", T, async (t) => {
   p.work("two"); p.handoff();
   const one = p.agent("builder");
   assert.equal(one.start().status, 0);
-  one.stop(`DONE: reported\nfact: built branch=feature/x commit=${p.head()}\nand a line after it`); // the stop takes no fact from it
+  one.stop(`PARTIAL: reported\nopen: none\nfact: built branch=feature/x commit=${p.head()}\nand a line after it`); // the stop takes no fact from it
   assert.equal(p.factsOf("built").length, 0);
   const done = p.run("story", ["refact", "1"], { cwd: p.main });
   assert.equal(done.status, 0, p.say(done));
