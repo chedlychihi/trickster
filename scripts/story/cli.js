@@ -171,7 +171,11 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
       return 0;
     }
     case "step": return told(change((list) => S.stepStory(list, id, { add: rest[3], type: rest[2], serves: option("--serves") }, { now: now(), agent: Boolean(caller()) })), "Step added to");
-    case "note": return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, rest[1], { by, now: now() }), { now: now() })), "Note on");
+    case "note": {
+      const words = rest.slice(1).filter((arg, at, all) => arg !== "--by" && all[at - 1] !== "--by");
+      if (words.length > 1) return fail(`trickster story note: a note is one text, in quotes: trickster story note ${id} "${words.join(" ")}"`);
+      return told(change((list) => S.withItem(list, id, (item) => extras.saveNote(item, words[0], { by, now: now() }), { now: now() })), "Note on");
+    }
     case "note-answered": return told(change((list) => S.withItem(list, id, (item) => extras.answerNote(item, rest[1], now()), { now: now() })), "Note answered on");
     case "picture": return pictures.run(rest, { store, id, option, by, now, out, fail, told });
     case "fact": {
