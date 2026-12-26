@@ -22,11 +22,6 @@ hand-off (they never expire); never another person's branch.
 4. **Temp files** in the scratchpad of past sessions: only what this project wrote there.
 5. `trickster doctor` first; repair each folder it names as lost with `trickster worktree repair <folder>`; `git worktree prune` only when it names none (it would forget them); then one line per kind: what went, what stayed and why.
 
-| Condition | Behavior |
-|---|---|
-| Lock exactly `initializing`, readable and over 1 hour old | Rechecked and unlocked just before removal, after all other checks, also without a cleanup record |
-| Any other lock | Stays with its reason |
-| Only deleted files | Stays: restore or delete it by hand; a removal or checkout may have stopped halfway |
-| Worktree add or remove, including review copies | 10-minute time limit |
+Stale locks, deleted files and time limits: skill `worktree`.
 
-The old backlog and story branches on GitHub still await the owner's decision in part B of `docs/specs/merge-cleanup-loop.md`.
+The old backlog and story branches on GitHub still await the owner's decision.
