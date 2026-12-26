@@ -17,7 +17,7 @@ function areaPages(root, { base, head = "HEAD" }, { mode, git, readPage, isAreaP
   const oldFiles = names(fork), heads = new Map(after.map((page) => [page.file, page]));
   let blocked = false;
   const reason = [...git(root, "log", "--format=%B", `${fork}..${head}`).matchAll(/^Area: none,[ \t]+(.+)$/gm)]
-    .some((one) => one[1].trim().split(/\s+/).length >= 4);
+    .some((one) => !one[1].trim().startsWith("<") && one[1].trim().split(/\s+/).length >= 4); // `<`: the printed example, not a reason
   // Fold history cannot remove coverage; it is validated separately by the doc audit.
   const coverage = before.map((page) => ({ ...page, problems: [] }));
   if (!reason) for (const page of coverage) {
