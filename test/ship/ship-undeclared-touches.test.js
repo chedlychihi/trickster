@@ -8,7 +8,7 @@ const { parallel } = require("../helpers/parallel-builds");
 const { gitIn } = require("../helpers/project");
 
 const T = { timeout: 120000 };
-const LINE = "Undeclared change: A/input.txt is declared by #2; #1 did not declare it. Add it to Touches or put both stories on one branch";
+const LINE = "Undeclared change: A/input.txt is declared by #2; #1 did not declare it. Add it to Touches or run: trickster story put 1 into 2";
 
 /** story #1 is this worktree's branch and declares B/only.txt; #2 declares A/input.txt; the worktree changes `file` */
 function shipping(t, file, extra = {}) {

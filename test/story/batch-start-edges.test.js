@@ -58,10 +58,10 @@ test("forced and foreign PR facts cannot grant the open-PR exception", { timeout
   const p = world(t, { n: 3 }), store = openStore(p.main);
   store.setClone("a");
   p.ok("set", "2", "--pr", "7", "--branch", "feature/x");
-  p.ok("set", "3", "--pr", "8", "--branch", "feature/x");
+  p.ok("set", "3", "--pr", "8", "--branch", "feature/y"); // one branch per open story (#1225)
   appendFact(store.factsFile, { story: "a-2", kind: "pr", by: "ship", via: "forced", data: { pr: 7, branch: "feature/x" } });
-  appendFact(store.factsFile, { story: "b-3", kind: "pr", by: "ship", via: "tool", data: { pr: 8, branch: "feature/x" } });
-  view(p, { 7: { state: "OPEN", branch: "feature/x" }, 8: { state: "OPEN", branch: "feature/x" } });
+  appendFact(store.factsFile, { story: "b-3", kind: "pr", by: "ship", via: "tool", data: { pr: 8, branch: "feature/y" } });
+  view(p, { 7: { state: "OPEN", branch: "feature/x" }, 8: { state: "OPEN", branch: "feature/y" } });
   p.ok("line", "after", "1");
   held(p.start("builder", CARD(2)), 2);
   held(p.start("builder", CARD(3)), 3);

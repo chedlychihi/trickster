@@ -55,13 +55,14 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 
 // ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Test plan "Test files")
 
-/** A project with one story per [kind] (1, 2, …) on branch feature/x, the card files in its folder */
+/** A project with one story per [kind] (1, 2, …), story 1 on branch feature/x, a later one on its own (#1225), the card files in its folder */
 function withSized(t, stories, config) {
   const where = project(t, config ? { config } : undefined);
   for (const [at, [kind]] of stories.entries()) {
-    const added = story(where.main, ["add", `A ${kind} story`, "--kind", kind, "--branch", "feature/x"]);
+    const branch = at ? `feature/x${at + 1}` : "feature/x";
+    const added = story(where.main, ["add", `A ${kind} story`, "--kind", kind, "--branch", branch]);
     assert.equal(added.status, 0, added.stderr);
-    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { branch: "feature/x", file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
+    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { branch, file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
