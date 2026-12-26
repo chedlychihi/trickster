@@ -160,3 +160,15 @@ test("ask keeps the proposal and says so in the mode", { timeout: 120000 }, (t) 
   assert.equal(out.mode, "ask");
   assert.deepEqual(out.proposal, { kind: "pages", specs: 5 });
 });
+
+// #1306 (docs/specs/area-specs.md, Spec value 3): areaLines(root, files) -> one `Area page: <file>` line per page covering a file
+test("areaLines names each page once: a server file of Covers:, Windows separators; nothing for other files or a plain note", { timeout: 120000 }, (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é area lines "));
+  t.after(() => removeQuietly(dir));
+  fs.mkdirSync(path.join(dir, "docs", "features"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "docs", "features", "board.md"), "<!-- template: module-note -->\nCovers: dashboard-src/board/, scripts/dashboard/data.js\n# Board\n");
+  fs.writeFileSync(path.join(dir, "docs", "features", "notes.md"), "# Notes\nscripts/dashboard/rows.js\n");
+  const { areaLines } = lib("scripts", "docs", "pages.js");
+  assert.deepEqual(areaLines(dir, ["scripts\\dashboard\\data.js", "dashboard-src\\board\\a.js"]), ["Area page: docs/features/board.md"]);
+  assert.deepEqual(areaLines(dir, ["scripts/dashboard/rows.js"]), []);
+});

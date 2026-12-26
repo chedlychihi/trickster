@@ -111,3 +111,128 @@ test("docs-fold 2: a spec an open story or an open branch names stays, one line 
   assert.ok(!("docs/specs/a-spec.md" in why), "a-spec has a comment in code and a branch naming it in a comment: not kept");
   assert.equal(out.fold.length + out.kept.length, Object.keys(SPECS).length);
 });
+
+// ---- #1306 journey area-pages (docs/specs/area-specs.md, Spec values 3-6) ----
+// The page covers B/ (story #1's card names B/only.txt, on its own branch: a shared one would be moved by card brief); lane B would run for it, so a lane run is visible.
+const { parallel, put } = require("../helpers/parallel-builds");
+const { count } = require("../helpers/lanes");
+const { templateSet } = require("../helpers/project");
+
+const templates = templateSet();
+test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
+const PAGE = "docs/features/board.md";
+const page = (covers = "Covers: B/", more = "") => `<!-- template: module-note -->\n${covers}\n# Board\n\n## What it does\nx\n${more}\n## Agreed values\nx\n\n## Settings\nnone\n\n## Data\nnone\n\n## Why it is so\nx\n\n## Tests\nnone\n\n## Folded specs\nNone yet\n`;
+const REFUSED = /docs\/features\/board\.md: B\/only\.txt changed and the page did not/;
+const WAYS = /fix: write the new line in docs\/features\/board\.md, or git commit --allow-empty -m "Area: none, <why, 4 words or more>"/;
+const T = { timeout: 180000 };
+
+/** files (null: deleted) committed in `dir` */
+function commitIn(dir, files, subject = "change") {
+  for (const [file, text] of Object.entries(files)) if (text === null) fs.rmSync(path.join(dir, file)); else put(path.join(dir, file), text);
+  gitIn(dir, "add", "-A"); gitIn(dir, "commit", "-q", "--allow-empty", "-m", subject);
+}
+/** main holds `base` (pushed); the story branch starts there; story #1 declares B/only.txt */
+function area(t, base = { [PAGE]: page() }) {
+  const p = parallel(t, { template: templates, work: { profiles: { normal: { builderCheck: "related" } } } });
+  gitIn(p.wt, "branch", "-m", "feature/a-1-area");
+  p.story({ files: ["B/only.txt"], branch: "feature/a-1-area", tree: false });
+  p.onMain = (files, subject) => { commitIn(p.main, files, subject); p.git("push", "-q", "origin", "main"); };
+  p.onMain(base, "base");
+  gitIn(p.wt, "merge", "-q", "--ff-only", "main");
+  p.work = (files, subject) => commitIn(p.wt, files, subject);
+  p.text = (run) => p.say(run).replace(/\\/g, "/");
+  p.end = () => { const done = p.run("check", ["--no-post", "--story", "1"]); return { status: done.status, out: p.text(done) }; };
+  p.passes = () => { const done = p.end(); assert.equal(done.status, 0, done.out); return done.out; };
+  p.refuses = (...lines) => { const done = p.end(); assert.equal(done.status, 1, done.out); for (const line of lines) assert.match(done.out, line); };
+  /** the knob, on both branches */
+  p.fold = (value) => {
+    const config = JSON.parse(fs.readFileSync(path.join(p.main, "trickster.config.json"), "utf8"));
+    config.work.profiles.normal.docs = { fold: value };
+    p.onMain({ "trickster.config.json": JSON.stringify(config, null, 2) }, `knob ${value}`);
+    gitIn(p.wt, "merge", "-q", "--no-edit", "main");
+  };
+  return p;
+}
+
+test("area-pages 1: card brief, the start line and card review name the page; the related card asks for the end check", T, (t) => {
+  const p = area(t);
+  const story = (...args) => p.run("story", args, { cwd: p.main });
+  const named = (run) => assert.match(p.text(run), /Area page: docs\/features\/board\.md/);
+  named(story("card", "brief", "1"));
+  named(p.run("next", [], { cwd: p.main }));
+  p.work({ "B/only.txt": "changed\n" }, "Tests first: x");
+  const card = path.join(p.dir, "review card.md"), stat = path.join(p.dir, "stat.txt");
+  fs.writeFileSync(card, story("card", "show", "1").stdout);
+  fs.writeFileSync(stat, gitIn(p.wt, "diff", "--stat", "main...HEAD"));
+  named(story("card", "review", card, stat, "--base", "main", "--branch", "feature/a-1-area"));
+  assert.match(story("card", "rules", "builder").stdout, /after your last commit[^\n]*trickster check --no-post --story <id>/);
+});
+
+test("area-pages 2: a Codex job on covered files gets the page in its input", T, (t) => {
+  const p = require("../helpers/codex").fixture(t);
+  commitIn(p.main, { [PAGE]: page("Covers: value.js") }, "the page");
+  p.git("branch", "-f", "feature/a-1-value", "HEAD");
+  const done = p.run(["run", "1"]);
+  assert.equal(done.status, 0, `${done.stdout}\n${done.stderr}`);
+  const job = JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex", "1.json"), "utf8"));
+  assert.match(JSON.parse(fs.readFileSync(path.join(job.worktree, ".trickster", "capture.json"), "utf8")).input, /Area page: docs\/features\/board\.md/);
+});
+
+test("area-pages 3: covered code without a new line is refused by the related end check, check and ship; a 4-word reason or the line passes", T, (t) => {
+  const p = area(t);
+  p.work({ "B/only.txt": "changed\n" });
+  p.refuses(REFUSED, WAYS);
+  for (const [command, args] of [["check", []], ["ship", p.args]]) {
+    const done = p.run(command, args);
+    assert.notEqual(done.status, 0, p.say(done));
+    assert.match(p.text(done), REFUSED, command);
+  }
+  p.work({}, "Area: none, moves code");
+  p.refuses(REFUSED);
+  const lanes = count(p, "B");
+  p.work({}, "Area: none, only moves code around");
+  p.passes();
+  assert.equal(count(p, "B"), lanes, "related starts no lane on the PC route");
+  const shipped = p.run("ship", p.args);
+  assert.equal(shipped.status, 0, p.say(shipped));
+  gitIn(p.wt, "reset", "-q", "--hard", "HEAD~2");
+  p.work({ [PAGE]: page("Covers: B/", "the new line\n") });
+  p.passes();
+});
+
+test("area-pages 4: the page is read at the merge base: a line written on main does not count, deleting the page does not silence it", T, (t) => {
+  const p = area(t);
+  p.work({ "B/only.txt": "changed\n" });
+  p.onMain({ [PAGE]: page("Covers: B/", "another branch's line\n") }, "another branch writes a line");
+  p.refuses(REFUSED);
+  p.work({ [PAGE]: null }, "delete the page");
+  p.refuses(REFUSED);
+});
+
+test("area-pages 5: the branch that broke a page is refused, Area: none or not", T, (t) => {
+  const p = area(t);
+  const fix = /fix: correct line 2 of docs\/features\/board\.md/;
+  p.work({ [PAGE]: page("The Board") }, "Area: none, only tries a thing");
+  p.refuses(/docs\/features\/board\.md: line 2 is no valid Covers: line/, fix);
+  p.work({ [PAGE]: page("Covers: B/, nowhere/") });
+  p.refuses(/docs\/features\/board\.md: nowhere\/ matches no file/, fix);
+});
+
+test("area-pages 6: a page already broken on main is printed and an unrelated branch passes", T, (t) => {
+  const p = area(t, { [PAGE]: page("Covers: nowhere/") });
+  p.work({ "A/input.txt": "changed\n" });
+  assert.match(p.passes(), /docs\/features\/board\.md: nowhere\/ matches no file/);
+});
+
+test("area-pages 7: a plain note or knob off asks nothing; knob ask prints and passes", T, (t) => {
+  const p = area(t, { "docs/features/notes.md": "# Notes\nabout B/\n" });
+  p.work({ "B/only.txt": "changed\n" });
+  assert.doesNotMatch(p.passes(), /docs\/features/);
+  p.onMain({ [PAGE]: page() }, "the page arrives");
+  gitIn(p.wt, "merge", "-q", "--no-edit", "main");
+  p.work({ "B/only.txt": "changed again\n" });
+  p.fold("off");
+  assert.doesNotMatch(p.passes(), /changed and the page did not/);
+  p.fold("ask");
+  assert.match(p.passes(), REFUSED);
+});
