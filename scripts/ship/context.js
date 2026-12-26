@@ -1,7 +1,6 @@
 // Ship context: the repo, config, base and git helper the ship commands share.
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { clean } = require("../lib/address");
 const { loadConfig, parseConfig, CONFIG_FILE } = require("../lib/config");
 const { stateDir, trustDir, mainCheckout } = require("../lib/main-checkout");
 
@@ -11,7 +10,7 @@ const gitWith = (timeout) => (root, ...args) => {
   try {
     return execFileSync("git", args, { cwd: root, encoding: "utf8", shell: false, windowsHide: true,
       maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...(ms ? { timeout: ms } : {}) }).trimEnd();
-  } catch (error) { throw clean(error); } // #1233: git's own message can quote a password
+  } catch (error) { throw String(error.message).includes("@") ? require("../lib/address").clean(error) : error; } // #1233: git's own message can quote a password; loaded only then (module budget)
 };
 const git = gitWith();
 const source = (root) => ({ sha: git(root, "rev-parse", "HEAD"), dirty: git(root, "status", "--porcelain", "--untracked-files=all") });

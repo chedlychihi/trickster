@@ -2,7 +2,7 @@
 // state, never a saved answer. Tests: test/install/fresh-repo-setup.test.js.
 const path = require("node:path");
 const { readJson } = require("../lib/artifacts");
-const { redact } = require("../lib/address");
+const redact = (text) => require("../lib/address").redact(text); // loaded only for a repository with an address (module budget)
 const { spawnSync } = require("node:child_process");
 
 function git(root, args, env = process.env) {

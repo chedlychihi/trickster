@@ -2,7 +2,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { redact } = require("../lib/address");
 const { CONFIG_FILE } = require("../lib/config");
 const { git, names, slash } = require("./files");
 
@@ -150,7 +149,7 @@ function scrub(text, env = process.env) {
   for (const [name, value] of Object.entries(env)) {
     if (value && /secret|token|password|passwd|api.?key|private.?key|credential|authorization/i.test(name)) clean = clean.split(value).join("[redacted]");
   }
-  clean = redact(clean, "[redacted]").replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
+  clean = require("../lib/address").redact(clean, "[redacted]").replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
     .replace(/\b(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key)\s*[:=][^\r\n]*/gi, "[redacted header]")
     .replace(/\bBearer\s+[^\s"']+/gi, "[redacted header]")
     // Scrub-only: even short values in assignments and query strings must never be saved.
