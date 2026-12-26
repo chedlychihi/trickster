@@ -10,7 +10,7 @@
 .p-pair>.split[aria-orientation=vertical]>i{width:4px;height:32px}
 .split[aria-orientation=vertical]:not(:hover,:focus-visible,[data-dragging])>i{background:none}
 .p-wide>.grp [data-list-foot]{justify-content:flex-start}
-.p-wide [data-list="tracks"] .scroll{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-content:start;align-items:start}
+.plan-halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-content:start;align-items:start}
 .plan-stack{min-width:0}
 .kid.sk::before{content:"";grid-column:1/-1;height:10px;border-radius:var(--r-4);background:var(--line)}
 .kid.sk:hover{background:none}

@@ -1,5 +1,5 @@
 // The Plan section (docs/specs/board-look.md, "Order" and "What each list holds"): Now, Needs you beside Drift, Done beside Detours,
-// Next beside Tracks. Only the goal, Done, Detours and the tracks' stories wait for GET /api/plan.
+// Next over Tracks. Only the goal, Done, Detours and the tracks' stories wait for GET /api/plan.
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { HeadSign, Section } from "../Section.jsx";
@@ -74,7 +74,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
   const goal = line && body?.goal && <span class="sline" data-plan-goal><HeadSign><Icon name="target" size={18} /></HeadSign><span class="b"><span title={body.goal.text || body.goal.title}>{body.goal.text || body.goal.title}</span><span>Goal</span></span></span>;
   const none = next.length ? "" : `All started${line && plan.below > 0 ? `, ${plan.below} below the line` : ""}`;
   const nextList = <PlanNext rows={next} size={shownOf(next.length, size.value)} empty={none} />;
-  const trackList = <PlanTracks tracks={tracks} meta={meta} size={shownOf(next.length, size.value)} />;
+  const trackList = <PlanTracks tracks={tracks} meta={meta} />;
 
   return <Section name="plan" title="Plan" strip onOpen={opened} answer={answer} bar={bar} size={size} sizeSay={`${shownOf(next.length, size.value)} of ${next.length} rows`}
     caption={started && <span data-plan-started title={started.exact}>started {started.relative}</span>} lead={{ closed: lead, open: goal }}>

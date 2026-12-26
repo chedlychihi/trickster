@@ -29,7 +29,7 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | 1 | Needs you | Drift |
 | 2 | Now, full width | |
 | 3 | Done in this plan | Detours |
-| 4 | Next | Tracks |
+| 4 | Next, full width | Tracks under it, full width, in two halves (#1405) |
 
 ## What each list holds
 
@@ -56,10 +56,10 @@ Inside the Plan (owner, 22-12: running work first, then what comes next):
 | No line set | header "35 stories to do, no line set", no bar, no Done and Detours |
 | The Plan's bar | four shares of the plan's stories: done green, waits for you orange, at work blue, not started grey |
 | Closed Plan, lead story | the first row of Next, "next in the plan" |
-| A pair ends on one line | the footer takes the height of the last row beside it (36 to 51 px). Where Tracks has as many rows as Next, only its footer hangs below |
-| Few stories left | Tracks keeps at least 4 rows; the left half ends earlier |
-| Nothing left to start: no story with a place | "Next  All started" on one line, with a line and stories under it "All started, 2 below the line"; Tracks takes the full width in two columns |
-| Open track | opens by a click only, the state is kept. The list grows by its stories, no track leaves the view; at 408 px it scrolls. board-3 and sheet-6 show one |
+| A pair ends on one line | the footer takes the height of the last row beside it (36 to 51 px). Next and Tracks are no pair (#1405) |
+| Few stories left | Tracks shows every track, 9 at most: it is never cut and never scrolls |
+| Nothing left to start: no story with a place | "Next  All started" on one line, with a line and stories under it "All started, 2 below the line"; Tracks stays as it is |
+| Open track | opens by a click only, the state is kept. The list grows by its stories, no track leaves the view. board-3 and sheet-6 show one |
 
 ## Rows of the Plan
 
