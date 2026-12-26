@@ -39,7 +39,7 @@ function listText(list, { file, all = false, config } = {}) {
 }
 
 /** #1192: the job card's title names the parts its agent builds ("parts B and D") */
-const cardParts = (card) => /\bparts? ((?:[A-Z]\b(?:,| and| \+)? ?)+)/.exec(String(card ?? "").split("\n")[0])?.[1].match(/\b[A-Z]\b/g) || [];
+const cardParts = (card) => /\bparts? ((?:(?:[A-Z]|\d+)\b(?:,| and| \+)? ?)+)/.exec(String(card ?? "").split("\n")[0])?.[1].match(/\b(?:[A-Z]|\d+)\b/g) || [];
 
 /** What became of an ended line: its commit, else its reason or where it went */
 function became(step, text) {

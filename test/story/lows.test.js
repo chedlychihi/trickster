@@ -125,7 +125,7 @@ test("after an agent's unrelated shell call the main conversation's story low pa
   }
   const { logCall, storyText } = require("../../scripts/story/call-log");
   assert.equal(p.say(["src/c.js: three"]).status, 0);
-  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story low 1.3 idea", undefined, { agent: true }) });
+  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story low 1.3 idea", { agent: true }) });
   const refused = p.low("1.3", "idea");
   assert.notEqual(refused.status, 0, p.out(refused));
   assert.match(refused.stderr, /main conversation/);

@@ -17,3 +17,9 @@ test("the life of a story counts its latest approval, never a carried or a force
   const life = lifeOf({ store: { clone: () => "a", dir }, facts, now: Date.parse(at(30)) }, { id: 1, addedAt: at(0) });
   assert.equal(life.approved, at(3));
 });
+
+test("a job card's title names its parts by letter or by number", { timeout: 60000 }, () => {
+  const { cardParts } = require("../../scripts/story/print");
+  assert.deepEqual(cardParts("# Job card: parts B and D"), ["B", "D"]);
+  assert.deepEqual(cardParts("# Job card: part 2\n## Problem"), ["2"]);
+});

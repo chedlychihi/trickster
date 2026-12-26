@@ -10,6 +10,7 @@ const FILE = "hook-calls.jsonl";
 const KEEP = 200;
 const WINDOW_MS = 30000;
 const CMD_MAX = 300;
+const DECISION_MAX = 5000; // #1299: main's decision is compared whole
 const UNKNOWN = "an unknown caller (no logged call has these words)";
 const ANSWERED = "an unknown caller (the logged merge with these words already answered a run: type it again)";
 /** the merge claims this process made: a run that asks more than once claims once */
@@ -45,11 +46,16 @@ function everyCall(text) {
 }
 
 /** The story writes (including triage and sweep apply) of a command as a list, one per call (call-split.js), or null */
-function storyText(text, punch = () => true, mark = null, tool) { // mark.cut: a part the hook itself cut at CMD_MAX (#1142: only the hook says so)
+function storyText(text, mark = null, tool) { // mark.cut: a part the hook itself cut at its cap (#1142: only the hook says so)
   if (!/story|trickster|traps|codex/i.test(String(text).replace(/["'`\\]/g, ""))) return null; // #661: most commands hold no call, so the splitter is not loaded
-  const found = mark?.agent ? everyCall(text) : require("./call-split").splitCalls(text, tool).flatMap((call) => [...call.text.matchAll(STORY)].filter((one) => !call.quoted[one.index])).map((one) => one[0].trim());
-  const parts = found.filter((part) => !/^story\s+log\b/i.test(part) || /\s--kind\s+note(?:\s|$)/i.test(part) && punch(/^story\s+log\s+(\S+)/i.exec(part)?.[1]))
-    .map((part) => { if (mark && part.length > CMD_MAX) mark.cut = true; return part.slice(0, CMD_MAX); });
+  const found = mark?.agent ? everyCall(text) : require("./call-split").splitCalls(text, tool).flatMap((call) => [...call.text.replace(/\r/g, " ").matchAll(STORY)].filter((one) => !call.quoted[one.index])).map((one) => one[0].trim());
+  const decision = (part) => /^story\s+log\b.*\s--kind\s+decision(?:\s|$)/i.test(part); // the one `story log` kind an agent is refused (#1299)
+  const parts = found.filter((part) => !/^story\s+log\b/i.test(part) || decision(part))
+    .map((part) => {
+      const max = !mark?.agent && decision(part) ? DECISION_MAX : CMD_MAX;
+      if (mark && part.length > max) mark.cut = true;
+      return part.slice(0, max);
+    });
   return parts.length ? parts.slice(0, mark?.agent ? undefined : CALLS_MAX) : null; // no cap for an agent: padding would push the real call out
 }
 /** A logged line's calls (an older line holds one text joined with " ; ") */
@@ -108,11 +114,9 @@ function matches(cmd, args) {
   if (args[0] === "traps") return parts.some((part) => /^traps\s+flush\b/.test(part.trim())); // the traps CLI: ["traps", "flush"]
   const flags = args.slice(2).map(String).filter((one) => /^--[\w-]+$/.test(one) && !/^--(data|by)$/.test(one));
   return parts.some((part) => {
-    if (args[0] === "log") {
-      const clean = (word) => String(word).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim();
+    if (args[0] === "log") { // whole words, so flag-like words in the text count too
       const head = /^story\s+log\s+#?(\S+)\s+(.+)$/i.exec(part.trim());
-      return head?.[1] === String(args[1]).replace(/^#/, "") && args[args.indexOf("--kind") + 1] === "note"
-        && clean(head?.[2]) === clean(args.slice(2).join(" ")); // keep flag-like words in the note's own text
+      return head?.[1] === String(args[1]).replace(/^#/, "") && cleaned(head[2]) === cleaned(args.slice(2).join(" "));
     }
     if (args[0] === "batch" || args[0] === "card" && args[1] === "brief") {
       const head = /^story\s+(batch\s+(?:set|add|remove|order|done|clear)|card\s+brief)(?:\s+#?(\S+))?/.exec(part.trim());
@@ -142,7 +146,7 @@ const agentOf = (call) => (typeof call?.agent === "string" && call.agent ? call.
 
 const verbOf = (part) => /^(?:story\s+)?(batch\s+\w+|card\s+brief|[\w-]+)/i.exec(String(part).trim())?.[1].toLowerCase().replace(/\s+/g, " ");
 const cleaned = (text) => String(text).replace(/["'`\\]/g, "").replace(/\s+/g, " ").trim();
-const TIER_VERBS = ["lanes", "card brief", "set", "log"]; // never an owner verb (work, switch, profile, clone-*) and never a call with --force
+const TIER_VERBS = ["lanes", "card brief", "set"]; // never an owner verb (work, switch, profile, clone-*) and never a call with --force
 /** #1142 verb tier: a main line the hook itself marked cut (cut: true, never read from the call's own args) of the call's verb opens it, when no agent ran that verb */
 function verbTier(calls, args) {
   const verb = ["batch", "card"].includes(args[0]) ? `${args[0]} ${args[1]}` : args[0];

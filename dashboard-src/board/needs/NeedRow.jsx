@@ -9,7 +9,7 @@ import { Icon } from "../../shared/Icon.jsx";
 import { sayOf, waitsFor, VERBS } from "./say.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Left } from "../../shared/Left.jsx";
-import { titleOf, cut } from "../../shared/words.js";
+import { titleOf, cut, question } from "../../shared/words.js";
 import { Copy as CommandCopy, WARNING } from "../../shared/Copy.jsx";
 
 const CHOICES = [["more", "More rounds", "Give it two more fix rounds"], ["accept", "Accept as it is", "Take it as it is and go on"], ["split", "Split it", "Split it into smaller stories"], ["drop", "Drop it", "Drop the story"]];
@@ -19,6 +19,8 @@ const room = (box, open) => queueMicrotask(() => box?.closest(".scroll")?.style.
 
 export function NeedRow({ item, entry, queue, off, clock, window: inWindow = false, hideUndo = false }) {
   const { need, row } = item, id = need.id;
+  const ask = inWindow ? question(row?.needs) : row?.needs;
+  const said = inWindow ? question(sayOf(item)) : sayOf(item);
   const [text, setText] = useState(""), [hint, setHint] = useState("");
   const [changing, setChanging] = useState(false);
   const box = useRef(null), field = useRef(null);
@@ -49,7 +51,7 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
   return (
     <Opener class="need row-line" boxRef={box} defaultOpen={inWindow} data-need={id ?? need.run} data-kind={need.kind} data-state={state} sign={inWindow} endSign={inWindow} onOpen={(open) => room(box.current, open)} head={inWindow ? <>
         <Dot status={state === "answered" ? "green" : state === "failed" ? "red" : "amber"} />
-        <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{sayOf(item)}</p>}</span>
+        <span class="need-t"><b data-title title={row?.title}>{title}</b>{id != null && <em class="n">#{id}</em>}{state === "answered" ? <span class="said">Answered: {entry.said}</span> : <p>{said}</p>}</span>
         {undo || <span class="act">{VERBS[need.kind]}</span>}
       </>
         : <>
@@ -60,9 +62,9 @@ export function NeedRow({ item, entry, queue, off, clock, window: inWindow = fal
         </>}>
       {state !== "answered" && (
         <div class="need-in">
-          {row?.needs && need.kind !== "round cap" ? <p class="ask">{row.needs}</p> : null}
+          {row?.needs && need.kind !== "round cap" ? <p class="ask">{ask}</p> : null}
           {inWindow && need.kind === "look" && !row?.needs && <p class="ask">Are these the screens to build?</p>}
-          {need.kind === "round cap" && <><p class="ask">{row?.needs}</p><div class="btns">{CHOICES.map(([choice, label, what]) => (
+          {need.kind === "round cap" && <><p class="ask">{ask}</p><div class="btns">{CHOICES.map(([choice, label, what]) => (
             <Button key={choice} control="round-cap" choice={choice} off={off} onClick={() => hold(what, `/api/stories/${id}/answer`, { text: choice, expect: need.updatedAt })}>{label}</Button>))}</div></>}
           {asks && answerField}
           <div class="btns">

@@ -7,6 +7,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { world, read, put } = require("../helpers/next-step");
 const { ROOT, gitIn } = require("../helpers/project");
+const { claudeHome, laneLock, VERSION_FILES } = require("../helpers/dev-pin");
+const { fastClock } = require("../helpers/ci-clock");
+const { autoMergeOn } = require("../helpers/switch");
+const { savedPin, publicEnv, flowFiles } = require("../helpers/ci-flow");
 
 const T = { timeout: 240000 };
 const DRAFT = /draft until its check is green/;
@@ -18,8 +22,7 @@ const WAITS = /PR 1 is a draft until its check is green/;
 function built(t, extra, fake = "fake-gh-draft.js") {
   const p = world(t, { extra });
   p.env.TRICKSTER_GH = path.join(ROOT, "test/helpers", fake);
-  p.work("two");
-  p.idle();
+  p.work("two"); p.idle();
   p.fact(1, "built", { branch: "feature/x", commit: p.head() });
   p.ship = () => { const done = p.run("ship", [...p.args, "--story", "1"]); assert.equal(done.status, 0, p.say(done)); return p.say(done); };
   p.pr = () => read(p.file)[0];
@@ -184,4 +187,72 @@ test("a push that was no ship: next says ship again, and the unshipped head is n
   assert.match(p.next(), /PR 1 is a draft and its branch moved since the ship: ship again/);
   assert.equal(p.readies(), 0);
   assert.equal(p.pr().isDraft, true);
+});
+
+/** #1157, journey merge-waits (docs/specs/finish-command.md): the dev channel, a shipped draft whose check is still running.
+ *  The PR's own head turns green during the merge's wait; the Version commit's check stays pending for good. */
+function waiting(t) {
+  const p = world(t, { extra: { channel: "dev" } });
+  p.git("config", "core.autocrlf", "false");
+  for (const file of VERSION_FILES) put(p.wt, file, `${JSON.stringify({ name: "shop", version: "0.1.2" }, null, 2)}\n`);
+  for (const [file, content] of Object.entries(flowFiles())) put(p.wt, file, content); // a dev project on the GitHub route has the generated workflow
+  gitIn(p.wt, "add", "-A"); gitIn(p.wt, "commit", "-qm", "base: version files");
+  p.git("merge", "-q", "--ff-only", "feature/x"); p.git("push", "-q", "origin", "main");
+  p.git("tag", "v0.1.2"); p.git("tag", "v0.1.2-dev.1"); p.git("push", "-q", "origin", "--tags");
+  // the merge's update of the main checkout: skipped by the parked lane lock, never the real claude
+  const home = claudeHome(t, { main: p.main, from: "0.1.2", to: "0.1.3-dev.1" });
+  laneLock(home.home, p.main);
+  savedPin(p.main);
+  Object.assign(p.env, publicEnv(), home.env, { FAKE_GH_FOLLOW: "1", FAKE_GH_MERGE_COMMIT: "1" });
+  p.work("two"); p.idle();
+  p.head0 = p.head();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head0 });
+  p.tip = () => gitIn(p.dir, "--git-dir", p.remote, "rev-parse", "refs/heads/feature/x").trim(); p.pr = () => read(p.file)[0];
+  p.readies = () => p.calls().filter((args) => args[0] === "pr" && args[1] === "ready").length;
+  // GitHub's checks: green only at the shipped head, and only once the merge has started to wait
+  const router = path.join(p.dir, "checks router.js");
+  fs.writeFileSync(router, `const fs = require("node:fs"), { execFileSync } = require("node:child_process"), args = process.argv.slice(2), file = process.env.FAKE_GH_FILE;
+if (args[0] === "pr" && args[1] === "checks") {
+  const head = execFileSync("git", ["--git-dir", process.env.FAKE_GH_REMOTE, "rev-parse", "refs/heads/feature/x"], { encoding: "utf8" }).trim();
+  const green = head === ${JSON.stringify(p.head0)} && fs.existsSync(file + ".parent-green");
+  fs.writeFileSync(file + ".checks", JSON.stringify({ 1: [{ ...${JSON.stringify(p.check("pending"))}, bucket: green ? "pass" : "pending" }] }));
+}
+require(${JSON.stringify(path.join(ROOT, "test", "helpers", "fake-gh-draft.js"))});
+`);
+  p.env.TRICKSTER_GH = router;
+  const shipped = p.run("ship", [...p.args, "--story", "1"]);
+  assert.equal(shipped.status, 0, p.say(shipped));
+  assert.equal(p.pr().isDraft, true, "shipped as a draft");
+  p.fact(1, "approved", { sha: p.head0 }, 0, "reviewer");
+  autoMergeOn(p);
+  fastClock(p, (n, tools) => tools.mark(".parent-green"));
+  p.merge = () => p.run("merge", ["1", "--auto"], { cwd: p.main });
+  return p;
+}
+
+test("merge --auto on a draft whose check is still running waits, opens the draft and merges in one run", T, (t) => {
+  const p = waiting(t);
+  const run = p.merge();
+  assert.ok(p.waits() > 0, `the merge waited for the check\n${p.say(run)}`);
+  assert.equal(run.status, 0, p.say(run));
+  assert.match(p.say(run), OPENED);
+  assert.doesNotMatch(p.say(run), DRAFT);
+  assert.equal(p.readies(), 1);
+  assert.equal(p.pr().state, "MERGED");
+  assert.equal(gitIn(p.dir, "--git-dir", p.remote, "rev-parse", `${p.pr().mergeCommit.oid}^2^`).trim(), p.head0, "the merged head is one Version commit on the shipped one");
+});
+
+test("merge refuses a draft it cannot open: says why and pushes nothing; the same command again merges", T, (t) => {
+  const p = waiting(t);
+  p.env.FAKE_GH_READY_DOWN = "1";
+  const refused = p.merge();
+  assert.notEqual(refused.status, 0, p.say(refused));
+  assert.match(p.say(refused), /PR 1 not opened:.*HTTP 502/);
+  assert.equal(p.tip(), p.head0, "no Version commit on the PR's branch");
+  assert.equal(p.pr().isDraft, true);
+  assert.equal(p.pr().state, "OPEN");
+  delete p.env.FAKE_GH_READY_DOWN;
+  const again = p.merge();
+  assert.equal(again.status, 0, p.say(again));
+  assert.equal(p.pr().state, "MERGED");
 });

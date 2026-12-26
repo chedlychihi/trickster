@@ -79,7 +79,7 @@ test("part C: two lines ticked one after the other both keep their Undo", { time
   await page.until(() => parts(page, "[data-checklist] [data-undo]").length === 2, 9000, "Undo on both");
 });
 
-test("part C: a job card for part B puts its agent on that line only", { timeout: 120000 }, async (t) => {
+test("part C: a job card for part B marks that line 'now', without the agent", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const id = w.add("Two parts");
   w.move(id, "building", { branch: "feature/parts" });
@@ -89,8 +89,9 @@ test("part C: a job card for part B puts its agent on that line only", { timeout
   const page = await windowOf(t, await w.server(), id);
   await shown(page, "[data-checklist] [data-step]", "the checklist");
   const line = (n) => words(part(page, `[data-checklist] [data-step="${n}"]`));
-  assert.match(line(2), /builder/);
-  assert.doesNotMatch(line(1), /builder/);
+  assert.match(line(2), /Part B, now/);
+  assert.doesNotMatch(line(2), /builder/);
+  assert.match(line(1), /Part A, next/);
   assert.doesNotMatch(line(3), /ticked|by you|builder/i, "neither a commit nor 'by you': nothing is said");
 });
 

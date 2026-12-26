@@ -26,6 +26,24 @@ function wholeTitle(item) {
 }
 const titleFields = (item) => ({ title: wholeTitle(item), ...(typeof item?.short === "string" && item.short && !item.short.endsWith("…") ? { short: item.short } : {}) });
 
+/** Sentences as written; a decimal or version dot is not a sentence end. */
+const sentences = (text) => (String(text ?? "").trim().match(/[\s\S]+?(?:[.!?]+(?=\s|$)|$)/g) || []).map((one) => one.trim()).filter(Boolean);
+
+/** Empty text is unknown, never a repetition; legacy cuts use the recovered whole title too. */
+function repeatsTitle(text, item) {
+  const value = clean(text), bare = (one) => clean(one).replace(/[\s.!?]+$/, "");
+  if (!value) return false;
+  const titles = [item?.title, wholeTitle(item)].flatMap((one) => [clean(one), sentences(clean(one))[0]]).filter(Boolean);
+  return titles.some((title) => bare(value) === bare(title) || (value.endsWith("…") && value.length > 1 && title.startsWith(value.slice(0, -1).trimEnd())));
+}
+
+/** One labelled paragraph before the spec's sections; wrapped lines belong to the same text. */
+function headText(text, label) {
+  const head = String(text ?? "").replace(/\r\n?/g, "\n").split(/^##(?:\s|$)/m)[0];
+  const found = new RegExp(`^${label}:[ \\t]*([\\s\\S]*?)(?=\\n[ \\t]*\\n|\\n[A-Z][\\w -]*:|\\n#|(?![\\s\\S]))`, "m").exec(head);
+  return clean(found?.[1]);
+}
+
 /** A text for one printed line: whitespace joined, cut at 200 characters with "…" (the story keeps it whole) */
 const clip = (text, max = PRINT_CLIP) => {
   const line = [...clean(text)];
@@ -52,4 +70,4 @@ const oneLine = (text, max = PRINT_CLIP) => clip(String(text ?? "").replace(/[\u
 
 const refused = (status, error) => ({ status, error });
 
-module.exports = { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, wholeTitle, titleFields, clip, oneLine, shortTitle, extrasOf, refused };
+module.exports = { MAX_TITLE, MAX_STEP, MAX_DETAILS, clean, iso, titleFromText, wholeTitle, titleFields, repeatsTitle, sentences, headText, clip, oneLine, shortTitle, extrasOf, refused };
