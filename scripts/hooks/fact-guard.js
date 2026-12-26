@@ -39,8 +39,20 @@ const FACT = /\bstory\s+(fact|set)\b([^\n]*)/i;
 /** The shell text of a call: `command`, else (a Monitor call: its field is not documented) every string field */
 const commandOf = (toolInput) => (typeof toolInput?.command === "string" ? toolInput.command : Object.values(toolInput || {}).filter((one) => typeof one === "string").join("\n"));
 
-/** The refusal for a command a subagent typed, or null */
-function refusal(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
+/** The refusal for a command a subagent typed, or null; also judged past its redirects, and without them (#1371) */
+function refusal(command, options) {
+  const typed = refusalOf(command, options);
+  if (typed) return typed;
+  const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(options?.tool));
+  const next = joined(command, powershell);
+  for (const line of [next, dropped(next ?? command, powershell)]) {
+    const why = line !== null && refusalOf(line, options);
+    if (why) return why;
+  }
+  return null;
+}
+
+function refusalOf(command, { cwd = process.cwd(), at = cwd, tool } = {}) {
   if (/hook-calls/i.test(String(command || ""))) return "the call log is the hook's: a subagent never writes it; ask the owner";
   // the dashboard's key opens its owner-only routes (Undo last move, Look OK): a subagent never reads or sends it, never asks for a link
   // or a new key (#376, #900); the main conversation may run `--link --print` when the owner asks
