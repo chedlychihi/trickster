@@ -55,15 +55,22 @@ function dropTrials(store, id, worktree, out) {
   }
 }
 
-/** #1186 value 17: the spec's Feature and Goal stand in the story's `about`. A text set by hand stays: only none, or what an earlier agreed version of this spec said, is written over */
+/** A text set by hand stays; absent, repeated-title and earlier agreed descriptions follow the spec. */
 function keepAbout(store, item, key, text, worktree) {
   const { aboutSpec } = require("../dashboard/plain-words");
-  const about = (spec) => require("./text").clip(aboutSpec(spec), 400);
+  const { clip, headText, repeatsTitle } = require("./text");
+  const about = (spec) => {
+    const why = headText(spec, "Why"), changes = headText(spec, "What changes");
+    return clip(why && changes ? `${why} ${changes}` : aboutSpec(spec), 400);
+  };
   const next = about(text);
   if (!next || next === item.about) return;
   const earlier = () => git(worktree, ["log", "-n", "5", "--format=%H", "--grep=^Spec: [a-z]* on ", "--", key]).stdout.split("\n").filter(Boolean)
-    .some((commit) => about(git(worktree, ["show", `${commit}:${key}`]).stdout) === item.about);
-  if (item.about && !earlier()) return;
+    .some((commit) => {
+      const previous = git(worktree, ["show", `${commit}:${key}`]).stdout;
+      return [about(previous), clip(aboutSpec(previous), 400)].includes(item.about);
+    });
+  if (item.about && !repeatsTitle(item.about, item) && !earlier()) return;
   store.change((list) => require("./stories").withItem(list, String(item.id), (one) => ({ item: { ...one, about: next } }), { now: store.now() }));
 }
 
