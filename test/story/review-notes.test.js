@@ -24,6 +24,7 @@ function world(t) {
   let count = 0;
   p.agent = (role, { branch = "feature/x", lens, brief = true } = {}) => {
     const id = `${role}-n${++count}`;
+    fs.rmSync(path.join(p.main, ".trickster", "agents-active.json"), { force: true }); // agents here are not all stopped: none holds a place
     const started = p.start(role, { branch, lens });
     assert.equal(started.status, 0, started.stderr);
     const own = path.join(session, "subagents", `agent-${id}.jsonl`);
@@ -151,4 +152,13 @@ test("notes: the next review of that role, lens and branch is told the file, unt
   const reopened = p.run("story", ["reopen", "1", "not done é"], { cwd: p.main });
   assert.equal(reopened.status, 0, reopened.stderr);
   assert.doesNotMatch(p.agent("card-reviewer").told, /Earlier notes/, "after the reopen");
+});
+
+test("notes: a cleaner that fails writes no text", (t) => {
+  const folder = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "notes é "));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+  const { saveNote } = require("../../scripts/story/handoffs");
+  const clean = () => { throw new Error("cleaner broke é"); };
+  assert.throws(() => saveNote(folder, { id: 1, role: "card-reviewer", agent: "a-1", at: Date.now() }, "a secret é", { clean }), /cleaner broke/);
+  assert.deepEqual(fs.readdirSync(folder), []);
 });

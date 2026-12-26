@@ -1,0 +1,1 @@
+- A reviewer's and critic's findings are saved by themselves, and the next review is told where they are (#1386).

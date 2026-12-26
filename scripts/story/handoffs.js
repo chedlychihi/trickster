@@ -2,11 +2,12 @@
 // (status, branch, worktree, PR body, test count; each checked, naming its flag) saved as <state>/handoffs/<id>.json,
 // a second one (a fix round) replacing it; and the session's hand-off (what the next session resumes from) in
 // <state>/handoffs/session.json with the last 20 before it. Written atomically: a crash leaves the old file or none.
-// Tests: test/story/phase3-stories.test.js.
+// #1386: a reviewer's or critic's hand-back as <story>-r<n>-<role>.md in the profile's hand-off folder, its first line
+// naming the review (docs/specs/review-notes.md). Tests: test/story/phase3-stories.test.js, review-notes.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { readJson, writeJson } = require("../lib/artifacts");
+const { readJson, writeJson, writeText, withLock } = require("../lib/artifacts");
 const { iso } = require("./text");
 
 const STATUSES = ["DONE", "DONE_WITH_CONCERNS", "BLOCKED"];
@@ -72,6 +73,55 @@ function saveSession(stateDir, text, { now = Date.now(), changes = [] } = {}) {
 
 const readSession = (stateDir) => readJson(path.join(folderOf(stateDir), "session.json"), null);
 
+const NOTE_BYTES = 32000, NOTES_KEPT = 3;
+
+/** Measured on the raw report, cut at a line end (one giant line: at a space, so no token is cut in half) */
+function clipNote(text) {
+  const bytes = Buffer.from(String(text));
+  if (bytes.length <= NOTE_BYTES) return String(text);
+  const head = bytes.subarray(0, NOTE_BYTES + 1).toString("utf8");
+  const line = head.lastIndexOf("\n");
+  return head.slice(0, Math.max(0, line > 0 ? line : head.lastIndexOf(" ")));
+}
+
+const cleanNote = (text) => require("../checks/secrets").scrub(require("../../hooks/pinned.js").hide(text));
+
+/** The saved notes of one role on one story, oldest first: { n, file, head } (head: the first line's key=value fields) */
+function notesOf(folder, id, role) {
+  const name = new RegExp(`^${Number(id)}-r(\\d+)-${role}\\.md$`);
+  let names = [];
+  try { names = fs.readdirSync(folder); } catch (error) { if (error.code !== "ENOENT") throw error; }
+  return names.flatMap((one) => {
+    const found = name.exec(one);
+    if (!found) return [];
+    const file = path.join(folder, one), first = fs.readFileSync(file, "utf8").split("\n")[0];
+    return [{ n: Number(found[1]), file, head: Object.fromEntries([...first.matchAll(/(\w+)=(\S+)/g)].map((hit) => [hit[1], hit[2]])) }];
+  }).sort((a, b) => a.n - b.n);
+}
+
+/** One file per agent (`overwrite` false: an existing one stays); the newest 3 per role and story are kept. A cleaner that throws writes nothing */
+function saveNote(folder, { id, role, lens, verdict, sha, branch, start, agent, at }, text, { overwrite = true, clean = cleanNote } = {}) {
+  const body = clean(clipNote(text));
+  fs.mkdirSync(folder, { recursive: true });
+  withLock(path.join(folder, `${Number(id)}-${role}.notes`), () => {
+    const all = notesOf(folder, id, role), mine = all.find((one) => one.head.agent === agent);
+    if (mine && !overwrite) return;
+    const file = mine?.file || path.join(folder, `${Number(id)}-r${(all.at(-1)?.n || 0) + 1}-${role}.md`);
+    const head = `${role} lens=${lens || "none"} verdict=${verdict || "none"} sha=${sha || "unknown"} branch=${branch || "unknown"} date=${iso(at)} start=${start || iso(at)} agent=${agent}`;
+    writeText(file, `${head}\n\n${body}\n`);
+    for (const one of notesOf(folder, id, role).slice(0, -NOTES_KEPT)) fs.rmSync(one.file, { force: true });
+  });
+}
+
+/** The newest note of this role, lens and branch after `since` (ms), or null. The reviewer's own <id>-<role>.md is named instead when newer than that review's start */
+function earlierNote(folder, { id, role, lens, branch, since }) {
+  const found = notesOf(folder, id, role).findLast(({ head }) => head.lens === (lens || "none") && head.branch === branch && Date.parse(head.date) > since);
+  if (!found) return null;
+  const own = path.join(folder, `${Number(id)}-${role}.md`);
+  const newer = isFile(own) && fs.statSync(own).mtimeMs > Date.parse(found.head.start);
+  return { file: newer ? own : found.file, ...found.head };
+}
+
 /** Generated when printed, from the clone's own stories; session.json never holds a snapshot of the notes. */
 function punchText(list) {
   const Notes = require("./list-notes"), counts = new Map();
@@ -81,4 +131,4 @@ function punchText(list) {
   return [`Open punch-list notes: ${notes.length}`, ...[...counts].sort(([a], [b]) => a.localeCompare(b)).map(([file, n]) => `  ${clean(file)}: ${n}`)].join("\n");
 }
 
-module.exports = { STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession, punchText };
+module.exports = { saveNote, earlierNote, STATUSES, problemsOf, writeHandoff, readHandoff, saveSession, readSession, punchText };

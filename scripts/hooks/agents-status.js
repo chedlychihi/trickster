@@ -21,6 +21,7 @@ const own = () => require("./agents-entry"); // which entry is the agent's, and 
 // loaded only when used: the main conversation's tool uses must not pay for it (test/unit/budgets.test.js)
 const recover = () => require("./agents-status-recover");
 const built = () => require("./built-gate");
+const notes = () => require("./review-notes"); // #1386
 const { loadConfig } = require("../lib/config");
 const { stateDir } = require("../lib/main-checkout");
 const openStore = (root) => require("../story/store").openStore(root);
@@ -117,6 +118,7 @@ function begin(input, ctx) {
     return entries;
   });
   if (!claimed) recover().resume(input, ctx);
+  notes().tell(ctx, input);
   return 0;
 }
 
@@ -128,11 +130,13 @@ function handBack(input, ctx) {
   if (!why) {
     if (!input.agent_id || !input.agent_type) return 0;
     if (!mine && !wait) recover().resume(input, ctx); // #1172: an entry that is gone comes back
+    let kept = null;
     edit(ctx, (entries) => {
-      const entry = own().find(entries, input, ctx).mine;
-      if (entry) own().keep(entry, input);
-      return entry ? entries : null;
+      kept = own().find(entries, input, ctx).mine;
+      if (kept) own().keep(kept, input);
+      return kept ? entries : null;
     });
+    notes().save(ctx, input, { id, role: kept?.role || input.agent_type, mine: kept, text: input.tool_input?.message });
     return 0;
   }
   process.stderr.write(`${why}\n`);
@@ -166,6 +170,8 @@ function stopped(input, ctx) {
   try { require("../lib/agent-runs").appendAgentRun({ state: ctx.store.dir, config: ctx.store.config }, { input, mine, story: id, report, plain: parsed.plain, now: ctx.now }); } catch (error) { failed(ctx, error); }
   if (!id) { recover().tell(ctx, mine?.lines?.length ? mine.lines : input.last_assistant_message, role, found); return 0; }
   const agentId = input.agent_id || mine?.agentId || null;
+  // #1386: no hand-back that counted: the last message is the review's notes (no entry left: a saved one stays)
+  if (!mine?.handed) notes().save(ctx, input, { id, role, mine, text: input.last_assistant_message, overwrite: Boolean(mine) });
   // #1172: a reviewer's lens stays on its own record, for a resume that cannot read its brief
   const lens = mine ? (mine.lensUnknown ? undefined : mine.lens || null) : found.lens;
   const lensed = lens !== undefined && agentId && require("./agent-gates").reviewersOf(require("../lib/own-gates").configFor(ctx.root, ctx.store.config, role)).includes(role);
