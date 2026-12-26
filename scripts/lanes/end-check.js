@@ -112,7 +112,7 @@ async function profileCheck(ctx, opts, value) {
   try {
     const base = opts.base || ctx.config.branches.base;
     const files = changedFiles(ctx.root, base);
-    if (!(await staticGreen(ctx, opts)) || !require("../checks/cheap-gates").cheapGates(ctx, files, { ...opts, base })) return 1;
+    if (!(await staticGreen(ctx, opts)) || !require("../checks/cheap-gates").cheapGates(ctx, files, { ...opts, base, endCheck: isEndCheck(opts) })) return 1;
     if (value === "none") console.log("builderCheck none: no tests run; built needs only the commit at the branch head");
     else {
       const { testFiles, testLane } = require("./test-files");

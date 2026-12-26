@@ -39,6 +39,23 @@ function notRunAsk(ctx, { id, role, agentId, message }) {
   return once(ctx, id, `asked for the "Not run:" line (${agentId})`, NOT_RUN);
 }
 
+/** #1386 value 4: a hand-back saying built, its tests-written fact needed and neither stored nor in the report, is asked once */
+function testsLineAsk(ctx, { id, role, agentId, message }) {
+  if (!id || role !== "builder") return null;
+  try {
+    const { facts } = require("../story/fact-lines").parseReport(message, role);
+    const claim = facts.find((one) => one.kind === "built");
+    if (facts.some((one) => one.kind === "tests-written") || (!claim && !require("./built-gate").saysDone(String(message ?? "").trimStart()))) return null;
+    const story = ctx.store.read().items.find((one) => one.id === id);
+    const branch = claim?.data.branch || story?.link?.branch;
+    if (!branch) return null;
+    const { inspectFeatureTests, onlyUnrecorded, branchCommits, testsFirst } = require("../checks/feature-tests");
+    if (!onlyUnrecorded(inspectFeatureTests(ctx.root, ctx.store, { ...story, link: { ...story.link, branch } }, { factBranch: branch }))) return null;
+    const commit = testsFirst(branchCommits(ctx.root, ctx.store, branch), ctx.store.config).tests[0].hash;
+    return once(ctx, id, `asked for the tests-written line (${agentId})`, `The report says built with no tests-written fact: add "fact: tests-written branch=${branch} commit=${commit} failing=<n>" before the built line, then report again`);
+  } catch (error) { lib.failed(ctx, error); return null; }
+}
+
 /** `text` the first time `mark` is not yet on the story's log, else null */
 function once(ctx, id, mark, text) {
   if ((ctx.store.read().items.find((one) => one.id === id)?.log || []).some((one) => one.type === "note" && one.text === mark)) return null;
@@ -64,7 +81,7 @@ function handoffAsk(ctx, { id, agentId, message }) {
 function judge(ctx, { id, role, agentId = role, message }) {
   const check = require("../story/fact-check");
   keep(ctx, id, agentId, linesOf(message).slice(-8), { first: linesOf(message)[0], open: require("../story/fact-lines").openOf(message) });
-  const unsaid = [notRunAsk(ctx, { id, role, agentId, message }), handoffAsk(ctx, { id, agentId, message })].filter(Boolean).join("; ") || null;
+  const unsaid = [notRunAsk(ctx, { id, role, agentId, message }), handoffAsk(ctx, { id, agentId, message }), testsLineAsk(ctx, { id, role, agentId, message })].filter(Boolean).join("; ") || null;
   const asked = check.refusal(ctx, { id, role, message });
   const cause = asked || require("../story/fact-lines").parseReport(message, role).facts.map((one) => check.factProblem(ctx, id, role, one, message)).find((one) => one.why && !one.ask)?.why;
   if (!cause) return unsaid;
