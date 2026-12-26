@@ -2,14 +2,15 @@
 // story #2's stopped ship ends it, so a silent line is seen without waiting.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
-const { world, shipped, stoppedSecond, read, put, gitIn } = require("../helpers/next-step");
+const { world, shipped, stoppedSecond, until, read, put, gitIn } = require("../helpers/next-step");
 
 const T = { timeout: 120000 };
 const GREEN = /"A change" \(#1\): run green/;
 const once = async (p) => { const done = await p.watching().done; assert.equal(done.code, 0, done.output); return done.output; };
 /** story #1's run of a new, unreported commit reads `bucket` while a `role` agent works on the story */
-function atWork(t, role, bucket) {
+function atWork(t, role, bucket, { second = true } = {}) {
   const p = world(t);
   shipped(p, "pass");
   gitIn(p.wt, "commit", "--allow-empty", "-m", "More work");
@@ -18,7 +19,7 @@ function atWork(t, role, bucket) {
   const agent = p.agent(role);
   const started = agent.start();
   assert.equal(started.status, 0, started.stderr);
-  stoppedSecond(p);
+  if (second) stoppedSecond(p);
   return { p, agent };
 }
 
@@ -27,6 +28,23 @@ test("a green run is silent while the builder works, and told when it ends witho
   assert.doesNotMatch(await once(p), GREEN);
   agent.stop("BLOCKED: nothing built\nProcesses left: none");
   assert.match(await once(p), GREEN);
+});
+
+test("a green run is told when the builder crashed and stays listed", T, async (t) => {
+  const { p } = atWork(t, "builder", "pass");
+  const file = path.join(p.state, "agents-active.json"), old = new Date(Date.now() - 30 * 60000).toISOString();
+  put(p.state, "agents-active.json", JSON.stringify(read(file).map((one) => ({ ...one, since: old, doingAt: old }))));
+  assert.match(await once(p), GREEN);
+});
+
+test("the watch stays while a working builder waits for the green run", T, async (t) => {
+  const { p, agent } = atWork(t, "builder", "pass", { second: false });
+  const watch = p.watching();
+  const seen = path.join(p.state, "runs-seen.json");
+  await until(() => watch.child.exitCode !== null || (fs.existsSync(seen) && JSON.stringify(read(seen).told || {}).includes(":worked")));
+  assert.equal(watch.child.exitCode, null);
+  agent.stop("BLOCKED: nothing built\nProcesses left: none");
+  assert.match((await watch.done).output, GREEN);
 });
 
 test("a red run is told while the builder works", T, async (t) => {

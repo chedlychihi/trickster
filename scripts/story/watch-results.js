@@ -92,6 +92,13 @@ function heard(store, item, facts, head, pr) {
   return said.built || said.judged.length > 0;
 }
 
+/** #1385: a builder or ci-fixer of the story really at work: a dead or silent one stays listed for hours and hides nothing */
+function workedOn(store, id) {
+  const pulse = require("./agent-pulse"), now = Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
+  const quiet = require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10, rows = pulse.rowsOf(store.dir, now);
+  return require("./steps-start").runningOn(store, id).some((one) => ["builder", "ci-fixer"].includes(one.role) && !one.cloud && pulse.listed(one, rows, now) && pulse.quietFor(one, now) < quiet);
+}
+
 /** What is open for `session` (its story: the last agent started on it; no session: all) → [{ id, title, pr, kind, key, ... }]:
  * kind "ship" (in the queue), "due" (waits for its ship), "held" (never shipped by itself), "run" (shipped, its GitHub run has no answer yet), "red" (the last ship at the head stopped),
  * "shipped" (green, nothing on GitHub to wait for), "ran" (the run ended) */
@@ -131,11 +138,11 @@ function openOf(store, session) {
     const ended = answer?.head === snap.head && answer.state !== "open";
     const green = ended && answer.state === "green";
     // #1385: its builder or ci-fixer waits for this run; the key changes at its end, so a green with no report is told
-    const worked = green && require("./steps-start").runningOn(store, item.id).some((each) => ["builder", "ci-fixer"].includes(each.role));
+    const worked = green && workedOn(store, item.id);
     const said = worked || (green && !answer.reran && heard(store, item, facts, snap.head, snap.pr));
     // #1382: while the merge it asked for runs the watch waits; the key changes at its end, so a refusal's call is printed
     const merging = said && require("./steps-merge").running(store, item.id, snap.head);
-    return [{ ...one, said, merging, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}${merging ? ":merging" : ""}${worked ? ":worked" : ""}` }];
+    return [{ ...one, said, merging, worked, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}${merging ? ":merging" : ""}${worked ? ":worked" : ""}` }];
   })];
 }
 
