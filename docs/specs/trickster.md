@@ -35,10 +35,9 @@ Flow:
      place (the clone's trust folder). `npx … init` is removed. The deny rules on `approvals.json` are
      `Edit(**/trickster/approvals.json)` (Claude Code matches every file-writing tool through `Edit` rules; a
      `Write(…)` rule is never matched); hook `git-flags` checks Bash/PowerShell write targets, permitting reads and
-     text that names the file. `trickster update` repairs `.claude/settings.json`, removing the old `Write(…)` rule
-     and exactly the four text rules in both shells: `git * --no-verify*`, `git commit * -n`, `git commit * -n *`,
-     `*approvals.json*`. Guarded-branch push rules, `core.hooksPath` rules and the prefix rules
-     `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` stay, including when no pin is loaded.
+     text that names the file. `trickster update` only adds its rules to `.claude/settings.json`: it never takes a
+     deny rule away, a project may have written it (#1369). Guarded-branch push rules, `core.hooksPath` rules and the
+     prefix rules `git commit --no-verify:*`, `git commit -n:*`, `git push --no-verify:*` hold when no pin is loaded.
      The plugin is installed and updated from the main checkout: the Claude desktop app starts a worktree session with
      `--project-config-root <main checkout>`, so a project-scope install made inside a worktree never loads, and an
      update from there can uninstall the main checkout's. `trickster doctor --setup` fails when the main checkout's
