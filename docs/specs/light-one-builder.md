@@ -163,6 +163,7 @@ The last builder's read of f26ea5230 (4 findings):
 - 16: the card rule would refuse a fix round → Spec value 8
 - 17: a crashed job would keep Codex busy → data file, Counting the places
 - 18: no text made the conversation use Codex → Spec value 8; data file, Who takes this card and Per place
+Owner: agreed 26-12, values 616c5290, main f47d7d2de
 
 ## Status
 - 26-12: drafted from the owner's answers; the critic's 8, the builder's 6 and the last read's 4 findings are taken (Critique).
