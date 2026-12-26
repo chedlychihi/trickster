@@ -9,10 +9,8 @@ Why: Today another story's or part's tests let code through, and a rebase refuse
 How it works for you: Code with no own tests before it is refused; a rebased branch passes unchanged.
 Who: every builder, `check`, `ship` and `merge`.
 Use case: a part's code is committed before its tests and passes; an honest branch is rebased and refused.
-Settings: none. Notifications: none.
 Reuse: `scripts/checks/feature-tests.js` (`testsFirst`, `laterTests`, `branchCommits`, `inspectFeatureTests`); the `built` fact as "this code is finished". New: none exists for patch identity.
-Not included: see the table under Alternatives.
-Open questions: one, at the end.
+Settings: none. Not included: the table under Alternatives. Open questions: one, at the end.
 
 ## Use cases
 - A builder rebases a branch and ships it → Spec value 1
@@ -30,13 +28,7 @@ Leaving and off: none: a safety gate, no switch
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| A | whose tests count | 4 |
-
-## Build items
-1. Rebased commit found again (value 1).
-2. Own tests, in the gate and the fact line (values 2 to 4).
-3. Light recorder (value 5).
-4. Missing tests, old tests, change note (value 6).
+| A | whose tests count: rebase proof (value 1); own tests in gate and fact line (2-4); Light recorder (5); tests, old tests, change note (6) | 4 |
 
 ## Spec values
 1. A recorded commit (`tests-written` or `built`) that is no longer in the judged ref's history is replaced by a branch commit only when all rows are true. Otherwise it is judged as today.
@@ -70,17 +62,15 @@ Leaving and off: none: a safety gate, no switch
 |---|---|---|---|
 | test/workflow-gaps/workflow-gaps.test.js | update | the three R3 tests: the sibling's code needs a `built` fact | A |
 | test/story/story-facts-by-check.test.js | keep | one story per branch | A |
-| test/story/phase4-tests-first.test.js | keep | tests come before code | A |
-| test/story/fact-recording.test.js | keep | same | A |
+| test/story/phase4-tests-first.test.js, fact-recording.test.js | keep | tests come before code | A |
+
 
 **Lanes**: those the files select (workflow-gaps, story, ship among them).
 **Build items**: 4
 **In flight**: PRs #700 and #701 change none of these files (`gh pr list`, 26-12). Branches without a PR: not checked.
 
 ## Alternatives and non-goals
-Rebase proof:
-
-| Way | Result |
+| Way to prove a rebase | Result |
 |---|---|
 | compare at check time (value 1) | chosen: also works for facts already written; a changed patch or a conflict fix stays refused |
 | store the patch id in the fact | rejected: a new field, and helps no fact already written |
@@ -132,7 +122,7 @@ Journey own (test/story/own-tests-first.test.js, in its lane in the same commit)
   7. Light: a second story on a shared branch records its own commit or none
   8. value 6's two tests
 
-Rules (unit tests, same file): the cover rule with no `built`, a foreign one, an own one with and without earlier tests.
+Rules (same file): no `built`, a foreign one, an own one with and without earlier tests.
 Test files: `test/story/own-tests-first.test.js`, `test/workflow-gaps/workflow-gaps.test.js`
 
 ## Critique
