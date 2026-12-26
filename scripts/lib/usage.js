@@ -19,7 +19,8 @@ const USAGE = `trickster ${VERSION}
   ship --title <title> --body <file> [--story <id>] [--base <branch>] [--part <x>]  sync, check, push and PR; prints its checks
   merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
-  map parts [<folder>] | uses <file or name> | touches [<files>] [--json]  who uses a part, what a change touches, what exists
+  map parts [<folder>] | uses <file or name> | touches [<files>] | unused [--json]  who uses a part, what a change touches,
+                                      what exists, code files nothing names
                                       already; reads the files at the question, writes nothing
   tests why <file> | old <story>      one test file's time and cause; old: the old tests a spec's "Gone or changed" hits, without a row
   runs [--last N]                     recent check and ship runs
