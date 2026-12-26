@@ -57,9 +57,11 @@ One line, after an accepted night phrase and after `trickster work --away <time>
 |---|---|
 | Only the owner's yes missing | `trickster story spec-ready <id> --unattended`; the session adds the worktree first |
 | Spec open question, critique point, proposal | the recommended answer (today's unattended rule) |
+| What waits for the owner unattended (`modes.md` "Unattended") | stays open, its story waits, the recap names it |
 | Round-cap question | `--unattended`; from chat the owner cannot answer it while the run is on, so the message gives the terminal command (`scripts/story/cli-inbox.js:58`) |
 | `needs` line, or no recommendation | the story stays; the recap names it |
 
+After the answers `--ready` runs again; only what it then calls ready starts. A row with an open question also names a risky route or too big.
 A late answer applies to every story not yet built. Writing a decision while an agent works is refused today (`scripts/story/call-log.js:51` logs only notes): story #1299 lands before Part B.
 
 ## Use cases

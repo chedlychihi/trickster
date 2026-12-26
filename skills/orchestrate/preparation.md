@@ -12,7 +12,9 @@ After the night phrase or `trickster work --away <time>` (their line says it), f
    - only the owner's yes missing: add the story's worktree, then `trickster story spec-ready <id> --unattended`;
    - a round cap: `--unattended`; the owner cannot answer it from chat while the run is on, so the message gives their terminal
      command `trickster story answer <id>.<step> "<answer>"`;
-   - a `needs` line or no recommendation: the story stays, and the recap names it.
+   - what waits for the owner unattended (`modes.md` "Unattended"), a `needs` line or no recommendation: it stays open, its story
+     waits, and the recap names it.
+   After the answers, run `--ready` again and start only what it then calls ready: an answer lifts no other reason.
    A late answer applies to every story not yet built.
 5. A list already shown in this conversation is not shown or asked again: only take the new end time. "night run off" or "back" drops
    the questions. Running work is never stopped.

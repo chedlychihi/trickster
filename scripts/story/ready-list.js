@@ -12,7 +12,7 @@ const { oneLine } = require("./text");
 const Facts = require("./facts");
 
 /** The line an accepted night phrase and `work --away` add */
-const PREPARATION = 'Preparation (skill orchestrate, modes.md): 1. run `trickster story orchestrate --ready` and show it. 2. ask every open question in one message, each with a recommendation. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer. 5. a list already shown in this conversation: only take the new end time.';
+const PREPARATION = 'Preparation (read `trickster rule skill:orchestrate/preparation`): 1. run `trickster story orchestrate --ready` and show it. 2. ask every open question in one plain message (never the question tool), each with a recommendation; the night\'s four questions join that message. 3. start what is ready at once, and the spec and critic of the "spec first" rows. 4. start a 10-minute timer. 5. a list already shown in this conversation: only take the new end time.';
 
 const STARTED = ["tests", "building", "checks", "look", "merge"];
 const GROUPS = ["ready", "needs your answer", "spec first", "running", "goes on", "left out"];
@@ -22,12 +22,14 @@ const plain = (line) => oneLine(String(line).split("\n")[0].replace(/^#\d+: (?:t
 function rowOf(store, item, wait) {
   const hold = item.hold || item.stage === "hold";
   if (hold) return ["left out", "left out: on hold"];
-  const ask = (what) => ["needs your answer", `needs your answer: ${oneLine(what).slice(0, 160)}`];
+  const started = item.agent || STARTED.includes(item.stage); // work under way is never left out
+  const out = !started && (item.route?.path === "risky" || heldBig(item)) ? `left out: ${item.route?.path === "risky" ? "risky route" : "too big"}` : "";
+  // both reasons: an answer does not make a left-out story one to start
+  const ask = (what) => ["needs your answer", `needs your answer: ${oneLine(what).slice(0, 160)}${out ? `; ${out}` : ""}`];
   if (item.needs) return ask(item.needs);
   const proposal = openProposals(item)[0];
   if (proposal) return ask(proposal.text);
-  const started = item.agent || STARTED.includes(item.stage); // work under way is never left out
-  if (!started && (item.route?.path === "risky" || heldBig(item))) return ["left out", `left out: ${item.route?.path === "risky" ? "risky route" : "too big"}`];
+  if (out) return ["left out", out];
   let spec, unread;
   try {
     spec = assess(store, item, { readOnly: true });
@@ -48,7 +50,10 @@ function rowOf(store, item, wait) {
 function lines(store) {
   const list = store.read();
   const merged = new Set(mergedOf(list, Facts.readFacts(store.factsFile).facts, store.clone()).map((one) => one.id));
-  const waits = new Map(startsOf(list, { store }).blocked.map(({ item, reason }) => [item.id, reason]));
+  // an empty `ready`: without it a list with no line has no blocked rows, and every row would read ready
+  // all `agreed`: assess judges the specs, and startsOf says "no agreed spec" before it looks at files and places
+  const judged = { ...list, items: list.items.map((item) => ({ ...item, agreed: true })) };
+  const waits = new Map(startsOf(judged, { store, ready: new Set() }).blocked.map(({ item, reason }) => [item.id, reason]));
   const rows = aboveLine(list).filter((item) => item.stage !== "done" && !item.inbox && !merged.has(item.id))
     .map((item) => [item, rowOf(store, item, waits.get(item.id))]);
   const counts = GROUPS.map((group) => [group, rows.filter(([, row]) => row[0] === group).length]).filter(([group, count]) => count || group === "ready");
