@@ -107,7 +107,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
     else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique"`;
     else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
-    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first', "values-changed"];
+    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too', "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
     const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));

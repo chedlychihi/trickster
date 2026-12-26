@@ -19,11 +19,15 @@ function formatted(box, page) {
   assert.deepEqual([...box.querySelectorAll("a")].map((a) => a.getAttribute("href")), ["https://example.com/spec"]);
 }
 
-test("part B: the details are formatted: a table and a list, HTML as text, no javascript link", { timeout: 120000 }, async (t) => {
+test("part B: the builders' notes are formatted: a table and a list, HTML as text, no javascript link", { timeout: 120000 }, async (t) => {
   const w = world(t);
   const id = w.add("Formatted", { details: DETAILS });
   const page = await windowOf(t, await w.server(), id);
-  const box = await shown(page, "[data-win-details]", "formatted details [data-win-details]");
+  const box = await shown(page, "[data-win-details]", "the rows [data-win-details]");
+  const notes = () => [...box.querySelectorAll("[role=button]")].find((el) => words(el) === "Notes for the builders");
+  await page.until(notes, 6000, "the line 'Notes for the builders'");
+  assert.ok(!box.querySelector("table"), "tables and lists stand under the notes, not in the rows");
+  notes().click();
   await page.until(() => box.querySelector("table"), 6000, "the table");
   formatted(box, page);
 });

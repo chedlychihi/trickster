@@ -84,10 +84,10 @@ export function Story({ id, state, store, queue, onClose }) {
       {row && data && tab === "story" && <>
         <div class="story-panel">
           {data.textMissing && <p class="hint" data-text-missing>{data.textMissing}</p>}
-          {data.own && <Details text={data.own} notes={data.notes} />}
+          <Details explain={data.explain} notes={data.notes} built={row.stage === "done" && (data.resolution?.kind ?? "done") === "done"} />
           <Pictures pictures={row.pictures} onOpen={setViewer} />
-          <Others list={data.others} />
           <Checklist row={row} record={record} data={data} off={off} send={send} ticked={ticked} setTicked={setTicked} />
+          <Others list={data.others} />
           <LastCheck check={record.check || data.lastCheck} />
           <Codex job={data.codex} id={row.id} reload={load} now={state.now} />
           <Note note={data.note} />

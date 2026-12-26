@@ -4,7 +4,7 @@ import { NeedRow } from "../board/needs/NeedRow.jsx";
 import { checkOf } from "../board/card-model.js";
 import { Copy, WARNING } from "../shared/Copy.jsx";
 import { Icon } from "../shared/Icon.jsx";
-import { ago, plural, titleOf, waitsFor } from "../shared/words.js";
+import { ago, plural, titleOf, waitsFor, question } from "../shared/words.js";
 
 const ASKS = ["question", "blocker", "round cap", "look", "merge", "codex", "proposal"];
 const ANSWERED = ["question", "blocker", "round-cap", "look"];
@@ -54,7 +54,7 @@ export function Wait({ wait, row, record, data, state, queue, off, look }) {
   const { kind, need } = wait, pr = row.link?.pr, mark = <b>!</b>;
   if (ANSWERED.includes(kind)) return (
     <Block kind={kind} sign="you" mark={mark} title={TITLES[kind]} sub={need.since ? waitsFor(need.since, state.now) : ""}>
-      {look ? <p class="wtext">{row.needs || "Are these the screens to build?"}</p>
+      {look ? <p class="wtext">{question(row.needs) || "Are these the screens to build?"}</p>
         : <NeedRow item={{ need, row }} entry={queue.get(row.id)} queue={queue} off={off} window />}
     </Block>);
   if (kind === "merge" || kind === "codex") {

@@ -5,6 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { world, github, pr, poll, ago, stateOf, windowOf, waits, shown, part, parts, text } = H;
+const { type } = require("../helpers/new-board-sample");
 const day = (ahead) => new Date(Date.now() + ahead * 86400000).toISOString().slice(0, 10);
 const dayWords = (iso) => new RegExp(`${iso}|${iso.slice(8)}-${iso.slice(5, 7)}`);
 const boardKind = async (dashboard, id) => (await stateOf(dashboard)).status.needsList.find((one) => one.id === id)?.kind;
@@ -35,6 +36,27 @@ test("part A: a waiting merge and a question each show one block with the board'
   assert.equal(question.kind, "question");
   assert.match(question.words, /Which colour\?/);
   assert.ok(question.el.querySelector("[data-answer-text]") && question.el.querySelector('[data-control="answer"]'), "the board's answer controls");
+});
+
+test("part A: the waiting block asks the question without 'Answer step N:', and the answer goes to that step", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const id = building(w, "Two questions", "feature/two-asks");
+  const step = (n, words) => ({ id: n, type: "question", text: words, done: false, at: ago(5) });
+  w.patch(id, { steps: [step(1, "Part 3: Which colour?"), step(2, "Which size?")], needs: "Answer step 1: Part 3: Which colour?\nAnswer step 2: Which size?" });
+  const dashboard = await w.server();
+  for (const key of [false, true]) {
+    const page = await windowOf(t, dashboard, id, { key });
+    const block = await waits(page);
+    await page.until(() => /Which colour\?/.test(block.el.textContent), 6000, "the question");
+    assert.doesNotMatch(block.el.textContent, /Answer step|Part 3:/, key ? "a browser that may answer" : "a browser that can only look");
+    if (!key) { page.close(); continue; }
+    type(page, await shown(page, "[data-answer-text]"), "Use the red one");
+    part(page, '[data-control="answer"]').click();
+    const done = () => w.store.read().items.find((one) => one.id === id).steps.filter((one) => one.done).map((one) => one.id);
+    await page.advance(12000); // past the Undo time
+    await page.until(() => done().length, 6000, "the answer sent");
+    assert.deepEqual(done(), [1]);
+  }
 });
 
 test("part A: a hold says what ends it and since which day, for --until, --after and --ask", { timeout: 120000 }, async (t) => {
