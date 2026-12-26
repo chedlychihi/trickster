@@ -11,7 +11,7 @@ const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
 const { sinceOf } = Merge;
-const { resultAt, runningOn } = require("./steps-start");
+const { resultAt, runningOn, start, shipperCall } = require("./steps-start");
 const Review = require("./steps-review");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
@@ -122,10 +122,7 @@ function sees(store, session, facts) {
   return !owner || owner === session || age === null || age >= quietOf(store);
 }
 
-const start = (role, brief) => `Start trickster:${role}: "${brief}"`; const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
-/** The call for a ship that did not happen; auto-ship's log says the same (#1333) */
-const shipperCall = (id, branch, why) => start("pr-shipper", `${Cards.brief({ id, branch })} Ship stopped${why}`);
-
+const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
 /** What one open row says, after `"Title" (#id): ` */
 function textOf(store, { item, story, row, who, missing }, facts, session) {
   const id = item.id, card = () => Cards.brief({ id, branch: story.branch });
@@ -251,4 +248,4 @@ function doctorLines(store) {
   return overdueLines(store, { unread });
 }
 
-module.exports = { shipperCall, atWork, callLines, overdueLines, doctorLines, stepsOf };
+module.exports = { atWork, callLines, overdueLines, doctorLines, stepsOf };

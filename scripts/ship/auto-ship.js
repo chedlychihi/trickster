@@ -59,7 +59,7 @@ function decide(root, store, id, except, dry = false) {
     if (fs.existsSync(file)) body = file;
   } catch { body = ""; } // no usable handoffDir: the call below
   // never a ship command: the main conversation starts the pr-shipper (in Light nothing gets here: builders 0 above)
-  const call = (why) => require("../story/steps-plan").shipperCall(id, branch, `: ${why}`);
+  const call = (why) => require("../story/steps-start").shipperCall(id, branch, `: ${why}`);
   const worktree = own?.worktree && fs.existsSync(own.worktree) ? own.worktree : branch && worktreeOf(root, branch);
   if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: ${call(`no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md)`)}`;
   if (due.concerns) return `auto-ship: ${branch} skipped: built with concerns; the main conversation reads them first`;
