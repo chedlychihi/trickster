@@ -87,4 +87,4 @@ Critic: spec-reviewer 26-12 at a37e8dc1, 2 findings
 Owner: recommended answers, unattended 26-12, values 72c906a4, main 9fc70490c
 
 ## Status
-Done: spec, critic. Next: tests first, fix. Build items: 2.
+Done: spec, critic, tests first a47eb3d5, fix. Next: ship. Build items: 2.
