@@ -247,6 +247,7 @@ Test files: the two journey files and `test/lib/attended-away-rules.test.js`
 - 17: no `cap` in the fact; no fact for a typed setting → Spec value 5
 - 18: path of `unattended-prep.test.js` → Spec value 5
 - 19: range stays (owner told, no objection); smaller cap, no night run → Spec value 5
+Owner: agreed 26-12, values 28b45784, main f47d7d2de
 
 ## Open questions
 None.
