@@ -144,11 +144,15 @@ function undeclaredChanges(store, id, changed, options) {
   const all = [...hits, ...changedOnly];
   const taken = new Set(all.map((hit) => hit.mine));
   // #973: on a short change a shared file only warns when git merges both branches cleanly
+  // #1314: likewise on a hotfix; a fix that is none hears which row broke
+  const story = all.length > 0 && options?.tree ? store.read().items.find((item) => item.id === id) : null;
+  const hotfix = story ? require("../checks/hotfix").hotfixOf(options.tree, store, story, "HEAD") : null;
+  const why = hotfix?.why && !hotfix.why.startsWith("this story is") ? `. Not a hotfix: ${hotfix.why}` : "";
   const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
-  const clean = short ? all.filter((hit) => !listed.includes(hit.mine) && mergesCleanly(options.tree, hit.branch, options.git)) : [];
+  const clean = short || hotfix?.fits ? all.filter((hit) => !listed.includes(hit.mine) && mergesCleanly(options.tree, hit.branch, options.git)) : [];
   const warnings = unique(clean.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; a trial merge of ${hit.branch} is clean`));
   const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
-  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${changedOnly.includes(hit) ? "changed" : "declared"} by #${hit.other}; #${id} did not declare it${fix} put both stories on one branch`));
+  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${changedOnly.includes(hit) ? "changed" : "declared"} by #${hit.other}; #${id} did not declare it${fix} put both stories on one branch${why}`));
   const free = outside.filter((file) => !taken.has(file));
   return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }
