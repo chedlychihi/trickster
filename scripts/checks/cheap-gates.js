@@ -24,14 +24,14 @@ function scanBase(root, base) {
   return [names.base, names.live].includes(base) ? base : names.base;
 }
 
-function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } = {}) {
+function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base, endCheck = false } = {}) {
   const { root, config, branch } = ctx;
   const { store, story } = linkedStory(root, config, { id, branch });
   if (story) {
     // Light mode: the Tests first commit is the tests-written fact (never blocks the check by itself)
     try { recordTestsWritten(root, store, story, { branch, base }); } catch (error) { console.error(`tests-written not recorded: ${error.message}`); }
     const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
-      { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch });
+      { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch, endCheck });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
   }
   const wide = scanBase(root, base);
