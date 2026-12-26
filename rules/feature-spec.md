@@ -65,6 +65,10 @@ Feature: <name>
 Targets: docs/specs/pictures/<spec>-1.png@<sha7>, -2.png@<sha7> (owner confirmed); reference <page path>; under it `Way:`, `States:`, `Components:` (rule `component-sheet`)
 Goal: <one sentence, the user's problem; it and `Feature:`: no quote, date or story number>
 Concepts: problem <name>; design <name>; implementation <name>; code <name>
+What it is: <a whole sentence that says what the reader gets; the story window shows these four>
+Why: <what is wrong today>
+How it works for you: <what you do and see>
+What changes: <what is better after; the four follow the spec>
 Who: <who uses it, how often>
 Use case: <a fix only: the one use case the bug breaks>
 Flow:
@@ -191,7 +195,5 @@ With the brief line `Look: first` it also stops there for the owner's first look
 - **Failure**: an outside service or the database fails halfway: what is left, retried or cleaned?
 - **Migration**: what happens to data that already exists when this deploys.
 - **Tests**: every flow step, refusal, race and cleanup has its Test plan line; the test files named in backticks.
-- **Targets**: a screen change names owner-confirmed pictures with matching SHAs and a `## Compare list`.
 - **Design probe**: rule design-probe.
-- **Use cases and journeys**: every use case ends in a Spec value, Not included or a follow-up; every journey has its test.
 - **Docs**: the notes the change touches (`runtime.docsMap`).

@@ -234,4 +234,4 @@ Owner: recommended answers, unattended 26-12, values cc9a75e7, main 9fc70490c
 
 ## Status
 Done: spec with the owner's drawing B (26-12). Tests first 448f68a6 for the title rules; tests first: d7c461a4 for part 1, ac901e62 for part 2.
-Spec closed. Next: `spec-ready --unattended`; Codex builds part 1 from this head (its earlier diff is not used); then part 2.
+Built: part 1 (Codex, then a builder), part 2 (ed7c03b0), the four lines in rule `feature-spec`. Next: ship, reviews, then the text task of Spec value 13.
