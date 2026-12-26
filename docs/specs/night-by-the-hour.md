@@ -205,6 +205,7 @@ Critic: spec-reviewer 26-12 at 063b745f6, 8 findings
 - 19: night and Away shared one text → Spec value 14
 - 20: started specs were not finished first → Spec value 13
 - 21: parts could not ship alone → Spec value 1
+Owner: agreed 26-12, values eda42309, main f47d7d2de
 
 ## Status
 Done: all three reads taken, both owner answers in. Not tried: no test or code run.
