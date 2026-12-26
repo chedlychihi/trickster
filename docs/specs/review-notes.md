@@ -107,4 +107,4 @@ Critic: spec-reviewer 26-12 at 23f0ef81, 8 findings
 - 8 taken: a built report without the tests line is asked for it once.
 Owner: recommended answers, unattended 26-12, values e0db7dc6, main 71613d839
 ## Status
-Drafted and criticised 26-12, not agreed (unattended night run, recommended answers). Tests first: a6dfa5151. Build not started.
+Drafted and criticised 26-12, not agreed (unattended night run, recommended answers). Tests first: a6dfa5151. Built 26-12.
