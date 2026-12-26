@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# Light and the Codex place: counting, refusals, old tests (#1078)
+# Light and the Codex place: counting, refusals, old tests
 
 Belongs to `light-one-builder.md`.
 
