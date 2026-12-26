@@ -10,7 +10,7 @@ const H = require("../helpers/own-start");
 const Queue = require("../../scripts/ship/merge-queue");
 const { pidAlive } = require("../../scripts/lib/parent-watch");
 
-const { ready, merges, rowOf, logOf, launch, own, holdLock, queued, drain, ownMerges, later, away } = H;
+const { ready, merges, rowOf, logOf, launch, own, holdLock, holdByChild, queued, drain, ownMerges, later, away } = H;
 
 const T = { timeout: 400000 };
 test("approved and green with autoMerge on: the merge starts by itself, once, and the recap is asked for", T, async (t) => {
@@ -103,8 +103,8 @@ test("own start: refused by day, it merges the same head once when a night run s
 });
 
 /** story #1's own merge queued behind a held lock, its process over → the release of the lock */
-async function queuedOwn(t, p) {
-  const release = await holdLock(t, p);
+async function queuedOwn(t, p, hold = holdLock) {
+  const release = await hold(t, p);
   p.approveIt();
   await until(() => queued(p).length === 1 && !pidAlive(rowOf(p).pid));
   return release;
@@ -124,9 +124,11 @@ test("queued refusal: the story's line says why and what to run, also while anot
 
 test("queued refusal: the running merge died with the entry taken: the line says the queued merge never ran", T, async (t) => {
   const p = ready(t);
-  const release = await queuedOwn(t, p);
+  const holder = await queuedOwn(t, p, holdByChild);
+  holder.release();
+  assert.doesNotMatch(p.next(), /merge refused/, "the lock is free, its holder lives: it takes the queue next");
   Queue.take(p.main); // taken by the holder, which then died
-  release();
+  await holder.die();
   assert.match(p.next(), /merge refused: its queued merge never ran.*trickster merge 1 --auto/, logOf(p));
 });
 
@@ -139,6 +141,21 @@ test("queued refusal: one that waits for the owner keeps its own words and gets 
   const said = p.next();
   assert.match(said, /merge refused: .*config or workflow change/, logOf(p));
   assert.doesNotMatch(said, /trickster merge 1 --auto/);
+});
+
+test("queued refusal: one refused in Away gets no command, also after Away ends", T, async (t) => {
+  const p = ready(t, { risky: "route" });
+  p.owner("riskyMerge", "on");
+  const release = await queuedOwn(t, p);
+  away(p, true);
+  release();
+  await drain(t, p);
+  for (const what of ["Away", "back"]) {
+    if (what === "back") away(p, false);
+    const said = p.next();
+    assert.match(said, /merge refused: Away.*never/, `${what}: ${logOf(p)}`);
+    assert.doesNotMatch(said, /trickster merge 1 --auto/, what);
+  }
 });
 
 test("main red after a merge is one ci-fixer call per commit, first in the list", T, (t) => {

@@ -121,6 +121,20 @@ async function holdLock(t, p) {
   return release;
 }
 
+/** The merge lock held by a process of its own (the running merge) → { release, die }: release frees the lock and leaves the
+ * process alive, as merge.js does before it takes the queue */
+async function holdByChild(t, p) {
+  const script = path.join(p.dir, "holder é.js"), lock = path.join(p.main, ".git", "trickster", "merge");
+  fs.writeFileSync(script, `require(${JSON.stringify(path.join(ROOT, "scripts", "lib", "artifacts.js"))}).tryMachineLock(${JSON.stringify(lock)}, { prs: "#7" }).then(() => process.stdout.write("held"));
+setInterval(() => {}, 1000);
+`);
+  const child = spawn(process.execPath, [script], { windowsHide: true });
+  const closed = new Promise((resolve) => child.on("close", resolve));
+  t.after(() => { if (child.exitCode === null) child.kill(); });
+  await new Promise((resolve, reject) => { child.stdout.once("data", resolve); closed.then(() => reject(new Error("the holder ended without the lock"))); });
+  return { release: () => fs.unlinkSync(lock), die: () => { child.kill(); return closed; } };
+}
+
 /** The queued entries of this clone, oldest first */
 function queued(p) {
   const dir = path.join(p.main, ".git", "trickster", "merge-queue");
@@ -159,4 +173,4 @@ const away = (p, on) => {
   p.git("config", "--local", "trickster.awayUntil", new Date(Date.now() + 3600000).toISOString());
 };
 
-module.exports = { ready, merges, rowOf, logOf, launch, startAs, own, marked, again, holdLock, queued, drain, refusedAsAgent, ownMerges, later, away, until };
+module.exports = { ready, merges, rowOf, logOf, launch, startAs, own, marked, again, holdLock, holdByChild, queued, drain, refusedAsAgent, ownMerges, later, away, until };
