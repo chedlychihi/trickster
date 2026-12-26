@@ -91,13 +91,15 @@ function installedTools(names, { home, env }) {
 }
 
 /** What setup proposes: { languages, name, lanes, base, live, ui, codex, tools: { installed, missing } } */
-function analyse(root, { env = process.env, home, suggested = [] } = {}) {
+function analyse(root, { env = process.env, home, suggested = [], onOrigin = [] } = {}) {
   const pkg = readJson(path.join(root, "package.json"));
   const languages = [...new Set(LANGUAGES.filter(([file]) => fs.existsSync(path.join(root, file))).map(([, language]) => language))];
   const branches = branchNames(root);
   const found = require("./repo-state").defaultBase(root, env);
   // never simply live = found: origin's default may be dev, develop or a stale master beside a main that must stay protected
-  const live = ["main", "master"].find((name) => branches.includes(name)) || found;
+  // not fetched (single-branch or shallow clone) or no commit yet: still there, so still the one to guard
+  const current = gitText(root, "symbolic-ref", "--quiet", "--short", "HEAD").trim();
+  const live = ["main", "master"].find((name) => branches.includes(name)) || ["main", "master"].find((name) => onOrigin.includes(name) || current === name) || found;
   const hasUi = hasUiPackage(pkg) || fs.existsSync(path.join(root, "index.html")) || fs.existsSync(path.join(root, "public", "index.html"));
   const server = pkg?.scripts?.dev ? "npm run dev" : pkg?.scripts?.start ? "npm start" : "";
   const subfolders = hasUi ? [] : frontends(root);

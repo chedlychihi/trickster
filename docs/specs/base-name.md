@@ -15,7 +15,7 @@ Leaving and off: none: a read only, nothing is created
 ## Spec values
 1. `origin/HEAD`, when its target branch exists; else the candidates: fetched `origin/main`, `origin/master`, or with neither fetched the local `main`, `master` plus the unborn checked-out one. One: it. Two: the checked-out one if among them, else `main`. None: with an origin set `main`, without one `init.defaultBranch`, else `main`.
 2. No network. The config's `branches.base` always wins.
-3. `analyse` asks the same resolver, `found = defaultBase(root, env)`: `base` = `dev` if that branch exists, else `found`; `live` = an existing `main`, else an existing `master`, else `found`.
+3. `analyse` asks the same resolver, `found = defaultBase(root, env)`: `base` = `dev` if that branch exists, else `found`; `live` = an existing `main`, else an existing `master`, else `found`. Setup also reads origin's branch list: with no saved `live` and neither name known here, `live` = `main`, else `master`, on origin or checked out without a commit; an unreachable origin changes nothing.
 4. For the owner: setup proposes origin's own default branch (`trunk`, `develop`) as base, so it is protected.
 ## Parts
 | Part | One concern | Build items |
@@ -67,6 +67,7 @@ Journey base-name (`test/install/base-name.test.js`), temp repositories, no netw
 | after a rename: `origin/HEAD` still `master`, `main` fetched | `main` | `master`, `master`/`main` |
 | `origin/HEAD` names a pruned `master`, `main` fetched | `master` | `main`, `main`/`main` |
 | single-branch clone of a work branch | `master` | `main`, `main`/`main` |
+| `main` only on origin (single-branch clone of `develop`) | `master` | `develop`/`main`, saved as protected |
 | every row: a `main` or `master` on origin or local that was proposed for protection before stays proposed | | holds |
 | hand-added remote, fetched `origin/main`, on a work branch | `master` | `main` |
 | no `main` or `master` anywhere, on a work branch | `master` | `master` |
