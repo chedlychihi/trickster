@@ -1,6 +1,6 @@
 # Feature spec: agree on behaviour before code
 
-Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool) and approved **before any code**; a bug fix gets a short spec and one Q&A round.
+Every new feature or behaviour change starts with a short spec, built **with the user in a Q&A session** (question tool, never a wall of text) and approved **before any code**; a bug fix gets a short spec and one Q&A round.
 
 ## Q&A rules
 
@@ -54,7 +54,7 @@ Every new feature or behaviour change starts with a short spec, built **with the
    user's look (a UI).
    Something a person uses gets **one real run** their way (from the release, through Claude
    Code, a fresh project for an install) before it is done: a fake terminal never replaces it.
-6. **Status**: at each session's end `## Status` says done, next and open, to continue from.
+6. **Status**: at each session's end `## Status` says done, next and open.
 7. **PR** at `built`, a feature's too (trickster ships; "How it was tested": the Test plan's journeys). One feature
    in flight; never a PR built on another open PR.
 
