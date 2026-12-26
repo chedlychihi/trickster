@@ -154,7 +154,9 @@ function inspectFeatureTests(root, store, story, { factBranch } = {}) {
     try { factCommit = git(root, "rev-parse", "--verify", `${fact.data.commit}^{commit}`).trim(); } catch { /* absent commits refuse below */ }
   }
   const ref = story.link?.branch || fact?.data?.branch || "HEAD";
-  return checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), fact, factCommit, branch: named, net: netFiles(root, store, ref) });
+  const problems = checkFeatureTests({ story, config: store.config, commits: branchCommits(root, store, ref), fact, factCommit, branch: named, net: netFiles(root, store, ref) });
+  // #1314: a hotfix needs no stored fact, and only while its diff at this ref still fits: a branch that grew is judged again
+  return problems.length && !fact && require("./hotfix").hotfixOf(root, store, story, ref).fits ? [] : problems;
 }
 
 function run(root, store, id, { out = console.log, err = console.error } = {}) {
