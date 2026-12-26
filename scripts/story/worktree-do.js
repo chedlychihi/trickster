@@ -67,15 +67,28 @@ function takeHandoffs(main, folder, sources, handoffs) {
   const late = found.find((file, at) => !fs.readFileSync(path.join(folder, file)).equals(fs.readFileSync(made[at])));
   if (late) { back(); throw new Error(`${late} was written while it was moved; nothing was removed`); }
   const moved = found.map((file, at) => `Moved ${file} to ${norm(made[at])}`);
-  try { for (const file of found) fs.rmSync(path.join(folder, file)); }
-  catch (error) { throw Object.assign(new Error([error.message, ...moved].join("\n")), { moved }); }
+  let gone = 0;
+  try { for (const file of found) { fs.rmSync(path.join(folder, file)); gone += 1; } }
+  catch (error) {
+    for (const one of made.slice(gone)) fs.rmSync(one, { force: true }); // its source stays: a copy kept would be doubled next time
+    throw Object.assign(new Error([error.message, ...moved.slice(0, gone)].join("\n")), { moved: moved.slice(0, gone) });
+  }
   return moved;
 }
 
 const went = (ignored) => (ignored ? `: ${files(ignored)} went with it` : "");
 
+/** Windows: git deletes half of a folder a program works in, then forgets it. Such a folder cannot be renamed: asked before anything moves */
+function askInUse(dir) {
+  if (!fs.existsSync(dir)) return;
+  const aside = `${dir}.in-use-${process.pid}`;
+  try { fs.renameSync(dir, aside); } catch (error) { throw new Error(`the folder is in use (${error.code}); nothing was deleted`); }
+  try { fs.renameSync(aside, dir); } catch (error) { throw new Error(`${dir} could not be renamed back (${error.code}): it is now ${aside}; nothing was deleted`); }
+}
+
 /** Every removal takes the hand-offs along first; a failed move keeps the folder. */
 function dropFolder(ctx, main, folder, handoffs, { unlock = false, ignored } = {}) {
+  askInUse(folder);
   const unsaved = unsavedDrawings(folder); // #1252: git deletes an ignored file without a word
   if (unsaved.length) throw new Error(`${norm(folder)} stays: a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   // Git lists ./reports as reports; nested profile folders need the longest match first.
@@ -204,4 +217,4 @@ function afterMerge(ctx, merges, config = ctx.config) {
   }
 }
 
-module.exports = { afterMerge, carryOut, removeFolder, dropFolder, takeHandoffs, handoffsIn, went, worktree, readKept, finishKept, drop, lines, keep };
+module.exports = { afterMerge, carryOut, dropFolder, takeHandoffs, handoffsIn, went, worktree, readKept, finishKept, drop, lines, keep };
