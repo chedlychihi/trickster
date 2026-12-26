@@ -2,79 +2,77 @@
 # A setting you type yourself works during a night run (#1417)
 
 Feature: A typed setting works during a night run
-Goal: A setting the user types in chat takes effect at night, unless it loosens a safety check.
-Concepts: problem proof of origin; design fail closed; implementation direction rule; code `UserPromptSubmit` hook
-What it is: You send the setting line in chat and trickster changes it at once, also in a night run.
-Why: Today the session runs `trickster set` for you, and a night run refuses it (`hooks/ask-gate.js` `held`).
-How it works for you: You send `set work.builders 1` as the whole message and read one line back.
-What changes: Harmless and stricter settings work at night; a looser one waits.
+Goal: A typed setting works at night unless it loosens a safety check.
+Concepts: problem proof of origin; design fail closed; code `UserPromptSubmit` hook
+What it is: You type a setting in chat and it applies at once.
+Why: A night run refuses the `trickster set` the session runs for you.
+How it works for you: You send one line and read one reply.
+What changes: A night can be corrected.
 Who: the owner.
-Use case: Light has 0 builders, the owner types the setting for 1 builder during a night run, and it is refused.
+Use case: a night run refuses the owner's typed change from 0 builders to 1.
 Flow:
   1. The owner sends a setting line; the reply says old and new value.
-  2. At night a looser one changes nothing; the reply says what to do.
-Who can do what: the owner's message changes a setting; an agent changes nothing.
-Created / changed: this clone's `settings.json`, git key `trickster.work`, `switches.json`.
+  2. A looser one at night changes nothing.
+Who can do what: the owner's message changes a setting; an agent changes nothing (#1420).
+Created / changed: `settings.json`, git key `trickster.work`.
 Ends / cleanup: none.
 Settings: none
-Notifications: the reply line.
-Reuse: `switch-chat.js`, `chatMain`, `settings.js` `change`, `setProfile`.
-Not included: `set --unset|--reset|--ready`, `unset`, `work --away|--checks`, `profile`, other wordings, queuing refused lines.
+Notifications: the reply.
+Reuse: `switch-chat.js`, `chatMain`, `settings.js` `change`.
+Not included: `unset`, `set --…`, `work --…`, `profile`, other wordings.
 Open questions: see below.
 
 ## Behaviour
 
-Whole message; `trickster ` in front is optional; one final `.` or `!` is ignored.
+Whole message: `work light|normal|turbo|night` or `set <key> <value>` (`trickster ` optional; key case kept).
 
-| Line | Does |
-|---|---|
-| `work light\|normal\|turbo\|night` | sets the work profile |
-| `set <key> <value>` | one clone setting; key has a dot or is `heavySlots`; value has no space; case kept |
+- The hook applies only a line that loosens nothing, day and night.
+- A looser line by day: no hook reply; the command asks as today.
+- A looser line while held (night run on, or `awayHold`): refused.
+- Bad key or value: `Not set: <the error of set>`. More than the line: nothing.
 
-**Held** = a night run is on (`nightOn`) or Away holds (`awayHold`). Not held: both directions apply.
+**Direction:** one `direction` beside each knob's schema, read by the hook and `settings/ready.js` (`RANK`, `strict`, `looser`).
 
-| Key (last part for `work.profiles.<name>.*`) | Passes while held |
-|---|---|
-| `builders`, `stories`, `heavy`, `priority`, `heavySlots`, `messageLines`, `recap`, `chatTitles`, `runTokens`, `quietMinutes`, `waitDays`, `until`, `agents.<kind>.most` | any value |
-| `builderCheck` | up: `none < new < related < touched < all` |
-| `refinement` | up: `never < ask < always` |
-| `specCases`, `specReady`, `staleSpecs`, `wideRun` | to `block` or `refuse` |
-| `shortLines`, `modes.usageCap` | lower; cap `off` is highest |
-| any other or unknown key | only unchanged |
+| Direction | Passes | Knobs |
+|---|---|---|
+| `any` | every value | `builders`, `stories`, `heavy`, `priority`, `heavySlots`, `messageLines`, `recap`, `chatTitles`, `runTokens`, `quietMinutes`, `waitDays`, `until`, `agents.<kind>.most`; `modes.usageCap` (not `off`) |
+| `up` | later in the list | `builderCheck` (list reordered: `none, new, related, touched, all`) |
+| `down` | earlier or smaller | `specCases`, `specReady`, `staleSpecs`, `wideRun`, `refinement`, `shortLines`, `maxMemory` |
+| missing | unchanged only | every other key |
 
-- An unchanged value passes. Compared with the value in effect.
-- `work <profile>` compares every knob of both profiles; one looser knob refuses. So light to normal passes; anything to night is refused.
-- Typed switches: the Away condition in `switch-chat.js` `answer` now holds in a night run too.
-  - Refused: `localGate off`, `autoLook on`, `riskyMerge on`, `dashboardStart off`.
-  - Passes: `auto merge on`, `night run until|off`, `approvalCarry off`, `behindOk off`, any `clear`.
+Reviewer model or effort: none (weaker weakens a review, stronger costs more).
 
-**The new number in a night run:** builders are read at each agent start (`hooks/agent-slots.js`), places (`heavy`, `heavySlots`) at each slot request (`lib/machine.js`). Running agents go on.
+**`work <profile>`** compares every knob of both profiles. The refusal names each loosening knob and the `set` lines that pass instead. Normal to light: `specCases`, `specReady` loosen; `set work.heavy 1` passes.
 
-**Replies** (hook context):
+**Builders:** read at each agent start; running agents go on. From 0 to more, trickster also ships by itself (`ship/auto-ship.js`).
+
+**Typed switches:** the Away condition in `switch-chat.js` `answer` holds in a night run too.
+- Refused at night: `localGate off`, `autoLook on`, `riskyMerge on`.
+- Pass as today: `auto merge on`, `night run until|off`.
+- `dashboardStart off` passes (no safety check): its row gets `awayOk`, so it passes in Away too.
+
+**Replies:**
 
 | Case | Line |
 |---|---|
-| Done | `<what>: <old> -> <new>. Done by the hook: run nothing.` |
+| Done | `<what>: <old> -> <new>. Done by the hook: run nothing.` plus, for builders from 0: `Trickster now also ships by itself.` |
 | Night | `Not set: <what> loosens a check during a night run. Type "night run off", or send it again after <HH:MM>.` |
-| Away | `Not set: <what> loosens a check while you are Away. Type "back", then send it again.` |
-| Bad key or value | `Not set: <the error of set>` |
+| Away on | `Not set: <what> loosens a check while you are Away. Type "back", then send it again.` |
+| Away's time over | `Not set: <what> loosens a check and Away has just ended. Send the line again.` |
+| Switch | `Nothing set: …`, as today in Away; at night it names the night run |
 
-More than the line: the hook says nothing. The night refusal of `set`, `work`, `switch` in `ask-gate.js` adds: `A setting: the user sends that line alone in chat.`
+`ask-gate.js`'s night refusal adds `A setting: the user sends that line alone in chat.` only when the refused command is a line the hook would apply.
 
 ## Threat model
 
-Actor: a sloppy or over-eager agent. Proof: `chatMain` (`notTheOwner`, no `agent_id`) and the whole-message match.
+Actor: a sloppy agent. Proof: `chatMain` and the whole-message match.
 
 | "Agent types it" | Result |
 |---|---|
-| `trickster set`/`work` in a shell | as today: subagent refused; main conversation refused while held, else Allow question |
-| Shell runs or feeds the hook | refused by `fact-guard.js` |
-| Script requires `lib/settings.js` | `changeFromChat` checks `require.main` is the hook |
-| Subagent prompt, hand-back, task notice, `SendMessage` | `agent_id` or agent frame: ignored |
-| Tool result or file | no `UserPromptSubmit` fires |
-| Pasted block with other text | not the whole message: ignored |
-| Scheduled or loop prompt | ignored if `source` marks it; unmarked counts as typed (accepted limit, `switches-from-chat.md`); while held only passing changes |
-| Agent starts a headless or SDK session with the line | may count as typed (`sdk` is an owner source), as for switches; not tried |
+| `trickster set`/`work` in a shell | as today |
+| Shell or script reaches the hook or writer | refused (`fact-guard.js`, `require.main` check) |
+| Subagent frame, tool result, pasted block with other text | ignored |
+| Unmarked scheduled prompt, headless session | harmless or stricter settings only (#1420) |
 
 ## Use cases
 - The owner types `set work.builders 1` at night on Light -> Spec value 1
@@ -88,59 +86,77 @@ Failure and recovery:
 - 1. a looser line is refused 2. "night run off" 3. sent again -> test: typed
 Another person or machine: none: settings belong to one clone
 Leaving and off:
-- 1. the night ends 2. the looser line works -> test: typed
+- 1. the night ends 2. the looser line asks as by day -> test: typed
+
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| A | Direction per knob, read by `ready.js` | 1 |
+| B | Typed lines and refusal texts | 2 |
+| C | Typed switches at night | 1 |
 
 ## Spec values
 1. "a setting the user types themself works at once during a night run"
 2. "one that switches off a safety check stays refused until the night is over"
-3. "an agent can do neither"
-4. "only exact typed lines (work profile, set key value) through the existing chat hook, no new record, no Allow question; looser typed switches are refused at night"
+3. "an agent can do neither" (except an unmarked scheduled prompt or a headless session: harmless or stricter settings only, #1420)
+4. "only exact typed lines (work profile, set key value) through the existing chat hook, no new record, no Allow question; looser typed switches are refused at night" (`auto merge on` and `night run` work as today)
 
 ## Touches
-**Files and callers:** `hooks/switch-chat.js` (`wordsOf`, also called by `guided-collab.js` `nightStart`; `answer`); `lib/settings.js` (`looser`, `changeFromChat`); `lib/switches.js` (share its `require.main` check); `hooks/ask-gate.js` `held`; `skills/orchestrate/modes.md`, `skills/settings/SKILL.md`.
-**Gone or changed:** changed `looser typed switches at night` (refused); changed `night refusal text`.
+**Files and callers:** in `scripts/`: `hooks/switch-chat.js` (also read by `guided-collab.js`), `hooks/ask-gate.js`, `lib/config-work.js`, `config.js`, `settings.js`, `switches.js`, `settings/ready.js`. Also `skills/orchestrate/modes.md`, `skills/settings/SKILL.md`, `docs/specs/switches-from-chat.md`, `night-run.md`, a `docs/changes/` entry.
+**Gone or changed:** changed `looser switches at night`, `dashboardStart off in Away`, `night refusal text`.
 **Old tests:**
 
 | Test file | Do | What | Part |
 |---|---|---|---|
-| `test/unit/switch-chat-words.test.js` | update | new phrases | 1 |
-| `test/unit/ask-gate.test.js` | update | refusal text | 1 |
+| `test/lib/night-run-rules.test.js` | update | assert the stored `dashboardStart`, not only the text | C |
+| `test/unit/switches-from-chat.test.js` | update | `dashboardStart off` now passes in Away | C |
+| `test/unit/switch-chat-words.test.js` | update | new phrases | B |
+| `test/unit/ask-gate.test.js` | update | refusal text | B |
 
-**Lanes:** unit. **Build items:** 3; one pull request.
+**Lanes:** unit, lib. **Build items:** 4.
 **In flight:** not checked.
 
 ## Alternatives and non-goals
-- Let the agent's `set` through after an owner message: rejected, a new record of trust.
+- The agent's `set` after an owner message: rejected, a new record of trust.
 
 ## Design probe
-Uncovered: typed `unset`: Not included.
-General form: the owner's whole message is the proof; one direction rule per setting.
+Uncovered: none.
+General form: one direction per knob.
 Wins: no need to end a night.
-Cost: no new hook. A new knob is refused at night until the table names it.
-Changeability: the table in `lib/settings.js`.
-Loop: the typed line opens it, the reply in that turn closes it; a refused line is not stored, so the owner sends it again.
+Cost: none new.
+Changeability: the knob's schema.
+Loop: the typed line opens it, the reply closes it; nothing is stored.
 
 ## Rollout
-No format change, no migration. An older pinned copy ignores the new lines.
+No format change or migration.
 
 ## Contract
-The lines and replies above are new; commands are kept.
+New chat lines and replies; commands are kept.
 
 ## Test plan
 Journey typed (test/unit/typed-setting-chat.test.js):
-  1. Night run on, the owner sends `set work.builders 1` -> 1, reply `0 -> 1`.
-  2. Refused: `set work.builderCheck none`, an unknown knob, `work night`, `switch localGate off` -> night line, unchanged.
-  3. Passes: lower `modes.usageCap`, `auto merge on`, `night run off`; after it the looser line applies.
-  4. Away: a looser line gets the Away line.
-  5. Ignored: `agent_id`, agent frame, other `source`, extra words; a script calling `changeFromChat` is refused.
+  1. Night run on, `set work.builders 1` -> 1, reply `0 -> 1` and the ship sentence.
+  2. Refused at night: `set work.builderCheck none`, an unknown knob, `switch localGate off` -> unchanged.
+  3. Normal to light at night -> refused; names `specCases`, `specReady`, shows `set work.heavy 1`.
+  4. By day a looser line: no reply, unchanged.
+  5. Away on, Away's time over: each its text.
+  6. Ignored: `agent_id`, agent frame, other `source`, extra words; a script calling `changeFromChat` is refused.
 
-Rules (unit tests): `looser` per table row both ways, unknown key, object value.
-Test files: `test/unit/typed-setting-chat.test.js`, `test/unit/switch-chat-words.test.js`
+Rules (unit tests): each direction both ways; the knobs without one, listed.
+Test files: `test/unit/typed-setting-chat.test.js`
+
+## Critique
+- 1: only non-loosening lines, no day branch → Spec value 3
+- 2: refused `work` names knobs and what passes → Spec value 2
+- 3: old test, documents, paths → Spec value 2
+- 4: one direction per knob, in the schema → Spec value 2
+- 5: three refusal texts, narrower `ask-gate` sentence → Spec value 2
+- 6: `maxMemory` lower passes; usage cap asked → Spec value 2
+- 7: 0 builders to more starts self-shipping → Spec value 1
+- 8: headless and scheduled exception, #1420 → Spec value 3
 
 ## Open questions
-1. By day, should a looser typed setting apply with no Allow question, though an unmarked scheduled prompt could send it? Recommended: yes, as typed switches do.
-2. `switch dashboardStart off` is no safety check, but the one switch rule refuses it at night. Recommended: keep one rule.
-3. A reviewer's model or effort (`agents.<kind>.*`) at night? Recommended: refused both ways, no order is defined.
+1. May a typed usage cap be raised during a night run, only `off` refused? Recommended: yes, it is a spending limit, not a check.
 
 ## Status
-Done: spec drafted. Next: critic, owner's answers.
+Done: spec, critique.
