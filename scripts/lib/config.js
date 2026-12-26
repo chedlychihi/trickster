@@ -98,7 +98,7 @@ const SCHEMA = obj({
   lint: obj({ maxLines: int(0), specMarker: bool }), // #760, docs/specs/lint-settings.md
   docs: obj({ homes: list(rule(str, (value) => isInside(value), "must be a relative folder inside the repository")) }), // #910, docs/specs/docs-size-check.md
   tests: obj({ slowFileSeconds: int(1), onFinding: oneOf(["story", "report", "off"]) }), // #704, docs/specs/test-health.md
-  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
+  prGate: obj({ localCheck: str, status: str, redLogBytes: int(1), testsFirst: list(prefix), prTemplate: str, requiredChecks: list(str), hotfixPaths: list(str), /* #1314: set, a hotfix's code file must match one */ router: Router.SCHEMA, profiles: Profiles.SCHEMA, ...CI.SCHEMA }),
   devEnv: obj({ start: str, perWorktree: str, worktreeRoot: str, linkDirs: list(str) }),
   dashboard: obj({ port: { type: "nullable", item: int(1, 65535) }, /* null: derived per clone (#1065) */ wip: { type: "map", values: int(1, 99) },
     stageHints: { type: "map", values: rule(str, (value) => value.length <= 120, "must be at most 120 characters") } }),
