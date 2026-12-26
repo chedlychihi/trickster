@@ -184,6 +184,7 @@ Critic: spec-reviewer 26-12 at 203538fd, 2 findings
 
 - 1: Value 4 contradicts "no record, no change" → Spec value 3 names the exception
 - 2: Only the current profile's hand-off folder is moved → Spec value 1
+Owner: recommended answers, unattended 26-12, values bdc3881c, main 62ef7232b
 
 ## Status
 
