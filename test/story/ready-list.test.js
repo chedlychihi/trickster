@@ -45,18 +45,48 @@ test("--ready lists the stories above the line in line order, the counts last, n
   assert.doesNotMatch(lines.at(-1), /#\d/, "the counts are no row");
 });
 
-test("--ready reads left out before every other reason: on hold, risky route, too big", T, (t) => {
+test("--ready reads left out before a missing spec: on hold, risky route, too big", T, (t) => {
   const p = night(t);
   add(p, "feature", "Held é", "Risky é", "Big é");
   p.ok("line", "after", "3");
   p.ok("set", "1", "--needs", "a key from the owner é"); // and no spec: the hold still comes first
   p.ok("hold", "1", "the owner said wait é", "--ask");
-  patch(p, 2, { route: { path: "risky" }, needs: "a key é" });
+  patch(p, 2, { route: { path: "risky" } });
   patch(p, 3, { route: { path: "normal", tooBig: true } });
   const lines = listed(p);
   reads(lines, 1, /left out: on hold/);
   reads(lines, 2, /left out: risky route/);
   reads(lines, 3, /left out: too big/);
+});
+
+test("--ready reads running or goes on, never left out, for a risky or too big story already in work", T, (t) => {
+  const p = night(t);
+  add(p, "feature", "Risky with an agent é", "Risky without é", "Big with an agent é");
+  p.ok("line", "after", "3");
+  patch(p, 1, { route: { path: "risky" }, agent: "builder" });
+  patch(p, 2, { route: { path: "risky" }, link: { pr: 7, branch: "feature/2-x" } });
+  patch(p, 3, { route: { path: "normal", tooBig: true }, agent: "builder" });
+  fs.writeFileSync(path.join(p.state, "view.json"), JSON.stringify({ prs: { 7: { state: "OPEN", branch: "feature/2-x" } }, branches: {} }));
+  const lines = listed(p);
+  reads(lines, 1, /\brunning$/);
+  reads(lines, 2, /goes on: \S/);
+  reads(lines, 3, /\brunning$/);
+});
+
+test("--ready reads on hold before running, and an open question before running and risky route", T, (t) => {
+  const p = night(t);
+  add(p, "feature", "Held in work é", "Asked in work é", "Asked risky é");
+  p.ok("line", "after", "3");
+  p.ok("hold", "1", "the owner said wait é", "--ask");
+  p.ok("set", "2", "--needs", "a key é");
+  p.ok("set", "3", "--needs", "a token é");
+  patch(p, 1, { agent: "builder" });
+  patch(p, 2, { agent: "builder", route: { path: "risky" } });
+  patch(p, 3, { route: { path: "risky" } });
+  const lines = listed(p);
+  reads(lines, 1, /left out: on hold/);
+  reads(lines, 2, /needs your answer: a key é/);
+  reads(lines, 3, /needs your answer: a token é/);
 });
 
 test("--ready reads needs your answer for a needs line, an open proposal, no owner yes and changed values", T, (t) => {

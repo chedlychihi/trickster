@@ -25,9 +25,10 @@ One row per open story above the line, in line order: no agent, no GitHub call (
 
 | Row (first match) | When |
 |---|---|
-| `left out: <risky route \| on hold \| too big>` | `startsOf` (risky, hold), `heldBig` |
-| `needs your answer: <spec path or needs line>` | a `needs` line, open proposals, or reason: no owner yes, or values changed since it |
+| `left out: on hold` | `startsOf` (hold) |
+| `needs your answer: <spec path or needs line>` | a `needs` line, open proposals; or, except for a story the fourth row leaves out, reason: no owner yes, or values changed since it |
 | `running`, `goes on: <stage>` | a story already started: with an agent, without one |
+| `left out: <risky route \| too big>` | a story not yet started: `startsOf` (risky), `heldBig` |
 | "trickster writes its spec first" | reason: no spec, or no critic yet |
 | "trickster finishes its spec first: (plain line)" | any other line of `assess` or `readRefusal` |
 | `ready, starts after #n` | waits for a story, or shares a file with one |
@@ -150,7 +151,7 @@ Journey unattended-prep (`test/lib/unattended-prep.test.js`, throwaway project, 
   2. `--ready` → the rows and the counts, nothing written
   3. Refused: a subagent's prompt, a refused phrase, "night run off" → no preparation line
   4. `work --away 1` → the line; `work --away off` → no line
-Rules (unit tests, `test/story/ready-list.test.js`): row order; "left out" before every other reason; an `assess` or `readRefusal` line that matches no other row never reads `ready`; kind Other reads `ready, no spec needed`; a started story with and without an agent.
+Rules (unit tests, `test/story/ready-list.test.js`): row order; "on hold" before every other reason; an open question before running; running and goes on before "left out"; an `assess` or `readRefusal` line that matches no other row never reads `ready`; kind Other reads `ready, no spec needed`; a started story with and without an agent.
 Not tested by code (rule text): the one message, the timer and the wake-up, the defaults taken, the second phrase.
 Test files: `test/lib/unattended-prep.test.js`, `test/story/ready-list.test.js`
 

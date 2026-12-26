@@ -21,11 +21,13 @@ const plain = (line) => oneLine(String(line).split("\n")[0].replace(/^#\d+: (?:t
 /** → [group, row text] for one story; `wait` is startsOf's reason, if any */
 function rowOf(store, item, wait) {
   const hold = item.hold || item.stage === "hold";
-  if (hold || item.route?.path === "risky" || heldBig(item)) return ["left out", `left out: ${hold ? "on hold" : item.route?.path === "risky" ? "risky route" : "too big"}`];
+  if (hold) return ["left out", "left out: on hold"];
   const ask = (what) => ["needs your answer", `needs your answer: ${oneLine(what).slice(0, 160)}`];
   if (item.needs) return ask(item.needs);
   const proposal = openProposals(item)[0];
   if (proposal) return ask(proposal.text);
+  const started = item.agent || STARTED.includes(item.stage); // work under way is never left out
+  if (!started && (item.route?.path === "risky" || heldBig(item))) return ["left out", `left out: ${item.route?.path === "risky" ? "risky route" : "too big"}`];
   let spec, unread;
   try {
     spec = assess(store, item, { readOnly: true });
