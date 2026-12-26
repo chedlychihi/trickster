@@ -42,8 +42,12 @@ function runGates(input, gates, io) {
   const extra = behind.lines.map((line) => ({ line, rtk: true }));
   if (typeof command === "string") {
     try {
-      const { joined } = require("./redirects"), powershell = /^powershell$/i.test(String(input.tool_name));
-      extra.push(...[command, ...behind.lines].map((one, at) => ({ line: joined(one, powershell), rtk: at > 0 })).filter((one) => one.line !== null));
+      const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(input.tool_name));
+      require("./git-flags-parse").clock.start = performance.now(); // an earlier hook of this process may have spent the budget
+      for (const [at, one] of [command, ...behind.lines].entries()) {
+        const next = joined(one, powershell); // and without the redirects: </dev/null git commit -n hides the verb
+        for (const line of [next, dropped(next ?? one, powershell)]) if (line !== null) extra.push({ line, rtk: at > 0 });
+      }
     } catch (error) { crash("the redirect reading", error); }
   }
   if (behind.unclear) return refuse("rtk", `Blocked: an rtk call in this line could not be read to its end (too many rtk in a row). ${NOTE}\n`);

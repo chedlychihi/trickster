@@ -8,8 +8,11 @@ const unnumbered = (out) => out.replace(/(^|[\s;|&()<>])(?:\d+|\*)$/, "$1");
 // between descriptors; a } or a backtick closes a block or a substitution right behind one
 const DESCRIPTOR = { false: /[<>]&[ \t]*(?:\d+-?|-)(?=[\s;|&()<>`]|$)/y, true: /[<>]&[ \t]*(?:\d+-?|-)(?=[\s;|&()<>{}]|$)/y };
 const TO_FILE = /&>>?|>&|>\|/y;
-const TARGET = { false: /(?:>>?|<)[ \t]*(?:\\[\s\S]|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|[^\s;&|()<>'"\\`])+/y,
-  true: /(?:>>?|<)[ \t]*(?:`[\s\S]|"(?:`[\s\S]|[^"`])*"|'[^']*'|[^\s;&|()<>'"`])+/y };
+const WORD = { false: /(?:\\[\s\S]|"(?:\\[\s\S]|[^"\\])*"|'[^']*'|[^\s;&|()<>'"\\`])+/.source,
+  true: /(?:`[\s\S]|"(?:`[\s\S]|[^"`])*"|'[^']*'|[^\s;&|()<>'"`])+/.source };
+// <& only ever reads a descriptor, so its word ($fd, "$fd") goes with it; >&word may name a file and stays a write
+const FROM = { false: new RegExp(`<&[ \\t]*${WORD.false}`, "y"), true: new RegExp(`<&[ \\t]*${WORD.true}`, "y") };
+const TARGET = { false: new RegExp(`(?:>>?|<)[ \\t]*${WORD.false}`, "y"), true: new RegExp(`(?:>>?|<)[ \\t]*${WORD.true}`, "y") };
 const found = (pattern, text, at) => { pattern.lastIndex = at; return pattern.exec(text)?.[0]; };
 
 /** The line with step's edits, or null when it made none; step(out, text, at): [the new out, the length read] or null */
@@ -23,7 +26,7 @@ function walk(line, powershell, step) {
 function joined(line, powershell = false) {
   if (!/[<>]&|&>|>\|/.test(line)) return null;
   return walk(line, powershell, (out, text, at) => {
-    const between = found(DESCRIPTOR[powershell], text, at);
+    const between = found(DESCRIPTOR[powershell], text, at) || found(FROM[powershell], text, at);
     if (between) return [`${unnumbered(out)} `, between.length];
     const to = found(TO_FILE, text, at);
     if (!to || (to[0] === "&" && /[&|]/.test(text[at - 1] || ""))) return null; // &&>f: the && still ends the command

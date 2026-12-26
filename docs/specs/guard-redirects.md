@@ -38,6 +38,7 @@ Leaving and off: none: no setting turns this off
 |---|---|---|---|
 | `2>&1` | redirect | redirect | redirect |
 | `>&1`, `1>&2`, `>&2`, `>&-`, `>&1-`, `<&3`, `<&-` | redirect | redirect (`>&1-`: error, nothing runs) | parse error, nothing runs |
+| `<&$fd`, `<&${fd}`, `<&"$fd"` (`<&` and any one word) | redirect from the descriptor the word holds | same as Bash | parse error, nothing runs |
 | `*>&1` | `*` is a file pattern, then `>&1` | same as Bash | redirect (also `3>&1`) |
 | `>&file` | writes the file | error, nothing runs | parse error |
 | `&>file`, `&>>file` | writes the file | `&`, then a redirect: two commands | parse error |
@@ -45,17 +46,17 @@ Leaving and off: none: no setting turns this off
 
 Bash, dash and PowerShell 5.1.26100 tried on this PC (26-12); PowerShell 7 not tried (not installed). The guard treats every form as a redirect in both tools: where the shell refuses the line, nothing runs.
 
-2. The words after the redirect belong to the same command, so every check sees them.
+2. The words after the redirect belong to the same command, so every check sees them. A redirect before the verb (`</dev/null git commit -n`, `git </dev/null commit -n`) does not hide it: every check also judges the line without its redirects.
 3. `&&`, a single `&`, `;`, `|`, `|&` and a new line end a command as today. `cmd & git commit -n` stays two commands.
 4. A line is judged in readings. Each is a separate run of the whole check, never one joined list, and any can refuse.
 
 | Reading | What it is | Judged by | When |
 |---|---|---|---|
 | typed | the line as it is today | shell gates, `fact-guard` | always |
-| new | a redirect between descriptors becomes one space; `&>`, `>&file`, `>\|` become `>`; `&>>` becomes `>>`; all else (comments, braces) is copied as typed; quoted text, comments and heredoc bodies are skipped | shell gates, `fact-guard` | a redirect outside quotes was rewritten |
-| without redirects | from the new reading (the typed line if nothing was rewritten), outside quotes: an optional number or `*`, then `>`, `>>` or `<`, spaces and one word, quoted or not, become one space; `<<`, `<<<`, `<(` and `>(` stay | `fact-guard` | something was removed |
+| new | a redirect between descriptors, or `<&` and its word, becomes one space; `&>`, `>&file`, `>\|` become `>`; `&>>` becomes `>>`; all else (comments, braces) is copied as typed; quoted text, comments and heredoc bodies are skipped | shell gates, `fact-guard` | a redirect outside quotes was rewritten |
+| without redirects | from the new reading (the typed line if nothing was rewritten), outside quotes: an optional number or `*`, then `>`, `>>` or `<`, spaces and one word, quoted or not, become one space; `<<`, `<<<`, `<(` and `>(` stay | shell gates, `fact-guard` | something was removed |
 
-- `runGates`, per gate: typed, then the rtk readings, then the new readings (of the typed line, then of each rtk reading).
+- `runGates`, per gate: typed, then the rtk readings, then, for the typed line and then each rtk reading, its new reading and its reading without redirects.
 - `fact-guard`: all of `refusal` on typed, new, without redirects, in that order; the first refusal's text is shown.
 - `fact-guard`'s owner-variable check (`main`, every caller: `trickster switch 2>&1 $name`) judges the same three readings.
 - The note "Read behind rtk" is added only when the refused reading came from rtk. `rtk git push 2>&1 --no-verify` is refused with the note: only the new reading of its rtk reading refuses.
@@ -153,6 +154,9 @@ Gate table (rows 5 and 9); only a row that passes today counts as failing first:
 | fact-guard, write | `echo x >&.trickster/runs.jsonl` | subagent | none | passes | refused |
 
   13. main conversation: `trickster switch 2>&1 $name` → refused; without the variable, and `echo $name 2>&1` → passes
+  14. from a subagent: `trickster story <&$fd done 5`, also `${fd}` and `"$fd"` → refused
+  15. `git commit -m x 2>&1` with a clock an earlier hook of the process started → passes
+  16. `</dev/null git commit -n`, `git </dev/null commit -n`, `git 2>/dev/null commit -n` → refused; without `-n` → passes
 
 Test files: `test/unit/guard-redirects.test.js`
 
