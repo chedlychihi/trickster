@@ -46,7 +46,7 @@ Leaving and off: none: nothing to switch off.
 
 ## Touches
 **Files and callers**: `rules/feature-spec.md`; no code file.
-**Gone or changed**: changed `rules/feature-spec.md` wording (A).
+**Gone or changed**: none: wording only, each instruction stays; the readers in other lanes are in the Test plan.
 **Old tests**:
 
 | Test file | Do | What, or into which test | Part |
