@@ -254,4 +254,4 @@ None.
 
 ## Status
 Done: spec, critique, builder's reads (last one done), the owner's usage cap answer.
-Next: failing tests.
+Next: build part A (its tests are first).
