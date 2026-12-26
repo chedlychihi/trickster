@@ -214,7 +214,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Half | 520 | track bar 120; a track's story shows its number without the state |
 | Half | 480 | Needs you button 24 px, centred on the row |
 | Agent card | 460 | role over story |
-| Section | 786 | halves go under each other in the order of the table above, left before right, no divider (not drawn) |
+| Section | 786 | halves go under each other in the order of the table above, left before right, no divider (not drawn); Tracks keeps its two halves (#1405) |
 
 ## Checks by the critic
 | Check | Holds when |
