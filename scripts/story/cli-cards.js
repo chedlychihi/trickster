@@ -111,6 +111,7 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       } catch (error) { return fail(`Story branch: ${error.message}`); }
       if (refused) return 1;
       out(Cards.brief({ id: found.item.id, branch, compare: checked.comparison.compare, limit: Route.tinyLimit(found.item, store.config) }));
+      for (const line of require("../docs/pages").areaLines(cwd, Cards.filesOf(checked.text))) out(line);
       for (const line of require("./gap-place").takenLines(store, found.item)) out(line);
       const profile = require("../lib/workflow-mode").profileOf(store.root, store.config);
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
@@ -132,6 +133,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       out(Cards.formatReview(result));
       const base = option("--base");
       const branch = option("--branch");
+      const files = base && branch ? require("../ship/context").git(cwd, "diff", "--no-renames", "--name-only", "-z", `${base}...${branch}`, "--").split("\0").filter(Boolean) : Cards.changedFiles(stat);
+      for (const line of require("../docs/pages").areaLines(cwd, files)) out(line);
       if (!base || !branch) return result.ok ? 0 : 1;
       let log;
       try { log = execFileSync("git", ["log", "--reverse", "--no-merges", "--name-only", "-z", "--format=%x01%B%x02", `${base}..${branch}`], { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); } catch (error) {
