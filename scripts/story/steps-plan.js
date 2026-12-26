@@ -125,7 +125,7 @@ function sees(store, session, facts) {
 const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
 /** What one open row says, after `"Title" (#id): ` */
 function textOf(store, { item, story, row, who, missing }, facts, session) {
-  const id = item.id, card = () => Cards.brief({ id, branch: story.branch });
+  const id = item.id, card = () => Cards.brief({ id, branch: story.branch, limit: require("./route").tinyLimit(item, store.config) });
   const failing = (story.run?.failing || []).join(", ");
   const red = `PR ${story.pr}, failing: ${failing}`;
   const spec = story.spec?.file || "the spec", builder = () => {

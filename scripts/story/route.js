@@ -76,6 +76,13 @@ function routeOf(text, config = {}, root) {
   return settings.tinyMaxLines > 0 && lines.length && sum <= settings.tinyMaxLines ? { path: "tiny", why: `tiny: ${sum} lines` } : { path: "normal", why: "normal" };
 }
 
+/** The line a tiny route's brief names its size with, from routeOf's own setting; none for a docs-only route or no line rule */
+function tinyLimit(item, config = {}) {
+  const max = { ...DEFAULTS, ...config.prGate?.router }.tinyMaxLines;
+  if (item.route?.path !== "tiny" || item.route.why === "docs only" || config.prGate?.router === false || !(max > 0)) return "";
+  return `Route: tiny (at most ${max} lines)`;
+}
+
 /**
  * The route card save stores → { route } or { error }: the flag's (owner), else a kept owner pick, else the computed
  * one (auto). Below a computed risky needs a decision entry since the last card save; a risky card needs a First real run row.
@@ -156,4 +163,4 @@ const due = (counted, fixRounds = 2) => counted.changes >= (counted.more ? 1 : f
 const NIGHT_ITEMS = 4;
 const buildItems = (text) => filesOf(text).filter(isCode).length;
 
-module.exports = { buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };
+module.exports = { tinyLimit, buildItems, NIGHT_ITEMS, rounds, due, ROUTES, RISKY_REFUSAL, lightFile, matches, riskyHit, routeOf, chooseRoute, migrateLightCards };

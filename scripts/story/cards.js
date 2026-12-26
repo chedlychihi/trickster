@@ -61,7 +61,7 @@ const filesOf = (text) => {
 /** Why `brief`, `review` and Codex cannot work from a saved card (old shape or an unreadable part), or null */
 function unreadable(text) {
   const card = parseCard(text);
-  return card.steps && !card.problems.length ? null : card.problems.join(", ") || "it is in the old shape";
+  return card.steps && !card.problems.length ? null : card.problems.join(", ") || "it is in the old shape, with no steps table (| # | Change | File | Test |)";
 }
 
 /** { ok, missing, refusal? }: what the card lacks, then the failure modes a protected file asks for */
@@ -158,7 +158,7 @@ const saveCard = (stateDir, id, text, { for: who = "either", now = Date.now() } 
 };
 
 /** A builder's brief keeps the spec's compare-first answers verbatim. */
-const brief = ({ id, branch, compare = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${compare ? `\n\n${compare}` : ""}`;
+const brief = ({ id, branch, compare = "", limit = "" }) => `Job card on story #${id}, branch ${branch}. Read it with: trickster story card show ${id}${limit ? `\n${limit}` : ""}${compare ? `\n\n${compare}` : ""}`;
 
 function targetComparison(text, root, config, story) {
   if (!config.ui) return {};
