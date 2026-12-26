@@ -87,7 +87,7 @@ async function runSetupCheck({ root, state, mode, budgetMs = 1000, timeoutMs = 3
 /** Agreed git hooks an install switched off are chained again first, in Away too (#1212); its line joins the check's */
 async function startSetupCheck(options) {
   let was = null;
-  try { was = require("../lib/git-hooks").chainAgain(options.root); } catch (error) { process.stderr.write(`git hooks not chained again: ${error.message}\n`); } // a session start is never blocked
+  try { was = require("../lib/git-hooks").chainAgain(options.root); } catch (error) { process.stderr.write(`git hooks not chained again: ${require("../lib/error-line")(error)}\n`); } // a session start is never blocked
   const result = await runSetupCheck(options);
   if (!was) return result;
   return { ...result, lines: [oneLine(`Git hooks: an install had switched them to ${was}; trickster's run first again, then yours.`), ...(result.lines || [])] };

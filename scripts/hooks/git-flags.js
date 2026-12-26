@@ -225,7 +225,7 @@ function check(typed, agent) {
     }
     return null;
   } catch (error) {
-    return error.message === TOO_COMPLEX || error instanceof RangeError ? TOO_COMPLEX : { failed: error.message }; // a stack overflow: too deep
+    return error.message === TOO_COMPLEX || error instanceof RangeError ? TOO_COMPLEX : { failed: require("../lib/error-line")(error) }; // a stack overflow: too deep
   }
 }
 

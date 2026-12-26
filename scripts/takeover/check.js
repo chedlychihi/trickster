@@ -5,7 +5,7 @@ const path = require("node:path");
 const { git } = require("../install/repo-state");
 const { loadConfig, withDefaults, CONFIG_FILE } = require("../lib/config");
 const { trustDir, stateDir } = require("../lib/main-checkout");
-const { survey, bare, isAside, isTestFile, configParts, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
+const { survey, bare, isAside, isTestFile, configParts, localGitHooks, hooksOf, tracked, read, parse, clean, SETTINGS, PLAN_FILE } = require("./survey");
 const { load, render, code, uncovered } = require("./plan");
 const { remote, prStates, mainBranch } = require("./remote");
 
@@ -38,7 +38,7 @@ function openRow(top, row, ctx) {
   const rest = tail.join(":"), isPath = PATH_KINDS.includes(kind) && rest !== "prepare";
   const now = ctx.parts.get(row.id), there = isPath ? fs.existsSync(path.resolve(top, rest)) : Boolean(now);
   if (["keep", "yours", "leave"].includes(row.do)) {
-    if (kind === "pr" || kind === "issue" || rest === "prepare") return null;
+    if (kind === "pr" || kind === "issue") return null;
     if (isPath) return rest !== "CLAUDE.md" && (ctx.changed.has(rest) || !there) ? `${row.do}, but changed or gone` : null;
     if (kind === "hook" && now?.script && ctx.changed.has(now.script)) return `${row.do}, but its script ${now.script} changed or is gone`;
     return now?.sha === row.sha ? null : `${row.do}, but changed or gone`;
@@ -140,7 +140,9 @@ function leftOver(ctx, top) {
 }
 
 const EXCLUDE = /--(?:exclude|ignore)[= ]["']?([\w./-]+)["']?/g;
-const UNSEEN = /\.(go|rb|java|kt|rs|php|cs|swift)$/;
+const UNSEEN = /\.(go|rb|java|kt|rs|php|cs|swift|exs|ex|dart|scala|c|cc|cpp|cxx)$/;
+// a part of a lane command that only lints or prints the files it names
+const NOT_RUN = /^\s*((npx|npm|pnpm|yarn|bunx|exec|run|python3?|-\S+)\s+)*(\S*[\/\\])?((eslint|prettier|tsc|stylelint|biome|oxlint|ruff|flake8|pylint|mypy|pyright|black|py_compile|shellcheck|rubocop|echo|cat|lint(:\S+)?)(\.cmd)?|node(\.exe)?(\s+-\S+)*\s+(--check|-c))(\s|$)/;
 
 /** What the lane commands do not show to run: a note to look at, never an open point, for a command's text proves no run.
  * Named: each test file no command names and nothing sets aside, and each excluded test path without a broken entry.
@@ -151,7 +153,8 @@ function unproven(plan, top, lanes) {
   for (const lane of lanes) {
     const command = lane.testGlob ? require("../lanes/globs").expandLane(top, lane).command : lane.command;
     left.push(...[...command.matchAll(EXCLUDE)].map((hit) => bare(hit[1])).filter((path) => files.some((file) => isAside([{ file: path }], file))));
-    const words = new Set(command.replace(EXCLUDE, "").split(/\s+/).map((word) => bare(word.replace(/["']/g, ""))));
+    const runs = command.replace(EXCLUDE, "").split(/[;&|\n]+/).filter((part) => !NOT_RUN.test(part)).join(" ");
+    const words = new Set(runs.split(/\s+/).map((word) => bare(word.replace(/["']/g, ""))));
     const its = files.filter((file) => words.has(file));
     for (const file of its) named.add(file);
     if (!its.length) own.push(`${clean(lane.name)} picks its files itself`);
@@ -207,12 +210,15 @@ function check(top, { env, out, err }) {
     const plan = loaded.plan, main = mainBranch(top);
     const config = loadConfig(top);
     const ctx = against(top, main);
-    const parts = new Map(configParts(top, (file) => read(top, file)).map((part) => [part.id, part]));
+    const parts = new Map([...configParts(top, (file) => read(top, file)), ...localGitHooks(top, tracked(top))].map((part) => [part.id, part]));
     const store = config && require("../story/store").openStore(top, { config });
     const made = new Set((store?.read().items || []).map((item) => String(item.id)));
     Object.assign(ctx, { parts, lanes: config ? require("../lanes/plan").allLanes(config) : [], hasStory: (story) => made.has(String(story ?? "").replace(/^(#|[a-z]-)/, "")),
       states: plan.parts.some((row) => row.do === "finish first") ? prStates(top, env) : null });
     const open = config ? [] : [`no ${CONFIG_FILE}: setup is not done`];
+    for (const file of [SETTINGS, ".mcp.json", "package.json"]) {
+      try { if (fs.existsSync(path.join(top, file))) JSON.parse(String(read(top, file)).replace(/^\uFEFF/, "")); } catch { open.push(`${file}: not valid JSON, so its rows are not proven`); }
+    }
     for (const row of plan.parts) {
       const why = openRow(top, row, ctx);
       if (why) open.push(`${clean(row.id)}: ${why}`);
@@ -224,7 +230,8 @@ function check(top, { env, out, err }) {
     const scripts = hooksOf(ctx.base(SETTINGS) ?? "{}").filter((hook) => plan.parts.some((row) => row.id === hook.id && ["retire", "replace"].includes(row.do)));
     // a row that goes may name its file: an MCP server lives in .mcp.json, a check in package.json
     const rowFiles = new Set(plan.parts.filter((row) => ["retire", "replace"].includes(row.do)).map((row) => (/^mcp:/.test(row.id) ? ".mcp.json" : /^(check:|githooks:prepare$)/.test(row.id) ? "package.json" : null)));
-    const named = changed.filter((file) => rowFiles.has(file) || scripts.some((hook) => hook.script === file) || plan.items.some((item) => item.file === file && item.lines && (item.title || item.story || item.left))
+    // a deleted package.json is more than the check or prepare that was retired from it
+    const named = changed.filter((file) => (rowFiles.has(file) && !(file === "package.json" && ctx.changed.get(file) === "D")) || scripts.some((hook) => hook.script === file) || plan.items.some((item) => item.file === file && item.lines && (item.title || item.story || item.left))
       || plan.parts.some((row) => String(row.id).endsWith(`:${file}`) && row.do !== "keep" && row.do !== "leave"));
     for (const file of changed) if (!named.includes(file)) open.push(`${clean(file)}: changed or gone without a row that says so`);
     const left = leftOver(ctx, top);

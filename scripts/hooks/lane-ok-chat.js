@@ -37,7 +37,7 @@ function answer(top, words, now) {
       record(trust, lane.command, pass, lane.testGlob);
       if (!isApproved(trust, lane.command, pass, undefined, lane.testGlob)) failed.push(`${lane.name} was not saved (the file does not hold the approval)`);
     } catch (problem) {
-      const why = /^refused command /.test(problem.message) ? "it holds a control character or invisible mark that can hide text" : String(problem.message).split("\n")[0].slice(0, 120);
+      const why = /^refused command /.test(problem.message) ? "it holds a control character or invisible mark that can hide text" : require("../lib/error-line")(problem).slice(0, 120);
       failed.push(`${lane.name} was not saved (${why})`);
     }
   }

@@ -18,7 +18,7 @@ function stepTimer(file, { limit = SLOW_MS, now = Date.now, from = now() } = {})
     const at = now();
     steps.push([step, at - last]);
     last = at;
-    if (at - from > limit) try { fs.appendFileSync(file, `${JSON.stringify({ at: new Date(at).toISOString(), ms: at - from, steps })}\n`); } catch (error) { process.stderr.write(`trickster: step times not saved: ${error.message}\n`); }
+    if (at - from > limit) try { fs.appendFileSync(file, `${JSON.stringify({ at: new Date(at).toISOString(), ms: at - from, steps })}\n`); } catch (error) { process.stderr.write(`trickster: step times not saved: ${require("../lib/error-line")(error)}\n`); }
   };
 }
 
@@ -41,7 +41,7 @@ function briefOf(input, ctx) {
       ctx.brief = texts.filter((text) => !text.trimStart().startsWith("<system-reminder>")).join("\n");
       break;
     }
-  } catch (error) { process.stderr.write(`trickster: brief not read: ${error.message}\n`); }
+  } catch (error) { process.stderr.write(`trickster: brief not read: ${require("../lib/error-line")(error)}\n`); }
   return ctx.brief;
 }
 

@@ -1,8 +1,8 @@
 // Auto-ship (#228, #1256 value 1): a head that waits for its ship (steps-ship.js: built on the GitHub route, approved on
 // the local one) with no ship row starts a detached `trickster ship --story <id>` in its branch's worktree; the ship queue
 // orders it (queue.js). Asked at every agent end, approval, collect, refact and by the watch, so no event is lost. Not
-// started: in Light; no worktree or PR text (the story log says to ship by hand); concerns or an open part; another agent on
-// the story; a dirty or other worktree; a live ship of the branch; after two starts at the head that died without a row.
+// started: in Light; no worktree or PR text, concerns or an open part (the story log names the pr-shipper call for the
+// first and last); another agent on the story; a dirty or other worktree; a live ship of the branch; after two starts at the head that died without a row.
 // A line goes to the story log only when it changes. Tests: test/ship/ship-gates.test.js, test/ship/risky-approval.test.js,
 // test/ship/next-step-{github,local}.test.js.
 const fs = require("node:fs");
@@ -17,10 +17,10 @@ const PAUSED = ["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"
 const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, timeout: 20000, stdio: ["ignore", "pipe", "ignore"] }).trim();
 
 /** Why the hand-off worktree is not safe to ship from now, else null */
-function busy(store, id, worktree, branch, command, except = null) {
+function busy(store, id, worktree, branch, except = null) {
   const agents = readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
   const gone = require("../story/agent-pulse").goneBy(store.root, store.config); // #1256 value 6: one that stopped unreported holds the ship for a while only
-  if (Array.isArray(agents) && agents.some((one) => String(one?.job ?? "").startsWith(`#${id} `) && !(except && one.agentId === except) && !gone(one, store.now()))) return `an agent is still working there; ship it after (${command})`;
+  if (Array.isArray(agents) && agents.some((one) => String(one?.job ?? "").startsWith(`#${id} `) && !(except && one.agentId === except) && !gone(one, store.now()))) return "an agent is still working there; the ship starts by itself when that agent ends"; // every agent end asks again
   try {
     if (git(worktree, ["branch", "--show-current"]) !== branch) return "the worktree is not on that branch";
     const paused = git(worktree, ["rev-parse", "--path-format=absolute", ...PAUSED.flatMap((name) => ["--git-path", name])]).split(/\r?\n/);
@@ -58,17 +58,18 @@ function decide(root, store, id, except, dry = false) {
     const file = path.join(require("../story/handoff-folder").handoffDir(mainCheckout(root), store.config), `${id}-pr-body.md`);
     if (fs.existsSync(file)) body = file;
   } catch { body = ""; } // no usable handoffDir: the call below
-  const command = `trickster ship --title "<title>" --body "${body || own?.prBody || "<file>"}" --story ${id}`;
+  // never a ship command: the main conversation starts the pr-shipper (in Light nothing gets here: builders 0 above)
+  const call = (why) => require("../story/steps-start").shipperCall(id, branch, `: ${why}`);
   const worktree = own?.worktree && fs.existsSync(own.worktree) ? own.worktree : branch && worktreeOf(root, branch);
-  if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md); ship it by hand (${command})`;
   if (due.concerns) return `auto-ship: ${branch} skipped: built with concerns; the main conversation reads them first`;
-  if (Steps.openPart(story)) return `auto-ship: ${branch} skipped: a part of the story is still open (${command})`;
+  if (!body || !worktree || own?.status === "BLOCKED") return `auto-ship: ${call(`no shippable hand-off saved (no worktree or PR text ${id}-pr-body.md)`)}`;
+  if (Steps.openPart(story)) return `auto-ship: ${branch} skipped: ${call("a part of the story is still open")}`;
   const lower = require("../story/on-top").waits(store, id); // #1273: no run is counted while it waits
   if (lower) return `auto-ship: ${branch} skipped: ${lower}`;
-  const why = busy(store, id, worktree, branch, command, except); // except: the reviewer whose own verdict command asks (still running)
+  const why = busy(store, id, worktree, branch, except); // except: the reviewer whose own verdict command asks (still running)
   if (why) return `auto-ship: ${branch} skipped: ${why}`;
   const cli = require("./start-cli").startCli(mainCheckout(root) || root, store.dir);
-  if (!cli) return `auto-ship: ${branch} skipped: no verified pinned copy to ship with; ship it by hand (${command})`;
+  if (!cli) return `auto-ship: ${branch} skipped: ${call("no verified pinned copy to ship with")}`;
   if (dry) return null; // asked only why it would not start
   const title = story.title || `Story ${id}`; // ship puts it under the commit rule (#1345)
   let outcome = "running";
@@ -90,7 +91,7 @@ function decide(root, store, id, except, dry = false) {
     return [...items, { id: `auto-ship-${child.pid}`, pid: child.pid, branch, at: new Date().toISOString() }];
   });
   if (outcome === "gave up") return null; // the call for pr-shipper is openSteps' (steps-ship.js)
-  if (outcome === "failed") return `auto-ship: trickster ship of ${branch} could not start; ship it by hand (${command})`;
+  if (outcome === "failed") return `auto-ship: ${call("trickster ship could not start")}`;
   return outcome === "started" ? `auto-ship: trickster ship of ${branch} started (log: auto-ship-${id}.log, head ${head.slice(0, 9)})` : `auto-ship: a ship of ${branch} is already running`;
 }
 

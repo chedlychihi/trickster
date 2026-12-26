@@ -27,7 +27,8 @@ function noteMerge(root, config, pr, session) {
 }
 
 /** Did a merge of this clone merge PR `pr` (the watcher's fact may come later) */
-const mergedHere = (store, pr) => Boolean(pr) && read(store.dir).merged?.[pr] !== undefined;
+const stateIn = (store, once) => (once.mergeState ??= read(store.dir));
+const mergedHere = (store, pr, once = {}) => Boolean(pr) && stateIn(store, once).merged?.[pr] !== undefined;
 
 const logOf = (dir, id) => path.join(dir, `auto-merge-${id}.log`);
 
@@ -45,7 +46,7 @@ function refusalOf(store, id, head, pr) {
 }
 
 /** Is the merge of `head` running now */
-const running = (store, id, head) => { const one = read(store.dir).starts?.[id]; return one?.head === head && Boolean(one.pid) && pidAlive(one.pid); };
+const running = (store, id, head, once = {}) => { const one = stateIn(store, once).starts?.[id]; return one?.head === head && Boolean(one.pid) && pidAlive(one.pid); };
 
 /** The "merged, no recap line" rows: merges after the start mark → [{ item, story, facts, row, who }] */
 function mergedRows(store, list) {

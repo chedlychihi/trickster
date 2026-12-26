@@ -68,6 +68,6 @@ function run(cwd, answers, write, io) {
 }
 
 /** What `setup --detect` prints as `repo` */
-const summary = (top, env) => { const { status, base } = repoState(top, { env }); return { status, base }; };
+const summary = (top, env) => { const { status, base, branches } = repoState(top, { env }); return { status, base, branches }; };
 
 module.exports = { before, after, run, summary };
