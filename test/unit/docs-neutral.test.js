@@ -24,6 +24,15 @@ test("every file under docs/ has no first-project word and no personal path", ()
   }
 });
 
+test("words are found: each first-project word and a personal Windows path", { timeout: 120000 }, () => {
+  const words = [["g", "n", "g"], ["qa", "-reports"], ["pri", "sma"], ["dis", "cord"], ["gui", "ld"], ["b", "ot"], ["dev", ":up"], ["w", "ow"], ["war", "craft"]].map((parts) => parts.join(""));
+  const paths = [["C:", "Users", "alice", "app"].join("\\")];
+
+  const missed = [...words.filter((word) => !FIRST_PROJECT_WORDS.test(`a ${word} line`)), ...paths.filter((one) => !PERSONAL_PATH.test(`see ${one}`))];
+
+  assert.deepEqual(missed, []);
+});
+
 // ---------- the light path (#76, docs/specs/light-path.md, Test plan "Docs" and Spec values "Agent texts")
 
 const BUILDING_TEXTS = ["agents/builder.md", "agents/test-writer.md", "agents/card-reviewer.md", "skills/orchestrate/job-card.md", "skills/feature-build/SKILL.md"];
