@@ -13,6 +13,19 @@ const idOf = (story) => Number(String(story || "").replace(/^[a-z]-/, "")) || nu
 /** Subtract before date/story filters; a missing stop's tokens cannot be recovered from a cumulative record. */
 function measured(rows, facts = []) {
   const previous = new Map(), checks = new Map(), out = [];
+  let stops;
+  /** agent id → its earliest stop: one pass over the facts, at first need */
+  const stoppedAt = (agentId) => {
+    if (!stops) {
+      stops = new Map();
+      for (const fact of facts) {
+        if (fact.kind !== "agent-stopped") continue;
+        const at = Date.parse(fact.ts);
+        if (at < (stops.get(fact.data?.agentId) ?? Infinity)) stops.set(fact.data?.agentId, at);
+      }
+    }
+    return stops.get(agentId);
+  };
   for (const row of rows) {
     if (!["agent", "main", "codex", "check"].includes(row.kind)) continue;
     if (row.kind === "agent" && row.role === "unknown" && !row.tokens && row.seconds == null) continue;
@@ -20,8 +33,7 @@ function measured(rows, facts = []) {
     if (row.kind === "agent" && tokens) {
       const old = row.agentId && previous.get(row.agentId);
       if (old) tokens = FIELDS.every((key) => tokens[key] >= old[key]) ? Object.fromEntries(FIELDS.map((key) => [key, tokens[key] - old[key]])) : null;
-      else if (row.agentId && facts.some((fact) => fact.kind === "agent-stopped" && fact.data?.agentId === row.agentId
-        && Date.parse(fact.ts) < Date.parse(row.at) - (number(row.seconds) ? row.seconds * 1000 : 0))) tokens = null;
+      else if (row.agentId && stoppedAt(row.agentId) < Date.parse(row.at) - (number(row.seconds) ? row.seconds * 1000 : 0)) tokens = null;
       if (row.agentId) previous.set(row.agentId, row.tokens);
     }
     if (row.kind === "codex") tokens = Number.isSafeInteger(row.tokens?.total) && row.tokens.total >= 0 ? { total: row.tokens.total } : null;
