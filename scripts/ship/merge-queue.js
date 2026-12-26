@@ -1,6 +1,6 @@
 // #756 value 3: `trickster merge <pr>` on a held merge lock queues the PR and returns; the running merge takes the queue in
 // order after its own PR (and after a refusal). One file per entry in <git common dir>/trickster/merge-queue/ (this clone only):
-// `<time>-<pr>.json` = { args, by }, `by` the agent that asked (null: the main conversation), so the queued run is judged as its
+// `<time>-<pr>.json` = { args, by, own }, `own` the head of trickster's own start (#1289), `by` the agent that asked (null: the main conversation), so the queued run is judged as its
 // caller, never as the main conversation; `session` the session that asked, told when the queued run is refused. A file is taken by renaming it (two runs never take the same). Tests: merge-pipeline.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -10,17 +10,24 @@ const dirOf = (root) => path.join(path.resolve(root, git(root, "rev-parse", "--g
 const entries = (dir) => { try { return fs.readdirSync(dir).filter((name) => /^\d+-\d+\.json$/.test(name)).sort(); } catch { return []; } };
 const has = (root, pr) => entries(dirOf(root)).some((name) => name.endsWith(`-${pr}.json`));
 
-/** The PR's merge arguments are queued once, with the agent and the session that asked */
-function add(root, args, by = null, session = null) {
+/** One entry per PR, with the agent and the session that asked. Who may replace it (#1289): a later main-conversation ask
+ * (`--auto` never a plain one); trickster's own start only an agent's `--auto` entry; an agent nothing */
+function add(root, args, by = null, session = null, own = null) {
   const dir = dirOf(root);
   fs.mkdirSync(dir, { recursive: true });
-  if (has(root, args[0])) return;
+  const queued = entries(dir).find((name) => name.endsWith(`-${args[0]}.json`));
+  if (queued) {
+    let old;
+    try { old = JSON.parse(fs.readFileSync(path.join(dir, queued), "utf8")); } catch { return; } // being taken
+    const auto = (list) => list.includes("--auto");
+    if (!(own ? old.by && auto(old.args) : !by && (!auto(args) || auto(old.args)))) return;
+  }
   const tmp = path.join(dir, `new.${process.pid}.${Date.now()}.tmp`); // written whole, then renamed in: a take never sees half an entry
-  fs.writeFileSync(tmp, JSON.stringify({ args, by, ...(session ? { session } : {}) }));
-  fs.renameSync(tmp, path.join(dir, `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`));
+  fs.writeFileSync(tmp, JSON.stringify({ args, by, ...(session ? { session } : {}), ...(own ? { own } : {}) }));
+  fs.renameSync(tmp, path.join(dir, queued || `${String(Date.now()).padStart(15, "0")}-${args[0]}.json`));
 }
 
-/** The first queued { args, by, session }, taken out, or null */
+/** The first queued { args, by, session, own }, taken out, or null */
 function take(root) {
   const dir = dirOf(root);
   for (const name of entries(dir)) {
@@ -31,8 +38,10 @@ function take(root) {
   return null;
 }
 
-/** One line in the asking session's queue, shown after its next tool call (agents-status.js); never breaks the queue */
-function tell(root, session, pr, reason) {
+/** The refusal into the log of the start at `head` (#1289), and one line in the asking session's queue, shown after its next tool
+ * call (agents-status.js); never breaks the queue */
+function tell(root, session, pr, reason, head) {
+  require("./own-start").note(root, pr, head, String(reason).split(/\r?\n/)[0]);
   if (!session) return;
   try {
     const file = require("../hooks/agents-status-lib").queueOf(require("../lib/main-checkout").stateDir(root), session);
@@ -43,18 +52,18 @@ function tell(root, session, pr, reason) {
 
 /**
  * Runs `main(args, cwd, cause)`; when it ran the merge itself (a single merge or a train; not queued, not refused by the lock) the queued merges follow, each its own
- * `again(args, session)` (own lock, gate and refusal), run as the agent that queued it. A merge that queues itself again ends the loop.
+ * `again(args, session, own)` (own lock, gate and refusal), run as the agent that queued it. A merge that queues itself again ends the loop.
  * → main's exit code, else the first failing queued one; main's refusal is thrown after the queue
  */
 async function around(args, cwd, cause, main, again) {
   let code = 0, failure = null;
   try { code = await main(args, cwd, cause); } catch (error) { failure = error; }
-  if (cause.fromQueue && failure && !failure.holder) tell(context(cwd).root, cause.session, args[0], failure.message);
+  if (cause.fromQueue && failure && !failure.holder) tell(context(cwd).root, cause.session, args[0], failure.message, cause.at || cause.head);
   if (cause.queued === undefined && !failure?.holder) { // a train takes the queue too; a run refused by a held lock takes nothing
     const root = context(cwd).root, mark = process.env.TRICKSTER_AGENT;
     for (let next = take(root); next; next = take(root)) {
       if (next.by) process.env.TRICKSTER_AGENT = next.by; else delete process.env.TRICKSTER_AGENT;
-      try { const got = await again(next.args, next.session || null); if (got && !code) code = got; } catch (error) { console.error(`queued merge ${next.args[0]}: ${error.message}`); code = code || 1; } finally {
+      try { const got = await again(next.args, next.session || null, next.own || null); if (got && !code) code = got; } catch (error) { console.error(`queued merge ${next.args[0]}: ${error.message}`); code = code || 1; } finally {
         if (mark === undefined) delete process.env.TRICKSTER_AGENT; else process.env.TRICKSTER_AGENT = mark;
       }
       if (has(root, next.args[0])) break; // it queued itself again: the lock is held by someone else

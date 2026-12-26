@@ -39,9 +39,9 @@ function mayMerge(ctx, gate, pr, got, { train = false } = {}) {
   const { night, day } = riskyTimes(ctx);
   const blocker = (night || (risky && day)) && AM.blockerFix(ctx, pr);
   if (blocker) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${blocker}): ${night ? "during a night run " : ""}its merge waits for the owner`); // #934 R8
-  const asked = risky && (night || day) && AM.agent(ctx);
+  const asked = risky && (night || day) && (!ctx.ownStart || AM.away(ctx)) && AM.agent(ctx); // #1289: trickster's own start is the main conversation's, never in Away
   if (asked) throw new Error(`PR #${pr.number} is risky, asked by ${asked}: ${night ? "a night run" : "riskyMerge"} merges it for the main conversation only; ask from the main conversation: trickster merge ${pr.number} --auto`); // #934 R6
-  if (risky && !night && !day) throw new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}; ${Switches.switchLine(ctx.root, "riskyMerge")}); trickster merge ${pr.number} merges it with the owner's yes${riskyWaits(ctx) ? '. Risky work is a second switch that only you can allow: type "risky merge on".' : ""}`);
+  if (risky && !night && !day) throw Object.assign(new Error(`PR #${pr.number} is risky: ready, waits for the owner (${Switches.switchLine(ctx.root, "nightRun")}; ${Switches.switchLine(ctx.root, "riskyMerge")}); trickster merge ${pr.number} merges it with the owner's yes${riskyWaits(ctx) ? '. Risky work is a second switch that only you can allow: type "risky merge on".' : ""}`), { risky: true });
 }
 
 module.exports = { enabled, mayMerge, riskyTimes, riskyNote };

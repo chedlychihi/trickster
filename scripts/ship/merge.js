@@ -138,14 +138,14 @@ async function main(args, cwd = process.cwd(), cause) {
   args = args.filter((one) => one !== "--no-wait" && one !== "--auto");
   if (args.length !== 1 || !/^[1-9]\d*$/.test(args[0])) throw new Error("merge <pr> [--no-wait] [--auto] | merge --train [--auto] [--max <n>]: name the PR number");
   const ctx = context(cwd);
-  ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); // #934 R7; a queued run is judged as who queued it
+  ctx.caller = cause.fromQueue ? process.env.TRICKSTER_AGENT || null : AM.agent(ctx, typed); require("./own-start").begin(ctx, args[0], auto, cause); // #934 R7; a queued run is judged as who queued it; #1289
   if (auto) require("./auto-merge").enabled(ctx); // #978: the owner's switch, before any repository work
   AM.early(ctx); // away's time up
   const repo = requireRepo(ctx);
   let lock;
   try { lock = await mergeLock(ctx.root, `#${args[0]}`); } catch (error) { // #756: a held lock queues this merge; the running one takes it
     if (!error.holder) throw error;
-    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID); // the queued run is judged as this caller
+    require("./merge-queue").add(ctx.root, [...args, ...(auto ? ["--auto"] : []), ...(wait ? [] : ["--no-wait"])], AM.agent(ctx), cause.fromQueue ? cause.session : process.env.CLAUDE_CODE_SESSION_ID, ctx.ownStart); // the queued run is judged as this caller
     console.log(`queued behind PR ${String(error.holder.prs || "?").replace(/^#/, "")}`);
     cause.queued = true;
     return 0;
@@ -153,7 +153,7 @@ async function main(args, cwd = process.cwd(), cause) {
   let added = [];
   try {
     let pr = ghJson(["pr", "view", args[0], "--repo", repo, "--json", PR_FIELDS], { cwd: ctx.root });
-    Object.assign(cause, { pr: pr.number, head: pr.headRefOid });
+    Object.assign(cause, { pr: pr.number, head: pr.headRefOid }); require("./own-start").seen(ctx, pr);
     if (cause.fromQueue && pr.state === "MERGED") { console.log(`queued merge ${pr.number}: already merged`); return 0; } // the train that held the lock had it
     require("./opens-green").openHead(ctx, pr);
     const trusted = trustedBranches(ctx.root), base = pr.baseRefName || trusted.base, into = [...new Set([trusted.base, trusted.live])];
@@ -231,7 +231,7 @@ async function main(args, cwd = process.cwd(), cause) {
     } catch (error) { console.log(`Story repair skipped: ${error.message}; run trickster story watch --once`); }
     if (!auto) require("../lib/offers").offer(store, "autoMerge", ctx.caller); return 0;
   } catch (error) {
-    error.message = keyed(error.message, added); // #677 C3
+    error.message = keyed(error.message, added); if (error.risky) require("./own-start").mark(ctx); // #677 C3, #1289
     throw error;
   } finally { lock.release(); }
 }
@@ -256,4 +256,4 @@ function released(ctx, repo, pr, version) {
   }
 }
 
-module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session) => module.exports.main(more, cwd, { fromQueue: true, session }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };
+module.exports = { main: (args, cwd = process.cwd(), from = {}) => require("../lib/causes").withCause(cwd, { command: "merge", ...from }, (cause) => require("./merge-queue").around(args, cwd, cause, main, (more, session, own) => module.exports.main(more, cwd, { fromQueue: true, session, own }))), ready, mergeLock, mergePr, released, hasFact, codexVerdicts, PR_FIELDS };

@@ -2,7 +2,7 @@
 // line, first match wins. No rule of its own: the reasons come from assess, readRefusal, startsOf, heldBig and needsTests.
 // Reads only, no agent, no GitHub call. Test: test/story/ready-list.test.js.
 const { aboveLine } = require("./one-list");
-const { assess, readRefusal } = require("./spec-ready");
+const { assess, readRefusal, riskyHeld } = require("./spec-ready");
 const { startsOf } = require("./next-start");
 const { heldBig } = require("./spec-parts");
 const { needsTests } = require("./cards");
@@ -23,7 +23,9 @@ function rowOf(store, item, wait) {
   const hold = item.hold || item.stage === "hold";
   if (hold) return ["left out", "left out: on hold"];
   const started = item.agent || STARTED.includes(item.stage); // work under way is never left out
-  const out = !started && (item.route?.path === "risky" || heldBig(item)) ? `left out: ${item.route?.path === "risky" ? "risky route" : "too big"}` : "";
+  const held = started ? null : riskyHeld(store, item, { always: true });
+  const why = held === "risky route" ? held : heldBig(item) ? "too big" : ""; // #1289: in a night run its spec decides
+  const out = !started && why ? `left out: ${why}` : "";
   // both reasons: an answer does not make a left-out story one to start
   const ask = (what) => ["needs your answer", `needs your answer: ${oneLine(what).slice(0, 160)}${out ? `; ${out}` : ""}`];
   if (item.needs) return ask(item.needs);
@@ -39,7 +41,10 @@ function rowOf(store, item, wait) {
   if (item.agent) return ["running", "running"];
   if (STARTED.includes(item.stage)) return ["goes on", `goes on: ${item.stage}`];
   if (["no-spec", "no-critic"].includes(spec.reason)) return ["spec first", "trickster writes its spec first"];
-  if (spec.line || unread) return ["spec first", `trickster finishes its spec first: ${plain(spec.line || unread)}`];
+  const finish = (line) => ["spec first", `trickster finishes its spec first: ${plain(line)}`];
+  if (spec.line) return finish(spec.line);
+  if (held) return ask(held);
+  if (unread) return finish(unread);
   const after = /^(?:waits for|shares .* with) (#\d+(?:, #\d+)*)$/.exec(wait || "");
   if (after) return ["ready", `ready, starts after ${after[1]}`];
   if (wait === "all places taken") return ["ready", "ready, waits for a place"];

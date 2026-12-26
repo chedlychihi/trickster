@@ -78,7 +78,7 @@ test("retry-waits: a marked row with an open question or a new CHANGES starts no
 });
 
 test("retry-waits: an approval carried to the marked head starts one merge", T, async (t) => {
-  const p = approved(t);
+  const p = approved(t, { risky: "files" }); // a build on the risky list: a security approval of anything else is never carried (#1265)
   p.commit("docs/changes/1289-a.md", "what changed\n"); p.shipHead();
   marked(p);
   assert.equal(await again(t, p), 1, logOf(p));

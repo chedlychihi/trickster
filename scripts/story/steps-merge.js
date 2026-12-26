@@ -1,6 +1,6 @@
 // Part D of the next steps (#1256 values 7 and 8): the merge that starts by itself (`merge --auto`, once per head), its
 // refusal, the recap of a merge, and a red run at the newest merge commit. `<state>/merge-state.json`: { since (only merges
-// after it count), starts: {id: {head, pid}}, merged: {pr: session}, base, answered }. Only readBase reads GitHub.
+// after it count), starts: {id: {head, pid, pr, used, risky, again}}, merged: {pr: session}, base, answered }. Only readBase reads GitHub.
 // Tests: test/merge/next-step-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -32,17 +32,33 @@ const mergedHere = (store, pr, once = {}) => Boolean(pr) && stateIn(store, once)
 
 const logOf = (dir, id) => path.join(dir, `auto-merge-${id}.log`);
 
+/** Is the merge lock's holder alive (the file merge.js mergeLock writes)? */
+function mergeRuns(root) {
+  try {
+    const common = require("../ship/context").git(root, "rev-parse", "--git-common-dir");
+    return pidAlive(JSON.parse(fs.readFileSync(path.join(path.resolve(root, common), "trickster", "merge"), "utf8")).pid);
+  } catch { return false; }
+}
+
 /** Why the merge started at `head` did not merge → { kind: "conflict"|"other", text }, or null */
 function refusalOf(store, id, head, pr) {
   const state = read(store.dir), one = state.starts?.[id];
   if (!one || one.head !== head || (one.pid && pidAlive(one.pid)) || state.merged?.[pr] !== undefined) return null;
   let said = [];
   try { said = fs.readFileSync(logOf(store.dir, id), "utf8").split(/\r?\n/).filter((line) => line.trim()); } catch { said = ["its log is gone"]; }
-  if (said.some((line) => line.startsWith("queued behind"))) return null; // the running merge takes it
+  const queued = said.findLastIndex((line) => line.startsWith("queued behind"));
   // the tool's own line says why; the `cause:` line under it only names the record
-  const why = said.findLast((line) => line.startsWith("trickster: ")) || said.findLast((line) => !line.startsWith("cause: ")) || "no output";
-  const text = oneLine(why.replace(/^trickster: /, "")).slice(0, 200);
-  return { kind: /\bconflict/i.test(text) ? "conflict" : "other", text };
+  let why = said.slice(queued + 1).findLast((line) => line.startsWith("trickster: "));
+  if (!why && queued >= 0) {
+    if (mergeRuns(store.root)) return null; // the running merge takes it
+    why = "its queued merge never ran"; // a holder that died leaves the entry, or took it
+  }
+  why ||= said.findLast((line) => !line.startsWith("cause: ")) || "no output";
+  const own = oneLine(why.replace(/^trickster: /, "")).slice(0, 200);
+  const kind = /\bconflict/i.test(own) ? "conflict" : "other";
+  const text = one.risky ? 'risky: waits for you, type "risky merge on"' : own; // #1289: the mark is the reason
+  const command = kind === "other" && (one.risky || !/with their yes|waits for the owner/.test(why));
+  return { kind, text: command ? `${text}; trickster merge ${pr} --auto` : text };
 }
 
 /** Is the merge of `head` running now */
@@ -178,4 +194,4 @@ function recent(store, stories) {
   };
 }
 
-module.exports = { mergedHere, sinceOf, recent, sinceMark, noteMerge, running, change, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };
+module.exports = { mergedHere, sinceOf, recent, sinceMark, noteMerge, running, change, read, logOf, keysOf, addMerged, textOf, readBase, openBase, baseLines };
