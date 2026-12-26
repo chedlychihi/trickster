@@ -98,7 +98,7 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 | `scripts/story/round-cap.js` | `unattendedRefusal` | `cli-inbox.js` |
 | `skills/orchestrate/modes.md`, `notice.md` | text | agents |
 
-**Gone or changed:** changed `auto-merge` (A); changed `more` (C)
+**Gone or changed**: gone `asked by auto-merge` (A); gone `left out: risky route` (B)
 
 **Old tests**
 
