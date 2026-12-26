@@ -139,4 +139,9 @@ test("rule own folder: a story path that is a link, has no .git or belongs to an
   assert.equal(p.judge({ path: link }).why, "it is a link");
   for (const at of [plain, foreign]) assert.equal(p.judge({ path: at }).why, "it is not a worktree of this repository", at);
   assert.equal(p.judge({ path: other }).go, true, "a worktree of this repository");
+  // the main checkout's git folder somewhere else (also a submodule): git lists that folder itself as the main one
+  p.git("init", "-q", "--separate-git-dir", path.join(p.dir, "git folder é"));
+  p.git("worktree", "repair", other);
+  const main = listTrees(p.main)[0].path;
+  assert.equal(judgeTree({ root: p.main, state: p.state }, { path: other }, main, { story: {}, facts: [] }).go, true, "a separate git folder");
 });

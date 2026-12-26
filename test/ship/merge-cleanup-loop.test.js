@@ -47,8 +47,9 @@ for (const [route, go] of Object.entries(ROUTES)) {
 
 test("merge: reports in other profiles' folders and in `handoff` at the top, in any letter case, move into the main hand-off folder", LIMIT, (t) => {
   const p = copied(t, { config: { work: { profiles: { night: { handoffDir: "reports é/night" }, light: { handoffDir: "./reports/light" } } } } });
-  ignore(p, "reports é/", "reports/", "Handoff/", ".trickster/");
-  write(p.tree, "reports é/night/1-night.md", "night\n");
+  const onDisk = "Reports E\u0301"; // the config has it in small letters and composed
+  ignore(p, `${onDisk}/`, "reports/", "Handoff/", "undefined/", ".trickster/");
+  write(p.tree, "undefined/cache.txt", "no hand-off\n"); write(p.tree, `${onDisk}/night/1-night.md`, "night\n");
   write(p.tree, "reports/light/1-light.md", "light\n");
   write(p.tree, "Handoff/1-codex.md", "codex\n");
   write(p.tree, ".trickster/Handoffs/1-builder.md", "builder\n");
@@ -56,6 +57,7 @@ test("merge: reports in other profiles' folders and in `handoff` at the top, in 
   say(p, run);
   assert.equal(fs.existsSync(p.tree), false, p.say(run));
   for (const name of ["night", "light", "codex", "builder"]) assert.equal(text(p.main, `${HANDOFFS}/1-${name}.md`), `${name}\n`, name);
+  assert.equal(fs.existsSync(path.join(p.main, HANDOFFS, "cache.txt")), false, "no source is named `undefined`");
 });
 
 test("merge: a hand-off that cannot be moved keeps the folder, the hand-off and the local branch; a later sweep takes them", LIMIT, (t) => {

@@ -97,7 +97,9 @@ function gitDirOf(dir) {
 function ownWorktree(dir, main) {
   try {
     const admin = gitDirOf(dir), back = path.resolve(admin, fs.readFileSync(path.join(admin, "gitdir"), "utf8").trim());
-    return same(path.dirname(admin), path.join(gitDirOf(main), "worktrees")) && same(path.dirname(back), dir);
+    // a submodule or --separate-git-dir: git lists the git folder itself as main
+    const common = fs.existsSync(path.join(main, ".git")) ? gitDirOf(main) : main;
+    return same(path.dirname(admin), path.join(common, "worktrees")) && same(path.dirname(back), dir);
   } catch { return false; }
 }
 

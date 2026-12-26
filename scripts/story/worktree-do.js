@@ -20,23 +20,25 @@ const handoffsIn = (ctx, main) => norm(path.relative(main, require("./handoff-fo
 const linked = (folder, file) => { let at = folder; return norm(file).split("/").some((name) => fs.lstatSync(at = path.join(at, name), { throwIfNoEntry: false })?.isSymbolicLink()); };
 
 /**
- * Is there anything at `source`, in any letter case? Asked of the disk, so a folder without one costs no git start;
- * what cannot be told is git's to list.
+ * The names on disk that are `source`, in any letter case and either Unicode form (git's `icase` folds ASCII only). Asked
+ * of the disk, so a folder without one costs no git start; what cannot be told is git's to list, as written.
  */
 function present(folder, source) {
-  const names = source.split("/");
-  if (!source || names.includes("..") || path.isAbsolute(source)) return true;
+  const names = source.split("/"), fold = (name) => name.normalize("NFC").toLowerCase();
+  if (!source || names.includes("..") || path.isAbsolute(source)) return [source];
   try {
     return names.reduce((dirs, name) => dirs.flatMap((dir) => (fs.statSync(dir).isDirectory() ? fs.readdirSync(dir) : [])
-      .filter((one) => one.toLowerCase() === name.toLowerCase()).map((one) => path.join(dir, one))), [folder]).length > 0;
-  } catch { return true; }
+      .filter((one) => fold(one) === fold(name)).map((one) => path.join(dir, one))), [folder]).map((dir) => norm(path.relative(folder, dir)));
+  } catch { return [source]; }
 }
 
-/** The hand-offs git does not track in `folder`, in any letter case */
-function handoffsOf(folder, sources) {
-  const there = sources.filter((source) => present(folder, source));
+/** The source folders as `folder` names them, the longest first */
+const onDisk = (folder, sources) => [...new Set(sources.flatMap((source) => present(folder, source)))].sort((a, b) => b.length - a.length);
+
+/** The hand-offs git does not track in `folder`, below the folders `there` */
+function handoffsOf(folder, there) {
   if (!there.length) return [];
-  return local(folder, "ls-files", "--others", "-z", "--", ...there.map((source) => (source ? `:(literal,icase)${source}/` : "."))).split("\0").filter((file) => file && !linked(folder, file));
+  return local(folder, "ls-files", "--others", "-z", "--", ...there.map((source) => (source ? `:(literal)${source}/` : "."))).split("\0").filter((file) => file && !linked(folder, file));
 }
 
 /**
@@ -44,11 +46,11 @@ function handoffsOf(folder, sources) {
  * deleted: a failed copy takes its copies back and keeps every source; links are never followed.
  */
 function takeHandoffs(main, folder, sources, handoffs) {
-  const found = handoffsOf(folder, sources);
+  const there = onDisk(folder, sources), found = handoffsOf(folder, there);
   const made = [];
   const back = () => { for (const one of made) fs.rmSync(one, { force: true }); };
   for (const file of found) {
-    const source = sources.find((one) => !one || file.toLowerCase().startsWith(`${one.toLowerCase()}/`));
+    const source = there.find((one) => !one || file.startsWith(`${one}/`));
     const { dir, name, ext } = path.parse(path.join(main, handoffs, file.slice(source ? source.length + 1 : 0)));
     try {
       if (linked(main, path.relative(main, dir))) throw new Error("the destination is a link");
@@ -77,15 +79,15 @@ function dropFolder(ctx, main, folder, handoffs, { unlock = false, ignored } = {
   const unsaved = unsavedDrawings(folder); // #1252: git deletes an ignored file without a word
   if (unsaved.length) throw new Error(`${norm(folder)} stays: a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   // Git lists ./reports as reports; nested profile folders need the longest match first.
-  const sources = [...new Set([".trickster/handoffs", "handoff", handoffs, ...Object.values(ctx.config.work?.profiles || {}).map((one) => one.handoffDir).filter(Boolean)]
-    .map((one) => path.posix.normalize(norm(one)).replace(/\/+$/, "").replace(/^\.$/, "")))].sort((a, b) => b.length - a.length);
+  const sources = [...new Set([".trickster/handoffs", "handoff", handoffs, ...Object.values(ctx.config.work?.profiles || {}).map((one) => one.handoffDir)].filter(Boolean)
+    .map((one) => path.posix.normalize(norm(one)).replace(/\/+$/, "").replace(/^\.$/, "")))];
   // the profile's destination is asked only when something is there to move (a git start)
-  const to = handoffs ?? (sources.some((source) => present(folder, source)) ? handoffsIn(ctx, main) : "");
+  const to = handoffs ?? (onDisk(folder, sources).length ? handoffsIn(ctx, main) : "");
   const moved = takeHandoffs(main, folder, sources, to);
   try {
     // the verdict's count holds while nothing moved out
     const left = moved.length || ignored === undefined ? statusOf(folder).ignored : ignored;
-    if (handoffsOf(folder, sources).length) throw new Error(`${norm(folder)} stays: a hand-off was written while it was moved`);
+    if (handoffsOf(folder, onDisk(folder, sources)).length) throw new Error(`${norm(folder)} stays: a hand-off was written while it was moved`);
     removeFolder(ctx.root, folder, { unlock });
     return { moved, ignored: left };
   } catch (error) { throw Object.assign(new Error([error.message, ...moved].join("\n")), { moved }); } // moved is moved: say where
