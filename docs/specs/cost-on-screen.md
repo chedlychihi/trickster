@@ -2,7 +2,7 @@
 # Time a story took, on screen (#1312)
 
 Feature: the story window says how long a story took, and shows its steps on a click.
-Targets: not confirmed yet; the picture is `docs/specs/pictures/time-it-took.png`, its words and numbers are the picture's (brief: this file at 03979f2c). Way: short
+Targets: `docs/specs/pictures/time-it-took.png@48b6ef8` (owner confirmed 26-12; its words and numbers are the picture's). Way: short
 States: not started, first agent at work, being built, merged, closed, partly measured, not measured, tokens on; narrow none: the dashboard is desktop only
 Components: new story-time (nearest: the folding line of `Opener.jsx`); same story-line, History row
 Goal: the user sees what a finished piece of work cost in time.
@@ -22,7 +22,7 @@ Settings: none new; `runTokens` (default `off`, #1247) now also rules the window
 Notifications: none new.
 Reuse: `readCosts`, `tokensOn`, `short`, `startOf` (`scripts/lib/cost.js`); `runsOf` (`story-data.js`); the kept read of `allAgentRuns` (`numbers.js:67-76`); `Opener.jsx`. New: a run's step; one time function.
 Not included: time per part; the day line in Done; a "Long" mark or any "usual" (waiting and a sleeping PC count into run time, #1172: 1,491 min of runs in 959 min); main-conversation time per story (86% of its answers cannot be tied to one story); a row for the CI run that `ship` starts (`lowest-cost.md`, open question 4).
-Open questions: see the last section.
+Open questions: none.
 
 ## Use cases
 - A user wants to know how long a story took when it is finished → Spec value 1
@@ -121,7 +121,7 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
    - `lowest-cost.md` lists journey step 7 under `took-line`; it is in `test/lib/record-all.test.js`.
 
 ## Compare list
-- "Where it stands", last line: today none, target "Time it took" → value 1 (waiting for the owner)
+- "Where it stands", last line: today none, target "Time it took" → value 1
 - a story without parts: today one sentence, target the sentence and the time line → value 1
 - History run row: today "read 212k, wrote 19k tokens" or "tokens not recorded", target value 6
 - part lines, Done, board, footers: no difference
@@ -149,7 +149,7 @@ Order of sentences: start to merge, agents ran, not measured, tokens.
 | `test/dashboard/new-story-data.test.js` | update | runs summed per agent, no `read` | B |
 | `test/dashboard/new-story-window-codex.test.js` | update | row words by the setting | B |
 | `test/dashboard/new-story-window-review.test.js:69-70` | update | no "tokens not recorded", no "read 0"; by the setting | B |
-| `test/helpers/new-story-window.js:17` | update | the hook list: `data-run-read` goes | A |
+| `test/helpers/new-story-window.js:17` | update | the hook list: `data-run-read` goes | B |
 | `test/story/took-line.test.js` | add | a main row or check before the first run; from reading, its cases stay (not run) | A |
 
 **Lanes**: dashboard, lib, story, unit, docs
@@ -200,16 +200,13 @@ Test files: `test/dashboard/story-time.test.js`, `test/unit/cost-time.test.js`
 
 ## Status
 - 26-12: rewritten to the first version after the critic (the earlier drawing at 6237e054 showed more). Not agreed, nothing built.
-- 26-12: redrawn as `time-it-took.png`. Open: the owner's look at it, and the owner's answers.
+- 26-12: redrawn as `time-it-took.png`. The owner confirmed it on 26-12.
 - 26-12: six points of a second spec-reviewer read taken (values 1, 2, 3, 5, 6, 7, 8).
 - `cost-on-screen-2` and `-3` pictures belong to the earlier drawing.
 
 ## Open questions
 
-| # | Question | Recommended | The other way |
-|---|---|---|---|
-| 1 | Is this first version right: one line and its steps, without parts, the day line and "Long"? | yes | wait until waiting can be told from running, then draw more |
-| 2 | The History tab shows tokens to everybody today. Should it follow the setting? | yes: off by default, so they are gone there until turned on | History keeps them; the window then speaks of tokens in one place only |
+None. Answered by the owner on 26-12: this first version is right (no main conversation time per story, no "Long", no day line); tokens follow the setting everywhere, also in the History tab.
 
 ## Critique
 Critic: spec-reviewer 26-12 at 6237e054, 8 findings
