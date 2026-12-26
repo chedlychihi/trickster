@@ -8,6 +8,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { simplify, story } = require("../helpers/simplify");
 const { openStore } = require("../../scripts/story/store");
+const { seedState, entry, nightEntry, ownerRefusals } = require("../helpers/switch");
+const { legacyMove } = require("../helpers/stage-moves");
+const { gitIn } = require("../helpers/project");
+const { trustDir } = require("../../scripts/lib/main-checkout");
 
 const T = { timeout: 120000 };
 const HOSTILE = ["A", String.fromCharCode(27), "[1m", String.fromCharCode(0x202e), "B|C`D<E>F [G]", String.fromCharCode(0x2028), "H"].join("");
@@ -148,4 +152,30 @@ test("never writes the story list or the facts log", T, (t) => {
   assert.equal(p.status().status, 0);
   assert.equal(p.status("--json").status, 0);
   assert.deepEqual(snap(), before);
+});
+
+test("with auto merge on a `merge PR` line stays only where the merge waits for the owner", T, (t) => {
+  const p = project(t, [story(1), story(2), story(3), story(4)]);
+  const merging = (id) => {
+    const branch = `feature/s${id}`;
+    p.git("branch", branch);
+    const head = gitIn(p.main, "rev-parse", branch).trim();
+    legacyMove(openStore(p.main), id, "merge", { branch, pr: 100 + id });
+    p.record(id, "approved", { sha: head, pr: 100 + id });
+    return { id, pr: 100 + id, head };
+  };
+  const [, , owners, moved] = [1, 2, 3, 4].map(merging);
+  p.patch(2, { route: { path: "risky", by: "owner" } });
+  ownerRefusals(p.state, [owners, { ...moved, head: "f".repeat(40) }]); // the last refusal is of an older head
+  const lines = (switches) => {
+    seedState(trustDir(p.main), switches);
+    const done = p.status("--json");
+    assert.equal(done.status, 0, done.stderr);
+    return JSON.parse(done.stdout).needs.filter((line) => line.source === "merge").map((line) => line.story).sort();
+  };
+  const on = { autoMerge: entry("on") };
+  assert.deepEqual(lines({}), [1, 2, 3, 4], "auto merge off: every one waits");
+  assert.deepEqual(lines(on), [2, 3], "auto merge on: the risky one and the owner's refused one");
+  assert.deepEqual(lines({ ...on, riskyMerge: entry("on") }), [3], "risky merge on");
+  assert.deepEqual(lines({ ...on, nightRun: nightEntry() }), [3], "a night run");
 });
