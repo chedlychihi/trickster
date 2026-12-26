@@ -45,7 +45,7 @@ function Track({ track, open, toggle, meta, names, onSize }) {
     </div>
   </Opener>;
 }
-export function PlanTracks({ tracks, meta, size, wide }) {
+export function PlanTracks({ tracks, meta, size }) {
   const [open, setOpen] = useState(kept), [sizes, setSizes] = useState({}), [, turn] = useState(0);
   const list = useRef(null), hover = useRef(false), held = useRef([]);
   const still = hover.current || Boolean(list.current?.contains(document.activeElement));
@@ -60,7 +60,7 @@ export function PlanTracks({ tracks, meta, size, wide }) {
   return <Group name="Tracks" list="tracks" count={sorted.length} empty="None">
     <div ref={el => { list.current=el; moves.current=el; }} onpointerenter={() => { hover.current=true; }} onpointerleave={() => { hover.current=false; turn(n=>n+1); }} onfocusout={() => turn(n=>n+1)}>
       <CutList all count={tracks.length} rows={Math.max(4,size)} row={ROW + GAP} extra={extra - GAP}>
-        {wide ? [0,1].map(side => <div class="plan-stack" key={side}>{sorted.filter((_,at)=>at%2===side).map(draw)}</div>) : sorted.map(draw)}
+        {[0,1].map(side => <div class="plan-stack" key={side}>{sorted.filter((_,at)=>at%2===side).map(draw)}</div>)}
       </CutList>
     </div>
   </Group>;

@@ -99,7 +99,7 @@ test("the Tracks list has room for every track, with the gaps between them (#140
   assert.equal(page.$$("[data-track]").length, 8);
   assert.ok(page.$$('[data-list="next"] [data-line]').length > 0, "Next holds stories");
   assert.deepEqual(page.$$(".plan-stack").map((half) => half.querySelectorAll("[data-track]").length), [4, 4], "always two halves, also under a filled Next");
-  const gap = Number(/margin-top:(\d+)px/.exec(declared(".scroll>.plan-track+.plan-track"))[1]);
+  const gap = Number(/margin-top:(\d+)px/.exec(declared(".plan-stack>.plan-track+.plan-track"))[1]);
   const room = Number(/calc\((\d+)px/.exec(page.$('[data-list="tracks"] .scroll').style.maxHeight)[1]);
   assert.ok(room >= 8 * 51 + 7 * gap, `${room}px for 8 rows of 51px and 7 gaps of ${gap}px`);
 });
