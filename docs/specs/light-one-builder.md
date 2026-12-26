@@ -79,7 +79,7 @@ Leaving and off:
 - A builder start passes while builder places in use are below `builders`.
 - At `builders` it passes only with `codex-else-builder` and the extra place free.
 - With `codex-else-builder`, builder places in use over `builders` take the extra place, however they got there (a ci-fixer too).
-- Codex can take a story: Codex on, `extraPlace` not `off`, the extra place free, and the story's latest Codex start not red, refused or failed. The card rule (value 10) is checked before the count, also when a builder place is free, and for a fix round (it reads only the card).
+- Codex can take a story: Codex on, `extraPlace` not `off`, the extra place free, and the story's latest Codex start not red, refused or failed. The card rule (value 10) is checked before the count, also when a builder place is free. A story whose Codex job was collected passes: its fix rounds go to a builder.
 - A refused or failed start saves no job today (`codex/jobs.js:run` throws): it now records the failure on the story, which the hook reads.
 - A Codex run is refused with `off`, while a Codex job runs (as today), or with `codex-else-builder` while the extra builder runs.
 - The reservation sits in its own small file beside `agents-active.json`, so no reader of that list changes.
