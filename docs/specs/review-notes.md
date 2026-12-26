@@ -105,5 +105,6 @@ Critic: spec-reviewer 26-12 at 23f0ef81, 8 findings
 - 6 taken: the running-builder condition is replaced by the full-chain test.
 - 7 taken: the "counts as a fix" heading line is ignored; "four a night" is now five reports since 12-12.
 - 8 taken: a built report without the tests line is asked for it once.
+Owner: recommended answers, unattended 26-12, values e0db7dc6, main 71613d839
 ## Status
 Drafted and criticised 26-12, not agreed (unattended night run, recommended answers). Tests and build not started.
