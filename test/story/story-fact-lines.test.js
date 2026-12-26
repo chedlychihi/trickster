@@ -85,9 +85,9 @@ test("findingsOf reads numbered lines beside the old forms, and leaves out numbe
 });
 
 test("findingsOf reads a path in backticks or bold, with the line number inside or outside the marks", { timeout: 120000 }, () => {
-  const report = ["- `scripts/a.js:1` ticked", "- `scripts/a.js`:2 ticked path", "**scripts/a.js:3** bold", "- **scripts/a.js**:4 bold path", "1. `scripts/a.js:5`: numbered and ticked",
+  const report = ["- `scripts/a.js:1` ticked", "- `scripts/a.js`:2 ticked path", "**scripts/a.js:3** bold", "- **scripts/a.js**:4 bold path", "1. `scripts/a.js:5`: numbered and ticked", "**`scripts/a.js`:6** bold ticked path",
     "Later:", "- `scripts/b.js:1` not now"].join("\n");
-  assert.deepEqual(bare(report), ["scripts/a.js:1 ticked", "scripts/a.js:2 ticked path", "scripts/a.js:3 bold", "scripts/a.js:4 bold path", "scripts/a.js:5: numbered and ticked"]);
+  assert.deepEqual(bare(report), ["scripts/a.js:1 ticked", "scripts/a.js:2 ticked path", "scripts/a.js:3 bold", "scripts/a.js:4 bold path", "scripts/a.js:5: numbered and ticked", "scripts/a.js:6 bold ticked path"]);
 });
 
 // ---- the line for the user (#1186 part G, docs/specs/story-window-checks-words.md, rule 1, Tests 1 and 2)
