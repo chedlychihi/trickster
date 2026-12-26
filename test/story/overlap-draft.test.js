@@ -22,7 +22,7 @@ const gitStatus = (args, entries) => ok(entries.map(([code, file, from]) => (arg
   ? `${code} ${file}\0${from ? `${from}\0` : ""}` : `${code} ${from ? `${from} -> ` : ""}${file}\n`)).join(""));
 
 /**
- * The checking story #9 (no branch) beside the drafts `others`, one per story: { files, branch, changed, status, freed, card, remoteOnly, noTree }.
+ * The checking story #9 (no branch) beside the drafts `others`, one per story: { files, branch, changed, status, freed, card, remoteOnly, noTree, pushed (files origin/<branch> changes) }.
  * fail: git subcommands that fail; origin: false means no `origin` remote; prs: what gh answers (null: unread).
  */
 function scene(t, others, { fail = [], origin = true, prs = new Map() } = {}) {
@@ -36,14 +36,15 @@ function scene(t, others, { fail = [], origin = true, prs = new Map() } = {}) {
   const tree = (one) => path.join(root, `tree ${one.id} ü`);
   for (const one of stories) { fs.mkdirSync(tree(one)); if (one.card) save(one.id, ...one.files); }
   const byRef = (ref) => stories.find((one) => ref === one.branch || ref === `origin/${one.branch}`);
-  const asked = [];
+  const asked = [], calls = [];
   const git = (args, { cwd } = {}) => {
     let at = 0, dir = cwd;
-    while (args[at] === "-c" || args[at] === "-C") { if (args[at] === "-C") dir = args[at + 1]; at += 2; }
+    while (["-c", "-C", "--no-optional-locks"].includes(args[at])) { if (args[at] === "-C") dir = args[at + 1]; at += args[at].startsWith("--") ? 1 : 2; }
     const [command, ...rest] = args.slice(at);
     asked.push(command);
+    calls.push(args);
     if (fail.includes(command)) return failed;
-    if (command === "for-each-ref") return ok(["main 1", ...stories.map((one) => `${one.remoteOnly ? "origin/" : ""}${one.branch} 2`)].join("\n"));
+    if (command === "for-each-ref") return ok(["main 1", ...stories.flatMap((one) => [`${one.remoteOnly ? "origin/" : ""}${one.branch} 2`, ...(one.pushed ? [`origin/${one.branch} 3`] : [])])].join("\n"));
     if (command === "grep") {
       const ref = rest.at(-3), one = byRef(ref);
       return one ? ok(`${ref}:docs/specs/d${one.id}.md\x001\x00# Spec: draft é (story #${one.id})\n`) : { ...failed, status: 1 };
@@ -51,7 +52,11 @@ function scene(t, others, { fail = [], origin = true, prs = new Map() } = {}) {
     if (command === "show") { const one = byRef(rest.at(-1).split(":")[0]); return one ? ok(specOf(one.id, one.files)) : failed; }
     if (command === "diff") {
       const one = byRef(rest.at(-1).split("...")[1]);
-      return one ? ok((one.changed || [`docs/specs/d${one.id}.md`, `test/d${one.id}.test.js`]).join("\n")) : failed;
+      const copy = rest.at(-1).includes("...origin/") && one?.pushed;
+      if (!one || copy === "unread") return failed;
+      const list = copy || one.changed || [`docs/specs/d${one.id}.md`, `test/d${one.id}.test.js`];
+      // a move is [from, to]: git names only `to` without --no-renames
+      return ok(list.flatMap((name) => (Array.isArray(name) && !rest.includes("--no-renames") ? name.slice(1) : name)).join("\n"));
     }
     if (command === "worktree") {
       return ok([`worktree ${root}\nHEAD 1\nbranch refs/heads/main\n`, ...stories.filter((one) => !one.noTree && !one.remoteOnly)
@@ -66,7 +71,7 @@ function scene(t, others, { fail = [], origin = true, prs = new Map() } = {}) {
     return failed;
   };
   const options = { git, readOnly: true, ...(prs ? { prs } : { prsUnread: true }) };
-  return { store, save, asked, options, check: (id = 9, files = ["src/a.js"]) => startCheck(store, id, files, options) };
+  return { store, save, asked, calls, options, check: (id = 9, files = ["src/a.js"]) => startCheck(store, id, files, options) };
 }
 const warned = (result, file = "src/a.js") => {
   assert.deepEqual(result.refuse, []);
@@ -81,6 +86,7 @@ const PR = (state) => new Map([["feature/a-1-draft", { base: "main", state }]]);
 for (const [name, one, world] of [
   ["spec and tests committed, no card", {}],
   ["no worktree", { noTree: true }],
+  ["only spec and test files on origin's copy of the branch", { pushed: ["docs/specs/d1.md", "test/more.test.js"] }],
   ["only spec and test files uncommitted", { status: [["??", "docs/specs/n.md"], [" M", "test/a.test.js"], ["R ", "test/b.js", "test/a.js"]] }],
   ["no origin remote, so no pull request", {}, { origin: false, prs: null }],
   ["an old card and the freed mark", { card: true, freed: true }],
@@ -94,6 +100,9 @@ for (const [name, one, world] of [
   ["uncommitted code", { status: [["??", "src/new é.js"]] }],
   ["an uncommitted rename from code to test", { status: [["R ", "test/a.js", "src/a.js"]] }],
   ["a branch only on origin", { remoteOnly: true }],
+  ["code only on origin's copy of the branch", { pushed: ["docs/specs/d1.md", "src/a.js"] }],
+  ["an unread diff of origin's copy", { pushed: "unread" }],
+  ["a committed move of code into test/", { changed: ["docs/specs/d1.md", ["src/a.js", "test/a.js"]] }],
   ["an open pull request", {}, { prs: PR("OPEN") }],
   ["an origin that gh cannot read", {}, { prs: null }],
   ["a failed git worktree list", {}, { fail: ["worktree"] }],
@@ -103,6 +112,14 @@ for (const [name, one, world] of [
 ]) {
   test(`guard: a story with ${name} still refuses`, T, (t) => refused(scene(t, [one], world).check()));
 }
+
+test("git status in another story's worktree takes no index lock", T, (t) => {
+  const s = scene(t, [{}]);
+  warned(s.check());
+  const status = s.calls.filter((args) => args.includes("status"));
+  assert.equal(status.length, 1);
+  assert.equal(status[0][status[0].indexOf("status") - 1], "--no-optional-locks", status[0].join(" "));
+});
 
 for (const state of ["MERGED", "CLOSED"]) {
   test(`guard: a draft whose pull request is ${state.toLowerCase()} gives neither a refusal nor a warning`, T, (t) => {
