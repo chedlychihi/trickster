@@ -137,3 +137,14 @@ test("the main conversation's own logged refact call wins over an agent's call 3
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.equal(p.factsOf("tests-written").length, 1);
 });
+
+test("refact keeps the report's open problem: the built line records with concerns", { timeout: 180000 }, (t) => {
+  const p = gating(t);
+  assert.equal(p.start("builder").status, 0);
+  const many = Array.from({ length: 9 }, (_, n) => `remark ${n}`).join("\n");
+  assert.equal(stopOf(p, `DONE: built é\n- **open:** a red lane\n${many}\nProcesses left: none\nfact: built branch=feature/x commit=${p.head()}`, "builder-1", "builder").status, 0);
+  p.addRuns([p.checkRow()]);
+  const done = refact(p);
+  assert.equal(done.status, 0, done.stdout + done.stderr);
+  assert.equal(p.factsOf("built")[0].data.concerns, true);
+});

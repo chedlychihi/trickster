@@ -7,11 +7,12 @@ const evidenceFile = (ctx) => { const dir = require("../lib/main-checkout").trus
 const rowsOf = (file) => { try { return fs.readFileSync(file, "utf8").split("\n").flatMap((line) => { try { return [JSON.parse(line)]; } catch { return []; } }); } catch { return []; } };
 const linesOf = (text) => String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-/** Last 8 lines per story, none older than 14 days. shortcut: no lock; upgrade if two stops race */
-function keep(ctx, id, agentId, lines) {
+/** Last 8 lines per story, each with its report's status word and `open` answer (#1293), none older than 14 days. shortcut: no lock; upgrade if two stops race */
+function keep(ctx, id, agentId, lines, { first, open }) {
+  const status = /^\W*(\w+)/.exec(first || "")?.[1];
   try {
     const file = evidenceFile(ctx), story = String(id);
-    const fresh = [...new Set(lines)].slice(-8).map((line) => ({ story, agentId: String(agentId || ""), at: new Date(ctx.now).toISOString(), line: line.slice(0, 300) }));
+    const fresh = [...new Set(lines)].slice(-8).map((line) => ({ story, agentId: String(agentId || ""), at: new Date(ctx.now).toISOString(), line: line.slice(0, 300), status, open }));
     const old = rowsOf(file).filter((row) => row?.line && ctx.now - Date.parse(row.at) < 12096e5 && !fresh.some((one) => one.agentId === row.agentId && one.line === row.line));
     const mine = [...old.filter((row) => row.story === story), ...fresh].slice(-8);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -62,7 +63,7 @@ function handoffAsk(ctx, { id, agentId, message }) {
 /** A hand-back → the refusal text (exit 2), or null: it passes, and a cause it passes with is told */
 function judge(ctx, { id, role, agentId = role, message }) {
   const check = require("../story/fact-check");
-  keep(ctx, id, agentId, linesOf(message).slice(-8));
+  keep(ctx, id, agentId, linesOf(message).slice(-8), { first: linesOf(message)[0], open: require("../story/fact-lines").openOf(message) });
   const unsaid = [notRunAsk(ctx, { id, role, agentId, message }), handoffAsk(ctx, { id, agentId, message })].filter(Boolean).join("; ") || null;
   const asked = check.refusal(ctx, { id, role, message });
   const cause = asked || require("../story/fact-lines").parseReport(message, role).facts.map((one) => check.factProblem(ctx, id, role, one, message)).find((one) => one.why && !one.ask)?.why;

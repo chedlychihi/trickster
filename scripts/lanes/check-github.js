@@ -62,7 +62,7 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
         const ref = require("../story/clone").refOf(story.id, store.clone());
         const { strict } = require("../lib/commit-words").unseen(require("../lib/main-checkout").mainCheckout(ctx.root) || ctx.root, { subject: story.title });
         try { gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--draft", "--title", draftTitle(ref, story.title, strict),
-          "--body", "A builder works on this story.", ...(serial ? ["--label", serial] : [])], { cwd: ctx.root }); }
+          "--body", require("../ship/pr-text").PLACEHOLDER, ...(serial ? ["--label", serial] : [])], { cwd: ctx.root }); }
         catch (error) { if (!/already exists/i.test(error.message)) throw error; }
         pr = find();
       }
