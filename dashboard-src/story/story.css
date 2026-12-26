@@ -27,7 +27,7 @@
 .story-files .plus,.story-files .minus{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
 .story-body .plus{color:var(--green-ink)!important}
 .story-body .minus{color:var(--red-ink)!important}
-.story-diff{max-height:400px;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;margin:0;padding:12px 14px;font:12px/1.6 var(--mono);background:var(--bg);white-space:pre}
+.story-diff{max-height:400px;overflow:auto;scrollbar-gutter:stable;margin:0;padding:12px 14px;font:12px/1.6 var(--mono);background:var(--bg);white-space:pre}
 .story-diff{padding-inline:0}
 .story-diff>span{display:block;padding:0 14px;min-width:max-content}
 .story-diff [data-diff-line=added]{color:var(--green-ink);background:color-mix(in srgb,var(--green) 14%,transparent)}
