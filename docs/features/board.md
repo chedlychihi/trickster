@@ -4,7 +4,7 @@ Covers: dashboard-src/board/, scripts/dashboard/data.js, scripts/dashboard/rows.
 
 ## What it does
 
-The Board shows what needs your answer, what is running, what comes next and what finished. This page describes the checked-out code on 26-12-2026; the owner reviews this first page before it merges.
+The Board shows what needs your answer, what is running, what comes next and what finished. This page describes the checked-out code on 26-12-2026; read by the owner on 26-12.
 
 | Place | What you get | Code checked |
 |---|---|---|
