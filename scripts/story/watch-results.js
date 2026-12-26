@@ -129,10 +129,13 @@ function openOf(store, session) {
     if (config.prGate.ci !== "github" || !snap.pr) return [{ ...one, kind: "shipped", key: `shipped:${item.id}:${last.at}` }];
     const answer = seen[item.id];
     const ended = answer?.head === snap.head && answer.state !== "open";
-    const said = ended && answer.state === "green" && !answer.reran && heard(store, item, facts, snap.head, snap.pr);
+    const green = ended && answer.state === "green";
+    // #1385: its builder or ci-fixer waits for this run; the key changes at its end, so a green with no report is told
+    const worked = green && require("./steps-start").runningOn(store, item.id).some((each) => ["builder", "ci-fixer"].includes(each.role));
+    const said = worked || (green && !answer.reran && heard(store, item, facts, snap.head, snap.pr));
     // #1382: while the merge it asked for runs the watch waits; the key changes at its end, so a refusal's call is printed
     const merging = said && require("./steps-merge").running(store, item.id, snap.head);
-    return [{ ...one, said, merging, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}${merging ? ":merging" : ""}` }];
+    return [{ ...one, said, merging, kind: ended ? "ran" : "run", head: snap.head, moved: snap.head !== snap.built.head, shippedAt: last.at, state: ended ? answer.state : "open", key: `run:${item.id}:${snap.head}:${ended ? answer.state : "open"}${merging ? ":merging" : ""}${worked ? ":worked" : ""}` }];
   })];
 }
 
