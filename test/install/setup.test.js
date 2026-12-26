@@ -87,7 +87,7 @@ test("setup --answers merges the ask rule into existing settings, never replacin
 // and fetch and branch only as exact commands (`--no-list -D`, `--upload-p=` and refspecs stay behind a prompt); owner
 // 30-11: no `git diff/log/show *` (wrapper and PowerShell-escape bypasses of --output, story #388)
 const ALLOW = [
-  ...["trickster *", "npm test", "git worktree add *", "git worktree remove *", "git merge origin/*", "git switch *", "git add *", "git commit *",
+  ...["trickster *", "npm test", "git worktree add *", "git merge origin/*", "git switch *", "git add *", "git commit *",
     "git status *", "git fetch origin", "git fetch origin main", "git branch --list", "git branch --show-current"].flatMap((command) => [`Bash(${command})`, `PowerShell(${command})`]),
   ...["Get-Content *", "Select-String *", "Get-ChildItem *", "Get-CimInstance Win32_Process *", "Get-Process *", "Test-Path *"].map((command) => `PowerShell(${command})`),
 ];
