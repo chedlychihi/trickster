@@ -55,7 +55,8 @@ const USAGE = `trickster ${VERSION}
   doctor [--git-hooks [--chain] | --restore | --audit]   this clone's trickster state, config and overrides; --git-hooks
                                       installs the git safety hooks (--chain: the project's own hooks run after them); --restore [--clone <letter>]
                                       rebuilds the stories from the facts log and the merged PRs; --audit
-                                      [--update-baseline] doc sizes, doc templates and near copies against their ratchets
+                                      [--update-baseline] [--all] doc sizes, doc templates and near copies against their ratchets; on a
+                                      branch red only for what it added (--all: every finding)
                                       (trickster audit reads the project's workflow instead)
   doctor --secrets [--staged] [paths…]  secret scan (always includes trickster.config.json)
   doctor --packages | --specs | --docs-impact [--base branch]  installed dependencies; spec/story status; docs map notes for a branch

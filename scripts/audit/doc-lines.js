@@ -8,10 +8,13 @@ const { execFileSync } = require("node:child_process");
 const LIMIT = 800;
 const MEASURED = /^(?:docs|skills|rules|agents)\/.+\.md$|^(?:README|CLAUDE|AGENTS)\.md$/;
 
+/** The tracked files; [] outside a git checkout */
+function trackedFiles(root) {
+  try { return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).split("\0").filter(Boolean); } catch { return []; }
+}
+
 /** [{ file, text }] for each measured doc over the limit */
-function longDocs(root, config) {
-  let listed;
-  try { listed = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", windowsHide: true, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).split("\0"); } catch { return []; } // not a git checkout
+function longDocs(root, config, listed = trackedFiles(root)) {
   const exempt = new Set(config.audit?.longDocsExempt || []);
   const found = [];
   for (const file of listed.filter((name) => MEASURED.test(name) && !exempt.has(name))) {
@@ -23,4 +26,4 @@ function longDocs(root, config) {
   return found;
 }
 
-module.exports = { longDocs, LIMIT };
+module.exports = { longDocs, trackedFiles, LIMIT };

@@ -10,7 +10,7 @@ const { ROOT, projectTemplate, minimalConfig } = require("../helpers/project");
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const HEAD = "// a fixture script\n";
 const SILENT = "try { a(); } catch {}\n";
-const template = projectTemplate({ config: minimalConfig({ runtime: { scanRoots: ["src"] } }) });
+const template = projectTemplate({ config: minimalConfig({ runtime: { scanRoots: ["src"] }, branches: { base: "main", live: "main" } }) });
 test.after(() => template.dispose());
 
 /** main (and origin/main) holds src/old.js with one silent catch; the checkout is on feature/y */

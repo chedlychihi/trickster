@@ -209,6 +209,12 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - Code smells counted per file under `runtime.scanRoots`: `silent-catch`, `import-cycle`, `window-child` and
   `duplicate-key`. Docs hygiene has no baseline: `dead-path`, `agent-prompt` and `no-header` are findings at once.
 
+## The audit on a branch
+
+- `trickster doctor --audit` on a branch compares with the merge base and is red only for what the branch added: a new
+  finding, or a count that rose. Older ones are one line; `--all` lists them.
+- On a protected branch, or when the base cannot be read, every finding is listed.
+
 ## The release run
 
 - A release is a commit on `stable`, not a tag on the base branch ([steps](specs/friends-release.md#the-day)).

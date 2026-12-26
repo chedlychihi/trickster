@@ -23,7 +23,7 @@ const { pidAlive } = require("../lib/parent-watch");
 
 const REFS = "refs/trickster-merge";
 const WORKTREES = { prefix: "trickster-merge-", label: "Merge gate" };
-const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json"];
+const BASELINES = ["doc-sizes.json", "near-copies.json", "test-quality.json", "code-smells.json"];
 const { gateWithoutLanes } = require("../lanes/no-lanes");
 const { sourceVersion, VERSION_FILES } = require("../lib/source");
 const warn = (line) => console.log(`Merge gate: warning: ${line}`);
@@ -106,7 +106,7 @@ function behindPlan(root, config, certified, commit, parts) {
   return { gated, run: gated.filter((lane) => why.has(lane.name)), why, reusedFrom: Object.fromEntries(reused) };
 }
 
-const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + 1), new Map());
+const countBy = (findings) => findings.reduce((counts, one) => counts.set(one.file, (counts.get(one.file) || 0) + (one.count || 1)), new Map());
 
 /** The lanes of the head's own config whose exact command is approved in this clone (#311): only their timeout credits,
  *  and only for the files the approved command names literally (the head's globs and package.json scripts are its own) */
