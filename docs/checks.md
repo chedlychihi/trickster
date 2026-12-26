@@ -198,15 +198,14 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 
 ## The local gate
 
-- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit`
+- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit` ([on a branch](features/audit-on-a-branch.md))
   on the PR head and refuses on a red lane, a missing tests-first commit or an audit finding.
-- The text lint is the project's choice, off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
+- The text lint is off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
   `lint.specMarker` (a `docs/specs/` file with no template mark). The pre-commit hook reads the checkout's config; both
   merge routes read the base's ([lint settings](specs/lint-settings.md)). The limit is a ratchet: a file over it on the
   base's tip passes with no more lines than there.
 - The audits judge a PR by the base branch's baselines (`.trickster-baselines/`, one file per area: doc sizes, near
-  copies, test quality, code smells): a count raised over the base's number is a finding in its file, so a PR cannot
-  raise a ratchet. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.
+  copies, test quality, code smells): a count raised over the base's number is a finding in its file. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.
 - Code smells counted per file under `runtime.scanRoots`: `silent-catch`, `import-cycle`, `window-child` and
   `duplicate-key`. Docs hygiene has no baseline: `dead-path`, `agent-prompt` and `no-header` are findings at once.
 
