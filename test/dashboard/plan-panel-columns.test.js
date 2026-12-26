@@ -205,11 +205,12 @@ test("an open track: grey lines until its stories are read, the order held while
   assert.equal(grey, first().querySelectorAll(".kid").length, "the grey lines stand in the final height");
   assert.ok(!page.$$('[data-list="tracks"] [data-list-foot]').some((el) => !el.closest("[data-track]")), "four tracks are all in view, no foot under the list (#1346)");
   const order = () => page.$$("[data-track]").map((el) => el.getAttribute("data-track"));
+  const before = order(); // two halves: the first, third, second, fourth track
   const toggle = first().querySelector("[data-track-toggle]");
   toggle.focus();
   w.agents([{ role: "builder", job: `#${ids[3][0]} x`, since: B.ago(5), doingAt: B.ago(0), agentId: "a1" }]);
   await page.untilAdvancing(() => /1 at work/.test(words(page.$(`[data-track="${tracks[3]}"]`))), 40, "the agent");
-  assert.deepEqual(order(), tracks, "nothing jumps under the focus");
+  assert.deepEqual(order(), before, "nothing jumps under the focus");
   page.doc.activeElement = page.doc.body;
   for (const type of ["focusout", "blur"]) toggle.dispatchEvent(new page.doc.defaultView.Event(type, { bubbles: type === "focusout" }));
   await page.until(() => order()[0] === tracks[3], 6000, "then the track takes its place");
