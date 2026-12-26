@@ -188,5 +188,11 @@ Owner: recommended answers, unattended 26-12, values bdc3881c, main 62ef7232b
 
 ## Status
 
-Both critic reads taken. Tests first for part A committed ("Tests first: …"). Next: build part A; part B waits for the owner.
-Not tried: the hand-off move inside a merge; lane selection.
+Part A is built; the tests-first cases and the extra relative-folder regression cover the merge, sweep and explicit removal in temporary repositories. Part B still waits for the owner.
+
+| Check | State |
+|---|---|
+| Hand-offs, retry records, stale locks, deleted files and time limits | Verified with the fake GitHub service and real git in temporary repositories |
+| Docs | own-cleanup values 2 and 3, worktree and project-cleanup skills updated |
+| Offline audit | Nine existing findings outside the changed files; no increased smells or import cycles |
+| Real checkout and lane runner | Real-checkout cleanup deliberately unrun; the runner's lane approval is missing in this clone, so Node runs the tests directly |

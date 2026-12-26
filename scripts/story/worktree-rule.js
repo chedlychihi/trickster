@@ -39,10 +39,10 @@ function scan(dir, found = { links: [], files: 0, newest: 0 }) {
   return found;
 }
 
-/** `git status` of a folder: { changed, untracked, ignored (files, links left out), dirs (the ignored folders, links left out) }; a link is never work */
+/** `git status` of a folder: { changed, deleted, untracked, ignored (files, links left out), dirs (the ignored folders, links left out) }; a link is never work */
 function statusOf(dir) {
   const out = local(dir, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching").split("\0").filter(Boolean);
-  const found = { changed: 0, untracked: 0, ignored: 0, dirs: [] };
+  const found = { changed: 0, deleted: 0, untracked: 0, ignored: 0, dirs: [] };
   for (let at = 0; at < out.length; at += 1) {
     const mark = out[at].slice(0, 2), name = out[at].slice(3).replace(/\/$/, "");
     if (/^[RC]/.test(mark)) at += 1; // a rename lists its old name after it
@@ -54,9 +54,20 @@ function statusOf(dir) {
       found.ignored += stat?.isDirectory() ? scan(file).files : 1;
       if (stat?.isDirectory()) found.dirs.push(file);
     } else if (mark === "??") found.untracked += 1;
-    else found.changed += 1;
+    else {
+      found.changed += 1;
+      if (/^( D|D |DD)$/.test(mark)) found.deleted += 1;
+    }
   }
   return found;
+}
+
+/** Only git's interrupted initialization lock expires; an unreadable or linked lock stays. */
+function staleLock(dir) {
+  try {
+    const file = path.join(local(dir, "rev-parse", "--absolute-git-dir"), "locked"), stat = fs.lstatSync(file);
+    return stat.isFile() && Date.now() - stat.mtimeMs > HOURS && fs.readFileSync(file, "utf8").replace(/\r?\n$/, "") === "initializing";
+  } catch { return false; }
 }
 
 /** The ignored drawings of a folder whose bytes git does not hold, links left out */
@@ -75,12 +86,13 @@ function sessionIn(ctx, dir) {
   } catch (error) { return "the record of Claude sessions cannot be read"; }
 }
 
-/** May the folder `held` of the story go? → { go, why, dir, ignored } */
+/** May the folder `held` of the story go? → { go, why, dir, ignored, unlock } (unlock is only permission to recheck a stale lock) */
 function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   const dir = held.path, out = (why) => ({ go: false, why, dir });
   if (!fs.existsSync(dir)) return out("its folder is missing: run git worktree prune");
   if (same(dir, main)) return out("it is the main folder");
-  if (held.locked !== null && held.locked !== undefined) return out(`it is locked${held.locked ? `: ${clean(held.locked).slice(0, 80)}` : ""}`);
+  const unlock = held.locked === "initializing" && staleLock(dir);
+  if (held.locked !== null && held.locked !== undefined && !unlock) return out(`it is locked${held.locked ? `: ${clean(held.locked).slice(0, 80)}` : ""}`);
   const all = (why) => ({ ...out(why), all: true }); // all: the GitHub branch stays too
   if (inside(dir, process.cwd()) || same(dir, ctx.root)) return out("the command runs from it");
   const at = story.agent ? require("./history").agentAtOf(story, facts) : null;
@@ -91,8 +103,9 @@ function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
   const open = sessionIn(ctx, dir);
   if (open) return out(open);
   const status = statusOf(dir);
-  if (status.changed) return out("a changed file in it");
+  if (status.changed > status.deleted) return out("a changed file in it");
   if (status.untracked) return out("an untracked file in it");
+  if (status.deleted) return out("only deleted files in it (a removal or checkout stopped halfway): restore or delete it by hand");
   const unsaved = unsavedDrawings(dir); // #1252: git deletes an ignored file without a word
   if (unsaved.length) return out(`a drawing never saved in it: ${unsaved.join(", ")} (trickster story drawings save <spec> <file>)`);
   const inner = (trees || listTrees(ctx.root)).find((one) => !same(one.path, dir) && inside(dir, one.path));
@@ -107,16 +120,16 @@ function judgeTree(ctx, held, main, { story, facts, wait, trees }) {
     }
   }
   if (wait && scan(dir).newest > Date.now() - 2 * HOURS) return out("a file in it changed in the last 2 hours");
-  return { go: true, dir, ignored: status.ignored };
+  return { go: true, dir, ignored: status.ignored, unlock };
 }
 
 /**
- * The verdict for one story (`arg`: its id or ref). `merged` ({ number, head, from }): the merge this command just made;
+ * The verdict for one story (`arg`: its id or ref). `merged` ({ number, head, from }): this command's merge or its retry record;
  * `head` is what it merged, `from` the PR's head before its Version commit, so a local branch one commit behind may go
- * at `from`. Without it, a command's own check: the local branch must be the PR's last commit, and the wait of 2 hours holds.
+ * at `from`. Without it the local branch must be the PR's last commit. `wait` keeps the sweep's 2-hour wait on even with a record.
  * → { id, branch, number, local, remote, tree } each { go, why, sha | dir, exists }; `unread`: nothing was read far enough
  */
-function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
+function judge(ctx, arg, { merged = null, wait = !merged, config = ctx.config } = {}) {
   let store, story;
   try {
     store = openStore(ctx.root, { config: ctx.config });
@@ -168,12 +181,12 @@ function judge(ctx, arg, { merged = null, config = ctx.config } = {}) {
   if (held) {
     try {
       const facts = require("./facts").readFacts(store.factsFile).facts.filter((one) => [String(id), require("./clone").refOf(id, store.clone())].includes(String(one.story)));
-      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait: !merged, trees }) };
+      tree = { exists: true, ...judgeTree(ctx, held, trees[0].path, { story, facts, wait, trees }) };
     } catch (error) { tree = { exists: true, ...keep(`git cannot be read (${first(error)})`) }; }
   }
   const stays = held && !tree.go ? keep(tree.why) : null;
-  return { id, branch, number, base, merged: true, tree,
+  return { id, branch, number, base, main: trees[0].path, merged: true, tree,
     local: have.local ? (stays || { go: true, sha: have.local }) : { exists: false }, remote: have.remote ? (tree.all ? stays : { go: true, sha: have.remote }) : { exists: false } };
 }
 
-module.exports = { unsavedDrawings, statusOf, judge, judgeTree, listTrees, scan, first, keep, local, net, same };
+module.exports = { unsavedDrawings, statusOf, staleLock, judge, judgeTree, listTrees, scan, first, keep, local, net, same };
