@@ -231,3 +231,4 @@ Critic: spec-reviewer 26-12 at 03979f2c, 6 findings, read as the builder
 - 6: → Spec values 5, 6, 7, 8; Old tests
 Taken by the coordinator: all six; not the owner's yes.
 Draft read: ux-reviewer 26-12 at 06afcdf8b, 4 findings, all taken: values 1, 2 and 3
+Owner: agreed 26-12, values 6101dac4, main 5b7e4b159
