@@ -69,6 +69,7 @@ These are the behaviours implemented today, for future builders and reviewers to
 | `/api/state` | Compact story rows plus `views`, needs, plan summary, agents, check summaries, Board checks, columns and `doneHead`; completed stories normally load separately | `scripts/dashboard/rows.js`; `scripts/dashboard/numbers.js`; `scripts/dashboard/new/state.js` |
 | Compact rows | Only allowlisted fields leave the server; most text is clipped at 300 characters; the description's first sentence is clipped at a word around 80; the basic checks list holds ten runs | `scripts/dashboard/rows.js` |
 | Live rows | A boot mismatch or missed sequence requests a resync; after 15 seconds of disconnection the age label says when the last message arrived | `scripts/dashboard/rows.js` |
+| Freshness | A change shows within 2 s; a JSON record rewritten in place within 60 s; reports edited in place at the next tick | `scripts/dashboard/state-cache.js` |
 | `/api/plan` | Full goal, steps and tracks; a track read returns its remaining stories | `scripts/dashboard/status-band.js` |
 | `/api/done` | Summary or named list; ordinary pages hold 20 rows, `after` continues the list, `all=1` returns the remainder | `scripts/dashboard/done.js` |
 | `/api/find?q=` | Up to six finished matches by title, short title, number, tag and kind; open search separately returns up to six | `scripts/dashboard/done.js`; `dashboard-src/board/data.js` |
