@@ -1,6 +1,6 @@
 // The long story read for the window (#940): prompt, cumulative agent rows and the Codex job, beside the existing fields.
 const { readCard } = require("../story/cards");
-const { allAgentRuns } = require("./numbers");
+const { storyTime, runsOf } = require("./story-time");
 const { codexOf } = require("./story-codex");
 const { storyDocuments, specText } = require("./documents");
 const { historyRows, aboutSpec, filed } = require("./plain-words");
@@ -19,9 +19,7 @@ const { AGENT_REPORT } = require("../story/migrate-steps");
 const { SPEC_FILE } = require("../story/spec-ready");
 const { openProposals } = require("../story/needs-you");
 const HISTORY = new Set(["tests-written", "built", "approved", "pr", "shipped", "look-asked", "look-ok", "look-standing", "merged", "closed", "hold", "unhold", "critiqued", "spec-agreed"]);
-const outcome = (value) => ["CHANGES", "PARTIAL", "RED"].includes(value) ? "changes" : ["BLOCKED", "NEEDS_CONTEXT"].includes(value) ? "blocked" : "done";
 const elapsed = (at, now) => Number.isFinite(Date.parse(at)) ? Math.max(0, Math.round((now - Date.parse(at)) / 1000)) : null;
-const count = (n) => Number.isFinite(n) && n >= 0 ? n : null;
 
 function promptOf(state, item, job) {
   const card = readCard(state.store.dir, item.id);
@@ -30,25 +28,6 @@ function promptOf(state, item, job) {
   if (card?.for === "codex") return `trickster codex run ${item.id}`;
   const start = `Start story #${item.id} (${item.title}) with trickster: `;
   return start + (card ? `its job card is saved (trickster story card brief ${item.id}).` : `${item.route?.path === "tiny" ? "" : "spec first, "}then failing tests, then the build.`);
-}
-
-function runsOf(state, item, job) {
-  const seen = new Set(), rows = [];
-  const running = state.agents.filter((one) => one.story === item.id), runningIds = new Set(running.map((one) => one.agentId).filter(Boolean));
-  const fresh = (at) => state.now - Date.parse(at) <= (state.config.state?.retentionDays ?? 30) * 86400000;
-  for (const row of allAgentRuns(state.store.dir, state.now)) {
-    if (row.story !== item.id || !fresh(row.at)) continue;
-    const id = row.agentId || `${row.at}|${row.role}`;
-    if (seen.has(id) || runningIds.has(id)) continue;
-    seen.add(id);
-    const t = row.tokens, input = count(t?.input), cache = count(t?.cacheWrite);
-    rows.push({ role: row.role, at: row.at, seconds: count(row.seconds), outcome: outcome(row.outcome), ...(row.plain ? { plain: row.plain } : {}), read: input === null && cache === null ? null : (input ?? 0) + (cache ?? 0), written: count(t?.output), ...(row.line ? { line: row.line } : {}) });
-  }
-  for (const agent of running) {
-    rows.push({ role: agent.role, at: agent.since, seconds: elapsed(agent.since, state.now), outcome: "running", read: null, written: null });
-  }
-  if (job && fresh(job.finishedAt || job.startedAt)) rows.push({ role: "codex", at: job.startedAt, seconds: elapsed(job.startedAt, Date.parse(job.finishedAt) || state.now), outcome: job.state === "running" ? "running" : job.state === "red" ? "changes" : "done", read: null, written: null });
-  return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
 // The spec goes out as a bare file name the reports reader takes; a PR gets an address only for a number on a GitHub project.
@@ -173,7 +152,7 @@ function storyData(state, item) {
   const titleOf = (id) => state.list.items.find((one) => one.id === id)?.title;
   return { id: item.id, ...(item.archived ? { textMissing: "archived text not found" } : {}), row: rowOf(flat(item)), title: item.title, life: lifeOf(state, item), details: item.details, doneWhen: item.doneWhen, steps: item.steps, checklist: checklistOf(item), log: item.log, resolution: item.resolution, note: item.note, mergedFrom: item.mergedFrom,
     track: (state.plan.tracks || []).find((one) => one.id === item.track)?.name, // a finished story has no record on the page
-    prompt: promptOf(state, item, job), runs: runsOf(state, item, job), codex: codexOf(job),
+    prompt: promptOf(state, item, job), ...storyTime(state, item, facts, job), codex: codexOf(job),
     lines, ...others, ...describe(state, item, others.own, docs.spec, lines.filter((one) => !others.others.some((other) => other.id === one.from))), lastCheck: lastCheckOf(state, item),
     docs, documents: storyDocuments(state, item, facts, docs.spec), facts: listed, history: historyRows(item, listed, titleOf), proposals: openProposals(item).map(({ text, at }) => ({ text, at })) };
 }

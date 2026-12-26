@@ -2,6 +2,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { readAgentRuns } = require("../lib/agent-runs");
+const { measured } = require("../lib/cost");
+const { rowsOf } = require("../lib/cost-main");
+const { retainRuns } = require("../lib/retention");
 const { isRunning, codexRunning } = require("./run-rows");
 const { failing } = require("../lib/failing-tests");
 const { rowOf } = require("./rows");
@@ -74,6 +77,15 @@ function allAgentRuns(dir, now) {
   return rows;
 }
 
+const costs = new Map(); // state folder -> { key, rows, facts }: parsed again only after one of the two files changed
+/** `readCosts` (cost.js) for the window: the same rows, the files read once a change */
+function keptCosts(dir, config, now) {
+  const runs = path.join(dir, "runs.jsonl"), facts = path.join(dir, "facts.jsonl"), key = `${stamp(runs)}|${stamp(facts)}`;
+  let one = costs.get(dir);
+  if (one?.key !== key) costs.set(dir, one = { key, rows: rowsOf(runs), facts: rowsOf(facts) });
+  return measured(retainRuns(one.rows, { ...config.state, now }), one.facts);
+}
+
 /** The Codex jobs whose runner still lives: a killed runner leaves its job "running" (#1096) */
 
 let calls = { key: null, rows: [] }, quiet = { key: null, minutes: 10 };
@@ -129,4 +141,4 @@ function newState(state, data) {
   return { ...data, status: { ...data.status, needsList: needsList(state).map(named) }, checks: checkParts(state, data.checks), agents: agentUsual(withRuns, liveAgents(state)), quietMinutes: quietMinutes(state), codexDone: codexDone(state), plan: planData(state), codex: codexRunning(state) };
 }
 
-module.exports = { newState, checkParts, agentUsual, allAgentRuns, middle };
+module.exports = { newState, checkParts, agentUsual, allAgentRuns, keptCosts, middle };
