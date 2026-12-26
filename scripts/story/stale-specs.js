@@ -35,7 +35,7 @@ const touches = (named, file, rooted) => named.some((one) => (rooted?.has(one) ?
 function reader(store, git) {
   return (args, optional = false) => {
     const done = git(["-c", "core.quotepath=off", ...args], { cwd: store.root, timeout: 10000 });
-    if (done.error || done.status === null || (done.status !== 0 && !optional)) throw new Error(done.error?.message || done.stderr || "git failed");
+    if (done.error || done.status === null || (done.status !== 0 && !optional)) throw new Error(done.error?.message || require("../lib/address").redact(done.stderr || "git failed"));
     return done.status === 0 ? lf(done.stdout).trimEnd() : null;
   };
 }
