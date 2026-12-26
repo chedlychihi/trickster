@@ -9,24 +9,24 @@ function times() {
     [name, Number.isFinite(given?.[name]) && given[name] > 0 ? Math.min(value, given[name]) * 1000 : value * 1000]));
 }
 
-/** Show the log as data; test names are extracted from all lines before clipping the displayed output. */
+/** Show the log as data; test names are read from all lines before clipping. `names`: each failed job's test files, else its name. */
 function failed(ctx, repo, entries, required, timeout) {
-  const logs = new Set(), red = [];
+  const logs = new Map(), red = [], names = [];
   for (const one of entries.filter((entry) => entry.bucket === "fail" || (entry.bucket === "skipping" && required.includes(entry.name)))) {
     console.error(`Failed job: ${clip(one.name, 1)} ${clip(one.link, 1)}`);
     const [, id, job] = /\/runs\/(\d+)(?:\/job\/(\d+))?/.exec(one.link) || [];
     const key = `${id}/${job || ""}`;
-    if (!id || logs.has(key)) continue;
-    logs.add(key);
-    try {
+    const files = logs.get(key) || new Set();
+    if (id && !logs.has(key)) try {
+      logs.set(key, files);
       const log = gh(["run", "view", id, "--repo", repo, ...(job ? ["--job", job] : []), "--log-failed"], { cwd: ctx.root, timeout: timeout() });
       const clean = clip(require("../checks/secrets").scrub(log), Infinity); // test names are stored: no token stays in them
       let file;
       for (const line of clean.split("\n")) {
         const location = /test at (.+?\.test\.[cm]?js)(?::\d+){0,2}(?:\s|$)/.exec(line);
-        if (location) file = location[1].replace(/\\/g, "/");
+        if (location) files.add(file = location[1].replace(/\\/g, "/"));
         const name = /(?:not ok \d+ -|✖)\s+(.+)/.exec(line)?.[1]?.replace(/\s+\([\d.]+m?s\)$/, "");
-        if (!name) continue;
+        if (!name || name === "failing tests:") continue;
         const prior = red.find((row) => row.test === name && (!row.file || row.file === file));
         if (prior) { if (file) prior.file = file; continue; }
         red.push({ lane: clip(one.name, 1), test: name, ...(file ? { file } : {}) });
@@ -34,8 +34,9 @@ function failed(ctx, repo, entries, required, timeout) {
       }
       console.error(clip(clean));
     } catch (error) { console.error(`Log not read: ${clip(error.message, 1)}`); }
+    names.push(...(files.size ? files : [clip(one.name, 1)]));
   }
-  return red;
+  return { red, names: [...new Set(names)] };
 }
 
 async function wait(ctx, { repo, pr, sha, required }) {
@@ -63,7 +64,7 @@ async function wait(ctx, { repo, pr, sha, required }) {
       const headAfter = head();
       const readVerdict = judge({ sha, repo, required, checks, headBefore, headAfter });
       if (["unread", "moved", "cancelled"].includes(readVerdict.state)) return done(3, readVerdict.state, result.error || `GitHub check ${readVerdict.state}`);
-      if (readVerdict.state === "red") return { ...readVerdict, red: failed(ctx, repo, checks, required, timeout) };
+      if (readVerdict.state === "red") return { ...readVerdict, ...failed(ctx, repo, checks, required, timeout) };
       if (checks) {
         const heads = new Map(), current = [];
         // Once the required jobs pass, unrelated jobs cannot hold up their proof.
