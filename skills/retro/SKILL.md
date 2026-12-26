@@ -14,7 +14,7 @@ edits code, docs or settings, pushes, or runs a check that changes anything.
 
 `trickster story retro gather [--since <date>] [--out <file>]` (the period: since the last retro, else 7 days)
 writes two files and the role reads only the short one (`To read:`, the 20 most frequent problem groups). The whole one holds: the lifecycle (minutes per stage, stalled stories), the parallelism (ready stories waiting, concurrent
-`trickster:builder` agents), the delivery (merges per day, lead time, change failures, work in progress), the user's waits, reopened
+`trickster:builder` agents), the delivery (merges per day, pull request open to merge, change failures, work in progress), the user's waits, reopened
 stories and the `Playbook:` rule fixes (fewer each week = the playbook works). Also read the file's `problems` (the open
 lessons; in the short one, grouped by signal and subject: a finding cites one as `<signal> <subject> x<count> (#<id>)` and, when it gives a home, its lesson ids `<id>.r<n>`),
 `automatic` (every other record of the period, counted per signal and subject) and

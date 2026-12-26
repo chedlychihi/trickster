@@ -15,7 +15,7 @@ const templates = templateSet();
 test.after(() => { try { templates.check(); } finally { templates.dispose(); } });
 
 const T = { timeout: 240000 };
-const LINE = (right, of, percent) => new RegExp(`Right at the first check: ${right} of the last ${of} stories \\(${percent} ?%\\)`);
+const LINE = (right, of, percent) => new RegExp(`Right at the first full check: ${right} of the last ${of} stories \\(${percent} ?%\\)`);
 
 /** story #1 on feature/x on the GitHub check route; p.row() runs a real end check and returns the row it wrote */
 function project(t) {
@@ -66,7 +66,7 @@ test("the recap counts each branch's first answered GitHub check: 14 of the last
   const recap = () => p.story1("recap", "--since", "7d");
 
   p.history(names("few", 4).map((branch) => [branch, green]));
-  assert.doesNotMatch(recap(), /Right at the first check/);
+  assert.doesNotMatch(recap(), /Right at the first (full )?check/);
 
   const before = [["feature/s", [stopped]], ["feature/u", [unanswered]], ["feature/o", [open]]];
   p.history([
