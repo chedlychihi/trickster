@@ -86,6 +86,7 @@ test("a reason in a commit or a spec row is green; a short one, another file's, 
   const p = scene(t), gone = { remove: ["test/cart.test.js"] };
   const dropped = (line) => p.gate({ ...gone, after: [line] });
   red(dropped("Test dropped: test/cart.test.js: too short here"), /test\/cart\.test\.js/);
+  red(dropped("Test dropped: test/cart.test.js: <why, 4 words or more>"), /test\/cart\.test\.js/); // the printed example, pasted as it is
   red(dropped("Test dropped: test/price.test.js: the basket journey covers it"), /test\/cart\.test\.js/);
   red(dropped("Test dropped: test/**: the basket journey covers it"), /test\/cart\.test\.js/);
   green(dropped("Test dropped: test/cart.test.js: the basket journey covers it"));

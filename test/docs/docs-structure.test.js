@@ -189,6 +189,8 @@ test("area-pages 3: covered code without a new line is refused by the related en
   }
   p.work({}, "Area: none, moves code");
   p.refuses(REFUSED);
+  p.work({}, "Area: none, <why, 4 words or more>"); // the printed example, pasted as it is
+  p.refuses(REFUSED);
   const lanes = count(p, "B");
   p.work({}, "Area: none, only moves code around");
   p.passes();
