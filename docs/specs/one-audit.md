@@ -229,8 +229,4 @@ Critic: spec-reviewer 26-12 at fee295b36, 6 findings
 
 Draft. Nothing built. Critic run twice, all findings taken.
 
-Open questions:
-
-| # | Question | Recommendation |
-| --- | --- | --- |
-| 1 | Is one pull request per topic fine, instead of one for all small fixes? | Yes: each topic keeps its own ledger and proof rules |
+Open questions: none. The user, 26-12: one pull request per topic ("Yes, one per topic").

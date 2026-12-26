@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# One audit with topics (#1303): data
+# One audit with topics: data
 
 Part of `one-audit.md`, Touches.
 
