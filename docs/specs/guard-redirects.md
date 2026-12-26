@@ -134,6 +134,7 @@ Critic: spec-reviewer 26-12 at 3ec89679, 6 findings
 - 4: a redirect's target stays among `fact-guard`'s words → Spec value 4
 - 5: one joined list carries state between readings → Spec value 4
 - 6: value 7 forbade refusals the fix must add → Spec value 7
+Owner: recommended answers, unattended 26-12, values 4129dfc7, main 8108d3624
 
 ## Status
 Draft, 26-12; critiqued at 3ec89679, reworked 26-12. Open questions: none.
