@@ -84,3 +84,15 @@ Limit: the main conversation writes the entry; it must quote words, and nothing 
 ## The refusal line
 
 Refusal line: `#<id>: no first round: ask 1-3 questions (goal, what you get, what stays out), then: trickster story log <id> --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`
+
+## Spec values
+
+In docs/specs/first-round.md.
+
+## Test plan
+
+In docs/specs/first-round.md.
+
+## Status
+
+Built with the main spec.
