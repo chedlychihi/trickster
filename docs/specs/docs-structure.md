@@ -12,7 +12,7 @@ Flow:
   3. What it cannot settle between a spec, a page and the code comes to the owner as a short list.
   4. A builder's brief names the page of the files on its card.
   5. Somebody doubts a decision: the page says why it is so, and where the whole spec can be read in git.
-Who can do what: fold: the docs agent, on its own branch, reviewed like any docs PR. Settle a contradiction: the owner. A builder never edits a page.
+Who can do what: fold: the docs agent, on its own branch, reviewed like any docs PR. Settle a contradiction: the owner. A builder never edits a page. (replaced by #1306, 26-12: whoever builds the branch writes the page's new line, and a check asks when it was left out)
 Created / changed: `docs/features/<page>.md`; spec files removed after their fold.
 Ends / cleanup: a spec ends with its fold, its pictures too, except those a page shows; git keeps the originals.
 Settings: `work.profiles.<name>.docs.fold` (value 10), next to the size limits of #910.
@@ -57,7 +57,7 @@ Leaving and off:
 2. The page itself says what code it covers, in its second line: `Covers: scripts/ship/, scripts/merge/*.js`. Two pages may cover the same folder. `runtime.docsMap` still works for a project that has it.
 3. The docs agent runs at Batch done, and in the daily docs pass when no batch ended that day. It reads every merge since the last merged docs PR of this
    kind, with or without a spec, and updates the pages whose code changed. It folds a spec when its story is merged, no part of it is open, no open story has it as its spec or names it in its text, and no open branch
-   changes it. A mention in a code comment keeps nothing. Code that moved under a page before the docs PR merges: the agent looks at that page again. It never delays a merge, a batch or a release.
+   changes it. A mention in a code comment keeps nothing. Code that moved under a page before the docs PR merges: the agent looks at that page again. It never delays a merge, a batch or a release. (replaced by #1306, 26-12: whoever builds the branch writes the page's new line in the same pull request; no spec is folded in part one)
 4. Kept on the page: each agreed value that is still true, settings, contracts; in "Why it is so" one line per decision with the declined options, the date and the story. Not kept: rounds, critique, test plan,
    use cases, journeys.
 5. Every kept value is checked against the code, file and line in the hand-off. Two specs disagree and the code follows one: that one is kept, the other is named in "Why it is so". The code follows neither, or it
@@ -65,14 +65,14 @@ Leaving and off:
 6. "Folded specs" lists `<spec file> (#<id>, #<id>) <commit>`: every story the spec's title names, and the base branch's last commit that holds the file. That line is the only map from old to new: the gates that look a story's spec up (design probe, spec ready, the
    planner, the merge gate) look the story up there on the base branch and read the spec from that commit when its file is gone; a commit this clone does not have is fetched once, then one line names the fix. Old mentions in code and tests are not rewritten. A new mention of a removed
    spec is refused in changed lines only, naming the page; the Folded specs sections, the change files and the changelog are not looked at.
-7. A job card's brief has the line `Pages: <files>`, from value 2. The docs-impact line is no longer printed to a builder; it is the docs agent's reading list.
+7. A job card's brief has the line `Pages: <files>`, from value 2. The docs-impact line is no longer printed to a builder; it is the docs agent's reading list. (replaced by #1306, 26-12: the line is `Area page: <file>`, one per covering page)
 8. A copied passage in changed lines, 3 sentences or 200 characters word for word the same as in another doc, is refused and the other file named. Not looked at: specs, change files, templates, code blocks, tables, a
    project's override of a rule. Before it is switched on, the docs of this repository are measured: at least 8 of 10 hits looked at by hand must be real copies, else the numbers go up.
 9. This repository: one PR per page, never two at once, between other work. A spec belongs to the page that covers most of the files in its Touches; a spec without Touches is placed by the docs agent and named in
    the PR. The first page is a trial, the area with the fewest specs and no open story: a dry run first, with its minutes, tokens and contradictions, then the owner reads the page before the second starts.
    `docs/specs/trickster.md` is split over the pages last; a short overview that links the pages remains.
 10. `work.profiles.<name>.docs.fold`: `on` (default), `ask` (the docs PR waits for the owner's yes) or `off`. In a project with no page, nothing happens until 5 merged specs exist; then Batch done proposes the
-   pages once. A project's own docs are never moved or cut without its owner's yes.
+   pages once. A project's own docs are never moved or cut without its owner's yes. (replaced by #1306, 26-12: `docs.fold` drives the area check: `on` refuses, `ask` prints, `off` says nothing)
 
 ## Touches
 
@@ -87,7 +87,7 @@ Leaving and off:
 ## Alternatives and non-goals
 
 An archive folder: declined 12-12, nobody keeps one current description. Keeping every spec with an index: declined 12-12, old and new specs can still say different things. One page per area: declined 12-12, the dashboard
-does not fit. The builder updates the page: declined 12-12, parallel builds meet on the same page. All specs in one go: declined 12-12, too big to review. Rewriting every old mention: declined, 176 code files and 419 test
+does not fit. (replaced by #1306, 26-12: one page an area; over 15 KB it becomes two) The builder updates the page: declined 12-12, parallel builds meet on the same page. (replaced by #1306, 26-12: whoever builds the branch writes the page's new line) All specs in one go: declined 12-12, too big to review. Rewriting every old mention: declined, 176 code files and 419 test
 files name a spec, each fold would touch files other work has open. An index command: not needed, the overview links the pages.
 
 ## Design probe

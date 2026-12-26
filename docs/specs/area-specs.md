@@ -13,34 +13,18 @@ Who: the owner and teammates (read one page); builders and reviewers (get its na
 Flow:
   1. One docs job writes the Board page from the code → the owner reads it; it merges only then.
   2. A job on Board files gets its brief → `Area page: docs/features/board.md`.
-  3. Board code changes and the page does not → the builder's end check names the page and both ways out, before any review.
+  3. Board code changes and the page does not → the builder's end check (`related` too) names the page and both ways out, before any review.
   4. The builder writes the line, or commits `Area: none, <reason>` → check and ship pass.
 Who can do what: write the page's lines: whoever builds the branch. Say what is wrong on the first page: the owner. Skip the question: the `Area: none` commit line.
 Created / changed: `docs/features/board.md`; lines on it in later pull requests. No spec is moved or removed.
 Ends / cleanup: the knob off: nothing is asked; the page stays as a plain doc.
 Settings: the existing `work.profiles.<name>.docs.fold` (`scripts/lib/config-work.js`): `on` refuses (default), `ask` only prints, `off` says nothing.
 Notifications: the owner gets the first page to read; the refusal goes to the agent.
-Reuse: `scripts/docs/pages.js` (`pagesOf`, `coveringPages`, built for #906, no gate or brief calls them); template `module-note` (`scripts/audit/doc-templates.js`); `scripts/checks/cheap-gates.js` `cheapGates`; `scripts/story/cli-cards.js` `card brief` and `card review`; knob `docs.fold`; the 15 KB doc limit (`scripts/checks/doc-growth.js`); the stale check (`scripts/story/stale-specs.js`, #894). New: `scripts/checks/area-pages.js`.
+Reuse: `scripts/docs/pages.js` (`pagesOf`, `coveringPages`, built for #906, no gate or brief calls them); template `module-note` (`scripts/audit/doc-templates.js`); `scripts/checks/cheap-gates.js` `cheapGates`; `scripts/story/cli-cards.js` `card brief` and `card review`; `scripts/checks/deleted-tests.js` (the `Test dropped:` commit line: the same mechanism as `Area: none`); knob `docs.fold`; the 15 KB doc limit (`scripts/checks/doc-growth.js`); the stale check (`scripts/story/stale-specs.js`, #894). New: `scripts/checks/area-pages.js`.
 Not included: the table below; sorting today's specs (story #1303); a check that reads whether a line matches the code; pages for other areas.
 Open questions: none.
 
-## Measured (26-12, this repository)
-
-| Question | Result | What it says |
-|---|---|---|
-| Spec files | 373 in `docs/specs/` (17 are `-data` files), 4.2 MB | 27 % of the bytes are `## Spec values` |
-| Read again more than 1 day after merge | 234 of 363 specs, 3,984 reads | mostly by agents (builder 1,174; main 511) |
-| Read again more than 7 days after merge | 146 of 221 specs, 1,630 reads | use goes on |
-| Older spec changed by hand later | `## Spec values` lines rewritten or removed in 55 of 358; 61 specs have a replaces or supersedes line | people already carry changes over, sometimes |
-| Named code or rule files that are gone | 87 of 637 | some text is stale; some files may never have been built |
-| Hand sample, one spec (`new-dashboard.md`, 15 values) | 2 stale: value 13 (`/new` beside the old pages), value 10 (reduce motion; now a switch) | one spec is no rate |
-| Last 20 story merges | 15 touched a rule or an older spec; 14 a rule, skill, agent or rules doc | rules are already updated by hand |
-| Board area | 9 of the last 100 merges changed `scripts/dashboard/*.js` without `dashboard-src/board/` | the page must cover the server files too |
-| `docs/features/` today | 4 notes, none with a `Covers:` line | no living page exists yet |
-
-Limits: reads are counts from the session records since 25-11; a later reopen of the same story counts too. Whether a stale line misled anyone was not measured.
-
-Not worth building: code for the just-in-time check (it exists for agreed specs), split code (the 15 KB limit already asks).
+Measured: `area-specs-data.md`.
 
 ## Use cases
 
@@ -75,13 +59,13 @@ Leaving and off:
 
 ## Spec values
 
-1. The first page is `docs/features/board.md`, template `module-note`, second line `Covers: dashboard-src/board/, scripts/dashboard/*.js`. One docs job writes it from today's code, not from old specs; each value is checked against the code, file and line in the hand-off. What looks unintended is listed for the owner, not written as agreed. The owner reads the page before it merges. Over 15 KB it becomes two pages.
+1. The first page is `docs/features/board.md`, template `module-note`, second line `Covers: dashboard-src/board/, scripts/dashboard/data.js, scripts/dashboard/rows.js, scripts/dashboard/new/state.js, scripts/dashboard/story-view.js, scripts/dashboard/placement.js, scripts/dashboard/needs.js, scripts/dashboard/finished.js, scripts/dashboard/done.js, scripts/dashboard/status-band.js, scripts/dashboard/numbers.js, scripts/dashboard/running.js, scripts/dashboard/board-checks.js, scripts/dashboard/story-data.js, scripts/dashboard/story-life.js, scripts/dashboard/plain-words.js` (the server files that decide what the Board shows). One docs job writes it from today's code, not from old specs; each value is checked against the code, file and line in the hand-off. What looks unintended is listed for the owner, not written as agreed. The owner reads the page before it merges. Over 15 KB it becomes two pages.
 2. The page holds what is true on the base branch. A branch that changes what it says writes the new line in the same pull request. Fixes and hotfixes too.
-3. The job card brief and the reviewer brief print `Area page: <file>` for each page that covers the job's files.
-4. When a covered file changed, the page did not and no commit says `Area: none, <reason of at least 4 words>`, then the builder's end check, `trickster check` and ship refuse, naming the page and both ways out. The merge inherits it from the required check run.
-5. A page with a broken `Covers:` line is named by the same check, never silently ignored. Other notes in `docs/features/` are left alone.
+3. One helper `areaLines(root, files)` makes the line `Area page: <file>` for each page that covers the files. Printed by `card brief`, the start lines (`scripts/story/steps-plan.js`, which call `Cards.brief` directly), the Codex input (`scripts/codex/jobs.js`) and `card review`. Files: the card's File paths (`filesOf`) for the first three, the diff's files for `card review`. No card: no line.
+4. A covered file changed and the page did not: the builder's end check (with `builderCheck` `related` too), `trickster check` and ship refuse; the merge inherits it from the required check run. Pages are read at the merge base (a new page is not asked about; deleting one or narrowing its `Covers:` does not silence the check), broken pages at HEAD; changed files, page and reason from the commits, merge base to HEAD. One `Area: none, <reason of at least 4 words>` at the start of a commit-message line clears every page of the branch. Text: `<page>: <first covered file> changed and the page did not`, then `fix: write the new line in <page>, or git commit --allow-empty -m "Area: none, <why, 4 words or more>"`.
+5. A page is a note whose line 1 is `<!-- template: module-note -->` or that has a line starting `Covers:` (any case). Its head: that marker, `Covers:`, the title; `## Folded specs` holds "None yet". It is broken when line 2 is no valid `Covers:` line or a pattern matches no tracked file (a mistyped folder covers nothing and is silent today); the same check names it. Any other note is left alone.
 6. No page with a `Covers:` line: nothing is asked.
-7. Before a story starts it is read against what merged since: still right, change it, already done, or drop it. Only the next three. The owner hears nothing when all is right, and gets one question with the reason when a decision no longer fits. Each check is one story note, `Start check: still right | changed, <why> | already done | dropped, <why>`. The retro counts the notes once there are ten. No new code: for agreed specs `stale-specs.js` already names the touched ones.
+7. Before a story starts it is read against what merged since: still right, change it, already done, or drop it. Only the next three. The main conversation does it (`skills/orchestrate/plan.md`, the line "Specs the base has moved under"). The owner hears nothing when all is right, and gets one question with the reason when a decision no longer fits. Each check is one story note, `trickster story log <id> --kind note "Start check: still right | changed, <why> | already done | dropped, <why>"`. At ten or more such notes the retro reports the count per outcome (one line in `skills/retro/SKILL.md`). No new code: for agreed specs `stale-specs.js` already names the touched ones.
 8. In part one every spec stays in the folder.
 9. Part two starts only if, after five Board stories, the session records show the page was opened. Then a merged story's spec leaves the folder in a later pull request, and only after the story window reads the last commit that held it. A `Folded specs` line on the page maps each removed spec to that commit.
 10. Also part two: a story spec names the lines it adds and drops, matched exactly. A line to drop that is not there at the branch's fork point says "changed since: look again"; a merged part is not judged again. The named lines are part of what the owner agrees; a `CLAUDE.md` line is never agreed unattended.
@@ -110,7 +94,7 @@ None. Answered by the owner on 26-12, all three as recommended:
 
 ## Touches
 
-**Files and callers**: new `scripts/checks/area-pages.js`, called by `cheapGates` in `scripts/checks/cheap-gates.js` (callers: `lanes/check.js`, `lanes/check-github.js`, `lanes/end-check.js`, `lanes/plan-line.js`, `ship/ship.js`; `ship/merge-gate.js` and `ship/ci-merge.js` take only its line lint); `scripts/story/cli-cards.js` `brief` and `review`; `scripts/docs/pages.js` (which broken pages are named); `skills/orchestrate/plan.md`; new `docs/features/board.md`; `docs/specs/docs-structure.md` (mark what this replaces)
+**Files and callers**: new `scripts/checks/area-pages.js`, called by `scripts/lanes/end-check.js` (its `related` branch returns before `cheapGates`) and by `cheapGates` in `scripts/checks/cheap-gates.js` (callers: `lanes/check.js`, `lanes/check-github.js`, `lanes/end-check.js`, `lanes/plan-line.js`, `ship/ship.js`; `ship/merge-gate.js` and `ship/ci-merge.js` take only its line lint); `scripts/story/builder-check.js` (the card text for `related` gets the exception); `scripts/story/cli-cards.js` `brief` and `review`; `scripts/story/steps-plan.js` (start lines); `scripts/codex/jobs.js` (Codex input); `scripts/docs/pages.js` (`areaLines`, which pages are broken); `skills/orchestrate/plan.md`; `skills/retro/SKILL.md`; new `docs/features/board.md`; `docs/specs/docs-structure.md` (mark what this replaces)
 **Gone or changed**: changed `docs.fold` meaning (part 3); changed, from #906: the builder writes the page's lines, no docs agent folds after a batch (parts 1 and 3)
 **Old tests**:
 
@@ -121,14 +105,15 @@ None. Answered by the owner on 26-12, all three as recommended:
 
 **Lanes**: docs, story, unit (not tried: which lanes the files select).
 **Build items**: 4.
-**In flight**: `gh pr list` showed no open PR on 26-12. #1303 (audit topic old specs) comes after. #927 (gates read folded specs): its `Pages:` brief line is value 3 here, the rest belongs to part two.
+**In flight**: PR 704 merges today (`check-github.js`, `ship.js`). #1386 also declares `scripts/checks/cheap-gates.js` and lands first. #1303 (audit topic old specs) comes after. #927 (gates read folded specs): its `Pages:` brief line is value 3 here, the rest belongs to part two.
 
 ## Alternatives and non-goals
 
 | Option | Verdict |
 |---|---|
 | The whole 25-12 design in one story | question 1: a writer and a gate with a removal, before anyone reads a page |
-| `docs/specs/docs-structure.md` (#906, agreed 12-12) | its page and template are reused; it stalled with no page and no reader. Its fold list (`scripts/docs/fold.js`) has no caller and stays untouched |
+| `docs/specs/docs-structure.md` (#906, agreed 12-12) | its page and template are reused; it stalled with no page and no reader. `docs.fold` now drives the area check; its fold list (`foldList`, `scripts/docs/fold.js`) has no caller and keeps reading the knob until part two |
+| The builder writes the line, though 12-12 declined it (parallel builds meet on one page) | accepted now: the line comes with the change that makes it true, and no docs agent has to run; two builds on one line meet as a git conflict, which the later one settles (how often: not measured) |
 | A page that starts nearly empty | out: agents would still open the old specs and form no habit |
 | Change notes in `docs/changes/` as the carrier | out: they say what changed, not what is true |
 | Seam to #1303 | #1306 keeps new changes true; #1303 sorts the files that exist and asks before each change |
@@ -155,11 +140,12 @@ New: the brief line `Area page:`, the commit line `Area: none, <reason>`, the re
 ## Test plan
 
 Journey area-pages (`test/docs/docs-structure.test.js`):
-  1. A page and a card on covered files → card brief and card review print `Area page:`
-  2. Refused: covered code, page unchanged → check and ship name page and ways out; with the line, or `Area: none, only moves code around`, both pass
-  3. Refused: a reason under 4 words; a page with a broken `Covers:` line is named
-  4. No page, knob `off` → nothing asked; knob `ask` → printed, passes; a plain note in `docs/features/` → not named
-Rules (unit tests): covered paths with Windows separators; a server file matched by `scripts/dashboard/*.js`; a page changed only by another branch does not count.
+  1. A page and a card on covered files → card brief, the start line and card review print `Area page:`
+  2. A Codex job on covered files → its input has `Area page:`
+  3. Refused: covered code, page unchanged → check, ship and the end check with `related` name page and ways out; with the line, or `Area: none, only moves code around`, both pass
+  4. Refused: a reason under 4 words; a page with a broken `Covers:` line or a pattern matching no file is named
+  5. No page, knob `off` → nothing asked; knob `ask` → printed, passes; a plain note in `docs/features/` → not named
+Rules (unit tests): covered paths with Windows separators; a server file named in `Covers:`; a page changed only by another branch does not count.
 First real run: the Board page, read by the owner, then the first Board story after it.
 Test files: `test/docs/docs-structure.test.js`, `test/unit/docs-structure.test.js`
 
@@ -175,5 +161,13 @@ Critic: spec-reviewer 26-12 at 40aa9f2b, 8 findings
 - 7: → Spec value 10
 - 8: → Spec value 7
 
+Critic: spec-reviewer 26-12 at 8feac0812, 6 findings, read as the builder
+- 1: → Spec value 3
+- 2: → Spec value 5
+- 3: → Spec value 4
+- 4: → Spec value 4
+- 5: → Spec value 2
+- 6: → Spec value 7
+
 ## Status
-26-12: reworked after the critic, not agreed. Next: the owner's Q&A on the three questions; the values changed, so a last read by a new critic first.
+26-12: agreed 26-12; the second reader's 6 findings written in. Next: tests first.
