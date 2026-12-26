@@ -178,7 +178,7 @@ After the build: repeat the 60 s measure and report the three target numbers, wi
 
 ## Status
 
-26-12: Fix 1 to 5 implemented; the four original regressions now pass (baseline: 14/18). The required batch passes 54/54, related batches pass 130/130 and 36/36, and the remaining dashboard batch passes 661/662: one GitHub Checks case timed out waiting for both Now rows, with no page errors.
+Built 26-12, not yet merged. Fix 1 to 5 implemented; the four original regressions now pass (baseline: 14/18). The required batch passes 54/54, related batches pass 130/130 and 36/36, and the remaining dashboard batch passes 661/662: one GitHub Checks case timed out waiting for both Now rows, with no page errors.
 
 The unchanged failing case passes in isolation with both the starting implementation and the changed implementation (1/1 each); the full-run failure remains unresolved. The lane wrapper refused this clone's unapproved docs lane, so verification used Node directly with serial test files and writable temporary folders.
 
