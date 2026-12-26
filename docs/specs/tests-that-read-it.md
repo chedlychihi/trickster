@@ -106,7 +106,7 @@ Journey lane-reads (`test/unit/lane-reads.test.js`), in throwaway projects:
   5. A version-only change adds nothing; the merge gate plans as the check does and saves no green for a reader run.
   6. A local-route project: `check` and `ship` run a reader lane, finish, stay complete and post; no green is saved for it.
 Rules (unit tests): path and template forms, folder and base name, comments, the root check, a lane named `_reads` refused; on this repo's tree the two real changes select `test/lib/night-over-questions.test.js` and `test/codex/faster-ship.test.js`; `skills/orchestrate/modes.md` selects `test/lib/night-start.test.js`.
-Test files: `test/unit/lane-reads.test.js`
+Test files: `test/unit/lane-reads.test.js`, `test/unit/lane-reads-rules.test.js`
 
 ## Critique
 - 1: → Spec value 1
@@ -120,4 +120,4 @@ Test files: `test/unit/lane-reads.test.js`
 Owner: agreed 26-12, values 9f7c1158, main f76c8e355
 
 ## Status
-Draft, not built. Build items: (1) `readers.js`, (2) planner and callers, (3) the `_reads` job, printed lines, `docs/checks.md`.
+Draft, not built; tests first: beb730480. Build items: (1) `readers.js`, (2) planner and callers, (3) the `_reads` job, printed lines, `docs/checks.md`.
