@@ -2,10 +2,10 @@
 # Board tiles (#1411)
 
 Feature: the board's sections are tiles you place and size yourself.
-Targets: `docs/specs/pictures/board-tiles-part-grip.png@819fb4f`, `docs/specs/pictures/board-tiles-part-bar.png@3e4914d`, `docs/specs/pictures/board-tiles-part-move.png@69e06b9`, `docs/specs/pictures/board-tiles-part-narrow.png@3289b28`, `docs/specs/pictures/board-tiles-part-outline.png@ec7de62`
+Targets: `docs/specs/pictures/board-tiles-part-grip.png@99a20ca`, `docs/specs/pictures/board-tiles-part-bar.png@9625a75`, `docs/specs/pictures/board-tiles-part-move.png@f745979`, `docs/specs/pictures/board-tiles-part-narrow.png@03e9044`, `docs/specs/pictures/board-tiles-part-outline.png@7297cb4`
 Way: long
 States: full docs/specs/pictures/board-tiles-part-narrow.png; empty docs/specs/pictures/board-tiles-part-narrow.png; narrow docs/specs/pictures/board-tiles-part-narrow.png
-Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@3e4914d (one more entry under a line, greyed with its reason under 900 px); variant grip docs/specs/pictures/board-tiles-part-grip.png@819fb4f (shows at rest, moves by pixels, says px); variant section row docs/specs/pictures/board-tiles-part-narrow.png@3289b28 (its words stand under the title under 786 px); new edit bar docs/specs/pictures/board-tiles-part-bar.png@3e4914d (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@69e06b9 (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@3e4914d (nearest grip: one direction only)
+Components: same section; same list foot; same button; variant View menu docs/specs/pictures/board-tiles-part-bar.png@9625a75 (one more entry under a line, greyed with its reason under 900 px); variant grip docs/specs/pictures/board-tiles-part-grip.png@99a20ca (shows at rest, moves by pixels, no size word); variant section row docs/specs/pictures/board-tiles-part-narrow.png@03e9044 (its words stand under the title under 786 px); new edit bar docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest toast: that one leaves by itself); new move grip and drop line docs/specs/pictures/board-tiles-part-move.png@f745979 (nearest divider: it sizes, never places); new tile corner docs/specs/pictures/board-tiles-part-bar.png@9625a75 (nearest grip: one direction only)
 Goal: the owner arranges the board to fit their screen and the page never breaks.
 Concepts: problem fixed layout; design tiled dashboard, direct manipulation, edit mode; implementation column spans, local persistence, pointer capture; code shared component
 What it is: You put the board's sections side by side, reorder them and drag their height and width.
@@ -62,7 +62,7 @@ A tile shorter than its resting content has one scroll box, its body (`.s-body`)
 | Agents and reports, Done | both halves, equal rows |
 | Plan | Next |
 
-After that nothing shrinks: the body scrolls. Extra height shows whole rows; the rest is air above the foot.
+After that nothing shrinks: the body scrolls. Extra height shows whole rows; the rest is air above the foot, which stands on the lower edge. A list never says "n more" while the rows it hides would fit. The scroll box ends above the grip.
 
 ## What moves
 | Action | Result |
@@ -78,7 +78,7 @@ After that nothing shrinks: the body scrolls. Extra height shows whole rows; the
 ## Empty, hidden, narrow
 - Needs you with nothing waiting is not drawn, in edit mode too; a place left empty gives its width away; nothing saved changes.
 - An empty Checks, Agents or Done stays, closed, and moves and widens.
-- Tile under 1000 px: the header's middle leaves (today's rule). Under 480 px: the lead story leaves; a list row keeps sign, title and button.
+- Tile under 1000 px: the header's middle leaves (today's rule). Under 480 px: the lead story leaves; a list row keeps sign, title and button, and Needs you the question without its number.
 - Dividers between halves stay away under 786 px of tile width, where halves stand under each other (Done: today 1000).
 - Board under 900 px: one column in the saved order, a stack top to bottom. Height grips stay and set that tile's height; `rows` is untouched.
 - There "Edit layout" stands greyed in the menu with "needs a wider window"; lines between places and corners are gone.
@@ -255,5 +255,5 @@ Test files: `test/dashboard/board-tiles.test.js`, `test/dashboard/board-resize.t
 
 ## Status
 
-- 26-12: the five sheets are drawn, improved once by their drafter; the draft read and the owner's look are open.
+- 26-12: the five sheets are drawn, read by a new agent and improved (`Draft read:`); the owner's look is open.
 - 26-12: critic's 8 findings taken. Settled: a short card reaches the row's height, Esc keeps, narrow uses the saved order. No build.
