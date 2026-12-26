@@ -56,7 +56,7 @@ test("take: after an agent's unrelated shell call the main conversation's passes
   const call = (command, agent = {}) => spawnSync(process.execPath, [GUARD], { cwd: p.wt, env: p.env, encoding: "utf8", windowsHide: true,
     input: JSON.stringify({ cwd: p.wt, hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command }, ...agent }) });
   const { logCall, storyText } = require("../../scripts/story/call-log");
-  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story notes --for 20 --take 50.1", undefined, { agent: true }), now: Date.now() - 5000 }); // earlier than the main call also on a fast machine
+  logCall(p.state, { agent: "builder", cmd: storyText("node -e x # trickster story notes --for 20 --take 50.1", { agent: true }), now: Date.now() - 5000 }); // earlier than the main call also on a fast machine
   const refused = p.cli(["notes", "--for", "20", "--take", "50.1"]);
   assert.notEqual(refused.status, 0, refused.stdout);
   assert.match(refused.stderr, /main conversation/i);
