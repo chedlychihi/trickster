@@ -69,7 +69,7 @@ test("records are read with the run log free and under the count's own lock; a r
   assert.ok(C.rows(state).some((row) => row.agentId === "meanwhile"), "the meanwhile row is kept");
 });
 
-test("--story keeps shared work to one line; --since gives many runs one line per kind; numbers are short", { timeout: 120000 }, (t) => {
+test("--story keeps shared work to one line; --since gives one row per story and one shared; numbers are short", { timeout: 120000 }, (t) => {
   const { p, state, record } = setup(t);
   record.user(1); record.answer(2, "a", { output: 101 });
   C.addRows(state, C.agentRow({ tokens: C.tokens(3300000, 114000), agentId: "big" }),
@@ -82,10 +82,90 @@ test("--story keeps shared work to one line; --since gives many runs one line pe
   assert.match(asked, /not tied to one story.*1 of 1 measured answers \(100%\).*8 agent runs/i);
   assert.match(asked, /\| 3\.3M \| 114k \|/);
   const since = C.runs(p.main, "--since", "7d");
-  assert.ok(!since.includes("two0") && !since.includes("none0"), since);
-  assert.match(since, /\| agent, 8 runs \| 8 min \| 0 \| 808 \|/);
-  assert.match(since, /\| agent, 8 runs \| 8 min \| 0 \| 5656 \|/);
+  assert.ok(!since.includes("two0") && !since.includes("none0") && !since.includes("big"), since);
+  assert.match(since, /^\| Story \| Agents \| Main conversation \| Codex \| Checks \| Written \| Re-read \|$/m);
+  assert.match(since, /^\| #2 \| 8 min \| - \| - \| - \| 808 \| 0 \|$/m);
+  assert.match(since, /^\| shared \| 8 min \| [^|]+ \| - \| - \| 5757 \| 0 \|$/m);
+  assert.equal(since.split("\n").filter((line) => /^\| (#\d+|shared) /.test(line)).length, 3, since);
+  assert.match(since, /main conversation is counted by whole UTC days/i);
+  assert.doesNotMatch(asked, /whole UTC days/i);
 });
+
+test("an overview cell says how many runs its sum lacks, and Codex time stands beside it", { timeout: 120000 }, (t) => {
+  const { p, state } = setup(t);
+  C.addRows(state, C.agentRow({ tokens: C.tokens(301, 302) }), C.agentRow({ agentId: "bbb", seconds: null }),
+    { kind: "codex", story: 1, seconds: 120, tokens: { total: 999 }, at: new Date().toISOString() },
+    { kind: "check", for: 1, sha: "abc", status: "green", seconds: 780, at: new Date().toISOString() });
+  assert.match(C.runs(p.main, "--since", "7d"),
+    /^\| #1 \| 1 min \(without 1 run\) \| - \| 2 min \| 13 min \| 301 \(without 1 run\) \| 302 \(without 1 run\) \|$/m);
+});
+
+test("a Claude Code entry of its own (<synthetic>) is no answer: no time, no tokens", { timeout: 120000 }, (t) => {
+  const { p, state, record } = setup(t);
+  const entry = JSON.parse(record.answerLine(3601, "own", { output: 512 }));
+  entry.message.model = "<synthetic>";
+  record.user(1); record.answer(2, "a", { output: 101 });
+  record.add(`${JSON.stringify(entry)}\n`);
+  C.runs(p.main);
+  const main = C.rows(state).filter((row) => row.kind === "main");
+  assert.deepEqual(main.map((row) => [row.answers, row.seconds, row.tokens.output]), [[1, 1, 101]]);
+});
+
+test("built in the main conversation counts it first: no run had to read it before", { timeout: 120000 }, (t) => {
+  const { p, state, record } = setup(t);
+  record.user(1); record.answer(2, "a", { output: 101 }, "trickster story show 1");
+  const done = C.cli(p.main, ["story", "fact", "1", "built", "--force", "built here"], { CLAUDE_CODE_SESSION_ID: "chat" });
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(fs.readFileSync(path.join(state, "untold-facts-chat.jsonl"), "utf8"), /built in \d+ s/);
+});
+
+test("a check has no tokens by nature: it shows - and is missing only when its time is", { timeout: 120000 }, (t) => {
+  const { p, state } = setup(t);
+  const check = { kind: "check", for: 1, sha: "abc", lanes: ["unit"], status: "green", seconds: 780, at: new Date().toISOString() };
+  C.addRows(state, C.agentRow({ tokens: C.tokens(301, 302) }), check);
+  const out = C.runs(p.main, "--story", "1");
+  assert.match(out, /\| check subtotal \| 13 min \| - \| - \| - \| - \|/);
+  assert.doesNotMatch(out, /without \d+ run/);
+  const { tokenLine } = require("../../scripts/lib/cost");
+  const ctx = { config: { work: { profiles: { normal: { runTokens: "on" } } } } };
+  assert.equal(tokenLine(ctx, [check]), "");
+  assert.doesNotMatch(tokenLine(ctx, [{ kind: "agent", tokens: C.tokens(301, 302) }, check]), /without/);
+});
+
+test("Total used is a column only beside a Codex row, and - for the others", { timeout: 120000 }, (t) => {
+  const { p, state } = setup(t);
+  C.addRows(state, C.agentRow({ tokens: C.tokens(301, 302) }));
+  assert.doesNotMatch(C.runs(p.main, "--story", "1"), /Total used/);
+  C.addRows(state, { kind: "codex", story: 1, seconds: 120, tokens: { total: 999 }, at: new Date().toISOString() });
+  const out = C.runs(p.main, "--story", "1");
+  assert.match(out, /Total used/);
+  assert.match(out, /^\| agent builder aaa \| 1 min \| 0 \| 301 \| 302 \| 0 \| - \|$/m);
+});
+
+test("a command asking runs for two stories names both, so its answer is shared", () => {
+  const { storiesOf } = require("../../scripts/lib/cost-commands");
+  assert.deepEqual(storiesOf("trickster runs --story 1 2 --since 7d"), [1, 2]);
+  assert.deepEqual(storiesOf("trickster runs --story 1 --since 7d"), [1]);
+});
+
+test("a line over the limit is dropped while reading, and the read position still passes it", { timeout: 120000 }, (t) => {
+  const { p, state, record } = setup(t);
+  const { lines } = require("../../scripts/lib/transcript");
+  const file = path.join(p.dir, "long é.jsonl"), long = "é".repeat(2 * 1024 * 1024);
+  fs.writeFileSync(file, ["one", long, "two", long].join("\n"));
+  const dropped = [];
+  assert.deepEqual([...lines(file, { max: 1024 * 1024, dropped: (bytes) => dropped.push(bytes) })], ["one", "two"]);
+  assert.deepEqual(dropped, [Buffer.byteLength(long)]);
+  const huge = JSON.parse(record.answerLine(4, "huge", { output: 512 }));
+  huge.pad = "x".repeat(5 * 1024 * 1024);
+  record.user(1); record.answer(2, "a", { output: 101 });
+  record.add(`${JSON.stringify(huge)}\n`);
+  C.runs(p.main);
+  assert.equal(C.mainSum(state, null), 101);
+  const { sessions } = JSON.parse(fs.readFileSync(path.join(state, "main-read.json"), "utf8"));
+  assert.equal(Object.values(sessions)[0].end, fs.statSync(record.file).size);
+});
+
 
 test("a count that fails stops neither `runs` nor a built fact", { timeout: 120000 }, (t) => {
   const { p, state, record } = setup(t);

@@ -132,8 +132,8 @@ test("a resumed agent counts each token once, also past a run without tokens and
   const cut = C.runs(s.p.main, "--since", "7d");
   assert.ok(C.shows(cut, 333) && C.shows(cut, 555), cut);
   assert.ok(!C.shows(cut, 444) && !C.shows(cut, 777), cut);
-  assert.match(cut, /\b11 min\b/, "seconds as written");
-  assert.match(cut, /not measured/);
+  assert.match(cut, /\| 16 min \|/, "seconds as written: 5 and 11 min");
+  assert.match(cut, /without 1 run/);
 });
 
 test("a resumed agent whose earlier row has expired shows not measured, never the whole record", { timeout: 120000 }, (t) => {
