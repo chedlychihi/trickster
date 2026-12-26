@@ -52,7 +52,8 @@ for (const [form, [args, command = typed(args), extra = {}]] of Object.entries(F
 }
 
 const CALL = typed(decision("keep the cart"));
-const AGENT_TYPES = { plain: CALL, "after sleep 40": `sleep 40; ${CALL}`, "inside bash -c": `bash -c "trickster story log 1 --kind decision --source chat 'keep the cart'"` };
+const AGENT_TYPES = { plain: CALL, "after sleep 40": `sleep 40; ${CALL}`, "inside bash -c": `bash -c "trickster story log 1 --kind decision --source chat 'keep the cart'"`,
+  "glued to a bracket": `(sleep 40; trickster story log 1 --source chat "keep the cart" --kind decision)`, "glued to a redirect": `trickster story log 1 --source chat "keep the cart" --kind decision>out.txt` };
 for (const [how, command] of Object.entries(AGENT_TYPES)) {
   test(`the hook refuses an agent's typed decision call: ${how}`, { timeout: 120000 }, (t) => {
     const p = setup(t);
