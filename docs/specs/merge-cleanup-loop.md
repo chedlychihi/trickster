@@ -82,16 +82,7 @@ Leaving and off:
 
 | Part | One concern | Build items |
 |---|---|---|
-| A, built now, changes no owner rule | what a merge leaves from now on | 4: hand-offs (value 1); record and retry (2, 3); stale lock (4); time limit and deletions reason (4) |
-| B, not built | the old pile and story branches | waits for open questions 1-3 |
-
-Part B, on the owner's yes:
-
-| Item | What | Condition |
-|---|---|---|
-| Stop opening story branches | `open` returns nothing unless the owner typed `on` | must not change only `storyBranchOf`: `ruleOf` keeps the frozen rule, and a reopened story would be refused as "missing" |
-| Old backlog | one shown list, one yes; needs "any ancestor of the merged head" for that run | value 1 of this spec merged first |
-| 23 story branches | one shown list, one yes (story-branches G16), GitHub refs API, others listed with reason | head in the base and equal to the sha in the `story-branch` fact |
+| A | what a merge leaves from now on: hand-offs, record and retry, stale lock, time limits | 4 |
 
 ## Touches
 
@@ -104,7 +95,7 @@ Part B, on the owner's yes:
 | `scripts/story/cleanup.js` | reads and drops records, prints moved hand-offs | `bin/trickster.js`, `orchestrate.js` |
 | `scripts/story/worktrees.js` | `remove` through `dropFolder`, time limit | `bin/trickster.js`, `cleanup.js` |
 
-**Gone or changed**: changed `removeFolder` (`carryOut`, `remove`) → `dropFolder`.
+**Gone or changed**: changed `removeFolder` (A).
 
 **Old tests**
 
@@ -117,6 +108,16 @@ Part B, on the owner's yes:
 **Build items**: 4.
 **In flight**: PRs 687 and 688 touch none of these files (critic).
 **Docs**: `docs/specs/own-cleanup.md` values 2 and 3, `skills/worktree/SKILL.md`, `skills/project-cleanup/SKILL.md`.
+
+## Later: part B, waits for open questions 1-3
+
+Part B, on the owner's yes:
+
+| Item | What | Condition |
+|---|---|---|
+| Stop opening story branches | `open` returns nothing unless the owner typed `on` | must not change only `storyBranchOf`: `ruleOf` keeps the frozen rule, and a reopened story would be refused as "missing" |
+| Old backlog | one shown list, one yes; needs "any ancestor of the merged head" for that run | value 1 of this spec merged first |
+| 23 story branches | one shown list, one yes (story-branches G16), GitHub refs API, others listed with reason | head in the base and equal to the sha in the `story-branch` fact |
 
 ## Alternatives and non-goals
 
@@ -170,19 +171,19 @@ Test files: `test/ship/merge-cleanup-loop.test.js`
 
 Critic: spec-reviewer 26-12 at 2abf9c8a, 8 findings
 
-1. Story folders are deleted with hand-offs found nowhere else → Spec value 1
-2. Nothing holds the first run after the fix → Spec values 2 and 3; declined: a rule number in `cleanup-ran.json`, since part A widens nothing
-3. Stop opening story branches, drop the delete code → delete code dropped; owner: open question 1
-4. The delete broke G16 and allowed a head outside the base → delete code dropped; part B needs the base, the recorded sha and the yes
-5. The cause is narrower: the sweep does not know `from` → Spec value 2
-6. The merge cleans up before the story is done → declined: moot, part A has no story branch value
-7. The lock fix covers half the interrupted cases → Spec value 4
-8. Printing every GitHub branch changes own-cleanup value 4 → declined: moot, that value is dropped
+- 1: Story folders are deleted with hand-offs found nowhere else → Spec value 1
+- 2: Nothing holds the first run after the fix → Spec values 2 and 3; declined: a rule number in `cleanup-ran.json`, since part A widens nothing
+- 3: Stop opening story branches, drop the delete code → delete code dropped; owner: open question 1
+- 4: The delete broke G16 and allowed a head outside the base → delete code dropped; part B needs the base, the recorded sha and the yes
+- 5: The cause is narrower: the sweep does not know `from` → Spec value 2
+- 6: The merge cleans up before the story is done → declined: moot, part A has no story branch value
+- 7: The lock fix covers half the interrupted cases → Spec value 4
+- 8: Printing every GitHub branch changes own-cleanup value 4 → declined: moot, that value is dropped
 
 Critic: spec-reviewer 26-12 at 203538fd, 2 findings
 
-1. Value 4 contradicts "no record, no change" → Spec value 3 names the exception
-2. Only the current profile's hand-off folder is moved → Spec value 1
+- 1: Value 4 contradicts "no record, no change" → Spec value 3 names the exception
+- 2: Only the current profile's hand-off folder is moved → Spec value 1
 
 ## Status
 
