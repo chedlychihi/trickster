@@ -136,6 +136,8 @@ test("with auto merge on a merge row stays only where the merge waits for the ow
   const on = { autoMerge: entry("on") };
   assert.deepEqual(await rows({}), [4, risky.id, owners.id, moved.id], "auto merge off: every one waits");
   assert.deepEqual(await rows(on), [risky.id, owners.id], "auto merge on: the risky one and the owner's refused one");
+  ownerRefusals(where.dir, [{ ...risky, risky: true }, owners, { ...moved, head: "f".repeat(40) }]);
+  assert.deepEqual(await rows(on), [risky.id, owners.id], "a risky refusal also carries owner: true");
   assert.deepEqual(await rows({ ...on, riskyMerge: entry("on") }), [owners.id], "risky merge on");
   assert.deepEqual(await rows({ ...on, nightRun: nightEntry() }), [owners.id], "a night run");
 });

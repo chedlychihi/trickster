@@ -164,7 +164,7 @@ test("with auto merge on a `merge PR` line stays only where the merge waits for 
     p.record(id, "approved", { sha: head, pr: 100 + id });
     return { id, pr: 100 + id, head };
   };
-  const [, , owners, moved] = [1, 2, 3, 4].map(merging);
+  const [, risky, owners, moved] = [1, 2, 3, 4].map(merging);
   p.patch(2, { route: { path: "risky", by: "owner" } });
   ownerRefusals(p.state, [owners, { ...moved, head: "f".repeat(40) }]); // the last refusal is of an older head
   const lines = (switches) => {
@@ -176,6 +176,8 @@ test("with auto merge on a `merge PR` line stays only where the merge waits for 
   const on = { autoMerge: entry("on") };
   assert.deepEqual(lines({}), [1, 2, 3, 4], "auto merge off: every one waits");
   assert.deepEqual(lines(on), [2, 3], "auto merge on: the risky one and the owner's refused one");
+  ownerRefusals(p.state, [{ ...risky, risky: true }, owners, { ...moved, head: "f".repeat(40) }]);
+  assert.deepEqual(lines(on), [2, 3], "a risky refusal also carries owner: true");
   assert.deepEqual(lines({ ...on, riskyMerge: entry("on") }), [3], "risky merge on");
   assert.deepEqual(lines({ ...on, nightRun: nightEntry() }), [3], "a night run");
 });
