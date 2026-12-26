@@ -70,7 +70,8 @@ test("each kind of story has its own words, a story not started none, and nothin
   const add = (title) => H.add(where, { title, kind: "feature" }, undefined, true).id;
   const closed = add("Dropped"), older = add("Old one"), untimed = add("No times");
   H.patch(where, closed, { stage: "done", resolution: { kind: "wont-do", reason: "No need", by: "you", at: H.ago(1000) } });
-  H.patch(where, older, { stage: "done", addedAt: H.ago(40 * 86400000) });
+  // done only with a resolution: the store puts a bare stage back to "todo"
+  H.patch(where, older, { stage: "done", addedAt: H.ago(40 * 86400000), resolution: { kind: "wont-do", reason: "No need", by: "you", at: H.ago(1000) } });
   working(where, { story: 3, from: 11.7 });
   run(where, "builder", 41 * MIN, 90, { story: closed });
   run(where, "builder", null, 40, { story: untimed });
@@ -171,7 +172,7 @@ test("a running agent, also a resumed one, is a second row and in no total until
   const { where, open, time } = await served(t);
   run(where, "builder", 4 * MIN, 30, { story: 3, id: "b1" });
   working(where, { story: 3, from: 20, id: "b1" });
-  H.fact(where, 3, "approved", { ago: 1000 });
+  H.fact(where, 3, "hold", { ago: 1000 }); // a main point, so History folds the day's runs into one line
   assert.equal((await time(3))?.agentSeconds, 4 * MIN);
   const page = await open(3);
   assert.match(await sentence(page), /Agents ran 4 min\.$/);
