@@ -38,6 +38,18 @@ function runGates(input, gates, io) {
     try { behind = require("./behind-rtk").readings(command, { powershell: /^powershell$/i.test(String(input.tool_name)) }); } catch (error) { crash("the rtk reading", error); }
   }
   const refuse = (name, message, rule) => { io.err(message); io.cause?.(name, rule || message); return 2; };
+  // #1371: and the line, and each rtk reading, with its redirects out of the way (redirects.js)
+  const extra = behind.lines.map((line) => ({ line, rtk: true }));
+  if (typeof command === "string") {
+    try {
+      const { joined, dropped } = require("./redirects"), powershell = /^powershell$/i.test(String(input.tool_name));
+      require("./git-flags-parse").clock.start = performance.now(); // an earlier hook of this process may have spent the budget
+      for (const [at, one] of [command, ...behind.lines].entries()) {
+        const next = joined(one, powershell); // and without the redirects before words: </dev/null git commit -n hides the verb
+        for (const line of [next, dropped(next ?? one, powershell, true)]) if (line !== null) extra.push({ line, rtk: at > 0 });
+      }
+    } catch (error) { crash("the redirect reading", error); }
+  }
   if (behind.unclear) return refuse("rtk", `Blocked: an rtk call in this line could not be read to its end (too many rtk in a row). ${NOTE}\n`);
   for (const gate of gates) {
     let result;
@@ -45,11 +57,14 @@ function runGates(input, gates, io) {
     if (result?.code === 2) return refuse(gate.name, result.message || `Blocked by ${gate.name}\n`, result.rule || result.message || `Blocked by ${gate.name}`);
     if (result?.context) contexts.push(result.context);
     if (result?.ask) ask = result.ask;
-    for (const line of behind.lines) {
-      if (Date.now() > deadline) return refuse("rtk", `Blocked: the line behind rtk took too long to read. ${NOTE}\n`);
+    for (const { line, rtk } of extra) {
+      if (Date.now() > deadline) {
+        return behind.lines.length ? refuse("rtk", `Blocked: the line behind rtk took too long to read. ${NOTE}\n`)
+          : refuse("redirect", "Blocked: the line with a redirect took too long to read; run each command as its own call.\n");
+      }
       let again;
       try { again = gate.check({ ...input, tool_input: { ...input.tool_input, command: line } }); } catch (error) { crash(gate.name, error); continue; }
-      if (again?.code === 2) { const message = again.message || `Blocked by ${gate.name}\n`; return refuse(gate.name, `${message.endsWith("\n") ? message : `${message}\n`}${NOTE}\n`, again.rule || message); }
+      if (again?.code === 2) { const message = again.message || `Blocked by ${gate.name}\n`; return refuse(gate.name, rtk ? `${message.endsWith("\n") ? message : `${message}\n`}${NOTE}\n` : message, again.rule || message); }
     }
   }
   // a gate that did not finish checked nothing: a commit or a push is refused (like pinned.js's timeout)
