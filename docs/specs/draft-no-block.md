@@ -25,13 +25,11 @@ Another person or machine: a branch found only as `origin/…` counts as built, 
 Leaving and off: `planner.overlap=warn` still turns every refusal into a warning → test: draft
 
 ## Parts
-
 | Part | One concern | Build items |
 |---|---|---|
 | A | A draft warns and no longer refuses | 4 |
 
 ## Spec values
-
 1. A story with nothing built never refuses another story's card save, card brief or ship, and needs no trial merge there. It gives one warning per story and file: `Warning: #<d> has nothing built and declares <file>; it must look again before it starts`.
 2. A story has nothing built only when all four rows are true. Anything git or gh cannot tell counts as built. A running or finished test-writer is no build: it writes tests only, and the built story's card save checks again.
 
@@ -49,7 +47,6 @@ Leaving and off: `planner.overlap=warn` still turns every refusal into a warning
 7. "Nothing built?" is asked only for a story that has a clashing file.
 
 ## Touches
-
 **Files and callers**: `scripts/story/overlap.js` (`quiet`; `scan` finds the clashes first and returns `drafts` beside `hits`, on its early return too; `decide`; `undeclaredChanges`; callers `card-list.js`, `cli-cards.js`, `ship.js`, `end-check.js`, `base-sync.js`, `answers.js`); `scripts/ship/base-sync.js` (`touching`: `hits` plus `drafts`); `scripts/map/answers.js` (lists both); `docs/specs/parallel-builds.md`; `docs/specs/checked-waits.md`; `docs/changes/1367-draft-no-block.md`.
 **Gone or changed**: changed `function quiet` (A); changed `item.freed` (A)
 **Old tests**:
@@ -67,7 +64,6 @@ Leaving and off: `planner.overlap=warn` still turns every refusal into a warning
 **In flight**: the branches of #1223, #1247, #1306 and #1351 change none of these files (checked 26-12).
 
 ## Alternatives and non-goals
-
 Seen 26-12:
 
 | Stopped | By | What the stopping story held |
@@ -86,7 +82,6 @@ Seen 26-12:
 Non-goals: no new setting; no note on the draft; no change to merge, review or CI gates; no dashboard line.
 
 ## Design probe
-
 Uncovered: the two limits under `Not included:`.
 General form: one test "nothing built" in `overlap.js`, used by every check through `scan`.
 Wins: no hold is needed to free finished work.
@@ -95,18 +90,15 @@ Changeability: the four conditions live in `quiet`.
 Loop: a warning over a draft opens it; catch-up after a merge names each agreed spec the merge touched, and card save refuses a stale spec, which closes it; those two notice it.
 
 ## Rollout
-
 No config or state format change. An older pinned copy refuses as before. Undo: revert.
 
 ## Contract
-
 - New: the warning of value 1.
 - Kept: `refused: #<other> declares <file>` and its fold lines, `Undeclared change:`, the catch-up lines, exit codes, `planner.*`.
 - `trickster map touches`: still lists drafts.
 - Route: risky, because `scripts/ship/base-sync.js` is in `LIGHT_EXCLUDED` (`scripts/ship/**`). The check plans work (`planner.overlap`) and is none of the safety gates `CLAUDE.md` lists.
 
 ## Test plan
-
 Journey draft (test/story/overlap-draft.test.js):
   1. a draft (spec and tests, no card), another card save on its file → exit 0, one warning
   2. a draft with a card, committed code, uncommitted code, only `origin/…`, an open PR, or an unreadable `origin` → refused as today; no `origin` remote → warned
@@ -128,5 +120,4 @@ Critic: spec-reviewer 26-12 at f3eb6724, 8 findings
 - 8: the incident evidence and the test-writer case → Spec value 2
 
 ## Status
-
 Critiqued at f3eb6724 and revised 26-12; not agreed, nothing built. Open questions: none.
