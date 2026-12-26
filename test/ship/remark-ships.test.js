@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const path = require("node:path");
 const { world } = require("../helpers/next-step");
 const { shipping, read, put } = require("../helpers/ship");
 const { keep } = require("../../scripts/hooks/agents-entry");
@@ -43,16 +44,33 @@ test("an older report with concerns and no open: line ships when its end check i
   assert.equal(p.rows().length, 1);
 });
 
-test("a hand-back's open line is read in every markdown form and kept for the agent's stop", T, () => {
-  for (const line of ["open: a red lane", "- open: a red lane", "**open:** a red lane", "**open**: a red lane", "`open: a red lane`", "> open: a red lane", "- **open:** a red lane"]) {
+// one row a form: the report's lines → what the agent's stop reads (null: the report says nothing)
+const FORMS = [
+  ...["open: a red lane", "- open: a red lane", "**open:** a red lane", "**open**: a red lane", "`open: a red lane`", "> open: a red lane",
+    "- **open:** a red lane", "| open: a red lane |", "| open | a red lane |", "| **open** | a red lane |", "## Open\n\n- a red lane",
+    "### **Open**\na red lane", "## Open\n- none\n- a red lane"].map((said) => [said, "a red lane"]),
+  ...["**open:** none", "open: none (all lanes ran)", "| open | none |", "## Open\nnone", "## Open\n- none (all done)\n\nNot run: none"].map((said) => [said, ""]),
+  ["## Open after this job\n- a note", null], ["more words", null],
+];
+
+test("a hand-back's open problem is read in every form of the table and kept for the agent's stop", T, () => {
+  for (const [said, open] of FORMS) {
     const entry = {};
-    keep(entry, { agent_id: "a1", tool_input: { message: `DONE: built\n${line}\nmore words\nfact: built branch=feature/x commit=abcdef1` } });
-    assert.equal(entry.open, "a red lane", line);
+    keep(entry, { agent_id: "a1", tool_input: { message: `DONE: built\n${said}\nProcesses left: none\nfact: built branch=feature/x commit=abcdef1` } });
+    assert.equal(entry.open, open, said);
   }
-  const none = {}, silent = {};
-  keep(none, { agent_id: "a1", tool_input: { message: "DONE: built\n**open:** none\nfact: built branch=feature/x commit=abcdef1" } });
-  keep(silent, { agent_id: "a1", tool_input: { message: "DONE: built\nfact: built branch=feature/x commit=abcdef1" } });
-  assert.deepEqual([none.open, silent.open], ["", null]);
+});
+
+test("recording the line again holds what the stop held: the report's status word is kept with the evidence", T, async (t) => {
+  for (const builderCheck of ["none", "related"]) {
+    const p = world(t, { profile: { builderCheck } });
+    p.work("two"); p.handoff(); // the hand-off says DONE
+    await ends(p, "DONE_WITH_CONCERNS");
+    const done = p.run("story", ["refact", "1"], { cwd: p.main });
+    assert.equal(done.status, 0, p.say(done));
+    await p.settle();
+    assert.equal(p.rows().length, 0, builderCheck);
+  }
 });
 
 test("a dirty check row is no green end check: a report with concerns or PARTIAL and no open: line is held", T, async (t) => {
@@ -96,4 +114,32 @@ test("a pull request text holding a secret is refused before the push", T, (t) =
   assert.match(run.stderr, /github-token/);
   assert.equal(fs.existsSync(p.file) ? read(p.file).length : 0, 0);
   assert.equal(p.git("ls-remote", "origin", "refs/heads/feature/x").trim(), "");
+});
+
+test("a later ship never writes over a text a person wrote into a draft nothing was saved for", T, (t) => {
+  const p = shipping(t, { template });
+  p.commit("A/input.txt", "two");
+  assert.equal(p.run("ship", p.args).status, 0);
+  fs.rmSync(path.join(p.state, "pr-texts.json"));
+  const draft = (body) => put(p.dir, "github.json", JSON.stringify(read(p.file).map((pr) => ({ ...pr, isDraft: true, body }))));
+  draft("Written by a person.");
+  assert.equal(p.run("ship", p.args).status, 0);
+  assert.equal(read(p.file)[0].body, "Written by a person.");
+  draft("A builder works on this story."); // the end check's placeholder
+  assert.equal(p.run("ship", p.args).status, 0);
+  assert.notEqual(read(p.file)[0].body, "A builder works on this story.");
+});
+
+test("a text is not sent while the saved texts are locked, so a newer text is never taken for a person's edit", T, (t) => {
+  const p = shipping(t, { template });
+  p.commit("A/input.txt", "two");
+  assert.equal(p.run("ship", p.args).status, 0);
+  const lock = path.join(p.state, "pr-texts.json.lock");
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() })); // held by this live test
+  fs.writeFileSync(p.body, "## Changes\nA newer text.\n");
+  assert.notEqual(p.run("ship", p.args).status, 0);
+  fs.rmSync(lock);
+  fs.writeFileSync(p.body, "## Changes\nThe newest text.\n");
+  assert.equal(p.run("ship", p.args).status, 0);
+  assert.match(read(p.file)[0].body, /The newest text/);
 });
