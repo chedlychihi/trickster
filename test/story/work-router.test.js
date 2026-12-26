@@ -162,7 +162,7 @@ test("lens rules: windows-process and performance exist, hold their checklists a
   assert.match(end, /`trickster:module-reviewer`, one after the other/); // a card-reviewer that names no story is refused at its start
   assert.match(end, /`lens-<name>-module-reviewer\.md`[^.]*`Reviewed to: <head sha>`/); // the run's record
   assert.match(end, /no file: the batch's first merge/);
-  assert.match(modes, /night run or an Away block ends: first the lens pair \(`batch\.md`/);
+  assert.match(modes, /First the lens pair \(`batch\.md`, "Line reached"\); a night run or an Away block ends with one recap/);
   assert.match(notice, /once per night or batch, not per story \(`batch\.md`/);
   assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^.]*rule `lens-<name>`/);
   assert.match(read("agents", "module-reviewer.md"), /brief line `Lens: <name>`[^\n]*`lens-<name>-module-reviewer\.md`[^\n]*each finding becomes a story/);
