@@ -90,3 +90,63 @@ test("on this repository a config change of another lane selects its reader in l
   assert.ok(!plan.lanes.some((lane) => lane.name === "codex"), "codex is planned");
   assert.ok(plan.readers?.codex?.includes("test/codex/faster-ship.test.js"), JSON.stringify(plan.readers?.codex));
 });
+
+test("a root name is unsure only in files naming it, never from empty text or dot paths", { timeout: 120000 }, (t) => {
+  const root = tree(t, { "root.json": "{}", "test/lib/empty.test.js": "", "test/lib/dot.test.js": 'const at = ".";',
+    "test/lib/blank.test.js": 'const at = "";', "test/lib/named.test.js": 'const at = "root.json";',
+    "test/helpers/dot.js": 'module.exports = ".";', "test/helpers/named.js": 'module.exports = "root.json";' });
+  const plan = makePlan({ lanes: [LANE], fallbackLane: "" }, ["root.json"], { readers: readersOf(root, [LANE]) });
+  assert.deepEqual(plan.readers, {});
+  assert.deepEqual(plan.readLines, ["may read root.json: 1 test files name it without a proven repository root (test/lib/named.test.js)",
+    "may read root.json: 1 test helper files name it (test/helpers/named.js)"]);
+});
+
+test("native realpath roots and parameter defaults retain their repository anchor", { timeout: 120000 }, (t) => {
+  assert.deepEqual(read(t, {
+    native: 'const BASE = fs.realpathSync.native(path.join(__dirname, "..", ".."));\npath.join(BASE, "trickster.config.json");',
+    default: 'const config = (root = ROOT) => path.join(root, "trickster.config.json");',
+    foreign: 'const config = (root = "own") => path.join(root, "trickster.config.json");',
+  }, "trickster.config.json"), ["default", "native"]);
+});
+
+test("on this repository the native root and default root config readers are selected", { timeout: 120000 }, () => {
+  const plan = real("trickster.config.json", { configLanes: ["docs"] });
+  for (const file of ["test/unit/lane-folders.test.js", "test/unit/lane-guard.test.js"])
+    assert.ok(plan.readers?.unit?.includes(file), `${file} is missing`);
+});
+
+test("one reader scan reads each file and lists each folder once, with one tracked tree for all lanes and queries", { timeout: 120000 }, () => {
+  const probe = String.raw`
+    const fs = require("node:fs"), path = require("node:path"), cp = require("node:child_process");
+    const root = process.argv[1], config = JSON.parse(fs.readFileSync(path.join(root, "trickster.config.json"), "utf8"));
+    const starts = [], exec = cp.execFileSync;
+    cp.execFileSync = function (file, args, ...rest) {
+      if (file === "git" && args.includes("ls-files")) starts.push(args);
+      return exec.call(this, file, args, ...rest);
+    };
+    const { readersOf } = require(path.join(root, "scripts/lanes/readers"));
+    const { allLanes } = require(path.join(root, "scripts/lanes/plan"));
+    const counts = {};
+    for (const method of ["readFileSync", "readdirSync", "statSync", "lstatSync"]) {
+      const original = fs[method], seen = counts[method] = new Map();
+      fs[method] = function (file, ...args) {
+        const key = path.resolve(String(file));
+        seen.set(key, (seen.get(key) || 0) + 1);
+        return original.call(this, file, ...args);
+      };
+    }
+    const read = readersOf(root, allLanes(config));
+    const first = read(["skills/orchestrate/modes.md", "trickster.config.json"]);
+    const second = read(["skills/orchestrate/modes.md"]);
+    process.stdout.write(JSON.stringify({ starts: starts.length, errors: [...first.readLines, ...second.readLines].filter((line) => line.startsWith("reads not scanned:")),
+      duplicates: Object.fromEntries(Object.entries(counts).map(([method, seen]) => [method, [...seen].filter(([, n]) => n > 1).slice(0, 5)])) }));
+  `;
+  const run = require("node:child_process").spawnSync(process.execPath, ["-e", probe, ROOT], {
+    cwd: ROOT, encoding: "utf8", windowsHide: true, timeout: 120000, env: { ...process.env, NODE_OPTIONS: "" },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const measured = JSON.parse(run.stdout);
+  assert.deepEqual(measured.errors, []);
+  assert.deepEqual(measured.duplicates, { readFileSync: [], readdirSync: [], statSync: [], lstatSync: [] });
+  assert.equal(measured.starts, 1, "lane expansion must share the scan's tracked tree");
+});

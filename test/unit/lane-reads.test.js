@@ -11,6 +11,7 @@ const { journey, edit } = require("../helpers/affected");
 const { NAMES } = require("../helpers/ci-clock");
 const { put, check } = require("../helpers/lanes");
 const { keys, readSaved } = require("../../scripts/lanes/approval");
+const { makePlan, reachLines } = require("../../scripts/lanes/plan");
 
 const T = { timeout: 300000 };
 const tpls = templateSet();
@@ -208,4 +209,32 @@ test("a lane the profile narrows runs its readers too: they are merged into its 
   const run = p.light();
   assert.equal(run.status, 0, run.out);
   assert.deepEqual(p.took(), ["a.test.js", "b.test.js"], run.out);
+});
+
+for (const route of ["check", "merge"]) for (const evidence of ["lane", "files"]) {
+  test(`a selected reader lane ignores stale ${evidence} greens in ${route}`, { timeout: 120000 }, (t) => {
+    const p = project(t, { lanes: LANES.map((lane) => ({ ...lane, cache: true })) });
+    p.change({ "test/lib/other.test.js": `${body(path.join(p.dir, "ran.log"))}\n` });
+    const seed = p.check();
+    assert.equal(seed.status, 0, seed.out);
+    assert.ok(p.entry(p.sha()).lanes.includes("lib"), seed.out);
+    assert.deepEqual(p.took(), ["other.test.js", "reads.test.js"], seed.out);
+    for (const changed of [SAME_PHRASE, null, NEW_TEXT]) {
+      if (changed) p.change(changed);
+      if (evidence === "files") fs.rmSync(path.join(p.trust, "checks.json"), { force: true });
+      if (route === "merge") p.publish();
+      const merged = p.calls().filter((args) => args[0] === "pr" && args[1] === "merge").length;
+      const run = route === "check" ? p.check() : p.merge(), out = p.say(run);
+      assert.equal(run.status === 0, changed !== NEW_TEXT, out);
+      assert.ok(p.took().includes("reads.test.js"), out);
+      if (changed === NEW_TEXT) assert.equal(p.calls().filter((args) => args[0] === "pr" && args[1] === "merge").length, merged, out);
+    }
+  });
+}
+
+test("makePlan reports a config change whose configLanes input was omitted", { timeout: 120000 }, () => {
+  const config = { lanes: LANES, fallbackLane: "" };
+  const readers = () => ({ readers: {}, readLines: [] });
+  assert.match(reachLines(makePlan(config, ["trickster.config.json"], { readers })).join("\n"), /configLanes.*(?:missing|not supplied|required)/);
+  assert.doesNotMatch(reachLines(makePlan(config, ["trickster.config.json"], { readers, configLanes: [] })).join("\n"), /configLanes/);
 });
