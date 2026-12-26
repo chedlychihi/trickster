@@ -1,5 +1,5 @@
 <!-- template: spec -->
-# One list behaviour: the rules of each part (#1413)
+# One list behaviour: the rules of each part
 
 Second file of `docs/specs/one-list-behaviour.md` (agreement, values, files, tests). The page of the drawing, `docs/specs/pictures/one-list-behaviour-1.html`, runs parts A, A2, D1 and D2 as a small script.
 
