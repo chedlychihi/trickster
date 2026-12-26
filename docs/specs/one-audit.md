@@ -228,6 +228,6 @@ Owner: agreed 26-12, values e69a6b26, main f47d7d2de
 
 ## Status
 
-Draft. Nothing built. Critic run twice, all findings taken.
+Part A1 built (tests first, then code); B and A2 not built. Critic run twice, all findings taken.
 
 Open questions: none. The user, 26-12: one pull request per topic ("Yes, one per topic").
