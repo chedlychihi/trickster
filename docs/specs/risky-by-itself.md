@@ -12,7 +12,7 @@ Use case: the owner expects an approved, green risky pull request to merge by it
 Flow:
   1. trickster starts `merge <pr> --auto` after the last approval → it merges, or the story's `merge refused` line says why and what to run.
 Who can do what: main conversation and trickster's own start merge; an agent asking on its own is refused as today.
-Created / changed: `pr` and the risky mark in a `starts` row of `merge-state.json`; `own` on a queue entry; a queued refusal in `auto-merge-<id>.log`.
+Created / changed: `pr`, `risky` and `again` in a `starts` row of `merge-state.json`; `own` on a queue entry; a queued refusal in `auto-merge-<id>.log`.
 Ends / cleanup: each goes with the file that holds it.
 Settings: none new; `autoMerge`, `riskyMerge`, `nightRun` as today.
 Notifications: a refusal is told once through the existing `merge refused` row.
@@ -51,22 +51,26 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 | A queued PR keeps the first asker | `merge-queue.js:add` | a later ask of the main conversation (a proven own start counts) replaces the entry: arguments, caller, session. `--auto` never replaces a plain one; an agent's ask never replaces |
 | A queued refusal stays silent | `merge-queue.js:tell`, `steps-merge.js:refusalOf` | see below |
 
-- **Proof:** the `auto-merge` mark counts only when one `merge-state.json` `starts` row matches process id, PR and head. It is read under the lock `startMerge` holds while writing, once, before the merge moves the head. Anything unread is an agent.
+- **Proof:** right after reading the arguments, `merge.js` matches process id and PR to one `merge-state.json` `starts` row, under the lock `startMerge` holds while writing, and keeps the row's head as `ctx.own`. Anything unread is an agent.
+- That head is compared once, with the first `gh pr view`, before `bringIn` pushes; a different head makes it an agent's ask. Later `mayMerge` calls use that answer.
 - An agent's stop, check or ship may cause the start; the gate then protects the merge: both approvals at the head and a green check.
 - `away-merge.js:agent` and `hold` stay: in Away the own start is refused as today, night run on or not.
-- A queue entry keeps `by: "auto-merge"` plus `own: true`, set only after the proof, so Away turned on while it waits still refuses.
-- A start refused only because risky work was not allowed is marked so in its `starts` row. `startMerge` starts it again, once, when `riskyTimes` first allows it.
-- That refused row always carries `risky: waits for you, type "risky merge on"`, also for a story risky only by its files.
+- A queue entry keeps `by: "auto-merge"` plus `own: "<head>"`; `take`, `around` and `main` hand it on in `cause`. Away turned on while it waits still refuses.
+- `mayMerge` throws its by-day risky refusal with `error.risky`; `merge.js` then sets `risky: true` on the matching `starts` row.
+- `startMerge` also takes a `merge-refused` row whose start is marked, once `riskyTimes` allows it, with the same checks (green ship at the head, nothing waiting on the user). It writes the new row without the mark and with `again: true`; a row with `again` is never marked.
+- Every `autoShip` and every watch round also asks `startMerge` for all marked stories, not only its own.
+- The error text of `mayMerge` stays. Only the `merge refused` row shows the short reason, read from the mark, also for a story risky only by its files: `risky: waits for you, type "risky merge on"`.
 - The `merge refused` row ends with `trickster merge <pr> --auto`, added after the 200-character cut. A refusal that waits for the owner keeps its own words ("with their yes, …") and gets no command added.
-- `refusalOf` is quiet over `queued behind` only while the PR's entry is in the queue or a live merge holds the lock. Else it says `its queued merge never ran`, with that command.
-- `tell` writes its line to `auto-merge-<id>.log` before it asks for a session. It finds the story by the `starts` row's `pr` and head.
+- `refusalOf`, in this order: (1) a `trickster: ` line after the last `queued behind` line is the refusal; (2) the PR's entry is in the queue, or the merge lock's process is alive: quiet; (3) else `its queued merge never ran`, with that command.
+- `tell` also gets the head of the first `gh pr view` (`cause.head` changes when `bringIn` pushes). Before it asks for a session, it appends `trickster: <first line of the reason>` to `auto-merge-<id>.log`. No `starts` row with that PR and head: no log line.
 
 ### B: night start
 - `critiqueOf` also returns `owner.by`: `agreed` or `unattended`.
-- One predicate `riskyHeld(store, item)` in `next-start.js` reads the Owner line of every spec of the story, never `item.agreed`. A story is free only with `nightRun` on, not Away, and every spec `Owner: agreed`.
+- One predicate `riskyHeld` in `spec-ready.js`, beside `readRefusal`, reads the Owner line of every spec of the story, never `item.agreed`. It reads the night run and Away itself.
+- It returns null or a text that all readers show: `risky route` (Away, or no night run) or `risky: its spec needs your yes` (night run, a spec without `Owner: agreed`).
 - It applies only while unattended, plus always in `--ready`. By day nothing changes. Work with a tests-written or built fact goes on.
-- `startsOf` and `ready-list.js:rowOf` use it; `steps-plan.js` sets `waits` on the rows `spec-ready` and `card-saved`.
-- The start hook (`start-list.js:storyReasons`) refuses the test-writer and the builder by the same predicate.
+- It is asked in `cards.js:gateReasons` where `start` is true (start hook, `can-start`, Codex) and in `next-start.js:startsOf`, in place of the `risky route` line. `steps-plan.js` passes no `unattended`, which would also switch on `needs you`.
+- `ready-list.js:rowOf` uses its text. Only `risky route` is left out before the spec check. In a night run the spec rows come first; a spec with `Owner: recommended answers, unattended` reads `needs your answer: <text>`.
 - Card, tests first and security review stay (`cards.js:chainOf`). `skills/orchestrate/modes.md` says it.
 
 ### C: more at night
@@ -86,19 +90,18 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 | File | Function | Callers |
 |---|---|---|
 | `scripts/ship/auto-merge.js` | `mayMerge` | `merge.js`, `train.js` |
-| `scripts/ship/merge.js` | caller and queue entry | the CLI, `merge-queue.js:around` |
-| `scripts/ship/auto-next.js` | `startMerge` | `autoShip`, `ship.js:askMerge` |
-| `scripts/ship/merge-queue.js` | `add`, `tell`, `around` | `merge.js` |
+| `scripts/ship/merge.js` | proof, mark, queue entry | the CLI, `merge-queue.js:around` |
+| `scripts/ship/auto-next.js` | `startMerge`, `autoShip`, `askShips` | hooks, the watch, `ship.js:askMerge` |
+| `scripts/ship/merge-queue.js` | `add`, `take`, `tell`, `around` | `merge.js` |
 | `scripts/story/steps-merge.js` | `refusalOf`, `textOf` | `keysOf`, `steps-plan.js` |
-| `scripts/story/spec-ready.js` | `critiqueOf` | `steps-plan.js`, `card-spec-reasons.js` |
+| `scripts/story/spec-ready.js` | `critiqueOf`, `riskyHeld` | `steps-plan.js`, `card-spec-reasons.js`, `cards.js`, `next-start.js`, `ready-list.js` |
 | `scripts/story/next-start.js` | `startsOf` | `ready-list.js`, `steps-plan.js`, `cli-line.js`, `cli-status.js`, `orchestrate.js`, `points-apply.js` |
 | `scripts/story/ready-list.js` | `rowOf` | `lines` |
-| `scripts/story/steps-plan.js` | `stepsOf` | `next.js`, `auto-next.js` |
-| `scripts/hooks/start-list.js` | `storyReasons` | `agents-status-recover.js`, `steps-plan.js`, `canStart`, `refused` |
+| `scripts/story/cards.js` | `gateReasons` | `start-list.js`, `codex/jobs.js` |
 | `scripts/story/round-cap.js` | `unattendedRefusal` | `cli-inbox.js` |
 | `skills/orchestrate/modes.md`, `notice.md` | text | agents |
 
-**Gone or changed**: gone `asked by auto-merge` (A); gone `left out: risky route` (B)
+**Gone or changed**: changed `asked by auto-merge` (A); changed `queued behind` (A); changed `left out: risky route` (B)
 
 **Old tests**
 
@@ -106,6 +109,7 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 |---|---|---|---|
 | `test/merge/next-step-merge.test.js` | update | the own start and the queued refusal | A |
 | `test/merge/merge-pipeline.test.js` | keep | a queued merge keeps its caller | A |
+| `test/merge/merge-train-lock.test.js` | keep | a held lock queues the merge | A |
 | `test/merge/gaps-23-12-queue.test.js` | keep | `tell` with no session prints as today | A |
 | `test/merge/away-merge.test.js` | keep | Away's merges as today | A |
 | `test/merge/auto-merge-switch.test.js` | keep | risky refused by day, switches, the second-switch sentence | A |
@@ -115,7 +119,7 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 
 **Lanes:** merge, ship, story, workflow-gaps, docs.
 **Build items:** 4.
-**In flight:** PR 704 (#1293) and PR 716 (#1391) change none of these files (checked by the critic 26-12).
+**In flight:** PR 716 (#1391) changes none of these files (read 26-12).
 
 ## Alternatives and non-goals
 - The queue stores who asked and the own start stores the story's last asker: rejected, a hook start has no asker.
@@ -145,18 +149,20 @@ Loop: opened by the automatic merge start; closed by the `merged` fact or the `m
 ## Test plan
 Journey own-start (`test/merge/next-step-merge.test.js`):
   1. trickster starts the merge of an approved, green risky PR with `riskyMerge` on, or in a night run → merged
-  2. Refused: the mark by hand, with an old row's id, for another PR, at a moved head, or with the state unread → `asked by auto-merge`, nothing merged
+  2. Refused: the mark by hand, with an old row's id, for another PR, at a moved head, with the head moved while the entry waits, or with the state unread → `asked by auto-merge`, nothing merged
   3. Refused: Away, and Away plus a night run → the own start merges nothing
   4. Race: the own start queues, then the main conversation asks → one queued run, judged as main
-  5. refused by day, then a night run starts → the same head merges, once
+  5. refused by day, then a night run starts and an event of another story comes → the same head merges, once
 Journey queued-refusal (`test/merge/next-step-merge.test.js`):
   1. a queued own merge is refused → `merge refused` with the reason and `trickster merge <pr> --auto`
   2. the lock holder is killed → `its queued merge never ran`
   3. a refusal that waits for the owner → no command added
+  4. a queued refusal while another merge runs → the reason shows
 Journey night-start (`test/story/next-start.test.js`):
   1. night run on → the owner-agreed risky story is next and reads `ready`
   2. Refused: Away, no night run, or no agreed spec → held
-  3. Refused: unattended with `Owner: recommended answers, unattended` → no test-writer or builder call, and the start hook refuses both
+  3. Refused: unattended with `Owner: recommended answers, unattended` → no test-writer or builder call; the start hook refuses both, and a Codex job is refused
+  4. night run on, a risky spec with every finding answered and no Owner line → `needs your answer`
 Rules (unit tests): `more` over security `CHANGES` passes only in a night run without Away, once; `accept`, `split` refused. A queue entry is replaced only as Part A says.
 Test files: `test/merge/next-step-merge.test.js`, `test/story/next-start.test.js`, `test/story/start-list.test.js`, `test/story/ready-list.test.js`, `test/story/gaps-run-22-12-unattended.test.js`
 
@@ -170,8 +176,14 @@ Critic: spec-reviewer 26-12 at e54123111, 8 findings
 - 6: → Spec value 1
 - 7: → Spec value 3
 - 8: → Spec value 1
+Critic: spec-reviewer 26-12 at 16d04c825, 5 findings
+- 1: → Spec value 1
+- 2: → Spec value 1
+- 3: → Spec value 2
+- 4: → Spec value 2
+- 5: → Spec value 1
 Owner: agreed 26-12, values f5d31a91, main 5b7e4b159
 
 ## Status
-- Draft, critic's findings taken. Not tried: no code path above was run, except that `merge $p --auto` in a shell loop matches no logged call.
+- Draft, both reads' findings taken. Not tried: no code path above was run, except that `merge $p --auto` in a shell loop matches no logged call.
 - Next: the owner's yes.
