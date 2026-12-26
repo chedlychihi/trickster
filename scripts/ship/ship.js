@@ -173,6 +173,7 @@ async function ship(ctx, opts) {
     const open = reopened && find();
     const other = open && takenBy((link) => link.pr === open.number);
     if (other) return stop(2, `PR #${open.number} of ${ctx.branch} is linked to #${other.id}: one PR, one story; ship #${linked.story.id} from a branch of its own`);
+    const secret = require("./pr-text").secretsIn(opts.title, bodyFile); if (secret) { reason = "secret"; return stop(4, secret); }
     step("push", "running");
     git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
     step("push", "green"); step("PR", "running");

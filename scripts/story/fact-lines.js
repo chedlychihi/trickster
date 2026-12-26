@@ -33,27 +33,38 @@ function factOf(line, role) {
 const FOR_YOU = /^for-you:\s*/i;
 const TECHNICAL = [/\b(?=[0-9a-f]*\d)[0-9a-f]{7,}\b/i, /[\w.-]+[\\/][\w.-]+|\b[\w-]+\.(js|jsx|json|md|css|ts|py|png|txt|yml)\b/i, /#\d/, /`/, /\b[A-Z]+_[A-Z_]+\b|\b(DONE|PARTIAL|BLOCKED|NEEDS_CONTEXT|APPROVED|CHANGES|GREEN|RED)\b/];
 const plainOf = (words) => (words && [...words].length <= 140 && !TECHNICAL.some((one) => one.test(words)) ? words : undefined);
-// #1293: `open: <what>` names what must stop the automatic ship, `open: none` says nothing does
-const OPEN = /^open:\s*/i;
+// #1293: `open: <what>` names what must stop the automatic ship, `open: none` says nothing does; read in any markdown dress
+const OPEN = /^(?:(?:[>#*+-]|\d+[.)]|\[[ xX]?\])\s*)*[*_`]*open[*_`]*\s*:[*_`]*\s*/i;
 /** The lines that count as a report: a for-you or open line alone never does */
 const factLines = (text) => linesOf(text).filter((line) => !FOR_YOU.test(line) && !OPEN.test(line));
-/** A report's `open:` lines, wherever they stand (its text, or lines already kept) */
-const opensOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(/\r?\n/)).map((line) => line.trim()).filter((line) => OPEN.test(line));
 
-/** Does a built report wait for the main conversation? Its `open:` lines decide; without one a DONE_WITH_CONCERNS
- *  report waits unless `green()`: the end check is green at its commit */
-function concernsOf(first, text, green) {
+/** The one reading of a report's raw text, wherever its `open:` lines stand: the open problem, "" for none, null when it says nothing */
+function openOf(text) {
+  const said = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => OPEN.test(line)).map((line) => line.replace(OPEN, "").replace(/[*_`\s]+$/, ""));
+  const problem = said.find((one) => !/^none\.?$/i.test(one));
+  return problem === undefined ? (said.length ? "" : null) : problem || "(not named)";
+}
+
+/** Does a built report wait for the main conversation? `open` (openOf's answer) decides; a report that says nothing
+ *  waits on DONE_WITH_CONCERNS or PARTIAL unless `green()`: the end check is green at its commit */
+function concernsOf(first, open, green) {
   if (/^\W*BLOCKED\b/.test(first || "")) return true;
-  const open = opensOf(text);
-  if (open.length) return !open.every((line) => /^none\.?$/i.test(line.replace(OPEN, "")));
-  return /^\W*DONE_WITH_CONCERNS\b/.test(first || "") && !green();
+  if (typeof open === "string") return open !== "";
+  return /^\W*(DONE_WITH_CONCERNS|PARTIAL)\b/.test(first || "") && !green();
+}
+
+/** concernsOf over a report file (#1293: the Codex job's); one that cannot be read holds */
+function heldByFile(file, green) {
+  let text;
+  try { text = require("node:fs").readFileSync(file, "utf8"); } catch { return true; }
+  return concernsOf(text, openOf(text), green);
 }
 
 /** The fact and verdict lines ending a report (its text, or lines already kept), as written: the block after the last other line */
 function linesOf(text) {
   if (Array.isArray(text)) return text;
   const lines = String(text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you|open):/i.test(line)) + 1);
+  return lines.slice(lines.findLastIndex((line) => !/^(fact|verdict|for-you):/i.test(line) && !OPEN.test(line)) + 1);
 }
 
 /** The fact and verdict lines of a report text that sit before other text (they are not the last lines, so they count for nothing) */
@@ -122,4 +133,4 @@ const designFix = (text) => [...String(text ?? "").matchAll(/^\s*(?:[-*]\s+)?Des
 /** The classes of a `--classes a;b` value, trimmed; "none" (any case) is no class (#899): the one reading of the command, the facts and the earlier-classes reader */
 const classesOf = (text) => (Array.isArray(text) ? text : String(text ?? "").split(";")).map((one) => String(one).trim()).filter((one) => one && one.toLowerCase() !== "none");
 
-module.exports = { opensOf, concernsOf, gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };
+module.exports = { openOf, concernsOf, heldByFile, gapLinesOf, gapsOf, parseReport, linesOf, factLines, strayOf, findingsOf, designFix, classesOf };

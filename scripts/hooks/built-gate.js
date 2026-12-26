@@ -25,6 +25,13 @@ function rowsOf(state) {
   }
 }
 
+/** Does a check row prove a build? Green, clean, run under this builderCheck (a full lanes run names none), under `new`
+ *  no unapproved lane, and no part of the story still open (#1208) */
+function proves(row, value, item) {
+  return row?.status === "green" && !row.dirty && !(row.builderCheck && row.builderCheck !== value) && !(value === "new" && row.unapproved?.length)
+    && !(row.part && !require("../checks/old-tests").shipParts(item, row.part));
+}
+
 /**
  * The proof of a built claim at `commit` (the fact line's; none: the head of the story's branch) → {} (nothing asked),
  * { data } (proven; the built fact's extra fields) or { why, ask } (`ask` null: unreadable, never a reason to refuse)
@@ -54,20 +61,19 @@ function proofOf(ctx, { id, role, commit, branch: named, message }) {
       return { why: `built: commit ${sha9} is not the head ${head.slice(0, 9)} of ${branch}`, ask: `Report built at the current branch head ${head.slice(0, 9)}; run ${cmd} there when builderCheck is new` };
     if (value === "none") return proven({});
     const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && row.branch === branch && parseRef(row.story)?.id === id);
-    // a row written under another builderCheck (the worktree's config) proves nothing; a full lanes run names none
-    const other = last?.builderCheck && last.builderCheck !== value;
-    // #1208: a part's green run is that part's build while another part is open
-    const whole = () => !require("../checks/old-tests").shipParts(ctx.store.read().items.find((one) => one.id === id), last.part);
-    if (last?.status === "green" && !(last.part && whole()) && !last.dirty && !other && !(value === "new" && last.unapproved?.length) && String(last.sha).toLowerCase().startsWith(at)) {
+    if (proves(last, value, ctx.store.read().items.find((one) => one.id === id)) && String(last.sha).toLowerCase().startsWith(at)) {
       return proven(last.unapproved?.length ? { unapproved: last.unapproved } : {});
     }
     return { why: why(), ask: `Run ${cmd} at ${sha9}, then report again; if it stays red, report DONE_WITH_CONCERNS or BLOCKED without the fact line` };
   } catch { return { why: why(), ask: null }; }
 }
 
-/** Is the last end check of the story at `commit` green? Unreadable or none: no */
-function greenAt(state, id, commit) {
-  try { return rowsOf(state).findLast((row) => row.kind === "check" && parseRef(row.story)?.id === id && commit && String(row.sha).startsWith(commit))?.status === "green"; } catch { return false; }
+/** Does the last end check of the story at `commit` prove it? Unreadable or none: no */
+function greenAt(ctx, id, commit) {
+  try {
+    const last = rowsOf(ctx.store.dir).findLast((row) => row.kind === "check" && parseRef(row.story)?.id === id && commit && String(row.sha).startsWith(commit));
+    return proves(last, builderCheckOf(ctx.root, ctx.store.config).value, ctx.store.read().items.find((one) => one.id === id));
+  } catch { return false; }
 }
 
 /** A first line that says built without a fact line */
