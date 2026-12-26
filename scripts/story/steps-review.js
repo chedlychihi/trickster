@@ -15,7 +15,7 @@ function stands(store, item, facts, head) {
 
 /** → { needed: the approval waits for these; called: those a call names }. The route's reviewers: card-reviewer, on a
  * risky route the security-reviewer, on a screen change it has not passed the ux-reviewer, named alone until the picture
- * check has a verdict. A risky route's lens reviews (skill orchestrate) are named too, no approval waits for them */
+ * check has a verdict. The lens reviews are not named here: they run once per night or batch (skill orchestrate, batch) */
 function reviewersFor(store, item, story, facts, head, named = false) {
   const { root, config } = store, base = config.branches.base, Gate = require("../ship/design-gate"), risky = story.route === "risky";
   const screen = Gate.on(root, config) && Gate.screenAt(root, config, base, head, 10000) && !Gate.exempt(root, item, facts, base, head);
@@ -29,8 +29,7 @@ function reviewersFor(store, item, story, facts, head, named = false) {
   // only for one named story: a list of steps (session start) has no time for a diff per story
   const owes = named && head ? require("../ship/review-refusal").owed(root, store, item, head)?.roles || [] : [];
   const needed = [...new Set(["card-reviewer", ...(security || owes.includes("security-reviewer") ? ["security-reviewer"] : []), ...(ux ? ["ux-reviewer"] : [])])];
-  const lenses = risky ? ["card-reviewer/windows-process", "card-reviewer/performance"] : [];
-  return { needed, called: ux && !results.length ? ["ux-reviewer"] : [...needed, ...lenses] };
+  return { needed, called: ux && !results.length ? ["ux-reviewer"] : needed };
 }
 
 /** The verdicts at the head: "running" while a reviewer works, else CHANGES, else APPROVED once every needed one approved */
@@ -52,9 +51,6 @@ function callRound(store, facts, head) {
 }
 
 /** "Start …" for every reviewer still owed, `card`: the story's brief */
-const startLines = (missing, card, start) => missing.map((key) => {
-  const [role, lens] = key.split("/");
-  return start(role, lens ? `${card} Lens: ${lens}` : card);
-}).join(" and ");
+const startLines = (missing, card, start) => missing.map((role) => start(role, card)).join(" and ");
 
 module.exports = { reviewersFor, reviewOf, callRound, startLines };

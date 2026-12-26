@@ -1,0 +1,1 @@
+- This repository only: the merge and ship checks also run when the story files they share (links, store, stories, sync) change; a fault there showed only on main (#1391).

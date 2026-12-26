@@ -224,7 +224,8 @@ async function collect(root, text, { env = process.env } = {}) {
       const done = { ...job, state: "collected", testsCommit, head, failing, collectedAt: new Date().toISOString() };
       saveJob(store, done);
       if (required || tests.length) record(store, job, "tests-written", { commit: testsCommit, failing });
-      record(store, job, "built", { commit: head, report: job.report, ...(/^\W*DONE_WITH_CONCERNS\b/.test(job.report || "") ? { concerns: true } : {}) });
+      const held = require("../story/fact-lines").heldByFile(job.report, () => checked.lanes.length > 0);
+      record(store, job, "built", { commit: head, report: job.report, ...(held ? { concerns: true } : {}) });
       try { // #1256 value 2: the ship is asked for at once; a failure never undoes the collect
         const line = require("../ship/auto-next").autoShip(root, store, item.id);
         if (line) console.log(line);

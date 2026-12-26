@@ -11,7 +11,7 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
   const trusted = require("../lib/config-base").loadBaseConfig(ctx.root);
   const started = Date.now(), base = opts.base || trusted.branches.base;
   opts = { ...opts, base };
-  const gatesGreen = async () => (await staticGreen(ctx, opts)) && cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base });
+  const gatesGreen = async () => (await staticGreen(ctx, opts)) && cheapGates(ctx, changedFiles(ctx.root, base), { story: opts.story, base, endCheck: true });
   let sha = source(ctx.root).sha, code = 1, reason = "GitHub check", lanes = [], testedBase, partsOpen = false, answer, red;
   const stop = (status, text) => { code = status; reason = text; console.error(clip(text)); return code; };
   try {
@@ -62,7 +62,7 @@ async function run(ctx, opts, { staticGreen, testsHere }) {
         const ref = require("../story/clone").refOf(story.id, store.clone());
         const { strict } = require("../lib/commit-words").unseen(require("../lib/main-checkout").mainCheckout(ctx.root) || ctx.root, { subject: story.title });
         try { gh(["pr", "create", "--repo", repo, "--head", ctx.branch, "--base", base, "--draft", "--title", draftTitle(ref, story.title, strict),
-          "--body", "A builder works on this story.", ...(serial ? ["--label", serial] : [])], { cwd: ctx.root }); }
+          "--body", require("../ship/pr-text").PLACEHOLDER, ...(serial ? ["--label", serial] : [])], { cwd: ctx.root }); }
         catch (error) { if (!/already exists/i.test(error.message)) throw error; }
         pr = find();
       }

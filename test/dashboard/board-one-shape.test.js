@@ -90,3 +90,50 @@ test("a card's facts line stands in the sign column", { timeout: 120000 }, async
   assert.match(words(facts.children[1]), /Spec not agreed yet/);
   assert.match(declared(".ku3"), /grid-template-columns:18px/);
 });
+
+/** The open Plan with Next filled and nine tracks, the most there can be; `rows`: the Plan made that small by its handle */
+async function nineTracks(t, rows) {
+  const w = world(t);
+  for (let n = 1; n <= 9; n += 1) w.track(`Track ${n}`, w.add(`Story ${n}`));
+  const storage = new Map(), get = storage.get.bind(storage);
+  if (rows) storage.get = (key) => String(key).startsWith("trickster-size:") ? JSON.stringify({ plan: rows }) : get(key);
+  const page = await open(t, await w.server(), { storage });
+  await section(page, "plan", "[data-track]");
+  assert.ok(page.$$('[data-list="next"] [data-line]').length > 0, "Next holds stories");
+  return page;
+}
+
+test("Tracks stands in two halves under a filled Next, at every width (#1405)", { timeout: 120000 }, async (t) => {
+  const page = await nineTracks(t);
+  assert.deepEqual(page.$$(".plan-stack").map((half) => half.querySelectorAll("[data-track]").length), [5, 4]);
+  assert.deepEqual(declared(".plan-halves").match(/grid-template-columns:[^;]*/g), ["grid-template-columns:minmax(0,1fr) minmax(0,1fr)"]);
+});
+
+test("Tracks is never cut and never scrolls, also in a small Plan (#1405)", { timeout: 120000 }, async (t) => {
+  const list = (await nineTracks(t, 4)).$('[data-list="tracks"]');
+  assert.equal(list.querySelectorAll("[data-track]").length, 9);
+  assert.equal(list.querySelector("[data-list-foot]"), null, "no more-line");
+  assert.equal(list.querySelector(".scroll"), null, "no box with a height of its own");
+});
+
+test("a track shown long stays long when it moves to the other half (#1405)", { timeout: 120000 }, async (t) => {
+  const w = world(t);
+  const ids = ["One", "Two", "Three", "Four"].map((name) => { const stories = [1, 2, 3, 4, 5, 6].map((n) => w.add(`${name} ${n}`)); w.track(name, ...stories); return stories; });
+  const page = await open(t, await w.server());
+  await section(page, "plan", "[data-track]");
+  const halves = () => page.$$(".plan-stack").map((half) => half.querySelectorAll("[data-track]").map((el) => el.getAttribute("data-track")));
+  const [[first]] = halves(), track = () => page.$(`[data-track="${first}"]`), shown = () => track().querySelectorAll("[data-track-story]").length;
+  track().querySelector("[data-track-toggle]").click();
+  await page.until(() => track().querySelector("[data-track-more] button"), 6000, "its stories");
+  track().querySelector("[data-track-more] button").click();
+  await page.until(() => shown() === 6, 6000, "all six");
+  page.doc.activeElement = page.doc.body;
+  w.agents([{ role: "builder", job: `#${ids[3][0]} x`, since: ago(5), doingAt: ago(0), agentId: "a1" }]);
+  await page.untilAdvancing(() => halves()[1].includes(first), 40, "the other half");
+  assert.equal(shown(), 6);
+});
+
+test("a list or column at its end lets the page scroll on; only windows hold the wheel (#1405)", () => {
+  for (const list of [".scroll", ".kl", ".checks-log", ".story-diff"]) assert.doesNotMatch(declared(list), /overscroll-behavior:contain/, list);
+  for (const box of [".window", ".reader-body", ".story-body"]) assert.match(declared(box), /overscroll-behavior:contain/, box);
+});

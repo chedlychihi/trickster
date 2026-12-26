@@ -48,7 +48,7 @@ function checkText(root, config) {
   ].join("\n");
   if (value === "related") return [
     `only the affected test files on the PC first, never the full suite; no larger check anywhere (profile ${name}); then ${audit}`,
-    "   Never run `trickster check` while building.",
+    "   after your last commit run `trickster check --no-post --story <id>` once: early tests and the area check only, no lane, on GitHub and PC routes; `--here` runs the larger check on this PC once, `--all` runs the larger check.",
     `   Proof list: \`[x] touched lanes: not required by profile ${name}\`.`,
   ].join("\n");
   const cmd = value === "all" ? "trickster check --all --no-post --story <id>" : "trickster check --no-post --story <id>";

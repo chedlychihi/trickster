@@ -14,7 +14,7 @@
 //   codex      [data-codex="running|done|red|collected|unreadable"]; [data-file="<n>"] a <details> per file (n = its place in the data, from 0),
 //              opening it reads the diff into [data-diff]; [data-command] the command, [data-control="copy-command"], [data-control="codex-retry"]
 //   tabs       [data-tab="story|docs|runs|history"] (docs/specs/story-window-look.md): tab(page, name) clicks one; Runs and History sit in their tabs
-//   runs       [data-runs] > [data-run="<role>"] with data-outcome, [data-run-read], [data-run-written]
+//   runs       [data-runs] > [data-run="<role>"] with data-outcome
 const fs = require("node:fs");
 const path = require("node:path");
 const S = require("./new-board-sample");

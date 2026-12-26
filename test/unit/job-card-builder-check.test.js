@@ -23,10 +23,12 @@ function card(t, builderCheck, builderCheckOn = "pc") {
   return lib("story", "cards").rules("builder", { root: p.main, config, scratchpad: "/s" });
 }
 
-test("a related profile's card has no builder check command and keeps the affected-tests line", T, (t) => {
+test("a related profile's card asks for the early-tests and area check after the last commit (#1306 value 4)", T, (t) => {
   const text = card(t, "related");
   assert.doesNotMatch(text, /\{\{/, "every placeholder is replaced");
-  assert.doesNotMatch(text, /trickster check --(no-post|all)/);
+  assert.match(text, /after your last commit[^\n]*trickster check --no-post --story <id>/);
+  assert.match(text, /early tests and the area check only, no lane, on GitHub and PC routes/);
+  assert.match(text, /`--here` runs the larger check on this PC once/);
   assert.doesNotMatch(text, /check --light/);
   assert.match(text, /only the affected test files/);
   assert.match(text, /touched lanes: not required by profile/i);

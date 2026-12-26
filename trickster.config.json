@@ -87,6 +87,10 @@
         "scripts/install/ci-workflow-legacy.js",
         "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
+        "scripts/story/links.js",
+        "scripts/story/store.js",
+        "scripts/story/stories.js",
+        "scripts/story/sync.js",
         "test/helpers/**",
         "test/ship/**"
       ],
@@ -102,6 +106,10 @@
         "scripts/install/ci-workflow-legacy.js",
         "scripts/install/trickster-ci.template.yml",
         "scripts/lib/config-ci.js",
+        "scripts/story/links.js",
+        "scripts/story/store.js",
+        "scripts/story/stories.js",
+        "scripts/story/sync.js",
         "test/helpers/**",
         "test/merge/**"
       ],
@@ -148,6 +156,10 @@
     "syncScope": "none"
   },
   "prGate": {
+    "hotfixPaths": [
+      "docs/**",
+      "dashboard-src/**/*.css"
+    ],
     "requiredChecks": [
       "check (ubuntu-latest)"
     ],

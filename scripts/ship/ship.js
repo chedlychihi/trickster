@@ -168,11 +168,12 @@ async function ship(ctx, opts) {
     try { gh(["auth", "status"], { cwd: ctx.root }); } catch (error) { return stop(1, `gh is not logged in or unreachable (${error.message}); run gh auth login, then ship again`); }
     // Match our branch in this repository even while GitHub reports a stale head SHA after the push.
     const find = () => ghJson(["pr", "list", "--repo", repo, "--state", "open", "--head", ctx.branch, "--base", base,
-      "--json", "number,url,headRefName,headRefOid,state,isCrossRepository,isDraft,labels", "--limit", "100"], { cwd: ctx.root })
+      "--json", "number,url,headRefName,headRefOid,state,isCrossRepository,isDraft,labels,body", "--limit", "100"], { cwd: ctx.root })
       .find((one) => one.headRefName === ctx.branch && !one.isCrossRepository);
     const open = reopened && find();
     const other = open && takenBy((link) => link.pr === open.number);
     if (other) return stop(2, `PR #${open.number} of ${ctx.branch} is linked to #${other.id}: one PR, one story; ship #${linked.story.id} from a branch of its own`);
+    const secret = require("./pr-text").secretsIn(opts.title, bodyFile); if (secret) { reason = "secret"; return stop(4, secret); }
     step("push", "running");
     git(ctx.root, "push", "--set-upstream", "origin", `${sha}:refs/heads/${ctx.branch}`);
     step("push", "green"); step("PR", "running");
@@ -190,10 +191,8 @@ async function ship(ctx, opts) {
       pr = find();
     }
     if (!pr?.number || !pr.url) throw new Error("GitHub did not return the open PR number and URL");
-    if (pr.isDraft && !created) {
-      try { gh(["pr", "edit", String(pr.number), "--repo", repo, "--title", title, "--body-file", bodyFile], { cwd: ctx.root }); }
-      catch (error) { return stop(1, `Draft PR edit failed: ${error.message}; ship again`); }
-    }
+    try { require("./pr-text").sendText(ctx, { repo, pr, title, bodyFile, created }); }
+    catch (error) { return stop(1, `PR text edit failed: ${error.message}; ship again`); }
     try { if (github) require("./proof").label(ctx, repo, pr, profile); }
     catch (error) { return stop(1, `PR label edit failed: ${error.message}; ship again`); }
     if (pr.isDraft) {

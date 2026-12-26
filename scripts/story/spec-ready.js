@@ -43,9 +43,9 @@ function critiqueOf(text) {
   const lines = body.split("\n").map((line) => line.trim());
   const heads = lines.map((line) => /^Critic:\s*spec-reviewer\s+\S+\s+at\s+([0-9a-f]{7,40}),\s*(\d+)\s+findings?\b/i.exec(line)).filter(Boolean);
   const own = lines.findIndex((line) => /^Owner:/.test(line));
-  const owner = /^Owner:\s*(?:agreed\s+|recommended answers, unattended\s+)(\S+),\s*values\s+([0-9a-f]{8})(?:,\s*main\s+([0-9a-f]{9,40}))?\s*$/i.exec(lines[own] || "");
+  const owner = /^Owner:\s*(agreed|recommended answers, unattended)\s+(\S+),\s*values\s+([0-9a-f]{8})(?:,\s*main\s+([0-9a-f]{9,40}))?\s*$/i.exec(lines[own] || "");
   const checked = /^Checked: (\d\d-\d\d) at main ([0-9a-f]{9,40}), \S/i.exec(lines[own + 1] || "");
-  return { at: heads.at(-1)?.[1] ?? null, count: heads.reduce((total, one) => total + Number(one[2]), 0), lines: lines.filter((line) => /^-\s+\S/.test(line) && !Ideas.IDEA_START.test(line)).length, ideas: Ideas.answers(lines), owner: owner ? { hash: owner[2].toLowerCase(), day: owner[1], main: owner[3], checked: checked?.[2], checkedDay: checked?.[1] } : null };
+  return { at: heads.at(-1)?.[1] ?? null, count: heads.reduce((total, one) => total + Number(one[2]), 0), lines: lines.filter((line) => /^-\s+\S/.test(line) && !Ideas.IDEA_START.test(line)).length, ideas: Ideas.answers(lines), owner: owner ? { by: owner[1].toLowerCase() === "agreed" ? "agreed" : "unattended", hash: owner[3].toLowerCase(), day: owner[2], main: owner[4], checked: checked?.[2], checkedDay: checked?.[1] } : null };
 }
 
 const isAncestor = (root, commit, ref) => /^[0-9a-f]{7,40}$/i.test(String(commit)) && runGit(root, ["merge-base", "--is-ancestor", commit, ref]).status === 0;
@@ -175,6 +175,25 @@ function readRefusal(store, item, { route = item.route?.path, git } = {}) {
   }
 }
 
+/**
+ * #1289 part B: why unattended work does not start a risky story, or null. A night run starts it when every spec of it has the
+ * owner's own yes (`Owner: agreed`, never the list's mark); by day nothing is held unless `always` (the ready list). Work with a
+ * tests-written or built fact goes on; anything unread is held.
+ */
+function riskyHeld(store, item, { route = item.route?.path, always = false } = {}) {
+  if (route !== "risky") return null;
+  const away = require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away";
+  const night = require("../lib/switches").nightOn(store.root);
+  if (!always && !away && !night) return null;
+  try {
+    if (factsOf(store, item).worked) return null;
+    if (away || !night) return "risky route";
+    const specs = readSpecs(store, findSpecs(store, item).specs);
+    if (specs.length && specs.every((one) => critiqueOf(one.text)?.owner?.by === "agreed")) return null;
+  } catch (error) { process.stderr.write(`warning: #${item.id}: the spec's Owner line was not read (${String(error.message).split("\n")[0].slice(0, 160)})\n`); }
+  return "risky: its spec needs your yes";
+}
+
 /** The clone's active profile knob: `block` (default) or `warn` */
 function modeOf(store, knob = "specReady") {
   try { return (store.config?.work ? require("../lib/workflow-mode").profileOf(store.root, store.config)[knob] : "block") || "block"; } catch { return "block"; }
@@ -195,4 +214,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, modeOf, SPEC_FILE };
+module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, riskyHeld, modeOf, SPEC_FILE };

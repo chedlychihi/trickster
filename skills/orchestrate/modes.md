@@ -56,12 +56,13 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
     first two: this rule does);
   - a merge needs an approved fact at the PR head, the `autoMerge` switch on and a PR that changes no
     `trickster.config.json`, `.github/**` or `.claude/settings*.json`. Away follows `work.awayMerge` (`any`, `train`, `none`; the base's config), from the
-    main conversation only, and after away's time ran out it waits for the owner's next message. A night run also merges
-    risky PRs until its time, from the main conversation only, and leaves a ship-blocker's or hotfix's fix for the owner;
+    main conversation only, and after away's time ran out it waits for the owner's next message. A night run also starts
+    risky stories whose spec the owner agreed (card, tests first and security review stay), and merges risky PRs until its
+    time, from the main conversation or trickster's own start, and leaves a ship-blocker's or hotfix's fix for the owner;
     `work.awayMerge` does not apply to it;
   - stop at the length, an empty plan or a usage limit (the night cap or the weekly stop), list updated, session hand-off saved,
     then `trickster story status`: it and `status.md` are the night report, no other report file.
-- A night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
+- First the lens pair (`batch.md`, "Line reached"); a night run or an Away block ends with one recap of it (skill `recap`), then skill `questions`, unasked, then what comes
   next. Nothing open: only what comes next. Also when "night run off" ended it.
 - Only a whole-message "back", "stop away" or "normal mode" ends Away (keys unset; profile `night` returns to
   `work.default`): tell only what changed while away (the hook adds it and names the `story status --since` to show), never the

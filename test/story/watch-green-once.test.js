@@ -109,7 +109,7 @@ test("a green run after \"no run comes\" at the same head is told", T, async (t)
   assert.match(await once(p), GREEN);
 });
 
-test("a main card-reviewer verdict keeps the lens calls", T, async (t) => {
+test("on a risky route a card-reviewer verdict leaves the security call and names no lens review", T, async (t) => {
   const p = world(t);
   shipped(p, "pass");
   const stories = read(path.join(p.state, "stories.json"));
@@ -117,7 +117,9 @@ test("a main card-reviewer verdict keeps the lens calls", T, async (t) => {
   put(p.state, "stories.json", JSON.stringify(stories));
   moved(p, "Merge of the base");
   verdict(p, "APPROVED");
-  assert.match(await once(p), /Lens: performance/);
+  const output = await once(p);
+  assert.match(output, /Start trickster:security-reviewer/);
+  assert.doesNotMatch(output, /Lens:/); // #1395: the lens pair runs once per night or batch (skill orchestrate, batch)
 });
 
 test("a blocked reviewer judged nothing: the green run is told", T, async (t) => {

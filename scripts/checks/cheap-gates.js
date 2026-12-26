@@ -8,7 +8,7 @@ const { inspectFeatureTests, baseRef } = require("./feature-tests");
 const { scanText, scanSecrets, hitLine, isEnvFile } = require("./secrets");
 const { docsImpact } = require("./docs-impact");
 const { git, trustedBranches } = require("../ship/context");
-const { changedFiles } = require("../lanes/plan");
+const { changedFiles, areaGreen } = require("../lanes/plan");
 const { mainCheckout } = require("../lib/main-checkout");
 const { loadConfig } = require("../lib/config");
 const { FINISHED } = require("../lib/finished");
@@ -24,20 +24,21 @@ function scanBase(root, base) {
   return [names.base, names.live].includes(base) ? base : names.base;
 }
 
-function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } = {}) {
+function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base, endCheck = false } = {}) {
   const { root, config, branch } = ctx;
   const { store, story } = linkedStory(root, config, { id, branch });
   if (story) {
     // Light mode: the Tests first commit is the tests-written fact (never blocks the check by itself)
     try { recordTestsWritten(root, store, story, { branch, base }); } catch (error) { console.error(`tests-written not recorded: ${error.message}`); }
     const problems = inspectFeatureTests(root, { ...store, config: { ...config, branches: { ...config.branches, base } } },
-      { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch });
+      { ...story, link: { ...story.link, branch: "HEAD" } }, { factBranch: branch, endCheck });
     if (problems.length) { problems.forEach((line) => console.error(`#${story.id}: ${line}`)); return false; }
   }
   const wide = scanBase(root, base);
   const fork = git(root, "merge-base", "HEAD", baseRef(root, wide));
   const hits = scanSecrets(root, { staged: false });
-  for (const file of wide === base ? files : new Set([...files, ...changedFiles(root, wide)])) {
+  const changed = wide === base ? files : new Set([...files, ...changedFiles(root, wide)]);
+  for (const file of changed) {
     const diff = git(root, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--unified=0", fork, "--", file);
     const added = diff.split(/\r?\n/).filter((line) => line.startsWith("+") && !line.startsWith("+++"));
     hits.push(...scanText(file, added.map((line) => line.slice(1)).join("\n")));
@@ -55,6 +56,7 @@ function cheapGates(ctx, files, { story: id, base = ctx.config.branches.base } =
   const growth = require("./doc-growth").docGrowth(root, { base: wide }); // #910
   growth.lines.forEach((line) => (growth.ok ? console.log : console.error)(line));
   if (!growth.ok) return false;
+  if (!areaGreen(root, { base: wide, config, files: changed })) return false;
   for (const note of docsImpact(files, config.runtime.docsMap)) console.log(`Docs note: ${note}`);
   return true;
 }

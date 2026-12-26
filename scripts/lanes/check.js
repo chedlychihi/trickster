@@ -122,7 +122,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     }
     if (quick) console.log(`profile ${profile.name}: no lane runs here; CI runs them`);
     if (opts.all) files = changedFiles(ctx.root, base);
-    if (!opts.lane && !cheapGates(ctx, files, opts)) return { code, sha: before.sha, lanes: names };
+    if (!opts.lane && !cheapGates(ctx, files, { ...opts, endCheck: require("./end-check").isEndCheck(opts) })) return { code, sha: before.sha, lanes: names };
     const custom = !quick && !opts.lane && !plan.docsOnly && !left.includes("local-check") && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
     const checked = quick ? [] : [...plan.lanes];
     const localLane = { name: "local-check", command: localCheck };

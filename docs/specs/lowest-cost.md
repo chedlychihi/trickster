@@ -112,9 +112,9 @@ Leaving and off:
 
 | Moment | Line | Heard through |
 |---|---|---|
-| built | `built in <t>`: the builder's or Codex's runs; built in the main conversation: since the story's first row | queued where the fact is recorded |
+| built | `built in <t>`: the builder's or Codex's runs; built in the main conversation: since the story's first row, `not measured` when its count failed | queued where the fact is recorded |
 | green | `green after <t>`: that check | the check command's output |
-| merged | `merged, <t> after the start`: from the story's first row; no line when that row may have expired (the story is older than the kept rows) | `merge` and merge train output; an unattended merge queues it |
+| merged | `merged, <t> after the start`: from the story's first agent or Codex run to its `merged` fact (#1312); no line when that row may have expired (the story is older than the kept rows) | `merge` and merge train output; an unattended merge queues it |
 
 5. **Tokens are a setting** in `/trickster:settings`, topic "Messages and clean-up": "Should these lines also show tokens?" Default no. On: the tokens of the runs the line names.
 6. **Recording costs close to nothing.** No new hook, no new process, nothing per tool call. Measured on this PC:
@@ -189,10 +189,10 @@ Journey record-all (`test/lib/record-all.test.js`):
   4. No record, a torn line, a path outside Claude's folder → no error; `not measured`, never 0
   5. A check with `--story`, a Codex job with and without `tokens used` → rows; the built gate and the due roles unchanged
   6. Race: `runs` and a merge read at once → each answer in one row
+  7. `runs --since` without `--story` → one row per story and one shared, no single run; a sum says how many runs it lacks, and for the main conversation how many answers (`without 2 runs and 3 answers`)
 Journey took-line (`test/story/took-line.test.js`):
   1. Built, green, merged (also by train) → the line; `runTokens` on → tokens too; a story older than the kept rows → no merged line
   2. An unattended merge → queued once for the story's session
-  7. `runs --since` without `--story` → one row per story and one shared, no single run; a sum says how many runs it lacks
 Rules (`test/unit/cost.test.js`): which command names a story; a PR number is none; the time of an answer, never below 0; overlap never summed
 Test files: `test/lib/record-all.test.js`, `test/story/took-line.test.js`, `test/unit/cost.test.js`
 
