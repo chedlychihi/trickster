@@ -60,7 +60,7 @@ test("away with awayMerge any leaves a settings PR open; back, it merges", T, (t
 });
 
 test("a plain merge of a settings file or a switch file without the security review is refused", { timeout: 600000 }, (t) => {
-  const files = [".claude/settings.json", ".claude/settings.local.json", ...["switches", "switch-rules", "settings-deny", "settings", "workflow-mode", "not-the-user", "chat-hook"].map((name) => `scripts/lib/${name}.js`), "scripts/ship/auto-merge.js", "scripts/ship/away-merge.js"];
+  const files = [".claude/settings.json", ".claude/settings.local.json", ...["switches", "switch-rules", "settings-deny", "settings", "workflow-mode", "not-the-user", "chat-hook"].map((name) => `scripts/lib/${name}.js`), "scripts/ship/auto-merge.js", "scripts/ship/away-merge.js", "scripts/ship/own-start.js"];
   const p = opened(t, files.map((file) => ({ [file]: "{}\n" })));
   const got = files.map((file, at) => {
     const run = p.run("merge", [String(at + 1)]);
