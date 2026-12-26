@@ -2,18 +2,18 @@
 # One list behaviour on the board (#1413)
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
-Targets: docs/specs/pictures/one-list-behaviour-1.png@ed77517; not confirmed yet. A an opened row whole, B lists at rest with the fade, C the list that has the wheel, each wide and narrow; the rest is today's board (`board-look.md`)
+Targets: docs/specs/pictures/one-list-behaviour-1.png@c184cd3; not confirmed yet. A an opened row whole, B lists at rest, the right one pointed at, C the list that has the wheel, each in a wide and a narrow desktop window; the rest is today's board (`board-look.md`)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
-Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@ed77517 (measured height, a fade wherever more is below, an outline with the wheel); same section header; same needs row; same done row; same list foot
+Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@c184cd3 (measured height, a fade, a slim bar at rest, pointed at and with the wheel); same section header; same needs row; same done row; same list foot
 Goal: the owner reads and opens things without cut rows, jumps or a trapped wheel.
 Concepts: problem scroll trapping, layout shift, clipping; design click to scroll, scroll anchoring; implementation measured height; code shared component
-What it is: The board's lists show what you open, stay where you read and leave the wheel to the page until you click into them.
+What it is: The board's lists show what you open, stay where you read and take the wheel only after a click.
 Why: open rows are cut, sections open in two jerks, arriving news moves your line, and lists take the wheel.
-How it works for you: the wheel scrolls the page; click into a list and it scrolls that list; click outside or press Esc and it is the page's again. On a touch screen lists scroll as usual.
+How it works for you: the wheel scrolls the page; click into a list and it scrolls that; click outside or press Esc and it is the page's again. A slim bar marks a list that holds more, bright on the one with the wheel.
 What changes: nothing is cut, a section opens in one movement, the row you point at stays put, small controls behave alike.
 Who: the owner, all day.
-Use case: the owner reads a list on the board and opens things in it without losing the place.
+Use case: the owner reads a list on the board and opens things in it and keeps the place.
 
 ## Root cause
 
@@ -35,7 +35,7 @@ In build order; each ships alone, except that A2 needs A and may follow.
 |---|---|---|
 | A | Measured lists (rows 2, 3, 11) | 5 |
 | A2 | Done halves measured (rows 3, 8) | 3 |
-| D | The wheel (row 5) | 5 |
+| D | The wheel (row 5) | 6 |
 | C | The row under the pointer holds (row 6) | 3 |
 | E | Small ones (rows 12-15) | 6 |
 | B | One glide (row 4) | 4 |
@@ -79,28 +79,25 @@ Leaving and off:
 | Item | Rule |
 |---|---|
 | Each half | the same measure over its own rows (`[data-of]`); an open day or group adds its height |
-| Side by side | both halves end at the taller half's height; the shorter one fills it with its next rows, the last may be a part row under the fade |
+| Side by side | both halves end at the taller half's height; the shorter fills it with its next rows, the last may be cut under the fade |
 | `.done-pair` (narrow: two lists, one scroller) | counts the rows of both in drawn order: first n, plus open parts further down |
-| Done's grip | still counts rows, 51 px a step; its largest is the rows of the fuller half, at most 20 |
+| Done's grip | still counts rows, 51 px a step; at most the fuller half's rows, or 20 |
 
 ### D. The wheel
 
-Only with a mouse or trackpad: the resting rule stands under `(hover: hover) and (pointer: fine)`. On touch, lists scroll as phones do.
-
 | Item | Rule |
 |---|---|
-| Which boxes | the board's scroll boxes (the root cause list), each marked `data-wheel` while it holds more than it shows; without more: no outline, no wheel, no fade |
+| Which boxes | the board's scroll boxes (the root cause list), each marked `data-wheel` while it holds more than it shows; without more: no bar, no wheel, no fade |
 | Not those | the page; what lies over it (story panel and its boxes, report window, quick look, menu, search results); `.checks-log` |
 | Owner | one box at a time, marked `data-wheel-own` by `shared/wheel.js`; document listeners, as in `shared/stay.js`. The mark decides, not focus |
-| Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached) |
-| Never takes it | focus returned by script, as after closing the story panel or quick look |
-| Clicks | every click acts as today and, in a box that holds more than it shows, also takes the wheel; none is swallowed |
-| Gives it back | pointer down outside, Tab out, or Esc |
-| At rest | `overflow-y: hidden`: the wheel moves the page |
+| Takes it | pointer down inside, the list's "n more" button, or Tab into it (a box with more than it shows can be reached). Every click also acts as today. Never: focus returned by script, as after closing the story panel |
+| Gives it back | pointer down outside, Tab out, or Esc; the scroll place stays, with today's top shade (`data-under`) |
+| At rest | `overflow-y: hidden`: the wheel moves the page. A quiet bar, 4 px in `--line2`, says the list holds more, also at its end, where no fade shows |
+| The quiet bar | the box's own background (hidden overflow has no real bar), in the gutter every wheel box keeps (`scrollbar-gutter: stable`); `shared/wheel.js` sets `--bar-size` and `--bar-at` in per cent. A sign, not a handle: a press gives the list the wheel and the real bar |
+| Pointed at | the quiet bar one step lighter (`--faint`), over `--t-fast`; the row under the pointer keeps its shade |
 | Fade | at rest and owned alike, wherever more is below; it stays at the box's lower edge while the list scrolls |
-| Owned | 2 px accent outline, the slim scroll bar in the muted text colour; arrow keys scroll it, but a part's own arrow keys win |
-| Given back | the scroll place stays, with today's top shade (`data-under`) |
-| No shift | `scrollbar-gutter: stable` on every wheel box |
+| Owned | the real slim bar, 6 px in `--muted`; no outline; arrow keys scroll it, a part's own win |
+| Keyboard | a list reached by Tab shows the board's 2 px focus ring (`:focus-visible`), which a click never shows |
 | At the end of an owned list | the page scrolls on, as today (#1405); Animations change nothing here |
 | Who else asks | `Done.jsx` `scrollerOf` and `shared/stay.js` find a scroll box by the mark, not the computed `overflow`, which is `hidden` at rest |
 
@@ -134,7 +131,7 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 |---|---|
 | The size is known from the page's data (a count of rows) | the waiting state takes that room at once, as grey rows of the real row height, capped at what the list will show |
 | The size is not known (the Plan's read, a report) | the waiting state takes the list's small size; the difference is set without a glide |
-| Not met for unknown sizes | the section does not reach its final height in one movement: a difference still shows at once |
+| Not met for unknown sizes | one movement to the final height: a difference still shows at once |
 | Who | `Opener.jsx` and `CutList`; no section gets code of its own |
 | Read fails | the one line with "Try again" replaces the room, one glide |
 
@@ -143,6 +140,8 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 1. "Click, then the list": the page always scrolls; a list scrolls by itself only after a click into it; a click outside or Esc gives the wheel back to the page.
 2. "sometime doesnt work section can scrooll or not both . and block page scroll"
 3. "search for similar dynamics / shared componant/ behaviour , smoothness , things that break and slugghish/sloppy in the board"
+4. "no blue contour, just the scroll; show more when it can scroll in the section, maybe a colour effect for hover, I'm not sure"
+5. "no phone, only desktop"
 
 ## Touches
 
@@ -171,14 +170,14 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 | `test/dashboard/board-one-shape.test.js` | keep | no `overscroll-behavior:contain` on lists; Tracks has no scroll box | D |
 
 **Lanes**: dashboard.
-**Build items**: 26.
+**Build items**: 27.
 **Docs changed in the build**: `board-look.md` ("Lists": Footer, Height), `board-one-parts.md` values 3 ("The wheel scrolls in both": after a click) and 4, `board-follow-ups-motion.md` (Open: a late read sets its height), `docs/rules/dashboard-look-board.md`.
 **In flight**:
 
 | Story | Shares | Order |
 |---|---|---|
-| #1411 tiles | `sizes.js`, `Section.jsx`, `Board.jsx`, `Tools.jsx` (Edit layout button), `Done.jsx`, `PlanStrip.jsx`, `board.css`, built assets | spec only now; A first, so tiles measure content the same way |
-| #1412 server speed | built assets at most (`fast-dashboard-server.md` names server files only) | first; it shortens every late read |
+| #1411 tiles | `sizes.js`, `Section.jsx`, `Board.jsx`, `Tools.jsx` (Edit layout button), `Done.jsx`, `PlanStrip.jsx`, `board.css`, built assets | spec only now; A first |
+| #1412 server speed | built assets at most | first; it shortens late reads |
 
 ## Alternatives and non-goals
 
@@ -186,23 +185,22 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 |---|---|
 | Lists grow with the page | long lists (Detours 3621 px) bury the rest |
 | Scroll the page by script on wheel events | loses smooth scrolling |
-| Focus as the owner | a script returning focus would hand a list the wheel |
 | `overflow-anchor` alone for part C | anchors the top of the view, not the pointer; Safari lacks it |
 
-Not included: a new look, dragging, tiles and grips (rows 7, 9, 10; #1411), server speed (#1412), the columns' sideways scroll, the story panel's boxes.
+Not included: phones and touch (Spec value 5), a new look, dragging, tiles and grips (rows 7, 9, 10; #1411), server speed (#1412), the columns' sideways scroll, the story panel's boxes.
 
 ## Design probe
 
-Uncovered: phone width and Firefox were not tried; touch scrolls as today (open question), the look tries both.
+Uncovered: Firefox was not tried; the look tries it.
 General form: `CutList`, `Opener`, one wheel part, `stay.js`; no section carries its own list behaviour.
 Wins: part A alone ends the cut rows outside Done; the tiles of #1411 then only set a height.
 Cost: six small PRs, one drawing, one look.
-Changeability: list behaviour is in `dashboard-src/shared/`; a section passes rows and a count.
+Changeability: all in `dashboard-src/shared/`; a section passes rows and a count.
 Loop: none: nothing is created that stays open
 
 ## Rollout
 
-Page code only: no config or state format, no migration. Undo by reverting the part's PR.
+Page code only, no migration. Undo: revert the part's PR.
 
 ## Contract
 
@@ -214,7 +212,7 @@ Page code only: no config or state format, no migration. Undo by reverting the p
 
 ## Test plan
 
-The test page draws no layout (row heights are stubbed). Real heights, wheel, touch, Firefox: not tried, checked at the look.
+The test page draws no layout (row heights are stubbed). Real heights, wheel, bar colours, Firefox: not tried, checked at the look.
 
 Journey board-lists-whole (test/dashboard/board-lists-behave.test.js):
   1. owner opens two rows of Needs you, closes one → the other stays whole
@@ -228,24 +226,24 @@ Journey board-one-glide (test/dashboard/board-lists-behave.test.js):
 
 Journey board-wheel (test/dashboard/board-lists-behave.test.js):
   1. owner clicks a row of a resting cut list → it opens as today and the list is marked `data-wheel-own`
-  2. owner presses inside a second list → only that one is marked
+  2. owner presses inside a second list → only that one is marked, the first has its quiet bar again (`--bar-size`)
   3. Refused: a script returns focus into a list → no mark
   4. owner presses Esc, then Tabs into a list and out → no mark, mark, no mark; the scroll place stays
-  5. owner clicks a row of a list that shows all it holds → it opens, no mark
+  5. owner clicks a row of a list that shows all it holds → it opens, no mark, no `--bar-size`
   6. Cleanup: pointer down outside → no mark
 
 Journey board-small (test/dashboard/board-lists-behave.test.js):
   1. click outside closes the View menu; a choice still works
   2. filter on and off → the height animates, none with Animations off
 
-Rules (unit tests): no `--open`, no row sum, no own waiting block outside `dashboard-src/shared/`; the resting rule stands only under the hover and fine pointer query; `.sres` has a largest height; one row hover rule.
+Rules (unit tests): no `--open`, no row sum, no own waiting block outside `dashboard-src/shared/`; an outline only on `:focus-visible`; `.sres` has a largest height; one row hover rule.
 Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-panel-tiles.test.js`
 
 ## Open questions
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | On a touch screen, do lists scroll as phones do, without a tap first? | Yes: the resting rule is for mouse and trackpad only |
+| 1 | What changes on a list you point at? | Only its bar, one step lighter (drawn). A lighter list would flash as the pointer crosses the board, and hide the shade of the row |
 
 ## Critique
 
@@ -253,8 +251,8 @@ Test files: `test/dashboard/board-lists-behave.test.js`, `test/dashboard/plan-pa
 - 3, 4: a resting list hides that more is below, and shifts; `scrollerOf` and `stay.js` read `overflow`, hidden at rest → Spec value 2
 - 5, 6: the measured height was unsaid for open rows, counts, the narrow Done pair and grip; the list and the row would both glide → Spec value 3
 - 7, 8: a second hold file beside `stay.js`, and browser anchoring; the drawing named no states → Spec value 3
-Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 87c54aff0, 6 findings, the first three seen at 581403cc8, all taken: a scroll bar that is seen, a lighter fade, the foot's words in the legend; Done's halves end at one height, the fade stays with the wheel, only a list with more to show takes it. Breaks: 0 at 1990, the sheet's own width
+Draft read: ux-reviewer 26-12 at 3afe7cfe3, improved at 87c54aff0, 6 findings, the first three seen at 581403cc8, all taken. Breaks: 0 at 1990, the sheet's own width. Correction 26-12 (Spec values 4, 5), checked by its drawer, no new read. Breaks: 0
 
 ## Status
 
-- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px: the panel's colour at the edge, 60 % of it from 7 px up, then to nothing, so a whole last row stays readable and a part row ends softly; it lies over the links of a row, which stand at `z-index: 1`. The outline stands just outside the box, so it covers neither rows nor bar. Opening a row by a click also gives its list the outline (sheet A). The scroll bars are drawn by hand. Next: the owner's look.
+- 26-12: critic read, 8 findings in. Drawn: The fade is 24 px: the panel's colour at the edge, 60 % of it from 7 px up, then to nothing; it lies over the links of a row (`z-index: 1`). Opening a row by a click also gives its list the wheel (sheet A). Only the bright bars are drawn by hand. Next: the owner's look.
