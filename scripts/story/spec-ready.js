@@ -14,6 +14,7 @@ const { refOf, branchName } = require("./clone");
 const { extensionKinds } = require("./stages");
 const Ideas = require("./owner-ideas");
 const Ready = require("./ready-check");
+const { remoteBase } = require("../lib/branches");
 
 const SPEC_FILE = /^docs\/specs\/[^/]+\.md$/;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
@@ -58,6 +59,16 @@ function critiqueProblem(root, data) {
 
 const slugOf = (item) => String(item.title || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || `story-${item.id}`;
 
+/** The one spec file the branch adds to its base, or null (none, several, or unread) */
+function onlyNewSpec(store, branch) {
+  if (!branch) return null;
+  const base = store.config?.branches?.base || "main";
+  const from = [remoteBase(base), base].find((ref) => runGit(store.root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).status === 0);
+  const added = from && runGit(store.root, ["diff", "--name-only", "--diff-filter=A", `${from}...${branch}`, "--", "docs/specs/"]);
+  const files = added?.status === 0 ? added.stdout.split("\n").filter((file) => SPEC_FILE.test(file)) : [];
+  return files.length === 1 ? files[0] : null;
+}
+
 /** A spec that says it is part of another one, or replaced by it, is not judged (#1189 value 6) */
 const SIDE = /^(?:Belongs to|Replaced by) \S/m;
 
@@ -94,6 +105,8 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     const mentions = found.get(item.id)?.mentions || [];
     if (mentions.length) return { ...not(mentions.join("\n")), reason: "no-spec" };
     const branch = found.get(item.id)?.branch || branchName(item, store.clone?.(), store.config?.branches?.prefixes, extensionKinds(store.config));
+    const unnamed = !specs.size && !found.note && onlyNewSpec(store, found.get(item.id)?.branch);
+    if (unnamed) return { ...not(`${unnamed} does not name #${item.id}`), reason: "no-spec" };
     return { ...not(`no spec found (commit docs/specs/${slugOf(item)}.md on ${branch})${found.note ? `; ${String(found.note).split("\n")[0]}` : ""}`), reason: "no-spec" };
   }
   const warnings = [], agreedOf = (one) => one.critique?.owner?.hash === valuesHash(one.text);
@@ -105,7 +118,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     let problem = null, reason; // `reason`: the code of the problem, so no reader matches its English
     const count = fact ? Number(fact.data.findings) : critique?.count;
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
-    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique"`;
+    else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>")`;
     else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
     else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too', "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
