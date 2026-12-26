@@ -81,7 +81,7 @@ test("tiny route: a fix whose card routes tiny is saved; its card, brief and bui
   assert.match(saved.stdout, /[^\n]*\(#1\) route tiny: 5 lines/);
   const brief = story(main, ["card", "brief", "1"]);
   assert.equal(brief.status, 0, brief.stderr);
-  assert.match(brief.stdout.trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
+  assert.match(brief.stdout.trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1\nRoute: tiny \(at most 20 lines\)$/);
   const start = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "trickster:builder", prompt: brief.stdout.trim() } });
   assert.equal(start.status, 0, start.stderr);
 });

@@ -3,6 +3,7 @@
 // Tests: test/story/open-steps.test.js, test/story/next-step-round.test.js.
 
 const path = require("node:path");
+const Cards = require("./cards");
 
 const same = (a, b) => Boolean(a && b) && (String(a).startsWith(b) || String(b).startsWith(a));
 
@@ -34,4 +35,8 @@ function runningOn(store, id) {
   return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
 }
 
-module.exports = { runningOn, resultAt, startHead, same };
+const start = (role, brief) => `Start trickster:${role}: "${brief}"`;
+/** The call for a ship that did not happen; auto-ship's log says the same (#1333) */
+const shipperCall = (id, branch, why) => start("pr-shipper", `${Cards.brief({ id, branch })} Ship stopped${why}`);
+
+module.exports = { start, shipperCall, runningOn, resultAt, startHead, same };

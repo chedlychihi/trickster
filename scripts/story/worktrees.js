@@ -32,11 +32,15 @@ function storyOf(ctx, arg) {
   return { story, store };
 }
 
+/** Is a folder on the way to `name` a link or a file: making `name` would reach outside `folder` */
+const blocked = (folder, name) => path.normalize(name).split(path.sep).slice(0, -1)
+  .some((_, at, parts) => fs.lstatSync(path.join(folder, ...parts.slice(0, at + 1)), { throwIfNoEntry: false })?.isDirectory() === false);
+
 /** The shared folders of devEnv.linkDirs, linked from the main checkout into `folder` */
 function link(ctx, main, folder) {
   for (const name of (ctx.config.devEnv.linkDirs || []).filter(isInside)) {
     const source = path.join(main, name), target = path.join(folder, name);
-    if (!fs.existsSync(source) || fs.existsSync(target)) continue;
+    if (!fs.existsSync(source) || blocked(folder, name) || fs.lstatSync(target, { throwIfNoEntry: false })) continue; // a dangling link stays too
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.symlinkSync(source, target, "junction");
   }
@@ -93,7 +97,7 @@ function add(ctx, args) {
   if (!branch) throw new Error(`story #${story.id} has no branch: trickster story set ${story.id} --branch <name>`);
   const trees = listed(ctx.root), main = trees[0].path, held = trees.find((one) => one.branch === branch);
   const drawings = (folder) => require("./drawings").restoreStory(store, story, folder); // #1252
-  if (held) { console.log(`Worktree of #${story.id}: ${norm(held.path)} (${branch} is checked out there)`); drawings(held.path); return 0; }
+  if (held) { console.log(`Worktree of #${story.id}: ${norm(held.path)} (${branch} is checked out there)`); if (fs.existsSync(held.path)) link(ctx, main, held.path); drawings(held.path); return 0; }
   const folder = path.resolve(at >= 0 ? args[at + 1] : path.join(main, ctx.config.devEnv.worktreeRoot, `${refOf(story.id, store.clone())}-${slug(story.title).slice(0, 24)}`));
   if (folder.length > MAX_PATH) throw new Error(`${folder} is ${folder.length} characters: over ${MAX_PATH}, so Windows paths in it break; choose a shorter --at or devEnv.worktreeRoot`);
   const base = ctx.config.branches.base;
