@@ -78,15 +78,22 @@ function repairing(t, red = {}) {
   return p;
 }
 /** story #2's fix, a code file and no test, as PR #2 with green checks → its head */
-function repairPr(p, { min = 0 } = {}) {
+function repairPr(p, { min = 0, committed } = {}) {
   const branch = "fix/main-green";
   gitIn(p.wt, "checkout", "-qb", branch, "origin/main");
-  const sha = p.commit("A/fix.js", "module.exports = 1;\n", "fix main");
+  const dates = ["GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"], keep = dates.map((key) => process.env[key]);
+  let sha;
+  try {
+    if (committed) for (const key of dates) process.env[key] = committed;
+    sha = p.commit("A/fix.js", "module.exports = 1;\n", "fix main");
+  } finally {
+    dates.forEach((key, n) => { if (keep[n] === undefined) delete process.env[key]; else process.env[key] = keep[n]; });
+  }
   gitIn(p.wt, "push", "-q", "origin", `HEAD:refs/heads/${branch}`);
   gitIn(p.dir, "--git-dir", p.remote, "update-ref", "refs/pull/2/head", sha);
   gitIn(p.wt, "checkout", "-q", "feature/x");
   const prs = read(p.file);
-  put(p.dir, "github.json", JSON.stringify([...prs, { ...prs[0], number: 2, title: "Main is green again", headRefName: branch, headRefOid: sha, url: "https://example.test/pr/2" }]));
+  put(p.dir, "github.json", JSON.stringify([...prs, { ...prs[0], number: 2, title: "Main is green again", headRefName: branch, headRefOid: sha, createdAt: new Date().toISOString(), url: "https://example.test/pr/2" }]));
   put(p.dir, "github.json.checks", JSON.stringify({ 1: both(), 2: both() }));
   p.story("set", "2", "--branch", branch);
   shipped(p, 2, branch, sha, min);

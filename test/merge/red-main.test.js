@@ -4,6 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { ROOT } = require("../helpers/project");
 const H = require("../helpers/red-main");
 const { both } = require("../helpers/ci-clock");
 
@@ -170,4 +172,61 @@ test("rerun 4: a rerun red again keeps redSince and the mark: the repair built m
   runs(p, { attempt: 2, red: RED, ended: 1 });
   held(p);
   merged(p, 2);
+});
+
+for (const [flag, value] of [["--branch", "feature/x"], ["--pr", "1"]]) test(`repair add refuses existing work via ${flag}`, { timeout: 120000 }, (t) => {
+  const p = redWorld(t);
+  runs(p, { red: RED });
+  const done = p.cli("add", "Main is green again", "--kind", "fix", "--repair", flag, value);
+  assert.notEqual(done.status, 0, p.say(done));
+  assert.match(p.say(done), new RegExp(`${flag}.*new.*(?:branch|work)|new.*${flag}`, "i"));
+  assert.match(p.say(done), /without --branch.*--pr|leave.*--branch.*--pr/i);
+  assert.equal(item(p, 2), undefined);
+});
+
+test("repair age: an old own commit with new built and PR facts stays held", { timeout: 120000 }, (t) => {
+  const p = repairing(t);
+  approve(p, 2, repairPr(p, { committed: new Date(Date.now() - 3600000).toISOString() }));
+  held(p, 2);
+});
+
+test("repair age: a PR without a branch must have a readable new creation time", { timeout: 120000 }, (t) => {
+  const p = repairing(t); repairPr(p);
+  const store = listOf(p);
+  const marked = { ...item(p, 2), link: { pr: 2 } }, main = require("../../scripts/ship/main-red").redOf(store.dir);
+  const script = path.join(p.dir, "count repair.js"), from = (file) => JSON.stringify(path.join(ROOT, "scripts", file));
+  fs.writeFileSync(script, `const s = require(${from("story/store.js")}).openStore(process.cwd()); console.log(require(${from("ship/main-red.js")}).counts(s, ${JSON.stringify(marked)}, ${JSON.stringify(main)}));`);
+  const counts = () => spawnSync(process.execPath, [script], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true }).stdout.trim();
+  for (const [createdAt, wanted] of [[new Date().toISOString(), "true"], [new Date(Date.now() - 3600000).toISOString(), "false"], [undefined, "false"], ["unreadable", "false"]]) {
+    const prs = JSON.parse(fs.readFileSync(p.file, "utf8")); prs[1].createdAt = createdAt; fs.writeFileSync(p.file, JSON.stringify(prs));
+    assert.equal(counts(), wanted, String(createdAt));
+  }
+});
+
+test("watch keeps this session's red hold alive without agents and green starts it once", { timeout: 120000 }, async (t) => {
+  const p = redWorld(t);
+  p.fact(1, "agent-started", { role: "builder", session: "s1", branch: "feature/x" });
+  runs(p, { red: RED }); autoReady(p); held(p, 1, "--auto");
+  const results = require("../../scripts/story/watch-results"), store = listOf(p);
+  results.fresh(store.dir, "told", "s1", results.openOf(store, "s1").map((one) => one.key));
+  const before = p.calls().filter((args) => args[0] === "run" && args[1] === "list").length;
+  const watching = p.watching();
+  await require("../helpers/next-step").until(() => watching.child.exitCode !== null || p.calls().filter((args) => args[0] === "run" && args[1] === "list").length >= before + 2);
+  assert.equal(watching.child.exitCode, null, "a red-held merge is still waiting");
+  const other = await p.watching("another-session").done;
+  assert.equal(other.code, 2, other.output);
+  runs(p, { id: 11 }, { red: RED });
+  await mergedOnce(p);
+  watching.child.kill(); await watching.done;
+  assert.equal(merges(p).length, 1);
+});
+
+test("watch leaves a red hold when automatic merging is off", { timeout: 120000 }, async (t) => {
+  const p = redWorld(t);
+  p.fact(1, "agent-started", { role: "builder", session: "s1", branch: "feature/x" });
+  runs(p, { red: RED }); autoReady(p); held(p, 1, "--auto"); p.owner("autoMerge", "off");
+  const results = require("../../scripts/story/watch-results"), store = listOf(p);
+  results.fresh(store.dir, "told", "s1", results.openOf(store, "s1").map((one) => one.key));
+  assert.equal((await p.watching().done).code, 2);
+  assert.equal(merges(p).length, 0);
 });
