@@ -9,7 +9,7 @@ const PUSH = "sh -c 'git push --no-verify'";
 
 test("a refused line that is only text points to the Write tool: backstop, interpreter and runner", { timeout: 60000 }, () => {
   const lines = {
-    "a cat heredoc": [`cat > notes.sh <<'EOF'\n#!/bin/sh\necho "$(true)"\n${PUSH}\nEOF`, /^git-flags: text or a script: use the Write tool\./],
+    "a cat heredoc": [`cat > notes.sh <<'EOF'\n#!/bin/sh\necho "$(true)"\n${PUSH}\nEOF`, /^git-flags: \$\( \) or a backtick with .* use the Write tool\.$/m],
     "a node -e": ["node -e \"require('fs').writeFileSync('a.txt','git push')\"", coded("git", "node")],
     "a python -": ["python - <<'EOF'\nimport os; os.system('git push')\nEOF", coded("git", "python")],
     "a shell -c": [PUSH, new RegExp(`git reached through sh can't be checked; run it as a plain command: .*? …\\. ${FILE_TOOL}`)],

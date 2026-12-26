@@ -29,10 +29,13 @@ function allowsAll(commands, tool, agent = false, env = null) {
     assert.equal(done.code, 0, `${tool}${agent ? ", subagent" : ""}: should allow ${command} (stderr: ${done.stderr})`);
   }
 }
-/** The nesting refusal (docs/specs/git-flags-nested.md): `<word> reached through <runner> can't be checked` */
-const nested = (word, runner = ".+?") => new RegExp(`${word} reached through ${runner} can't be checked`, "i");
+/** The nesting refusal (docs/specs/git-flags-nested.md): `<word> reached through <runner> can't be checked`, or the
+ *  substitution backstop's words for the same two (docs/specs/smoother-work.md value 6) */
+const nested = (word, runner = ".+?") => new RegExp(`${word} reached through ${runner} can't be checked|with "${runner}" and "${word}" can't be checked`, "i");
 
-/** The same refusal from an interpreter's own code (docs/specs/smoother-work.md value 6): the whole text */
-const coded = (word, runner) => new RegExp(`git-flags: ${runner} code holds "${word}": write it to a file with the Write tool, then run ${runner} <file>`, "i");
+/** The other refusals of value 6, whole: an interpreter's call, the substitution backstop, a protected file */
+const coded = (word, runner) => new RegExp(`git-flags: a ${runner} call naming "${word}" can't be checked\\. A guarded command: run it plainly, on its own\\. Code or text that only names it: use the Write tool\\.`, "i");
+const backstop = (word, runner) => `git-flags: $( ) or a backtick with "${runner}" and "${word}" can't be checked. A guarded command: run it plainly, on its own, without them. Text that only names it: use the Write tool.`;
+const kept = (word, runner = ".+?") => new RegExp(`git-flags: a line with "${word}" and "${runner}" can't be checked\\. That file is changed only through its own command or by the user; read it with the Read tool\\.`, "i");
 
-module.exports = { HOOK, run, refusesAll, allowsAll, nested, coded };
+module.exports = { HOOK, run, refusesAll, allowsAll, nested, coded, backstop, kept };

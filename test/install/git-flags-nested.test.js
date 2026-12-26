@@ -3,7 +3,7 @@
 // plain form; substitutions are read level by level with the plain checks; one time budget per check.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { run, refusesAll, allowsAll, nested, coded } = require("../helpers/git-flags");
+const { run, refusesAll, allowsAll, nested, coded, backstop, kept } = require("../helpers/git-flags");
 
 test("refuses a guarded git command run through a shell's -c, whatever its options", { timeout: 120000 }, () => {
   refusesAll(["sh -c 'git commit --no-verify'"], "Bash", nested("git", "sh"));
@@ -71,10 +71,10 @@ test("refuses a wrapper with an option the hook does not know before a guarded c
 });
 
 test("refuses an approvals-file write reached through each runner kind", { timeout: 120000 }, () => {
-  const word = nested("approvals\\.json");
+  const word = kept("approvals\\.json");
   refusesAll(["sh -c 'echo x > .trickster/approvals.json'", "echo x | xargs -I{} sh -c 'echo {} > .trickster/approvals.json'",
     "eval 'echo x > .trickster/approvals.json'"], "Bash", word);
-  refusesAll(["node -e \"require('fs').writeFileSync('.trickster/approvals.json','')\""], "Bash", coded("approvals\\.json", "node"));
+  refusesAll(["node -e \"require('fs').writeFileSync('.trickster/approvals.json','')\""], "Bash", kept("approvals\\.json", "node"));
   refusesAll(["cmd /c copy x .trickster\\approvals.json", 'pwsh -c "Set-Content .trickster/approvals.json x"'], "PowerShell", word);
 });
 
@@ -103,14 +103,23 @@ test("passes a nested read-only git and a gh call that merges nothing (Decision 
     "node -e \"execSync('git rev-parse HEAD')\"", "grep -rl git docs | xargs rm", "sh -c 'gh pr view 5'"], "Bash");
 });
 
-// docs/specs/smoother-work.md value 6: the refusal names the way out first
-test("refusal-line: the substitution backstop and an interpreter's code each say their way out, whole", { timeout: 60000 }, () => {
-  const backstop = run("git commit -m \"$(cat <<'EOF'\nrun sh -c 'git push --no-verify'\nEOF\n)\"");
-  assert.equal(backstop.code, 2, backstop.stderr);
-  assert.equal(backstop.stderr.trim(), "git-flags: text or a script: use the Write tool. A command: run it alone, without $( ) or a backtick (git reached through sh can't be checked).");
-  const code = run("node -e \"require('child_process').execSync('git commit -n')\"");
-  assert.equal(code.code, 2, code.stderr);
-  assert.equal(code.stderr.trim(), 'git-flags: node code holds "git": write it to a file with the Write tool, then run node <file>');
+// docs/specs/smoother-work.md value 6: the refusal names the way out, never a way around the guard
+const said = (line) => { const done = run(line); assert.equal(done.code, 2, `${line}: ${done.stderr}`); return done.stderr.trim(); };
+test("refusal-line: the substitution backstop and an interpreter's call each say their way out, whole", { timeout: 60000 }, () => {
+  assert.equal(said("git commit -m \"$(cat <<'EOF'\nrun sh -c 'git push --no-verify'\nEOF\n)\""), backstop("git", "sh"));
+  for (const line of ["node -e \"require('child_process').execSync('git commit -n')\"", "node -c x.js git commit",
+    "node x.js -p git push", "node <<'EOF'\nrequire('x').run('git push')\nEOF"]) {
+    assert.match(said(line), new RegExp(`^${coded("git", "node").source}$`), line);
+  }
+});
+
+test("refusal-line: a protected file gets no advice to write a file, in all three readings", { timeout: 60000 }, () => {
+  for (const line of ["sh -c 'echo x > .trickster/approvals.json'", "node -e \"writeFileSync('.trickster/profile.json','')\"",
+    "echo \"$(date)\" sh .trickster/approvals.json"]) {
+    const text = said(line);
+    assert.match(text, kept("(?:approvals|profile)\\.json"), line);
+    assert.doesNotMatch(text, /Write|run it|<file>/, line);
+  }
 });
 
 const BUDGET = { TRICKSTER_GIT_FLAGS_BUDGET_MS: "1" };

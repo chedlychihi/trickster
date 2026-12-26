@@ -64,6 +64,14 @@ test("ready-check: only the first table of ## Parts is read, and a row that does
   assert.equal(done.status, 0, done.text);
 });
 
+test("ready-check: a Parts row outside the first table is named and stops, never dropped", { timeout: 300000 }, (t) => {
+  const p = scene(t);
+  for (const gap of ["\n\n", "\nand then:\n", "\n\n| Part | One concern | Build items |\n|---|---|---|\n"]) {
+    p.spec({ parts: { Touches: CODE, Parts: `${sheet(1)}${gap}| Zeta | The other | 30 |` } });
+    refused(p, /## Parts/, /Zeta/, /first table/);
+  }
+});
+
 test("ready-check: specReady warn prints every failure and lets the yes through", { timeout: 300000 }, (t) => {
   const p = scene(t, { specReady: "warn" });
   p.spec({ parts: { Touches: SCREEN, Parts: sheet(5) } });

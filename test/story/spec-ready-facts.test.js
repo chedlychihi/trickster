@@ -107,6 +107,7 @@ test("rules: findings are counted by lines and `->` is read as the arrow; the un
   const at = draft.sha.slice(0, 9);
   readySpec(p, 1, { at, count: 2, findings: ["one → Spec value 1"] });
   assert.match(said(p), /1 of 2 findings have no line in "## Critique"/);
+  assert.match(said(p), /→ declined: <why>" or "- 1: <finding> → owner: <answer>"/);
   readySpec(p, 1, { at, count: 2, findings: ["one -> Spec value 1", "two -> declined: not needed"], owner: "unattended" });
   assert.doesNotMatch(said(p), /not ready/);
   readySpec(p, 1, { at, count: 2, findings: ["one -> Spec value 1", "two -> declined: not needed"], owner: "unattended", hash: "00000000" });
@@ -130,7 +131,7 @@ test("rules: the branch's only new spec that does not name the story is told so,
   const p = withStory(t);
   readySpec(p, 1, { branch: "feature/1-ready", file: "cart.md", text: specText(1).replace(" (story #1)", "") });
   const out = said(p);
-  assert.match(out, /#1\)?: the spec is not ready: docs\/specs\/cart\.md does not name #1/);
+  assert.match(out, /#1\)?: the spec is not ready: docs\/specs\/cart\.md does not name #1 in its first heading/);
   assert.doesNotMatch(out, /no spec found/);
 });
 
