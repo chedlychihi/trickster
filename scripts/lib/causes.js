@@ -174,12 +174,14 @@ async function withCause(root, entry, run, { err = console.error } = {}) {
   catch (error) { failure = error; err(`trickster: ${error.message}`); }
   finally {
     streams.forEach((stream, index) => { stream.write = writes[index]; });
+    // `said` is also the caller's: check names it in its last line
+    if (code) entry.said = entry.reason || failure?.reason || failure?.message || errors.split(/\r?\n/).find((line) => line.trim() && !line.startsWith("Warning:"))?.trim() || `${entry.command} red`;
     if (code) try {
       const text = `${output}\n${entry.output || ""}\n${failure?.output || ""}`;
       const reds = entry.red || failure?.red?.lanes;
       const print = entry.printLog ? (text) => err(printable(text, entry.printBytes)) : undefined;
       const saved = reds?.length ? saveRedLanes(root, entry, reds, { err, print }) : saveCause(causeTrust(root), {
-        ...entry, reason: entry.reason || failure?.reason || failure?.message || errors.trim().split(/\r?\n/)[0] || `${entry.command} red`,
+        ...entry, reason: entry.said,
         failing: entry.failing || failure?.red?.tests, output: text }, { err });
       if (saved) err(saved.line);
     } catch { return code; } // the command's result is already settled

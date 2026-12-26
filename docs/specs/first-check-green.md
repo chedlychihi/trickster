@@ -82,7 +82,7 @@ Leaving and off:
 
 **Part C: the number**
 
-4. **The recap has one line**: `Right at the first check: 14 of the last 20 stories (70 %)`. Counted per branch: the first row with `on: github`, no part open at that moment (`openPart`), and a green or red answer from GitHub. Not counted: a stop before the push, no answer.
+4. **The recap has one line**: `Right at the first full check: 14 of the last 20 stories (70 %)`. Counted per branch: the first row with `on: github`, no part open at that moment (`openPart`), and a green or red answer from GitHub. Not counted: a stop before the push, no answer.
    - For that `check-github.js` also stores `partsOpen` and the red tests by name. The number starts with this version; fewer than 5: no line.
    - Under 60 % of the last 20 the weekly retro gets one finding: the rate and the 3 tests that broke most often, with their file where the log shows one.
 
@@ -141,7 +141,7 @@ Changeability: The mark stands in each test; the limits in one file.
 - No setting, no migration. Nothing changes in a project until a test carries the mark; `/trickster:setup` does not add marks.
 
 ## Contract
-- New mark `early:` in a test file. New lines: `early: …` of the end check and the ship, `Right at the first check: …` of the recap. GitHub check rows add `partsOpen`, an `answer` only for an answered run, and `red` with test names and files when logged. New finding of the retro.
+- New mark `early:` in a test file. New lines: `early: …` of the end check and the ship, `Right at the first full check: …` of the recap. GitHub check rows add `partsOpen`, an `answer` only for an answered run, and `red` with test names and files when logged. New finding of the retro.
 
 ## Test plan
 Journey early-tests (`test/unit/early-tests.test.js`):

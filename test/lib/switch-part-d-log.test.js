@@ -112,3 +112,16 @@ test("part C: a stop keeps the report's first line, at most 200 characters, and 
   const read = require(path.join(ROOT, "scripts", "lib", "agent-runs")).readAgentRuns(stateOf(s.p));
   assert.ok(read.every((one) => one.line === undefined || (typeof one.line === "string" && one.line.length <= 200)), "a long or foreign value never comes out as written");
 });
+
+// #1246 (docs/specs/smoother-work.md, value 2)
+test("the host's helper run (role unknown, no tokens, no time) is not read as an agent run, and takes no place under the limit", { timeout: 120000 }, (t) => {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), "runs é "));
+  t.after(() => { try { fs.rmSync(state, { recursive: true, force: true, maxRetries: 5 }); } catch { /* left in temp */ } });
+  const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
+  const row = (agentId, extra) => ({ kind: "agent", role: "unknown", agentId, at: new Date().toISOString(), tokens: null, seconds: null, ...extra });
+  const rows = [row("real", { role: "builder" }), row("with-tokens", { tokens }), row("with-time", { seconds: 5 }), row("helper", {})];
+  fs.writeFileSync(path.join(state, "runs.jsonl"), rows.map((one) => `${JSON.stringify(one)}\n`).join(""));
+  const { readAgentRuns } = require(path.join(ROOT, "scripts", "lib", "agent-runs"));
+  assert.deepEqual(readAgentRuns(state).map((one) => one.agentId), ["with-time", "with-tokens", "real"]);
+  assert.deepEqual(readAgentRuns(state, Date.now(), 1).map((one) => one.agentId), ["with-time"]);
+});
