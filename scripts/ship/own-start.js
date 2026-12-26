@@ -54,6 +54,16 @@ function moved(ctx, head) {
 /** A by-day risky refusal: the start is made once more when the switches allow it; a row made that way is never marked */
 const mark = (ctx) => onRow(ctx, (row) => { if (!row.again) row.risky = true; });
 
+/** Whether the refusal of the start of `pr` at `head` waits for the owner: its row then offers no command */
+function waits(root, pr, head, owner) {
+  try {
+    change(dirOf({ root }), (state) => {
+      const found = rowsOf(state).find(([, one]) => one.pr === Number(pr) && one.head === head);
+      if (found) found[1].owner = Boolean(owner);
+    });
+  } catch (error) { console.error(`merge refusal not noted: ${String(error.message).split("\n")[0]}`); }
+}
+
 /** A queued run's refusal, written into the log its start row reads */
 function note(root, pr, head, line) {
   try {
@@ -63,4 +73,4 @@ function note(root, pr, head, line) {
   } catch (error) { console.error(`queued merge ${pr}: its refusal was not logged: ${error.message}`); }
 }
 
-module.exports = { begin, seen, moved, mark, note };
+module.exports = { begin, seen, moved, mark, waits, note };

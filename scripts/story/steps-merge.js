@@ -1,6 +1,6 @@
 // Part D of the next steps (#1256 values 7 and 8): the merge that starts by itself (`merge --auto`, once per head), its
 // refusal, the recap of a merge, and a red run at the newest merge commit. `<state>/merge-state.json`: { since (only merges
-// after it count), starts: {id: {head, pid, pr, used, risky, again}}, merged: {pr: session}, base, answered }. Only readBase reads GitHub.
+// after it count), starts: {id: {head, pid, pr, used, risky, again, owner}}, merged: {pr: session}, base, answered }. Only readBase reads GitHub.
 // Tests: test/merge/next-step-merge.test.js.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -50,14 +50,15 @@ function refusalOf(store, id, head, pr) {
   // the tool's own line says why; the `cause:` line under it only names the record
   let why = said.slice(queued + 1).findLast((line) => line.startsWith("trickster: "));
   if (!why && queued >= 0) {
-    if (mergeRuns(store.root)) return null; // the running merge takes it
+    // the holder it queued behind takes the queue after it released the lock; a later merge takes it too
+    if (pidAlive(Number(/\(pid (\d+)\)/.exec(said[queued])?.[1])) || mergeRuns(store.root)) return null;
     why = "its queued merge never ran"; // a holder that died leaves the entry, or took it
   }
   why ||= said.findLast((line) => !line.startsWith("cause: ")) || "no output";
   const own = oneLine(why.replace(/^trickster: /, "")).slice(0, 200);
   const kind = /\bconflict/i.test(own) ? "conflict" : "other";
   const text = one.risky ? 'risky: waits for you, type "risky merge on"' : own; // #1289: the mark is the reason
-  const command = kind === "other" && (one.risky || !/with their yes|waits for the owner/.test(why));
+  const command = kind === "other" && (one.risky || !one.owner);
   return { kind, text: command ? `${text}; trickster merge ${pr} --auto` : text };
 }
 

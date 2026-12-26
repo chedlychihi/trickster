@@ -58,6 +58,8 @@ function tell(root, session, pr, reason, head) {
 async function around(args, cwd, cause, main, again) {
   let code = 0, failure = null;
   try { code = await main(args, cwd, cause); } catch (error) { failure = error; }
+  // every refusal of a run whose log a `merge refused` row reads, also one before the lock
+  if ((cause.at || cause.fromQueue) && failure && !failure.holder) require("./own-start").waits(context(cwd).root, args[0], cause.at || cause.head, failure.owner);
   if (cause.fromQueue && failure && !failure.holder) tell(context(cwd).root, cause.session, args[0], failure.message, cause.at || cause.head);
   if (cause.queued === undefined && !failure?.holder) { // a train takes the queue too; a run refused by a held lock takes nothing
     const root = context(cwd).root, mark = process.env.TRICKSTER_AGENT;

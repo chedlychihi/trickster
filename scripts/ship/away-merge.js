@@ -17,6 +17,9 @@ function agent(ctx, words = ["merge"]) {
   try { return require("../story/call-log").callerAgent(require("../lib/main-checkout").stateDir(ctx.root, { config: ctx.config }), Date.now(), words, undefined, true); } catch { return null; }
 }
 
+/** A refusal that only the owner ends: its `merge refused` row gets no command (#1289) */
+const owners = (message) => Object.assign(new Error(message), { owner: true });
+
 /** Why a merge waits (kind: "single" | "train"), or null; gate.config is the base's */
 function hold(ctx, gate, kind) {
   const held = WM.awayHold(ctx.root, ctx.config, "merge"); // away on, or its time ran out unseen
@@ -31,11 +34,11 @@ function hold(ctx, gate, kind) {
 /** A PR a merge while away leaves out: it changes the config or a workflow, its diff cannot be read, or it fixes a ship-blocker (#1095) */
 function screen(ctx, gate, pr) {
   let files;
-  try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw new Error(`PR #${pr.number}: its diff was not read, so away leaves it for the owner (${String(error.message).split("\n")[0]})`); }
+  try { files = require("./ci-merge").diffOf(ctx, gate, pr); } catch (error) { throw owners(`PR #${pr.number}: its diff was not read, so away leaves it for the owner (${String(error.message).split("\n")[0]})`); }
   const bad = files.filter(FORBIDDEN);
-  if (bad.length) throw new Error(`PR #${pr.number} changes ${bad.join(", ")}: while away only the owner merges a config or workflow change: once back, trickster merge ${pr.number}`);
+  if (bad.length) throw owners(`PR #${pr.number} changes ${bad.join(", ")}: while away only the owner merges a config or workflow change: once back, trickster merge ${pr.number}`);
   const story = blockerFix(ctx, pr);
-  if (story) throw new Error(`PR #${pr.number} is a ship-blocker's fix (#${story}): while away its merge waits for the owner`);
+  if (story) throw owners(`PR #${pr.number} is a ship-blocker's fix (#${story}): while away its merge waits for the owner`);
 }
 
 /** The id of the PR's story when it (or its main story) is a ship-blocker or hotfix, else null */
@@ -48,16 +51,16 @@ function blockerFix(ctx, pr) {
 /** First thing of a merge: away's time ran out unseen holds, before any repository work (away on is judged later, with the base's config) */
 function early(ctx) {
   const held = away(ctx) ? null : hold(ctx, null, "single");
-  if (held) throw new Error(held);
+  if (held) throw owners(held);
 }
 
 /** Before a merge: throws when it waits; true while away is on (the caller then asks for the approved fact); `pr`: also screens its files */
 function guard(ctx, gate, kind, pr) {
   const held = hold(ctx, gate, kind);
-  if (held) throw new Error(held);
+  if (held) throw owners(held);
   const on = away(ctx);
   if (on && pr) screen(ctx, gate, pr);
   return on;
 }
 
-module.exports = { agent, early, guard, screen, blockerFix, hold, away, FORBIDDEN };
+module.exports = { owners, agent, early, guard, screen, blockerFix, hold, away, FORBIDDEN };

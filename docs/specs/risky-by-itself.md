@@ -73,8 +73,8 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 **Refusal**
 - After each own push (`bringIn`, the Version commit of `devHead`), a proven own run writes the new head into its `starts` row.
 - The error text of `mayMerge` stays. Only the `merge refused` row shows the short reason, read from the mark, also for a story risky only by its files: `risky: waits for you, type "risky merge on"`.
-- The row ends with `trickster merge <pr> --auto`, added after the 200-character cut. A refusal that waits for the owner keeps its own words ("with their yes, …") and gets no command.
-- `refusalOf`, in this order: (1) a `trickster: ` line after the last `queued behind` line is the refusal; (2) the merge lock's process is alive: quiet, a queued entry alone is not (a holder that died first left it, seen 26-12); (3) else `its queued merge never ran`, with that command.
+- The row ends with `trickster merge <pr> --auto`, added after the 200-character cut. A refusal that waits for the owner keeps its own words ("with their yes, …") and gets no command. The throw marks it (`owner`), and `merge-queue.around` writes the mark into the `starts` row.
+- `refusalOf`, in this order: (1) a `trickster: ` line after the last `queued behind` line is the refusal; (2) the process that line names (`queued behind PR 7 (pid N)`, it runs the queue after it released the lock) or the merge lock's process is alive: quiet, a queued entry alone is not (a holder that died first left it, seen 26-12); (3) else `its queued merge never ran`, with that command.
 - `tell` gets the head the run's row holds. Before it asks for a session, it appends `trickster: <first line of the reason>` to `auto-merge-<id>.log`. No `starts` row with that PR and head: no log line.
 
 ### B: night start
@@ -225,6 +225,5 @@ Security spec pass 26-12 at 1651537df, 7 findings
 Owner: agreed 26-12, values f5d31a91, main c1d561114
 
 ## Status
-- Draft; all three reads taken. Not tried: no code path above was run, only that `merge $p --auto` in a shell loop matches no logged call.
-- Tests first: written and failing (the "Tests first:" commit).
-- Next: the build.
+- Built (26-12): parts A, B and C; tests first, then the code.
+- Not tried: no real pull request has merged this way yet; after the merge the main conversation looks at the next approved, green risky one.
