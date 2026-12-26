@@ -8,13 +8,14 @@ const path = require("node:path");
 const { gitIn, tryGit, copyTree } = require("../helpers/project");
 const { defaultBase, repoState } = require("../../scripts/install/repo-state");
 const { analyse } = require("../../scripts/install/analyse");
+const { detect, apply } = require("../../scripts/install/setup");
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "base name é ü "));
 test.after(() => { try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ } });
 
 // process.env too: analyse's git calls read it, so the PC's own init.defaultBranch never counts
 const config = path.join(tmp, "gitconfig");
-Object.assign(process.env, { GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: tmp, HOME: tmp, USERPROFILE: tmp });
+Object.assign(process.env, { GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: tmp, HOME: tmp, USERPROFILE: tmp, TRICKSTER_TEST_ORIGIN: "1", CLAUDE_CONFIG_DIR: path.join(tmp, "claude") });
 const setting = (name) => fs.writeFileSync(config, `[user]\nname = t\nemail = t@example.invalid\n[commit]\ngpgsign = false\n[maintenance]\nauto = false\n[init]\ndefaultBranch = ${name}\n`);
 
 // built once: `seed` has one commit on `work`; `source` is its copy with every branch a row fetches
@@ -73,13 +74,14 @@ const GUARDED = ["main", "master"];
 const refNames = (dir) => gitIn(dir, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split(/\r?\n/).map((ref) => ref.replace(/^refs\/(heads|remotes\/origin)\//, ""));
 
 /** Every row: a main or master that exists here or on origin, and was proposed for protection before #1350, still is */
-function keepsGuard(dir, found) {
+function keepsGuard(dir, found, cell = "") {
   const known = refNames(dir);
+  const current = tryGit(dir, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.trim(); // may have no commit yet
   const onOrigin = tryGit(dir, "ls-remote", "--heads", "origin").stdout;
   const live = GUARDED.find((name) => known.includes(name)) || "main";
   const before = [known.includes("dev") ? "dev" : live, live];
-  const lost = GUARDED.filter((name) => before.includes(name) && (known.includes(name) || onOrigin.includes(`refs/heads/${name}\n`)) && ![found.base, found.live].includes(name));
-  assert.deepEqual(lost, [], "main or master lost its protection");
+  const lost = GUARDED.filter((name) => before.includes(name) && (known.includes(name) || current === name || onOrigin.includes(`refs/heads/${name}\n`)) && ![found.base, found.live].includes(name));
+  assert.deepEqual(lost, [], `main or master lost its protection ${cell}`);
 }
 
 for (const row of ROWS) {
@@ -104,4 +106,58 @@ test("guard: the config's branches.base beats the checked-out main", { timeout: 
   gitIn(dir, "switch", "-q", "-c", "main");
   fs.writeFileSync(path.join(dir, "trickster.config.json"), JSON.stringify({ branches: { base: "dev" } }));
   assert.equal(repoState(dir, { env: process.env }).base, "dev");
+});
+
+// every way a main or master can exist, times what origin/HEAD says: what setup proposes and saves is never weaker
+const WAYS = [
+  { way: "local main", local: ["main"] }, { way: "local master", local: ["master"] },
+  { way: "fetched main", origin: ["main"], fetch: true }, { way: "fetched master", origin: ["master"], fetch: true },
+  { way: "main only on origin", origin: ["main"], live: "main" }, { way: "master only on origin", origin: ["master"], live: "master" },
+  { way: "unborn main", unborn: "main" }, { way: "unborn master", unborn: "master" },
+  { way: "local master, main on origin", local: ["master"], origin: ["main"] },
+  { way: "unborn master, main on origin", unborn: "master", origin: ["main"], live: "main" },
+  { way: "unborn main, master on origin", unborn: "main", origin: ["master"] },
+];
+const origins = new Map();
+/** A source repository with `work`, `develop`, `trunk` and these, built once */
+function originWith(names) {
+  const key = names.join(" ") || "neither";
+  if (!origins.has(key)) {
+    const dir = path.join(tmp, `origin ${key}`);
+    copyTree(seed, dir);
+    for (const name of ["develop", "trunk", ...names]) gitIn(dir, "branch", name);
+    origins.set(key, dir);
+  }
+  return origins.get(key);
+}
+
+for (const head of ["main", "develop", "trunk", "missing", "pruned"]) {
+  test(`setup never guards main or master less than before, origin/HEAD ${head}`, { timeout: 120000 }, () => {
+    setting("master");
+    for (const { way, local = [], origin = [], fetch, unborn: bare, live } of WAYS) {
+      const dir = bare ? unborn(bare) : onWork();
+      for (const name of local) gitIn(dir, "branch", name);
+      const named = head === "missing" ? null : head === "pruned" ? "gone" : head;
+      const wanted = [...(fetch ? origin : []), ...(["develop", "trunk", ...origin].includes(named) ? [named] : [])];
+      gitIn(dir, "remote", "add", "origin", originWith(origin));
+      if (wanted.length) gitIn(dir, "fetch", "-q", "origin", ...wanted.map((name) => `+refs/heads/${name}:refs/remotes/origin/${name}`));
+      if (named) gitIn(dir, "symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${named}`);
+      else tryGit(dir, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD");
+      const { branches } = detect(dir, { env: process.env, home: tmp }).answers;
+      keepsGuard(dir, branches, `${way}: ${branches.base}/${branches.live}`);
+      if (live && !wanted.some((name) => GUARDED.includes(name))) assert.equal(branches.live, live, way);
+    }
+  });
+}
+
+test("setup saves a main that is only on origin as protected", { timeout: 120000 }, () => {
+  setting("master");
+  const dir = folder();
+  const from = originWith(["main"]);
+  gitIn(from, "symbolic-ref", "HEAD", "refs/heads/develop");
+  gitIn(tmp, "clone", "-q", "--single-branch", from, dir);
+  const errors = [];
+  const { answers } = detect(dir, { env: process.env, home: tmp });
+  assert.equal(apply(dir, answers, { out: () => {}, err: (line) => errors.push(line) }), 0, errors.join("\n"));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "trickster.config.json"), "utf8")).branches.protected.sort(), ["develop", "main"]);
 });
