@@ -244,6 +244,7 @@ Test files: `test/dashboard/board-tiles.test.js`, `test/dashboard/board-resize.t
 
 ## Critique
 
+Draft read: ux-reviewer 26-12 at ca9924716, improved at 190ff6c53, 7 findings, all solved in the drawings: rows hidden beside empty room (26), the foot off its edge (3), a red frame round an empty place (20), a size in px that helps nobody (3, 9, 16), narrow rows 8 px off their head and questions cut (15, 24, 26), the grip over a row's text (25), the columns without the others' frame (22). Caught earlier by: brief 1, drawing 5, critic 1.
 - 1: rows alone are not free placing: no stack beside a tall tile → Spec value 5
 - 2: narrow windows lost the height grips, edit mode vanished, part A claimed every grip fault → Spec value 2
 - 3: no word on which list takes or loses height → Spec value 7
@@ -255,5 +256,4 @@ Test files: `test/dashboard/board-tiles.test.js`, `test/dashboard/board-resize.t
 
 ## Status
 
-- 26-12: the five sheets are drawn, read by a new agent and improved (`Draft read:`); the owner's look is open.
-- 26-12: critic's 8 findings taken. Settled: a short card reaches the row's height, Esc keeps, narrow uses the saved order. No build.
+- 26-12: critic's 8 findings taken. Settled: a short card reaches the row's height, Esc keeps, narrow uses the saved order. Five sheets drawn and read; the owner's look is open. No build.
