@@ -13,8 +13,8 @@ const SILENT = "try { a(); } catch {}\n";
 const template = projectTemplate({ config: minimalConfig({ runtime: { scanRoots: ["src"] }, branches: { base: "main", live: "main" } }) });
 test.after(() => template.dispose());
 
-/** main (and origin/main) holds src/old.js with one silent catch; the checkout is on feature/y */
-function branch(t, { onOrigin = true } = {}) {
+/** main (and origin/main) holds src/old.js with one silent catch and `base`; the checkout is on feature/y */
+function branch(t, { onOrigin = true, base = {} } = {}) {
   const p = template.copy(t);
   const put = (name, text) => {
     fs.mkdirSync(path.dirname(path.join(p.main, name)), { recursive: true });
@@ -22,6 +22,7 @@ function branch(t, { onOrigin = true } = {}) {
   };
   const commit = (message) => { p.git("add", "-A"); p.git("commit", "-q", "-m", message); };
   put("src/old.js", HEAD + SILENT);
+  for (const [name, text] of Object.entries(base)) put(name, text);
   commit("old finding");
   if (onOrigin) p.git("update-ref", "refs/remotes/origin/main", "HEAD");
   p.git("switch", "-q", "-c", "feature/y");
@@ -72,4 +73,45 @@ test("a base that cannot be read gives the full list", { timeout: 120000 }, (t) 
   const out = run();
   assert.equal(out.status, 1, out.stdout + out.stderr);
   assert.match(out.stdout, /src\/old\.js: 1 silent-catch/);
+});
+
+// One already red measure of each kind that has no smell count: [file, its text at a size, base files beside it, the finding]
+const MEASURES = {
+  "an over-limit doc": ["docs/long.md", (n) => "line\n".repeat(800 + n), {}, /docs\/long\.md: \d+ lines/],
+  "a rule file over its size": ["docs/rules/big.md", (n) => `${"x".repeat(16000 + n * 100)}\n`, {}, /docs\/rules\/big\.md: new doc over/],
+  "a budget": ["agents/a.md", (n) => `---\nname: a\ndescription: ${"d".repeat(20 + n)}\n---\n`,
+    { ".trickster-baselines/budgets.json": `{ "text": { "sessionChars.descriptions": 1 } }\n` }, /sessionChars\.descriptions: \d+, ceiling 1/],
+};
+for (const [name, [file, at, extra, finding]] of Object.entries(MEASURES)) {
+  test(`${name} that grows is the branch's finding; one that shrinks and stays over is older`, { timeout: 180000 }, (t) => {
+    const { put, run } = branch(t, { base: { ...extra, [file]: at(10) } });
+    put(file, at(20));
+    const grown = run();
+    assert.equal(grown.status, 1, grown.stdout + grown.stderr);
+    assert.match(grown.stdout, finding);
+    put(file, at(5));
+    const shrunk = run();
+    assert.equal(shrunk.status, 0, shrunk.stdout + shrunk.stderr);
+    assert.match(shrunk.stdout, /older findings?, none from this branch/);
+  });
+}
+
+test("a renamed file keeps its older finding older", { timeout: 120000 }, (t) => {
+  const { p, commit, run } = branch(t);
+  p.git("mv", "src/old.js", "src/moved.js");
+  commit("moved");
+  const out = run();
+  assert.equal(out.status, 0, out.stdout + out.stderr);
+  assert.match(out.stdout, /1 older finding, none from this branch/);
+});
+
+test("the merge gate counts a grown over-limit doc as one finding, as the base has", { timeout: 120000 }, async (t) => {
+  const { p, put, commit } = branch(t, { base: { "docs/long.md": "line\n".repeat(810) } });
+  put("docs/long.md", "line\n".repeat(900));
+  commit("grown");
+  const { loadConfig } = require("../../scripts/lib/config");
+  const { auditChanged } = require("../../scripts/ship/merge-gate");
+  const out = await auditChanged({ root: p.main, trust: {} }, { config: loadConfig(p.main) }, { dir: p.main, base: "main", files: ["docs/long.md"] });
+  assert.deepEqual(out.blocked, []);
+  assert.ok(out.notes.includes("docs/long.md"), out.notes.join(", "));
 });
