@@ -11,10 +11,8 @@ const fields = ["input", "output", "cacheRead", "cacheWrite"];
 const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
 const names = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
 const json = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; } };
-const rowsOf = (file) => {
-  try { return fs.readFileSync(file, "utf8").split(/\r?\n/).flatMap((line) => { try { const row = JSON.parse(line); return row && typeof row === "object" ? [row] : []; } catch { return []; } }); }
-  catch { return []; }
-};
+const parse = (text) => text.split(/\r?\n/).flatMap((line) => { try { const row = JSON.parse(line); return row && typeof row === "object" ? [row] : []; } catch { return []; } });
+const rowsOf = (file) => { try { return parse(fs.readFileSync(file, "utf8")); } catch { return []; } };
 
 /** Only this clone's checkout and registered worktrees; agent subdirectories are never scanned. */
 function records(root, env) {
@@ -32,12 +30,15 @@ function records(root, env) {
   }).map((file) => ({ file, record: path.relative(projects, file).replace(/\\/g, "/") }));
 }
 
+const keyOf = (row) => JSON.stringify([row.record, row.born, row.story, row.day]);
+
 function apply(rows, record, session, born, answer, sign) {
-  let row = rows.find((one) => one.kind === "main" && one.record === record && one.born === born && one.story === answer.story && one.day === answer.day);
+  const key = keyOf({ record, born, story: answer.story, day: answer.day });
+  let row = rows.get(key);
   if (!row) {
     row = { kind: "main", session, record, born, story: answer.story, day: answer.day, at: answer.at, startedAt: answer.start,
-      seconds: 0, tokens: Object.fromEntries(fields.map((key) => [key, 0])), answers: 0, missingTokens: 0, missingSeconds: 0 };
-    rows.push(row);
+      seconds: 0, tokens: Object.fromEntries(fields.map((one) => [one, 0])), answers: 0, missingTokens: 0, missingSeconds: 0 };
+    rows.set(key, row);
   }
   row.answers += sign;
   row.missingTokens += answer.tokens ? 0 : sign;
@@ -80,38 +81,74 @@ function gained(file, checkpoint, born) {
   return { answers, end, userAt };
 }
 
-/** The run rows commit before the cursor; the rows' own checkpoint repairs a crash between those writes. */
+/** What every record gained since its position; a row's own checkpoint repairs a crash between the two writes. */
+function gainedRecords(ctx, saved, rows, env) {
+  const sessions = {}, read = [];
+  for (const record of records(ctx.root, env)) {
+    try {
+      const stat = fs.statSync(record.file), born = stat.birthtimeMs;
+      let checkpoint = saved.sessions?.[record.record];
+      if (!checkpoint || checkpoint.born !== born || checkpoint.end > stat.size) checkpoint = { born, end: 0, userAt: null };
+      for (const row of rows) if (row.kind === "main" && row.record === record.record && row.born === born && row.end > checkpoint.end && row.cursor) checkpoint = row.cursor;
+      const next = gained(record.file, checkpoint, born);
+      const cursor = { born, end: next.end, userAt: next.userAt, last: [...next.answers.values()].at(-1) || checkpoint.last };
+      sessions[record.record] = cursor;
+      if (next.answers.size) read.push({ record: record.record, session: path.basename(record.file, ".jsonl"), born, checkpoint, cursor, answers: next.answers });
+    } catch { sessions[record.record] = saved.sessions?.[record.record]; } // a removed or unreadable record is retried
+  }
+  return { sessions, read };
+}
+
+/** The log's rows. An unreadable log throws, so it is never written over with less */
+function strict(file) {
+  try { return parse(fs.readFileSync(file, "utf8")); } catch (error) { if (error.code === "ENOENT") return []; throw error; }
+}
+
+/** The main rows by key, with what was read. Only a count writes them and its lock is held: no run log lock needed */
+function counted(rows, read) {
+  const main = new Map(rows.filter((row) => row.kind === "main").map((row) => [keyOf(row), row]));
+  const cursors = new Map();
+  for (const { record, session, born, checkpoint, cursor, answers } of read) {
+    for (const answer of answers.values()) {
+      if (checkpoint.last?.id === answer.id) apply(main, record, session, born, checkpoint.last, -1);
+      apply(main, record, session, born, answer, 1);
+    }
+    cursors.set(JSON.stringify([record, born]), cursor);
+  }
+  for (const [key, row] of main) {
+    const cursor = cursors.get(JSON.stringify([row.record, row.born]));
+    if (row.answers === 0) main.delete(key);
+    else if (cursor) Object.assign(row, { end: cursor.end, cursor });
+  }
+  return main;
+}
+
+/** Under the run log's lock, kept short: each main row is replaced where it stands, a new one is appended */
+function mergeRows(ctx, file, main, now) {
+  const keep = (rows) => retainRuns(rows, { ...ctx.config.state, now });
+  const rows = keep(strict(file)).flatMap((row) => {
+    if (row.kind !== "main") return [row];
+    const key = keyOf(row), next = main.get(key);
+    main.delete(key);
+    return next ? [next] : [];
+  });
+  writeText(file, [...rows, ...keep([...main.values()])].map((row) => `${JSON.stringify(row)}\n`).join(""));
+}
+
+/**
+ * One count at a time (the lock of the read position). The records are read without the run log's lock, which an
+ * agent's end waits only 3 s for: it is taken only to merge the rows in. The rows are written before the position.
+ */
 function recordMain(ctx, { env = process.env, now = Date.now() } = {}) {
   const file = path.join(ctx.state, "runs.jsonl"), position = path.join(ctx.state, "main-read.json");
-  return withLock(file, () => {
-    let rows = retainRuns(rowsOf(file), { ...ctx.config.state, now });
-    const saved = json(position, {}), sessions = {};
-    let changed = false;
-    for (const record of records(ctx.root, env)) {
-      try {
-        const stat = fs.statSync(record.file), born = stat.birthtimeMs;
-        let checkpoint = saved.sessions?.[record.record];
-        if (!checkpoint || checkpoint.born !== born || checkpoint.end > stat.size) checkpoint = { born, end: 0, userAt: null };
-        for (const row of rows) if (row.kind === "main" && row.record === record.record && row.born === born && row.end > checkpoint.end && row.cursor) checkpoint = row.cursor;
-        const next = gained(record.file, checkpoint, born);
-        const session = path.basename(record.file, ".jsonl");
-        for (const answer of next.answers.values()) {
-          if (checkpoint.last?.id === answer.id) apply(rows, record.record, session, born, checkpoint.last, -1);
-          apply(rows, record.record, session, born, answer, 1);
-        }
-        const cursor = { born, end: next.end, userAt: next.userAt, last: [...next.answers.values()].at(-1) || checkpoint.last };
-        sessions[record.record] = cursor;
-        if (next.answers.size) {
-          rows = rows.filter((row) => row.kind !== "main" || row.answers !== 0);
-          for (const row of rows) if (row.kind === "main" && row.record === record.record && row.born === born) { row.end = cursor.end; row.cursor = cursor; }
-          changed = true;
-        }
-      } catch (error) { sessions[record.record] = saved.sessions?.[record.record]; } // a removed or unreadable record is retried
+  withLock(position, () => {
+    const rows = strict(file), { sessions, read } = gainedRecords(ctx, json(position, {}), rows, env);
+    if (read.length) {
+      const main = counted(retainRuns(rows, { ...ctx.config.state, now }), read);
+      withLock(file, () => mergeRows(ctx, file, main, now), { timeoutMs: 30000 });
     }
-    if (changed) writeText(file, rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
     writeJson(position, { sessions });
-    return rows;
-  }, { timeoutMs: 30000 });
+  }, { timeoutMs: 60000 });
 }
 
 module.exports = { recordMain, rowsOf };

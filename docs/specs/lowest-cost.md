@@ -46,17 +46,8 @@ This project's `runs.jsonl`, 26-12: 15,554 rows; agent rows since 01-12.
 | Codex jobs | no rows; 72 of 88 job logs hold `tokens used` | nothing records it | value 1 |
 | Agent record without a row | 6 of 1,721 (7 days) | not looked at; some may still run | not fixed |
 
-## The earlier spec, point by point
-The draft of 23-12 (`lowest-cost.md`, removed in commit 32e07b93), against today's `origin/main`.
-
-| Point | Today | Where |
-|---|---|---|
-| 2 A role for specs; E, F of `role-quality.md` | solved: `agents/spec-writer.md`, `scripts/story/roles-due.js` | done |
-| 7 `runs --cost` | changed: the run rows are read, extended | this spec |
-| 1 No skill list for reviewers and shipper | still true: `tools:` keeps `Skill` (`agents/*.md`) | later: shorter texts |
-| 3, 6 Hand-over by size, `handOverAt` | still true: texts say "150 turns or 40 minutes" (`agents/builder.md`) | later |
-| 4, 5 Rested agent; what only the user can switch off | still true: no line in `skills/`, `rules/`, change notes | later |
-| 8, 9, G Cost in the retro, size line, what slipped past | still true: none in `scripts/` | later |
+## The earlier spec
+The draft of 23-12 (removed in commit 32e07b93): its points left for later are under Not included.
 
 ## Use cases
 - Wants to know what a story cost and in which run → Spec value 3
@@ -89,6 +80,8 @@ Leaving and off:
 1. **Everything listed here is recorded, silently, for every user.**
    - Agents: as today, without the 50 MB limit, read line by line. A helper with no role, tokens or time writes no row.
    - Main conversation: no hook. `runs` and each merge read what the session records gained (this project's Claude folders, checkout and worktrees): one row per session, story and day, plus shared (`kind: "main"`).
+   - One count at a time; the run log is locked only to merge rows in.
+   - A failed count stops nothing: `not measured`.
    - A row carries session and end position. It is written under the same `withLock` as the other writers; the read position moves only after the row is written.
    - A record read for the first time counts only answers dated after the file was created: a continued session copies old answers in, and `sessionId` does not filter them.
    - Lost: the main time of a record deleted before a `runs` or a merge read it. Records last about as long as rows (not tried).
@@ -111,6 +104,9 @@ Leaving and off:
      - `trickster worktree add|remove <id>`, `trickster codex run|collect <id>`, `trickster next <id>`
    - A number after `merge` is a pull request, never a story.
    - `runs` and `runs --last <n>` stay as they are.
+   - Shared means not tied to one story. With `--story` it is one summary line, without its runs.
+   - `--since` without `--story`: a kind with more than 5 runs for a story (or shared) is one line.
+   - Tokens from 10,000 up print short (114k, 3.3M); the run log keeps the exact numbers.
 4. **At built, green and merged** the main conversation says how long it took, for all users:
 
 | Moment | Line | Heard through |
@@ -127,7 +123,7 @@ Leaving and off:
 | Read and sum 256 KB / 2 MB / 16 MB of a record | 1.2 / 5.6 / 45 ms |
 | Rewrite the 3.4 MB run file, as each agent row does today | 29 ms |
 
-The first read of a 490 MB record is not tried; it happens once, in `runs` or a merge.
+Real records: first count 9 s (run log locked 40 ms), then 60 ms.
 
 ## Touches
 **Files and callers** (`trickster map touches`):
@@ -199,10 +195,10 @@ Rules (`test/unit/cost.test.js`): which command names a story; a PR number is no
 Test files: `test/lib/record-all.test.js`, `test/story/took-line.test.js`, `test/unit/cost.test.js`
 
 ## Status
-- 26-12: implemented values 1–6; all 51 target tests and 109 additional regression tests pass after fixes, including the unchanged budget ceiling. The live `runs --story 1247` reports missing measurements explicitly; the first 490 MB read remains untried.
+- 26-12: values 1 and 3 fixed after a run on the real records.
+- 26-12: implemented values 1–6.
 - 26-12: tests first: the commit "Tests first: count everything first (#1247) (failing)".
 - 26-12: refreshed against `origin/main` 10c49693, measured, critiqued. Not agreed. Next: the questions.
-- Not tried: the first 490 MB main-record read and answer time from real session records; synthetic records verify the built line and per-answer time.
 
 ## Open questions
 | # | Question | Recommended | The other way |

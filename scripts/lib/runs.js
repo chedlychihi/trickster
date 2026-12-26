@@ -61,7 +61,7 @@ function main(args, cwd = process.cwd()) {
     last = Number(args[1]);
   }
   const ctx = require("../ship/context").context(cwd);
-  cost.recordMain(ctx);
+  cost.safely(() => cost.recordMain(ctx));
   if (summary) { console.log(cost.report(ctx, { stories, since })); return 0; }
   const file = path.join(ctx.state, "runs.jsonl");
   const rows = withLock(file, () => retainRuns(read(file), ctx.config.state));

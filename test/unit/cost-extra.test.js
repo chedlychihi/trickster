@@ -48,3 +48,62 @@ test("missing usage or a missing user timestamp remains unmeasured", { timeout: 
   assert.equal(row.seconds, null);
   assert.match(output, /not measured/);
 });
+
+test("records are read with the run log free and under the count's own lock; a row written meanwhile stays", { timeout: 120000 }, (t) => {
+  const { p, state, record } = setup(t);
+  record.user(1); record.answer(2, "a", { output: 101 }, "trickster story show 1");
+  const seen = [], open = fs.openSync;
+  t.after(() => { fs.openSync = open; });
+  fs.openSync = (file, ...rest) => {
+    if (path.basename(String(file)) === path.basename(record.file)) {
+      seen.push(["runs.jsonl.lock", "main-read.json.lock"].map((name) => fs.existsSync(path.join(state, name))));
+      C.addRows(state, C.agentRow({ agentId: "meanwhile" })); // an agent ends while the record is read
+    }
+    return open(file, ...rest);
+  };
+  const config = require("../../scripts/lib/config").loadConfig(p.main);
+  require("../../scripts/lib/cost-main").recordMain({ root: p.main, state, config });
+  fs.openSync = open;
+  assert.deepEqual(seen, [[false, true]]);
+  assert.equal(C.mainSum(state, 1), 101);
+  assert.ok(C.rows(state).some((row) => row.agentId === "meanwhile"), "the meanwhile row is kept");
+});
+
+test("--story keeps shared work to one line; --since gives many runs one line per kind; numbers are short", { timeout: 120000 }, (t) => {
+  const { p, state, record } = setup(t);
+  record.user(1); record.answer(2, "a", { output: 101 });
+  C.addRows(state, C.agentRow({ tokens: C.tokens(3300000, 114000), agentId: "big" }),
+    ...Array.from({ length: 8 }, (_, i) => C.agentRow({ story: 2, agentId: `two${i}`, tokens: C.tokens(101, 0) })),
+    ...Array.from({ length: 8 }, (_, i) => C.agentRow({ story: null, agentId: `none${i}`, tokens: C.tokens(707, 0) })));
+  const asked = C.runs(p.main, "--story", "1", "2");
+  for (const id of ["big", "two0", "two7"]) assert.ok(asked.includes(id), asked);
+  assert.ok(!asked.includes("none0") && !C.shows(asked, 707), asked);
+  assert.equal(asked.split("\n").filter((line) => /not tied to one story/i.test(line)).length, 1, asked);
+  assert.match(asked, /not tied to one story.*1 of 1 measured answers \(100%\).*8 agent runs/i);
+  assert.match(asked, /\| 3\.3M \| 114k \|/);
+  const since = C.runs(p.main, "--since", "7d");
+  assert.ok(!since.includes("two0") && !since.includes("none0"), since);
+  assert.match(since, /\| agent, 8 runs \| 8 min \| 0 \| 808 \|/);
+  assert.match(since, /\| agent, 8 runs \| 8 min \| 0 \| 5656 \|/);
+});
+
+test("a count that fails stops neither `runs` nor a built fact", { timeout: 120000 }, (t) => {
+  const { p, state, record } = setup(t);
+  record.user(1); record.answer(2, "a", { output: 101 }, "trickster story show 1");
+  fs.mkdirSync(path.join(state, "main-read.json"), { recursive: true }); // the read position cannot be written
+  assert.match(C.runs(p.main, "--since", "7d"), /not measured/);
+  fs.mkdirSync(path.join(state, "untold-facts-chat.jsonl")); // the built line cannot be queued
+  const done = C.cli(p.main, ["story", "fact", "1", "built", "--force", "built here"], { CLAUDE_CODE_SESSION_ID: "chat" });
+  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+  assert.match(done.stderr, /not measured/);
+});
+
+test("a Codex job whose row cannot be written still ends done", { timeout: 120000 }, (t) => {
+  const { fixture } = require("../helpers/codex");
+  const p = fixture(t);
+  C.claudeHome(t);
+  fs.mkdirSync(path.join(p.store.dir, "runs.jsonl"), { recursive: true });
+  const done = p.run(["run", "1"]);
+  assert.equal(done.status, 0, `${done.stdout}${done.stderr}`);
+  assert.match(`${done.stdout}${done.stderr}`, /not measured/);
+});

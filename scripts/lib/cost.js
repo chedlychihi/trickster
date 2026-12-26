@@ -41,11 +41,16 @@ function readCosts(ctx, now = Date.now()) {
   return measured(rows, facts);
 }
 
-const show = (value) => number(value) ? String(value) : "not measured";
+/** Short from 10,000 up (114k, 3.3M); the run log keeps the exact numbers */
+const short = (n) => n < 10000 ? String(n) : n < 999500 ? `${Math.round(n / 1000)}k` : `${(n / 1e6).toFixed(1)}M`;
+const show = (value) => number(value) ? short(value) : "not measured";
+const MANY = 5;
 const tokenColumns = (tokens) => [...FIELDS.map((key) => show(tokens?.[key])), show(tokens?.total)];
-function table(rows) {
+/** `grouped`: a kind with more than MANY runs is one line */
+function table(rows, grouped) {
   const out = ["| Run | Time | New | Written | Re-read | Cache write | Total used |", "|---|---|---|---|---|---|---|"];
-  for (const row of rows) {
+  const many = (kind) => grouped && rows.filter((row) => row.kind === kind).length > MANY;
+  for (const row of rows.filter((one) => !many(one.kind))) {
     const name = row.kind === "agent" ? `agent ${row.role || "unknown"} ${row.agentId || ""}` : row.kind === "check" ? `check ${row.on || "local"} ${(row.lanes || []).join(", ")}` : row.kind === "main" ? "main conversation" : "Codex";
     out.push(`| ${name.replace(/[|\r\n]/g, " ")} | ${time(row.seconds)} | ${tokenColumns(row.tokens).join(" | ")} |`);
   }
@@ -59,7 +64,7 @@ function table(rows) {
       summed.tokens ||= {};
       summed.tokens[key] = (summed.tokens[key] || 0) + value;
     }
-    out.push(`| ${kind} subtotal | ${time(summed.seconds)} | ${tokenColumns(summed.tokens).join(" | ")} |`);
+    out.push(`| ${many(kind) ? `${kind}, ${own.length} runs` : `${kind} subtotal`} | ${time(summed.seconds)} | ${tokenColumns(summed.tokens).join(" | ")} |`);
     const missing = own.filter((row) => !row.tokens || row.seconds === null || row.missingTokens || row.missingSeconds).length;
     if (missing) out.push(`${kind} subtotal: without ${missing} run${missing === 1 ? "" : "s"} with unmeasured values.`);
   }
@@ -72,14 +77,17 @@ function report(ctx, { stories = [], since = null } = {}) {
   const out = [`Rows since ${dates.length ? new Date(Math.min(...dates)).toISOString() : "not measured"}; kept for ${ctx.config.state.retentionDays} days.`,
     "Times overlap; subtotals are separate for agents, main conversation, Codex and checks."];
   const ids = stories.length ? stories : [...new Set(rows.map((row) => row.story).filter(Boolean))].sort((a, b) => a - b);
+  const grouped = Boolean(since) && !stories.length;
   for (const id of ids) {
     const own = rows.filter((row) => row.story === id);
-    out.push(`Story #${id}`, ...(own.length ? table(own) : ["not measured"]));
+    out.push(`Story #${id}`, ...(own.length ? table(own, grouped) : ["not measured"]));
   }
   const main = rows.filter((row) => row.kind === "main"), shared = rows.filter((row) => row.story === null);
   const share = main.reduce((sum, row) => sum + (row.answers || 1), 0);
   const sharedCount = main.filter((row) => row.story === null).reduce((sum, row) => sum + (row.answers || 1), 0);
-  out.push(`Shared: main conversation ${sharedCount} of ${share} measured answers${share ? ` (${Math.round(sharedCount / share * 100)}%)` : "; not measured"}.`, ...(shared.length ? table(shared) : []));
+  const others = ["agent", "codex", "check"].flatMap((kind) => { const n = shared.filter((row) => row.kind === kind).length; return n ? [`${n} ${kind} run${n === 1 ? "" : "s"}`] : []; });
+  out.push(`Shared (not tied to one story): main conversation ${sharedCount} of ${share} measured answers${share ? ` (${Math.round(sharedCount / share * 100)}%)` : "; not measured"}${others.length ? `; also ${others.join(", ")}` : ""}.`);
+  if (!stories.length && shared.length) out.push(...table(shared, grouped)); // an asked story gets the one line
   if (!main.length) out.push("Main conversation: not measured.");
   return out.join("\n");
 }
@@ -89,21 +97,31 @@ function tokensOn(ctx) {
   // The usual shared answer needs no extra git process to choose a profile.
   return values.length === 1 ? values[0] === "on" : require("./workflow-mode").profileOf(ctx.root, ctx.config).runTokens === "on";
 }
-function tokenLine(ctx, rows) {
+function tokensText(ctx, rows) {
   if (!tokensOn(ctx)) return "";
   const sums = {};
   for (const row of rows) if (row.tokens) for (const [key, value] of Object.entries(row.tokens)) sums[key] = (sums[key] || 0) + value;
   const missing = rows.filter((row) => !row.tokens || row.missingTokens).length;
   if (!Object.keys(sums).length) return "; tokens not measured";
-  return `; tokens ${Object.hasOwn(sums, "output") ? `${sums.input} new, ${sums.output} written, ${sums.cacheRead} re-read, ${sums.cacheWrite} cache write` : ""}${Object.hasOwn(sums, "total") ? `${Object.hasOwn(sums, "output") ? "; " : ""}${sums.total} Codex total` : ""}${missing ? ` (without ${missing} runs)` : ""}`;
+  return `; tokens ${Object.hasOwn(sums, "output") ? `${short(sums.input)} new, ${short(sums.output)} written, ${short(sums.cacheRead)} re-read, ${short(sums.cacheWrite)} cache write` : ""}${Object.hasOwn(sums, "total") ? `${Object.hasOwn(sums, "output") ? "; " : ""}${short(sums.total)} Codex total` : ""}${missing ? ` (without ${missing} runs)` : ""}`;
 }
+
+/** A count that fails never stops a fact, a check, a merge or a Codex job: it says "not measured" at most */
+function safely(count, fallback) {
+  try { return count(); } catch (error) {
+    console.error(`trickster: cost not measured: ${String(error.message).split("\n")[0]}`);
+    return fallback;
+  }
+}
+const tokenLine = (ctx, rows) => safely(() => tokensText(ctx, rows), "; tokens not measured");
 
 function startOf(rows) {
   const starts = rows.map((row) => row.startedAt ? Date.parse(row.startedAt) : Date.parse(row.at) - (number(row.seconds) ? row.seconds * 1000 : 0)).filter(Number.isFinite);
   return starts.length ? Math.min(...starts) : null;
 }
 
-function built(store, fact) {
+const built = (store, fact) => safely(() => builtLine(store, fact));
+function builtLine(store, fact) {
   const ctx = { root: store.root, state: store.dir, config: store.config }, story = idOf(fact.story), now = store.now();
   const rows = readCosts(ctx, now).filter((row) => row.story === story);
   const build = rows.filter((row) => row.kind === "codex" || (row.kind === "agent" && ["builder", "codex"].includes(row.role)));
@@ -133,4 +151,4 @@ function afterMerge(ctx, merges) {
   }
 }
 
-module.exports = { recordMain, measured, readCosts, report, time, tokenLine, built, afterMerge };
+module.exports = { safely, recordMain, measured, readCosts, report, time, tokenLine, built, afterMerge };
