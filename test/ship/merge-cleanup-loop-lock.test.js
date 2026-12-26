@@ -15,7 +15,7 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 
 const LIMIT = { timeout: 120000 };
 const DELETED = "only deleted files in it (a removal or checkout stopped halfway): restore or delete it by hand";
-const project = (t, opts = {}) => sweeping(t, { template: tpls, ...opts });
+const copied = (t, opts = {}) => sweeping(t, { template: tpls, ...opts });
 const say = (p, run) => assert.equal(run.status, 0, p.say(run));
 const write = put;
 /** git's lock on `folder` as a killed `git worktree add` leaves it, its `locked` file `minutes` old */
@@ -30,7 +30,7 @@ const ready = (p) => { p.mergedOn(1); p.age(); };
 // journey sweep-retries 4: locks
 for (const [name, command] of [["sweep", (p) => p.sweep()], ["worktree remove", (p) => p.run("worktree", ["remove", "1"])]]) {
   test(`${name}: a clean folder under a 2 hours old "initializing" lock goes, without a record`, LIMIT, (t) => {
-    const p = project(t);
+    const p = copied(t);
     ready(p);
     lock(p, p.tree);
     const run = command(p);
@@ -47,7 +47,7 @@ const LOCKED = [
 ];
 for (const [name, reason, how] of LOCKED) {
   test(`sweep: ${name} keeps the folder, still locked`, LIMIT, (t) => {
-    const p = project(t);
+    const p = copied(t);
     p.mergedOn(1);
     how.setup?.(p);
     p.age();
@@ -60,7 +60,7 @@ for (const [name, reason, how] of LOCKED) {
 }
 
 test("sweep: a stale lock on a story one commit behind without a record stays locked", LIMIT, (t) => {
-  const p = project(t);
+  const p = copied(t);
   const sha = p.teammate(1); // the PR's last commit: the local branch does not have it
   put(p.dir, "github.json", J(read(p.file).map((pr) => ({ ...pr, state: "MERGED", headRefOid: sha }))));
   p.remoteGit("update-ref", "refs/heads/main", sha);
@@ -73,7 +73,7 @@ test("sweep: a stale lock on a story one commit behind without a record stays lo
 });
 
 test("sweep: a loose folder under a stale lock goes; one holding a commit no branch has stays locked", LIMIT, (t) => {
-  const p = project(t, { worktree: false });
+  const p = copied(t, { worktree: false });
   const clean = path.join(p.dir, "loose é"), own = path.join(p.dir, "own commit é");
   for (const folder of [clean, own]) p.git("worktree", "add", "-q", "--detach", folder, p.base);
   gitIn(own, "commit", "--allow-empty", "-qm", "only here");
@@ -87,7 +87,7 @@ test("sweep: a loose folder under a stale lock goes; one holding a commit no bra
 
 // journey sweep-retries 5
 test("sweep: a folder whose only changes are deleted files stays and says so", LIMIT, (t) => {
-  const p = project(t);
+  const p = copied(t);
   ready(p);
   fs.rmSync(path.join(p.tree, "A", "pr1.txt"));
   const run = p.sweep();
@@ -99,7 +99,7 @@ test("sweep: a folder whose only changes are deleted files stays and says so", L
 // the rules, asked directly (judgeTree only reads)
 /** one folder on a branch, judged as the sweep judges it */
 function folder(t) {
-  const p = project(t);
+  const p = copied(t);
   p.judge = (held = {}) => {
     const trees = listTrees(p.main), found = trees.find((one) => one.branch === "feature/pr1");
     return judgeTree({ root: p.main, state: p.state }, { ...found, ...held }, trees[0].path, { story: {}, facts: [], wait: false, trees });

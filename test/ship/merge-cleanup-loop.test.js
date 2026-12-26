@@ -15,7 +15,7 @@ test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
 const LIMIT = { timeout: 120000 };
 const HANDOFFS = ".trickster/handoffs";
 const HELD = [{ role: "builder", job: "#1 PR 1 change", since: hoursAgo(1) }];
-const project = (t, opts = {}) => sweeping(t, { template: tpls, ...opts });
+const copied = (t, opts = {}) => sweeping(t, { template: tpls, ...opts });
 const say = (p, run) => assert.equal(run.status, 0, p.say(run));
 const ignore = (p, ...names) => fs.appendFileSync(path.join(p.main, ".git", "info", "exclude"), `${names.join("\n")}\n`);
 const write = (folder, file, text) => put(folder, file, text);
@@ -31,7 +31,7 @@ const ROUTES = {
 };
 for (const [route, go] of Object.entries(ROUTES)) {
   test(`${route}: the story folder's hand-off is in the main folder before the folder goes, never over one`, LIMIT, (t) => {
-    const p = project(t);
+    const p = copied(t);
     ignore(p, ".trickster/");
     write(p.main, `${HANDOFFS}/1-builder.md`, "round one\n");
     write(p.tree, `${HANDOFFS}/1-builder.md`, "round two\n");
@@ -45,7 +45,7 @@ for (const [route, go] of Object.entries(ROUTES)) {
 }
 
 test("merge: reports in another profile's folder and in `handoff` at the top move into the main hand-off folder", LIMIT, (t) => {
-  const p = project(t, { config: { work: { profiles: { night: { handoffDir: "reports é/night" } } } } });
+  const p = copied(t, { config: { work: { profiles: { night: { handoffDir: "reports é/night" } } } } });
   ignore(p, "reports é/", "handoff/", ".trickster/");
   write(p.tree, "reports é/night/1-night.md", "night\n");
   write(p.tree, "handoff/1-codex.md", "codex\n");
@@ -57,7 +57,7 @@ test("merge: reports in another profile's folder and in `handoff` at the top mov
 });
 
 test("merge: a hand-off that cannot be moved keeps the folder, the hand-off and the local branch; a later sweep takes them", LIMIT, (t) => {
-  const p = project(t);
+  const p = copied(t);
   ignore(p, ".trickster/");
   write(p.tree, `${HANDOFFS}/1-builder.md`, "findings\n");
   write(p.main, HANDOFFS, "a file where the folder belongs\n");
@@ -77,7 +77,7 @@ test("merge: a hand-off that cannot be moved keeps the folder, the hand-off and 
 // journey sweep-retries: the dev channel's Version commit leaves the local branch one commit behind the merged head
 /** a merge that kept the folder for a listed agent → p with .head (merged) and .from */
 function kept(t, config) {
-  const p = project(t, { dev: true, config });
+  const p = copied(t, { dev: true, config });
   p.listAgents(HELD);
   const run = p.run("merge", ["1"]);
   say(p, run);
@@ -166,7 +166,7 @@ test("sweep --dry-run: names what would go for a recorded story, removes nothing
 });
 
 test("merge with cleanup off: nothing removed, no record", LIMIT, (t) => {
-  const p = project(t, { config: { work: { profiles: { normal: { cleanup: "off" } } } } });
+  const p = copied(t, { config: { work: { profiles: { normal: { cleanup: "off" } } } } });
   say(p, p.run("merge", ["1"]));
   assert.ok(fs.existsSync(p.tree));
   assert.equal(record(p), "");
@@ -187,7 +187,7 @@ cp.execFileSync = function (file, args, options) {
 }
 
 test("git worktree add (also a review copy) and remove get 10 minutes; the merge records before it removes and leaves no record", LIMIT, (t) => {
-  const p = project(t, { worktree: false });
+  const p = copied(t, { worktree: false });
   const seen = watchGit(p), sha = p.git("rev-parse", "feature/pr1").trim();
   say(p, p.run("worktree", ["add", "1", "--review", sha, "--as", "card-reviewer"]));
   say(p, p.run("worktree", ["add", "1", "--at", p.tree]));
@@ -198,7 +198,7 @@ test("git worktree add (also a review copy) and remove get 10 minutes; the merge
 });
 
 test("merge: another profile's relative hand-off folder is normalized before its report moves", { timeout: 120000 }, (t) => {
-  const p = project(t, { config: { work: { profiles: { night: { handoffDir: "./reports/night" } } } } });
+  const p = copied(t, { config: { work: { profiles: { night: { handoffDir: "./reports/night" } } } } });
   ignore(p, "reports/", ".trickster/");
   write(p.tree, "reports/night/1-night.md", "night\n");
   const run = p.run("merge", ["1"]);
