@@ -107,7 +107,7 @@ Leaving and off:
    - Shared means not tied to one story. With `--story` it is one summary line, without its runs.
    - `--since` without `--story`: a kind with more than 5 runs for a story (or shared) is one line.
    - Tokens from 10,000 up print short (114k, 3.3M); the run log keeps the exact numbers.
-4. **At built, green and merged** the main conversation says how long it took, for all users:
+4. **At built, green and merged** the main conversation says how long it took, for all users. A queued built or merged line alone ends no watch and wakes no session: it is told with the next news or at the next turn.
 
 | Moment | Line | Heard through |
 |---|---|---|

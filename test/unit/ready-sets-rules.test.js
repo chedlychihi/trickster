@@ -14,8 +14,8 @@ const PROFILES = ["light", "normal", "turbo"];
 const SETS = ["balanced", "careful", "fast"];
 // every option of every question once, three commands
 const ANSWERS = [
-  ["pace=one", "stop=75", "refine=ask", "looks=1", "build=sonnet", "review=sonnet", "lines=3", "recap=auto", "cleanup=on"],
-  ["pace=few", "stop=85", "refine=always", "looks=3", "build=opus", "review=opus", "lines=6", "recap=ask", "cleanup=local"],
+  ["pace=one", "stop=75", "refine=ask", "looks=1", "build=sonnet", "review=sonnet", "lines=3", "recap=auto", "cleanup=on", "runTokens=off"],
+  ["pace=few", "stop=85", "refine=always", "looks=3", "build=opus", "review=opus", "lines=6", "recap=ask", "cleanup=local", "runTokens=on"],
   ["pace=many", "stop=95", "looks=5", "lines=12", "cleanup=off"],
 ];
 // asked knob -> the file that reads it

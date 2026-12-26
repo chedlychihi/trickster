@@ -128,7 +128,7 @@ function builtLine(store, fact) {
   const start = startOf(rows), seconds = build.length ? build.every((row) => row.seconds !== null) ? build.reduce((sum, row) => sum + row.seconds, 0) : null : start === null ? null : Math.max(0, (now - start) / 1000);
   const facts = rowsOf(store.factsFile);
   const session = process.env.CLAUDE_CODE_SESSION_ID || facts.findLast((one) => idOf(one.story) === story && one.data?.session)?.data.session;
-  require("../hooks/agents-status-lib").push(store.dir, session, `#${story}: built in ${time(seconds)}${tokenLine(ctx, build.length ? build : rows)}`);
+  require("../hooks/agents-status-lib").push(store.dir, session, `#${story}: built in ${time(seconds)}${tokenLine(ctx, build.length ? build : rows)}`, true);
 }
 
 function afterMerge(ctx, merges) {
@@ -147,7 +147,7 @@ function afterMerge(ctx, merges) {
     const line = `#${story.id}: merged, ${time(Math.max(0, (Date.now() - start) / 1000))} after the start${tokenLine(ctx, own)}`;
     console.log(line);
     const session = list.facts.findLast((fact) => idOf(fact.story) === story.id && fact.data?.session)?.data.session;
-    if (session && (require("./switches").nightOn(ctx.root) || require("./workflow-mode").currentMode(ctx.root, ctx.config) === "Away")) require("../hooks/agents-status-lib").push(ctx.state, session, line);
+    if (session && (require("./switches").nightOn(ctx.root) || require("./workflow-mode").currentMode(ctx.root, ctx.config) === "Away")) require("../hooks/agents-status-lib").push(ctx.state, session, line, true);
   }
 }
 

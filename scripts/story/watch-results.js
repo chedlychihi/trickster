@@ -91,7 +91,7 @@ function unheard(dir, session, now) {
   const busy = (owner) => watched(dir, owner) || agents.some((one) => one?.session_id === owner && now - Date.parse(one.since) < 12 * 3600000);
   return require("node:fs").readdirSync(dir).flatMap((name) => {
     const owner = /^untold-facts-([\w-]+)\.jsonl$/.exec(name)?.[1];
-    return owner && (owner === session || !busy(owner)) ? lib.take(path.join(dir, name)) : [];
+    return owner && (owner === session || !busy(owner)) ? lib.take(path.join(dir, name), true) : [];
   });
 }
 
