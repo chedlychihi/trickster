@@ -6,7 +6,7 @@ const lib = require("./agents-status-lib");
 const { briefOf, briefFields } = require("./agents-status-recover");
 const { linesOf, openOf, factLines, strayOf, findingsOf, gapLinesOf, gapsOf } = require("../story/fact-lines");
 
-const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps", "open"];
+const KEPT = ["report", "lines", "handed", "findings", "stray", "callId", "gaps", "open", "refused"];
 const drop = (entry) => KEPT.forEach((key) => delete entry[key]);
 const firstLine = (text) => lib.clip(String(text || "").split("\n").find((line) => line.trim()) || "", 200);
 
@@ -108,13 +108,15 @@ function fileGaps(ctx, id, lines) {
 /** true: the report kept on the entry is the one that counts */
 function settle(mine, input, ctx, { id, role }) {
   if (!mine?.report) return false;
-  const sent = factLines(input.last_assistant_message).length ? false : delivered(input, mine.callId);
+  const through = delivered(input, mine.callId);
+  const sent = factLines(input.last_assistant_message).length ? false : through;
   if (sent) return true;
   if (sent === null && mine.lines?.length) {
     const text = `trickster: the ${role} agent's handed-back report${id ? ` on #${id}` : ""} was NOT used (its transcript could not be read), nothing of it is recorded; its lines:\n${mine.lines.join("\n")}`;
     fs.appendFileSync(lib.queueOf(ctx.store.dir, ctx.session.session_id), `${JSON.stringify(text)}\n`);
   }
   drop(mine);
+  if (through === false) mine.refused = true; // #1386: the harness refused it: the last message takes its saved notes' place
   return false;
 }
 

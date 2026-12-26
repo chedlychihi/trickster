@@ -238,3 +238,16 @@ button.story-entry>div{color:var(--muted)}
 .story-say{display:flex;align-items:center;gap:10px;padding:0;text-align:left;color:inherit;font:inherit}
 .story-say>span:first-child{flex:1;min-width:0}
 .story-say:hover{text-decoration:underline}
+/* #1312: "Time it took". Its label is regular and muted; the steps' times share a right-aligned column under the sentence. */
+.story-time .story-line>.story-label{color:var(--muted);font-weight:400}
+.story-time .story-line>[data-chevron]{display:grid;place-items:center;flex:none;width:16px;height:16px;margin:2px 0;color:var(--muted)}
+.story-time [role=button]{cursor:pointer}
+.story-time .story-line>.story-line-text{color:var(--colhead)}
+.story-steps{display:grid;grid-template-columns:152px max-content max-content max-content 1fr;line-height:24px;color:var(--colhead)}
+.story-steps>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+.story-steps span{white-space:pre}
+.story-steps span:is(:nth-child(2),:nth-child(4)){text-align:right}
+.story-steps>div:not([data-time-step=Checks])>:nth-child(3):not(:empty){padding:0 8px;white-space:normal}
+.story-steps [data-time-step=Checks]>:nth-child(3){grid-column:3/-1}
+.story-steps [data-time-step=Checks]>:nth-child(4){display:none}
+.story-body .story-without{margin:6px 0 0 152px;font-size:12px;color:var(--muted)}
