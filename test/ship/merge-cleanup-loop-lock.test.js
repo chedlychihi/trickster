@@ -39,25 +39,18 @@ for (const [name, command] of [["sweep", (p) => p.sweep()], ["worktree remove", 
   });
 }
 
-const LOCKED = [
-  ["a lock 1 minute old", /it is locked: initializing/, { minutes: 1 }],
-  ["another reason", /it is locked: owner keeps it/, { reason: "owner keeps it" }],
-  ["a reason that only starts with initializing", /it is locked: initializing by hand/, { reason: "initializing by hand" }],
-  ["a changed file under a stale lock", /changed file|it is locked/, { setup: (p) => write(p.tree, "A/pr1.txt", "unfinished\n") }],
-];
-for (const [name, reason, how] of LOCKED) {
-  test(`sweep: ${name} keeps the folder, still locked`, LIMIT, (t) => {
-    const p = copied(t);
-    p.mergedOn(1);
-    how.setup?.(p);
-    p.age();
-    lock(p, p.tree, how.reason, how.minutes);
-    const run = p.sweep();
-    say(p, run);
-    assert.ok(fs.existsSync(lockFile(p.tree)), p.say(run));
-    assert.match(run.stdout, reason);
-  });
-}
+// the other locks (young, another reason) are asked of the rule below
+test("sweep: a changed file under a stale lock keeps the folder, still locked", LIMIT, (t) => {
+  const p = copied(t);
+  p.mergedOn(1);
+  write(p.tree, "A/pr1.txt", "unfinished\n");
+  p.age();
+  lock(p, p.tree);
+  const run = p.sweep();
+  say(p, run);
+  assert.ok(fs.existsSync(lockFile(p.tree)), p.say(run));
+  assert.match(run.stdout, /a changed file in it/);
+});
 
 test("sweep: a stale lock on a story one commit behind without a record stays locked", LIMIT, (t) => {
   const p = copied(t);
@@ -116,6 +109,7 @@ test("rule stale lock: only the exact reason `initializing` with a readable `loc
   fs.utimesSync(lockFile(p.tree), at, at);
   assert.equal(p.judge().go, true, "61 minutes");
   assert.ok(fs.existsSync(lockFile(p.tree)));
+  assert.equal(p.judge({ locked: "owner keeps it" }).why, "it is locked: owner keeps it");
   for (const reason of ["", "initializing by hand", "Initializing"]) assert.equal(p.judge({ locked: reason }).go, false, `reason "${reason}"`);
 });
 
@@ -132,4 +126,17 @@ test("rule deleted-only: deletions alone, staged or not, get their own reason; a
   const other = gitIn(p.tree, "ls-files").split(/\r?\n/).filter(Boolean)[0];
   fs.appendFileSync(path.join(p.tree, other), "edited\n");
   assert.equal(p.judge().why, "a changed file in it");
+});
+
+test("rule own folder: a story path that is a link, has no .git or belongs to another repository stays", LIMIT, (t) => {
+  const p = folder(t);
+  const other = path.join(p.dir, "other story é"), link = path.join(p.dir, "linked é"), plain = path.join(p.dir, "plain é"), foreign = path.join(p.dir, "foreign é");
+  p.git("worktree", "add", "-q", "--detach", other, p.base);
+  fs.symlinkSync(other, link, "junction");
+  fs.mkdirSync(plain);
+  fs.mkdirSync(foreign);
+  gitIn(foreign, "init", "-q");
+  assert.equal(p.judge({ path: link }).why, "it is a link");
+  for (const at of [plain, foreign]) assert.equal(p.judge({ path: at }).why, "it is not a worktree of this repository", at);
+  assert.equal(p.judge({ path: other }).go, true, "a worktree of this repository");
 });

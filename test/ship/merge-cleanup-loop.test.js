@@ -8,6 +8,7 @@ const { gitIn, templateSet } = require("../helpers/project");
 const { read, put } = require("../helpers/ship");
 const { J } = require("../helpers/own-cleanup");
 const { sweeping, hoursAgo } = require("../helpers/own-sweep");
+const { dropFolder } = require("../../scripts/story/worktree-do");
 
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
@@ -44,16 +45,17 @@ for (const [route, go] of Object.entries(ROUTES)) {
   });
 }
 
-test("merge: reports in another profile's folder and in `handoff` at the top move into the main hand-off folder", LIMIT, (t) => {
-  const p = copied(t, { config: { work: { profiles: { night: { handoffDir: "reports é/night" } } } } });
-  ignore(p, "reports é/", "handoff/", ".trickster/");
+test("merge: reports in other profiles' folders and in `handoff` at the top, in any letter case, move into the main hand-off folder", LIMIT, (t) => {
+  const p = copied(t, { config: { work: { profiles: { night: { handoffDir: "reports é/night" }, light: { handoffDir: "./reports/light" } } } } });
+  ignore(p, "reports é/", "reports/", "Handoff/", ".trickster/");
   write(p.tree, "reports é/night/1-night.md", "night\n");
-  write(p.tree, "handoff/1-codex.md", "codex\n");
+  write(p.tree, "reports/light/1-light.md", "light\n");
+  write(p.tree, "Handoff/1-codex.md", "codex\n");
+  write(p.tree, ".trickster/Handoffs/1-builder.md", "builder\n");
   const run = p.run("merge", ["1"]);
   say(p, run);
   assert.equal(fs.existsSync(p.tree), false, p.say(run));
-  assert.equal(text(p.main, `${HANDOFFS}/1-night.md`), "night\n");
-  assert.equal(text(p.main, `${HANDOFFS}/1-codex.md`), "codex\n");
+  for (const name of ["night", "light", "codex", "builder"]) assert.equal(text(p.main, `${HANDOFFS}/1-${name}.md`), `${name}\n`, name);
 });
 
 test("merge: a hand-off that cannot be moved keeps the folder, the hand-off and the local branch; a later sweep takes them", LIMIT, (t) => {
@@ -93,6 +95,17 @@ const untouched = (p, run) => {
   assert.ok(fs.existsSync(path.join(p.tree, "A", "pr1.txt")), p.say(run));
   assert.ok(p.branches().includes("feature/pr1"), p.say(run));
 };
+const writeRecords = (p, ...list) => put(p.state, "cleanup-kept.json", J(list));
+/** what a merge that kept the folder leaves, written by hand: PR 1 merged at a head the local branch is one commit behind, and its record */
+function recorded(t, config) {
+  const p = copied(t, { config });
+  p.from = p.heads[0];
+  p.head = p.teammate(1);
+  put(p.dir, "github.json", J(read(p.file).map((pr) => ({ ...pr, state: "MERGED", headRefOid: p.head }))));
+  p.remoteGit("update-ref", "refs/heads/main", p.head);
+  writeRecords(p, { story: 1, pr: 1, head: p.head, from: p.from });
+  return p;
+}
 
 test("sweep: what the merge kept for a listed agent goes once the agent is gone, and so does the record", LIMIT, (t) => {
   const p = kept(t);
@@ -105,7 +118,7 @@ test("sweep: what the merge kept for a listed agent goes once the agent is gone,
 });
 
 test("sweep, cleanup local: the record goes with the folder and local branch; the GitHub branch does not count", LIMIT, (t) => {
-  const p = kept(t, { work: { profiles: { normal: { cleanup: "local" } } } });
+  const p = recorded(t, { work: { profiles: { normal: { cleanup: "local" } } } });
   assert.ok(record(p).includes(p.head), "recorded");
   p.age();
   const run = p.sweep();
@@ -116,7 +129,7 @@ test("sweep, cleanup local: the record goes with the folder and local branch; th
 });
 
 test("sweep: without a record the same folder stays, its local branch having moved", LIMIT, (t) => {
-  const p = kept(t);
+  const p = recorded(t);
   fs.rmSync(path.join(p.state, "cleanup-kept.json"), { force: true });
   p.age();
   const run = p.sweep();
@@ -126,7 +139,7 @@ test("sweep: without a record the same folder stays, its local branch having mov
 });
 
 test("sweep: a recorded story with a file changed within 2 hours stays", LIMIT, (t) => {
-  const p = kept(t);
+  const p = recorded(t);
   p.age();
   fs.utimesSync(path.join(p.tree, "A", "pr1.txt"), new Date(), new Date());
   const run = p.sweep();
@@ -136,7 +149,7 @@ test("sweep: a recorded story with a file changed within 2 hours stays", LIMIT, 
 });
 
 test("sweep: a recorded story with a commit made after the merge stays", LIMIT, (t) => {
-  const p = kept(t);
+  const p = recorded(t);
   gitIn(p.tree, "commit", "--allow-empty", "-qm", "late work");
   p.age();
   const run = p.sweep();
@@ -146,7 +159,7 @@ test("sweep: a recorded story with a commit made after the merge stays", LIMIT, 
 });
 
 test("sweep: the record's allowance holds only while GitHub's merged head is the recorded one", LIMIT, (t) => {
-  const p = kept(t);
+  const p = recorded(t);
   put(p.dir, "github.json", J(read(p.file).map((pr) => ({ ...pr, headRefOid: p.base }))));
   p.age();
   const run = p.sweep();
@@ -155,7 +168,7 @@ test("sweep: the record's allowance holds only while GitHub's merged head is the
 });
 
 test("sweep --dry-run: names what would go for a recorded story, removes nothing, keeps the record", LIMIT, (t) => {
-  const p = kept(t);
+  const p = recorded(t);
   p.age();
   const before = record(p);
   const run = p.sweep("--dry-run");
@@ -164,6 +177,51 @@ test("sweep --dry-run: names what would go for a recorded story, removes nothing
   untouched(p, run);
   assert.equal(record(p), before);
 });
+
+test("sweep: a record for another PR than the story's linked one is dropped and the merged folder goes", LIMIT, (t) => {
+  const p = copied(t);
+  ready(p);
+  writeRecords(p, { story: 1, pr: 99, head: p.base, from: p.base });
+  const run = p.sweep();
+  say(p, run);
+  p.gone();
+  assert.equal(record(p), "");
+});
+
+test("sweep: a record goes when nothing of its story is left, though its PR is not merged or the story left the list", LIMIT, (t) => {
+  const p = copied(t, { worktree: false });
+  p.git("branch", "-q", "-D", "feature/pr1");
+  p.remoteGit("update-ref", "-d", "refs/heads/feature/pr1");
+  p.git("update-ref", "-d", "refs/remotes/origin/feature/pr1");
+  writeRecords(p, { story: 1, pr: 1, head: p.base, from: p.base }, { story: 42, pr: 7, head: p.base, from: p.base });
+  const run = p.sweep();
+  say(p, run);
+  assert.equal(record(p), "", p.say(run));
+});
+
+test("sweep: an unreadable record is named, with the word that it may be deleted", LIMIT, (t) => {
+  const p = copied(t);
+  ready(p);
+  put(p.state, "cleanup-kept.json", "{");
+  const run = p.sweep();
+  say(p, run);
+  assert.ok(fs.existsSync(p.tree), p.say(run));
+  assert.match(run.stdout, /cleanup-kept\.json \(it may be deleted\)/);
+});
+
+// in this process, so that a write can land between the copy and the removal
+for (const [name, late] of [["a hand-off written after its copy", "1-builder.md"], ["a new hand-off written after the listing", "1-late.md"]]) {
+  test(`removal: ${name} keeps the folder and the report`, LIMIT, (t) => {
+    const p = copied(t);
+    ignore(p, ".trickster/");
+    write(p.tree, `${HANDOFFS}/1-builder.md`, "findings\n");
+    const real = fs.copyFileSync;
+    t.after(() => { fs.copyFileSync = real; });
+    fs.copyFileSync = (...args) => { real(...args); fs.appendFileSync(path.join(p.tree, HANDOFFS, late), "late\n"); };
+    assert.throws(() => dropFolder({ root: p.main, config: {} }, p.main, p.tree), /nothing was removed|was written/);
+    assert.match(text(p.tree, `${HANDOFFS}/${late}`), /late/);
+  });
+}
 
 test("merge with cleanup off: nothing removed, no record", LIMIT, (t) => {
   const p = copied(t, { config: { work: { profiles: { normal: { cleanup: "off" } } } } });
@@ -197,12 +255,3 @@ test("git worktree add (also a review copy) and remove get 10 minutes; the merge
   assert.equal(record(p).includes(sha), false, "nothing left, no record");
 });
 
-test("merge: another profile's relative hand-off folder is normalized before its report moves", { timeout: 120000 }, (t) => {
-  const p = copied(t, { config: { work: { profiles: { night: { handoffDir: "./reports/night" } } } } });
-  ignore(p, "reports/", ".trickster/");
-  write(p.tree, "reports/night/1-night.md", "night\n");
-  const run = p.run("merge", ["1"]);
-  say(p, run);
-  assert.equal(fs.existsSync(p.tree), false, p.say(run));
-  assert.equal(text(p.main, `${HANDOFFS}/1-night.md`), "night\n");
-});
