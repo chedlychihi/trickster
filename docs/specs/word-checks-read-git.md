@@ -19,7 +19,7 @@ Ends / cleanup: none: nothing is created that stays.
 Settings: none.
 Notifications: the failing test names the file, as today.
 Reuse: `test/helpers/neutral.js:filesOf`, extended; git's file list as `scripts/lanes/plan.js` uses it.
-Not included: product code; other folder walks in tests; the word patterns themselves.
+Not included: product code; other folder walks in tests; the word patterns themselves, except the two broken lines of `docs-neutral.test.js`.
 Open questions: none.
 
 ## Root cause
@@ -49,8 +49,9 @@ Leaving and off: none: a test helper has nothing to switch off
 
 ## Spec values
 
-1. "The check reads only files that belong to the project." Tracked files and files to be added, as CI does.
+1. "The check reads only files that belong to the project." Tracked files, and new files git does not exclude.
 2. A check that could not read is an error, never a pass.
+3. Each word pattern finds its word: the backslashes in `docs-neutral.test.js` lines 10 and 11 are doubled. Nothing in the repository turns red by it.
 
 ## The lister
 
@@ -70,7 +71,7 @@ Leaving and off: none: a test helper has nothing to switch off
 | File | Change | Callers |
 |---|---|---|
 | `test/helpers/neutral.js` | `filesOf` as above, exported | `offenders` (`test/docs/phase1-neutral.test.js`) |
-| `test/unit/docs-neutral.test.js` `docsFiles` | uses `filesOf` | the docs scan; `textFiles` (`agents`, `skills`, `rules`) |
+| `test/unit/docs-neutral.test.js` `docsFiles` | uses `filesOf` | only `textFiles` (`agents`, `skills`, `rules`); its docs scan goes, `phase1-neutral` has it |
 | `CLAUDE.md` | one line in "Code rules": a check that reads project files lists them with git | agents |
 
 **Gone or changed**: changed `filesOf` (1): disk walk to git list.
@@ -80,7 +81,9 @@ Leaving and off: none: a test helper has nothing to switch off
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/docs/phase1-neutral.test.js` | update | the temp-folder test runs `git init` first; new rule tests added | 1 |
-| `test/unit/docs-neutral.test.js` | keep | same assertions, new lister | 1 |
+| `test/unit/docs-neutral.test.js` | update | drop the docs scan, covered by `phase1-neutral`; new lister; patterns repaired | 1 |
+| `test/helpers/neutral.js` | update | the lister itself: disk walk to git list | 1 |
+| `test/unit/card-shape.test.js` | keep | name clash only: its `filesOf` comes from `scripts/story/cards` | 1 |
 
 **Lanes**: those the files select (unit, docs).
 **Build items**: 3.
@@ -122,13 +125,22 @@ Journey project files (`test/docs/phase1-neutral.test.js`):
 Journey nothing read (same file):
   1. a folder without git → an error, not a pass
   2. a part that lists no file → an error
-Test files: `test/docs/phase1-neutral.test.js`
+Journey words are found (`test/unit/docs-neutral.test.js`):
+  1. a sample text with each forbidden word, and one with a personal Windows path → each is found
+Test files: `test/docs/phase1-neutral.test.js`, `test/unit/docs-neutral.test.js`
 
 ## Critique
 
 Findings of the critic read of `docs/specs/ship-false-stops.md` (#1408), where this was part 2.
 
 - 8: a new file lister can turn a word check green by reading nothing; name its shape → Spec value 2
+
+Its own critic read, 27-12:
+
+- 1: two rows missing in the old tests → Spec value 1
+- 2: the docs scan stands twice, drop one → Spec value 1
+- 3: two patterns never match → Spec value 3
+- 4: value 1 contradicted itself → Spec value 1
 
 ## Status
 
