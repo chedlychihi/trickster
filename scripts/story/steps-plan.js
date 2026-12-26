@@ -11,19 +11,12 @@ const { oneLine } = require("./text");
 const Cards = require("./cards");
 const Merge = require("./steps-merge");
 const { sinceOf } = Merge;
-const { resultAt } = require("./steps-start");
+const { resultAt, runningOn, start, shipperCall } = require("./steps-start");
 const Review = require("./steps-review");
 
 const DOING = ["builder", "test-writer", "ci-fixer", "pr-shipper"]; // one of these at work: the story gets no call
 const quietOf = (store) => require("../lib/workflow-mode").profileOf(store.root, store.config).quietMinutes || 10;
 const nowOf = (store) => Number(process.env.TRICKSTER_HOOK_NOW) || store.now();
-
-/** The running agents of story `id`: the list's entries that are not gone (#1256 value 6) */
-function runningOn(store, id) {
-  const read = require("../lib/artifacts").readJson(path.join(store.dir, "agents-active.json"), [], { warn: () => {} });
-  const { gone } = require("./agent-pulse"), quiet = quietOf(store), now = nowOf(store);
-  return (Array.isArray(read) ? read : []).filter((one) => Number(/^#(\d+)/.exec(String(one.job))?.[1]) === id && !gone(one, now, quiet) && now - Date.parse(one.doingAt || one.since) < 12 * 3600000);
-}
 
 const atWork = (store, id) => runningOn(store, id).some((one) => DOING.includes(one.role));
 
@@ -129,10 +122,10 @@ function sees(store, session, facts) {
   return !owner || owner === session || age === null || age >= quietOf(store);
 }
 
-const start = (role, brief) => `Start trickster:${role}: "${brief}"`; const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
+const findings = (story) => `the review's findings at ${story.head.slice(0, 9)} (its report)`;
 /** What one open row says, after `"Title" (#id): ` */
 function textOf(store, { item, story, row, who, missing }, facts, session) {
-  const id = item.id, card = () => Cards.brief({ id, branch: story.branch });
+  const id = item.id, card = () => Cards.brief({ id, branch: story.branch, limit: require("./route").tinyLimit(item, store.config) });
   const failing = (story.run?.failing || []).join(", ");
   const red = `PR ${story.pr}, failing: ${failing}`;
   const spec = story.spec?.file || "the spec", builder = () => {
@@ -158,7 +151,7 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     }
     case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
     case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
-    case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${start("pr-shipper", `${card()} Ship stopped${why}`)}`; }
+    case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${shipperCall(id, story.branch, why)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {
       const called = Review.callRound(store, facts, story.head);
@@ -185,7 +178,7 @@ function callLines(store, session, options) {
   for (const [id, { item, story, facts }] of stories) {
     if (!sees(store, session, facts)) continue;
     const name = `"${oneLine(item.title)}" (#${id}): `;
-    if (story.notRead) lines.push(`${name}runs not read (PR #${story.pr}; the watch and trickster doctor read GitHub)`);
+    if (story.notRead && !options?.watch) lines.push(`${name}runs not read (PR #${story.pr}; the watch and trickster doctor read GitHub)`);
     if (story.running.some((one) => DOING.includes(one.role))) continue;
     for (const step of steps.filter((one) => one.item.id === id)) {
       const { row, who } = step;
@@ -196,7 +189,15 @@ function callLines(store, session, options) {
       }
       if (options?.watch && step.missing && story.running.some((one) => one.role === who && !one.lens)) continue; // #1375: that reviewer is at work, not only a lens of it; `next` still shows the wait
       if ((who === "trickster" && !step.waits) || (!step.missing && story.running.some((one) => one.role === who))) continue;
-      let text = textOf(store, step, facts, session);
+      // #1385: the watch asks for no job card the story does not need
+      if (options?.watch && who === "main" && ((row === "spec-ready" && item.route?.path === "tiny") || (row === "tests-written" && !Cards.needsTests(item, store.config)))) continue;
+      let missing = step.missing;
+      if (options?.watch && missing) { // #1382: no call for a reviewer that judged this work, none after the merge
+        const said = require("./watch-results").saidOf(store, item, facts, story.head, story.pr);
+        missing = missing.filter((key) => !said.merged && !said.judged.includes(key));
+        if (!missing.length) continue;
+      }
+      let text = textOf(store, { ...step, missing }, facts, session);
       const next = ["spec-ready", "tests-written"].includes(row) && who === "main" ? "builder" : ["main", "owner", "trickster"].includes(who) || /codex run/.test(text) ? null : who;
       if (next && !step.waits && skips(options, id, next)) continue;
       const why = step.waits ? oneLine(step.waits) : next && !text.includes("Message the builder") ? waitsFor(store, item, next) : null;

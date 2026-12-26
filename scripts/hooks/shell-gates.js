@@ -29,7 +29,7 @@ function runGates(input, gates, io) {
   const contexts = [];
   let ask = null;
   let crashed = false;
-  const crash = (what, error) => { crashed = true; io.err(`trickster shell-gates: ${what} crashed (${String(error.message).replace(/[^\x20-\x7e]/g, "?").slice(0, 200)}); the other gates still ran\n`); };
+  const crash = (what, error) => { crashed = true; io.err(`trickster shell-gates: ${what} crashed (${require("../lib/error-line")(error)}); the other gates still ran\n`); };
   // #921: rtk runs the rest of its line, so every gate also judges the line read behind it (behind-rtk.js); one deadline over all readings
   const command = input?.tool_input?.command;
   const deadline = Date.now() + READ_MS;
@@ -68,7 +68,7 @@ function runGates(input, gates, io) {
     }
   }
   // a gate that did not finish checked nothing: a commit or a push is refused (like pinned.js's timeout)
-  if (crashed && isGitWrite(input?.tool_input?.command)) { io.err("Blocked: no commit, push or merge while a safety gate crashes; try again.\n"); io.cause?.("safety gate", "no commit, push or merge while a safety gate crashes"); return 2; }
+  if (crashed && isGitWrite(input?.tool_input?.command)) { io.err("Blocked: no commit, push or merge while a safety gate crashes; try again.\n"); io.cause?.("safety gate", "no commit, push or merge while a safety gate crashes", { quiet: true }); return 2; }
   if (ask || contexts.length) io.out(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", ...ask, ...(contexts.length && { additionalContext: contexts.join("\n") }) } }));
   return 0;
 }
@@ -82,7 +82,7 @@ function main(raw) {
     return 2;
   }
   return runGates(input, GATES, { err: (text) => process.stderr.write(text), out: (text) => process.stdout.write(text),
-    cause: (label, rule) => { try { require("../lib/causes").hookCause(input, `shell-gates/${label}`, rule); } catch { process.stderr.write("cause: could not save the cause record\n"); } } });
+    cause: (label, rule, how) => { try { require("../lib/causes").hookCause(input, `shell-gates/${label}`, rule, how); } catch { process.stderr.write("cause: could not save the cause record\n"); } } });
 }
 
 if (require.main === module) process.exitCode = main();

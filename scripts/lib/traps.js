@@ -37,7 +37,10 @@ function fileProblem(file) {
   return /\.md$/i.test(file) ? null : "a .md file";
 }
 
-const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], timeout: 120000 }).trim();
+const git = (cwd, ...args) => {
+  try { return execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"], timeout: 120000 }).trim(); }
+  catch (error) { throw require("./address").clean(error); } // #1233; loaded only on a failure
+};
 const readLines = (file) => { try { return fs.readFileSync(file, "utf8").split("\n").filter(Boolean).flatMap((row) => { try { const one = JSON.parse(row); return typeof one?.line === "string" ? [one] : []; } catch { return []; } }); } catch { return []; } };
 const writeQueue = (file, rows) => writeText(file, rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
 

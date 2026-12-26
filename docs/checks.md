@@ -152,7 +152,7 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 - The cheap gates also run the docs size check (#910, `scripts/checks/doc-growth.js`): a changed doc over its kind's limit and more than 400 bytes longer than on the merge base, or a new `.md` outside `docs.homes`, is refused; `work.profiles.<name>.docs.growth` is `block`, `warn` or `off`. Without a merge base it prints one line and passes.
 - `ship` runs the cheap gates (including secrets and tests-first), checks the PR body and protected branch, audits
   the changed files for new doc problems, then pushes and opens the PR. It runs no lane and posts no local status.
-- A finished step's next start comes from here (#1256, `docs/specs/next-step-starts.md`): `scripts/story/watch-results.js` reads the GitHub run. Only the watch and `trickster doctor` read GitHub; they save the answer with its time. `trickster agents --watch --session <id>` ends when a ship or a run of this session's story has a result, and prints the next step.
+- A finished step's next start comes from here (#1256, `docs/specs/next-step-starts.md`): `scripts/story/watch-results.js` reads the GitHub run. Only the watch and `trickster doctor` read GitHub; they save the answer with its time. `trickster agents --watch --session <id>` ends when a ship or a run of this session's story has a result, and prints the next step. A green run somebody already said (a built report, a reviewer, a merge of this clone) prints no result line, and ends the watch only for a call not told yet (#1382).
 - A short text change (`work.profiles.<name>.shortLines`, `scripts/checks/short-path.js`) needs one reader and only warns on a shared file that merges cleanly; a `docs` or `chore` story with code is tested first. Spec: `docs/specs/short-route.md`.
 - `merge <pr>` reads the base's config, fetches the exact head, refuses conflicts or a behind branch (unless `merge.behindOk: "clean"` in the base's config finds a clean merge sharing no path, #866), and audits
   changed files with the base's baselines. It holds the merge lock while `waitChecks` polls every 15 seconds.
@@ -198,15 +198,14 @@ Owner switches and heavy-job slots: [features/switches.md](features/switches.md)
 
 ## The local gate
 
-- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit`
+- `trickster merge` is the only way a PR reaches the base branch. It checks the lanes and `trickster doctor --audit` ([on a branch](features/audit-on-a-branch.md))
   on the PR head and refuses on a red lane, a missing tests-first commit or an audit finding.
-- The text lint is the project's choice, off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
+- The text lint is off by default: `lint.maxLines` (a `.js` or `.md` file over it) and
   `lint.specMarker` (a `docs/specs/` file with no template mark). The pre-commit hook reads the checkout's config; both
   merge routes read the base's ([lint settings](specs/lint-settings.md)). The limit is a ratchet: a file over it on the
   base's tip passes with no more lines than there.
 - The audits judge a PR by the base branch's baselines (`.trickster-baselines/`, one file per area: doc sizes, near
-  copies, test quality, code smells): a count raised over the base's number is a finding in its file, so a PR cannot
-  raise a ratchet. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.
+  copies, test quality, code smells): a count raised over the base's number is a finding in its file. `doctor --audit --update-baseline` lowers a number and records a new one, never raises one.
 - Code smells counted per file under `runtime.scanRoots`: `silent-catch`, `import-cycle`, `window-child` and
   `duplicate-key`. Docs hygiene has no baseline: `dead-path`, `agent-prompt` and `no-header` are findings at once.
 

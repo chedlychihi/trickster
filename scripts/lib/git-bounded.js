@@ -2,6 +2,7 @@
 // ends git and not what git started, so a runner owns the child, as scripts/hooks/head-fetch.js does for its fetch.
 // Run as `node git-bounded.js <ms> <git args...>`; git's output passes through; exit 124: cut.
 const { spawn, spawnSync } = require("node:child_process");
+const { redact } = require("./address");
 
 const CUT = 124;
 
@@ -12,7 +13,8 @@ const run = (cwd, args, ms) => spawnSync(process.execPath, [__filename, String(m
 function main([ms, ...args]) {
   const child = spawn("git", args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: process.platform !== "win32" });
   child.stdout.pipe(process.stdout);
-  child.stderr.pipe(process.stderr);
+  let said = ""; // whole, then redacted: a chunk can end inside an address
+  child.stderr.setEncoding("utf8").on("data", (chunk) => { said += chunk; });
   let cut = false;
   const timer = setTimeout(() => {
     cut = true;
@@ -21,6 +23,7 @@ function main([ms, ...args]) {
   child.on("error", (error) => { clearTimeout(timer); process.stderr.write(error.message); process.exitCode = 1; });
   child.on("close", (code) => {
     clearTimeout(timer);
+    process.stderr.write(redact(said));
     if (cut) process.stderr.write(`cut after ${ms} ms`);
     process.exitCode = cut ? CUT : code ?? 1;
   });

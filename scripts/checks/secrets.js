@@ -149,8 +149,7 @@ function scrub(text, env = process.env) {
   for (const [name, value] of Object.entries(env)) {
     if (value && /secret|token|password|passwd|api.?key|private.?key|credential|authorization/i.test(name)) clean = clean.split(value).join("[redacted]");
   }
-  clean = clean.replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
-    .replace(/(?<![a-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1[redacted]@")
+  clean = require("../lib/address").redact(clean, "[redacted]").replace(/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[redacted]")
     .replace(/\b(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key)\s*[:=][^\r\n]*/gi, "[redacted header]")
     .replace(/\bBearer\s+[^\s"']+/gi, "[redacted header]")
     // Scrub-only: even short values in assignments and query strings must never be saved.
@@ -158,4 +157,14 @@ function scrub(text, env = process.env) {
   return clean.split(/\r?\n/).map((line) => RULES.some(([, pattern]) => pattern.test(line)) ? "[redacted]" : line).join("\n");
 }
 
-module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub };
+/** An error as a hook prints it (#1204): its first line, secrets redacted in place, printable ASCII, 200 at most */
+function errorLine(error) {
+  const { hide, ascii } = require("../../hooks/pinned.js"); // the stub's forms: one source for both cleaners
+  let line = hide(String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 4000));
+  // the token shapes go first: scrub drops a whole line that still holds one, and the error's words with it. Not the
+  // private key's: without its BEGIN marker scrub would not see the body behind it
+  for (const [name, pattern] of RULES) if (name !== "private-key" && pattern.source) line = line.replace(new RegExp(pattern.source, "g"), "[redacted]");
+  return ascii(scrub(line), 200);
+}
+
+module.exports = { RULES, SIZE_CAP, scanText, scanSecrets, hitLine, skippedLine, isEnvFile, scrub, errorLine };

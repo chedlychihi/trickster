@@ -55,13 +55,14 @@ const testsWritten = (cwd, id, branch = "feature/x") => story(cwd, ["fact", Stri
 
 // ---------- the tiny route (#300, docs/specs/work-router.md, replacing the light path of #76; Test plan "Test files")
 
-/** A project with one story per [kind] (1, 2, …) on branch feature/x, the card files in its folder */
+/** A project with one story per [kind] (1, 2, …), story 1 on branch feature/x, a later one on its own (#1225), the card files in its folder */
 function withSized(t, stories, config) {
   const where = project(t, config ? { config } : undefined);
   for (const [at, [kind]] of stories.entries()) {
-    const added = story(where.main, ["add", `A ${kind} story`, "--kind", kind, "--branch", "feature/x"]);
+    const branch = at ? `feature/x${at + 1}` : "feature/x";
+    const added = story(where.main, ["add", `A ${kind} story`, "--kind", kind, "--branch", branch]);
     assert.equal(added.status, 0, added.stderr);
-    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { branch: "feature/x", file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
+    if (["feature", "fix"].includes(kind)) commitSpec(where, at + 1, { branch, file: `probe-${at + 1}.md` }); // a feature card needs its spec on the story's branch (#675); every tests-first story a ready one (#857)
   }
   return { ...where, card: writeFile(where.dir, "card.md", CARD) };
 }
@@ -80,7 +81,7 @@ test("tiny route: a fix whose card routes tiny is saved; its card, brief and bui
   assert.match(saved.stdout, /[^\n]*\(#1\) route tiny: 5 lines/);
   const brief = story(main, ["card", "brief", "1"]);
   assert.equal(brief.status, 0, brief.stderr);
-  assert.match(brief.stdout.trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1$/);
+  assert.match(brief.stdout.trim(), /^Job card on story #1, branch \S+\. Read it with: trickster story card show 1\nRoute: tiny \(at most 20 lines\)$/);
   const start = hook("agents-status", { hook_event_name: "PreToolUse", tool_name: "Agent", cwd: main, tool_input: { subagent_type: "trickster:builder", prompt: brief.stdout.trim() } });
   assert.equal(start.status, 0, start.stderr);
 });
