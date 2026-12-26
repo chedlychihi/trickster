@@ -2,7 +2,6 @@
 // (readyAt, the top of Next). Pure rules on a list. Tests: test/story/phase3-stories.test.js.
 const { WORKFLOW } = require("./stages");
 const { iso } = require("./text");
-const { branches } = require("../lib/branches");
 
 const refusal = (status, error) => ({ ok: false, status, error });
 
@@ -28,7 +27,7 @@ const plain = (name) => String(name).replace(/^(?:refs\/)?heads\//i, "").toLower
  *  stories on a docs branch named for none of them (#1142, shared specs) */
 function takenBranch(items, item, branch, config = {}) {
   if (!branch || branch === item.link?.branch) return null;
-  const guarded = config.branches ? branches(config).protected : ["main"];
+  const guarded = config.branches ? require("../lib/branches").branches(config).protected : ["main"];
   if (guarded.some((one) => one && plain(one) === plain(branch))) return `${branch} is a protected branch, never a story's own: leave it out, or name the story's own branch with --branch <feature|fix|chore|docs>/<name>`;
   if (branch.startsWith("docs/") && !/^docs\/([a-z]-)?\d+-/.test(branch)) return null;
   const main = (one) => one.parent || one.id;
