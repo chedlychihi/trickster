@@ -147,3 +147,15 @@ test("collect takes an existing test commit whose Tests first: line stands in th
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.equal(p.job().testsCommit, existing);
 });
+
+// ---------- #1293: the report's text is read at collect, not its path
+
+test("collect reads the job's report file: an open problem, or a report that cannot be read, holds the ship", T, (t) => {
+  for (const change of [(file) => fs.writeFileSync(file, "DONE: built\nopen: a step is not done\n"), (file) => fs.rmSync(file)]) {
+    const p = doneJob(t);
+    change(p.job().report);
+    const run = p.collect();
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.equal(p.factsOf("built")[0].data.concerns, true);
+  }
+});
