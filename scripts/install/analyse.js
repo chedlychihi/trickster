@@ -96,8 +96,8 @@ function analyse(root, { env = process.env, home, suggested = [] } = {}) {
   const languages = [...new Set(LANGUAGES.filter(([file]) => fs.existsSync(path.join(root, file))).map(([, language]) => language))];
   const branches = branchNames(root);
   const found = require("./repo-state").defaultBase(root, env);
-  // never simply live = found: origin's default may be dev or develop beside a main that must stay protected
-  const live = ["main", "master"].includes(found) ? found : ["main", "master"].find((name) => branches.includes(name)) || found;
+  // never simply live = found: origin's default may be dev, develop or a stale master beside a main that must stay protected
+  const live = ["main", "master"].find((name) => branches.includes(name)) || found;
   const hasUi = hasUiPackage(pkg) || fs.existsSync(path.join(root, "index.html")) || fs.existsSync(path.join(root, "public", "index.html"));
   const server = pkg?.scripts?.dev ? "npm run dev" : pkg?.scripts?.start ? "npm start" : "";
   const subfolders = hasUi ? [] : frontends(root);

@@ -9,13 +9,13 @@ Use case: a new folder, or a clone without `origin/HEAD`, is on `main` but is to
 ## User journeys
 First and daily:
 - 1. run setup in a hand-connected or new project 2. the named base is the real one → test: base-name
-Failure and recovery: none: no candidate gives git's setting, two give one by rule
+Failure and recovery: none: no candidate gives `main` with an origin, else git's setting, two give one by rule
 Another person or machine: none: same as First and daily above
 Leaving and off: none: a read only, nothing is created
 ## Spec values
-1. `origin/HEAD`; else the candidates: fetched `origin/main`, `origin/master`, or with neither fetched the local `main`, `master` plus the unborn checked-out one. One: it. Two: the checked-out one if among them, else `main`. None: `init.defaultBranch`, else `main`.
+1. `origin/HEAD`, when its target branch exists; else the candidates: fetched `origin/main`, `origin/master`, or with neither fetched the local `main`, `master` plus the unborn checked-out one. One: it. Two: the checked-out one if among them, else `main`. None: with an origin set `main`, without one `init.defaultBranch`, else `main`.
 2. No network. The config's `branches.base` always wins.
-3. `analyse` asks the same resolver, `found = defaultBase(root, env)`: `base` = `dev` if that branch exists, else `found`; `live` = `found` if `main` or `master`, else an existing `main` or `master`, else `found`.
+3. `analyse` asks the same resolver, `found = defaultBase(root, env)`: `base` = `dev` if that branch exists, else `found`; `live` = an existing `main`, else an existing `master`, else `found`.
 4. For the owner: setup proposes origin's own default branch (`trunk`, `develop`) as base, so it is protected.
 ## Parts
 | Part | One concern | Build items |
@@ -62,7 +62,12 @@ Journey base-name (`test/install/base-name.test.js`), temp repositories, no netw
 | default `develop`, `main` exists | `main` | `develop`/`main` |
 | default `dev`, `main` exists | `main` | `dev`/`main`, as today |
 | work branch, local `main`, no remote | `master` | `main` |
-| fetched both, on a work branch / on `master` | `trunk` | `main` / `master` |
+| fetched both, on a work branch | `trunk` | `main` |
+| fetched both, `master` checked out | `trunk` | `master`, `master`/`main` |
+| after a rename: `origin/HEAD` still `master`, `main` fetched | `main` | `master`, `master`/`main` |
+| `origin/HEAD` names a pruned `master`, `main` fetched | `master` | `main`, `main`/`main` |
+| single-branch clone of a work branch | `master` | `main`, `main`/`main` |
+| every row: a `main` or `master` on origin or local that was proposed for protection before stays proposed | | holds |
 | hand-added remote, fetched `origin/main`, on a work branch | `master` | `main` |
 | no `main` or `master` anywhere, on a work branch | `master` | `master` |
 | `origin/HEAD` names `release/2`, `origin/main` fetched | `master` | `release/2` |

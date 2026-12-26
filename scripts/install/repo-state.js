@@ -13,10 +13,11 @@ const GITHUB = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\
 // a local path is a GitHub origin only in the journeys (TRICKSTER_TEST_ORIGIN=1); it grants no gate
 const isOrigin = (url, env) => GITHUB.test(url) || (env.TRICKSTER_TEST_ORIGIN === "1" && (path.isAbsolute(url) || /^\.\.?[/\\]/.test(url)));
 
-/** origin's default branch, else the main or master that exists, else git's init.defaultBranch, else main (base-name.md) */
+/** origin's default branch, else the main or master that exists, else main with an origin, else git's init.defaultBranch or main (base-name.md) */
 function defaultBase(root, env = process.env) {
   const head = lines(git(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], env))[0];
-  if (head) return head.replace("refs/remotes/origin/", "");
+  // a pruned fetch can leave it naming a deleted branch
+  if (head && git(root, ["rev-parse", "--verify", "-q", head], env).status === 0) return head.replace("refs/remotes/origin/", "");
   const names = ["main", "master"];
   const refs = lines(git(root, ["for-each-ref", "--format=%(refname)", ...names.flatMap((name) => [`refs/remotes/origin/${name}`, `refs/heads/${name}`])], env));
   const current = lines(git(root, ["symbolic-ref", "--quiet", "HEAD"], env))[0];
@@ -24,6 +25,8 @@ function defaultBase(root, env = process.env) {
   // nothing fetched: the local ones, and the checked-out one that has no commit yet
   if (!found.length) found = names.filter((name) => refs.includes(`refs/heads/${name}`) || current === `refs/heads/${name}`);
   if (found.length) return found.find((name) => current === `refs/heads/${name}`) || found[0];
+  // with an origin, this PC's setting says nothing about the project's branch
+  if (lines(git(root, ["config", "--get", "remote.origin.url"], env)).length) return "main";
   return lines(git(root, ["config", "--get", "init.defaultBranch"], env))[0] || "main";
 }
 
