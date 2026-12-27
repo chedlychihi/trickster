@@ -121,6 +121,7 @@ spec-reviewer 27-12 at `f3a6434b8`, 8 findings, all taken:
 - 6: all due lines at once: leave out → Spec value 3
 - 7: estimates lose phases, fix-round count goes → Spec value 1
 - 8: cloud builds, tracker, trap queue, "really used": delete, one repair only → Spec value 1
+Owner: agreed 27-12, values da53d2dd, main ef16ab77a
 
 ## Status
 Rewritten 27-12 after the critique and the agreed cut. Next: build. Not tried: friends' projects; whether a night follows its end steps.
