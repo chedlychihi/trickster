@@ -61,12 +61,25 @@ Leaving and off: none: Codex off behaves as today
 
    An excused lane saves no green status, the other lanes still run, and `built` gets `concerns: true` (no automatic ship).
 
-2. **The branch's later commits (A).** `refs/heads/<branch>` of the main checkout is ahead of the job's base and the job clone's HEAD is that base: collect builds, tests and commits on that tip.
-   - Refused before the lanes, and checked again before the move: a dirty checkout; a file both changed with different bytes (names compared case-blind; the refusal names them); a rewritten branch. A moved job HEAD is refused too.
-   - The tip's bytes overlay only the stage's copy; the job clone is compared with its own unchanged tree.
+2. **The branch's later commits (A).** `refs/heads/<branch>` of the main checkout against the job's base:
+   - The branch did not move: as today, a job with clean merges of the base included.
+   - The branch moved and the job's HEAD is not its base (clean merges too): refused before the lanes, with the way out. Any other job commit: today's `jobHead` refusal.
+   - The branch moved and the job's HEAD is its base: the stage fetches the tip from the main checkout and starts there. The tip replaces `job.base` for the stage's start, `firstCommit`, the `testsCommit` fallback and `lfAtBase`. `update-ref` in the job clone keeps the job's real HEAD as its old value.
+   - The expected tree is the job's tree with every path the branch changed since the base taken from the tip's checkout, deleted paths removed. Both stages use `materialize`; the saved patches are not applied (a file both changed to the same bytes makes `git apply --index` fail). The job's own paths come from `tree.js:changeSet`.
+   - Lanes run on the tip. With later parts' failing tests there, a Part A collect ends "Final tests failed"; the job is red and can still be collected or run again.
+   - Refused before the lanes, and checked again before the move: a dirty checkout; a file both changed with different bytes (names compared case-blind); a rewritten branch. A moved job HEAD is refused too.
+   - The tip's bytes overlay only the stage's copy; until the move the job clone is compared with its own unchanged tree. After the move, the job clone also takes the branch's own changed paths (written or deleted), and only those; `git status` there is empty.
    - No checkout holds the branch: the ref is fast-forwarded (made when missing), so the next `run` starts from the collected commit.
-   - Way out: `trickster codex discard <id> --yes`, then `trickster codex run <id>`. `discard` prints where the clone is now.
-   - The branch moves during the lanes: "run trickster codex collect <id> again".
+   - `<both>` = today's "the story's branch … is at …, the job's head is …". `<way out>` = "Run trickster codex discard <id> --yes, then trickster codex run <id>". `discard` prints where the clone is now. Every refusal leaves the job's state as it was:
+
+| Refusal | Text |
+|---|---|
+| Shared file | `The job and the story's branch both changed: <files>; <both>. <way out>` |
+| Rewritten branch | `The story's branch was rewritten after the job started; <both>. <way out>` |
+| Job merged main, branch moved | `The story's branch moved on and the job has merges of its own; <both>. <way out>` |
+| Moved during the lanes | `The story's branch moved while the lanes ran; <both>. Run trickster codex collect <id> again` |
+| Dirty checkout | today's text |
+| Job HEAD moved | today's full line, then `. <way out>` |
 
 3. **Agents (B).** A local (`!cloud`) entry on the story (`#id`) blocks, before the lanes and before the move, when it has a live background row of its own, whatever `goneBy` says; or it is `listed()`, not `goneBy`, and showed life (`since`, `doingAt`, a logged call) within `collectQuietMinutes`. The refusal names role, job and minutes quiet.
 
@@ -80,11 +93,21 @@ Leaving and off: none: Codex off behaves as today
 ## Touches
 
 **Files and callers**:
-- `scripts/codex/collect.js`: `lanes`, `collect` (callers `cli.js`, `partial.js`)
-- `scripts/codex/tree.js`: `fastForward` (caller `collect.js`), `jobHead`'s message (callers `collect.js`, `partial.js`)
-- `scripts/codex/partial.js`, `jobs.js`, `cli.js`: `discard` returns and prints the new path; `run` saves `tests`
-- `scripts/checks/early-tests.js` (exports), `scripts/lanes/replay-red.js` (the complete-red test), `scripts/lib/config-work.js` (the knob)
-- `skills/codex/SKILL.md`; `docs/specs/codex-collect-lanes.md` value 3; `docs/specs/workflow-gaps-2012.md` R5
+
+| Part | File | What (callers) |
+|---|---|---|
+| A | `scripts/codex/moved.js` (new) | `movedOn`: reads the tip, makes the refusals; called before the lanes and again under the lock. The expected tree |
+| A | `scripts/codex/collect.js` | only calls `moved.js` and `tree.js`, stays under 260 lines (`cli.js`, `partial.js`) |
+| A | `scripts/codex/tree.js` | `fastForward` stays; moves an unheld branch with `git update-ref <ref> <head> <tip>`, all-zero old value when the ref is missing (`collect.js`). `jobHead`'s message (`collect.js`, `partial.js`) |
+| A | `scripts/codex/partial.js`, `jobs.js` | `jobs.js:setAside` returns the new worktree and report paths; `partial.js:discard` prints both (`cli.js`) |
+| A | `skills/codex/SKILL.md` | the source sentence |
+| A | `docs/specs/workflow-gaps-2012.md` | R5 and its journey line 38 |
+| B | `scripts/codex/collect.js` | `lanes`, the agent check |
+| B | `scripts/checks/early-tests.js`, `scripts/lanes/replay-red.js`, `scripts/lib/config-work.js` | exports, the complete-red test, the knob |
+| B | `scripts/codex/jobs.js` | `run` saves `tests` |
+| B | `docs/specs/codex-collect-lanes.md` | value 3 |
+
+The agent check does not change in A.
 
 **Gone or changed**: changed `Merge or rebase one onto the other` (A); gone `the folder match on an agent` (B)
 
@@ -130,9 +153,9 @@ A before B. An old job record has no `tests`: nothing is excused. The knob is no
 ## Test plan
 
 Journey moved (`test/codex/codex-collect-moved.test.js`):
-  1. a spec commit after `run` → collected on the new tip, the commit kept, with a checkout and without one
-  2. Refused before any lane: a shared file (named), a dirty checkout, a rewritten branch → nothing moved
-  3. Race: the branch moves during the lanes → "again", not moved
+  1. a spec commit after `run` → collected on the new tip, the commit kept, with a checkout and without one; the job clone's `git status --porcelain` is empty
+  2. Refused before any lane: a shared file (named), a dirty checkout, a rewritten branch, a job with a clean merge of main on a moved branch, a moved job HEAD → each text with its way out; nothing moved, the job's state unchanged
+  3. Race: the branch moves during the lanes → "again", not moved, the job's state unchanged
   4. Cleanup: `discard` → the printed path holds the clone
 Journey part (`test/codex/codex-collect-parts.test.js`):
   1. collect with a later part's red file → line printed, no green saved, `built` has concerns
@@ -146,6 +169,7 @@ Test files: `test/codex/codex-collect-moved.test.js`, `test/codex/codex-collect-
 | crash halfway | moved 2 |
 | stale state | Rules: dead entry, late card edit |
 | two at once | moved 3 |
+| clean merges in the job, branch not moved | row 1 of `codex-collect-gaps.test.js` |
 | a resumed agent | Rules: a woken entry |
 | a manual change | moved 2 |
 
@@ -159,6 +183,13 @@ Critic: spec-reviewer r1 at f6aabc58f, 7 findings
 - 5: the folder match misses and over-blocks → Spec value 3
 - 6: background rows; the quiet time as a setting → Spec value 3
 - 7: no threat model, tests missing → Spec value 1
+Critic: builder's read for Part A, 6 findings
+- 1: a job with clean merges of main, branch moved or not → Spec value 2
+- 2: which commit replaces `job.base`, how the expected tree is made → Spec value 2
+- 3: the job clone shows the branch's files as reverted after the move → Spec value 2
+- 4: refusal texts not given → Spec value 2
+- 5: `collect.js` has no room for the code → Spec value 2
+- 6: touches not split by part → Spec value 2
 Owner: recommended answers, unattended 27-12, values 99073290, main f47d7d2de
 
 ## Status
