@@ -75,3 +75,7 @@ test("spec-ready is a story command the docs tests know (the hand lists name it)
   const code = fs.readdirSync(path.join(ROOT, "scripts", "story")).filter((name) => /^cli.*\.js$/.test(name)).map((name) => read("scripts", "story", name)).join("\n");
   assert.match(code, /["']spec-ready["']/, "the story CLI has the command");
 });
+
+test("feature-spec: the build step still says where the affected tests and the final check run (#1406)", { timeout: 60000 }, () => {
+  assert.match(read("rules", "feature-spec.md").replace(/\s+/g, " "), /\*\*Build\*\* until those tests pass; affected tests on the PC first.{0,60}builderCheck.{0,20}says so\. the card names PC or GitHub/);
+});
