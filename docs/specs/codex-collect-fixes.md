@@ -197,7 +197,7 @@ Critic: spec-reviewer r2 at 90bb5c346, only the wake line, 3 findings
 - 1: a dead entry without `stoppedAt` kept its old `doingAt` → Spec value 3
 - 2: the promised test could pass without the hook change → Test plan, Rules
 - 3: the old tool would show as just used → Spec value 3
-Owner: recommended answers, unattended 27-12, values 4bb48acf, main c77d41abc
+Owner: agreed 27-12, values c4cd3c08, main 98aa88c1a
 
 ## Status
 
