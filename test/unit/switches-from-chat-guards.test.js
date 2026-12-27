@@ -57,9 +57,13 @@ test("a plain switch-chat reader passes for the main conversation and a subagent
   for (const agent of [false, true]) assert.equal(shell("cat scripts/hooks/switch-chat.js", p.dir, agent).status, 0, `a plain reader passes (agent: ${agent})`);
 });
 
-test("the switch verb passes while writes to switches.json stay refused", { timeout: 120000 }, (t) => {
+test("the switch verb passes", { timeout: 120000 }, (t) => {
   const p = chatProject(t);
   assert.equal(shell("trickster switch autoMerge", p.dir, false).status, 0);
+});
+
+test("writes to switches.json stay refused", { timeout: 120000 }, (t) => {
+  const p = chatProject(t);
   assert.equal(shell('echo {} > "' + p.file + '"', p.dir, true).status, 2, "an agent's shell never writes switches.json");
   for (const tool of ["Write", "Edit"]) for (const agent of [false, true]) assert.equal(files(p.wt, p.file, tool, agent).status, 2, `${tool} ${agent}`);
 });

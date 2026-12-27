@@ -53,10 +53,21 @@ test("data never hides a command in a substitution or a later unlisted program",
 const MUST_STAY_REFUSED = [
   "cat <<'EOF' \\\n> .git/trickster/approvals.json\nwords\nEOF",
   "cat <<'EOF' \"\n\" > .git/trickster/approvals.json\nwords\nEOF",
+  ...["cat .trickster/dashboard-key", "echo x > .git/trickster/approvals.json"].flatMap((live) => [
+    `cat <<'EOF' \\\r\n${live}\nwords\nEOF`,
+    `cat <<'EOF'\n EOF\ncat <<'SECOND'\nEOF\n${live}\nSECOND`,
+    `cat <<'EOF'\n EOF\ngrep "\nEOF\n${live}\n"`,
+    `echo \u0024{x:-\ncat <<'EOF'\n}\n${live}\nEOF`,
+    `echo "\u0024{x:-"\ncat <<'EOF'\n"}"\n${live}\nEOF`,
+    `echo $[ 1\ncat <<'EOF'\n]\n${live}\nEOF`,
+    `echo $'\\'\ncat <<'EOF'\n'\\'\n${live}\nEOF`,
+    `echo "$(echo "\ncat <<'EOF'\n")"\n${live}\nEOF`,
+    `cat a > b # <<'EOF'\n${live}\nEOF`,
+  ]),
 ];
 
 for (const command of MUST_STAY_REFUSED) {
-  test(`Must stay refused when the heredoc opener continues: ${JSON.stringify(command)}`, { timeout: 120000 }, (t) => {
+  test(`Must stay refused with uncertain heredoc syntax: ${JSON.stringify(command)}`, { timeout: 120000 }, (t) => {
     const { main: cwd } = require("../helpers/project").project(t);
     const { runGates, GATES } = require("../../scripts/hooks/shell-gates");
     const { main: factGuard } = require("../../scripts/hooks/fact-guard");
