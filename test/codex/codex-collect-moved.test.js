@@ -77,10 +77,31 @@ test("collect makes the branch when the main checkout lost it", { timeout: 12000
   assert.equal(p.git("for-each-ref", "--format=%(objectname)", REF).trim(), p.job().head);
 });
 
-test("collect takes a file the job and the branch changed to the same bytes, from patches", { timeout: 120000 }, (t) => {
-  const p = doneJob(t, "patches"), tip = p.advance((dir) => put(dir, "value.js", "module.exports = 42;\n"));
+// both deleted it, so the saved patch no longer applies on the tip; value.js stays unchanged there, or the tests-first stage would pass
+test("collect takes a file the job and the branch both deleted, from patches", { timeout: 120000 }, (t) => {
+  const p = doneJob(t, "patches"), tip = p.advance((dir) => fs.rmSync(path.join(dir, "obsolete.txt")));
   fs.rmSync(path.join(p.job().worktree, "new.bin")); // the fake's patches leave this file out
-  collectedOn(p, tip);
+  const head = collectedOn(p, tip);
+  assert.equal(p.git("ls-tree", "--name-only", head, "--", "obsolete.txt").trim(), "");
+});
+
+// the paths together are longer than a Windows command line (32767 characters), and the picture is not UTF-8
+test("collect takes a branch that merged hundreds of files from main, bytes kept", { timeout: 120000 }, (t) => {
+  const p = doneJob(t), png = "landed é/picture.png";
+  for (let n = 0; n < 600; n++) put(p.main, `landed é/${n}-${"x".repeat(50)}.txt`, `${n}\n`);
+  put(p.main, png, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0xff, 0xfe, 0x80]));
+  p.git("add", "-A"); p.git("commit", "-qm", "base moves");
+  const tip = p.advance((dir) => gitIn(dir, "merge", "-q", "--no-ff", "--no-commit", "main"));
+  const head = collectedOn(p, tip);
+  assert.equal(p.git("diff", "--name-only", "main", head, "--", "landed é").trim(), "", "the merged files are main's, byte for byte");
+  const bytes = (dir) => fs.readFileSync(path.join(dir, png));
+  assert.deepEqual(bytes(p.job().worktree), bytes(p.main), "the job clone holds the picture's bytes");
+});
+
+test("collect counts a checkout whose folder was deleted as no checkout", { timeout: 120000 }, (t) => {
+  const p = doneJob(t), tip = p.advance(specCommit, true);
+  fs.rmSync(p.mine, { recursive: true, force: true }); // git worktree list still names it
+  branchFilesKept(p, collectedOn(p, tip));
 });
 
 test("collect runs the lanes on the moved tip: a failing test there makes the job red, the branch stays", { timeout: 120000 }, (t) => {
@@ -108,12 +129,31 @@ function refusedEarly(p, text) {
   assert.equal(p.tip(), tip, "the branch did not move");
   assert.equal(p.inJob("rev-parse", "HEAD"), head);
   assert.equal(fs.readFileSync(p.file, "utf8"), record, "the job record is unchanged");
+  return run;
 }
 
 test("collect refuses before the lanes a file the job and the branch both changed", { timeout: 120000 }, (t) => {
   const p = doneJob(t);
   p.advance((dir) => put(dir, "value.js", "module.exports = 7;\n"));
   refusedEarly(p, () => `The job and the story's branch both changed: value.js; ${p.both()}. ${WAY_OUT}`);
+});
+
+// the job deletes obsolete.txt and changes value.js
+for (const [name, file, change] of [["the branch changed and the job deleted", "obsolete.txt", (dir) => put(dir, "obsolete.txt", "kept on\n")],
+  ["the branch deleted and the job changed", "value.js", (dir) => fs.rmSync(path.join(dir, "value.js"))]]) {
+  test(`collect refuses a file ${name}`, { timeout: 120000 }, (t) => {
+    const p = doneJob(t);
+    p.advance(change);
+    refusedEarly(p, () => `The job and the story's branch both changed: ${file}; ${p.both()}. ${WAY_OUT}`);
+  });
+}
+
+test("collect of a red job that is refused shows only the refusal's own way out", { timeout: 120000 }, (t) => {
+  const p = doneJob(t);
+  fs.writeFileSync(p.file, JSON.stringify({ ...p.job(), state: "red", reason: "Final tests failed: unit" }));
+  p.advance((dir) => put(dir, "value.js", "module.exports = 7;\n"));
+  const run = refusedEarly(p, () => `The job and the story's branch both changed: value.js; ${p.both()}. ${WAY_OUT}`);
+  assert.doesNotMatch(run.stderr, /the job is red/);
 });
 
 test("collect refuses a shared file whose name differs only in case", { timeout: 120000 }, (t) => {
@@ -154,18 +194,33 @@ test("collect names the way out when the job's HEAD moved", { timeout: 120000 },
   refusedEarly(p, () => `Job HEAD moved since start; review its commits before collection. ${WAY_OUT}`);
 });
 
-test("collect refuses a branch that moves while the lanes run", { timeout: 120000 }, (t) => {
-  const p = doneJob(t);
-  const next = p.git("commit-tree", `${p.base}^{tree}`, "-p", p.base, "-m", "moved during the lanes").trim();
-  marked(p, `require('node:child_process').execFileSync('git', ['update-ref', '${REF}', '${next}'], { cwd: ${JSON.stringify(p.main)} });\n`);
-  const record = fs.readFileSync(p.file, "utf8"), head = p.inJob("rev-parse", "HEAD");
-  const run = p.collect();
-  assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.ok(run.stderr.includes(`The story's branch moved while the lanes ran; ${p.both()}. Run trickster codex collect 1 again`), run.stderr);
-  assert.equal(p.tip(), next, "the branch keeps the commit that arrived");
-  assert.equal(p.inJob("rev-parse", "HEAD"), head);
-  assert.equal(fs.readFileSync(p.file, "utf8"), record, "the job record is unchanged");
-});
+// what happens in the repository while the lanes run, and the refusal it earns
+const AGAIN = (p) => `The story's branch moved while the lanes ran; ${p.both()}. Run trickster codex collect 1 again`;
+const DIRTY = (p) => `The story's checkout has uncommitted changes; ${p.both()}. Commit or stash them, then collect again`;
+/** a line of the job's test that runs git in `cwd` */
+const inLane = (args, cwd) => `require('node:child_process').execFileSync('git', ${JSON.stringify(args)}, { cwd: ${JSON.stringify(cwd)} });\n`;
+const LATE = "moved during the lanes";
+for (const [name, held, during, text] of [
+  ["a branch that moves", false, (p) => inLane(["update-ref", REF, p.git("commit-tree", `${p.base}^{tree}`, "-p", p.base, "-m", LATE).trim()], p.main), AGAIN],
+  ["a checkout that commits", true, (p) => inLane(["commit", "-q", "--allow-empty", "-m", LATE], p.mine), AGAIN],
+  ["a checkout that gets dirty", true, (p) => `require('node:fs').appendFileSync(${JSON.stringify(path.join(p.mine, ".gitattributes"))}, '# dirty\\n');\n`, DIRTY],
+]) {
+  test(`collect refuses ${name} while the lanes run`, { timeout: 120000 }, (t) => {
+    const p = doneJob(t);
+    if (held) p.git("worktree", "add", "-q", p.mine, BRANCH);
+    const before = p.tip();
+    marked(p, during(p));
+    const record = fs.readFileSync(p.file, "utf8"), head = p.inJob("rev-parse", "HEAD");
+    const run = p.collect();
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.ok(run.stderr.includes(text(p)), run.stderr);
+    assert.doesNotMatch(run.stderr, /Merge or rebase/);
+    if (text === DIRTY) assert.equal(p.tip(), before, "the branch did not move");
+    else assert.equal(p.git("log", "-1", "--format=%s", REF).trim(), LATE, "the branch keeps the commit that arrived");
+    assert.equal(p.inJob("rev-parse", "HEAD"), head);
+    assert.equal(fs.readFileSync(p.file, "utf8"), record, "the job record is unchanged");
+  });
+}
 
 test("discard prints where the job clone and report are now", { timeout: 120000 }, (t) => {
   const p = doneJob(t), { worktree } = p.job();
