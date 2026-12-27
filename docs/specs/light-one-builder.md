@@ -179,6 +179,7 @@ Read 27-12 at 3636bde61: 10 findings, all taken. Values 3 to 7, 10 and 14 change
 - 8: the spec does change Away and night runs → Spec value 10
 - 9: a saved `heavy` or `priority` is lost against PC busy → Spec value 7
 - 10: tests already on the branch contradict this version → Spec value 7 (and others): data file, Test plan
+Owner: agreed 27-12, values 4e32e588, main 8134af436
 
 ## Status
 - 26-12: the owner agreed to the version before this one (1 builder in Light). That yes no longer counts: the values changed.
