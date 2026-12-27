@@ -130,7 +130,7 @@ Loop: the yes opens part steps; a tick closes each, the last one starts the merg
 - `plan.md`, replaces "one branch and one PR … owner's yes": `one branch and one draft PR per story (steps `Part <letter>:`), never a part PR or a part merge; each part gets its tests first, its own card, CI and review on that branch; the one merge is the whole story. The PR body grows by one part each time.`
 - `notice.md`: `the split into parts is proposed at `card save`.`
 - `ship-a-branch`, `pr-shipper`: `a part ships with `--part <letter>` to the story's one draft PR; keep the earlier parts in the body.`
-- `card-reviewer.md`: `On a story with parts, check that the part under review has its own failing tests first; missing is a finding.` Text only: no gate (`cards.js` `testsRefusal` accepts any `tests-written` fact on the branch).
+- `card-reviewer.md`: `On a story with parts, check that the part under review has its own failing tests first; missing is a finding.` Text only: no gate (`cards.js` `testsRefusal` accepts any `tests-written` fact on the branch). Its brief names the commits of the part (`Part <letter>: <sha9>..<head>`); the rest is context.
 - `feature-spec`: `**Build items**: the count (night size), about <n> code lines`; line 98: `over 8 items or `partLines` lines the spec proposes parts`.
 
 **Other stories:** `overlap.js` already refuses the big branch's files; such a story waits or builds on top (`--after`).
@@ -159,4 +159,4 @@ Critic: spec-reviewer 27-12 at fa36231a, 6 findings
 Done: spec, critique. Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
 Tried by the critic (temp project): A built and ticked, B open: `card save`, `can-start --as builder` and `card brief` for B exit 0, normal and risky route. Not tried: a real agent start through the hook, a GitHub run.
 Taken: auto-ship ships the parts; `partLines` is a setting; security reads its whole list on the last part.
-Until the later step, a part's reviewer reads as today, not the part's change alone.
+A part's card review gets its commits from the brief, written by the main conversation; printing them in `next` is the later step.
