@@ -1,6 +1,6 @@
 // The Plan section (docs/specs/board-look.md, "Order" and "What each list holds"): Now, Needs you beside Drift, Done beside Detours,
 // Next over Tracks. Only the goal, Done, Detours and the tracks' stories wait for GET /api/plan.
-import { Waiting } from "../../shared/Skeleton.jsx";
+import { waitRows } from "../../shared/Skeleton.jsx";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { HeadSign, Section } from "../Section.jsx";
@@ -21,6 +21,15 @@ const SHARES = [["done", "green"], ["waiting", "you"], ["working", "work"], ["to
 function Pair({ half, children: [left, right] }) {
   return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }}>
     {left}<Splitter vertical size={half} step={2} unit={halfUnit} label="Width of the two halves" />{right}
+  </div>;
+}
+
+/** The room of Done and Detours while GET /api/plan is on its way, counted from the state's plan row: a grey row for each head and
+ * each row shown. With no line neither list comes, so there is no room to keep */
+function PlanWaiting({ plan, half }) {
+  const rows = (total) => (total === undefined ? 0 : 1 + Math.min(total, shownOf(total, 5))); // 5: a list's small size (Foot.jsx)
+  return <div class="p-pair" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr` }} data-waiting data-plan-skeleton role="status" aria-label="Loading the plan">
+    <div>{waitRows(rows(plan?.doneTotal))}</div><i /><div>{waitRows(rows(plan?.detoursTotal))}</div>
   </div>;
 }
 
@@ -86,7 +95,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
         <DriftList gaps={drift} />
       </Pair>
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
-      {status === "loading" && <Waiting rows={size.value} data-plan-skeleton role="status" aria-label="Loading the plan" />}
+      {status === "loading" && <PlanWaiting plan={plan} half={half} />}
       {Array.isArray(body?.done) && <Pair half={half}>
         <DoneList rows={body.done} total={body.done.length} clock={clock} />
         <DetourList rows={body.detours} />

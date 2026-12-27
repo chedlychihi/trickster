@@ -93,7 +93,8 @@ This changes `board-one-parts.md` value 4 (#1346): "grey lines, one more glide" 
 |---|---|
 | Waiting line (row 15) | one grey row of the row's height, for every list and the search |
 | The size is known from the page's data (a count of rows) | the waiting state takes that room at once, as grey rows of the real row height, capped at what the list will show |
-| The size is not known (the Plan's read, a report) | the waiting state takes the list's small size; the difference is set without a glide |
+| The size is not known (a report) | the waiting state takes the list's small size; the difference is set without a glide |
+| The Plan's read | Done and Detours: one grey row for each head and each row shown, from the counts of the state's plan row; with no line, none |
 | Not met for unknown sizes | one movement to the final height: a difference still shows at once |
 | Who | `Opener.jsx` and `CutList`; no section gets code of its own |
 | Read fails | the one line with "Try again" replaces the room, one glide |
