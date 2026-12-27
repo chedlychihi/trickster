@@ -18,7 +18,7 @@ Created / changed: nothing.
 Ends / cleanup: none: nothing is created that stays.
 Settings: none new. `planner.overlap=warn` stays as it is.
 Notifications: the warning or refusal line, in the chat.
-Reuse: `scripts/story/overlap.js:mergesCleanly`, unchanged, as one more condition beside `short || hotfix?.fits`; `likeOf` as `scripts/checks/hotfix.js` uses it.
+Reuse: `scripts/story/overlap.js:mergesCleanly`, with one fix (below), as one more condition beside `short || hotfix?.fits`; `changedOn` for the other side; `likeOf` as `scripts/checks/hotfix.js` uses it.
 Not included: the start check (`card save`, `card brief`); the merge command; a feature stopped by a file that came from a review fix or a red check; a story of kind `other` on a `fix/` branch; the word checks (#1401, `docs/specs/word-checks-read-git.md`).
 Open questions: none.
 
@@ -49,7 +49,7 @@ Leaving and off: none: nothing is switched on or left behind
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 Clean fix passes (safety gate, risky route) | loosens the overlap refusal | 2 |
+| 1 Clean fix passes (safety gate, risky route) | loosens the overlap refusal; the trial merge reads fail closed | 3 |
 
 ## Spec values
 
@@ -66,11 +66,14 @@ A clash passes when every row holds; else it is refused as today.
 | Condition | Rule | Read from |
 |---|---|---|
 | Story kind | `fix`, or a kind like it; any kind for `docs/features/*.md` | the story; `likeOf` |
-| Other side | its branch has commits, with or without a pull request; a branch that cannot be read → refused | git, and what `scan` already reads |
+| Other side | its branch has commits, with or without a pull request: `changedOn` lists at least one file for the local branch or origin's copy; null on a copy that exists → refused; a commit with only a spec or tests counts | `changedOn`, on each copy `mergesCleanly` finds |
 | Trial merge | clean | `mergesCleanly` |
 | File on a later part of this story's own spec | refused, except `docs/features/*.md` | `listed`, as today |
 
-- Short change and hotfix passes: unchanged.
+- Short change and hotfix passes: same conditions; the `mergesCleanly` fix applies to them too (only stricter).
+- `mergesCleanly` fix: only `git rev-parse` exit 1 means a copy is absent; any other failure (a timeout too) is not clean. Today it drops the copy, so an unpushed conflict can look clean.
+- Value 2's "refused as today" keeps `docs/specs/draft-no-block.md` value 1: a draft only warns. A branch with no commit is refused when its story has a saved card.
+- The warning says `declared by` or `changed by`, the same choice as the refusal line: an area page the own spec lists can be only changed by the other story.
 - The refusal line, with its `Not a hotfix: …` tail, is unchanged.
 
 ## Touches
@@ -79,9 +82,11 @@ A clash passes when every row holds; else it is refused as today.
 
 | File | Change | Callers |
 |---|---|---|
-| `scripts/story/overlap.js` `scan`, `undeclaredChanges` | `scan` also returns the pull requests it read; the fix condition | `scripts/ship/ship.js`; `scripts/lanes/end-check.js` `staticGreen` (builder end check): same pass in both |
+| `scripts/story/overlap.js` `undeclaredChanges` | the fix and area page conditions; the warning's `declared by` / `changed by` | `scripts/ship/ship.js`; `scripts/lanes/end-check.js` `staticGreen` (builder end check): same pass in both |
+| `scripts/story/overlap.js` `mergesCleanly` | a failed `rev-parse` other than exit 1 is not clean | `undeclaredChanges` only |
+| `docs/specs/first-try.md` value 13 (about line 101) and journey 13 (about line 194) | note the `docs/features/*.md` exception to "a clean trial merge does not lift a listed file" | none |
 
-**Gone or changed**: none: no line, flag or key changes; one more case warns instead of refusing.
+**Gone or changed**: changed `function mergesCleanly` (1); changed `function undeclaredChanges` (1)
 
 **Old tests**:
 
@@ -89,16 +94,16 @@ A clash passes when every row holds; else it is refused as today.
 |---|---|---|---|
 | `test/ship/ship-undeclared-touches.test.js` | keep | new cases added | 1 |
 | `test/ship/hotfix.test.js` "journey not a hotfix" | update | the three fix cases ("31 changed lines", "a second code file", "raising tinyMaxLines") get a conflicting other branch, so they keep the refusal and its sentence; tail owned by `docs/specs/hotfix-suggestion.md` | 1 |
-| `test/story/part-files.test.js` | update | line 65 pins the refusal with `docs/features/b.md`: it moves to a page outside that folder | 1 |
+| `test/story/part-files.test.js` | update | line 65 pins the refusal with `docs/features/b.md`: it moves to a page outside that folder; new case added | 1 |
+| `test/story/overlap-draft.test.js` | keep | new rule tests added | 1 |
 
 **Lanes**: those the files select (ship, unit).
-**Build items**: 2.
+**Build items**: 3.
 **In flight**:
 
 | Story | Clash | Order |
 |---|---|---|
-| #1396 Part D | declares `scripts/story/overlap.js` (`quiet`); branch not changed yet | first to merge wins; the other merges main |
-| #1401 | none | any |
+| #1396 Part D | still open (27-12): declares `scripts/story/overlap.js` (`quiet`); its branch holds a spec and tests, no change to that file | first to merge wins; the other merges main |
 
 ## Alternatives and non-goals
 
@@ -123,23 +128,33 @@ No config or state change. A revert restores the refusal.
 
 | Item | State |
 |---|---|
-| `Undeclared change:` warning and refusal lines | kept |
+| `Undeclared change:` warning and refusal lines | kept, plus `changed by` in the warning |
 | Exit codes, `planner.*` | kept |
 
 ## Test plan
 
 Journey clean fix (`test/ship/ship-undeclared-touches.test.js`):
-  1. a fix changes a file another story declares, open pull request, clean → warning, exit 0, pushed
+  1. a fix changes two code files, one declared by another story with an open pull request, clean; a `Tests first:` commit and a `tests-written` fact (with one code file it is a hotfix and passes today) → warning, exit 0, pushed
+  2. the builder's end check `check --no-post --story 1` on the same → warning, exit 0
+  3. an extension kind with `like: "fix"`, two code files, clean → warning, pushed
 Journey refused fix (same file):
   1. Refused: conflict; conflict only in an unpushed local commit → exit 2, nothing pushed
   2. Refused: the same clean case on a feature → exit 2
+  3. Refused: two other stories claim the file, one clean and one conflicting → exit 2, nothing pushed
 Journey other side without a pull request (same file):
   1. a fix; the other branch has commits, no pull request, clean → warning, pushed
-  2. Refused: the other branch has no commit, or cannot be read → exit 2
+  2. the other story's local branch has no commit, origin's copy has commits that merge cleanly → warning, pushed
+  3. Refused: the other branch has no commit and its story has a saved card (without one it is a draft that only warns) → exit 2
 Journey area page (same file):
   1. a feature and a fix each change a claimed `docs/features/*.md`, clean → warning, pushed; also when the own spec lists it
   2. Refused: that page with a conflict → exit 2
-Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.js`
+Part files (`test/story/part-files.test.js`):
+  1. Refused: a fix changes a code file of its own later part, clean → exit 2
+Rules (fake git, `test/story/overlap-draft.test.js`):
+  1. the other branch is listed but its `diff` fails → refused (removing the branch cannot show this at ship: `branchOf` gives null and `scan` skips the story)
+  2. `rev-parse` on a copy exits 1 → absent; times out or exits otherwise → not clean, for a fix, a short change and a hotfix
+  3. a warning for a file the other story only changed says `changed by`
+Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.js`, `test/story/overlap-draft.test.js`, `test/story/part-files.test.js`
 
 ## Critique
 
@@ -154,4 +169,4 @@ Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.
 
 ## Status
 
-Done: draft, critic (8 findings), both questions answered yes by the user on 27-12. Next: failing tests. Not tried: any code.
+Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken). Next: failing tests. Not tried: any code.
