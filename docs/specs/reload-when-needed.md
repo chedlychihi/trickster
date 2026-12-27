@@ -17,9 +17,11 @@ hint), though hooks already run the pinned copy. Most dev updates change only sc
    beside `TRICKSTER_RELOAD` (a read, no compare in the stub). `guided-collab.js` and `stale.pluginLine` compare
    `TRICKSTER_LOADED` to the pin (`TRICKSTER_RELOAD`); the compare runs fresh each time (a few dozen small files).
    `guided-collab.js` keeps its marker as today, keyed by the loaded and pin pair.
-3. Update time compares the old pin to the new one: `latest.js` line 88 (update from chat), line 112 (`--latest`) and
+3. Update time compares the old pin to the new one: `latest.js` (after a merge, `--latest`) and
    `update-parts.js` rollback (current to `previous`, the same compare). Needed: `Updated to <v>: type /reload-plugins
-   (<area> changed)`. Not needed: `Updated to <v>: no reload needed for this update`. A session still holding an older
+   (<area> changed)`. Not needed: `Updated to <v>: no reload needed for this update`. The update from
+   the chat (`--from-chat`, `plugin-update.js`) ends with the same line; it compares the running plugin's version to the
+   one that landed (#1466). A session still holding an older
    loaded version is caught by value 2 at its next prompt (a chain of updates).
 4. Session start and the first prompt: needed prints the line with the area as today; not needed prints nothing.
 

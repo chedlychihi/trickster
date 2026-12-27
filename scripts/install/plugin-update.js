@@ -27,6 +27,8 @@ const { FOLDERS, defaultSource, checkSource, listTags, tagCommit, fetchTag, diff
 const { compareVersions, higherMajor, majorOf, isRelease } = require("../lib/dev-version");
 const { checkFirst } = require("./pull-first");
 const { claudeHome } = require("../lib/claude-home");
+const { reloadNeeded } = require("../lib/reload-needed");
+const { VERSION } = require("../lib/stale");
 
 const PLUGIN = "trickster@trickster";
 const real = (dir) => { try { return fs.realpathSync.native(dir).toLowerCase(); } catch { return path.resolve(dir).toLowerCase(); } };
@@ -193,7 +195,15 @@ function defaultUpdate(cwd, { version, home, out, auto, failed }) {
 function main(args, { cwd = process.cwd(), out = console.log } = {}) {
   const version = args.find((arg) => /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(arg));
   if (!version) { out("trickster update --from-chat <version> (the version number, e.g. 0.1.4)"); return 1; }
-  try { return updateFromChat(cwd, { version, out }); } catch (error) { out(`trickster update: ${error.message}`); return 1; }
+  let on = version;
+  try {
+    const code = updateFromChat(cwd, { version, out, landed: (found) => { on = found; } });
+    if (code !== 0) return code;
+    const top = gitPaths(cwd).main, state = path.join(top, readJson(path.join(top, CONFIG_FILE), {})?.state?.dir ?? ".trickster");
+    const { needed, area } = reloadNeeded(state, VERSION, on); // VERSION: the plugin this session runs, maybe older than the last pin (#1466)
+    out(`Updated to ${on}: ${needed ? `type /reload-plugins (${area} changed)` : "no reload needed for this update"}`);
+    return 0;
+  } catch (error) { out(`trickster update: ${error.message}`); return 1; }
 }
 
 module.exports = { updateFromChat, main };
