@@ -83,7 +83,7 @@ Leaving and off: none: a test helper has nothing to switch off
 | `test/docs/phase1-neutral.test.js` | update | the temp-folder test runs `git init` first; new rule tests added | 1 |
 | `test/unit/docs-neutral.test.js` | update | drop the docs scan, covered by `phase1-neutral`; new lister; patterns repaired | 1 |
 | `test/helpers/neutral.js` | update | the lister itself: disk walk to git list | 1 |
-| `test/unit/card-shape.test.js` | keep | name clash only: its `filesOf` comes from `scripts/story/cards` | 1 |
+| `test/unit/card-shape.test.js` | keep | name clash only: its `filesOf` comes from the story card reader | 1 |
 
 **Lanes**: those the files select (unit, docs).
 **Build items**: 3.
