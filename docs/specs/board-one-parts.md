@@ -63,7 +63,7 @@ One pull request, built B, A, C, then D (B keeps `from=` and `after=` working); 
 2. **Needs you, Drift, Done, Detours are one section component** (`shared/List.jsx`): head (name, count, line), rows of 51 px, empty word on the head line, same height rule, scroll, foot. Only what is inside a row differs. Now, Next and Tracks use it too.
 3. **One list foot.** Down arrow: "n more", then up arrow "Show less".
    - n is what does not fit in the small size. Scrolling never changes it.
-   - Small: the rows as today. Tall: 12 rows, or all when fewer; dragged to 12 or more, tall is 20. The wheel scrolls in both.
+   - Small: the rows as today. Tall: 12 rows, or all when fewer; dragged to 12 or more, tall is 20. The wheel scrolls in both after a click into the list.
    - Tall and not all in view: "Show less", then muted "19 more, scroll"; it counts down and is no button.
    - "Show less" goes back to the first row; the arrow stays under the pointer.
    - A list never hides one single row. "Back to top" and "next page" clicks are gone.
@@ -74,7 +74,7 @@ One pull request, built B, A, C, then D (B keeps `from=` and `after=` working); 
    - Sign: `right`, 14 px, muted, turns 90 degrees; in the sign column, or at the row's right end where a sign stands.
    - Height glides `t-open` (160 ms), closing too, content drawn until closed; rows below move along; the clicked row stays.
    - The whole head is the target; links and buttons keep their own; Enter, Space, `aria-expanded`.
-   - Content that comes later: grey lines, one more glide. A second click turns back. Animations off: at once.
+   - Content that comes later: grey rows take its room, no second glide (`one-list-behaviour-parts.md`, B). A second click turns back. Animations off: at once.
    - Every place: data file, "Openers". The View menu, windows, quick view and story panel are no openers.
 5. **A test refuses a second version**: outside `dashboard-src/shared/`, no `<details`, no `aria-expanded` (except beside `aria-haspopup`), no `name="right"`, no `data-list-foot`, no `lfb`.
 6. **Tracks**: 24 px above a track but the first; its stories indented to its name, 13 px normal, muted facts; a chevron at its right end; "14 more" shows all at once, "Show less".

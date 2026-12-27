@@ -35,11 +35,12 @@ test("auto-ship: a ship that cannot start names the pr-shipper call", T, (t) => 
   called(p, "trickster ship could not start");
 });
 
-test("auto-ship: an open part names the pr-shipper call", T, (t) => {
+test("auto-ship: an open part no longer holds the ship", T, (t) => {
   const p = approving(t, { template: templates });
   for (const args of [["set", "1", "--done-when", "The change works"], ["step", "add", "1", "task", "Part B: the second half", "--serves", "1"]]) assert.equal(p.story(args).status, 0);
+  p.env.TRICKSTER_AUTO_SHIP_EXEC = noNode(p);
   assert.equal(p.approve().status, 0);
-  called(p, "a part of the story is still open");
+  called(p, "trickster ship could not start");
 });
 
 test("auto-ship: an agent still working there: the line says the ship starts by itself, and it does at that agent's end", T, (t) => {

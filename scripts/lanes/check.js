@@ -42,12 +42,12 @@ async function lanes(ctx, plan, { failFast = false, times = [], reused = new Map
     else if (reused.has(lane.name)) result = { name: lane.name, status: "skipped", reason: `reused green of ${reused.get(lane.name).sha}`, seconds: 0, attempts: [] };
     else if (handlers[lane.name]) result = await handlers[lane.name](signal);
     else {
-      const files = only[lane.name]; // #677 A6: the affected test files of a narrowed lane
+      const files = lane.readerFiles || only[lane.name]; // Readers do not narrow the run's certification.
       console.log(`${lane.name}: running ${files ? `${files.length} affected files: ${files.join(" ")}` : lane.command}`);
       const rerun = all ? null : plan.forced?.includes(lane.name) ? "order" : "use"; // #700
       const options = { trust, pass, env, side, signal, onTail: (lines) => run.tail(index, lines), log: run.logFile(index) };
       const cached = { ...options, watch: health?.watch(lane), cache, rerun, only: files, noCache: plan.noCache || plan.forced?.includes(lane.name) || !lane.files?.length };
-      result = noPost ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
+      result = noPost || lane.readerFiles ? await runLane(root, lane, { ...options, reuse: files && (() => subset(lane, testParts(lane.command), files)) })
         : await runCachedLane(root, lane, cached);
     }
     const rawReason = result.reason;
@@ -86,11 +86,13 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
   try {
     if (noLanes(ctx.config)) { console.error(require("./no-lanes").noLaneLine(ctx.root)); reason = "no lane"; return { code, sha: before.sha, lanes: names }; } // #1193
     const base = opts.base || ctx.config.branches.base;
-    let files = opts.lane || opts.all ? [] : changedFiles(ctx.root, base);
+    let files = (opts.lane && opts.lane !== "_reads") || opts.all ? [] : changedFiles(ctx.root, base);
     const profile = opts.light && !opts.shown ? require("../ship/profile-gate").printAt(ctx, { base: opts.base, story: opts.story, files: () => files }) : null; // #677 P9 (ship prints its own)
     if (isEndCheck(opts) && !(await staticGreen(ctx, opts))) { reason = "static checks"; return { code, sha: before.sha, lanes: names }; } // #904
     const configLanes = configChanges(ctx.root, base, ctx.config);
-    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)) }); reachLines(plan).forEach((line) => console.log(line));
+    const plan = checkPlan(ctx.config, files, { ...opts, configLanes, baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)),
+      readers: files.length && require("./readers").readersOf(ctx.root, allLanes(ctx.config), { base }) }); reachLines(plan).forEach((line) => console.log(line));
+    if (plan.unread) require("./readers").readerRuns(ctx.root, plan, []);
     // on GitHub there are no records of earlier runs
     if (!process.env.GITHUB_EVENT_NAME) require("./heartbeat").releaseNotes(ctx, [...(plan.leftOut || []), ...(plan.fullOnly || [])]).forEach((line) => console.log(line));
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
@@ -124,7 +126,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (opts.all) files = changedFiles(ctx.root, base);
     if (!opts.lane && !cheapGates(ctx, files, { ...opts, endCheck: require("./end-check").isEndCheck(opts) })) return { code, sha: before.sha, lanes: names };
     const custom = !quick && !opts.lane && !plan.docsOnly && !left.includes("local-check") && !DEFAULT_CHECK.test(ctx.config.prGate.localCheck);
-    const checked = quick ? [] : [...plan.lanes];
+    const checked = quick ? [] : [...plan.lanes, ...(plan.readers ? require("./readers").readerRuns(ctx.root, plan, allLanes(ctx.config), only) : [])];
     const localLane = { name: "local-check", command: localCheck };
     const shotStory = !quick && !opts.lane && !plan.docsOnly && !left.includes("screenshot") && ctx.config.ui?.screenshotLane
       ? linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch }) : null;
@@ -139,7 +141,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const reusedFrom = {};
     const green = (result) => result?.status === "green" || result?.status === "skipped" && /^(?:reused green of |cached)/.test(result.reason || "");
     const remember = (lane, result) => {
-      if (opts.noPost) return; // This run leaves certification and reusable lane evidence alone, even on red.
+      if (opts.noPost || lane.readerFiles) return; // Readers save no reusable lane or file green.
       if (result.status === "red") Status.invalidate(ctx, before.sha, [lane], { keys });
       else if (green(result) && !before.dirty && !opts.lane && !only[lane.name]) {
         const after = sourceVersion(ctx.root, { again: true });
@@ -156,7 +158,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       return { status: "skipped", reason: "no screenshots required", ...shots, name: "screenshot", seconds: 0 };
     };
     const reusable = !opts.noPost && approved && !before.dirty && !opts.all && !opts.lane;
-    const reused = reusable ? Status.findGreens(ctx, before.sha, checked, { forced: plan.forced }) : new Map();
+    const reused = reusable ? Status.findGreens(ctx, before.sha, checked.filter((lane) => !lane.readerFiles && !plan.readers?.[lane.name]?.length), { forced: plan.forced }) : new Map();
     for (const [name, entry] of reused) { reusedFrom[name] = entry.sha; delete only[name]; } // a saved full green is not narrowed
     const toRun = checked.filter((lane) => !reused.has(lane.name));
     const missing = toRun.length && require("../checks/deps-installed").stop(ctx, toRun); // #1154; loaded only with a lane to run (check.modules budget)
@@ -174,7 +176,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       if (stopped = results.some((item) => item.status === "stopped")) Object.assign(ctx.cause || {}, { stopped: true, reason: "Stopped from the dashboard" });
       if (stopped) return { code, sha: before.sha, lanes: names };
       if (results.some((item) => item.status === "red")) return { code, sha: before.sha, lanes: names };
-      if (opts.noPost && !quick && !results.length && !left.length) throw new Error("check failed: no lane ran");
+      if ((opts.noPost || opts.lane === "_reads") && !quick && !results.length && !left.length) throw new Error("check failed: no lane ran");
     }
     const after = source(ctx.root);
     holdSource(ctx.root); // the end read: it judges the run and keys the saved green
@@ -182,13 +184,13 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (after.sha !== before.sha || after.dirty !== before.dirty) throw new Error("check source changed while running (HEAD or working tree); run check again");
     if (!opts.noPost && !before.dirty && !opts.lane && unchanged) {
       // #677 A7: a narrowed run saves only the lanes run in full, is never complete and never posts the status
-      Status.save(ctx, before.sha, checked.filter((lane) => !only[lane.name] && green(results.find((result) => result.name === lane.name))),
-        { root: ctx.root, keys, reusedFrom, complete: !narrowed && !ctx.redOnBase?.length, affected: narrowed ? { profile: profile.name, lanes: only } : undefined });
+      Status.save(ctx, before.sha, checked.filter((lane) => !lane.readerFiles && !only[lane.name] && green(results.find((result) => result.name === lane.name))),
+        { root: ctx.root, keys, reusedFrom, complete: !narrowed && !ctx.redOnBase?.length, affected: narrowed ? { profile: profile?.name, lanes: only } : undefined });
       certified = true;
       holdSource(ctx.root, false);
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
-        if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
+        if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base, part: opts.part });
         // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
         if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written) {
           const line = require("../ship/auto-next").autoShip(ctx.root, store, story.id);
@@ -216,7 +218,6 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: failed, printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
-
 // A standalone check takes a heavy slot; ship's own check (runCheck) runs inside ship's slot.
 async function standalone(ctx, opts) {
   const inSlot = (work) => withSlot(ctx, opts, work);

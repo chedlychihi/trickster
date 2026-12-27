@@ -98,7 +98,8 @@ async function run(root, text, { env = process.env, timeoutMinutes: flag } = {})
     }
     const report = path.join(store.dir, "codex", `${item.id}-report.md`);
     // the clone's own git setup, as made here: the Changes view and collect refuse a job that changed it
-    job = { id: item.id, branch, base, worktree, report, gitPrint: gitPrint(worktree), runnerPid: process.pid, runnerStart: await starts.ownStart(), state: "running", startedAt: new Date().toISOString() };
+    const building = require("../story/steps-ship").openPartStep(item);
+    job = { id: item.id, branch, base, worktree, report, ...(building ? { part: require("../story/spec-parts").partLetter(building) } : {}), gitPrint: gitPrint(worktree), runnerPid: process.pid, runnerStart: await starts.ownStart(), state: "running", startedAt: new Date().toISOString() };
     saveJob(store, job); record(store, job, "codex-started");
   } finally { lock(); }
   // This live runner marker lets its agent's checks skip admission; it consumes no heavy-job slot.

@@ -136,4 +136,4 @@ async function runCachedLane(root, lane, { cache, noCache, rerun: mode, only, ..
   });
 }
 
-module.exports = { fingerprint, cacheFor, runCachedLane, subset };
+module.exports = { fingerprint, cacheFor, runCachedLane, shared, subset };

@@ -1,7 +1,7 @@
 // Hook git-flags, the substitution backstop (Decision 3): a line holding $( or a backtick is
 // read once more as ONE flat scope, with no quote, bracket, case or comment tracking, so no grammar inside a substitution
 // can hide a runner call: a runner call anywhere plus a trigger word anywhere refuses. Fails closed, with known false
-// refusals (the spec's Known limits). Heredoc bodies stay in the scope: no stripper survived review.
+// refusals (the spec's Known limits). Heredoc bodies not proven to be data stay in the scope.
 const { tick } = require("./git-flags-parse");
 
 /** The first runner of the line: a name of the runner set (a dot only with a word after it), an interpreter only with
@@ -12,6 +12,7 @@ function runnerIn(text, isRunner, interpreters) {
       tick();
       const name = match[0].split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, "");
       const rest = source.slice(match.index + match[0].length);
+      if (rest.startsWith("=")) continue;
       if (name === "." ? /^[ \t]+[\w/~$"'-]/.test(rest) : interpreters.has(name)
         ? /(?:^|\s)-[A-Za-z]*[ecp](?![A-Za-z])|--(?:eval|print)/.test(/^(?:[ \t]+-\S*)*/.exec(rest)[0]) : isRunner(name)) return name;
     }

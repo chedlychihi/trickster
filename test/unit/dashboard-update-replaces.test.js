@@ -69,10 +69,10 @@ test("ensure: a dashboard that is this process's parent, proven by ping and port
 
 test("dashboard --restart: a start that finds the port taken logs `not started: <reason>` before its exit code", { timeout: 120000 }, async (t) => {
   const p = project(t, { config: minimalConfig({ project: { name: "shop", owner: "alice" } }) });
-  const port = await freePort();
   const holder = require("node:net").createServer((socket) => socket.destroy()); // another program: no dashboard answer
-  await new Promise((resolve) => holder.listen(port, "127.0.0.1", resolve));
+  await new Promise((resolve) => holder.listen(0, "127.0.0.1", resolve));
   t.after(() => holder.close());
+  const { port } = holder.address();
   const child = spawn(process.execPath, [CLI, "dashboard", "--restart", "--port", String(port)], { cwd: p.main, windowsHide: true, stdio: "ignore" });
   const exited = new Promise((resolve) => child.on("exit", resolve));
   t.after(async () => { try { child.kill(); } catch { /* gone */ } await exited; });
