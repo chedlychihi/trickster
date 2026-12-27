@@ -14,6 +14,8 @@ export function mark(box) {
   const more = box.scrollHeight - box.clientHeight, holds = more > 1, had = box.hasAttribute("data-wheel"), top = box.scrollTop || 0;
   flag(box, "data-wheel", holds);
   flag(box, "data-more-below", holds && more - top > 1);
+  // a sticky fade stops at the content's edge: the padding it has to cross to reach the box's edge
+  if (holds && more - top > 1) box.style.setProperty("--under", getComputedStyle(box).paddingBottom || "0px");
   if (!holds) flag(box, OWN, false);
   if (holds && !box.hasAttribute("tabindex")) { box.setAttribute("tabindex", "0"); box.setAttribute("data-wheel-tab", ""); }
   else if (!holds && box.hasAttribute("data-wheel-tab")) { box.removeAttribute("tabindex"); box.removeAttribute("data-wheel-tab"); }

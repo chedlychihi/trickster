@@ -74,7 +74,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   hold.current = () => scrolledAway() || Object.values(shown).some(Boolean);
   const done = useDone(fold, open, seen.base || "", head.rev, hold);
   const { data, lists, failed } = done;
-  const size = useSize("done-rows", ROWS, 1, Math.max(1, Math.min(20, Math.max(views[0].rows, views[1].rows))));
+  const size = useSize("done-rows", ROWS, 1, data ? Math.max(1, Math.min(20, Math.max(views[0].rows, views[1].rows))) : 20); // unread: no row is counted yet
   const half = useSize("done-half", 50, 30, 70);
   const high = HEAD + size.value * ROW;
 
