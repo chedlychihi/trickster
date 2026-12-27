@@ -16,7 +16,7 @@ const LOCAL = "fetches and clones local folders only, never a remote address";
 const UNREAD = "git's stderr and the error are never quoted: only the status or stdout";
 const WORD = "the word is data here: no network command is run";
 const EXCEPTIONS = {
-  "codex/collect.js": LOCAL, "codex/partial.js": LOCAL, "codex/tree.js": LOCAL,
+  "codex/collect.js": LOCAL, "codex/moved.js": LOCAL, "codex/partial.js": LOCAL, "codex/tree.js": LOCAL,
   "git-guard.js": UNREAD, "install/ci-workflow.js": UNREAD, "ship/approval-carry.js": UNREAD,
   "story/checklist.js": UNREAD, "story/cloud.js": UNREAD, "story/drawings-current.js": UNREAD, "story/facts.js": UNREAD,
   "story/git-done.js": UNREAD, "story/orchestrate.js": UNREAD, "story/points-apply.js": UNREAD, "story/typed-set.js": UNREAD,

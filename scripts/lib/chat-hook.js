@@ -17,4 +17,10 @@ function chatMain(words, answer, failed, input) {
   return 0;
 }
 
-module.exports = { chatMain };
+/** #825: a chat writer runs only inside the hook that read the owner's own message; throws elsewhere */
+function fromChat(what) {
+  const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
+  if (!require.main || real(require.main.filename) !== real(path.join(__dirname, "..", "hooks", "switch-chat.js"))) throw new Error(`only the owner's chat message ${what} from chat`);
+}
+
+module.exports = { chatMain, fromChat };

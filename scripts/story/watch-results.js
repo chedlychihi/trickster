@@ -6,6 +6,7 @@
 const path = require("node:path");
 const { readJson, writeJson, withLock } = require("../lib/artifacts");
 const { shipsOf, snapshotOf, containsIn, firstOf, factsBy, tipOf } = require("./open-steps");
+const { remoteBase } = require("../lib/branches");
 
 const FILE = "runs-seen.json";
 const read = (dir) => readJson(path.join(dir, FILE), {}, { warn: () => {} });
@@ -123,7 +124,7 @@ function openOf(store, session) {
     if (item.stage === "done") return [];
     const facts = byId.get(item.id) || [];
     if (session && facts.findLast((fact) => fact.kind === "agent-started")?.data?.session !== session) return [];
-    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip });
+    const snap = snapshotOf(item, facts, runs, { now: store.now(), retentionDays: config.state.retentionDays, contains, tip, base: remoteBase(config.branches.base) });
     if (!snap) return [];
     const built = facts.findLast((fact) => fact.kind === "built");
     const branch = built?.data?.branch || item.link?.branch;
