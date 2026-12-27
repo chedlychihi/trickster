@@ -1,5 +1,5 @@
 // The code map's fourth question, `unused` (#1303): code files nothing names. A false row may get a used file deleted,
-// so every doubt drops the row or marks it `unsure`. Reads tracked files only, writes nothing.
+// so a row is `unsure` unless nothing speaks against it; the lists below only add reasons. Reads tracked files, writes nothing.
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
@@ -11,11 +11,16 @@ const DOCS = /\.(?:md|mdx|rst)$|(?:^|\/)docs\/.*\.(?:txt|html)$/i;
 const LEFT_OUT = /(?:^|\/)\.trickster-baselines\/|(?:\.lock|-lock\.\w+|\.min\.\w+)$/; // the ledger names the declined files
 const MAX_BYTES = 32 * 1024 * 1024;
 const GENERIC = new Set(["index", "utils", "types", "main", "page", "__init__"]);
+// run by name: a main guard or a command-line read
+const ENTRY = /__name__\s*==\s*["']__main__["']|\bprocess\.argv\b|\bsys\.argv\b|\bargparse\b|\brequire\.main\b|\bimport\.meta\.main\b|\bparseArgs\s*\(/;
+// a path put together from pieces: a join-like call, or a line that starts from the file's own folder
+const JOINED = /\b(?:join|resolve|joinpath|glob\w*|context|readdir(?:Sync)?|listdir)\s*\((?:[^()]|\([^()]*\)){0,300}\)|^.*__(?:dirname|file__).*$/gm;
 // loaded by a name or a folder rule, never by an import
 const BY_RULE = [
   [/\.d\.[cm]?ts$/, "type file"],
   [/(?:^|\/)(?:[^/]*\.config\.\w+|\.[^/]*rc\.[cm]?js|conftest\.py|setup\.py|manage\.py)$/, "tool config"],
-  [/(?:^|\/)(?:routes?|pages|api|migrations?|plugins?)\//, "route, migration or plugin folder"],
+  [/(?:^|\/)(?:routes?|pages|api|migrations?|plugins?|commands)\//, "route, migration, plugin or command folder"],
+  [/(?:^|\/)(?:middleware|instrumentation)\.[jt]s$/, "loaded by its framework"],
   [/(?:^|\/)__main__\.py$/, "entry point"],
   [/(?:^|\/)(?:index\.\w+|__init__\.py)$/, "loaded by its folder's name"],
 ];
@@ -34,6 +39,19 @@ function computedFolders(root, file, text) {
     if (at !== "./" && !at.startsWith("..") && fs.existsSync(path.join(root, at))) found.push(at);
   }
   return found;
+}
+
+/** The folder names a joined path in `text` holds */
+function joinedNames(text) {
+  const found = [];
+  for (const [call] of text.matchAll(JOINED)) for (const [, literal] of call.matchAll(/["'`]([^"'`\n]*)/g)) found.push(...literal.split(/[\\/]/));
+  return found;
+}
+
+/** Whether every other module of `file`'s folder is imported by non-test code: else the folder may be one that is read by name */
+function folderImported(modules, importers, file) {
+  const others = (modules.get(path.posix.dirname(file)) || []).filter((one) => one !== file);
+  return others.length > 0 && others.every((one) => [...(importers.get(one) || [])].some((by) => !isTest(by)));
 }
 
 /** What package.json publishes under a pattern or folder: a test of whether `file` is one of them */
@@ -71,12 +89,13 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
   const map = readProject(root, { now, budgetMs: budgetMs - (now() - start) });
   if (map.partial) return late(map.read);
   const candidates = files.filter((file) => COVERED.has(rowFor(file)?.name) && !isTest(file) && !LEFT_OUT.test(file));
-  const seen = new Map(candidates.map((file) => [file, { code: false, test: false, bare: false }]));
-  const plain = new Map(), odd = [], folders = [];
+  const seen = new Map(candidates.map((file) => [file, { code: false, test: false, doc: false, bare: false }]));
+  const plain = new Map(), odd = [], folders = [], joined = new Set(), modules = new Map();
   for (const file of candidates) {
     const stem = stemOf(file), dir = path.posix.dirname(file), parent = path.posix.basename(dir);
     // a generic name counts by its path only; `a.b` covers a Python dotted import
     const paths = dir === "." ? [] : [`${dir}/${stem}`, `${parent}/${stem}`].flatMap((one) => [one, one.replace(/\//g, ".")]);
+    if (!/(?:^|\/)__init__\.py$|\.d\.[cm]?ts$/.test(file)) (modules.get(dir) || modules.set(dir, []).get(dir)).push(file);
     const entry = { file, paths: GENERIC.has(stem) ? paths.map(whole) : [] };
     if (/^[\p{L}\p{N}_$-]+$/u.test(stem)) (plain.get(stem) || plain.set(stem, []).get(stem)).push(entry);
     else odd.push({ ...entry, stem: whole(stem) });
@@ -86,14 +105,15 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
   for (const file of files) {
     if (now() - start > budgetMs) return late(read);
     read += 1;
-    if (DOCS.test(file) || LEFT_OUT.test(file)) continue;
+    if (LEFT_OUT.test(file)) continue;
     const text = fs.readFileSync(path.join(root, file), "utf8");
-    const kind = isTest(file) ? "test" : "code";
+    const kind = isTest(file) ? "test" : DOCS.test(file) ? "doc" : "code";
+    if (kind !== "test") joinedNames(text).forEach((name) => joined.add(name));
     if (kind === "code" && map.files.get(file)?.computed) folders.push(...computedFolders(root, file, text));
     const hit = (entry) => {
       if (entry.file === file) return;
       const state = seen.get(entry.file);
-      if (!GENERIC.has(stemOf(entry.file)) || entry.paths.some((one) => one.test(text))) state[kind] = true;
+      if (kind === "doc" || !GENERIC.has(stemOf(entry.file)) || entry.paths.some((one) => one.test(text))) state[kind] = true;
       else if (kind === "code") state.bare = true;
     };
     for (const word of new Set(text.match(/[\p{L}\p{N}_$-]+/gu))) plain.get(word)?.forEach(hit);
@@ -106,13 +126,17 @@ function find(root, { now = Date.now, budgetMs = 90000 } = {}) {
     const state = seen.get(file), importers = [...(map.importers.get(file) || [])];
     if (state.code || importers.some((one) => !isTest(one))) continue;
     const onlyTest = state.test || importers.length > 0;
-    const head = fs.readFileSync(path.join(root, file), "utf8");
+    const text = fs.readFileSync(path.join(root, file), "utf8");
     const reason = BY_RULE.find(([pattern]) => pattern.test(file))?.[1]
-      || (head.startsWith("#!") && "shebang: an entry point")
+      || (text.startsWith("#!") && "shebang: an entry point")
+      || (ENTRY.test(text) && "entry point: run by name")
       || (exported(file) && "published by package.json")
       || (folders.some((folder) => file.startsWith(folder)) && "a computed name may load it")
       || (state.bare && "a generic name, found bare")
-      || (onlyTest ? "a test may be its purpose" : null);
+      || (joined.has(path.posix.basename(path.posix.dirname(file))) && "a joined path names its folder")
+      || (state.doc && "a document names it")
+      || (onlyTest && "a test may be its purpose")
+      || (folderImported(modules, map.importers, file) ? null : "nothing shows its folder is read by import");
     rows.push({ file, onlyTest, unsure: reason });
   }
   return { rows, notes, partial: null };

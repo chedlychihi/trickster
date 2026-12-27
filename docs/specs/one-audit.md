@@ -91,7 +91,7 @@ Owner: first topics dead weight (unused files, parts, old specs), tests (the tes
    | declined | named numbers, or `none, do not ask again` | not offered again |
    | left open | every other row, also after a plain `none` | shown again |
 
-   A risky row (secrets, permissions, data loss, money, a safety gate, or `unsure`) is never in "all"; it takes its own yes.
+   A risky row (deletes a file, secrets, permissions, data loss, money, a safety gate, or `unsure`) is never in "all"; it takes its own yes, by number.
 5. **Small or big.** Small: one commit, no behaviour a user sees changes, at most 5 files; else big, a story. Each topic ships alone:
 
    | Topic | Branch and pull request | Ledger |
@@ -115,10 +115,11 @@ Owner: first topics dead weight (unused files, parts, old specs), tests (the tes
    | only its test uses it | A1 | only test files import or name it; always `unsure` |
    | unused part | A2 | an exported name no other file holds; used inside its own file: no row (only the export is unused) |
 
-   - **Names it:** the script searches all tracked files for these, without the file's ending, as whole words: the path, its last two parts, the file name. A hit outside docs and tests drops the row. No agent does this.
+   - **Names it:** the script searches all tracked files for these, without the file's ending, as whole words: the path, its last two parts, the file name. A hit outside docs and tests drops the row; a doc hit makes it `unsure`. No agent does this.
+   - **Sure** only when nothing speaks against it (`one-audit-data.md`, value 8), else `unsure`.
    - A generic name (`index`, `utils`, `types`, `main`, `page`, `__init__`) found only by its bare name is `unsure`, not dropped.
-   - **Entry points:** `package.json` `main`, `bin`, `exports`, `scripts`; CI files; a file with a shebang; `__main__`.
-   - `unsure`: entry points, type files, tool configs, route, migration and plugin folders, the exports of a published package, computed names.
+   - **Entry points:** `package.json` `main`, `bin`, `exports`, `scripts`; CI files; a file with a shebang; a `__main__` guard or file; a command-line read.
+   - Extra reasons for `unsure`: entry points, type files, tool configs, route, migration, plugin and command folders, framework files (`middleware`), the exports of a published package, computed names.
    - **Reading:** candidates come from plain `git ls-files`. A link, or a file deleted but not committed, is named and skipped. A file over 1 MB is still searched for names.
    - The read has a budget of 90 s; the skill runs the command with a 180 s timeout. A read past the budget gives no rows, only `not finished: n of m read`.
    - A test is removed only with an "only its test uses it" row, on that row's own yes, and only when the file is its one product import. File and test go in one commit with the line `Test dropped: <file>: <reason>`. Any other test that turns red takes the commit back.

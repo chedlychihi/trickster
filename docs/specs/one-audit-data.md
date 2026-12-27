@@ -18,7 +18,15 @@ Part of `one-audit.md`, Touches.
 
 ## Spec values
 
-Values 11 and 12 in full.
+Values 8 (sure), 11 and 12 in full.
+
+8. **A dead weight row is sure** only when all of these hold, else it is `unsure`:
+   - no entry marker (shebang, `__main__` guard, command-line read);
+   - every other module of its folder (at least one; not `__init__.py` or a type file) is imported by non-test code, so the folder is not one read by name; an import the script cannot resolve (alias, package name) counts as none;
+   - no doc names it, HTML under `docs/` included;
+   - no joined path names its folder;
+   - none of the reasons in the spec's value 8 applies.
+
 
 11. **Screens** (part C, own spec):
     - Any screen of the project, on request: one list, worst first (what is wrong, where, suggested fix). Nothing changes until rows are ticked.

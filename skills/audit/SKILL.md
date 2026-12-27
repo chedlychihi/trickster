@@ -46,8 +46,8 @@ Small: one commit, no behaviour a user sees changes, at most 5 files. Else big: 
 Ask by row numbers, with the question tool: `all small and safe` (Recommended), named numbers, or `none, do not ask again`.
 Named numbers may also be declined. A row not named stays open and shows again; so does every row after a plain `none`.
 
-A row on secrets, permissions, data loss, money or a safety gate, and every `unsure` row, is never in "all": it takes its
-own yes.
+A row that deletes a file, a row on secrets, permissions, data loss, money or a safety gate, and every `unsure` row, is
+never in "all": it takes its own yes, by number. No row qualifies for "all": leave that choice out.
 
 ## After the yes
 
@@ -55,7 +55,7 @@ own yes.
 2. An "only its test uses it" row, on its own yes: remove the test only when the file is its one product import; file and
    test go in one commit with the line `Test dropped: <file>: <reason>`.
 3. Run the affected tests. Any other test that turns red: take the commit back (`git revert`); the row stays listed.
-4. Write `{ "topic": "dead weight", "items": <count on its --topics line>, "minutes": <run time>, "declined": ["dead weight: <path>"], "stories": { "dead weight: <path>": <id> } }`
+4. Run `trickster audit --topics` for the count, also when the topic was named. Write `{ "topic": "dead weight", "items": <count on its --topics line>, "minutes": <run time>, "declined": ["dead weight: <path>"], "stories": { "dead weight: <path>": <id> } }`
    to a scratchpad file and run `trickster audit --record <file>` on the branch: it writes the ledger. Commit it.
    A run that only changes the ledger is one pull request on `chore/audit` too.
 
