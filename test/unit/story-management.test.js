@@ -145,14 +145,14 @@ const story = (id, fields = {}) => ({ id, title: `Story ${id}`, details: "why", 
 
 test("the limit counts stories: a hand-written parent and inFlightPerMain hold no start", () => {
   const list = { items: [story(1, { stage: "building", parent: 9 }), story(2, { stage: "building", parent: 9 }), story(3, { parent: 9 }), story(9, { level: "main" })] };
-  const work = { default: "normal", profiles: { normal: { stories: 3 } } };
+  const work = { profiles: { normal: { stories: 3 } } };
   assert.equal(heldBy(list, list.items[2], { work, stories: { caps: { inFlightPerMain: 1 } } }), null);
 });
 
 test("a story with several lines running counts once in the limit", () => {
   const lines = [1, 2].map((id) => ({ id, type: "task", text: `line ${id}`, done: false }));
   const list = { items: [story(1, { stage: "building", agent: "builder", steps: lines }), story(2)] };
-  const work = { default: "normal", profiles: { normal: { stories: 2 } } };
+  const work = { profiles: { normal: { stories: 2 } } };
   assert.equal(heldBy(list, list.items[1], { work }), null);
 });
 

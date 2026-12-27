@@ -51,8 +51,8 @@ function ahead(run) {
   try { return run(); } finally { delete process.env.GIT_COMMITTER_DATE; }
 }
 
-test("in Light mode ship refuses a screen change without its After, naming each final screen, before any push", { timeout: 120000 }, (t) => {
-  const p = screen(t, { ...UI, work: { default: "light", profiles: { light: { builderCheck: "related" } } } });
+test("with 1 builder, on a clone still on light, ship refuses a screen change without its After, naming each final screen, before any push", { timeout: 120000 }, (t) => {
+  const p = screen(t, { ...UI, work: { profiles: { normal: { builderCheck: "related", builders: 1 } } } });
   p.pic("Board 1440: final");
   p.commit("web/page.html", "<p>é</p>");
   assert.match(p.refused("no After").stderr, /After: Board 1440/);

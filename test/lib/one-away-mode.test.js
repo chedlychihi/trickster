@@ -76,7 +76,7 @@ test("value 4: a failing stamp write (locked .git/config) does not throw and rea
 
 test("review fixes: expired Away holds while config.lock prevents the end marker; the next read retries", async (t) => {
   for (const timed of [true, false]) await t.test(timed ? "awayUntil expired" : "24 h ceiling expired", (t) => {
-    const p = owned(t, { work: { default: "turbo" } });
+    const p = owned(t);
     const cfg = config(p), lock = path.join(p.main, ".git", "config.lock");
     const ended = new Date(Date.now() - H).toISOString();
     const keys = { "trickster.mode": "away", "trickster.awayStarted": new Date(Date.parse(ended) - 24 * H).toISOString(), ...(timed ? { "trickster.awayUntil": ended } : {}) };
@@ -88,7 +88,7 @@ test("review fixes: expired Away holds while config.lock prevents the end marker
       assert.equal(get(p, "trickster.awayEndedAt"), null, "the marker write failed");
       for (const [key, value] of Object.entries(keys)) assert.equal(get(p, key), value, `${key} stays for the retry`);
     } finally { fs.rmSync(lock, { force: true }); }
-    assert.equal(mode().currentMode(p.main, cfg), "Turbo");
+    assert.equal(mode().currentMode(p.main, cfg), "Normal");
     assert.equal(get(p, "trickster.awayEndedAt"), ended, "the next read records the expiry");
     for (const key of ["trickster.mode", "trickster.awayStarted", "trickster.awayUntil"]) assert.equal(get(p, key), null, key);
   });
@@ -102,7 +102,7 @@ test("value 4: a stale awayStarted is unset on a non-Away read and on setMode no
   set(p, "trickster.mode", "away");
   assert.equal(mode().currentMode(p.main, config(p)), "Away", "a fresh 24 h");
   set(p, "trickster.awayStarted", new Date(Date.now() - 30 * H).toISOString());
-  mode().setMode(p.main, "Turbo");
+  mode().setMode(p.main, "Normal");
   assert.equal(get(p, "trickster.awayStarted"), null, "unset by setMode non-Away");
 });
 
@@ -127,13 +127,13 @@ test("value 4/7: setMode Away with no until writes awayStarted and no awayUntil;
   assert.deepEqual(keys.filter((key) => key !== "trickster.awayEndedAt"), ["trickster.awayStarted", "trickster.awayUntil", "trickster.mode"]);
 });
 
-test("value 7: a hand-set `night` keeps its meaning; an old modes.default Away or Night reads as work.default normal", (t) => {
+test("value 7: a hand-set `night` keeps its meaning; an old modes.default Away or Night sets no default", (t) => {
   const p = owned(t);
   set(p, "trickster.mode", "night");
   assert.equal(mode().currentMode(p.main, config(p)), "Away");
   const until = new Date(get(p, "trickster.awayUntil"));
   assert.deepEqual([until.getHours(), until.getMinutes()], [12, 0], "until the night's end: the knob work.profiles.night.until, 12:00 (#1072 value 7), no longer modes.morning");
-  for (const word of ["Away", "Night"]) assert.equal(lib("config").parseConfig(JSON.stringify({ version: 11, trickster: "0.0.0", modes: { default: word } })).work?.default, "normal", word);
+  for (const word of ["Away", "Night"]) assert.equal(lib("config").parseConfig(JSON.stringify({ version: 11, trickster: "0.0.0", modes: { default: word } })).work?.default, undefined, word);
 });
 
 test("value 4: after a ceiling end awayEndedAt holds past 24 h: merge, approve and dashboard --restart are refused until the owner's next prompt", (t) => {

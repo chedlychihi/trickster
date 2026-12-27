@@ -38,10 +38,10 @@ test("an empty awayStarted counts as present: Away ends, it is not stamped anew"
   assert.equal(get("mode").status, 1);
 });
 
-test("an empty trickster.work reads as not chosen: the config's default", { timeout: 120000 }, () => {
+test("an empty trickster.work reads as not chosen: normal", { timeout: 120000 }, () => {
   clear();
   gitIn(repo, "config", "--local", "trickster.work", "");
-  assert.equal(lib("workflow-mode").profileOf(repo, config).name, config.work.default);
+  assert.equal(lib("workflow-mode").profileOf(repo, config).name, "normal");
 });
 
 test("a value with a line break is read right: it stays one value and never makes a key of its second line", { timeout: 120000 }, () => {
@@ -57,8 +57,8 @@ test("a value with a line break is read right: it stays one value and never make
 
 test("a leading line break in the work profile is trimmed as today", { timeout: 120000 }, () => {
   clear();
-  gitIn(repo, "config", "--local", "trickster.work", "\nlight");
-  assert.equal(lib("workflow-mode").profileOf(repo, config).name, "light");
+  gitIn(repo, "config", "--local", "trickster.work", "\nnight");
+  assert.equal(lib("workflow-mode").profileOf(repo, config).name, "night");
 });
 
 test("the main folder of a git folder is read from disk; what only git can say is asked once per process and folder", { timeout: 120000 }, () => {

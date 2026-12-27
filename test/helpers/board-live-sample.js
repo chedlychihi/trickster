@@ -46,7 +46,7 @@ function oneLink(page, scope, id) {
   return el;
 }
 /** A config whose normal profile is quiet after `quietMinutes` */
-const quietly = (quietMinutes) => ({ work: { default: "normal", profiles: { normal: { quietMinutes } } } });
+const quietly = (quietMinutes) => ({ work: { profiles: { normal: { quietMinutes } } } });
 
 /** A GET whose body stays bytes */
 const bytes = (dashboard, route) => new Promise((resolve, reject) => {

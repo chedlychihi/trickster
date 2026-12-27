@@ -81,7 +81,7 @@ test("nothing goes before the clone's first cleanup nor with cleanup off", { tim
   p.ran();
   const config = path.join(p.main, "trickster.config.json");
   const before = fs.readFileSync(config, "utf8");
-  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(before), work: { default: "normal", profiles: { normal: { cleanup: "off" } } } }));
+  fs.writeFileSync(config, JSON.stringify({ ...JSON.parse(before), work: { profiles: { normal: { cleanup: "off" } } } }));
   p.upkeep();
   assert.ok(p.there(1, "Draft: cart"), "cleanup is off");
   fs.writeFileSync(config, before);

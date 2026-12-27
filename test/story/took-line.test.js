@@ -10,7 +10,7 @@ const C = require("../helpers/cost");
 
 const HOOK = path.join(ROOT, "scripts", "hooks", "agents-status.js");
 const MERGED = /merged, \d+ min after the start/;
-const TOKENS = { work: { profiles: Object.fromEntries(["light", "normal", "turbo", "night"].map((name) => [name, { runTokens: "on" }])) } };
+const TOKENS = { work: { profiles: Object.fromEntries(["normal", "night"].map((name) => [name, { runTokens: "on" }])) } };
 
 /** the lines queued for the main conversation, per session */
 const queued = (state) => Object.fromEntries((fs.existsSync(state) ? fs.readdirSync(state) : []).filter((name) => name.startsWith("untold-facts-") && name.endsWith(".jsonl"))

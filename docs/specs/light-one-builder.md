@@ -184,6 +184,7 @@ Owner: agreed 27-12, values 4e32e588, main 8134af436
 ## Status
 - 26-12: the owner agreed to the version before this one (1 builder in Light). That yes no longer counts: the values changed.
 - 27-12: rewritten from the owner's words: both parts, no build yet, night as it is, Light and Turbo merge into Normal. Nothing was run: not tried.
+- 27-12: tests first: 4b4b4bab1 (part 1) and the commit that adds this line (part 2).
 
 Decided by the writer, for the owner to confirm:
 

@@ -126,7 +126,7 @@ The numbers live once, in `DEFAULTS`. The sentence on the places lives in `skill
 - Migration steps ← `install/update.js` (config and state) and `config.js` (config only, in memory).
 
 ## Test plan
-Read, not run. The branch's tests of the version before (d6a556828) contradict this one in every row marked update; rewriting them is the next `Tests first:` commit. The test-writer adds every other test that names a mode (up to 90 files, by `git grep`).
+Read, not run. The branch's tests of the version before (d6a556828) contradict this one in every row marked update; rewriting them is the next `Tests first:` commit. The last row covers every other test that names a mode.
 
 | Test file | Do | What | Part |
 |---|---|---|---|
@@ -145,18 +145,10 @@ Read, not run. The branch's tests of the version before (d6a556828) contradict t
 | `test/story/recap.test.js` | update | the recap knob is set on `normal` | 2 |
 | `test/helpers/session-settings.js` | update | its probe stops reading the `turbo` profile | 2 |
 | `test/lib/session-settings.test.js` | update | its second profile is `night`; no clone on `turbo` | 2 |
-| `test/lib/session-settings-commands.test.js` | keep | loads the helper only; run it | 2 |
-| `test/lib/session-settings-guards.test.js` | keep | loads the helper only; run it | 2 |
-| `test/lib/session-settings-readers.test.js` | keep | loads the helper only; run it | 2 |
-| `test/unit/old-settings-out.test.js` | keep | loads the helper only, its own profiles are `normal` and `night`; run it | 2 |
+| `test/lib/session-settings-{commands,guards,readers}.test.js`, `test/unit/old-settings-out.test.js` | keep | load the helper only; run them | 2 |
 | `test/unit/ready-sets-rules.test.js` | update | its profile list is `normal` | 2 |
-| `test/unit/points-rules.test.js` | update | `pointsDays` is checked on `normal` | 2 |
-| `test/unit/work-profiles-cleanup.test.js` | update | the cleanup knob is checked on `normal` | 2 |
-| `test/unit/work-profiles-ready.test.js` | update | `partItems` is checked on `normal` | 2 |
-| `test/lib/heavy-slot*.test.js` | update | the limit comes from PC busy | 2 |
-| `test/lib/heavy-slot.test.js` | update | no `mode` argument; the limit comes from PC busy | 2 |
-| `test/lib/heavy-slot-sharing.test.js` | update | no `mode` argument | 2 |
-| `test/lib/slots-follow-machine.test.js` | update | no `mode` argument | 2 |
+| `test/unit/{points-rules,work-profiles-cleanup,work-profiles-ready}.test.js` | update | their knob is checked on `normal` | 2 |
+| `test/lib/{heavy-slot,heavy-slot-sharing,slots-follow-machine}.test.js`, `test/ship/heavy-slots-config.test.js` | update | no `mode` argument; the limit comes from PC busy | 2 |
 | `test/ship/ship-gates.test.js` | update | the held slot's limit comes from the settings, not `mode` | 2 |
 | `test/lib/ready-sets.test.js` | update | the sets write to `normal` | 2 |
 | `test/install/setup-asks.test.js` | update | the sets write to `normal` | 2 |
@@ -166,8 +158,9 @@ Read, not run. The branch's tests of the version before (d6a556828) contradict t
 | `test/unit/workflow-map-events.test.js` | update | names and lines on Light | 2 |
 | `test/unit/workflow-self-fixes.test.js` | update | names and lines on Light | 2 |
 | `test/ship/next-step-local.test.js` | update | names and lines on Light | 2 |
-| `test/codex/codex-job-kinds.test.js` | keep | run it: a start default may read differently | 1, 2 |
-| `test/story/review-release.test.js` | keep | run it: a ship default may read differently | 1, 2 |
+| `test/codex/{codex-job-kinds,codex-away-priority}.test.js` | update | a `light` profile is refused; its cases use `night` or `normal` | 2 |
+| `test/story/review-release.test.js` | keep | a clone still on `light` reads as `normal`; run it | 1, 2 |
+| every other test that names a mode or writes `work.default` | update | `night` or `normal` in its place; an After picture is asked at 1 builder; `turbo` prints no profile name | 2 |
 
 ## Status
 In `light-one-builder.md`.

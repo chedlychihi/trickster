@@ -178,25 +178,26 @@ test("doctor --audit: the normal profile lists the gap as a problem and exits 1"
   assert.doesNotMatch(done.stdout, /^warning:/m);
 });
 
-test("doctor --audit: the light profile prints the gap as a warning line and exits 0", { timeout: 120000 }, (t) => {
-  const done = audited(t, GAP, {}, "light");
+test("doctor --audit: a profile set to warn prints the gap as a warning line and exits 0", { timeout: 120000 }, (t) => {
+  const done = audited(t, GAP, { work: { profiles: { night: { specCases: "warn" } } } }, "night");
   assert.equal(done.status, 0, done.stdout + done.stderr);
   assert.match(done.stdout, /^warning: .*spec-fixture\.md.*section "## Use cases": line \d+ has no outcome/m);
 });
 
-test("doctor --audit: specCases set on a profile wins over the default (light block, normal warn)", { timeout: 120000 }, (t) => {
-  const light = audited(t, GAP, { work: { profiles: { light: { specCases: "block" } } } }, "light");
-  assert.equal(light.status, 1, light.stdout + light.stderr);
+test("doctor --audit: specCases set on a profile wins over the default (night block, normal warn)", { timeout: 120000 }, (t) => {
+  const night = audited(t, GAP, { work: { profiles: { night: { specCases: "block" } } } }, "night");
+  assert.equal(night.status, 1, night.stdout + night.stderr);
   const normal = audited(t, GAP, { work: { profiles: { normal: { specCases: "warn" } } } }, "normal");
   assert.equal(normal.status, 0, normal.stdout + normal.stderr);
   assert.match(normal.stdout, /^warning: /m);
 });
 
-// ---------- Test plan 8: the check's cheap gate (lintFile, staged lint) reads work.default
+// ---------- Test plan 8: the check's cheap gate (lintFile, staged lint) reads normal's specCases
 
 /** A project with the gap staged; the clone's active profile is `active`; → the staged lint's refusal text or null */
-function stagedWith(t, { workDefault, active }) {
-  const p = project(t, { config: minimalConfig({ lint: { specMarker: true }, work: { default: workDefault } }) });
+function stagedWith(t, { normal, active }) {
+  const work = { profiles: { normal: { specCases: normal }, night: { specCases: normal === "block" ? "warn" : "block" } } };
+  const p = project(t, { config: minimalConfig({ lint: { specMarker: true }, work }) });
   fs.mkdirSync(path.join(p.main, "docs", "specs"), { recursive: true });
   fs.writeFileSync(path.join(p.main, FILE), GAP);
   gitIn(p.main, "config", "--local", "trickster.work", active);
@@ -204,25 +205,25 @@ function stagedWith(t, { workDefault, active }) {
   return lib("scripts", "checks", "staged-lint.js").stagedLint(p.main, { err: () => {} });
 }
 
-test("lintFile: the gate uses work.default's specCases, not the clone's active profile (default normal blocks even when active is light)", { timeout: 120000 }, (t) => {
-  assert.match(stagedWith(t, { workDefault: "normal", active: "light" }), /section "## Use cases": line \d+ has no outcome/);
+test("lintFile: the gate uses normal's specCases, not the clone's active profile (normal blocks even when the active one warns)", { timeout: 120000 }, (t) => {
+  assert.match(stagedWith(t, { normal: "block", active: "night" }), /section "## Use cases": line \d+ has no outcome/);
 });
 
-test("lintFile: a work.default of light only warns even when the clone's active profile is normal", { timeout: 120000 }, (t) => {
-  assert.equal(stagedWith(t, { workDefault: "light", active: "normal" }), null);
+test("lintFile: normal set to warn only warns even when the clone's active profile blocks", { timeout: 120000 }, (t) => {
+  assert.equal(stagedWith(t, { normal: "warn", active: "night" }), null);
 });
 
 // ---------- Test plan 9: config
 
 test("config: specCases takes block or warn and refuses another word naming the key", { timeout: 120000 }, () => {
-  const errors = (specCases) => lib("scripts", "lib", "config.js").validateConfig({ version: 9, trickster: "1.0.0", work: { profiles: { light: { specCases } } } }).join("\n");
+  const errors = (specCases) => lib("scripts", "lib", "config.js").validateConfig({ version: 9, trickster: "1.0.0", work: { profiles: { normal: { specCases } } } }).join("\n");
   for (const ok of ["block", "warn"]) assert.equal(errors(ok), "", ok);
   assert.match(errors("loose"), /specCases/);
 });
 
-test("config: a missing specCases is warn for light and block for normal, turbo and night", { timeout: 120000 }, () => {
+test("config: a missing specCases is block for normal and night", { timeout: 120000 }, () => {
   const { profiles } = lib("scripts", "lib", "config.js").withDefaults({}).work;
-  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].specCases), ["warn", "block", "block", "block"]);
+  assert.deepEqual(["normal", "night"].map((name) => profiles[name].specCases), ["block", "block"]);
 });
 
 test("templates: spec v4 is Use cases and User journeys before spec v3's sections, and is the newest mark", { timeout: 120000 }, () => {

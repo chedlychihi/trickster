@@ -66,6 +66,13 @@ test("no text says the main conversation builds in Light (#1078)", () => {
   assert.deepEqual(files.filter((file) => old.test(flat(read(...file.split("/"))))), []);
 });
 
+test("the modes text has no Light or Turbo section and holds the hotfix rule (#1078)", { timeout: 120000 }, () => {
+  const text = read("skills", "orchestrate", "modes.md");
+  assert.doesNotMatch(text, /^#+ .*\b(?:Light|Turbo)\b/m);
+  assert.match(flat(text), /hotfix/i);
+  assert.match(flat(read("skills", "orchestrate", "job-card.md")), /--for codex/);
+});
+
 test("fix 6: a shipped and a merged fact tick no line by its words, and the story reaches Done (#1192)", (t) => {
   const { main } = project(t);
   assert.equal(story(main, ["add", "Ship me", "--kind", "chore", "--done-when", "it ships"]).status, 0);

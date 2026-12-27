@@ -117,12 +117,12 @@ test("a changed trickster.work, read from a worktree root, gives the new hand-of
   const { handoffDir } = require("../../scripts/story/handoff-folder");
   const worktree = path.join(where.dir, "work tree é");
   where.git("worktree", "add", "-q", "--detach", worktree);
-  const config = { work: { default: "normal", profiles: { normal: { handoffDir: "notes-normal" }, light: { handoffDir: "notes-light" } } } };
+  const config = { work: { default: "normal", profiles: { normal: { handoffDir: "notes-normal" }, night: { handoffDir: "notes-night" } } } };
   const at = Date.now();
   t.mock.method(Date, "now", () => at); // no time passes: the change alone must count
   assert.equal(path.basename(handoffDir(worktree, config)), "notes-normal");
-  where.git("config", "trickster.work", "light");
-  assert.equal(path.basename(handoffDir(worktree, config)), "notes-light");
+  where.git("config", "trickster.work", "night");
+  assert.equal(path.basename(handoffDir(worktree, config)), "notes-night");
 });
 
 test("an owner's refusal and a switch rebuild the state at the next tick", { timeout: 120000 }, (t) => {

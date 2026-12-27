@@ -197,6 +197,14 @@ test("a card saved --for codex whose tests are not written yet names the test-wr
   assert.doesNotMatch(line, /codex run/);
 });
 
+test("a clone that turns Codex off sends a card saved for Codex to a builder", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const off = p.cli("set", "codex.enabled", "false");
+  assert.equal(off.status, 0, off.stderr);
+  assert.doesNotMatch(p.call(), /codex run/);
+  p.passes("Codex off for this clone");
+});
+
 test("a job saves its timeout", { timeout: 300000 }, (t) => {
   const p = world(t);
   const done = p.cli("codex", "run", "1", "--timeout-minutes", "90");

@@ -25,8 +25,7 @@ function settingsProject(t, config = {}) {
     const [root] = process.argv.slice(2);
     const Config = require(${JSON.stringify(path.join(ROOT, "scripts/lib/config.js"))});
     const Base = require(${JSON.stringify(path.join(ROOT, "scripts/lib/config-base.js"))});
-    const pick = (c) => ({ codexNever: c.work.profiles.normal.codexNever, codexReviews: c.work.profiles.normal.codexReviews, stories: c.work.profiles.normal.stories,
-      turboStories: c.work.profiles.turbo.stories, builderCheckOn: c.work.profiles.normal.builderCheckOn, builderCheckOnSet: c.work.builderCheckOnSet, heavySlots: c.heavySlots, ci: c.prGate.ci });
+    const pick = (c) => ({ codexNever: c.work.profiles.normal.codexNever, codexReviews: c.work.profiles.normal.codexReviews, stories: c.work.profiles.normal.stories, builderCheckOn: c.work.profiles.normal.builderCheckOn, builderCheckOnSet: c.work.builderCheckOnSet, heavySlots: c.heavySlots, ci: c.prGate.ci });
     const out = {};
     for (const [name, load] of [["local", Config.loadConfig], ["base", Base.loadBaseConfig]]) { try { out[name] = pick(load(root)); } catch (error) { out[name] = { error: error.message }; } }
     process.stdout.write(JSON.stringify(out));`);

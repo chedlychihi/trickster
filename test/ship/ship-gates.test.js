@@ -156,10 +156,9 @@ test("auto-ship: a built story with an open draft PR is shipped, not skipped (#9
 
 // ---------- #375 (docs/specs/switch-part-a.md, Spec values 2 and 5): the heavy slot of a ship
 
-/** a Light-mode project (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
-function lightShip(t) {
-  const p = gating(t);
-  p.git("config", "trickster.mode", "light");
+/** a project with PC busy on (one heavy slot) whose feature/x is story #3, a ship blocker moved to the top of the one list: rank 1 (#1191) */
+function busyShip(t) {
+  const p = gating(t, { pcBusy: true });
   const story = (args) => { const done = p.run("story", args, { cwd: p.main }); assert.equal(done.status, 0, p.say(done)); };
   story(["add", "First", "--kind", "chore"]); story(["add", "Second", "--kind", "chore"]);
   story(["add", "Shipped", "--kind", "chore", "--branch", "feature/x", "--tag", "ship-blocker"]);
@@ -169,8 +168,8 @@ function lightShip(t) {
 }
 
 test("ship --queue lists this clone's ship waiting for a heavy slot (branch, story, rank, since); gone once it shipped", { timeout: 180000 }, async (t) => {
-  const p = lightShip(t);
-  const held = await require("../../scripts/lib/heavy-slot").acquireHeavy({ mode: "Light", job: "codex run", story: 9, root: p.main, onWait: () => {} }); // this session's own job
+  const p = busyShip(t);
+  const held = await require("../../scripts/lib/heavy-slot").acquireHeavy({ job: "codex run", story: 9, root: p.main, onWait: () => {} }); // this session's own job
   let released = false;
   const free = async () => { if (!released) { released = true; await held.release(); } };
   t.after(free);
@@ -189,8 +188,8 @@ test("ship --queue lists this clone's ship waiting for a heavy slot (branch, sto
   assert.doesNotMatch(after.stdout, /feature\/x/, "a shipped branch no longer waits");
 });
 
-test("Light mode (guard): the check a ship runs uses the ship's heavy slot and takes no second one: the ship finishes", { timeout: 180000 }, (t) => {
-  const p = lightShip(t);
+test("PC busy (guard): the check a ship runs uses the ship's heavy slot and takes no second one: the ship finishes", { timeout: 180000 }, (t) => {
+  const p = busyShip(t);
   const run = p.run("ship", [...p.args, "--story", "3"]);
   assert.equal(run.status, 0, p.say(run));
   assert.equal(created(p).length, 1);

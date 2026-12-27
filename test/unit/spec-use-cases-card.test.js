@@ -91,7 +91,7 @@ test("card save: a v4 use-case gap is refused under block, with the section line
 });
 
 test("card save: a v4 use-case gap under a warn profile is saved and prints the warning line", { timeout: 120000 }, (t) => {
-  const p = setup(t, {}, "light");
+  const p = setup(t, { work: { profiles: { normal: { specCases: "warn" } } } });
   const id = p.story("Cart é", (one) => withCases("- A developer wants a spec when starting", { id: one }));
   const done = saves(p, id, p.save(id));
   assert.match(done.stdout + done.stderr, /^warning: .*section "## Use cases": line \d+ has no outcome/m);
@@ -113,7 +113,7 @@ test("card save: a spec v4 with neither Use cases nor User journeys is refused u
 });
 
 test("card save: a spec v4 with neither section is saved under warn with both warnings", { timeout: 120000 }, (t) => {
-  const p = setup(t, {}, "light");
+  const p = setup(t, { work: { profiles: { normal: { specCases: "warn" } } } });
   const id = p.story("Cart é", (one) => v4Text(one, { parts: { "Use cases": null, "User journeys": null } }));
   const out = saves(p, id, p.save(id));
   assert.match(out.stdout + out.stderr, /^warning: .*section "## Use cases" is missing/m);

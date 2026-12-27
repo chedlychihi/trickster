@@ -30,7 +30,7 @@ test("knobs: an old config without until loads; until is HH:MM; the night defaul
     assert.ok(validateConfig(raw({ [name]: bad })).some((line) => line.startsWith(`work.profiles.night.${name}: `)), `${name} ${bad}`);
   }
   assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.night.until, "06:30");
-  assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.light.until, undefined, "only night carries it");
+  assert.equal(withDefaults(raw({ until: "06:30" })).work.profiles.normal.until, undefined, "only night carries it");
 });
 
 test("a night run's end is at most 24 h away: 23:59 and a time equal to now are on now, over in 24 h, and start no Away", { timeout: 120000 }, (t) => {

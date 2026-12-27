@@ -19,7 +19,7 @@ test.after(() => { template.check(); template.dispose(); });
 function card(t, builderCheck, builderCheckOn = "pc") {
   const p = template.copy(t);
   const { FORMAT, withDefaults } = lib("lib", "config");
-  const config = withDefaults({ version: FORMAT, trickster: PIN, project: { name: "x", brief: "A shop." }, prGate: { ci: "github" }, work: { default: "normal", profiles: { normal: { builderCheck, builderCheckOn } } } });
+  const config = withDefaults({ version: FORMAT, trickster: PIN, project: { name: "x", brief: "A shop." }, prGate: { ci: "github" }, work: { profiles: { normal: { builderCheck, builderCheckOn } } } });
   return lib("story", "cards").rules("builder", { root: p.main, config, scratchpad: "/s" });
 }
 

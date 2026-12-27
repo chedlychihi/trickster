@@ -188,7 +188,7 @@ test("setup that rewrites an older file converts it before it raises the number 
   assert.equal(p.apply(p.detect().answers).code, 0);
   fs.writeFileSync(p.config, JSON.stringify({ ...read(p.config), version: 13, modes: { default: "Turbo" } }));
   assert.equal(p.apply(p.detect().answers).code, 0);
-  assert.deepEqual([read(p.config).work?.default, read(p.config).modes], ["turbo", undefined]);
+  assert.deepEqual([read(p.config).work?.default, read(p.config).work?.profiles?.normal?.builders, read(p.config).modes], [undefined, 3, undefined]);
 });
 
 test("detect names the project's own git hooks: a core.hooksPath with hooks, or hooks in .git/hooks", (t) => {

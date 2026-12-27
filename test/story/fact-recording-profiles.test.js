@@ -74,15 +74,17 @@ test("tiny route: a tests-written line for a made-up commit is recorded", { time
   assert.equal(p.factsOf("tests-written").length, 1, texts(p));
 });
 
-test("light: a screen change with a green row is built with no After picture asked", { timeout: 180000 }, (t) => {
+test("a clone still on light: a screen change is asked for its After picture like any other (#1078)", { timeout: 180000 }, (t) => {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
-  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { default: "light", profiles: { light: { builders: 1 } } } }, null, 2)); // #1101: Light ships with no builder agent
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { profiles: { normal: { builders: 1 } } } }, null, 2));
+  p.git("config", "trickster.work", "light");
   p.commit("A/look.css", "a {}\n");
   p.addRuns([p.checkRow()]);
   const { hand } = build(p, line(p));
-  assert.equal(hand.status, 0, hand.stderr);
-  assert.equal(p.factsOf("built").length, 1, texts(p));
+  assert.equal(hand.status, 2, `refused: ${hand.stdout}${hand.stderr}`);
+  assert.match(hand.stderr, /After/);
+  assert.equal(p.factsOf("built").length, 0, texts(p));
 });
 
 test("no link: story #2 has no branch link, so its built line needs no row", { timeout: 180000 }, (t) => {

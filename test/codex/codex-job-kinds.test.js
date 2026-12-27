@@ -41,7 +41,7 @@ const NEVER = (name = "normal") => new RegExp(`work\\.profiles\\.${name}\\.codex
 
 test("config: codexNever and codexPromptPaths are valid work-profile keys; an unknown kind is refused naming the key", { timeout: 120000 }, () => {
   const base = { version: require("../../scripts/lib/config").FORMAT, trickster: require("../helpers/project").PIN };
-  const ok = { ...base, work: { profiles: { light: { codexNever: ["screen", "risky"], codexPromptPaths: ["docs/specs"] } } } };
+  const ok = { ...base, work: { profiles: { night: { codexNever: ["screen", "risky"], codexPromptPaths: ["docs/specs"] } } } };
   assert.deepEqual(validateConfig(ok), []);
   const bad = validateConfig({ ...base, work: { profiles: { normal: { codexNever: ["art"] } } } });
   assert.ok(bad.some((line) => line.startsWith("work.profiles.normal.codexNever")), bad.join(" | "));
@@ -98,10 +98,10 @@ test("codexPromptPaths replaces the default paths: a custom folder is prompts, s
   assert.equal(old.status, 0, old.stderr);
 });
 
-test("the clone's profile decides: the same card is taken under light (codexNever []) and refused under normal", { timeout: 120000 }, (t) => {
-  const knobs = { work: { profiles: { light: { codexNever: [] } } } };
-  const light = project(t, knobs, { profile: "light" });
-  assert.equal(light.save(["skills/orchestrate/SKILL.md"]).status, 0);
+test("the clone's profile decides: the same card is taken under night (codexNever []) and refused under normal", { timeout: 120000 }, (t) => {
+  const knobs = { work: { profiles: { night: { codexNever: [] } } } };
+  const night = project(t, knobs, { profile: "night" });
+  assert.equal(night.save(["skills/orchestrate/SKILL.md"]).status, 0);
   const normal = project(t, knobs);
   const refused = normal.save(["skills/orchestrate/SKILL.md"]);
   assert.notEqual(refused.status, 0);

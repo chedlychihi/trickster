@@ -13,7 +13,7 @@ const T = { timeout: 180000 };
 function onBase(p, builderCheck, ci = "github") {
   const file = path.join(p.main, "trickster.config.json");
   const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  fs.writeFileSync(file, JSON.stringify({ ...config, prGate: { ...config.prGate, ci, requiredChecks: ["check (ubuntu-latest)"] }, work: { default: "normal", profiles: { normal: { builderCheck } } } }, null, 2));
+  fs.writeFileSync(file, JSON.stringify({ ...config, prGate: { ...config.prGate, ci, requiredChecks: ["check (ubuntu-latest)"] }, work: { profiles: { normal: { builderCheck } } } }, null, 2));
   p.git("add", "trickster.config.json"); p.git("commit", "-qm", "profile");
   if (p.git("remote").trim()) p.git("push", "-q", "origin", "HEAD:main");
 }
@@ -84,15 +84,17 @@ for (const value of ["new", "none", "related"]) test(`normal with ${value}: a sc
   assert.match(hand.stderr, /no After picture/);
 });
 
-test("light without CI acts as touched and still asks for no After picture", T, (t) => {
+test("a clone still on light acts as touched and is asked for its After picture like any other (#1078)", T, (t) => {
   const p = gating(t);
   const file = path.join(p.main, "trickster.config.json");
-  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { default: "light", profiles: { light: { builders: 1 } } } }, null, 2)); // #1101: Light ships with no builder agent
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), ui: { files: ["**/*.css"] }, work: { profiles: { normal: { builders: 1 } } } }, null, 2));
+  p.git("config", "trickster.work", "light");
   p.commit("A/look.css", "a {}\n");
   p.addRuns([p.checkRow()]);
   assert.equal(p.start("builder").status, 0);
   const hand = handBack(p, REPORTS.fact(p));
-  assert.equal(hand.status, 0, hand.stderr);
+  assert.equal(hand.status, 2, `refused: ${hand.stdout}${hand.stderr}`);
+  assert.match(hand.stderr, /After/);
 });
 
 test("new: an unapproved row cannot prove built", T, (t) => {

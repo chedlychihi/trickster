@@ -94,10 +94,10 @@ test("ready-warn: specReady warn prints the same line with warning: in front and
 
 const raw = (work) => ({ version: 1, trickster: require("../helpers/project").PIN, work });
 
-test("ready-warn: the light profile defaults to warn and the others to block; refinement is ask, never for night", { timeout: 180000 }, () => {
+test("ready-warn: both profiles default to block; refinement is ask, never for night", { timeout: 180000 }, () => {
   const { profiles } = require("../../scripts/lib/config").withDefaults(raw()).work;
-  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].specReady), ["warn", "block", "block", "block"]);
-  assert.deepEqual(["light", "normal", "turbo", "night"].map((name) => profiles[name].refinement), ["ask", "ask", "ask", "never"]);
+  assert.deepEqual(["normal", "night"].map((name) => profiles[name].specReady), ["block", "block"]);
+  assert.deepEqual(["normal", "night"].map((name) => profiles[name].refinement), ["ask", "never"]);
 });
 
 test("ready-warn: an unknown specReady or refinement value is refused by the config check, a known one passes", { timeout: 180000 }, () => {

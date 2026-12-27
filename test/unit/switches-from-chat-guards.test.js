@@ -140,7 +140,8 @@ test("the terminal rule lives in callerAgent: trickster work also works in a ter
   assert.equal(refused.status, 1, refused.out); assert.match(refused.err, /a subagent may only print/);
   const own = verb("work", ["turbo"], { cwd: p.wt, isTTY: true });
   assert.equal(own.status, 0, own.err);
-  assert.match(own.out, /work: turbo/);
+  assert.match(own.out, /builder/i); // #1078: turbo is a shortcut for 3 builders
+  assert.doesNotMatch(own.out, /work: turbo/);
 });
 
 test("the terminal rule also covers profile --ci: refused for an agent call without a terminal, past the owner check with one", { timeout: 180000 }, (t) => {

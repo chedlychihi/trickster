@@ -33,23 +33,27 @@ const free = (done) => assert.equal(done.status, 0, done.stdout + done.stderr);
 
 test("config: stories is a knob of every profile, 1 to 20; 0, 21 and 1.5 are refused by key", T, () => {
   const { validateConfig } = lib("config");
-  for (const stories of [1, 20]) assert.deepEqual(validateConfig(valid({ work: { profiles: { turbo: { stories } } } })), [], String(stories));
+  for (const stories of [1, 20]) assert.deepEqual(validateConfig(valid({ work: { profiles: { normal: { stories } } } })), [], String(stories));
   for (const bad of [0, 21, 1.5, "6"]) {
-    const found = validateConfig(valid({ work: { profiles: { turbo: { stories: bad } } } }));
-    assert.ok(found.some((line) => line.startsWith("work.profiles.turbo.stories: ")), `${bad}: ${found}`);
+    const found = validateConfig(valid({ work: { profiles: { normal: { stories: bad } } } }));
+    assert.ok(found.some((line) => line.startsWith("work.profiles.normal.stories: ")), `${bad}: ${found}`);
   }
 });
 
-test("cap: light holds the third story in flight (2), where the old default 4 let it start", T, (t) => {
-  held(start(inFlight(t, 2, { profile: "light" }), 3));
+// #1078: normal's cap comes from its builders where nothing saved one (1 builder: 4; 3: 8)
+const builders = (n, extra) => ({ work: { profiles: { normal: { builders: n, ...extra } } } });
+
+test("cap: with 1 builder the fifth story in flight is held (4)", T, (t) => {
+  free(start(inFlight(t, 3, { config: builders(1) }), 4));
+  held(start(inFlight(t, 4, { config: builders(1) }), 5));
 });
 
-test("cap: turbo lets a story start at 7 in flight and holds the ninth at 8", T, (t) => {
-  free(start(inFlight(t, 7, { profile: "turbo" }), 8));
-  held(start(inFlight(t, 8, { profile: "turbo" }), 9));
+test("cap: with 3 builders a story starts at 7 in flight and the ninth is held at 8", T, (t) => {
+  free(start(inFlight(t, 7, { config: builders(3) }), 8));
+  held(start(inFlight(t, 8, { config: builders(3) }), 9));
 });
 
-test("cap: night caps at 8 like turbo; normal (also with no profile chosen) at 6", T, (t) => {
+test("cap: night caps at 8; normal (also with no profile chosen) at 6", T, (t) => {
   free(start(inFlight(t, 7, { profile: "night" }), 8));
   free(start(inFlight(t, 5), 6));
   held(start(inFlight(t, 6, { profile: "normal" }), 7));
@@ -57,27 +61,28 @@ test("cap: night caps at 8 like turbo; normal (also with no profile chosen) at 6
 });
 
 test("cap: a profile's own stories value in the config wins over the built-in one", T, (t) => {
-  const config = { work: { profiles: { light: { stories: 3, builders: 1 } } } }; // #1101: its own builders number
-  free(start(inFlight(t, 2, { profile: "light", config }), 3));
-  held(start(inFlight(t, 3, { profile: "light", config }), 4));
+  const config = builders(1, { stories: 3 });
+  free(start(inFlight(t, 2, { config }), 3));
+  held(start(inFlight(t, 3, { config }), 4));
 });
 
 test("switch: trickster work <profile> changes the next start decision at once, both ways", T, (t) => {
-  const p = inFlight(t, 3, { profile: "normal" });
+  const p = inFlight(t, 4, { profile: "normal" });
   const work = (profile) => {
     const run = spawnSync(process.execPath, [CLI, "work", profile], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, ...p.env, CLAUDE_PROJECT_DIR: p.main, TRICKSTER_AGENT: "" } });
     assert.equal(run.status, 0, `work ${profile}: ${run.stdout}${run.stderr}`);
   };
-  free(start(p, 4));
+  free(start(p, 5));
   work("light");
-  held(start(p, 4));
+  held(start(p, 5));
   work("turbo");
-  free(start(p, 4));
+  free(start(p, 5));
 });
 
-test("legacy key: it never reaches another profile (light keeps 2, turbo keeps 8)", T, (t) => {
-  held(start(inFlight(t, 2, { profile: "light", config: { stories: { caps: { inFlight: 9 } } } }), 3));
-  free(start(inFlight(t, 5, { profile: "turbo", config: { stories: { caps: { inFlight: 3 } } } }), 6));
+test("legacy key: it never reaches night, and it is normal's cap at any builders number", T, (t) => {
+  free(start(inFlight(t, 5, { profile: "night", config: { stories: { caps: { inFlight: 3 } } } }), 6));
+  held(start(inFlight(t, 8, { profile: "night", config: { stories: { caps: { inFlight: 9 } } } }), 9));
+  held(start(inFlight(t, 3, { config: { stories: { caps: { inFlight: 3 } }, ...builders(3) } }), 4));
 });
 
 test("legacy key: a profile's own stories beats it for normal", T, (t) => {
@@ -87,10 +92,10 @@ test("legacy key: a profile's own stories beats it for normal", T, (t) => {
 });
 
 test("refusal: the text names the profile and its knob, and the count", T, (t) => {
-  const said = held(start(inFlight(t, 2, { profile: "light" }), 3));
-  assert.match(said, /profile light/);
-  assert.match(said, /work\.profiles\.light\.stories/);
-  assert.match(said, /2\/2 in flight/);
+  const said = held(start(inFlight(t, 4, { config: builders(1) }), 5));
+  assert.match(said, /profile normal/);
+  assert.match(said, /work\.profiles\.normal\.stories/);
+  assert.match(said, /4\/4 in flight/);
 });
 
 test("refusal: when the legacy key decided, the text names stories.caps.inFlight and the profile normal", T, (t) => {

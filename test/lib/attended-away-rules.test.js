@@ -63,9 +63,9 @@ test("counts: a merge needs green checks AND an approved review", (t) => {
 
 test("config: modes gains awayLengths and morning, with their defaults; bad values name their key; awayPriority is gone (#813 value 14)", () => {
   const { withDefaults, MODES } = lib("config");
-  assert.deepEqual(MODES, ["Light", "Normal", "Turbo", "Away"]);
+  assert.deepEqual(MODES, ["Normal", "Away"]);
   const modes = withDefaults(valid()).modes;
-  assert.equal(withDefaults(valid()).work?.default, "normal");
+  assert.equal(withDefaults(valid()).work?.default, undefined);
   assert.deepEqual(modes.awayLengths, [1, 3, 5]);
   assert.equal(modes.morning, "08:00");
   assert.equal(modes.awayPriority, undefined);
@@ -78,20 +78,20 @@ test("config: modes gains awayLengths and morning, with their defaults; bad valu
   }
 });
 
-test("migration: a config whose modes.default is Night becomes work.default normal (Away is never a default), and a second run changes nothing", () => {
+test("migration: a config whose modes.default is Night ends as Normal (Away is never a default), and a second run changes nothing", () => {
   const { MIGRATIONS, REPAIRS } = lib("migrations");
   const steps = [...MIGRATIONS, ...REPAIRS].filter((step) => typeof step.config === "function");
   const run = (raw) => steps.reduce((next, step) => step.config(next), structuredClone(raw));
   const old = valid({ modes: { default: "Night" } });
   const fixed = run(old);
-  assert.deepEqual([fixed.work?.default, fixed.modes?.default], ["normal", undefined]);
+  assert.deepEqual([fixed.work?.default, fixed.modes?.default], [undefined, undefined]);
   assert.deepEqual(errorsOf(fixed), []);
   assert.deepEqual(run(fixed), fixed);
   const kept = run(valid());
   delete kept.prGate?.profiles; // format 9 writes prGate.profiles (#641)
   if (kept.prGate && !Object.keys(kept.prGate).length) delete kept.prGate;
   assert.deepEqual(kept, { version: 1, channel: "stable", minVersion: valid().trickster }, "a config without modes keeps only the #846 pin move");
-  assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.default, "light");
+  assert.equal(run({ ...valid(), version: 11, modes: { default: "Light" } }).work?.profiles?.normal?.builders, 1);
 });
 
 test("modes: an old default of Away or Night reads as normal;with no awayUntil the mode is Normal and merge is not refused for Away", (t) => {

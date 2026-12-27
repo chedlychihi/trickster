@@ -42,9 +42,9 @@ test("each frame gets the line once, with the profile's number and the words for
 });
 
 test("the default is 6 lines, and a clone on another profile gets that profile's number", { timeout: 120000 }, (t) => {
-  const p = owned(t, { profiles: { light: { messageLines: 9 } } });
+  const p = owned(t, { profiles: { night: { messageLines: 9 } } });
   assert.match(lineOf(prompt(p, FRAMES["a task notification"])), /at most 6 lines/);
-  p.git("config", "--local", "trickster.work", "light");
+  p.git("config", "--local", "trickster.work", "night");
   assert.match(lineOf(prompt(p, FRAMES["a task notification"])), /at most 9 lines/);
 });
 
@@ -70,9 +70,9 @@ test("a message of the user that asks for a feature keeps the guided line and ge
 });
 
 test("messageLines 0 gives none, for every frame, and the others still do", { timeout: 120000 }, (t) => {
-  const p = owned(t, { profiles: { normal: { messageLines: 0 }, light: { messageLines: 3 } } });
+  const p = owned(t, { profiles: { normal: { messageLines: 0 }, night: { messageLines: 3 } } });
   for (const [kind, text] of Object.entries(FRAMES)) assert.equal(count(prompt(p, text)), 0, kind);
-  p.git("config", "--local", "trickster.work", "light");
+  p.git("config", "--local", "trickster.work", "night");
   assert.equal(count(prompt(p, FRAMES["a task notification"])), 1, "the other profile still adds it");
 });
 

@@ -1,5 +1,5 @@
 // #438 Fix 9a (docs/specs/workflow-simplify-part3.md, "Fix 9a: heavy slots", Test plan 9a): config `heavySlots` (default 2, range
-// 1-8) sets how many heavy jobs run at once, 1 in Light mode; the rest wait and the waiting line names every holder; a
+// 1-8) sets how many heavy jobs run at once, 1 with PC busy on; the rest wait and the waiting line names every holder; a
 // dead holder frees its slot; the merge gate takes a slot for its lanes. Holders are live idle children whose slot file is
 // written into the project's private locks folder (TRICKSTER_LOCKS_DIR); the jobs under test are real `trickster check`
 // and `trickster merge` processes. Choices of these tests (not fixed by the spec): the holder rows carry job and story
@@ -51,17 +51,16 @@ function start(t, cwd, args, env = process.env) {
   return job;
 }
 
-/** a project whose bare check has one lane to run (A), the mode set for this clone */
-function checking(t, mode, extra) {
+/** a project whose bare check has one lane to run (A) */
+function checking(t, extra) {
   const p = fixture(t, extra);
   seed(p);
-  p.git("config", "trickster.mode", mode);
   put(p.wt, "A/input.txt", "two");
   return p;
 }
 
 test("heavySlots 1 in Normal mode: a bare check waits behind one holder, then runs its lane", T, async (t) => {
-  const p = checking(t, "normal", { heavySlots: 1 });
+  const p = checking(t, { heavySlots: 1 });
   const first = holder(t, 1, 11);
   const job = start(t, p.wt, ["check"]);
   await until(() => WAIT.test(job.output) || job.code !== null, "the waiting line");
@@ -74,7 +73,7 @@ test("heavySlots 1 in Normal mode: a bare check waits behind one holder, then ru
 });
 
 test("heavySlots 3 in Normal mode: a bare check runs at once beside two holders", T, async (t) => {
-  const p = checking(t, "normal", { heavySlots: 3 });
+  const p = checking(t, { heavySlots: 3 });
   holder(t, 1, 11); holder(t, 2, 12);
   const job = await start(t, p.wt, ["check"], freeEnv()).done;
   assert.equal(job.code, 0, job.output);
@@ -94,10 +93,10 @@ test("default heavySlots (2): with both slots held a third job waits, and its wa
     if (saved === undefined) delete process.env.TRICKSTER_LOCKS_DIR; else process.env.TRICKSTER_LOCKS_DIR = saved;
     try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* left in temp */ }
   });
-  held.push(await acquireHeavy({ mode: "Normal", job: "codex-run", story: 63, onWait: () => {} }));
-  held.push(await acquireHeavy({ mode: "Normal", job: "codex-collect", story: 64, onWait: () => {} }));
+  held.push(await acquireHeavy({ job: "codex-run", story: 63, onWait: () => {} }));
+  held.push(await acquireHeavy({ job: "codex-collect", story: 64, onWait: () => {} }));
   const lines = [];
-  const third = acquireHeavy({ mode: "Normal", job: "ship-check", story: 65, onWait: (line) => lines.push(line) });
+  const third = acquireHeavy({ job: "ship-check", story: 65, onWait: (line) => lines.push(line) });
   t.after(async () => { try { await (await third).release(); } catch { /* never got it */ } });
   await until(() => lines.length > 0, "the waiting line", 20000);
   assert.match(lines[0], /#63\b/, lines[0]);
@@ -106,12 +105,11 @@ test("default heavySlots (2): with both slots held a third job waits, and its wa
   await (await third).release();
 });
 
-// #1107 (docs/specs/heavy-slot-sharing.md, value 2): Light and the profile's `heavy` knob (#813) limit a session's own
+// #1107 (docs/specs/heavy-slot-sharing.md, value 2): PC busy and the profile's `heavy` knob (#813) limit a session's own
 // jobs, never another session's; the total stays heavySlots (own-limit cases: test/lib/heavy-slot-sharing.test.js)
-for (const [name, mode, profile, extra] of [["Light mode", "light", null, {}], ["the light profile", "normal", "light", {}], ["a normal profile overridden to heavy 1", "normal", "normal", { work: { profiles: { normal: { heavy: 1 } } } }]]) {
+for (const [name, extra] of [["PC busy", { pcBusy: true }], ["a normal profile overridden to heavy 1", { work: { profiles: { normal: { heavy: 1 } } } }]]) {
   test(`${name} runs beside another session's job when heavySlots has room`, T, async (t) => {
-    const p = checking(t, mode, { heavySlots: 3, ...extra });
-    if (profile) p.git("config", "trickster.work", profile);
+    const p = checking(t, { heavySlots: 3, ...extra });
     holder(t, 1, 11);
     const job = start(t, p.wt, ["check"], freeEnv());
     await until(() => WAIT.test(job.output) || job.code !== null, "the check's end");
@@ -123,7 +121,7 @@ for (const [name, mode, profile, extra] of [["Light mode", "light", null, {}], [
 }
 
 test("with one of two holders killed, the waiting check takes its slot and runs while the other still holds", T, async (t) => {
-  const p = checking(t, "normal");
+  const p = checking(t);
   const first = holder(t, 1, 11); holder(t, 2, 12);
   const job = start(t, p.wt, ["check"], freeEnv());
   await until(() => WAIT.test(job.output) || job.code !== null, "the waiting line");
@@ -136,7 +134,6 @@ test("with one of two holders killed, the waiting check takes its slot and runs 
 
 test("the merge gate waits for a heavy slot before it runs its lanes", T, async (t) => {
   const p = gating(t, { heavySlots: 1 });
-  p.git("config", "trickster.mode", "normal");
   p.commit("A/input.txt", "two"); p.publish();
   const first = holder(t, 1, 11);
   const job = start(t, p.wt, ["merge", "1"], p.env);

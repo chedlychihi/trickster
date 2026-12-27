@@ -31,7 +31,7 @@ test("with builders 0 a stopped ship's call names the main conversation and no a
   assert.doesNotMatch(said, /Start trickster:(builder|test-writer|pr-shipper|ci-fixer)/);
 });
 
-test("in Light a stopped ship's call names the pr-shipper (#1078)", T, (t) => {
+test("a clone still on light reads as normal: a stopped ship's call names the pr-shipper (#1078)", T, (t) => {
   const p = world(t, { ci: "local" });
   p.git("config", "--local", "trickster.work", "light");
   p.work("two"); p.handoff();

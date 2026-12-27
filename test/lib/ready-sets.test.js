@@ -13,7 +13,7 @@ const { settingsProject } = require("../helpers/session-settings");
 const template = templateSet();
 test.after(() => template.dispose());
 const UI = { ui: { lookStep: true } };
-const PROFILES = ["light", "normal", "turbo"];
+const PROFILES = ["normal"];
 const out = (done) => `${done.stdout}${done.stderr}`;
 const project = (t, config = {}) => settingsProject(t, { template, ...config });
 const show = (p, args, env) => p.settings(["--ready", ...args], env);
@@ -30,18 +30,19 @@ test("Fast prints its changes without writing, then writes exactly those for eve
   const p = project(t, UI);
   const printed = ok(show(p, ["fast"]));
   assert.match(printed, /^After this: Fast/);
-  assert.ok(printed.includes("jobs at once / stories: 2 / 6 -> 3 / 8 (work profile turbo)"), printed);
+  assert.ok(printed.includes("jobs at once / stories: 2 / 6 -> 3 / 8"), printed);
+  assert.doesNotMatch(printed, /turbo/i);
   assert.ok(printed.includes("better versions of a screen: 3 -> 1"), printed);
   assert.match(printed, /8 answers stay as they are/);
   assert.equal(p.saved(), null, "showing writes nothing");
   assert.equal(p.own("work"), "");
 
   assert.match(ok(ready(p, ["fast"])), /in effect/);
-  assert.equal(p.own("work"), "turbo");
-  assert.deepEqual(Object.keys(p.saved()), [key("turbo", "uxFindings.proposals")], "only what differs from the project is written");
+  assert.match(work(p), /^work: normal$/m);
+  assert.deepEqual(Object.keys(p.saved()).sort(), [key("normal", "builders"), key("normal", "uxFindings.proposals")], "only what differs from the project is written");
   for (const cwd of [p.wt, p.main]) {
     const rows = JSON.parse(ok(p.settings(["--json"], {}, cwd))).rows;
-    assert.equal(rows.find((row) => row.key === key("turbo", "uxFindings.proposals")).value, 1, `read from ${cwd}`);
+    assert.equal(rows.find((row) => row.key === key("normal", "uxFindings.proposals")).value, 1, `read from ${cwd}`);
     assert.equal(gitIn(cwd, "status", "--porcelain").trim(), "", `nothing reaches the branch of ${cwd}`);
   }
 });
@@ -50,14 +51,12 @@ test("a set leaves nothing of the set before it, and the profile's own values ar
   const p = project(t);
   const picked = () => {
     const values = p.values();
-    return [values[key("normal", "builders")], values[key("normal", "stories")], values["modes.usageCap"], values[key("normal", "refinement")], values[key("normal", "shortLines")]];
+    return [values[key("normal", "builders")], storiesCap(p), values["modes.usageCap"], values[key("normal", "refinement")], values[key("normal", "shortLines")]];
   };
   ok(ready(p, ["careful"]));
-  assert.equal(p.own("work"), "normal");
-  assert.deepEqual(picked(), [1, 3, 75, "always", 0]);
+  assert.deepEqual(picked(), [1, 4, 75, "always", 0]);
   ok(ready(p, ["fast"]));
-  work(p, "normal");
-  assert.deepEqual(picked(), [2, 6, 85, "ask", 150]);
+  assert.deepEqual(picked(), [3, 8, 85, "ask", 150]);
 });
 
 test("Balanced takes the own profile and own values for the questions away and keeps the rest and Away", { timeout: 120000 }, (t) => {
@@ -86,14 +85,13 @@ test("a set clears the model inside an own agents entry and keeps its other valu
   assert.deepEqual(p.saved()[key("normal", "agents")].value, { builder: { effort: "low" } });
 });
 
-test("one answer without a set changes only that, in the three day profiles; night is left alone", { timeout: 120000 }, (t) => {
+test("one answer without a set changes only that, in normal; night is left alone", { timeout: 120000 }, (t) => {
   const p = project(t);
   assert.match(ok(ready(p, ["lines=12"])), /message length: 6 -> 12 lines/);
   assert.deepEqual(Object.keys(p.saved()).sort(), PROFILES.map((name) => key(name, "messageLines")));
   assert.equal(p.own("work"), "");
-  work(p, "light");
   const values = p.values();
-  assert.equal(values[key("light", "messageLines")], 12);
+  assert.equal(values[key("normal", "messageLines")], 12);
   assert.equal(values[key("night", "messageLines")], 6);
 });
 
@@ -107,15 +105,16 @@ test("topic answers reach the values their scripts read, and `project` removes t
   assert.equal(Object.keys(p.saved()).filter((one) => one.endsWith(".messageLines")).length, 0);
 });
 
-test("pace alone is refused in Light; together with a set it goes to the set's profile", { timeout: 120000 }, (t) => {
+test("pace alone is refused during night; together with a set it goes to normal", { timeout: 120000 }, (t) => {
   const p = project(t);
-  work(p, "light");
+  work(p, "night");
   const done = ready(p, ["pace=many"]);
   assert.notEqual(done.status, 0);
-  assert.ok(done.stderr.includes("Light and Night have their own number: choose a set, or trickster work normal first"), done.stderr);
+  assert.match(done.stderr, /Night/);
+  assert.doesNotMatch(done.stderr, /Light/);
   assert.equal(p.saved(), null);
   ok(ready(p, ["careful", "pace=few"]));
-  assert.equal(p.own("work"), "normal");
+  assert.match(work(p), /^work: normal$/m);
   assert.equal(p.values()[key("normal", "builders")], 2);
 });
 
@@ -181,17 +180,18 @@ test("a failed profile write is said, and a second run completes it", { timeout:
   assert.notEqual(first.status, 0);
   assert.match(out(first), /settings written, work profile not: run it again/);
   assert.doesNotMatch(out(first), /in effect/);
-  assert.equal(p.saved()[key("turbo", "messageLines")].value, 12);
+  assert.equal(p.saved()[key("normal", "messageLines")].value, 12);
   assert.equal(p.own("work"), "");
   fs.rmSync(lock);
   ok(ready(p, ["fast", "lines=12"]));
-  assert.equal(p.own("work"), "turbo");
+  assert.match(work(p), /^work: normal$/m);
 });
 
-test("a project cap on stories in flight: `few` is written and in effect as the start check reads it", { timeout: 120000 }, (t) => {
-  const p = project(t, { stories: { caps: { inFlight: 8 } } });
+test("a project cap on stories in flight: `few` sets the builders only, and the project's cap stays", { timeout: 120000 }, (t) => {
+  const p = project(t, { stories: { caps: { inFlight: 8 } }, work: { profiles: { normal: { builders: 3 } } } });
   const said = ok(ready(p, ["pace=few"]));
-  assert.equal(storiesCap(p), 6);
+  assert.deepEqual(Object.keys(p.saved()), [key("normal", "builders")]);
+  assert.equal(storiesCap(p), 8);
   assert.match(said, /in effect/);
   assert.doesNotMatch(said, /not in effect/);
 });
@@ -217,37 +217,25 @@ test("Careful and Fast at once: a whole file, and values and profile of one set,
     child.on("close", (status) => resolve({ status, said }));
   });
   for (const done of await Promise.all([start("careful"), start("fast")])) assert.equal(done.status, 0, done.said);
-  const careful = [key("normal", "builders"), key("normal", "refinement"), key("normal", "shortLines"), key("normal", "stories"), "modes.usageCap"].sort();
-  assert.deepEqual(Object.keys(p.saved()).sort(), p.own("work") === "normal" ? careful : [key("turbo", "uxFindings.proposals")]);
+  const careful = [key("normal", "builders"), key("normal", "refinement"), key("normal", "shortLines"), "modes.usageCap"].sort();
+  const fast = [key("normal", "builders"), key("normal", "uxFindings.proposals")].sort();
+  const saved = Object.keys(p.saved()).sort();
+  assert.deepEqual(saved, saved.includes("modes.usageCap") ? careful : fast, "one set's keys, never a mix");
 });
 
 test("a value its reader reads differently is named `not in effect` and the exit is 1", () => {
   const { readBack } = require("../../scripts/settings/ready");
-  const read = (root, profile, knob) => (knob === "stories" ? 8 : 2);
-  assert.deepEqual(readBack("", "normal", { pace: [2, 6] }, read), { code: 1, bad: { pace: "not in effect: jobs at once / stories: this project allows 8" } });
+  assert.deepEqual(readBack("", "normal", { pace: [2] }, () => 8), { code: 1, bad: { pace: "not in effect: jobs at once / stories: it reads 8" } });
 });
 
-test("every write in another day profile is named: never `Nothing changes` over a removed value", { timeout: 120000 }, (t) => {
-  const reader = "second reader of a plan: always -> ask";
-  const a = project(t);
-  ok(ready(a, ["careful"]));
-  work(a, "turbo");
-  for (const said of [ok(show(a, ["fast"])), ok(ready(a, ["fast"]))]) {
-    assert.ok(said.includes(`also in normal: ${reader}`), said);
-    assert.doesNotMatch(said, /Nothing changes|in effect/);
+test("a removed value is named on the main row, never `Nothing changes`, and no row names another day profile", { timeout: 120000 }, (t) => {
+  const p = project(t);
+  ok(ready(p, ["careful"]));
+  for (const said of [ok(show(p, ["fast"])), ok(ready(p, ["fast"]))]) {
+    assert.ok(said.includes("second reader of a plan: always -> ask"), said);
+    assert.doesNotMatch(said, /Nothing changes|also in (?:light|normal|turbo)/i);
   }
-  assert.equal(a.saved()[key("normal", "refinement")], undefined);
-  const b = project(t);
-  ok(b.set([key("turbo", "refinement"), "always"]));
-  ok(b.set([key("turbo", "agents.card-reviewer.model"), "opus"]));
-  const balanced = ok(ready(b, ["balanced"]));
-  assert.ok(balanced.includes(`also in turbo: ${reader}: saved`), balanced);
-  assert.ok(balanced.includes("also in turbo: model that reads the code: opus -> sonnet"), balanced);
-  const c = project(t);
-  ok(c.set([key("turbo", "refinement"), "always"]));
-  const said = ok(ready(c, ["refine=ask"]));
-  assert.ok(said.includes(`also in turbo: ${reader}`), said);
-  assert.match(ok(ready(c, ["refine=ask"])), /^Nothing changes/);
+  assert.equal(p.saved()[key("normal", "refinement")], undefined);
 });
 test("with the night profile on, an answer without a set says night and never `in effect`", { timeout: 120000 }, (t) => {
   const p = project(t);

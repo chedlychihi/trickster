@@ -20,11 +20,11 @@ test("parseValue reads JSON first, else the bare word as a string", { timeout: 2
 
 test("resolve names every profile knob and heavySlots, and work.<knob> means the current profile", { timeout: 20000 }, () => {
   const { resolve } = load();
-  for (const profile of ["light", "normal", "turbo", "night"]) for (const knob of ["codexNever", "stories", "builderCheckOn", "codexReviews"]) {
+  for (const profile of ["normal", "night"]) for (const knob of ["codexNever", "stories", "builderCheckOn", "codexReviews"]) {
     assert.deepEqual(resolve(`work.profiles.${profile}.${knob}`), { key: `work.profiles.${profile}.${knob}` });
   }
   assert.deepEqual(resolve("heavySlots"), { key: "heavySlots" });
-  assert.deepEqual(resolve("work.stories", { profile: "turbo" }), { key: "work.profiles.turbo.stories" });
+  assert.deepEqual(resolve("work.stories", { profile: "normal" }), { key: "work.profiles.normal.stories" });
   assert.deepEqual(resolve("work.stories", { profile: "night" }), { key: "work.profiles.night.stories" });
 });
 
@@ -53,7 +53,7 @@ test("apply puts the clone entry over the committed value, a list replaces, and 
 test("apply without an entry leaves the committed value, and a built-in default stays a default", { timeout: 20000 }, () => {
   const { apply } = load();
   const next = apply(config(), {});
-  assert.deepEqual([next.work.profiles.normal.codexNever, next.work.profiles.turbo.stories], [["screen"], 8]);
+  assert.deepEqual([next.work.profiles.normal.codexNever, next.work.profiles.night.stories], [["screen"], 8]);
 });
 
 test("apply ignores an entry for a key that is not tunable and one with a bad value", { timeout: 20000 }, () => {
@@ -66,9 +66,9 @@ test("apply ignores an entry for a key that is not tunable and one with a bad va
 
 test("apply marks a clone's builderCheckOn as set for its profile", { timeout: 20000 }, () => {
   const { apply } = load();
-  const next = apply(config(), { "work.profiles.turbo.builderCheckOn": entry("github") });
-  assert.equal(next.work.profiles.turbo.builderCheckOn, "github");
-  assert.deepEqual(next.work.builderCheckOnSet, ["turbo"]);
+  const next = apply(config(), { "work.profiles.night.builderCheckOn": entry("github") });
+  assert.equal(next.work.profiles.night.builderCheckOn, "github");
+  assert.deepEqual(next.work.builderCheckOnSet, ["night"]);
 });
 
 test("the settings rules: ask on `trickster set` in both shells and forms, deny Edit of the layer file", { timeout: 20000 }, () => {
