@@ -107,3 +107,12 @@ test("firstRound: the day list and the night list pass what the spec's table say
     assert.equal(firstRound(store, item, { night: true }), night ? null : line(at + 1), `night: ${what}`);
   });
 });
+
+test("an active red-main repair needs no first round, at night too; an ended one does", T, (t) => {
+  const p = storyProject(t);
+  const { firstRound } = require("../../scripts/story/spec-ready");
+  const repair = { id: 1, kind: "fix", stage: "todo", repair: { sha: "red", run: 10, test: "test/a.test.js", redSince: "2026-01-01T00:00:00.000Z" } };
+  const store = openStore(p.main);
+  assert.equal(firstRound(store, repair, { night: true }), null);
+  assert.match(firstRound(store, { ...repair, resolution: "dropped" }, { night: true }), /no first round/);
+});

@@ -211,3 +211,15 @@ test("first-round-build: in a night run builder, test-writer and Codex wait for 
     assert.equal(done.status, 0, `#${id}: ${done.stderr}`);
   }
 });
+
+test("an error reading the unattended state is one reason, and the other gates are still asked", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const store = require("../../scripts/story/store").openStore(p.main);
+  const item = store.read().items.find((one) => one.id === 1);
+  const { storyReasons } = require("../../scripts/hooks/start-list");
+  const ctx = { root: store.root, store, now: Date.now(), agentsFile: path.join(p.state, "agents-active.json") };
+  const before = storyReasons(ctx, "builder", item).reasons;
+  assert.ok(before.length, "the other gates have something to say");
+  t.mock.method(require("../../scripts/story/round-cap"), "unattendedSince", () => { throw new Error("broken switch é"); });
+  assert.deepEqual(storyReasons(ctx, "builder", item).reasons, ["the first round gate failed: broken switch é", ...before]);
+});
