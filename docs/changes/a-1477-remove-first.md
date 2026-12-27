@@ -1,0 +1,1 @@
+- Changed: the critic first asks what can be removed or which one general rule covers it, asks for a guard only for a real case, and reads a normal spec once. A second gap in one area gets the shared cause fixed, not a patch. The retro names one part to delete.
