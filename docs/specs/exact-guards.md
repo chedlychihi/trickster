@@ -165,6 +165,10 @@ Leaving and off: none: no new state, setting or switch
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
 | `test/story/gaps-run-22-12.test.js` | update | the pinned not-recognised line | A |
+| `test/install/fast-hooks-throw.test.js` | update | the refusal's trigger is a run of the chat hook, not an echo of its name | D |
+| `test/unit/guard-message.test.js` | update | the refused heredoc has a live body; the quoted note passes | F |
+| `test/unit/lane-approval-chat-guards.test.js` | update | a plain reader passes; running forms stay refused | D |
+| `test/unit/switches-from-chat-guards.test.js` | update | a plain reader passes; running forms stay refused | D |
 
 **Lanes** unit, install, story
 **Build items** 6
@@ -234,4 +238,4 @@ Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 | Guard tables | All 10 harmless forms pass both entries; all 58 dangerous forms stay refused, as text in a fresh temporary project. |
 | Boundaries | Quoting, option expansions, redirects, incomplete syntax and clock failures checked without executing guarded commands. |
 | Budgets | `git-flags.js` stays at 259 lines; `check` loads 108 modules. |
-| Pending | Four legacy assertions still require the removed reader or note refusals; independent card and security reviews remain. |
+| Pending | Independent card and security reviews remain. |

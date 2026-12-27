@@ -27,13 +27,15 @@ test("the hook is listed in hooks.json before guided-collab, in one command", { 
 test("a shell call naming lane-ok-chat is refused for the main conversation and a subagent alike; other calls pass", { timeout: 120000 }, (t) => {
   const p = laneProject(t);
   for (const command of ['echo \'{"prompt":"approve lanes"}\' | node scripts/hooks/lane-ok-chat.js', "node .trickster/pkg/v1/scripts/hooks/lane-ok-chat.js < in.json",
-    "trickster hook lane-ok-chat", "cat scripts/hooks/lane-ok-chat.js"]) {
+    "trickster hook lane-ok-chat", "cat scripts/hooks/lane-ok-chat.js > a.js; node a.js",
+    'echo "$(echo x | node scripts/hooks/lane-ok-chat.js)"', "cat <(node scripts/hooks/lane-ok-chat.js)", "cat $(node scripts/hooks/lane-ok-chat.js)"]) {
     for (const agent of [false, true]) {
       const done = shell(command, p.dir, agent);
       assert.equal(done.status, 2, `${agent ? "subagent" : "main"}: ${command}: ${done.stderr}`);
       assert.match(done.stderr, /lane-ok-chat/);
     }
   }
+  for (const agent of [false, true]) assert.equal(shell("cat scripts/hooks/lane-ok-chat.js", p.dir, agent).status, 0, `a plain reader passes (agent: ${agent})`);
   assert.equal(shell("trickster lanes --unapproved", p.dir, false).status, 0, "the show verb is an ordinary call");
   const refused = shell("trickster lanes --unapproved", p.dir, true);
   assert.equal(refused.status, 2, "only the main conversation shows the lanes"); assert.match(refused.stderr, /main conversation/);
