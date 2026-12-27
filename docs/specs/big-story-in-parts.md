@@ -7,18 +7,18 @@ Goal: big changes fail their first review far more often than small ones.
 Concepts: problem large batch size; design stacked increments; implementation draft pull request; code part steps
 What it is: you get big stories built in small pieces and merged once.
 Why: a part needs hand work today, and the draft opens at the first green part.
-How it works for you: you see one draft pull request per story; it opens when the last part is approved.
+How it works for you: you see one draft pull request per story; it opens when the last part is ticked. On the local route it is open from part A and only the merge waits.
 What changes: each part is shipped, checked and reviewed in turn; the base branch gets the whole story or nothing.
 Who: stories with 2+ `## Parts` rows.
 Use case: a story too big for one review is split without losing the one merge.
-Flow: spec yes makes `Part <letter>:` steps → each built part ships to the draft, CI and review → tick, next part → last tick: the draft opens, one merge.
+Flow: spec yes makes `Part <letter>:` steps → each built part ships to the draft, CI and review → tick, next part → last tick: the draft opens, one merge (local route: review comes before the ship).
 Who can do what: unchanged.
 Created / changed: nothing new.
-Ends / cleanup: the draft ends with the merge.
+Ends / cleanup: the pull request ends with the merge.
 Settings: `partLines`, default 150, 0 off, work profile (beside `partItems`).
 Notifications: none.
-Reuse: `partSteps` (`spec-parts.js`), `shipParts`, `openPart`, `opens-green.js` `open`, `auto-next.startMerge`, `ready-check.js`.
-Not included: `reads since` lines naming a part's files for the reviewers (a later step); part branches or PRs; a change to the merge gate, carry or overlap check; a refusal by size; parts for a shared spec (no steps there).
+Reuse: `partSteps` (`spec-parts.js`), `steps-ship.js` `openPart` (grows into `partState`), `shipParts`, `openPart`, `opens-green.js` `open`, `auto-next.startMerge`, `ready-check.js`.
+Not included: `reads since` lines naming a part's files for the reviewers (a later step); part branches or PRs; a change to the merge gate, carry or overlap check; a refusal by size; parts for a shared spec (no steps there); the status word in `story status` and the dashboard while a part is open.
 Open questions: see Status.
 
 ## Use cases
@@ -30,7 +30,7 @@ Open questions: see Status.
 First and daily:
 - 1. A built, shipped, approved, ticked 2. B the same 3. one merge. → test: parts-rounds
 Failure and recovery:
-- 1. A ticked, B not built 2. `next` says build B, never tick B. → test: parts-rounds
+- 1. A ticked, B not built (B's tests may be committed) 2. `next` says build B, never tick B. → test: parts-rounds
 Another person or machine: none: same as First and daily
 Leaving and off: none: a story without part steps behaves as today
 
@@ -50,24 +50,40 @@ Leaving and off: none: a story without part steps behaves as today
 
 ## Touches
 
+One answer: where does a story with parts stand → `scripts/story/steps-ship.js`:`partState`; asked by next, next <id>, ship, opens-green, merge line, watch.
+
+`partState(item, facts, { local, shipped })` → `{ state, part, step }`, or null (no part step, or nothing built or ticked yet). First row that holds:
+
+| State | When |
+|---|---|
+| open and merge | no part step is open |
+| build part X | a part step's `doneAt` is later than the latest `built` fact |
+| review part X | no `approved` fact after that `built`; on the GitHub route only once shipped |
+| ship part X | not shipped at that `built`; on the local route only once approved |
+| tick part X | shipped and approved |
+
+X is the first open part step. The head is not asked: a test commit or a base merge changes no state.
+
 **Files and callers**, part A:
 
-| Where | Change |
-|---|---|
-| `scripts/ship/auto-ship.js` `decide` | no skip for an open part; adds `--part <first open letter>` |
-| `scripts/story/steps-ship.js` `shipMore` | a part no longer makes `built-open`; sets `partOpen` and `partTicked` (a part step's `commit` is this head) |
-| `scripts/story/workflow-map-events.js` | `approved` with `partOpen`: who is `main`, so no merge starts |
-| `scripts/story/steps-merge.js` `textOf`, `next.js` `askedOf` | the two part texts; no `waiting-merge` or merge command while a part is open |
-| `scripts/story/checklist.js` `mark` | the tick that closes the last part calls `auto-next.startMerge` |
-| `scripts/story/watch-results.js` | a part no longer makes the head `held` |
-| `scripts/ship/opens-green.js` `open` | a story with an open part stays draft (about 5 lines) |
+| Who asks | Where | Change |
+|---|---|---|
+| all | `scripts/story/steps-ship.js` | `partState` replaces `openPart`; `shipMore` sets `story.part`; a part no longer makes `built-open` |
+| next, watch | `scripts/story/workflow-map-events.js` `rowsOf` | build: the build row only (no `shipped`, `run-missing`, `approved`); tick: the tick row in place of `approved`; ship, review: `approved` only where the local route still ships |
+| next, watch | `scripts/story/steps-plan.js` line 154, `steps-merge.js` `textOf` | the two part texts; "a part still open" goes |
+| next, next <id>, merge line | `scripts/story/next.js` `main`, `askedOf` | build, tick: the part text, no `next:` or `run:`; ship, review: never `waiting-merge` |
+| ship | `scripts/ship/auto-ship.js` `decide` | no skip for an open part; ship X adds `--part X` |
+| opens-green | `scripts/ship/opens-green.js` `open`, `readSaved` | story found by `link.branch` = the PR's head branch (the first ship has no `pr` fact yet); any state but open and merge stays draft, with `waits: true` |
+| last tick | `scripts/story/checklist.js` `mark` | the tick that closes the last part calls `opens-green.readSaved`, then `auto-next.startMerge` |
+| watch | `scripts/story/watch-results.js` | a part no longer makes the head `held` |
 
 Part B:
 
 | Where | Change |
 |---|---|
-| `scripts/story/ready-check.js` `check`, `splitLine` | size notice |
-| `scripts/lib/config-work.js`, `scripts/lib/migrations.js` | `partLines` |
+| `scripts/story/ready-check.js` `check`, `splitLine` | size notice; the line estimate is checked outside `if (limit)` |
+| `scripts/lib/config-work.js` | `partLines`: a default and a key type |
+| `scripts/story/workflow-map-steps.js:14` | `partLines` beside `partItems` |
 | `scripts/story/cli-cards.js` `card save` | the split proposal names parts, not `story add` |
 | `skills/orchestrate/plan.md`, `notice.md`, `skills/ship-a-branch/SKILL.md`, `agents/pr-shipper.md`, `card-reviewer.md`, `rules/feature-spec.md` | the texts in Contract |
 
@@ -78,16 +94,20 @@ Part B:
 |---|---|---|---|
 | `test/ship/stopped-ship.test.js` | update | an open part ships | A |
 | `test/unit/workflow-map-events.test.js:34` | update | a part no longer makes `built-open` | A |
-| `test/story/one-pr-per-story.test.js` | update | `split into parts` | B |
+| `test/story/one-pr-per-story.test.js:87-98,119-123` | update | 9 items in 3 rows: no suggestion; `split into parts` elsewhere | B |
+| `test/unit/work-profiles.test.js:45-56` | update | whole profiles gain `partLines` | B |
+| `test/unit/ready-sets-rules.test.js:36,86-94` | update | `partLines` listed under "technical" | B |
 | `test/story/night-sized.test.js` | update | parts proposal | B |
 
 **Lanes**: by file; a new test file joins its lane.
-**Build items**: 8, about 60 code lines (estimate)
+**Build items**: 8, about 90 code lines (estimate)
 **In flight**: #1408, #1078 declare `ship.js`; #1424, #1406 edit other files.
 
 ## Alternatives and non-goals
 - A pull request per part: the owner said no.
 - Refuse by size: the finding shows a link, not a cause.
+
+Spike: one function against a patch in each row, on the read's five cases, synthetic facts, under 10 minutes, nothing kept: the function gave the expected state in 5 of 5. The patch was compared by reading only, not built: it repeats the part test in the rows of six askers. The wiring is not tried.
 
 ## Design probe
 Uncovered: a shared spec's parts: Not included.
@@ -98,7 +118,7 @@ Changeability: `partLines` is data.
 Loop: the yes opens part steps; a tick closes each, the last one starts the merge; `next` names an open one.
 
 ## Rollout
-`partLines` is a default; its config step ships with a test. Revert undoes all.
+`partLines` is a default in code, no migration step (as `partItems`). Revert undoes all.
 
 ## Contract
 
@@ -108,6 +128,7 @@ Loop: the yes opens part steps; a tick closes each, the last one starts the merg
 |---|---|
 | No merge while a part step is open | `review-refusal.js` `lines` |
 | Ship reuses the open PR | `ship.js` `find` |
+| Draft only on the GitHub route; the local PR is not a draft | `ship.js` `opensGreen` |
 | Required check runs on a draft per push | `trickster-ci.yml` `synchronize`; other workflows not checked |
 | Approval at the head or carried | `approval-carry.js`, unchanged |
 
@@ -116,15 +137,19 @@ Loop: the yes opens part steps; a tick closes each, the last one starts the merg
 | When | Exact text |
 |---|---|
 | `spec-ready <id>` before the yes: estimate over `partLines`, under 2 rows (a warning) | `about <n> code lines, over <limit>: propose parts, one "## Parts" row per part` |
-| After the yes (`splitLine`) | `suggest: split into parts (<why>)` |
+| After the yes (`splitLine`), `Split: suggested, <why>` line | `suggest: split into parts (<why>)` |
+| After the yes, over 8 items and under 2 rows | `suggest: split into parts (<n> build items, over 8)` |
 | `card save`, over 4 code files, no part steps | `#<id> is too big for a night: <n> code files, at most 4 fit; split it into parts: one "## Parts" row per part in its spec, then trickster story spec-ready <id> --agreed` |
 
-**`next`**, head approved and a part open:
+The estimate `<n>` is read only from `about <n> code lines` on the `**Build items**` line.
 
-| Case | Exact text |
+**Part texts**
+
+| State | Exact text |
 |---|---|
-| No part step ticked at this head | `part approved: tick it (trickster story tick <id>.<step> <head sha9>)` |
-| One ticked at this head | `part done: build Part <letter> (save its card, then start the builder)` |
+| tick part X | `part approved: tick it (trickster story tick <id>.<step> <head sha9>)` |
+| build part X | `part done: build Part <letter> (save its card, then start the builder)` |
+| any but open and merge, draft held | `PR <n> stays a draft: Part <letter> is open` |
 
 **Skill and agent texts**
 - `plan.md`, replaces "one branch and one PR … owner's yes": `one branch and one draft PR per story (steps `Part <letter>:`), never a part PR or a part merge; each part gets its tests first, its own card, CI and review on that branch; the one merge is the whole story. The PR body grows by one part each time.`
@@ -143,8 +168,14 @@ Journey parts-rounds (`test/story/big-story-parts.test.js`):
   4. Green head, B open → the PR stays draft
   5. B approved, B ticked → the tick alone starts the merge
   6. Refused: merge with B open → `waits for its checklist`, nothing merged
-Rules (`test/story/ready-check.test.js`): `about 151 code lines` warns; 150, two rows, no estimate or `partLines: 0` do not.
-Test files: `test/story/big-story-parts.test.js`, `test/story/ready-check.test.js`, those under Old tests
+  7. A ticked with the commit that holds the work, not the head (green and approved one commit later) → `next <id>` says build Part B, never names step 2
+  8. GitHub route, A ticked, one commit of B's tests, no new `built` → `next` and `next <id>` say build Part B; no `Start trickster:card-reviewer`, no `trickster ship`
+  9. Local route, A approved, no ship row → no tick text, auto-ship runs `--part A`; after a green ship, PR not a draft → tick text, no `trickster merge`
+  10. GitHub route, autoMerge off, B approved and green, draft → the tick of B runs one `gh pr ready`, no merge starts, `next <id>` names the merge
+First ship (`test/ship/opens-green.test.js`): A and B open, branch linked, no `link.pr`, a green GitHub check row at the head → `ship --part A` leaves `isDraft` true, no `gh pr ready`.
+Rules (`test/story/ready-check.test.js`): `about 151 code lines` warns, also with `partItems: 0`; 150, two rows, no estimate, an estimate off the `**Build items**` line or `partLines: 0` do not.
+Rules (`test/unit/workflow-map-events.test.js`): the rows per part state, local and GitHub.
+Test files: `test/story/big-story-parts.test.js`, `test/ship/opens-green.test.js`, `test/story/ready-check.test.js`, `test/unit/workflow-map-events.test.js`, those under Old tests
 
 ## Critique
 Critic: spec-reviewer 27-12 at fa36231a, 6 findings
@@ -154,10 +185,17 @@ Critic: spec-reviewer 27-12 at fa36231a, 6 findings
 - 4: declined: the base-merge row is dropped, it could cost a second CI run per part
 - 5: smaller version: `reads since` lines are a later step; the draft change stays (under 10 lines)
 - 6: tests per part as text now; a gate (a `tests-written` fact newer than the last ticked part, risky route) is a later option
+Critic: spec-reviewer 27-12 at 52a19efb4, 6 findings
+- 1: ticked = a `doneAt` later than the latest `built` fact, never the step's commit → Spec value 2
+- 2: from A's tick to B's `built` fact the story says build B, whatever the head → Spec value 2
+- 3: local route: PR open from part A, only the merge waits; review before ship; `next.js` `main` added → Spec value 3
+- 4: `open` finds the story by branch and says why it holds; the last tick opens the draft, also with autoMerge off → Spec value 3
+- 5: the count form of the split hint only under 2 part rows → Spec value 4
+- 6: Touches and Old tests gain the profile-setting places; no migration step; the estimate's line named → Spec value 4
 Owner: recommended answers, unattended 27-12, values 1c5d8861, main a7fdb5902
 
 ## Status
-Done: spec, critique. Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
+Done: spec, critique, builder's read (one answer `partState`). Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
 Tried by the critic (temp project): A built and ticked, B open: `card save`, `can-start --as builder` and `card brief` for B exit 0, normal and risky route. Not tried: a real agent start through the hook, a GitHub run.
 Taken: auto-ship ships the parts; `partLines` is a setting; security reads its whole list on the last part.
 A part's card review gets its commits from the brief, written by the main conversation; printing them in `next` is the later step.
