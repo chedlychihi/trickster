@@ -16,8 +16,7 @@ test.after(() => template.dispose());
 function sample(t, files = {}) {
   const p = template.copy(t);
   p.put = (file, text) => { fs.mkdirSync(path.dirname(path.join(p.main, file)), { recursive: true }); fs.writeFileSync(path.join(p.main, file), text); };
-  // src/kept-part.js, imported from elsewhere, shows that src/ is read by import
-  const base = { "src/orphan.js": "module.exports = 1;\n", "src/kept-part.js": "module.exports = 0;\n", "app/boot.js": "require(\"../src/kept-part\");\n" };
+    const base = { "src/orphan.js": "module.exports = 1;\n" };
   for (const [file, text] of Object.entries({ ...base, ...files })) p.put(file, text);
   p.git("add", "-A");
   p.git("commit", "-q", "-m", "sample");
@@ -32,51 +31,50 @@ function sample(t, files = {}) {
 }
 const row = (out, file) => out.split("\n").find((line) => line.includes(file)) || "";
 const noRow = (out, ...files) => { for (const file of files) assert.ok(!out.includes(file), `${file} is no row:\n${out}`); };
-const unsure = (out, ...files) => { for (const file of files) assert.match(row(out, file), /unsure/, `${file}:\n${out}`); };
 
-test("unused: a file nothing speaks for, beside imported modules, is a sure row", { timeout: 120000 }, (t) => {
-  const out = sample(t).out();
-  assert.match(row(out, "src/orphan.js"), /unused file$/, out);
+// Next's app router and knex seeds load by a file's name: the finder cannot tell them from a dead file, so none is sure
+test("unused: a page or a seed beside an imported file is unsure like a dead file, and rows with a reason come last", { timeout: 120000 }, (t) => {
+  const out = sample(t, {
+    "app/dashboard/page.tsx": "import C from \"./Chart\";\nexport default C;\n", "app/dashboard/Chart.tsx": "export default 1;\n",
+    "db/seeds/01_users.js": "require(\"./helpers\");\n", "db/seeds/helpers.js": "module.exports = 1;\n",
+    "aaa/vite.config.js": "module.exports = {};\n",
+  }).out();
+  for (const file of ["app/dashboard/page.tsx", "db/seeds/01_users.js", "src/orphan.js"]) assert.match(row(out, file), /: nothing imports it, unsure$/, out);
+  assert.ok(out.indexOf("src/orphan.js") < out.indexOf("aaa/vite.config.js"), out);
 });
 
-// the reviewer's made-up cases: each is in use, or could be, and nothing names it in code
-const IN_USE = [
-  ["Next.js root layout", "app/layout.tsx", "export default function Root() {}\n"],
-  ["Next.js page", "app/cart/page.tsx", "export default function Cart() {}\n"],
-  ["Next.js loading", "app/cart/loading.tsx", "export default function L() {}\n"],
-  ["Next.js middleware", "middleware.ts", "export function middleware() {}\n"],
-  ["loaded from one folder over", "src/commands/refund.js", "1;\n"],
-  ["the script that starts it all", "run.js", "require('./src/core/load');\n"],
-  ["Python main guard", "scripts/backfill.py", "def main():\n    pass\n\nif __name__ == \"__main__\":\n    main()\n"],
-  ["Django management command", "shop/management/commands/send_digest.py", "class Command:\n    pass\n"],
-  ["a site served from docs/", "docs/gallery.js", "1;\n"],
-  ["run from a README", "ops/rotate-keys.js", "1;\n"],
+// one made-up file for each reason a row may still be used, and the forms that share it; the other files only set it up
+const REASONS = [
+  ["type file", { "types/shapes.d.mts": "export type Shape = 1;\n" }],
+  ["tool config", { "conftest.py": "x = 1\n" }],
+  ["route, migration, plugin or command folder", { "db/migrations/001_start.py": "x = 1\n", "app/routes/about.js": "1;\n", "plugins/mailer.js": "1;\n", "shop/management/commands/send_digest.py": "x = 1\n" }],
+  ["loaded by its framework", { "middleware.ts": "export function middleware() {}\n" }],
+  ["entry point", { "pkg/__main__.py": "print(1)\n" }],
+  ["loaded by its folder's name", { "lib/shapes/index.js": "module.exports = 1;\n", "lib/nest/__init__.py": "x = 1\n" }],
+  ["shebang: an entry point", { "tools/seed.js": "#!/usr/bin/env node\n" }],
+  ["entry point: run by name", {
+    "scripts/backfill.py": "def main():\n    pass\n\nif __name__ == \"__main__\":\n    main()\n",
+    "scripts/big-load.py": `${"x = 1\n".repeat(5000)}if __name__=='__main__':\n    print(x)\n`,
+    "scripts/turned.py": "if '__main__' == __name__:\n    print(1)\n",
+    "src/seed-rows.js": "console.log(process.argv[2]);\n",
+  }],
+  ["published by package.json", { "extra/thing.js": "module.exports = 9;\n" }, { "package.json": JSON.stringify({ name: "shop", version: "1.0.0", exports: { "./extra/*": "./extra/*.js" } }) }],
+  ["a computed name may load it", { "jobs/handlers/refund.js": "module.exports = 10;\n" }, { "jobs/pay-run.js": "module.exports = (name) => require(\"./handlers/\" + name);\n" }],
+  ["a generic name, found bare", { "lib/one/utils.js": "module.exports = 6;\n" }, { "src/keeper.js": "const utils = {};\nmodule.exports = utils;\n" }],
+  ["a joined path names its folder", { "stock/refill.js": "module.exports = 1;\n" }, { "app/load.js": "const path = require('path');\nmodule.exports = path.join(__dirname, '..', 'stock');\n" }],
+  ["a document names it", { "ops/rotate-keys.js": "1;\n", "docs/gallery.js": "1;\n" }, { "README.md": "Run `node ops/rotate-keys.js`.\n", "docs/index.html": "<script src=\"gallery.js\"></script>\n" }],
 ];
 
-test("unused: a file that may be in use without an import is unsure", { timeout: 120000 }, (t) => {
-  const out = sample(t, {
-    ...Object.fromEntries(IN_USE.map(([, file, text]) => [file, text])),
-    "src/core/load.js": "const path = require('path'), fs = require('fs');\nconst dir = path.join(__dirname, '..', 'commands');\nfor (const f of fs.readdirSync(dir)) require(path.join(dir, f));\n",
-    "docs/index.html": "<script src=\"gallery.js\"></script>\n", "README.md": "Run `node ops/rotate-keys.js`.\n",
-  }).out();
-  for (const [name, file] of IN_USE) assert.match(row(out, file), /unsure/, `${name}:\n${out}`);
-});
+for (const [reason, shown, setup] of REASONS) {
+  test(`unused: the row says "${reason}"`, { timeout: 120000 }, (t) => {
+    const out = sample(t, { ...shown, ...setup }).out();
+    for (const file of Object.keys(shown)) assert.ok(row(out, file).endsWith(`, unsure (${reason})`), `${file}:\n${out}`);
+  });
+}
 
-test("unused: a file of a folder that a joined path names is unsure, also beside imported modules", { timeout: 120000 }, (t) => {
-  const out = sample(t, {
-    "app/load.js": "const path = require('path');\nmodule.exports = path.join(__dirname, '..', 'src');\n",
-  }).out();
-  unsure(out, "src/orphan.js");
-});
-
-test("unused: a file that reads the command line is unsure", { timeout: 120000 }, (t) => {
-  unsure(sample(t, { "src/seed-rows.js": "console.log(process.argv[2]);\n" }).out(), "src/seed-rows.js");
-});
-
-test("unused: this repository has no sure row", { timeout: 120000 }, () => {
+test("unused: this repository's build config says why it may be used", { timeout: 120000 }, () => {
   const { rows } = require("../../scripts/map/unused").find(ROOT);
-  assert.match(rows.find((one) => one.file === "dashboard-src/vite.config.js")?.unsure || "", /tool config/);
-  assert.deepEqual(rows.filter((one) => !one.unsure).map((one) => one.file), []);
+  assert.match(rows.find((one) => one.file === "dashboard-src/vite.config.js")?.reason || "", /tool config/);
 });
 
 test("unused: --json names the file too", { timeout: 120000 }, (t) => {
@@ -95,8 +93,7 @@ test("unused: a name in a code or config file outside docs and tests drops the r
 
 test("unused: a file only its test uses is listed as such and unsure", { timeout: 120000 }, (t) => {
   const out = sample(t, { "src/csv-export.js": "module.exports = 4;\n", "test/csv-export.test.js": "require(\"../src/csv-export\");\n" }).out();
-  assert.match(row(out, "src/csv-export.js"), /only its test uses it/, out);
-  unsure(out, "src/csv-export.js");
+  assert.match(row(out, "src/csv-export.js"), /: only its test uses it, unsure$/, out);
 });
 
 test("unused: an alias import, a monorepo package path and a Python dotted import give no row", { timeout: 120000 }, (t) => {
@@ -106,30 +103,6 @@ test("unused: an alias import, a monorepo package path and a Python dotted impor
     "shop/tools/slug.py": "def slug():\n    pass\n", "run_shop.py": "from shop.tools.slug import slug\n",
   }).out();
   noRow(out, "web/lib/cart.ts", "packages/ui/button.js", "shop/tools/slug.py");
-});
-
-test("unused: a generic name found by its bare name only is unsure, not dropped", { timeout: 120000 }, (t) => {
-  const out = sample(t, { "lib/one/utils.js": "module.exports = 6;\n", "src/keeper.js": "const utils = {};\nmodule.exports = utils;\n" }).out();
-  unsure(out, "lib/one/utils.js");
-});
-
-test("unused: a shebang file, __main__, a type file, a tool config and route, migration and plugin folders are unsure", { timeout: 120000 }, (t) => {
-  const files = {
-    "tools/seed.js": "#!/usr/bin/env node\n", "pkg/__main__.py": "print(1)\n", "types/shapes.d.ts": "export type Shape = 1;\n",
-    "vite.config.js": "module.exports = {};\n", "app/routes/about.js": "module.exports = 7;\n",
-    "db/migrations/001_start.py": "x = 1\n", "plugins/mailer.js": "module.exports = 8;\n",
-  };
-  unsure(sample(t, files).out(), ...Object.keys(files));
-});
-
-test("unused: a published package's export and a computed name are unsure", { timeout: 120000 }, (t) => {
-  const out = sample(t, {
-    "package.json": JSON.stringify({ name: "shop", version: "1.0.0", exports: { "./extra/*": "./extra/*.js" } }),
-    "extra/thing.js": "module.exports = 9;\n",
-    "src/pay-run.js": "module.exports = (name) => require(\"./handlers/\" + name);\n",
-    "src/handlers/refund.js": "module.exports = 10;\n",
-  }).out();
-  unsure(out, "extra/thing.js", "src/handlers/refund.js");
 });
 
 test("unused: a language it does not cover says so", { timeout: 120000 }, (t) => {
