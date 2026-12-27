@@ -70,7 +70,7 @@ Leaving and off: none: with the night run off the list shows no hours
 ## Touches
 **Files and callers**: `store.js:asRead` (every `store.read`); `spec-ready.js:riskyHeld` (`ready-list.js:rowOf`, `cards.js`, `next-start.js`); `ready-list.js:lines` (`orchestrate.js`); `night-status.js:endOf` (exported); the three texts.
 **Readers of `doing`**: `one-list.js:inFlight` also serves `needs-you.js:awayPlan` and `next-start.js`. `checkpoint.js`, `drift.js`, `status-state.js`, `plan-computed.js` and `story-view.js` then read a prepared story as not started (read only, not tried).
-**Gone or changed**: changed `doing` (no work fact now reads `todo`); changed `risky route` (by day); changed `only the next three`; gone `The next 2-3 specs are prepared meanwhile`
+**Gone or changed**: changed `doing` (no work fact now reads `todo`); changed `riskyHeld` (by day); changed `only the next three`; gone `The next 2-3 specs are prepared meanwhile`
 **Old tests**:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
