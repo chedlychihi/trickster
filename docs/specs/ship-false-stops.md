@@ -13,14 +13,14 @@ Who: every user of trickster, per fix.
 Use case: a fix is done and nothing is wrong, yet the ship stops before the push.
 Flow:
   1. Claude ships a fix in a shared file → `Warning: Undeclared change: <file> is declared by #<id>; a trial merge of <branch> is clean`, then the pull request.
-Who can do what: only a story of kind `fix` (or a kind like it) passes by this rule; short change and hotfix as today.
+Who can do what: a story of kind `fix` (or a kind like it) passes by this rule; an area page (`docs/features/*.md`) passes for every kind; short change and hotfix as today.
 Created / changed: nothing.
 Ends / cleanup: none: nothing is created that stays.
 Settings: none new. `planner.overlap=warn` stays as it is.
 Notifications: the warning or refusal line, in the chat.
 Reuse: `scripts/story/overlap.js:mergesCleanly`, unchanged, as one more condition beside `short || hotfix?.fits`; `likeOf` as `scripts/checks/hotfix.js` uses it.
 Not included: the start check (`card save`, `card brief`); the merge command; a feature stopped by a file that came from a review fix or a red check; a story of kind `other` on a `fix/` branch; the word checks (#1401, `docs/specs/word-checks-read-git.md`).
-Open questions: two, see below.
+Open questions: none.
 
 Threat model: a sloppy agent, not a hostile one. A clash must not look clean (git error, no ref here, an unpushed commit on this PC). Two edits that merge cleanly but contradict each other are caught only by the second pull request's checks and review.
 
@@ -54,9 +54,10 @@ Leaving and off: none: nothing is switched on or left behind
 ## Spec values
 
 1. "Yes: a fix that touches the same file as another open pull request may go out when a trial merge has no conflict; review and tests stay." (26-12)
-2. Refused as today: a conflict; another story whose branch has no open pull request.
+2. Refused as today: a conflict; another story whose branch has neither a commit nor a pull request. The user widened "another open pull request" on 27-12 to a branch with commits.
 3. The trial merge is the one short changes and hotfixes use (`mergesCleanly`): local branch and origin's copy, each where present, must merge cleanly. No `gh` call added.
 4. A fix on the risky route passes too; its card review and security review stay.
+5. An area page, `docs/features/*.md`, passes on a clean trial merge for every kind of story, also when the own spec lists it (the user, 27-12). This reverses that part of `docs/specs/first-try.md` value 13.
 
 ## Who passes
 
@@ -64,10 +65,10 @@ A clash passes when every row holds; else it is refused as today.
 
 | Condition | Rule | Read from |
 |---|---|---|
-| Story kind | `fix`, or a kind like it | the story; `likeOf` |
-| Other side | its branch has an open pull request | the `gh` list `scan` already reads; unread → refused |
+| Story kind | `fix`, or a kind like it; any kind for `docs/features/*.md` | the story; `likeOf` |
+| Other side | its branch has commits, with or without a pull request; a branch that cannot be read → refused | git, and what `scan` already reads |
 | Trial merge | clean | `mergesCleanly` |
-| File on a later part of this story's own spec | refused | `listed`, as today |
+| File on a later part of this story's own spec | refused, except `docs/features/*.md` | `listed`, as today |
 
 - Short change and hotfix passes: unchanged.
 - The refusal line, with its `Not a hotfix: …` tail, is unchanged.
@@ -88,7 +89,7 @@ A clash passes when every row holds; else it is refused as today.
 |---|---|---|---|
 | `test/ship/ship-undeclared-touches.test.js` | keep | new cases added | 1 |
 | `test/ship/hotfix.test.js` "journey not a hotfix" | update | the three fix cases ("31 changed lines", "a second code file", "raising tinyMaxLines") get a conflicting other branch, so they keep the refusal and its sentence; tail owned by `docs/specs/hotfix-suggestion.md` | 1 |
-| `test/story/part-files.test.js` | keep | changes only with open question 2 | 1 |
+| `test/story/part-files.test.js` | update | line 65 pins the refusal with `docs/features/b.md`: it moves to a page outside that folder | 1 |
 
 **Lanes**: those the files select (ship, unit).
 **Build items**: 2.
@@ -130,26 +131,21 @@ No config or state change. A revert restores the refusal.
 Journey clean fix (`test/ship/ship-undeclared-touches.test.js`):
   1. a fix changes a file another story declares, open pull request, clean → warning, exit 0, pushed
 Journey refused fix (same file):
-  1. Refused: conflict; conflict only in an unpushed local commit; no open pull request; `gh` unreadable → exit 2, nothing pushed
+  1. Refused: conflict; conflict only in an unpushed local commit → exit 2, nothing pushed
   2. Refused: the same clean case on a feature → exit 2
+Journey other side without a pull request (same file):
+  1. a fix; the other branch has commits, no pull request, clean → warning, pushed
+  2. Refused: the other branch has no commit, or cannot be read → exit 2
+Journey area page (same file):
+  1. a feature and a fix each change a claimed `docs/features/*.md`, clean → warning, pushed; also when the own spec lists it
+  2. Refused: that page with a conflict → exit 2
 Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.js`
-
-## Open questions
-
-Each yes changes one row. Your logged words say "another open pull request" and "a fix", so both widen them.
-
-| # | Question | Evidence | Row a yes changes | Recommended |
-|---|---|---|---|---|
-| 1 | May a fix also pass when the other story has branch commits but no pull request yet? | only 2 of 9 logged fix stops had one | "Who passes", Other side → "its branch has commits" | yes |
-| 2 | May a page `docs/features/*.md` pass on a clean trial merge for every kind, also when the own spec lists it? | #1412 stopped on its area page; `scripts/checks/area-pages.js` makes changes edit the page | "Who passes", last row → "refused, except such a page" | yes |
-
-- A yes to 2 reverses part of `docs/specs/first-try.md` value 13; `test/story/part-files.test.js:65` pins that case with `docs/features/b.md` and is then updated.
 
 ## Critique
 
-- 1: a story with commits but no pull request still stops → Spec value 2 (open question 1)
+- 1: a story with commits but no pull request still stops → Spec value 2
 - 2: reuse `mergesCleanly`; no `gh` field, fetch or fork case → Spec value 3
-- 3: the area page is a false stop → Spec value 2 (open question 2)
+- 3: the area page is a false stop → Spec value 2
 - 4: `test/ship/hotfix.test.js` missing from old tests → Spec value 2
 - 5: no threat model → Spec value 2
 - 6: a review-fix file in a feature still stops → Spec value 1
@@ -158,4 +154,4 @@ Each yes changes one row. Your logged words say "another open pull request" and 
 
 ## Status
 
-Done: draft, critic (8 findings). Next: the two open questions, failing tests. Not tried: any code.
+Done: draft, critic (8 findings), both questions answered yes by the user on 27-12. Next: failing tests. Not tried: any code.
