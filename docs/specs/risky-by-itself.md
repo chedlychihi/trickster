@@ -12,7 +12,7 @@ Use case: the owner expects an approved, green risky pull request to merge by it
 Flow:
   1. trickster starts `merge <pr> --auto` after the last approval → it merges, or the story's `merge refused` line says why and what to run.
 Who can do what: main conversation and trickster's own start merge; an asking agent is refused.
-Created / changed: `pr`, `used`, `risky`, `again` in a `starts` row of `merge-state.json`; `own` on a queue entry; a queued refusal in `auto-merge-<id>.log`.
+Created / changed: `pr`, `used`, `held`, `again` in a `starts` row of `merge-state.json`; `own` on a queue entry; a queued refusal in `auto-merge-<id>.log`.
 Ends / cleanup: each goes with the file that holds it.
 Settings: none new; `autoMerge`, `riskyMerge`, `nightRun` as today.
 Notifications: a refusal is told once through the existing `merge refused` row.
@@ -63,7 +63,7 @@ Proven: ten `.trickster/auto-merge-<pr>.log` files hold `is risky, asked by auto
 - An own entry keeps `by: "auto-merge"` plus `own: "<head>"`; `take`, `around` and `main` hand it on in `cause`.
 
 **Mark and retry**
-- `mayMerge` throws its by-day risky refusal with `error.risky`. Only a proven own run (direct or queued) then sets `risky: true`, on the row with its PR and head.
+- `mayMerge` throws its by-day risky refusal with `error.risky`. Only a proven own run (direct or queued) then sets `held: risky`, on the row with its PR and head.
 - `startMerge` also takes a marked `merge-refused` row, once `riskyTimes` allows it. In one `change()` call it reads the mark, clears it and writes the new row with `again: true`; a row with `again` is never marked.
 - The retry asks `story.waitingOnUser` itself and needs, as the `approved` row does, green ship, green `run` at the head and `review` APPROVED.
 - An approval the merge gate carries to that head counts as APPROVED (`approval-carry.js:atHead`).

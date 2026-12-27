@@ -58,7 +58,7 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, 
   if (readers?.includes("security") && !strict && !called && !has("security") && !AC.forcedAccept(list, refs, ctx.root, head, opts)) owes.add("security-reviewer") && lines.push(`PR #${pr.number}: #${story.id} changes a steering text: it needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}`);
   // #1265 value 1: somebody reads every change: a security approval kept over code needs the card-reviewer at this head
   // #1307 value 1: where the profile's review is not none, the first change is read too
-  const wanted = profile.knobs.review !== "none" || reviewed || readers;
+  const wanted = profile.knobs.review !== "none" || reviewed || readers || story.repair; // #1288: a repair is always read
   if (!stale && ((cardAsked && wanted) || carry?.code) && !has("card") && !accepted && !AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts) owes.add("card-reviewer") && lines.push(`PR #${pr.number}: #${story.id} needs the card-reviewer's APPROVED at ${sha}: trickster next ${story.id}`);
   for (const one of AC.openChanges(list, refs, ctx.root, head, opts)) owes.add(String(one.data.role).split("/")[0].replace("isolation-", "security-")) && lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}${String(one.data.role).startsWith("isolation-reviewer") ? `: only the security-reviewer's APPROVED at ${sha} answers it` : ""}`);
   return lines;

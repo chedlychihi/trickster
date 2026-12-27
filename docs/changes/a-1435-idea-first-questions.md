@@ -1,0 +1,2 @@
+- An idea is played back together with its first questions, in one go, instead of a yes or no first (#1435).
+- "X should also …" and "one more idea" now count as an idea; before, the reminder missed them.
