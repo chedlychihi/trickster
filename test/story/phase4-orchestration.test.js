@@ -146,6 +146,18 @@ test("guided-collab: an idea or a wish gets the play-back line, before the build
   assert.match(both, /user is leaving/);
 });
 
+test("guided-collab: a wish said as \"X should …\" is an idea too, and its line asks the first questions at once (#1435)", () => {
+  const { promptContext } = lib("hooks", "guided-collab.js");
+  const idea = /play it back/;
+  for (const prompt of ["The helper should review sometimes not only build", "the track section should move better, it is a bit sloppy", "ok, but later we agree. The tool should search for good colours", "one more idea, tags on cards", "also i have an unclear idea about tags"])
+    assert.match(promptContext(prompt) || "", idea, prompt);
+  for (const prompt of ["it should work now", "that should do", "the tests should be green", "what should we do next", "which one should come first?", "why should the board wait", "fix this, the button should open the panel", "the board should load faster, right?"])
+    assert.doesNotMatch(promptContext(prompt) || "", idea, prompt);
+  const line = promptContext("what if we add tags?");
+  assert.match(line, /first questions.*same question-tool call/, "the questions come with the play-back");
+  assert.match(line, /never only a yes or no/);
+});
+
 test("welcome: a non-owner gets the how-we-work lines once with the tour offer; the owner's playbook only on the owner's clone", () => {
   const { sessionContext } = lib("hooks", "welcome.js");
   const playbook = { team: "docs/rules/team-playbook.md", owner: "docs/rules/owner-playbook.md" };
