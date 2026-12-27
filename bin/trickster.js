@@ -149,6 +149,12 @@ function rule(target) {
 }
 
 function main(argv) {
+  const raw = process.env.TRICKSTER_RAW;
+  delete process.env.TRICKSTER_RAW;
+  if (/[\r\n]/.test(raw || "") && /(?<![\w.-])trickster(?:\.cmd)?(?=["\s]|$)/i.test(raw)) {
+    process.stderr.write("Nothing was saved: Windows cut this text at its first line break. Put it on one line.\n");
+    return 1;
+  }
   const [command, ...rest] = argv;
   if (command === "--version") { console.log(VERSION); return 0; }
   if (!command || [command, ...rest].some((arg) => arg === "--help" || arg === "-h")) { console.log(usage()); return 0; }

@@ -110,10 +110,12 @@ Open questions: none (decisions below).
   the nearest `trickster.config.json` upward and runs `<state>/pkg/v<pin>/bin/trickster.js`; outside a project it says
   so. The user PATH is changed only on yes. Windows: the user `Path` value under `HKCU\Environment`, kept as
   `REG_EXPAND_SZ`, the folder appended once, then a settings-change broadcast; never `setx` (it cuts at 1024
-  characters) and never the machine Path. `trickster update` re-copies the runner (`trickster-shim.js`) when the shim
-  file is in that folder: no PATH change, no question, nothing created when there is no shim (#275, owner 28-11).
-  Doctor notes a runner whose bytes differ from the package's `shim-run.js`, naming its path and `trickster setup
-  --shim`; a note, the exit code unchanged.
+  characters) and never the machine Path. When the shim file is in that folder, `trickster update` re-copies the runner
+  (Windows: `trickster-shim-win.js`, and rewrites `trickster.cmd`; others: `trickster-shim.js`): no PATH change, no
+  question, nothing created when there is no shim (#275, owner 28-11). Doctor notes a runner whose bytes differ from
+  the package's `shim-run.js`, on Windows also a changed `trickster.cmd`, naming its path and `trickster setup --shim`;
+  a note, the exit code unchanged. In a project pinned to an older version, that advice writes the old launcher back
+  (spec long-text-on-windows, Rollout).
 - Lows built with part 2 (owner 25-11; issues #59 and #31): (a) `scripts/checks/setup.js` main-checkout line: a
   plugin enabled at user scope is a warning naming the project install still needed, never a fail; (b) the unused
   `{ REPAIRS = [] }` defaults in `scripts/install/plugin-settings.js` and `update.js` removed; (c) the settings
