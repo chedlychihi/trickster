@@ -131,17 +131,20 @@ const idleLines = (p) => {
   return ran.stdout.split("\n").filter((line) => /Idle slot: .*\(#\d+\) is ready/.test(line));
 };
 
-test("idle slot: story orchestrate prints one line per free builder slot with a ready story, by mode (Light 1, Normal 2, Turbo 3, Away 2)", { timeout: 180000 }, (t) => {
+test("idle slot: story orchestrate prints one line per free builder slot with a ready story, by the builders number; in Away one", { timeout: 180000 }, (t) => {
   const p = ready(t);
-  for (const [name, n] of [["light", 1], ["normal", 2], ["turbo", 3], ["away", 2]]) {
-    mode(p, name);
-    assert.equal(idleLines(p).length, n, `${name}: ${n} lines`);
-  }
+  const builders = (n) => {
+    const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "set", "work.profiles.normal.builders", String(n)], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_AGENT: "" } });
+    assert.equal(set.status, 0, set.stderr);
+  };
   mode(p, "normal");
   assert.match(idleLines(p)[0], /Idle slot: .*\(#1\) is ready/, "the first ready story on the path first");
-  const set = spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), "set", "work.profiles.normal.builders", "1"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, TRICKSTER_AGENT: "" } });
-  assert.equal(set.status, 0, set.stderr);
-  assert.equal(idleLines(p).length, 1, "the line reads the builders knob"); // #1101 value 5
+  for (const n of [1, 2, 3]) {
+    builders(n);
+    assert.equal(idleLines(p).length, n, `builders ${n}`); // #1101 value 5
+  }
+  mode(p, "away");
+  assert.equal(idleLines(p).length, 1, "Away");
 });
 
 test("idle slot: no ready story, no line", { timeout: 180000 }, (t) => {
@@ -149,7 +152,6 @@ test("idle slot: no ready story, no line", { timeout: 180000 }, (t) => {
   const p = storyProject(t, { branches: { base: "main" } }, { TRICKSTER_GH: path.join(ROOT, "test", "helpers", "fake-gh.js"), FAKE_GH_FILE: path.join(dir, "gh.json") });
   fs.writeFileSync(path.join(dir, "gh.json.issues"), "[]");
   p.ok("add", "Cart");
-  mode(p, "turbo");
   assert.deepEqual(idleLines(p), []);
 });
 
@@ -162,6 +164,8 @@ test("idle slot: places count as at the start: a ci-fixer takes one, a silent or
   assert.equal(idleLines(p).length, 1, "a live ci-fixer");
   list({ role: "builder", job: "#4 Later", since: at(40), agentId: "b1" }, { role: "builder", job: "#4 Later", since: at(6) });
   assert.equal(idleLines(p).length, 2, "gone builders");
+  list({ role: "builder", job: "#4 Later", since: at(11), agentId: "b1", stoppedAt: at(11) });
+  assert.equal(idleLines(p).length, 2, "stopped without a report longer than quietMinutes ago");
 });
 
 // ---------- move rules (Spec values 4; rulings 30-11 on #376: the Done rule binds automatic moves only, a card-only Build is allowed)

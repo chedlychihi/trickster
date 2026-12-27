@@ -108,6 +108,7 @@ test("the card rule is for the first build only: a fix round goes to a builder",
   p.refused("first build", SAVED);
   assert.ok(!p.store.record({ story: 1, kind: "agent-started", data: { role: "builder" } }).error);
   p.passes("a builder started since the card's save");
+  assert.doesNotMatch(p.call(), /codex run/, "the call line names no Codex run for a fix round");
   p.save(); // a new save: newer than that start
   p.refused("saved again", SAVED);
   assert.ok(!p.store.record({ story: 1, kind: "built", data: { branch: "feature/a-1-value", commit: p.git("rev-parse", "HEAD").trim() } }).error);
@@ -153,6 +154,47 @@ test("a run refused because another job runs records nothing", { timeout: 300000
   assert.equal(p.facts("codex-refused").length, 0);
   p.noJob(2);
   p.refused("Codex free again", SAVED); // the other refusal did not free the story
+});
+
+test("a run whose clone fails is recorded and frees the story", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  // the story's branch gets an entry git refuses to check out on every system
+  const blob = p.git("rev-parse", "feature/a-1-value:value.js").trim();
+  const entries = p.git("ls-tree", "feature/a-1-value");
+  const tree = spawnSync("git", ["mktree"], { cwd: p.main, input: `${entries}100644 blob ${blob}\t.git\n`, encoding: "utf8", windowsHide: true, timeout: 60000 });
+  assert.equal(tree.status, 0, tree.stderr);
+  const bad = p.git("commit-tree", tree.stdout.trim(), "-p", "feature/a-1-value", "-m", "an entry no checkout takes").trim();
+  p.git("update-ref", "refs/heads/feature/a-1-value", bad);
+  recordsRefusal(p, [], { ...p.env, TRICKSTER_AGENT: "" });
+});
+
+test("with Codex off and the builder places full a card saved for Codex is refused like any other", { timeout: 300000 }, (t) => {
+  const p = world(t, "codex", { enabled: false });
+  const busy = { role: "builder", job: "#2 other", since: new Date().toISOString(), agentId: "b1" };
+  // p.start takes the list back after each start: written again for the one start
+  fs.writeFileSync(path.join(p.store.dir, "agents-active.json"), JSON.stringify([busy, { ...busy, agentId: "b2" }]));
+  p.refused("places full", /2 builder places are taken: /);
+});
+
+test("a finished job is still collected after the project turns Codex off", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const ran = p.cli("codex", "run", "1");
+  assert.equal(ran.status, 0, ran.stderr);
+  const file = path.join(p.main, "trickster.config.json");
+  const config = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify({ ...config, codex: { ...config.codex, enabled: false } }));
+  const done = p.cli("codex", "collect", "1");
+  assert.doesNotMatch(`${done.stdout}${done.stderr}`, /Codex is (?:off|disabled)/i);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(p.store.dir, "codex", "1.json"), "utf8")).state, "collected", done.stderr);
+});
+
+test("a card saved --for codex whose tests are not written yet names the test-writer, not a Codex run", { timeout: 300000 }, (t) => {
+  const p = world(t);
+  const kept = fs.readFileSync(p.store.factsFile, "utf8").split("\n").filter((line) => !line.includes('"tests-written"'));
+  fs.writeFileSync(p.store.factsFile, kept.join("\n"));
+  const line = p.call().split("\n")[0];
+  assert.match(line, /test-writer/);
+  assert.doesNotMatch(line, /codex run/);
 });
 
 test("a job saves its timeout", { timeout: 300000 }, (t) => {
