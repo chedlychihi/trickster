@@ -9,8 +9,8 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const RUNNER = "trickster-shim.js";
-// Updating the running old shim resumes at byte 45; keep an exit there so cmd cannot run a suffix of the new text.
-// Capture line breaks with delayed expansion, then disable it so ! in arguments survives.
+// Match bin/trickster.cmd: cmd resumes an updated old shim at byte 45, where an exit prevents running a suffix.
+// Capture line breaks, then disable delayed expansion so ! survives; the runner checks before an older pin can run.
 const CMD = [
   "@echo off",
   "goto run",

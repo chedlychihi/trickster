@@ -151,8 +151,8 @@ function rule(target) {
 function main(argv) {
   const raw = process.env.TRICKSTER_RAW;
   delete process.env.TRICKSTER_RAW;
-  if (/[\r\n]/.test(raw || "") && /(?:^|[\\/"\s])trickster\.cmd(?=["\s]|$)/i.test(raw)) {
-    process.stderr.write("Nothing was saved: Windows cut this text at its first line break. Put it on one line, or run `trickster` in Git Bash.\n");
+  if (/[\r\n]/.test(raw || "") && /(?:^|[\\/"\s])trickster(?:\.cmd)?(?=["\s]|$)/i.test(raw)) {
+    process.stderr.write("Nothing was saved: Windows cut this text at its first line break. Put it on one line.\n");
     return 1;
   }
   const [command, ...rest] = argv;

@@ -6,18 +6,19 @@ Goal: a note or hand-off is saved whole, or the call is refused.
 Concepts: problem silent truncation; design fail loudly; implementation raw command line check; code cmd delayed expansion
 What it is: A call that would save only a text's first line is refused, and the message says what to do.
 Why: PowerShell runs `trickster` as a `.cmd` file, and `cmd.exe` cuts the arguments at the first line break.
-How it works for you: Such a call saves nothing and says to use one line or Git Bash.
+How it works for you: Such a call saves nothing and says to put the text on one line.
 What changes: A cut text is no longer saved without a word.
 Who: everyone who runs trickster on Windows, agents and owner.
 Use case: a text of several lines is saved through `trickster` from PowerShell.
 Flow:
-  1. A caller runs `trickster story note 7 "a<line break>b"` in PowerShell → exit 1: "Nothing was saved: Windows cut this text at its first line break. Put it on one line, or run `trickster` in Git Bash."
+  1. A caller runs `trickster story note 7 "a<line break>b"` in PowerShell → exit 1: "Nothing was saved: Windows cut this text at its first line break. Put it on one line."
+  2. A caller gives plain `trickster` text with a line break through `cmd /c` or Node `spawnSync` with `shell: true` → the same refusal, including through an installed launcher with an older pinned copy.
 Who can do what: every caller gets the same refusal.
-Created / changed: nothing is saved by a refused call; an update rewrites an installed shim's `trickster.cmd`.
-Ends / cleanup: `TRICKSTER_RAW` is deleted as soon as `bin/trickster.js` reads it.
+Created / changed: nothing is saved by a refused call; an update rewrites an installed shim's `trickster.cmd` and runner.
+Ends / cleanup: the CLI or installed runner reads and deletes `TRICKSTER_RAW` first in `main()`, before any child starts.
 Settings: none
 Notifications: the refusal text only.
-Reuse: extends `bin/trickster.cmd`, `bin/trickster.js`, and `installShim`, `refreshShim`, `shimNote` in `scripts/install/shim.js`.
+Reuse: extends `bin/trickster.cmd`, `bin/trickster.js`, `main` in `scripts/install/shim-run.js`, and `installShim`, `refreshShim`, `shimNote` in `scripts/install/shim.js`.
 Not included:
 - Calls above about 8,100 characters: the variable is empty there, so a cut stays unseen (critic's finding; here `cmd` itself refused such a call with "The command line is too long").
 - `npx`: it runs npm's own `.cmd`, and the README does not offer it.
@@ -29,7 +30,7 @@ Open questions: none
 
 ## User journeys
 First and daily:
-- 1. A caller writes several lines in PowerShell 2. It is refused 3. It puts the text on one line or uses Git Bash → test: cut text
+- 1. A caller writes several lines in PowerShell 2. It is refused 3. It puts the text on one line → test: cut text
 Failure and recovery: none: an empty or unreadable variable runs the command as today
 Another person or machine: none: same as First and daily above
 Leaving and off: none: no variable or file is left behind
@@ -45,8 +46,9 @@ Leaving and off: none: no variable or file is left behind
 
 ## Touches
 **Files and callers**:
-- `bin/trickster.cmd`: `setlocal enabledelayedexpansion`, `set "TRICKSTER_RAW=!cmdcmdline!"`, `setlocal disabledelayedexpansion`, then `node`.
-- `bin/trickster.js`: before any verb, reads and deletes `TRICKSTER_RAW`. It exits 1 when the value holds a line break and names this launcher.
+- `bin/trickster.cmd`: `setlocal enabledelayedexpansion`, `set "TRICKSTER_RAW=!cmdcmdline!"`, `setlocal disabledelayedexpansion`, then `node`; matches the installed launcher, including the exit at byte 45.
+- `bin/trickster.js`: first in `main()`, reads and deletes `TRICKSTER_RAW`. It exits 1 when the value holds a line break and names `trickster` or `trickster.cmd`, never just part of a longer name; the refusal never prints the raw line.
+- `scripts/install/shim-run.js`: the same check first in `main()`, before project lookup, `git` and the pinned CLI. The runner is copied alone, so it cannot load a package helper; a test keeps its check equal to the CLI's.
 - `scripts/install/shim.js`: `installShim` writes the same three lines; `refreshShim` rewrites the `.cmd` too; `shimNote` compares it. Callers: `scripts/install/update.js`, `trickster doctor`, `trickster setup --shim`.
 
 **Gone or changed**: changed `refreshShim` (it also rewrites the `.cmd`)
@@ -83,10 +85,10 @@ Leaving and off: none: no variable or file is left behind
 
 ## Design probe
 Uncovered: very long calls and `npx` → Not included
-General form: one check for every verb, at the start of the CLI.
+General form: the same check for every verb, at the start of the CLI and the installed runner.
 Wins: no silently lost lines.
 Cost: one repeated call after a refusal.
-Changeability: the check is one place in `bin/trickster.js`.
+Changeability: the standalone runner duplicates the CLI's few check lines; a test prevents them from drifting.
 Loop: none: a refusal opens nothing that needs closing
 
 ## Critique
@@ -99,12 +101,12 @@ Loop: none: a refusal opens nothing that needs closing
 Owner: recommended answers, unattended 27-12, values bedc85b8, main f47d7d2de
 
 ## Rollout
-- `trickster update` rewrites an installed shim's `.cmd`, so old shims are repaired; `trickster doctor` notes a stale one.
+- `trickster update` rewrites an installed shim's `.cmd` and runner, so old shims are repaired; `trickster doctor` notes either stale file.
 - `cmd` reads a running batch file by position. The new launcher exits at byte 45 when an update resumes the old shim; verified in a fresh temp project with a local tagged source.
-- A pinned copy without the check ignores the variable. Reverting the commit and running `trickster setup --shim` undoes it.
+- The refreshed runner covers older pinned copies too: it checks and deletes `TRICKSTER_RAW` before `git` or the pinned CLI starts. Reverting the change and running `trickster setup --shim` undoes it.
 
 ## Contract
-Added: one refusal line on stderr, exit 1; environment variable `TRICKSTER_RAW` between the `.cmd` and node. Verbs, config and saved state are unchanged.
+Added: one refusal line on stderr, exit 1, with only the instruction to put the text on one line; environment variable `TRICKSTER_RAW` between the `.cmd` and its first node process. No child of the CLI or runner inherits the variable; verbs, config and saved state are unchanged.
 
 ## Test plan
 Journey cut text (test/install/cmd-long-text.test.js), Windows only, through the real `.cmd`:
@@ -114,10 +116,12 @@ Journey cut text (test/install/cmd-long-text.test.js), Windows only, through the
   4. A batch file that calls trickster → not refused.
   5. An old shim, then refresh → the `.cmd` is rewritten and refuses a cut text.
   6. An update started through the old shim → ends cleanly, runs once.
-Rules (unit tests): an empty or unset variable runs the command; `shimNote` flags an old `.cmd`.
-Test files: `test/install/cmd-long-text.test.js`
+  7. Plain `trickster` through `cmd /c` and Node `shell: true` → refused; longer program names with a line break elsewhere → allowed.
+  8. A fresh temp project with an installed launcher and older pinned CLI → cut text refused before any child starts; a one-line call reaches the pin with no raw variable in either child's environment.
+Rules (unit tests): an empty or unset variable runs the command; both checks stay equal and delete the variable before children; `shimNote` flags an old `.cmd`; launcher bytes match, use CRLF and keep the exit at byte 45.
+Test files: `test/install/cmd-long-text.test.js`, `test/install/setup-install-shim.test.js`
 
 ## Status
-Built and verified on Windows: all 20 tests in the two affected files pass, including the eight regressions. A real update through an old installed launcher in a fresh temp project renews it, saves once and exits cleanly.
+Built and verified on Windows: all 25 tests pass, including the original 20 and five new regressions. A real installed launcher in a fresh temp project refuses cut text before an older pinned CLI starts, and no child inherits the raw variable on an accepted call.
 
 Open: none within the stated scope; `npx` and calls above about 8,100 characters remain excluded.

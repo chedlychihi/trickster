@@ -6,9 +6,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-function fail(message) { process.stderr.write(`trickster: ${message}\n`); process.exitCode = 1; }
+function fail(message) { process.stderr.write(`trickster: ${message}\n`); return 1; }
 
+// This standalone copy cannot load the CLI's check; a test keeps their opening checks identical.
 function main() {
+  const raw = process.env.TRICKSTER_RAW;
+  delete process.env.TRICKSTER_RAW;
+  if (/[\r\n]/.test(raw || "") && /(?:^|[\\/"\s])trickster(?:\.cmd)?(?=["\s]|$)/i.test(raw)) {
+    process.stderr.write("Nothing was saved: Windows cut this text at its first line break. Put it on one line.\n");
+    return 1;
+  }
   let dir = process.cwd();
   while (!fs.existsSync(path.join(dir, "trickster.config.json"))) {
     const up = path.dirname(dir);
@@ -27,7 +34,7 @@ function main() {
   const bin = path.join(pkg, `v${pin}`, "bin", "trickster.js");
   if (!fs.existsSync(bin)) return fail(`the pinned copy of trickster ${pin} is missing (${bin}): run /trickster:update in Claude Code`);
   const ran = spawnSync(process.execPath, [bin, ...process.argv.slice(2)], { stdio: "inherit", windowsHide: true });
-  process.exitCode = ran.status ?? 1;
+  return ran.status ?? 1;
 }
 
-main();
+process.exitCode = main();
