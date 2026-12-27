@@ -24,7 +24,8 @@ inherits it, so the owner is refused there too. The log says "an agent ran somet
 4. Proof is as for Look OK: a string prompt, not an agent frame (`notTheUser`), no `agent_id`, the whole message the words. Agent,
    loop, scheduled or hook-fed text with the words changes nothing and prints nothing.
 5. Away: the loosening direction is held in Away (message `Nothing set: Away holds ...`, as lane approval); `auto merge off`,
-   `night run off`, `clear` and stricter rows pass. `away-merge.js:23` and the refusal text at `switches.js:136` now name chat and the owner's terminal.
+   `night run off`, `clear`, `dashboardStart off` and stricter rows pass. A night run holds the same direction (#1417,
+   [typed-setting-at-night.md](typed-setting-at-night.md)), which also adds typed `set <key> <value>` and `work <profile>`. `away-merge.js:23` and the refusal text at `switches.js:136` now name chat and the owner's terminal.
 6. The shell verb refuses a subagent as today and works in the owner's own terminal tab. The TTY rule lives once in `callerAgent`:
    `cli.js` passes `isTTY` (stdin and stdout) as an argument, never read from an env var (a test injects it). With `isTTY` and no
    `TRICKSTER_AGENT` mark, no agent is returned, whatever the log holds; a `TRICKSTER_AGENT` mark always wins. `work`, `switch` and
