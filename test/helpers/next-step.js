@@ -11,7 +11,7 @@
 // Interfaces the tests use (name, file: in → out):
 //   - rowsOf, scripts/story/workflow-map-events.js (pure): one story's snapshot → [{ row, who, waits? }]; who: "trickster",
 //     "main", "owner" or a role. Snapshot keys: ci "github"|"local", route, builders, autoMerge, unattended, head, card,
-//     testsWritten, spec { critiqued, findings, answered, buildItems, readAsBuilder, agreed, aboveLine, side, working },
+//     testsWritten, spec { critiqued, findings, answered, readAsBuilder, agreed, aboveLine, side, working },
 //     built { head, concerns }, part { state, part, step }, ship { head, status }, pr, run { state: open|red|green|none|unread },
 //     review "running"|"APPROVED"|"CHANGES", roundCap, mergeTurn, refusal, waitingOnUser, agents [{ role, head }],
 //     merged { recap, retro }, baseRun { required, state, superseded, answered }.

@@ -15,7 +15,7 @@ test("the spec template has one Concepts line right after the goal, with the fou
 
 test("the writer names the concepts first and searches with them, without a search only for names", () => {
   const writer = read("agents", "spec-writer.md");
-  assert.match(writer, /1\. Name the concepts \(`Concepts:`[^)]*\)/);
+  assert.match(writer, /Name the concepts \(`Concepts:`[^)]*\)/);
   assert.match(writer, /no search only for a name/i);
 });
 

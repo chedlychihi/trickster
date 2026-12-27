@@ -3,7 +3,7 @@
 // test/unit/workflow-map-events.test.js.
 const critic = (s) => s.spec && s.route !== "tiny" && !s.spec.side && !s.spec.working;
 const unanswered = (spec) => spec.answered < spec.findings;
-const needsRead = (s) => (s.route === "risky" || s.spec.buildItems > 3) && !s.spec.readAsBuilder;
+const needsRead = (s) => s.route === "risky" && !s.spec.readAsBuilder;
 const started = (s, role, head = s.head) => Boolean(s.agents?.some((one) => one.role === role && one.head === head));
 const local = (s) => s.ci !== "github";
 /** The route's reviewers with no start at this head; "card-reviewer/<lens>" is its own role */

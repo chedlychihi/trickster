@@ -1,5 +1,5 @@
 // Spec ready (story #857): a spec counts as ready only after a critic read it, every finding has an
-// answer and the owner agreed; every spec of the story passes, except a side spec (#1189). `readRefusal` holds a big or risky
+// answer and the owner agreed; every spec of the story passes, except a side spec (#1189). `readRefusal` holds a risky
 // start until the spec was read as its builder (`critiqued` with pass=builder). `specReady` answers for every door (card save, card brief, the start of a test-writer, a builder
 // and a Codex job, called once from cards.js gateRefusal); `notReady` is the bare answer (the command `story spec-ready`, the
 // Light check); `findSpecs` is the spec finder the Design probe's card refusal shares. Reads git, never writes.
@@ -120,7 +120,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
     else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>" or "- 1: <finding> → owner: <answer>")`;
     else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
-    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = ['"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ask the critic to read the change first; check the four head lines too', "values-changed"];
+    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = [`"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ${route === "risky" ? "ask the critic to read the change first; " : ""}check the four head lines too`, "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
     const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
@@ -144,20 +144,17 @@ const notReady = (store, item, options) => assess(store, item, options).line ?? 
 
 const valuesOf = (text) => (sectionOf(text, "Spec values") ?? "").split(/^(?=\d+\. )/m).map((one) => one.replace(/\s+/g, " ").trim()).filter((one) => /^\d/.test(one));
 const REREAD = 3; // values added or changed since the builder's read make it too old
-const BIG = 3; // over this many build items, the spec is read as its builder first
 
 /**
- * #1189 value 5: the line that holds a big or risky start until the spec was read as its builder, or null. `refinement: never`
+ * #1189 value 5: the line that holds a risky start until the spec was read as its builder, or null. `refinement: never`
  * only warns. Work with a tests-written or built fact goes on; an error never locks a story out.
  */
 function readRefusal(store, item, { route = item.route?.path, git } = {}) {
   try {
-    if (route === "tiny" || !Cards.needsTests(item, store.config)) return null;
+    if (route !== "risky" || !Cards.needsTests(item, store.config)) return null;
     const { facts, worked } = factsOf(store, item);
     if (worked) return null;
     const unread = readSpecs(store, findSpecs(store, item, git).specs).find((one) => {
-      const items = (Ready.partsOf(sectionOf(one.text, "Parts")) || []).reduce((sum, row) => sum + row.items, 0);
-      if (route !== "risky" && items <= BIG) return false;
       const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass === "builder");
       const then = fact && runGit(store.root, ["show", `${fact.data.commit}:${one.key}`]);
       if (then?.status !== 0) return true;
