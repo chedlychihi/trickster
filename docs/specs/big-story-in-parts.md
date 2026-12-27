@@ -196,7 +196,7 @@ Owner: recommended answers, unattended 27-12, values 1c5d8861, main 50da02319
 Checked: 27-12 at main a05307caa, #1288 and #1401 change no behaviour of this spec; line places hold; check-github.js added as an openPart caller
 
 ## Status
-Done: spec, critique, builder's read (one answer `partState`). Next: the owner's yes. Replaces "one card review, one security review" (`one-pr-per-story.md`).
+Done: spec, critique, builder's read (one answer `partState`). Built: parts A and B; the two `rules/feature-spec.md` lines of the Contract are written by #1425. Replaces "one card review, one security review" (`one-pr-per-story.md`).
 Tried by the critic (temp project): A built and ticked, B open: `card save`, `can-start --as builder` and `card brief` for B exit 0, normal and risky route. Not tried: a real agent start through the hook, a GitHub run.
 Taken: auto-ship ships the parts; `partLines` is a setting; security reads its whole list on the last part.
 A part's card review gets its commits from the brief, written by the main conversation; printing them in `next` is the later step.

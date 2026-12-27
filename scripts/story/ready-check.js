@@ -26,20 +26,21 @@ function partsOf(body) {
   return parts.map(({ cells: [part, concern, items] }) => ({ part, concern, items: Number(items) }));
 }
 
-const SPLIT_ITEMS = 8; // story #1164 R4: over this many build items in all, a split into part PRs is suggested
+const SPLIT_ITEMS = 8; // story #1164 R4: over this many build items in all, a split into parts is suggested
 
-/** The suggestion to split into part PRs (never a refusal): over SPLIT_ITEMS build items in total, or a `Split: suggested, <why>` line; else null */
+/** The suggestion to split into parts (never a refusal): over SPLIT_ITEMS build items under 2 part rows, or a `Split: suggested, <why>` line; else null */
 function splitLine({ text }) {
   const body = require("./spec-ready").sectionOf(text, "Parts");
   const why = /^Split: suggested, (.+)$/m.exec(body ?? "")?.[1].trim();
-  const total = (partsOf(body) || []).reduce((sum, row) => sum + row.items, 0);
-  return why ? `suggest: split into part PRs (${why})` : total > SPLIT_ITEMS ? `suggest: split into part PRs (${total} build items, over ${SPLIT_ITEMS})` : null;
+  const rows = partsOf(body) || [];
+  const total = rows.reduce((sum, row) => sum + row.items, 0);
+  return why ? `suggest: split into parts (${why})` : rows.length < 2 && total > SPLIT_ITEMS ? `suggest: split into parts (${total} build items, over ${SPLIT_ITEMS})` : null;
 }
 
-/** The clone's partItems; a config with no readable work table: the default */
-function limitOf(store) {
-  const fallback = require("../lib/config-work").DEFAULTS.profiles.normal.partItems;
-  try { return require("../lib/workflow-mode").profileOf(store.root, store.config).partItems ?? fallback; } catch { return fallback; }
+/** The clone's `partItems` or `partLines`; a config with no readable work table: the default */
+function limitOf(store, key) {
+  const fallback = require("../lib/config-work").DEFAULTS.profiles.normal[key];
+  try { return require("../lib/workflow-mode").profileOf(store.root, store.config)[key] ?? fallback; } catch { return fallback; }
 }
 
 /** #1181: what a screen spec with Targets still lacks: the bad days its drawing shows, and the parts its way asks for */
@@ -78,7 +79,7 @@ function templateLines(store, text, branch, file) {
 /** → { stops, warns } as lines without the story; `text` is the spec on `branch` */
 function check(store, { text, parts, touches, branch, ref, file, fetch = false }) {
   const { config } = store;
-  const limit = limitOf(store);
+  const limit = limitOf(store, "partItems");
   const stops = [], warns = [];
   for (const problem of templateLines(store, text, branch, file)) (problem.level === "warning" ? warns : stops).push(problem.text);
   if (limit) {
@@ -90,6 +91,10 @@ function check(store, { text, parts, touches, branch, ref, file, fetch = false }
     if (loose) stops.push(`"## Parts": the row "${loose.line.slice(0, 80)}" is outside the first table, so it is not counted: move it into that table`);
     if (rows) for (const one of rows) if (one.items > limit) stops.push(`Part ${one.part} has ${one.items} build items, over partItems ${limit}: split it`);
   }
+  // #1427: a big estimate with under two part rows; read from the Build items line only
+  const max = limitOf(store, "partLines");
+  const lines = Number(/^\*\*Build items\*\*:.*\babout (\d+) code lines/m.exec(text)?.[1] ?? 0);
+  if (max && lines > max && (partsOf(parts)?.length ?? 0) < 2) warns.push(`about ${lines} code lines, over ${max}: propose parts, one "## Parts" row per part`);
   const files = Cards.pathsIn(touches);
   const { isScreenChange, readTargets } = require("../lib/ui-targets");
   if (isScreenChange(files, config)) {

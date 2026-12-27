@@ -35,7 +35,7 @@ test("saving a card with 5 code files prints too big for a night and proposes pa
   const p = setup(t);
   const run = p.save(5);
   assert.equal(run.status, 0, p.say(run));
-  const line = '#1 is too big for a night: 5 code files, at most 4 fit; split it into parts: one "## Parts" row per part in its spec, then trickster story spec-ready 1 --agreed';
+  const line = 'Chore one (#1) is too big for a night: 5 code files, at most 4 fit; split it into parts: one "## Parts" row per part in its spec, then trickster story spec-ready 1 --agreed';
   assert.ok(run.stdout.split(/\r?\n/).includes(line), run.stdout);
   assert.doesNotMatch(run.stdout, /story add|--parent|the parent/);
 });
