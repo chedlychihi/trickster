@@ -176,7 +176,7 @@ function holderOf(main, branch) {
  * #1283 value 3: throws while an agent on the story still works: a live background command of its own, or life
  * (start, last tool, logged call) within the profile's `collectQuietMinutes`. A list that cannot be read refuses (#1184).
  */
-function freeOfAgents(root, store, storyId) {
+function freeOfAgents(root, store, storyId, both) {
   const list = require("../story/worktree-below").agentsOf({ state: store.dir });
   if (!list) throw new Error(`the agent list cannot be read: ${path.join(store.dir, "agents-active.json")}`);
   const { rowsOf, listed, callsOf } = require("../story/agent-pulse");
@@ -187,7 +187,7 @@ function freeOfAgents(root, store, storyId) {
     const seen = [one.since, one.doingAt, ...calls.filter((call) => call.agentId && call.agentId === one.agentId).map((call) => call.at)];
     const quiet = Math.max(0, Math.floor((now - Math.max(...seen.map((at) => Date.parse(at)).filter(Number.isFinite))) / 60000));
     const runs = rows.some((row) => row.agentId && row.agentId === one.agentId);
-    if (runs || (listed(one, [], now) && quiet < limit)) throw new Error(`A ${one.role || "local"} agent still runs on the story (${one.job}, quiet ${quiet} min). Wait for it to finish, then collect again`);
+    if (runs || (listed(one, [], now) && quiet < limit)) throw new Error(`A ${one.role || "local"} agent still runs on the story (${one.job}, quiet ${quiet} min); ${both}. Wait for it to finish, then collect again`);
   }
 }
 

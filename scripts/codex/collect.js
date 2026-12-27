@@ -15,7 +15,7 @@ const { branchCommits, testsFirst } = require("../checks/feature-tests");
 const { couldNot } = require("../checks/files");
 const { unseen } = require("../lib/commit-words");
 const { context, readJob, saveJob, record } = require("./jobs");
-const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward, freeOfAgents } = require("./tree");
+const { git, snapshot, sameTree, clone, checkGitSetup, jobHead, fastForward, freeOfAgents, bothText } = require("./tree");
 const { baselineOf, said } = require("./excused");
 const { movedOn, treeOn, follow, finish, interrupted } = require("./moved");
 const { acquireHeavy } = require("../lib/heavy-slot");
@@ -158,12 +158,12 @@ async function collect(root, text, { env = process.env } = {}) {
     /** true when the job record is still the one read above (a second collect may have saved it meanwhile) */
     const unchanged = () => { const now = readJob(store, item.id); return now?.state === job.state && now.startedAt === job.startedAt; };
     slot = await acquireHeavy({ mode: currentMode(root, store.config), job: "codex-collect", story: item.id, heavySlots: store.config.heavySlots, root });
-    freeOfAgents(root, store, item.id); // before any lane runs
     checkGitSetup(job);
     const real = jobHead(job, store.config.branches.base, main);
     if (git(job.worktree, ["branch", "--show-current"]).trim() !== job.branch) throw new Error("Job branch changed since start");
     const target = snapshot(job.worktree);
-    const on = movedOn(main, job, real, target);
+    const on = movedOn(main, job, real, target), both = bothText(job.branch, on.tip, real);
+    freeOfAgents(root, store, item.id, both); // before any lane runs
     const stage = fs.mkdtempSync(path.join(path.dirname(job.worktree), `collect-${job.id}-`));
     try {
       clone(job.worktree, stage, job.base, job.branch, real);
@@ -224,7 +224,7 @@ async function collect(root, text, { env = process.env } = {}) {
       const held = require("../story/fact-lines").heldByFile(job.report, () => checked.lanes.length > 0) || excused.length > 0;
       const made = { head, real, paths: on.paths, testsCommit, failing, tests: Boolean(required || tests.length), held };
       // saved right before the move: a collect stopped after it is finished by the next one
-      fastForward(main, job.branch, stage, head, real, item.id, { tip: on.tip, before: () => { freeOfAgents(root, store, item.id); saveJob(store, { ...kept, publishing: made }); } });
+      fastForward(main, job.branch, stage, head, real, item.id, { tip: on.tip, before: () => { freeOfAgents(root, store, item.id, both); saveJob(store, { ...kept, publishing: made }); } });
       follow(job, stage, made);
       const done = said(finish(root, store, kept, made));
       // A job that changed the config gets no saved status: its lanes need their own check.
