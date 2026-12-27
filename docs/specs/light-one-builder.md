@@ -102,5 +102,6 @@ spec-reviewer 27-12 at 0b5d57202, 6 findings, all taken:
 - 4: no hotfix exception when the places are full → Spec value 1
 - 5: no refusal for a Codex card, no "free at", ci-fixer keeps its place → Spec value 2
 - 6: faults the short version must cover (call line, old keys, readers, name tests) → Spec value 5
+Owner: agreed 27-12, values 61fa7084, main ef16ab77a
 ## Status
 27-12: cut to one part, agreed by the owner (story log). No product code; the branch's tests still hold the removed extras.
