@@ -2,6 +2,7 @@
 // A right click (the menu key, Shift+F10) on a card, an idea, a line of the Plan or a row of Done opens it; the Board behind it stays
 // usable. `Board.jsx` holds what is open ({ id, picture, el: the line, row: a finished story, which `rows` may not hold }) and hands
 // `onOpen` out, so another section can open it on a given picture.
+import { Waiting } from "../../shared/Skeleton.jsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { PictureStrip } from "../../shared/PictureStrip.jsx";
@@ -64,7 +65,7 @@ function Now({ meta, row, record, column, askOf }) {
 function Rest({ story, record, column, ideas, now, work }) {
   const idea = column === "inbox";
   if (story.failed) return <p class="qfail" role="alert">Could not read the story. <button type="button" class="act" onClick={story.retry}>Try again</button></p>;
-  if (!story.data) return <div aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>;
+  if (!story.data) return <Waiting rows={3} aria-hidden="true" />;
   const steps = story.data.checklist || [], parts = record.parts || [], last = [...(story.data.log || [])].sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0)).at(-1);
   const open = column === "merge" ? record.open : 0;
   const current = work ? steps.findIndex((step) => !step.done) : -1;

@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Section, Segments, HeadSign } from "../Section.jsx";
 import { Group } from "../../shared/List.jsx";
+import { Waiting } from "../../shared/Skeleton.jsx";
 import { Foot } from "../../shared/Foot.jsx";
 import { heightOf, watch } from "../../shared/measured.js";
 import { give, mark } from "../../shared/wheel.js";
@@ -172,7 +173,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   return (
     <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
       size={data && size.max > 1 ? size : null} sizeSay={`${size.value} rows`}>
-      {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
+      {!data && !failed && <Waiting rows={Math.min(size.value, head.total || size.value)} aria-hidden="true" />}
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />
         <div class="done-pair" ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
@@ -192,7 +193,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
           </div>
           <div class="done-half" data-half="right">
             <div class="scroll" data-done-scroll data-under={right.top ? "" : undefined} ref={boxes[1]} onScroll={scrolled(readRight)}>
-              {rest.length > 0 && <Days rows={rest} total={days.total - (today ? 1 : 0)} open={shown.day} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} now={clock} onLook={onLook} />}
+              {rest.length > 0 && <Days rows={rest} total={days.total - (today ? 1 : 0)} open={shown.day} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} failed={failed} now={clock} onLook={onLook} />}
             </div>
             {foot(boxes[1], rightSay, right, readRight)}
           </div>

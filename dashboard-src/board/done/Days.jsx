@@ -7,7 +7,7 @@ import { CutList } from "../../shared/Foot.jsx";
 import { Closed, Names, Open, StoryRow } from "./Rows.jsx";
 import { dayName } from "./words.js";
 
-function Day({ day, open, onDay, lists, shown, toggle, more, now, onLook }) {
+function Day({ day, open, onDay, lists, shown, toggle, more, failed, now, onLook }) {
   const name = dayName(day.day, now), left = day.left || 0, all = day.merged + left, count = all ? `${all} merged` : "none merged";
   const merged = `merged&day=${day.day}`, closed = `closed&day=${day.day}`, named = !open && day.what.length > 0;
   return <Opener as="div" class="done-day row-line" data-day={day.day} open={open} onOpen={onDay} sign={false} headClass="done-r done-fold done-day-head" headProps={{"data-of":"days"}} head={<>
@@ -17,7 +17,7 @@ function Day({ day, open, onDay, lists, shown, toggle, more, now, onLook }) {
         {named && <Names what={day.what} count={day.merged} />}
       </span>
     </>}>
-    <CutList all rows={20} count={lists[merged]?.rows.length || 0} total={lists[merged]?.total || day.merged} more={() => more(merged)}>{lists[merged]?.rows.map((row) => <StoryRow key={row.id} kid row={row} now={now} onLook={onLook} of="open" />)}
+    <CutList all rows={20} count={lists[merged]?.rows.length || 0} total={lists[merged]?.total || day.merged} more={failed ? undefined : () => more(merged)}>{lists[merged]?.rows.map((row) => <StoryRow key={row.id} kid row={row} now={now} onLook={onLook} of="open" />)}
     </CutList>
     {day.closed > 0 && <Closed quiet label={`${day.closed} closed without a change of their own`} count={day.closed} open={shown[closed]} toggle={toggle(closed)} list={lists[closed]} more={() => more(closed)} />}
   </Opener>;

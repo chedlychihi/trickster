@@ -17,5 +17,5 @@
 .menu button:hover,.menu button[aria-checked=true]{background:var(--line2)}
 .ckm{display:inline-block;width:14px;color:var(--accent-ink)}
 .cnt{margin-left:auto;color:var(--muted)}
-.sres .sk{height:22px;margin-top:4px;border-radius:var(--r-5);background:var(--line2)}
+.sres .sk{height:35px;border:0;margin-top:4px;border-radius:var(--r-5);background:var(--line2)}
 .sres .doc-failed{margin:0;padding:8px 10px}

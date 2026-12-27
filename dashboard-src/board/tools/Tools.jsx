@@ -1,6 +1,7 @@
 // The Board's tools (docs/specs/new-dashboard.md, value 5; dash-1, dash-12): the search of the head, with its results under it, and the
 // filter at the right of the stage line. Both stand in the address (route.js). "/" goes to the search.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Waiting } from "../../shared/Skeleton.jsx";
 import { Icon } from "../../shared/Icon.jsx";
 import { useFinished } from "./finished.js";
 import { FILTERS, searchRows, stageOfRow } from "../data.js";
@@ -31,7 +32,7 @@ export function Search({ rows, meta, facts, query, onQuery }) {
         <div class="sres" data-search-results>
           <h4>Stories</h4>
           {found.map((row) => <a key={row.id} data-result={row.id} href={`/story/${row.id}`}><span title={row.title}>{titleOf(row)}</span><span class="chip">{stageWord({ id: row.stage === "hold" ? "hold" : stageOfRow(meta, row) || row.stage })}</span><span class="n">#{row.id}</span></a>)}
-          {finished.loading && <><div class="sk" aria-hidden="true" /><div class="sk" aria-hidden="true" /></>}
+          {finished.loading && <Waiting />}
           {finished.failed && <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not search finished stories · <button type="button" class="lk" data-retry onClick={finished.retry}>Try again</button></p>}
           {finished.rows && !found.length && <p>No story matches “{query.trim()}”.</p>}
         </div>

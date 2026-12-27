@@ -1,5 +1,6 @@
 // The Plan section (docs/specs/board-look.md, "Order" and "What each list holds"): Now, Needs you beside Drift, Done beside Detours,
 // Next over Tracks. Only the goal, Done, Detours and the tracks' stories wait for GET /api/plan.
+import { Waiting } from "../../shared/Skeleton.jsx";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { HeadSign, Section } from "../Section.jsx";
@@ -85,7 +86,7 @@ export function PlanStrip({ meta, rows: byId, now = [], clock, items, queue, ope
         <DriftList gaps={drift} />
       </Pair>
       {status === "failed" && <p class="plan-error" role="alert">Could not load the plan · <button type="button" class="lk" data-retry onClick={() => load()}>Try again</button></p>}
-      {status === "loading" && <div class="plan-skeleton" data-plan-skeleton role="status" aria-label="Loading the plan"><i /><i /><i /></div>}
+      {status === "loading" && <Waiting rows={size.value} data-plan-skeleton role="status" aria-label="Loading the plan" />}
       {Array.isArray(body?.done) && <Pair half={half}>
         <DoneList rows={body.done} total={body.done.length} clock={clock} />
         <DetourList rows={body.detours} />

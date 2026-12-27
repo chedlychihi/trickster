@@ -12,7 +12,8 @@
 .p-wide>.grp [data-list-foot]{justify-content:flex-start}
 .plan-halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-content:start;align-items:start}
 .plan-stack{min-width:0}
-.kid.sk::before{content:"";grid-column:1/-1;height:10px;border-radius:var(--r-4);background:var(--line)}
+.lf>.wait-row{width:96px}
+.plan-track-stories>.wait-row{margin:0 8px 0 24px}
 .prow{position:relative;box-sizing:border-box;height:51px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .prow:first-child{border-top-color:transparent}
 .gap-row:not(:first-child)>.prow:first-child{border-top-color:var(--line)}

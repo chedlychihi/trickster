@@ -55,8 +55,7 @@
 .done-day[data-open]>:last-child{margin-bottom:24px}
 /* text stays off the scrollbar */
 .done-scroll,.done-half>.scroll{padding-right:8px}
-.done-wait{display:grid;gap:6px;padding:12px 24px}
-.done-wait .sk{height:38px}
+.s-body>[data-waiting]{padding:0 24px}
 /* how it went: what is not finished and main, 51 px with their line; the sign and the text stand as in the rows */
 .went-b{position:relative;display:flex;min-width:0;align-items:center;gap:14px;min-height:50px;padding:0 12px 0 24px}
 .done-report{border-bottom:1px solid var(--line)}

@@ -4,6 +4,7 @@ import { Icon } from "./Icon.jsx";
 import { useOpen } from "./Opener.jsx";
 import { heightOf, under, watch } from "./measured.js";
 import { give, mark } from "./wheel.js";
+import { waitRows } from "./Skeleton.jsx";
 
 const ROW = 51; // until something is drawn
 
@@ -18,6 +19,9 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
   const small = fit(total, grow ? 5 : rows), tall = all ? total : fit(total, rows >= 12 ? 20 : 12);
   const shown = long ? Math.max(small, tall) : small;
   const drawn = () => [...box.current.children];
+  // the room the list will have is taken at once, as grey rows as high as a drawn one
+  const waiting = more && !failed ? Math.max(0, Math.min(shown, total) - count) : 0;
+  const real = () => (count && box.current?.children[count - 1]?.getBoundingClientRect().height) || undefined;
   const size = () => { box.current.style.maxHeight = `${heightOf(box.current, drawn(), shown) ?? shown * ROW}px`; };
   // expanded, "n more, scroll" is read from where the rows stand, after every new height and not only after a scroll
   const settle = () => {
@@ -27,7 +31,7 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
     if (hidden !== null) setAt(was => was.seen === rows.length - hidden ? was : { ...was, seen: rows.length - hidden });
   };
   useLayoutEffect(() => { if (free) return undefined; settle(); return watch(drawn(), settle); }); // before the glide below reads the new height
-  const ref = useOpen(`${shown}:${count}`), below = Math.max(0, total - (at.seen ?? shown));
+  const ref = useOpen(`${shown}:${count}:${waiting > 0}`), below = Math.max(0, total - (at.seen ?? shown));
   const scrolled = (event) => {
     const el = event.currentTarget, hidden = under(el, drawn()) ?? Math.max(0, count - shown - Math.floor((el.scrollTop || 0) / ROW));
     setAt({ top: el.scrollTop > 0, seen: count - hidden });
@@ -40,7 +44,7 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
   return <div ref={ref} class="cut-list">
     <div class={free ? undefined : "scroll"} ref={box} data-under={at.top ? "" : undefined}
       onScroll={scrolled}>{free ? children.slice(0, shown) : children}
-      {long && more && Array.from({length:Math.max(0,Math.min(shown,total)-count)},(_,at)=><div key={`loading:${at}`} class="sk list-wait" style={{height:`${ROW}px`}} aria-hidden="true" />)}</div>
+      {waitRows(waiting, waiting ? real() : undefined)}</div>
     {failed ? <Foot>{failed}</Foot> : (all || rows < 20) && (total > small || long) && <Foot below={long ? below : total - small} expanded={long} onClick={click} />}
   </div>;
 }

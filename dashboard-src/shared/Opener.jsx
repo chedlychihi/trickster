@@ -70,9 +70,14 @@ export function Opener({ as: Tag = "details", head, open: controlled, defaultOpe
   useLayoutEffect(() => {
     if (!body.current || typeof ResizeObserver === "undefined") return;
     let before = body.current.getBoundingClientRect().height;
+    const waits = () => Boolean(body.current?.querySelector(".sk"));
+    let grey = waits();
     const observer = new ResizeObserver(() => {
       const next = body.current?.getBoundingClientRect().height;
-      if (state.current && before !== next && allowed() && ref.current.animate) {
+      // what arrives late takes the grey rows' room with no second glide; a failed read's line does glide
+      const late = grey && !waits() && !body.current?.querySelector("[data-retry]");
+      grey = waits();
+      if (!late && state.current && before !== next && allowed() && ref.current.animate) {
         const box=ref.current, current=box.getBoundingClientRect().height;
         glide(box,flights.has(box) ? current : current-next+before);
       }
