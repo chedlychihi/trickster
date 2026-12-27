@@ -40,7 +40,7 @@ Every new feature or behaviour change starts with a short spec, built **with the
    the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
-   On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
+   On the normal route (and a tiny-route card) the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
    Git order is the gate's proof; the test-writer's `fact: tests-written …` line still opens its card and Codex job.
    In Light mode the main conversation builds; `check --light` and ship record `built`, no forced fact.
    Codex jobs keep the test-writer.
