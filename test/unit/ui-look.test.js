@@ -63,10 +63,10 @@ test("ui look: the pictures go through trickster shot's headless browser with th
 });
 
 test("ui look: a url that already answers before the server starts is red; the server never starts", async (t) => {
-  const p = await uiProject(t);
   const other = require("node:http").createServer((q, s) => s.end("someone else"));
-  await new Promise((resolve) => other.listen(p.port, "127.0.0.1", resolve));
+  await new Promise((resolve) => other.listen(0, "127.0.0.1", resolve));
   t.after(() => other.close());
+  const p = await uiProject(t, { ui: { url: `http://127.0.0.1:${other.address().port}` } });
   const run = await p.start("check").done; // async: this process's server must keep answering
   assert.equal(run.code, 1); assert.match(run.output, /screenshots: red .*already answers/);
   assert.deepEqual(p.started(), []); assert.equal(p.worktrees(), 2);
