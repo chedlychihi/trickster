@@ -99,9 +99,11 @@ function mergeNeedsUser(store, item, facts = []) {
   const Steps = require("./steps-merge"), state = Steps.read(store.dir);
   if (state.merged?.[item.link?.pr] !== undefined) return false;
   // trickster starts a merge only for an APPROVED verdict and a green ship (ship/auto-next.js)
-  if (!require("./open-steps").factsBy({ facts }, store.clone()).get(item.id)?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return true;
-  const ship = require("../lib/runs").read(path.join(store.dir, "runs.jsonl")).findLast((row) => row.kind === "ship" && (row.story ? String(row.story) === String(item.id) : row.branch === item.link?.branch));
-  if (ship?.status !== "green") return true;
+  const mine = require("./open-steps").factsBy({ facts }, store.clone()).get(item.id);
+  if (!mine?.some((fact) => fact.kind === "verdict" && fact.data?.verdict === "APPROVED")) return true;
+  const ship = require("../lib/runs").keptRows(path.join(store.dir, "runs.jsonl")).findLast((row) => row.kind === "ship" && (row.story ? String(row.story) === String(item.id) : row.branch === item.link?.branch));
+  // a ship that ended before the newest build shipped an older one
+  if (ship?.status !== "green" || Date.parse(ship.at) < Date.parse(mine.findLast((fact) => fact.kind === "built")?.ts)) return true;
   const WM = require("../lib/workflow-mode"), settings = WM.keptSettings(root);
   const away = WM.currentMode(root, config, Date.now(), settings) === "Away";
   if (!away && WM.awayEndedAt(root, Date.now(), { lapse: false }, settings)) return true; // time up: every merge is the owner's
@@ -112,7 +114,8 @@ function mergeNeedsUser(store, item, facts = []) {
     if (!head) return true;
     if ((start.from || start.head) === head) { // `head` follows the merge's own pushes, `from` stays
       if (start.risky) risky = true; // also by the check profile; its refusal marks owner, the switches decide it
-      else if (start.owner) return !Steps.running(store, item.id, start.head, { mergeState: state });
+      // no second start at this head: a refusal of any reason leaves the merge to the owner
+      if ((!start.risky || start.again) && (start.owner || Steps.keysOf(store, item, start.head, item.link?.pr).refusal)) return !Steps.running(store, item.id, start.head, { mergeState: state });
     }
   }
   if (require("./one-list").blocker(item) && (away || risky || Switches.nightOn(root))) return true;
