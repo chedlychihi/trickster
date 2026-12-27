@@ -35,6 +35,14 @@ test("the skill keeps a risky or unsure row out of \"all\" and asks its own yes"
   for (const word of [/secret/i, /permission/i, /\bdata\b/i, /money/i, /safety gate/i, /unsure/i]) assert.match(near, word);
 });
 
+test("the skill never takes a file away on the recommended answer", { timeout: 120000 }, () => {
+  has(/deletes a file.{0,200}never in .{0,10}all/i);
+});
+
+test("the skill counts the items itself when the topic was named", { timeout: 120000 }, () => {
+  has(/--topics.{0,80}also when the topic was named/i);
+});
+
 test("the skill ships one pull request per topic and files a story per big row", { timeout: 120000 }, () => {
   has(/one pull request per topic/i, /chore\/audit/, /Audit: dead weight/, /kind `other`/, /at most 5 files/i, /big.{0,80}story/i);
 });
