@@ -12,6 +12,7 @@ const { spawnSync } = require("node:child_process");
 const { ROOT, PIN, project } = require("../helpers/project");
 const { NEWER, packageAt, temp, setCurrent, claudeHome, tagRepo } = require("../helpers/dev-pin");
 const { storyProject } = require("../helpers/story-mgmt");
+const { scene, real } = require("../helpers/update-finishes");
 
 const lib = (...parts) => require(path.join(ROOT, "scripts", ...parts)); // inside each test: a missing module fails its test only
 const put = (root, file, text) => { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), text); };
@@ -156,6 +157,19 @@ test("update --latest: a scripts-only update says no reload needed for this upda
   };
   assert.equal(go(null), `Updated to ${NEWER}: no reload needed for this update`);
   assert.equal(go(addSkill), `Updated to ${NEWER}: type /reload-plugins (skills changed)`);
+});
+
+test("the update from the chat ends by saying whether the running plugin needs a reload", { timeout: 240000 }, (t) => {
+  const last = (ran) => { assert.equal(ran.status, 0, ran.text); return ran.lines.filter((line) => line.trim()).at(-1); };
+  const same = real(t); // the plugin that runs here is PIN, the version that lands
+  assert.equal(last(same.update(["--from-chat", PIN])), `Updated to ${PIN}: no reload needed for this update`);
+  const other = scene(t); // no saved copies to compare
+  assert.equal(last(other.update(["--from-chat", "0.3.0-dev.2"])), "Updated to 0.3.0-dev.2: type /reload-plugins (unknown changed)");
+  const late = scene(t, { to: "0.3.0-dev.3" }); // newer than the one asked for
+  assert.match(last(late.update(["--from-chat", "0.3.0-dev.2"])), /^Updated to 0\.3\.0-dev\.3: /);
+  const failed = scene(t, { moves: false, extra: { FAKE_CLAUDE_FAIL: "install" } }).update(["--from-chat", "0.3.0-dev.2"]);
+  assert.equal(failed.status, 1, failed.text);
+  assert.doesNotMatch(failed.text, /^Updated to /m);
 });
 
 test("update --rollback compares the current copy to the previous one the same way", { timeout: 240000 }, (t) => {
