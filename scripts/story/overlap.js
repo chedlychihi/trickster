@@ -5,6 +5,7 @@ const Cards = require("./cards");
 const { isOpen } = require("./planner");
 const { specSources, runGit } = require("./specs");
 const { remoteBase } = require("../lib/branches");
+const { extensionKinds, likeOf } = require("./stages");
 
 const TIMEOUT = 10000;
 const lf = (text) => String(text ?? "").replace(/\r\n?/g, "\n");
@@ -133,10 +134,31 @@ function decide(store, id, files, mine, hits, drafts, planner) {
 }
 
 /** Does HEAD of `tree` merge cleanly with `branch`, local and origin's where both are there? Neither: no */
-function mergesCleanly(tree, branch, git = runGit) {
+function mergesCleanly(store, tree, branch, git = runGit) {
   const run = (...args) => git(args, { cwd: tree, timeout: TIMEOUT });
-  const refs = [branch, `origin/${branch}`].filter((ref) => !ref.startsWith("-") && run("rev-parse", "--verify", "--quiet", `${ref}^{commit}`).status === 0);
-  return refs.length > 0 && refs.every((ref) => run("merge-tree", "--write-tree", "HEAD", ref).status === 0);
+  const name = branch.replace(/^origin\//, "");
+  if (name.startsWith("-")) return false;
+  const copies = [name, `origin/${name}`].map((ref) => ({ ref, done: run("rev-parse", "--verify", "--quiet", `${ref}^{commit}`) }));
+  if (copies.some(({ done }) => done.error || ![0, 1].includes(done.status))) return false;
+  const refs = copies.filter(({ done }) => done.status === 0).map(({ ref }) => ref);
+  const changed = refs.map((ref) => changedOn(store, ref, git));
+  if (changed.includes(null) || !changed.some((files) => files.length)) return false;
+  const base = store.config?.branches?.base || "main", origin = remoteBase(base);
+  const found = run("rev-parse", "--verify", "--quiet", `${origin}^{commit}`);
+  if (found.error || ![0, 1].includes(found.status)) return false;
+  const tip = found.status === 0 ? origin : base;
+  return refs.every((ref) => {
+    const shared = run("merge-base", "--all", "HEAD", ref);
+    const commits = lf(shared.stdout).split(/\s+/).filter(Boolean);
+    if (shared.error || shared.status !== 0 || !commits.length) return false;
+    // A branch already folded into HEAD has nothing left to conflict, but still needs its own merge gate.
+    if (!commits.every((commit) => {
+      const held = run("merge-base", "--is-ancestor", commit, tip);
+      return !held.error && held.status === 0;
+    })) return false;
+    const merged = run("merge-tree", "--write-tree", "HEAD", ref);
+    return !merged.error && merged.status === 0;
+  });
 }
 
 /** #973: per text both sides changed since the branch began, the line that says to read it whole */
@@ -160,7 +182,7 @@ function undeclaredChanges(store, id, changed, options) {
   const outside = changed.filter((file) => !shared.includes(file) && !declared.some((one) => Cards.covers(one, file)));
   if (!outside.length) return { lines: [], warnings: [], notes: [] };
   const { hits, drafts } = scan(store, id, outside, { ...options, declaredOnly: true, exact: true });
-  // #1273: a later part's file is held by another story's real change too, and a clean trial merge does not lift that
+  // #1273: a later part's file is held by another story's real change too; only an area page can pass a clean trial merge.
   const listed = outside.filter((file) => later.some((one) => Cards.covers(one, file)));
   const changedScan = listed.length ? scan(store, id, listed, { ...options, declaredOnly: false, exact: true }) : { hits: [], drafts: [] };
   const changedOnly = changedScan.hits
@@ -169,16 +191,17 @@ function undeclaredChanges(store, id, changed, options) {
   const all = [...hits, ...changedOnly];
   const draftHits = [...drafts, ...changedScan.drafts.filter((hit) => hit.branch.replace(/^origin\//, "") !== branch)];
   const taken = new Set([...all, ...draftHits].map((hit) => hit.mine));
-  // #973: on a short change a shared file only warns when git merges both branches cleanly
-  // #1314: likewise on a hotfix; a fix that is none hears which row broke
   const story = all.length > 0 && options?.tree ? store.read().items.find((item) => item.id === id) : null;
   const hotfix = story ? require("../checks/hotfix").hotfixOf(options.tree, store, story, "HEAD") : null;
   const why = hotfix?.why && !hotfix.why.startsWith("this story is") ? `. Not a hotfix: ${hotfix.why}` : "";
   const short = all.length > 0 && options?.tree && require("../checks/short-path").pathOf(options.tree, store, "HEAD").path === "short";
-  const clean = short || hotfix?.fits ? all.filter((hit) => !listed.includes(hit.mine) && mergesCleanly(options.tree, hit.branch, options.git)) : [];
-  const warnings = unique([...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is declared by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
+  const isFix = story && [story.kind, likeOf(story.kind, extensionKinds(store.config))].includes("fix");
+  const clean = options?.tree ? all.filter((hit) => (/^docs\/features\/[^/]+\.md$/.test(hit.mine)
+    || (!listed.includes(hit.mine) && (short || hotfix?.fits || isFix))) && mergesCleanly(store, options.tree, hit.branch, options.git)) : [];
+  const action = (hit) => changedOnly.includes(hit) ? "changed" : "declared";
+  const warnings = unique([...draftWarnings(draftHits, "mine"), ...clean.map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; a trial merge of ${hit.branch} is clean`)]);
   const fix = later.length ? ": add it to the card and save it again, or" : ". Add it to Touches or";
-  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${changedOnly.includes(hit) ? "changed" : "declared"} by #${hit.other}; #${id} did not declare it${fix} run: trickster story put ${id} into ${hit.other}${why}`));
+  const lines = unique(all.filter((hit) => !clean.includes(hit)).map((hit) => `Undeclared change: ${hit.mine} is ${action(hit)} by #${hit.other}; #${id} did not declare it${fix} run: trickster story put ${id} into ${hit.other}${why}`));
   const free = outside.filter((file) => !taken.has(file));
   return { lines, warnings, notes: free.length ? [`note: ${free.length} changed file${free.length === 1 ? " is" : "s are"} outside #${id}'s declared Touches: ${free.slice(0, 5).join(", ")}${free.length > 5 ? ` and ${free.length - 5} more` : ""}`] : [] };
 }

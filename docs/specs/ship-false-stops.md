@@ -173,4 +173,10 @@ Owner: agreed 27-12, values 6b51ed2f, main 7f41a6d8b
 
 ## Status
 
-Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken). Tests first: this branch's "Tests first:" commit. Next: the code. Not tried: any code.
+| Item | Status |
+|---|---|
+| Planning | Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken) |
+| Implementation | Built: fix kinds and area pages pass clean trial merges; unreadable copies, missing changes and shared commits outside the base refuse |
+| Tests first | The supplied tests reproduced all 24 expected failures before implementation; test files unchanged |
+| Verification | Passed: 86/86 in the four affected test files, plus 1/1 existing short-change shipping journey; syntax and whitespace checks passed; audit reports no findings from this branch |
+| Not tried | Later gates for an area page with `planner.overlap=warn`; full suite and GitHub CI |
