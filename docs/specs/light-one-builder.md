@@ -83,14 +83,18 @@ One branch and one merge. Each build item is its own commit with its tests green
 
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | Builders and the Codex place | a. the count: `ci-fixer`, free times, refusal and idle line; b. `codex-refused` and who takes a card; c. `built` for a hotfix |
-| 2 | Light and Turbo merge into Normal | a. `pcBusy`, `stories` from builders, Codex off for a clone; b. two profiles, shortcuts, one set of checks; c. format 26; d. texts |
+| 1 | Builders and the Codex place | 3 |
+| 2 | Light and Turbo merge into Normal | 4 |
+
+Build items:
+- Part 1: a. the count: `ci-fixer`, free times, refusal and idle line; b. `codex-refused` and who takes a card; c. `built` for a hotfix.
+- Part 2: a. `pcBusy`, `stories` from builders, Codex off for a clone; b. two profiles, shortcuts, one set of checks; c. format 26; d. texts.
 
 Part 1 works without part 2. Part 2 needs part 1: without the count, Light's old rule has no replacement.
 
 ## Touches
 **Files and callers**: data file, Per place and Files and callers.
-**Gone or changed**: gone: `work.default`, the profiles `light` and `turbo`, the modes Light and Turbo; changed: `<n> builders run` (Refusals).
+**Gone or changed**: gone: `work.default`, `work.profiles.light`, `work.profiles.turbo` (with them the modes Light and Turbo), `mode: "Light"` (the heavy slot's argument); changed: `<n> builders run` (Refusals).
 **Old tests**: data file. About 70 test files name Light or Turbo; the test-writer lists each one before the build.
 **Lanes**: those the files select (not tried). **Build items**: 7.
 **In flight**:
@@ -164,6 +168,17 @@ Rules (unit tests): `stories` for 0 to 8 builders, with a saved number, with a p
 
 ## Critique
 Read 27-12 at 3636bde61: 10 findings, all taken. Values 3 to 7, 10 and 14 changed; one migration rule replaced a table of cases. Not read again since. Earlier findings: git, e7170a0df.
+
+- 1: Codex turned off with a finished job locks the story out → Spec value 4
+- 2: a clone's numbers change silently when its profile is not the project's → Spec value 7
+- 3: the state step lacks the old config and is not safe to retry → Spec value 7
+- 4: `trickster work normal` does not end Away today; shortcuts during `night` → Spec value 6
+- 5: which profile PC busy belongs to → Spec value 3
+- 6: stories from builders does nothing under a project's own cap → Spec value 5
+- 7: drop the heavy slot's mode test instead of passing a new limit → Spec value 3
+- 8: the spec does change Away and night runs → Spec value 10
+- 9: a saved `heavy` or `priority` is lost against PC busy → Spec value 7
+- 10: tests already on the branch contradict this version → Spec value 7 (and others): data file, Test plan
 
 ## Status
 - 26-12: the owner agreed to the version before this one (1 builder in Light). That yes no longer counts: the values changed.

@@ -130,17 +130,44 @@ Read, not run. The branch's tests of the version before (d6a556828) contradict t
 
 | Test file | Do | What | Part |
 |---|---|---|---|
-| `test/story/codex-place.test.js`, `test/ship/hotfix.test.js` | keep | failing tests already on this branch; Light in their setup becomes 1 builder | 1 |
-| `test/unit/agents-per-profile.test.js`, `test/story/agents-per-profile.test.js` | update | places and lines; Light's cases become 1 builder | 1, 2 |
+| `test/story/codex-place.test.js` | keep | failing tests already on this branch; Light in its setup becomes 1 builder | 1 |
+| `test/ship/hotfix.test.js` | keep | failing tests already on this branch; Light in its setup becomes 1 builder | 1 |
+| `test/unit/agents-per-profile.test.js` | update | places and lines; Light's cases become 1 builder | 1, 2 |
+| `test/story/agents-per-profile.test.js` | update | places and lines; Light's cases become 1 builder | 1, 2 |
 | `test/story/start-list.test.js` | update | the pinned `builder runs: #2` line | 1 |
 | `test/story/story-list-safety-rules.test.js` | update | the idle lines pinned by Light and Turbo; Away stays 1 | 1, 2 |
-| `test/unit/work-profiles.test.js`, `test/unit/work-profiles-cap.test.js`, `test/lib/phase2-config.test.js` | update | two profiles; the defaults table | 2 |
+| `test/unit/work-profiles.test.js` | update | two profiles; the defaults table; no `work.default` | 2 |
+| `test/unit/work-profiles-cap.test.js` | update | two profiles; the defaults table | 2 |
+| `test/lib/phase2-config.test.js` | update | the `work.default` refusal and default go; the modes are Normal and Away | 2 |
+| `test/lib/session-settings-rules.test.js` | update | the profiles it resolves and applies are `normal` and `night`; `work.default` stays refused | 2 |
+| `test/unit/git-starts-rules.test.js` | update | an empty `trickster.work` reads as `normal`, not the config's default | 2 |
+| `test/lib/night-run-rules.test.js` | update | "only night carries `until`" is checked on `normal` | 2 |
+| `test/story/recap.test.js` | update | the recap knob is set on `normal` | 2 |
+| `test/helpers/session-settings.js` | update | its probe stops reading the `turbo` profile | 2 |
+| `test/lib/session-settings.test.js` | update | its second profile is `night`; no clone on `turbo` | 2 |
+| `test/lib/session-settings-commands.test.js` | keep | loads the helper only; run it | 2 |
+| `test/lib/session-settings-guards.test.js` | keep | loads the helper only; run it | 2 |
+| `test/lib/session-settings-readers.test.js` | keep | loads the helper only; run it | 2 |
+| `test/unit/old-settings-out.test.js` | keep | loads the helper only, its own profiles are `normal` and `night`; run it | 2 |
+| `test/unit/ready-sets-rules.test.js` | update | its profile list is `normal` | 2 |
+| `test/unit/points-rules.test.js` | update | `pointsDays` is checked on `normal` | 2 |
+| `test/unit/work-profiles-cleanup.test.js` | update | the cleanup knob is checked on `normal` | 2 |
+| `test/unit/work-profiles-ready.test.js` | update | `partItems` is checked on `normal` | 2 |
 | `test/lib/heavy-slot*.test.js` | update | the limit comes from PC busy | 2 |
-| `test/lib/ready-sets.test.js`, `test/install/setup-asks.test.js` | update | the sets write to `normal` | 2 |
+| `test/lib/heavy-slot.test.js` | update | no `mode` argument; the limit comes from PC busy | 2 |
+| `test/lib/heavy-slot-sharing.test.js` | update | no `mode` argument | 2 |
+| `test/lib/slots-follow-machine.test.js` | update | no `mode` argument | 2 |
+| `test/ship/ship-gates.test.js` | update | the held slot's limit comes from the settings, not `mode` | 2 |
+| `test/lib/ready-sets.test.js` | update | the sets write to `normal` | 2 |
+| `test/install/setup-asks.test.js` | update | the sets write to `normal` | 2 |
 | `test/story/spec-ready-light.test.js` | update | a gap stops at 1 builder too; the warning stays for a saved `warn` | 2 |
 | `test/story/story-facts-by-check.test.js` | update | its project sets `builders` 0 | 2 |
-| `test/story/workflow-map.test.js`, `test/unit/workflow-map-events.test.js`, `test/unit/workflow-self-fixes.test.js`, `test/ship/next-step-local.test.js` | update | names and lines on Light | 2 |
-| `test/codex/codex-job-kinds.test.js`, `test/ship/ship-gates.test.js`, `test/story/review-release.test.js` | keep | run them: a start or ship default may read differently | 1, 2 |
+| `test/story/workflow-map.test.js` | update | names and lines on Light | 2 |
+| `test/unit/workflow-map-events.test.js` | update | names and lines on Light | 2 |
+| `test/unit/workflow-self-fixes.test.js` | update | names and lines on Light | 2 |
+| `test/ship/next-step-local.test.js` | update | names and lines on Light | 2 |
+| `test/codex/codex-job-kinds.test.js` | keep | run it: a start default may read differently | 1, 2 |
+| `test/story/review-release.test.js` | keep | run it: a ship default may read differently | 1, 2 |
 
 ## Status
 In `light-one-builder.md`.
