@@ -120,6 +120,7 @@ Critic: spec-reviewer 27-12 at b15b57770, 6 findings
 - 4: GitHub story branches need no code, only one hand step → owner: yes 28-12
 - 5: Unlinked folders hold ignored files, so the sweep must not reach them → Spec value 4
 - 6: The overlap change and the large test files serve nothing left → owner: yes 28-12
+Owner: agreed 28-12, values 9421520e, main 1b8c84812
 
 ## Status
 Cut to one part and agreed in chat 28-12; no Owner mark yet. Nothing built, nothing deleted.
