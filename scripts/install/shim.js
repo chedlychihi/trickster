@@ -9,6 +9,8 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const RUNNER = "trickster-shim.js";
+// Older refreshes overwrite RUNNER; Windows must keep starting the runner that clears the raw command line.
+const WIN_RUNNER = "trickster-shim-win.js";
 // Match bin/trickster.cmd: cmd resumes an updated old shim at byte 45, where an exit prevents running a suffix.
 // Capture line breaks, then disable delayed expansion so ! survives; the runner checks before an older pin can run.
 const CMD = [
@@ -20,7 +22,7 @@ const CMD = [
   "setlocal enabledelayedexpansion",
   'set "TRICKSTER_RAW=!cmdcmdline!"',
   "setlocal disabledelayedexpansion",
-  `node "%~dp0${RUNNER}" %*`,
+  `node "%~dp0${WIN_RUNNER}" %*`,
   "exit /b %errorlevel%",
   "",
 ].join("\r\n");
@@ -65,7 +67,7 @@ const entryOf = (text, home) => text.replace(/%USERPROFILE%/gi, home).replace(/[
 
 function targets({ home, platform = process.platform }) {
   const dir = path.join(home, ".trickster", "bin");
-  return { dir, file: path.join(dir, platform === "win32" ? "trickster.cmd" : "trickster") };
+  return { dir, file: path.join(dir, platform === "win32" ? "trickster.cmd" : "trickster"), runner: path.join(dir, platform === "win32" ? WIN_RUNNER : RUNNER) };
 }
 
 /** Adds `dir` to the user Path once (rtk's install shares this step); true when it was written */
@@ -89,9 +91,9 @@ function removeFromPath(dir, { home, registry = userPath, broadcast = broadcastC
 
 /** Writes the shim; on Windows adds its folder to the user Path once. Returns { file, dir } */
 function installShim({ home = require("node:os").homedir(), platform = process.platform, registry = userPath, broadcast = broadcastChange } = {}) {
-  const { dir, file } = targets({ home, platform });
+  const { dir, file, runner } = targets({ home, platform });
   fs.mkdirSync(dir, { recursive: true });
-  fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
+  fs.copyFileSync(path.join(__dirname, "shim-run.js"), runner);
   if (platform === "win32") {
     fs.writeFileSync(file, CMD);
     addToPath(dir, { home, registry, broadcast });
@@ -101,9 +103,9 @@ function installShim({ home = require("node:os").homedir(), platform = process.p
 
 /** Removes the shim files and its folder from the user Path (other entries kept). Returns { file, dir } */
 function removeShim({ home = require("node:os").homedir(), platform = process.platform, registry = userPath, broadcast = broadcastChange } = {}) {
-  const { dir, file } = targets({ home, platform });
+  const { dir, file, runner } = targets({ home, platform });
   const current = platform === "win32" ? registry.get() : null; // read first: an unreadable Path removes nothing
-  for (const name of [file, path.join(dir, RUNNER)]) fs.rmSync(name, { force: true });
+  for (const name of new Set([file, runner, path.join(dir, RUNNER)])) fs.rmSync(name, { force: true });
   try { fs.rmdirSync(dir); } catch { /* not empty or gone: left as it is */ }
   // rtk's hook needs the folder on the PATH: it stays while rtk is installed (a record or the program)
   const rtk = fs.existsSync(path.join(home, ".trickster", "rtk.json")) || fs.existsSync(path.join(dir, platform === "win32" ? "rtk.exe" : "rtk"));
@@ -113,16 +115,15 @@ function removeShim({ home = require("node:os").homedir(), platform = process.pl
 
 /** `trickster update` (#275): refreshes an installed runner and Windows launcher; no shim, nothing written; never the user Path */
 function refreshShim({ home = require("node:os").homedir(), platform = process.platform } = {}) {
-  const { dir, file } = targets({ home, platform });
+  const { file, runner } = targets({ home, platform });
   if (!fs.existsSync(file)) return;
-  fs.copyFileSync(path.join(__dirname, "shim-run.js"), path.join(dir, RUNNER));
+  fs.copyFileSync(path.join(__dirname, "shim-run.js"), runner);
   if (platform === "win32") fs.writeFileSync(file, CMD);
 }
 
 /** doctor's note when an installed runner or Windows launcher differs from this package's, else null */
 function shimNote({ home = require("node:os").homedir(), platform = process.platform } = {}) {
-  const { dir, file } = targets({ home, platform });
-  const runner = path.join(dir, RUNNER);
+  const { file, runner } = targets({ home, platform });
   if (!fs.existsSync(file)) return null;
   const bytes = (name) => { try { return fs.readFileSync(name); } catch { return null; } };
   const staleRunner = !bytes(runner)?.equals(bytes(path.join(__dirname, "shim-run.js")));

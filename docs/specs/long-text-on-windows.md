@@ -47,9 +47,9 @@ Leaving and off: none: no variable or file is left behind
 ## Touches
 **Files and callers**:
 - `bin/trickster.cmd`: `setlocal enabledelayedexpansion`, `set "TRICKSTER_RAW=!cmdcmdline!"`, `setlocal disabledelayedexpansion`, then `node`; matches the installed launcher, including the exit at byte 45.
-- `bin/trickster.js`: first in `main()`, reads and deletes `TRICKSTER_RAW`. It exits 1 when the value holds a line break and names `trickster` or `trickster.cmd`, never just part of a longer name; the refusal never prints the raw line.
+- `bin/trickster.js`: first in `main()`, reads and deletes `TRICKSTER_RAW`. It exits 1 when the value holds a line break and names `trickster` or `trickster.cmd`, using `(?<![\w.-])trickster(?:\.cmd)?(?=["\s]|$)` so command prefixes and paths match while longer names do not; the refusal never prints the raw line.
 - `scripts/install/shim-run.js`: the same check first in `main()`, before project lookup, `git` and the pinned CLI. The runner is copied alone, so it cannot load a package helper; a test keeps its check equal to the CLI's.
-- `scripts/install/shim.js`: `installShim` writes the same three lines; `refreshShim` rewrites the `.cmd` too; `shimNote` compares it. Callers: `scripts/install/update.js`, `trickster doctor`, `trickster setup --shim`.
+- `scripts/install/shim.js`: `installShim` and `refreshShim` write `trickster-shim-win.js` before the Windows `.cmd`; `shimNote` compares that runner and launcher; `removeShim` removes both runner names. Other systems keep `trickster-shim.js` and their shell launcher. Callers: `scripts/install/update.js`, `trickster doctor`, `trickster setup --shim`.
 
 **Gone or changed**: changed `refreshShim` (it also rewrites the `.cmd`)
 **Old tests**:
@@ -101,9 +101,15 @@ Loop: none: a refusal opens nothing that needs closing
 Owner: recommended answers, unattended 27-12, values bedc85b8, main f47d7d2de
 
 ## Rollout
-- `trickster update` rewrites an installed shim's `.cmd` and runner, so old shims are repaired; `trickster doctor` notes either stale file.
-- `cmd` reads a running batch file by position. The new launcher exits at byte 45 when an update resumes the old shim; verified in a fresh temp project with a local tagged source.
-- The refreshed runner covers older pinned copies too: it checks and deletes `TRICKSTER_RAW` before `git` or the pinned CLI starts. Reverting the change and running `trickster setup --shim` undoes it.
+Setup and update repair an installed Windows shim without exposing its checked runner to an older runner-only refresh.
+
+| Part | Current behavior |
+|---|---|
+| Windows install and refresh | Write `trickster-shim-win.js` before the `.cmd` starts it; doctor notes either stale active file. |
+| Older pinned copies | The new launcher starts the checked runner, which deletes `TRICKSTER_RAW` before `git` or the pinned CLI starts. An older runner-only refresh writes `trickster-shim.js`, which this launcher never starts. |
+| Updating through an old launcher | `cmd` resumes a running batch file by position; the exit at byte 45 ends the replaced old launcher cleanly. |
+| Removal and other systems | Removal cleans both Windows runner names; other systems keep their existing runner name and shell launcher. |
+| Rollback | Reinstalling an old launcher removes this protection; runner-name isolation covers older runner-only refreshes. |
 
 ## Contract
 Added: one refusal line on stderr, exit 1, with only the instruction to put the text on one line; environment variable `TRICKSTER_RAW` between the `.cmd` and its first node process. No child of the CLI or runner inherits the variable; verbs, config and saved state are unchanged.
@@ -117,11 +123,11 @@ Journey cut text (test/install/cmd-long-text.test.js), Windows only, through the
   5. An old shim, then refresh → the `.cmd` is rewritten and refuses a cut text.
   6. An update started through the old shim → ends cleanly, runs once.
   7. Plain `trickster` through `cmd /c` and Node `shell: true` → refused; longer program names with a line break elsewhere → allowed.
-  8. A fresh temp project with an installed launcher and older pinned CLI → cut text refused before any child starts; a one-line call reaches the pin with no raw variable in either child's environment.
-Rules (unit tests): an empty or unset variable runs the command; both checks stay equal and delete the variable before children; `shimNote` flags an old `.cmd`; launcher bytes match, use CRLF and keep the exit at byte 45.
+  8. A fresh temp project with an installed launcher and older pinned CLI, followed by an older runner-only refresh → cut text refused before any child starts; a one-line call reaches the pin with no raw variable in either child's environment.
+Rules (unit tests): an empty or unset variable runs the command; both checks stay equal and delete the variable before children; prefixes `&&`, `|`, `(` and `@` and either path separator match, while `my-trickster`, `x.trickster` and `tricksters` do not; `shimNote` flags stale or missing active files; install and refresh write the runner before the launcher; removal cleans both runner names; launcher bytes match, use CRLF and keep the exit at byte 45.
 Test files: `test/install/cmd-long-text.test.js`, `test/install/setup-install-shim.test.js`
 
 ## Status
-Built and verified on Windows: all 25 tests pass, including the original 20 and five new regressions. A real installed launcher in a fresh temp project refuses cut text before an older pinned CLI starts, and no child inherits the raw variable on an accepted call.
+Built and verified on Windows: all 27 tests pass, retaining the original 25 with extended regressions and two new tests. A real installed launcher in a fresh temp project survives an older runner-only refresh, refuses cut text before any child starts, and passes no raw variable to children on an accepted call.
 
 Open: none within the stated scope; `npx` and calls above about 8,100 characters remain excluded.

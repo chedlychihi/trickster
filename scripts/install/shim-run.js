@@ -12,7 +12,7 @@ function fail(message) { process.stderr.write(`trickster: ${message}\n`); return
 function main() {
   const raw = process.env.TRICKSTER_RAW;
   delete process.env.TRICKSTER_RAW;
-  if (/[\r\n]/.test(raw || "") && /(?:^|[\\/"\s])trickster(?:\.cmd)?(?=["\s]|$)/i.test(raw)) {
+  if (/[\r\n]/.test(raw || "") && /(?<![\w.-])trickster(?:\.cmd)?(?=["\s]|$)/i.test(raw)) {
     process.stderr.write("Nothing was saved: Windows cut this text at its first line break. Put it on one line.\n");
     return 1;
   }
