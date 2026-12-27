@@ -26,7 +26,7 @@ function startLines(agents, only) {
 }
 
 const NAMES = ["light", "normal", "turbo", "night"];
-const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
+const PLAN_DEFAULTS = { cleanup: "on", waitDays: 7, messageLines: 6, chatTitles: "off", partItems: 4, partLines: 150, quietMinutes: 10, collectQuietMinutes: 30, archiveDays: 14, pointsDays: 14, recap: "auto", maxMemory: 40 };
 const DEFAULTS = {
   default: "normal", awayMerge: "any",
   profiles: {
@@ -57,6 +57,7 @@ const knobs = { type: "object", required: [], keys: { builders: { type: "integer
   partItems: { type: "integer", min: 0 }, // #987: build items a spec part may have; 0: no parts check
   partLines: { type: "integer", min: 0 }, // #1427: estimated code lines over which a spec proposes parts; 0: off
   quietMinutes: { type: "integer", min: 0, max: 240, direction: "any" }, // #983: minutes an agent or background command is quiet before the orchestrator asks; 0: off
+  collectQuietMinutes: { type: "integer", min: 1, max: 240 }, // #1283: an agent quiet this long no longer blocks a Codex collect
   recap: { type: "enum", values: ["auto", "ask"], direction: "any" }, // #1010: ask: the recap only on request
   archiveDays, // #1175: a story done this many days keeps only its row in stories.json; 0: nothing more is archived
   pointsDays, // #689: an open point unchecked this many days is checked before its story starts; 0: off

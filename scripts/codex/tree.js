@@ -173,25 +173,39 @@ function holderOf(main, branch) {
 }
 
 /**
+ * #1283 value 3: throws while an agent on the story still works: a live background command of its own, or life
+ * (start, last tool, logged call) within the profile's `collectQuietMinutes`. A list that cannot be read refuses (#1184).
+ */
+function freeOfAgents(root, store, storyId) {
+  const list = require("../story/worktree-below").agentsOf({ state: store.dir });
+  if (!list) throw new Error(`the agent list cannot be read: ${path.join(store.dir, "agents-active.json")}`);
+  const { rowsOf, listed, callsOf } = require("../story/agent-pulse");
+  const now = Date.now(), rows = rowsOf(store.dir, now), calls = callsOf(store.dir);
+  const limit = require("../lib/workflow-mode").profileOf(root, store.config).collectQuietMinutes;
+  for (const one of list) {
+    if (one.cloud || !new RegExp(`^#${storyId}(?!\\d)`).test(String(one.job))) continue;
+    const seen = [one.since, one.doingAt, ...calls.filter((call) => call.agentId && call.agentId === one.agentId).map((call) => call.at)];
+    const quiet = Math.max(0, Math.floor((now - Math.max(...seen.map((at) => Date.parse(at)).filter(Number.isFinite))) / 60000));
+    const runs = rows.some((row) => row.agentId && row.agentId === one.agentId);
+    if (runs || (listed(one, [], now) && quiet < limit)) throw new Error(`A ${one.role || "local"} agent still runs on the story (${one.job}, quiet ${quiet} min). Wait for it to finish, then collect again`);
+  }
+}
+
+/**
  * R5 (#1123): the story's branch moves to `head`, in the checkout that holds it (`merge --ff-only`) or by its ref, made
  * when missing; nothing pushed. `tip` is the branch as it was checked, `before` runs right before the move.
  * `from` is a repo with `head`.
  */
-function fastForward(main, branch, from, head, jobHeadSha, agents, storyId, { tip, before }) {
+function fastForward(main, branch, from, head, jobHeadSha, storyId, { tip, before }) {
   git(main, ["fetch", "--no-tags", "--", from, head]);
   const own = tipOf(main, branch), dir = holderOf(main, branch);
   const both = bothText(branch, own, jobHeadSha);
   if (own !== tip) throw refusal(`The story's branch moved while the lanes ran; ${both}. Run trickster codex collect ${storyId} again`);
-  if (dir) {
-    if (isDirty(dir)) throw refusal(dirtyText(both));
-    const real = (folder) => { try { return fs.realpathSync.native(folder); } catch { return String(folder); } };
-    const busy = agents.find((one) => !one.cloud && (new RegExp(`^#${storyId}(?!\\d)`).test(String(one.job)) || (one.worktree && real(one.worktree) === real(dir))));
-    if (busy) throw new Error(`A ${busy.role || "local"} agent still runs on the story (${busy.job}); ${both}. Wait for it to finish, then collect again`);
-  }
+  if (dir && isDirty(dir)) throw refusal(dirtyText(both));
   before();
   if (dir) git(dir, ["merge", "--ff-only", "-q", head]);
   else git(main, ["update-ref", `refs/heads/${branch}`, head, tip || "0".repeat(head.length)]);
 }
 
-module.exports = { fastForward, git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead,
+module.exports = { fastForward, freeOfAgents, git, snapshot, sameTree, clone, changes, changeSet, gitPrint, checkGitSetup, jobHead,
   tipOf, holderOf, isDirty, bothText, dirtyText, wayOut, refusal };

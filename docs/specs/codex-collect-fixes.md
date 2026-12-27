@@ -201,4 +201,4 @@ Owner: agreed 27-12, values c4cd3c08, main 98aa88c1a
 
 ## Status
 
-27-12: specced, critic taken in; question 1 answered yes. Part A built. Part B: tests first, not built.
+27-12: specced, critic taken in; question 1 answered yes. Part A built. Part B built.
