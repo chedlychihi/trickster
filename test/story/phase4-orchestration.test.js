@@ -154,6 +154,8 @@ test("guided-collab: a wish said as \"X should …\" is an idea too, and its lin
   for (const prompt of ["it should work now", "that should do", "the tests should be green", "what should we do next", "which one should come first?", "why should the board wait", "fix this, the button should open the panel", "the board should load faster, right?", "i have no idea why it fails", "show me one more time the idea list"])
     assert.doesNotMatch(promptContext(prompt) || "", idea, prompt);
   assert.match(promptContext("can you fix it? the modal should close on escape.") || "", /feature-build/, "an order keeps its own line");
+  const long = `Please add an export feature. ${"It writes one file per day. ".repeat(30)}`;
+  assert.match(promptContext(long) || "", /feature-build/, "a long order still gets the spec-first line");
   const line = promptContext("what if we add tags?");
   assert.match(line, /an order, a bug, an answer or a plain question is none: ignore this line/, "a wrong match does no harm");
   assert.match(line, /first questions.*same question-tool call/, "the questions come with the play-back");
