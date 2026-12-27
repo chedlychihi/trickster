@@ -1,7 +1,7 @@
 /* the Board's section: one row a thing (docs/specs/pictures/board-cards.css, "rows") */
 .needs>.why{display:block;margin:6px 8px 6px 24px;color:var(--text)}
 .s4 .s-body.k-needs{padding:0 16px}
-.k-needs .need-in{padding:4px 14px 14px 54px}
+.k-needs .need-in{padding:10px 8px 14px 54px}
 .k-needs .need>summary{display:block;min-height:0;padding:0;border-radius:0}
 .k-needs .need>summary>.sline{display:grid;grid-template-columns:16px minmax(0,1fr) 380px 224px;column-gap:40px;height:50px;padding:0 8px 0 24px}
 /* the hint's holder is never shown here and took a column: the button wrapped under the line, and the head shifted on open (#1316) */

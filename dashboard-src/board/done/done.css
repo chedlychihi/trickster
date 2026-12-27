@@ -81,5 +81,5 @@
 
 .done-open>[data-chevron]{position:absolute;left:1px;top:50%;margin-top:-7px}
 .done-open>[data-chevron] svg{width:14px}
-.done-half>.scroll{transition:max-height var(--t-open) var(--ease)}
+.done-half>.scroll[data-grow]{transition:max-height var(--t-open) var(--ease)}
 .went-b .done-open>[data-chevron]{position:static;margin:0}

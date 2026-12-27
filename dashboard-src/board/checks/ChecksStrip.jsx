@@ -17,7 +17,7 @@ import { useDone, useMoves } from "../../shared/motion.js";
 import { plural, span, titleOf } from "../../shared/words.js";
 import { cutTitle } from "../../shared/title.js";
 
-const ROW = 51, CLOSED = 20;
+const CLOSED = 20;
 const RANK = { red: 0, running: 1, green: 2 };
 const TONE = { red: "red", running: "work", green: "green" };
 const MARK = { red: ["bad", "✕", "Failed"], running: ["work", "", "Running"], green: ["ok", "✓", "Passed"] };
@@ -65,12 +65,11 @@ function viewOf(row, part) {
   return { say, lines: got.lines, test: got.test };
 }
 
-function Panel({ row, off, stop, reread, onHeight }) {
+function Panel({ row, off, stop, reread }) {
   const start = row.parts.find((part) => part.state === "red" && part.name === row.failed) || row.parts.find((part) => part.state === "red") || row.parts.find((part) => part.state === "running") || row.parts[0];
-  const [chosen, setChosen] = useState(null), [copied, setCopied] = useState(""), box = useRef(null);
+  const [chosen, setChosen] = useState(null), [copied, setCopied] = useState("");
   const part = row.parts.find((one) => one.name === chosen) || start;
-  useLayoutEffect(() => { onHeight(box.current?.offsetHeight || 0); });
-  if (!part) return <div class="pn" ref={box} />;
+  if (!part) return <div class="pn" />;
   const first = (one) => (one.state === "red" ? 0 : one.state === "running" ? 1 : 2);
   const shown = [...row.parts].sort((a, b) => first(a) - first(b)); // every one of them; the list scrolls
   const move = (event) => {
@@ -89,7 +88,7 @@ function Panel({ row, off, stop, reread, onHeight }) {
     {row.source === "GitHub" ? url && <a class="btn" data-small href={url} target="_blank" rel="noreferrer">Open on GitHub</a>
       : <><a class="btn" data-small href={`/checks?run=${encodeURIComponent(row.id)}`}>Full log</a>{row.state === "running" && <Button control="stop-check" small tone="red" off={off} onClick={() => stop(row.id)} />}</>}
   </>;
-  return <div class="pn" ref={box}>
+  return <div class="pn">
     <ul onKeyDown={move}>
       {shown.map((one) => <li key={`${one.name} ${row.parts.indexOf(one)}`}><button type="button" data-lane={one.name} data-status={one.state} aria-pressed={one === part} onClick={() => setChosen(one.name)}><Mark state={one.state} /><span title={one.name}>{one.name}</span><small>{partTime(one)}</small></button></li>)}
     </ul>
@@ -97,14 +96,14 @@ function Panel({ row, off, stop, reread, onHeight }) {
   </div>;
 }
 
-function Row({ row, open, toggle, off, stop, reread, onHeight }) {
+function Row({ row, open, toggle, off, stop, reread }) {
   const text = progressOf(row);
   return <Opener keep class="c-ck row-line" data-check={row.key} open={open} onOpen={toggle} endSign head={<>
       <StoryLine own id={row.story ?? null} title={nameOf(row)} full={fullOf(row)} lead={<span class="ck-tile" data-state={row.state}><Mark state={row.state} /></span>} facts={[row.story && `#${row.story}`]} />
       <span class="prog"><span class="segs" role="img" aria-label={text}>{row.parts.map((part, at) => <i key={at} data-tone={TONE[part.state]} />)}</span><span class={row.state === "red" ? "t-bad" : undefined}>{text}</span></span>
       <span class="src"><span class="ck-src"><Icon name={row.source === "GitHub" ? "branch" : "activity"} size={15} /></span><span class="b"><span>{row.source}</span><span>{timeOf(row)}</span></span></span>
     </>}>
-    <Panel row={row} off={off} stop={stop} reread={reread} onHeight={open ? onHeight : () => {}} />
+    <Panel row={row} off={off} stop={stop} reread={reread} />
   </Opener>;
 }
 
@@ -136,8 +135,7 @@ function useOpenRow() {
 
 export function ChecksStrip({ meta, store, off }) {
   const rows = rowsOf(meta), size = useRows("checks", rows.length);
-  const { open, toggle, first: openFirst } = useOpenRow(), [heights, setHeights] = useState({}), [shown, setShown] = useState(false);
-  const measured = (key, height) => setHeights((was) => (was[key] === height ? was : { ...was, [key]: height }));
+  const { open, toggle, first: openFirst } = useOpenRow(), [shown, setShown] = useState(false);
   useLayoutEffect(() => { if (shown) openFirst(rows); }, [shown, rows.length > 0]); // never again as a check leaves the list
   const moves = useMoves({ checks: rows.map((row) => row.key) }, { attr: "data-check" });
   const [ask, setAsk] = useState(null), [error, setError] = useState("");
@@ -160,8 +158,8 @@ export function ChecksStrip({ meta, store, off }) {
   return (
     <Section name="checks" title="Checks" strip red={reds > 0} inert={!rows.length} answer={answer} bar={rows.length > 0 && <Segments tones={rows.map((row) => TONE[row.state])} />}
       caption={caption} lead={{ closed: lead }} onOpen={setShown} size={rows.length ? size : null} sizeSay={`${shownOf(rows.length, size.value)} of ${rows.length} rows`}>
-      {rows.length > 0 && <div ref={moves}><CutList count={rows.length} rows={size.value} row={ROW} extra={rows.reduce((sum, row) => sum + (open.includes(row.key) ? heights[row.key] || 0 : 0), 0)}>
-        {rows.map((row) => <Row key={row.key} row={row} open={open.includes(row.key)} toggle={() => toggle(row)} off={off} stop={setAsk} reread={reread} onHeight={(height) => measured(row.key, height)} />)}
+      {rows.length > 0 && <div ref={moves}><CutList count={rows.length} rows={size.value}>
+        {rows.map((row) => <Row key={row.key} row={row} open={open.includes(row.key)} toggle={() => toggle(row)} off={off} stop={setAsk} reread={reread} />)}
       </CutList></div>}
       {error ? <p class="err" data-reason>{error}</p> : null}
       {ask && (

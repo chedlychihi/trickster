@@ -150,7 +150,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Rule | Text |
 |---|---|
 | Footer | "n more" when rows are cut (n = rows not in view below); a click scrolls on by one view, focus to the first new row; at the end "Back to top". All in view: none. Never hides one single row: that row is shown |
-| Height | as high as its content up to its rows, then the list scrolls inside; whole rows only |
+| Height | as high as its first rows as drawn plus what is open, then the list scrolls inside (`one-list-behaviour.md`, #1413) |
 | Rows | Checks, Reports 5; Agents 600 px |
 | Scrolled | 10 px shade under the header |
 | Live update | scrolled or a row open: order stays, only counts change |
