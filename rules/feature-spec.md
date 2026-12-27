@@ -12,7 +12,8 @@ Every new feature or behaviour change starts with a short spec, built **with the
 - **Order: draft, critic, Q&A**: the main conversation drafts the spec from the code and the scope answers, commits it on the story's branch; the `trickster:spec-reviewer` (critic) reads that commit, reports at most 8 findings, its stop records the `critiqued` fact; each finding gets a line in `## Critique` (`→ Spec value <n>`, `declined: <reason>` or `owner: <answer>`); then the Q&A round (one for a fix, full for a feature or risky work), its open points from those lines. The owner's yes is written down with `trickster story spec-ready <id> --agreed`: it adds `Owner: agreed <dd-mm>, values <hash8>, main <sha9>`, commits it and records the fact. The agreeing round shows `## Parts`, journeys, reuse and screens; `spec-ready <id>` lists what would stop a build. A value added or reversed after the critique gets a last read by a new `trickster:spec-reviewer`. No job card, test-writer, builder or Codex job starts before it; a changed `## Spec values` asks the critic and one question, before and after. Stale (a merge since `main` touched its area: `spec-ready <id> --changes`): nothing affected → `--still-right "<why>"`, no question; else a round.
 - **Unattended (night run or Away)**: the critic still runs, open points take the recommended option, the line reads `Owner: recommended answers, unattended <dd-mm>, values <hash8>` (`trickster story spec-ready <id> --unattended`); the return report lists those points.
 - **In the draft**: `## Use cases` and `## User journeys` from the code and the request; the Q&A round asks what is
-  wrong or missing.
+  wrong or missing. A bug fix states one
+  `Use case:` line in its head: the use case it breaks.
 - **Short rounds of 3-4 questions** (fewer for a small change, more for a shared concept): goal and daily use; flow
   and screens; who may do what, abuse, races; lifecycle, settings, notifications; reuse and refactor; edge cases and
   failures; for a UI, a UX round (rough looks beside 3-5 references of the same use case) and a quality-of-life
@@ -23,8 +24,7 @@ Every new feature or behaviour change starts with a short spec, built **with the
   the spec's `Targets:` line carries its SHA when the owner confirms. A screen story without a target or reference:
   `trickster:ux-reviewer` before the spec is final: section sheets, plus `ui.reference`'s screen when set; way: `orchestrate/ux-draw`. The owner says what is off in Q&A. Never ship a mock-up as product code.
 - **Never ask** what the rules decide, technical choices or exact wording: pick the default, name it in the summary.
-- After the rounds: a summary of one line per template section, one line on what the tests will check (the Test
-  plan, decided from the answers, never asked), the spec file and its pictures sent (rule `chat-messages`, point 3), and one last question: build it / change something. The last round
+- After the rounds: a summary of one line per template section, one line on what the tests will check, the spec file and its pictures sent (rule `chat-messages`, point 3), and one last question: build it / change something. The last round
   also asks "you'd accept when…" (multi-select): the picks go into the spec and the card's `Done when`.
 - Same Q&A outside a spec: two designs, before a risky action (live data, a migration, a
   deletion, someone else's branch), after each refine round, and to pick review findings (multi-select).
@@ -32,28 +32,26 @@ Every new feature or behaviour change starts with a short spec, built **with the
 ## Workflow
 
 `trickster:spec-writer` writes specs, small ones you may
-1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md` (`<!-- template: spec v4 -->` first): the filled
-   template, `## Use cases`, `## User journeys`, `## Spec values` (the user's values, word for word; a shared spec's first heading lists its stories as `(#12, #13)`), `## Touches`, `## Alternatives and
-   non-goals`, a `Design probe` section, `## Rollout`, `## Contract`, `## Test plan`, `## Status`. A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full.
+1. **Spec** from the Q&A rounds, written by the writing rule (rule `doc-templates`), saved as `docs/specs/<feature>.md`: the filled
+   template (`## Spec values`: the user's values, word for word; a shared spec's first heading lists its stories as `(#12, #13)`). A fix keeps every heading too: one use case, and `none: <reason of at least 4 words>` for each journey or Design probe label that does not apply; Touches and Contract are filled in full.
    A screen change: compare first, today's screen measured side by side against every target; EVERY difference in
    one Q&A round (take target, keep today's, or a value); answers in `## Compare list`, one line per element/property.
-2. **Critic and checklist** (below) on the spec: the critic always runs, the refinement readers are an offer (skill `feature-build` step 3); risky routes keep
+2. **Critic and checklist** (below) on the spec (skill `feature-build` step 3); risky routes keep
    the security spec review.
 3. **Tests first**: before any feature code the Test plan becomes failing journeys and rule tests, the branch's
    **first commit** ("Tests first: <feature> (failing)": the subject, or a body line under a project's subject form; refused: BLOCKED).
    On the normal route the builder writes the failing tests first; risky routes keep `trickster:test-writer`.
    The hook records its last line `fact: tests-written …` with the failing count; normal and tiny-route cards open before it.
    In Light mode the main conversation builds; `check --light` and ship record `tests-written` and `built`, no forced fact.
-   Risky cards and builder briefs require the test-writer's fact; Codex jobs keep the test-writer.
+   Codex jobs keep the test-writer.
    A visual-only value is screenshot-checked and measured against its target, never unit-tested by reading CSS;
    behaviour still gets tests first.
-4. **Build** until those tests pass.
+4. **Build** until those tests pass; affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so. the card names PC or GitHub.
 5. **Preview at the end**: Claude reads every screen or output itself first and fixes what reads wrong; then the
    user's look (a UI).
    Something a person uses gets **one real run** their way (from the release, through Claude
    Code, a fresh project for an install) before it is done: a fake terminal never replaces it.
-6. **Status**: at each session's end `## Status` says done, next and open.
-7. **PR** at `built`, a feature's too. One feature in flight; never a PR built on another open PR.
+6. **PR** at `built`, a feature's too. One feature in flight; never a PR built on another open PR.
 
 ## Template
 
