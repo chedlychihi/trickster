@@ -78,7 +78,6 @@ test("built recorded by the re-read of a report ships too", T, async (t) => {
 const held = [
   ["the worktree has uncommitted changes", (p) => fs.writeFileSync(path.join(p.wt, "A", "input.txt"), "dirty"), /uncommitted changes/],
   ["another agent works on the story", (p) => { assert.equal(p.agent("test-writer").start().status, 0); }, /agent is still working/],
-  ["a part is open", (p) => { p.story("set", "1", "--done-when", "The change works"); p.story("step", "add", "1", "task", "Part B: the second half", "--serves", "1"); }, /part/i],
 ];
 for (const [name, hold, reason] of held) {
   test(`no ship while ${name}; the story's log says why, once`, T, async (t) => {

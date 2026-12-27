@@ -7,7 +7,7 @@ const WM = require("../lib/workflow-mode");
 
 // the settings files at any depth hold the permission rules (#851)
 const FORBIDDEN = (file) => /^\.github\//i.test(file) || /^trickster\.config\.json$/i.test(file) || /(^|\/)\.claude\/settings(\.local)?\.json$/i.test(file);
-const away = (ctx) => WM.currentMode(ctx.root, ctx.config) === "Away";
+const away = (ctx) => WM.currentMode(ctx.root, ctx.config, Date.now(), ctx.settings) === "Away"; // `settings`: a display passes its kept ones
 
 /** The agent that runs this merge (its name), or null for the main conversation. `words` is the call as typed; merge and train read
  * it once at their start into ctx.caller (#934 R7), since the call log looks only 30 s back */

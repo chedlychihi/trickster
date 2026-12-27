@@ -37,8 +37,9 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, 
     return lines;
   }
   const refs = [String(story.id), refOf(story.id, store.clone())], list = Facts.readFacts(store.factsFile).facts;
+  const counted = require("../story/steps-ship").sinceBuilt(story, list.filter((one) => refs.includes(String(one.story))));
   const called = AC.lookCalled(list, refs, ctx.root); // #1265 value 6
-  const has = (role) => !(role === "security" && called) && (Facts.verdictAt(list, refs, `${role}-reviewer`, head) === "APPROVED" || carry?.roles[role]);
+  const has = (role) => !(role === "security" && called) && (Facts.verdictAt(counted, refs, `${role}-reviewer`, head) === "APPROVED" || carry?.roles[role]);
   // #1265 value 6: after the call the approval is at the head or behind it, so the line names the call, not the distance
   const left = () => (called ? ": a card-reviewer called for a security look" : AC.behind(store, story));
   if (strict && !has("security")) {
@@ -53,12 +54,12 @@ function reviews(ctx, gate, store, story, pr, profile, unread, carry, approved, 
   // Keep the existing approved-fact / owner-accept contract for older stories with no reviewer verdict history.
   const reviewed = story.route?.path === "risky" || Short.reviewedBefore(list, refs, (old) => { const then = Short.pathOf(ctx.root, at, old); return then.why.startsWith("diff not read") || Short.readersOf(then, story) !== null; });
   const opts = { config: gate.config, pr };
-  const accepted = AC.forcedAccept(list, refs, ctx.root, head, opts)
-    || list.some((one) => refs.includes(String(one.story)) && one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === head);
-  if (readers?.includes("security") && !strict && !called && !has("security") && !AC.forcedAccept(list, refs, ctx.root, head, opts)) owes.add("security-reviewer") && lines.push(`PR #${pr.number}: #${story.id} changes a steering text: it needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}`);
+  const accepted = AC.forcedAccept(counted, refs, ctx.root, head, opts)
+    || counted.some((one) => one.kind === "approved" && one.via !== "forced" && String(one.data?.sha).toLowerCase() === head);
+  if (readers?.includes("security") && !strict && !called && !has("security") && !AC.forcedAccept(counted, refs, ctx.root, head, opts)) owes.add("security-reviewer") && lines.push(`PR #${pr.number}: #${story.id} changes a steering text: it needs the security-reviewer's APPROVED at ${sha}${AC.behind(store, story)}`);
   // #1265 value 1: somebody reads every change: a security approval kept over code needs the card-reviewer at this head
   // #1307 value 1: where the profile's review is not none, the first change is read too
-  const wanted = profile.knobs.review !== "none" || reviewed || readers;
+  const wanted = profile.knobs.review !== "none" || reviewed || readers || story.repair; // #1288: a repair is always read
   if (!stale && ((cardAsked && wanted) || carry?.code) && !has("card") && !accepted && !AC.approvedAt(ctx, gate, store, story, pr, { unread: Boolean(unread) }).counts) owes.add("card-reviewer") && lines.push(`PR #${pr.number}: #${story.id} needs the card-reviewer's APPROVED at ${sha}: trickster next ${story.id}`);
   for (const one of AC.openChanges(list, refs, ctx.root, head, opts)) owes.add(String(one.data.role).split("/")[0].replace("isolation-", "security-")) && lines.push(`open CHANGES: ${one.data.role} at ${String(one.data.sha).slice(0, 7)}${one.data.why ? ` (${one.data.why})` : ""}${String(one.data.role).startsWith("isolation-reviewer") ? `: only the security-reviewer's APPROVED at ${sha} answers it` : ""}`);
   return lines;

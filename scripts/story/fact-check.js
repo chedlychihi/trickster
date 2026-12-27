@@ -52,7 +52,7 @@ function factProblem(ctx, id, role, fact, message) {
     const item = list && list.items.find((one) => one.id === id);
     const taken = item && require("./links").takenBranch(list.items, item, data.branch, ctx.store.config);
     if (taken) return { why: taken, ask: `${taken}; report your own story's branch` };
-    if (kind === "built") return proofOf(ctx, { id, role, commit: data.commit, branch: data.branch, message });
+    if (kind === "built") return proofOf(ctx, { id, role, commit: data.commit, branch: data.branch, part: data.part, message });
     if (require("../hooks/agents-status-lib").isTiny(ctx, id)) return {};
     return testsProblem(ctx, data);
   } catch (error) { return { why: `${kind} unreadable: ${error.message}`, ask: null }; }

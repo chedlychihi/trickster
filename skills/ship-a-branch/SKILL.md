@@ -12,8 +12,8 @@ stopped ship, a conflict or a red check. The steps below are what it does, and w
 
 1. Start from a clean, built, approved work branch carrying the story's ref (`trickster story pr-name <id>` prints
    the branch and title: `<clone>-<n>` so the other clone's watcher finds it).
-2. Write the PR body to a file (skill `pr-format`), then run (`--title` and `--body` are required; a part's PR adds
-   `--part <letter>`):
+2. Write the PR body to a file (skill `pr-format`), then run (`--title` and `--body` are required; a part ships
+   with `--part <letter>` to the story's one draft PR; keep the earlier parts in the body):
 
    ```sh
    trickster ship --title "<title>" --body <body.md> --story <id>

@@ -100,7 +100,8 @@ function changeStep(item, change, { now, by = "claude", agent = false, lines = i
     if (change.answer !== undefined) return answerStep({ ...item, nextStep }, steps, at, change.answer, { now, by });
     if (!isFolded(steps[at]) && !change.done && steps[at].done && openSteps(steps) >= MAX_OPEN) return refused(400, tooMany(item.id));
     const { doneAt, doneBy, resolution: oldResolution, ...step } = steps[at];
-    steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : {}) };
+    // #1427: a reopened part counts only builds written after openedAt
+    steps[at] = { ...step, done: Boolean(change.done), ...(change.done ? { doneAt: iso(now), doneBy: by, resolution: resolution("done", {}, by, now) } : { openedAt: iso(now) }) };
   }
   return { item: { ...item, steps, nextStep, needs } };
 }

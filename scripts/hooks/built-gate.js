@@ -36,12 +36,15 @@ function proves(row, value, item) {
  * The proof of a built claim at `commit` (the fact line's; none: the head of the story's branch) → {} (nothing asked),
  * { data } (proven; the built fact's extra fields) or { why, ask } (`ask` null: unreadable, never a reason to refuse)
  */
-function proofOf(ctx, { id, role, commit, branch: named, message }) {
+function proofOf(ctx, { id, role, commit, branch: named, part, message }) {
   if (role !== "builder") return {};
   const cmd = `trickster check --no-post --story ${id}`;
   let sha9 = commit?.slice(0, 9) || "an unknown commit";
   const why = () => `built: no green "${cmd}" at ${sha9} (no green check at ${sha9})`;
   try {
+    const story = ctx.store.read().items.find((one) => one.id === id);
+    const lacking = story && require("../story/steps-ship").partMissing(story, part);
+    if (lacking) return { why: `built: ${lacking}`, ask: lacking };
     const { name, value } = builderCheckOf(ctx.root, ctx.store.config);
     // #973: only light asks no After picture; every other profile does, whatever its builderCheck
     const picturesOf = (branch) => (name === "light" ? null : picturesAsk(ctx, { id, branch, message }));

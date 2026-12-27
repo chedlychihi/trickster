@@ -11,7 +11,7 @@ const STEPS = [
   { id: "no-spec", kind: "step", name: "settle the spec", line: "Say whether the story needs a spec; one that does gets it with skill feature-build.", actor: "the main conversation, with you", skill: "feature-build",
     yours: "answer the spec's questions", inRule: false, after: "specced", settings: [`${P}.refinement`, `${P}.specReady`] },
   { id: "specced", kind: "step", name: "write the spec", line: "Agree a spec (skill feature-build); skill orchestrate runs story, card and agents.", actor: "the main conversation, with you",
-    skill: "feature-build", agent: "spec-reviewer", command: "trickster story spec-ready <id>", yours: null, after: "tests-written", settings: [`${P}.specReady`, `${P}.specCases`, `${P}.partItems`],
+    skill: "feature-build", agent: "spec-reviewer", command: "trickster story spec-ready <id>", yours: null, after: "tests-written", settings: [`${P}.specReady`, `${P}.specCases`, `${P}.partItems`, `${P}.partLines`],
     byRoute: { tiny: { after: "building" } } },
   { id: "not-started", kind: "step", name: "hand it out", line: "Hand the story out through skill orchestrate: its job card first, then the agents.", actor: "the main conversation", skill: "orchestrate",
     command: "trickster story card show <id>", yours: null, after: "tests-written", settings: [`${P}.stories`], byRoute: { tiny: { after: "building" } } },

@@ -181,7 +181,7 @@ function readRefusal(store, item, { route = item.route?.path, git } = {}) {
  * tests-written or built fact goes on; anything unread is held.
  */
 function riskyHeld(store, item, { route = item.route?.path, always = false } = {}) {
-  if (route !== "risky") return null;
+  if (route !== "risky" || (item.repair && require("../ship/main-red").activeRepair(item))) return null; // #1288: a repair has no spec to say yes to
   const away = require("../lib/workflow-mode").currentMode(store.root, store.config) === "Away";
   const night = require("../lib/switches").nightOn(store.root);
   if (!always && !away && !night) return null;
@@ -192,6 +192,30 @@ function riskyHeld(store, item, { route = item.route?.path, always = false } = {
     if (specs.length && specs.every((one) => critiqueOf(one.text)?.owner?.by === "agreed")) return null;
   } catch (error) { process.stderr.write(`warning: #${item.id}: the spec's Owner line was not read (${String(error.message).split("\n")[0].slice(0, 160)})\n`); }
   return "risky: its spec needs your yes";
+}
+
+/**
+ * #1406 (docs/specs/first-round.md): the line that holds a spec draft, at night (`night`: any unattended time) a build too, until
+ * the owner's first round is on the story, or null. An error lets the start pass.
+ */
+function firstRound(store, item, { night }) {
+  if ((item.log || []).some((entry) => entry.type === "decision" && entry.firstRound)) return null;
+  if (item.repair && require("../ship/main-red").activeRepair(item)) return null; // #1288: main's red run says what to restore
+  try {
+    const { facts, worked } = factsOf(store, item);
+    if (worked) return null;
+    const specs = readSpecs(store, findSpecs(store, item).specs);
+    const every = (holds) => specs.length > 0 && specs.every(holds);
+    if (every((one) => critiqueOf(one.text)?.owner?.by === "agreed")) return null;
+    const refs = [String(item.id), refOf(item.id, store.clone())];
+    const read = () => facts.some((one) => ["critiqued", "spec-agreed"].includes(one.kind) && refs.includes(String(one.story)));
+    // the day list alone: another clone has no facts, so the critic's section counts
+    if (!night && (!Cards.needsTests(item, store.config) || read() || every((one) => critiqueOf(one.text)))) return null;
+  } catch (error) {
+    process.stderr.write(`warning: #${item.id}: the first round check failed (${String(error.message).split("\n")[0].slice(0, 160)}); work goes on: run trickster doctor\n`);
+    return null;
+  }
+  return `#${item.id}: no first round: ask 1-3 questions (goal, what you get, what stays out), then: trickster story log ${item.id} --kind decision --first-round --source "<their words; a repair: docs/specs/<x>.md value <n>: <text>>" "<what>"`;
 }
 
 /** The clone's active profile knob: `block` (default) or `warn` */
@@ -214,4 +238,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, riskyHeld, modeOf, SPEC_FILE };
+module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, riskyHeld, firstRound, modeOf, SPEC_FILE };
