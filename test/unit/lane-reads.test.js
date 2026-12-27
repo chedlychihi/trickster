@@ -12,11 +12,9 @@ const { NAMES } = require("../helpers/ci-clock");
 const { put, check } = require("../helpers/lanes");
 const { keys, readSaved } = require("../../scripts/lanes/approval");
 const { makePlan, reachLines } = require("../../scripts/lanes/plan");
-
 const T = { timeout: 300000 };
 const tpls = templateSet();
 test.after(() => { try { tpls.check(); } finally { tpls.dispose(); } });
-
 const HEAD = `"${process.execPath}" --test --test-timeout=60000`;
 const GLOB = "test/lib/*.test.js";
 const LANES = [{ name: "docs", command: `${HEAD} test/docs/d.test.js`, files: ["texts/**"] },
@@ -25,13 +23,11 @@ const LANES = [{ name: "docs", command: `${HEAD} test/docs/d.test.js`, files: ["
 // a .txt, not a skill: a changed steering text also asks the merge gate for a prompt reader
 const SKILL = "texts/x/modes.txt";
 const FROM_ROOT = 'const fs = require("node:fs"), path = require("node:path");\nconst ROOT = path.join(__dirname, "..", "..");\n';
-
 /** a test file that logs its name and, with `read` (a path expression), fails when `phrase` is gone from that file */
 const body = (log, read, phrase) => `${FROM_ROOT}require("node:test")("t", () => {
   fs.appendFileSync(${JSON.stringify(log)}, path.basename(__filename) + "\\n");
   ${read ? `if (!fs.readFileSync(${read}, "utf8").includes(${JSON.stringify(phrase)})) throw new Error("the phrase is gone");` : ""}
 });\n`;
-
 /** A pushed base: lane lib reads the skill (reads.test.js) and has a test that reads nothing; the branch has them merged */
 function project(t, { more = () => ({}), lanes = LANES } = {}) {
   const p = gating(t, { template: tpls, lanes, fallbackLane: "rest" });
@@ -74,7 +70,6 @@ const configEdit = (p) => {
   config.lanes[0].timeoutMinutes = 7;
   return { "trickster.config.json": JSON.stringify(config) };
 };
-
 test("a changed skill text plans _reads for the test of an unplanned lane, and `check --lane _reads` runs only it, red", T, (t) => {
   const p = project(t);
   p.change(NEW_TEXT);
@@ -87,7 +82,6 @@ test("a changed skill text plans _reads for the test of an unplanned lane, and `
   assert.notEqual(run.status, 0, run.out);
   assert.deepEqual(p.took(), ["reads.test.js"], run.out);
 });
-
 test("a changed lane entry of the config plans _reads for the unplanned lane's test that reads the config, and it is red", T, (t) => {
   const p = project(t, { more: (log) => ({ "test/lib/reads.test.js": body(log, 'path.join(ROOT, "trickster.config.json")', '"docs/**never"') }) });
   p.change(configEdit(p));
@@ -97,16 +91,46 @@ test("a changed lane entry of the config plans _reads for the unplanned lane's t
   assert.notEqual(run.status, 0, run.out);
   assert.deepEqual(p.took(), ["reads.test.js"], run.out);
 });
-
-test("a fixture that only writes its own config is not run, and the plan says it may read the changed one", T, (t) => {
-  const own = `${FROM_ROOT}const dir = fs.mkdtempSync("own-");\nfs.writeFileSync(path.join(dir, "trickster.config.json"), "{}");\n`;
-  const p = project(t, { more: () => ({ "test/lib/reads.test.js": own }) });
+test("a root name in 180 tests runs only tests with __dirname or a repository-folder helper", { timeout: 120000 }, (t) => {
+  const p = project(t, { more: (log) => ({
+    ...Object.fromEntries(Array.from({ length: 178 }, (_, i) => [`test/lib/own-${i}.test.js`, 'void "trickster.config.json";\n'])),
+    "test/helpers/root.js": 'module.exports.ROOT = require("node:path").join(__dirname, "..", "..");\n',
+    "test/lib/other.test.js": body(log, 'path.join(ROOT, "trickster.config.json")', '"docs/**never"')
+      .replace(FROM_ROOT, 'const fs = require("node:fs"), path = require("node:path");\nconst { ROOT } = require("../helpers/root");\n'),
+    "test/lib/reads.test.js": body(log, 'path.join(ROOT, "trickster.config.json")', '"docs/**never"'),
+  }) });
   p.change(configEdit(p));
   const { lanes, out } = p.plan();
-  assert.deepEqual(lanes, ["docs"], out);
-  assert.match(out, /may read trickster\.config\.json/);
+  assert.deepEqual(lanes, ["docs", "_reads"], out);
+  const line = out.split("\n").filter((one) => /^may read trickster\.config\.json: .*test files /.test(one));
+  assert.equal(line.length, 1, out);
+  assert.match(line[0], /178 test files name it without a repository folder/);
+  assert.equal(line[0].match(/own-\d+\.test\.js/g)?.length, 3, line[0]);
+  const run = p.check("--lane", "_reads");
+  assert.notEqual(run.status, 0, run.out);
+  assert.deepEqual(p.took(), ["other.test.js", "reads.test.js"], run.out);
 });
-
+test("name matching covers helper, open join, folder walk, concatenation and __dirname alias in a fresh project", { timeout: 120000 }, (t) => {
+  const forms = [
+    ["helper", 'const folder = path.join(__dirname, "..", "..", "skills", "x"); const at = name => path.join(folder, name);', 'at("modes.md")'],
+    ["open", 'const name = "modes.md";', 'path.join(ROOT, "skills", "x", name)'],
+    ["walk", '', 'fs.readdirSync(path.join(ROOT, "skills"))'],
+    ["concat", '', 'ROOT + "/skills/x/modes.md"'],
+    ["alias", 'const HERE = __dirname;', 'path.join(HERE, "..", "..", "skills", "x", "modes.md")'],
+  ];
+  const p = project(t, { lanes: LANES.map((lane) => lane.name === "docs" ? { ...lane, files: ["texts/**", "skills/**"] } : lane), more: (log) => ({
+    "skills/x/modes.md": "the old sentence\n", "skills/y/modes.md": "another file\n", "test/lib/reads.test.js": body(log),
+    ...Object.fromEntries(forms.map(([name, setup, expr]) => [`test/lib/${name}.test.js`,
+      name === "walk" ? `${FROM_ROOT}${expr};\n` : `${FROM_ROOT}${setup}\n${body(log, expr, "old sentence").slice(FROM_ROOT.length)}`])),
+  }) });
+  p.change({ "skills/x/modes.md": "a new sentence\n" });
+  const { out } = p.plan();
+  for (const [name] of forms.filter(([name]) => name !== "walk")) assert.ok(out.includes(`test/lib/${name}.test.js`), out);
+  assert.match(out, /may read skills\/x\/modes\.md: 1 test files walk or list skills\/ \(test\/lib\/walk\.test\.js\)/);
+  const run = p.check("--lane", "_reads");
+  assert.notEqual(run.status, 0, run.out);
+  assert.deepEqual(p.took(), ["alias.test.js", "concat.test.js", "helper.test.js", "open.test.js"], run.out);
+});
 test("a folder walk and a helper read are printed, not run, and a lane without a test list is named unknown", T, (t) => {
   const tool = { name: "tool", command: `"${process.execPath}" "A.js"`, files: ["tool/**"] };
   const p = project(t, { lanes: [...LANES, tool], more: () => ({ "texts/y/helped.md": "one\n",
@@ -115,15 +139,15 @@ test("a folder walk and a helper read are printed, not run, and a lane without a
   p.change({ ...NEW_TEXT, "texts/y/helped.md": "two\n" });
   const { lanes, out } = p.plan();
   assert.deepEqual(lanes, ["docs"], out);
-  assert.match(out, /may read texts\/x\/modes\.txt: 1 test files? build paths under texts\/x\//);
+  assert.match(out, /may read texts\/x\/modes\.txt: 1 test files walk or list texts\//);
   assert.match(out, /may read texts\/y\/helped\.md/);
   assert.match(out, /readers unknown: tool/);
 });
-
 test("a scan error is printed, plans the _reads job, and no check ends green: nothing runs", T, (t) => {
-  // a listed test path that is a folder: reading it fails
-  const lanes = [{ ...LANES[0], command: `${LANES[0].command} test/docs/broken.test.js` }, ...LANES.slice(1)];
-  const p = project(t, { lanes, more: () => ({ "test/docs/broken.test.js/inside.txt": "x" }) });
+  const p = project(t);
+  const module = path.resolve(__dirname, "../../scripts/lanes/readers.js");
+  put(p.dir, "unread.cjs", `require(${JSON.stringify(module)}).readersOf = () => () => ({ readers: {}, readLines: ["reads not scanned: EACCES"], unread: "reads not scanned: EACCES" });\n`);
+  p.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS} --require "${path.join(p.dir, "unread.cjs").replace(/\\/g, "/")}"`;
   p.change(NEW_TEXT);
   const { lanes: planned, out } = p.plan();
   assert.deepEqual(planned, ["docs", "_reads"], out);
@@ -135,7 +159,6 @@ test("a scan error is printed, plans the _reads job, and no check ends green: no
     assert.deepEqual(p.took(), [], run.out);
   }
 });
-
 test("a version file whose only change is the version has no readers; another change of it has", T, (t) => {
   const manifest = (name, version) => JSON.stringify({ name, version });
   const p = project(t, { more: (log) => ({ "package.json": manifest("a", "1.0.0"),
@@ -148,7 +171,6 @@ test("a version file whose only change is the version has no readers; another ch
   const second = p.plan();
   assert.match(second.out, /test\/lib\/other\.test\.js/);
 });
-
 test("a reader lane this clone has not approved stops the check before any lane runs", T, (t) => {
   const p = project(t);
   put(p.trust, "approvals.json", "{}");
@@ -160,7 +182,6 @@ test("a reader lane this clone has not approved stops the check before any lane 
   assert.match(run.out, /Unapproved lanes[^]*\blib\b/);
   assert.deepEqual(p.took(), [], run.out);
 });
-
 test("on the local route `check` runs a reader lane alone, stays complete, posts, and saves and reuses no green for it", T, (t) => {
   const p = project(t);
   p.change(SAME_PHRASE); p.push();
@@ -175,7 +196,6 @@ test("on the local route `check` runs a reader lane alone, stays complete, posts
   assert.equal(again.status, 0, again.out);
   assert.ok(p.took().includes("reads.test.js"), `a reader green was reused:\n${again.out}`);
 });
-
 test("on the local route `ship` runs a reader lane and finishes", T, (t) => {
   const p = project(t);
   p.change(SAME_PHRASE);
@@ -183,7 +203,6 @@ test("on the local route `ship` runs a reader lane and finishes", T, (t) => {
   assert.equal(run.status, 0, p.say(run));
   assert.ok(p.took().includes("reads.test.js"), p.say(run));
 });
-
 test("the merge gate runs the reader as the check does and saves no green for it", T, (t) => {
   const p = project(t);
   p.change(SAME_PHRASE); const sha = p.sha(); p.publish();
@@ -192,7 +211,6 @@ test("the merge gate runs the reader as the check does and saves no green for it
   assert.deepEqual(p.took(), ["d.test.js", "reads.test.js"], p.say(run));
   assert.deepEqual(p.entry(sha).lanes, ["docs"]);
 });
-
 test("the merge gate is red and does not merge when a reader is red", T, (t) => {
   const p = project(t);
   p.change(NEW_TEXT); p.publish();
@@ -201,7 +219,6 @@ test("the merge gate is red and does not merge when a reader is red", T, (t) => 
   assert.equal(p.merged(), false, p.say(run));
   assert.deepEqual(p.took(), ["d.test.js", "reads.test.js"], p.say(run));
 });
-
 test("a lane the profile narrows runs its readers too: they are merged into its affected files", T, (t) => {
   const p = journey(t, { prGate: { ci: "github", requiredChecks: NAMES } });
   put(p.main, "test/lib/b.test.js", `${fs.readFileSync(path.join(p.main, "test/lib/b.test.js"), "utf8")}require("node:path").join(__dirname, "..", "..", "tool", "t.js");\n`);
@@ -212,7 +229,6 @@ test("a lane the profile narrows runs its readers too: they are merged into its 
   assert.equal(run.status, 0, run.out);
   assert.deepEqual(p.took(), ["a.test.js", "b.test.js"], run.out);
 });
-
 for (const route of ["check", "merge"]) for (const evidence of ["lane", "files"]) {
   test(`a selected reader lane ignores stale ${evidence} greens in ${route}`, { timeout: 120000 }, (t) => {
     const p = project(t, { lanes: LANES.map((lane) => ({ ...lane, cache: true })) });
@@ -233,7 +249,6 @@ for (const route of ["check", "merge"]) for (const evidence of ["lane", "files"]
     }
   });
 }
-
 test("makePlan reports a config change whose configLanes input was omitted", { timeout: 120000 }, () => {
   const config = { lanes: LANES, fallbackLane: "" };
   const readers = () => ({ readers: {}, readLines: [] });
