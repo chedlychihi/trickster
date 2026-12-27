@@ -136,6 +136,7 @@ Critic: spec-reviewer 27-12 at aa1883e3a, 8 findings
 - 6: findings can push out every case → Spec value 8
 - 7: the baseline does not measure this change → Spec value 9
 - 8: two stale lines → Spec value 10
+Owner: recommended answers, unattended 27-12, values 9c1a44a1, main c77d41abc
 
 ## Open questions
 None. Answered by the recommendation, unattended 27-12: finding 2 (small work too) and finding 6 (cases have their own limit of 5).
