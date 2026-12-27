@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, saveCopy, PIN, ROOT } = require("../helpers/project");
+const { project, saveCopy, PIN, ROOT, shimRunner } = require("../helpers/project");
 const { listFile } = require(path.join(ROOT, "scripts", "story", "store.js"));
 const shim = require(path.join(ROOT, "scripts", "install", "shim.js"));
 
@@ -16,7 +16,7 @@ const NOT_WINDOWS = process.platform !== "win32" && "cmd.exe and its .cmd launch
 const CLI = path.join(ROOT, "bin", "trickster.js");
 const LAUNCHER = path.join(ROOT, "bin", "trickster.cmd");
 const RUNNER = path.join(ROOT, "scripts", "install", "shim-run.js");
-const OLD_SHIM = '@echo off\r\nnode "%~dp0trickster-shim.js" %*\r\n'; // what setup --shim wrote before this fix
+const OLD_SHIM = `@echo off\r\nnode "%~dp0${shimRunner("linux")}" %*\r\n`; // what setup --shim wrote before this fix
 
 const temp = (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "trickster é ü "));
@@ -73,9 +73,9 @@ function olderPinnedProject(t) {
   ].join("\n"));
   const { file, dir } = shim.installShim({ home, platform: "win32", registry: { get: () => null, set: () => {} }, broadcast: () => {} });
   // An older project's refresh copies only its unchecked runner to the shared legacy name.
-  fs.writeFileSync(path.join(dir, "trickster-shim.js"), fs.readFileSync(RUNNER, "utf8").replace(/  const raw[\s\S]*?\r?\n  \}\r?\n/, ""));
+  fs.writeFileSync(path.join(dir, shimRunner("linux")), fs.readFileSync(RUNNER, "utf8").replace(/  const raw[\s\S]*?\r?\n  \}\r?\n/, ""));
   const extra = { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${preload.replace(/\\/g, "/")}"` };
-  return { ...p, file, runner: path.join(dir, "trickster-shim-win.js"), extra, log,
+  return { ...p, file, runner: path.join(dir, shimRunner("win32")), extra, log,
     saved: () => fs.existsSync(saved) ? fs.readFileSync(saved, "utf8") : "",
     children: () => fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [] };
 }
@@ -135,7 +135,7 @@ test("an update started through the old shim rewrites the running .cmd, ends cle
   const file = path.join(dir, "trickster.cmd");
   fs.writeFileSync(file, OLD_SHIM);
   // a made-up runner standing in for `trickster update`: it refreshes the shim that is running it
-  fs.writeFileSync(path.join(dir, "trickster-shim.js"), [
+  fs.writeFileSync(path.join(dir, shimRunner("linux")), [
     'const fs = require("node:fs");',
     'fs.appendFileSync(require("node:path").join(__dirname, "runs.log"), "ran\\n");',
     `require(${JSON.stringify(path.join(ROOT, "scripts", "install", "shim.js"))}).refreshShim({ home: ${JSON.stringify(home)}, platform: "win32" });`,

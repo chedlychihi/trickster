@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { project, saveCopy, PIN, ROOT, gitIn, minimalConfig, DEV_CHANNEL } = require("../helpers/project");
+const { project, saveCopy, PIN, ROOT, gitIn, minimalConfig, DEV_CHANNEL, shimRunner } = require("../helpers/project");
 const { OWNER } = require(path.join(ROOT, "hooks", "pinned.js"));
 
 const FAKE = path.join(__dirname, "..", "helpers", "fake-claude.js");
@@ -62,7 +62,7 @@ test("removeShim takes the shim file and the folder off the user Path, keeping t
   const home = temp(t);
   const reg = fakeRegistry({ value: "C:\\Tools", type: "REG_EXPAND_SZ" });
   const { dir, file } = shim().installShim(options(home, reg));
-  const runners = ["trickster-shim.js", "trickster-shim-win.js"].map((name) => path.join(dir, name));
+  const runners = ["linux", "win32"].map((platform) => path.join(dir, shimRunner(platform)));
   fs.writeFileSync(runners[0], "old runner");
   shim().removeShim(options(home, reg));
   assert.equal(fs.existsSync(file), false);
@@ -117,7 +117,7 @@ function staleShim(t, platform = process.platform) {
   const home = temp(t);
   const reg = fakeRegistry(null);
   const { file, dir } = shim().installShim({ home, platform, registry: reg, broadcast: reg.broadcast });
-  const runner = path.join(dir, platform === "win32" ? "trickster-shim-win.js" : "trickster-shim.js");
+  const runner = path.join(dir, shimRunner(platform));
   fs.writeFileSync(runner, STALE);
   return { home, file, runner };
 }
@@ -130,7 +130,7 @@ test("Windows launchers keep identical capture lines, CRLF and the exit at byte 
   const { file } = shim().installShim(options(home, reg));
   const source = fs.readFileSync(path.join(ROOT, "bin", "trickster.cmd"), "utf8");
   const installed = fs.readFileSync(file, "utf8");
-  assert.equal(installed, source.replace("trickster.js", "trickster-shim-win.js"));
+  assert.equal(installed, source.replace("trickster.js", shimRunner("win32")));
   for (const text of [source, installed]) {
     assert.doesNotMatch(text.replace(/\r\n/g, ""), /[\r\n]/, "only CRLF line endings");
     assert.ok(Buffer.from(text).subarray(45).toString().startsWith("exit /b %errorlevel%\r\n"));
@@ -141,7 +141,7 @@ test("Windows launchers keep identical capture lines, CRLF and the exit at byte 
 test("Windows install and refresh write the isolated runner before publishing the launcher", { timeout: 120000 }, (t) => {
   const home = temp(t), reg = fakeRegistry(null);
   const dir = path.join(home, ".trickster", "bin"), file = path.join(dir, "trickster.cmd");
-  const runner = path.join(dir, "trickster-shim-win.js"), legacy = path.join(dir, "trickster-shim.js");
+  const runner = path.join(dir, shimRunner("win32")), legacy = path.join(dir, shimRunner("linux"));
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(legacy, STALE);
   const write = fs.writeFileSync;
@@ -156,11 +156,11 @@ test("Windows install and refresh write the isolated runner before publishing th
   shim().installShim(options(home, reg));
   assert.equal(published, 1);
   write(runner, STALE);
-  write(file, '@echo off\r\nnode "%~dp0trickster-shim.js" %*\r\n');
+  write(file, `@echo off\r\nnode "%~dp0${shimRunner("linux")}" %*\r\n`);
   published = 0;
   shim().refreshShim({ home, platform: "win32" });
   assert.equal(published, 1);
-  assert.match(fs.readFileSync(file, "utf8"), /trickster-shim-win\.js/);
+  assert.ok(fs.readFileSync(file, "utf8").includes(shimRunner("win32")));
   assert.equal(fs.readFileSync(legacy, "utf8"), STALE, "old versions retain their own runner");
 });
 
@@ -168,11 +168,11 @@ test("shimNote follows the active runner name on each platform and flags a missi
   for (const platform of ["win32", "linux"]) {
     const home = temp(t), reg = fakeRegistry(null);
     const { dir, file } = shim().installShim(options(home, reg, platform));
-    const name = platform === "win32" ? "trickster-shim-win.js" : "trickster-shim.js";
+    const name = shimRunner(platform);
     const runner = path.join(dir, name);
     assert.ok(fs.readFileSync(file, "utf8").includes(name));
     assert.equal(shim().shimNote({ home, platform }), null);
-    if (platform === "win32") fs.writeFileSync(path.join(dir, "trickster-shim.js"), STALE);
+    if (platform === "win32") fs.writeFileSync(path.join(dir, shimRunner("linux")), STALE);
     assert.equal(shim().shimNote({ home, platform }), null, "an unused old runner is not stale active state");
     fs.rmSync(runner);
     const note = shim().shimNote({ home, platform });

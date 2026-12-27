@@ -199,4 +199,7 @@ function killIfOurs(pids, root) {
 /** A CLI run's output without the "not tested on <os>" line bin/trickster.js writes first to stderr off Windows */
 const withoutPlatformNote = (output) => output.replace(/^trickster: not tested on \S+\r?\n/, "");
 
-module.exports = { twoAtOnce, ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };
+/** The file name of the PATH shim's runner; installs from before #1241 used the non-Windows name everywhere */
+const shimRunner = (platform = process.platform) => (platform === "win32" ? "trickster-shim-win.js" : "trickster-shim.js");
+
+module.exports = { shimRunner, twoAtOnce, ROOT, PIN, HOME, DEV_CHANNEL, minimalConfig, project, projectTemplate, templateSet, saveCopy, dashboardStartOff, copyTree, gitIn, tryGit, bareRemote, killIfOurs, withoutPlatformNote };

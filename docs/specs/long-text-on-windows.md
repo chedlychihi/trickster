@@ -110,6 +110,7 @@ Setup and update repair an installed Windows shim without exposing its checked r
 | Updating through an old launcher | `cmd` resumes a running batch file by position; the exit at byte 45 ends the replaced old launcher cleanly. |
 | Removal and other systems | Removal cleans both Windows runner names; other systems keep their existing runner name and shell launcher. |
 | Rollback | Reinstalling an old launcher removes this protection; runner-name isolation covers older runner-only refreshes. |
+| Known limit | In a project pinned to an older version, `doctor` can note the shim and suggest `trickster setup --shim`. That writes the old launcher back, and a cut text is then saved without a word until a version with this fix updates or reinstalls the shim; the raw line does not leak. Released code does this, so no code here changes it. |
 
 ## Contract
 Added: one refusal line on stderr, exit 1, with only the instruction to put the text on one line; environment variable `TRICKSTER_RAW` between the `.cmd` and its first node process. No child of the CLI or runner inherits the variable; verbs, config and saved state are unchanged.
@@ -130,4 +131,4 @@ Test files: `test/install/cmd-long-text.test.js`, `test/install/setup-install-sh
 ## Status
 Built and verified on Windows: all 27 tests pass, retaining the original 25 with extended regressions and two new tests. A real installed launcher in a fresh temp project survives an older runner-only refresh, refuses cut text before any child starts, and passes no raw variable to children on an accepted call.
 
-Open: none within the stated scope; `npx` and calls above about 8,100 characters remain excluded.
+Open: none within the stated scope; `npx` and calls above about 8,100 characters remain excluded. Known limit: Rollout.
