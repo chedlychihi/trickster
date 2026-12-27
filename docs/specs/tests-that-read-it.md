@@ -116,7 +116,7 @@ The earlier path-rule estimates over 60 merges are superseded by these measureme
 | `scripts/lanes/check.js` | Apply the unread-scan guard before profile narrowing. |
 | `scripts/ship/merge-gate.js` | Include readers of files moved on the base, force their lanes and print the cause. Share one reader state across head and base queries. |
 | `test/unit/lane-reads.test.js` | Fresh-project CLI journey for the five forms and a 180-test root fixture; preserve command approval and cache coverage. |
-| `test/unit/lane-reads-rules.test.js` | Name boundaries, comments, repeats, 40/41, unknown commands, real errors, behind-base stale greens and `local: none`. |
+| `test/unit/lane-reads-rules.test.js` | Name boundaries, names in comments, repeats, 40/41, unknown commands, real errors, behind-base stale greens and `local: none`. |
 | `test/unit/lane-folders.test.js` | Register the new synthetic fixture names in its existing allowance list; retain the production-path check. |
 | Existing callers | `plan-line.js`, `unapproved.js` and `plan.js` retain their reader contract. Builder collection, ready-check and lane timing remain outside reader discovery. |
 
