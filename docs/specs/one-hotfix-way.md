@@ -38,7 +38,22 @@ Leaving and off: none: nothing new to switch off
 - Limit: asked only at an agent's start and for `next`'s places, so the made story never meets it; it would count against others while its PR is open. Fix: `story/one-list.js` `inFlight` skips `by: "ship"`; `story/stories.js` `BY` gains `ship`.
 - Texts: `skills/orchestrate/notice.md` holds value 3; `CLAUDE.md` and the owner playbook point to it (gaps: accepted and moved up at once); `agents/card-reviewer.md`: "Run or read the test at the tests-first commit and say that it failed."
 
-**Gone or changed**: gone `missing tests-written fact` (1); gone `Not a hotfix` (1). **Old tests**: hotfix and record tests dropped; `test/story/overlap-draft.test.js` loses its stub. **Lanes**: not tried. **Build items**: 5. **In flight**: not checked.
+**Gone or changed**: gone `missing tests-written fact` (1); gone `Not a hotfix` (1). **Lanes**: not tried. **Build items**: 5. **In flight**: not checked.
+**Old tests**:
+
+| Test file | Do | What, or into which test | Part |
+|---|---|---|---|
+| `test/ship/hotfix.test.js` | drop | the deleted size rule (line 149) | |
+| `test/unit/hotfix.test.js` | drop | the deleted size rule | |
+| `test/unit/hotfix-guard.test.js` | drop | the deleted size rule | |
+| `test/helpers/hotfix-scene.js` | drop | helper of the dropped tests | |
+| `test/story/overlap-draft.test.js` | update | line 176: the `hotfixOf` stub goes | |
+| `test/unit/end-check-tests-fact.test.js` | drop | lines 21-90: only the record | |
+| `test/story/story-facts-by-check.test.js` | update | line 49: Normal mode passes with test first | |
+| `test/unit/tests-first-test-only-security.test.js` | update | line 94: drop the record assertions | |
+| `test/unit/tests-first-test-only.test.js` | update | lines 100, 173: drop the record assertions | |
+| `test/merge/gates-read-profile-line.test.js` | update | line 92: another red tests-first line | |
+| `test/merge/train-skips-green-lanes.test.js` | update | line 122: another red tests-first line | |
 ## Alternatives and non-goals
 A size rule in code (one file, 20 lines, not guarded): removed; it only excused the missing record.
 ## Design probe
