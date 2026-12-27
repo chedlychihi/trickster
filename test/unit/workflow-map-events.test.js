@@ -22,7 +22,7 @@ const shipped = { built, ship: ship(), pr: 34 };
 const ROWS = [
   ["spec-committed", "spec-reviewer", { spec: { ...spec, critiqued: false } }, { spec }, [{ spec: { ...spec, critiqued: false, working: true } }, { spec: { ...spec, critiqued: false, side: true } }, { spec: { ...spec, critiqued: false, aboveLine: false } }]],
   ["spec-critiqued", "main", { spec: { ...spec, answered: 7 } }, { spec }, [{ spec: { ...spec, findings: 0, answered: 0 } }]],
-  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 3 } }]],
+  ["spec-unread", "spec-reviewer", { route: "risky", spec }, { route: "risky", spec: { ...spec, readAsBuilder: true } }, [{ spec: { ...spec, buildItems: 4 } }]],
   ["spec-answered", "owner", { spec }, { spec: agreed }, []],
   ["spec-ready", "test-writer", { route: "risky", spec: { ...agreed, readAsBuilder: true } }, { route: "risky", spec: { ...agreed, readAsBuilder: true }, testsWritten: true }, []],
   ["spec-ready", "main", { spec: agreed }, { spec: agreed, card: true }, []],

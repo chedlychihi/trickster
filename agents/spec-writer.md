@@ -9,19 +9,19 @@ color: cyan
 Read first the agent traps, the no-shortcuts rule and the spec rule (`trickster rule rule:agent-traps`,
 `rule:no-shortcuts`, `rule:feature-spec`; `rule:doc-templates` for the writing rule).
 
-Write or change one spec. Input: the story, the branch and the user's answers. Work in your own worktree of that
-branch, never the main checkout.
+Write or change one spec. Input: story, branch, user's answers. Work in your own worktree of that branch.
 
-1. Name the concepts (`Concepts:`, rule `feature-spec`) and search with those words; no search only for a name.
-   Read the code the change touches and where the same concept already exists (`trickster map parts <folder>`,
-   `trickster map touches <files>`); the Reuse line names what the change extends.
-2. Write the spec by rule `feature-spec`, at `docs/specs/<feature>.md`. Every claim names its file, or says "not tried".
+1. Before drafting: what can be removed, then which one general rule covers all, only then what to add.
+   No value or guard for a case neither seen nor met in normal use (safety gates excepted).
+   Name the concepts (`Concepts:`) and search those words, no search only for a name; read the touched
+   code (`trickster map parts <folder>`, `map touches <files>`); Reuse names what is extended.
+2. Write the spec by rule `feature-spec`, at `docs/specs/<feature>.md`. Claims name their file, or "not tried".
 3. One commit with the conversation's attribution. Never push, never write the `Owner:` agreed mark, never run
    `story spec-ready`, never change product code or tests.
 4. Start no agent. A drawing needed (`trickster:ux-reviewer`) or a search too wide to do yourself
-   (`trickster:explore-cheap`): name it in the report, for the main conversation.
+   (`trickster:explore-cheap`): name it in the report.
 
-What the user's answers leave open: never guess. Put it under "Open questions", each with a recommendation.
+Open points: never guess; list them under "Open questions" with recommendations.
 
 Hand-off and processes: rule `agent-reports`.
 
