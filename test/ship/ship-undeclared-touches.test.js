@@ -102,6 +102,7 @@ function refuses(p, file = "A/input.js") {
   assert.equal(run.status, 2, p.say(run));
   assert.ok(run.stderr.includes(`Undeclared change: ${file} is declared by #2; #1 did not declare it`), p.say(run));
   assert.equal(p.pushed(), false, "stopped before the push");
+  return run;
 }
 
 test("journey clean fix: the end check and the ship warn and go on past a file an open pull request declares", { timeout: 120000 }, (t) => {
@@ -215,4 +216,31 @@ test("refused: a claimed area page passes alone, not the code file or sub-folder
   for (const file of ["A/other.js", SUB]) assert.ok(run.stderr.includes(`Undeclared change: ${file} is declared by #2; #1 did not declare it`), p.say(run));
   assert.ok(run.stderr.includes(clean(PAGE)), p.say(run));
   assert.equal(p.pushed(), false, "stopped before the push");
+});
+
+for (const [name, files, beside, extra] of [
+  ["the sub-folder page under one docs/** claim", ["docs/**"], SUB],
+  ["the script beside it under a folder-wide claim", [PAGE], "docs/features/x.js", { planner: { overlapGranularity: "folder" } }],
+]) test(`refused: a claimed area page does not hide ${name}`, { timeout: 120000 }, (t) => {
+  const p = built(t, { kind: "feature", mine: { [PAGE]: NEAR, [beside]: NEAR }, extra });
+  p.story({ files, branch: OTHER, changed: { "D/theirs.txt": "story 2\n" }, pr: {} });
+  const run = refuses(p, beside);
+  assert.ok(run.stderr.includes(clean(PAGE)), p.say(run));
+});
+
+// Copied work (the owner, 27-12: "Refuse it"): the file is the same on both branches, so git merges it cleanly
+const APART = { "A/other.js": code(3, "w"), "A/more.js": code(3, "m") }; // story 1's own two code files
+const pick = (p, id) => gitIn(p.wt, "cherry-pick", p.head(id));
+const take = (p, id, file) => { gitIn(p.wt, "checkout", OTHER, "--", file); gitIn(p.wt, "commit", "-qm", "taken"); };
+for (const [how, kind, file, copy, gone] of [
+  ["a cherry-pick", "fix", "A/input.js", pick],
+  ["git checkout of the file", "fix", "A/input.js", take],
+  ["a cherry-picked area page", "feature", PAGE, pick],
+  ["a cherry-picked deletion", "fix", "A/input.js", pick, true],
+]) test(`refused: the other story's work copied by ${how}`, { timeout: 120000 }, (t) => {
+  const p = built(t, { kind, mine: APART });
+  const id = claim(p, { file, theirs: gone ? null : FAR });
+  if (gone) { gitIn(p.trees[id], "rm", "-q", file); gitIn(p.trees[id], "commit", "-qm", "gone"); }
+  copy(p, id, file);
+  refuses(p, file);
 });

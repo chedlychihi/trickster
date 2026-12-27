@@ -9,7 +9,7 @@ const { parallel, put } = require("../helpers/parallel-builds");
 const { gitIn } = require("../helpers/project");
 const { setStory } = require("../../scripts/story/stories");
 
-const SPEC = ["<!-- template: spec v4 -->", "# Spec: the cart in parts (#1)", "", "## Touches", "", "- `A/a.txt`", "- `A/b.txt`", "- `docs/features/b.md`", "- `docs/b.md`", "",
+const SPEC = ["<!-- template: spec v4 -->", "# Spec: the cart in parts (#1)", "", "## Touches", "", "- `A/a.txt`", "- `A/b.txt`", "- `docs/features/b.md`", "- `docs/b.md`", "- `docs/z.js`", "",
   "## Parts", "", "| Part | One concern | Build items |", "|---|---|---|", "| A | The first | 1 |", "| B | The second | 1 |", ""].join("\n");
 const OTHER = "feature/a-2-other";
 const PAGE = "docs/features/b.md";
@@ -102,6 +102,19 @@ test("refused: a fix changes a code file of its own later part although a trial 
   const run = p.ship();
   assert.equal(run.status, 2, p.say(run));
   assert.match(run.stderr, /Undeclared change: A\/b\.txt is declared by #2/);
+});
+
+test("refused: one claim over a later part's area page and code file names the code file", { timeout: 120000 }, (t) => {
+  const p = parts(t);
+  saved(p, "A/a.txt");
+  p.store.change((list) => setStory(list, 1, { kind: "fix" }));
+  p.story({ files: ["docs/**"], branch: OTHER, changed: { "D/theirs.txt": "story 2\n" } });
+  p.commit(PAGE, `mine\n${lines(20).slice(lines(1).length)}`);
+  p.commit("docs/z.js", "changed by story 1\n");
+  const run = p.ship();
+  assert.equal(run.status, 2, p.say(run));
+  assert.match(run.stderr, /Undeclared change: docs\/z\.js is declared by #2/);
+  assert.ok(run.stderr.includes(`Warning: Undeclared change: ${PAGE} is declared by #2`), p.say(run));
 });
 
 test("an earlier card's file stays claimed when another story starts; with no card the whole spec counts", { timeout: 240000 }, (t) => {
