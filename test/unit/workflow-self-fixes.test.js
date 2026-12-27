@@ -52,11 +52,18 @@ test("fix 4: rules or skills name docs/parity.md as the one parity checklist", (
   assert.ok(named.some((file) => /one\b[^.]*parity|parity[^.]*\bone\b/i.test(flat(read(file)))), "none says it is the one parity checklist");
 });
 
-test("fix 5: ship-a-branch names trickster ship, not by hand; the notice says pr-shipper ships outside Light", () => {
+test("fix 5: ship-a-branch names trickster ship, not by hand; the notice names pr-shipper", () => {
   const ship = flat(read("skills", "ship-a-branch", "SKILL.md"));
   assert.doesNotMatch(ship, /by hand|phase 5/i);
   assert.match(ship, /trickster ship/);
-  assert.match(flat(read("skills", "orchestrate", "notice.md")), /pr-shipper[^.]*outside Light/i);
+  assert.match(flat(read("skills", "orchestrate", "notice.md")), /pr-shipper/);
+});
+
+test("no text says the main conversation builds in Light (#1078)", () => {
+  const old = /outside (the )?Light|(yourself|itself) in Light|Light mode and|In Light mode the main|no builder agent \(you build|Light: one topic, built by|Light 0\)/i;
+  const files = ["skills/orchestrate/SKILL.md", "skills/orchestrate/modes.md", "skills/orchestrate/notice.md", "skills/orchestrate/plan.md", "skills/where/SKILL.md",
+    "skills/feature-build/SKILL.md", "skills/ship-a-branch/SKILL.md", "skills/ci-failure/SKILL.md", "docs/rules/team-playbook.md", "rules/feature-spec.md"];
+  assert.deepEqual(files.filter((file) => old.test(flat(read(...file.split("/"))))), []);
 });
 
 test("fix 6: a shipped and a merged fact tick no line by its words, and the story reaches Done (#1192)", (t) => {

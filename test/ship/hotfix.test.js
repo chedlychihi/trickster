@@ -147,3 +147,35 @@ test("journey not a hotfix: a checked fix that grows meets the tests gate and th
   const ready = p.run("story", ["spec-ready", "1"], { cwd: p.main });
   assert.match(say(ready), /the spec is not ready/);
 });
+
+// #1078 (docs/specs/light-one-builder.md values 7): while Light's builder place is full the conversation builds a hotfix
+// and ships it; ship records built, so the reviewer is called
+function lightHotfix(t, lines) {
+  const p = shipping(t, { template, prGate: { profiles: { standard: { review: "one" } } } });
+  onMain(p, { "A/input.js": code(40) });
+  assert.equal(p.run("story", ["add", "Cart é", "--kind", "fix", "--branch", "feature/x"], { cwd: p.main }).status, 0);
+  p.git("config", "trickster.mode", "Light");
+  fs.mkdirSync(p.state, { recursive: true });
+  fs.writeFileSync(path.join(p.state, "agents-active.json"), JSON.stringify([{ role: "builder", job: "#9 other", since: new Date().toISOString(), agentId: "b1" }]));
+  hotfix(p, { "A/input.js": code(lines, "w") + code(40).split("\n").slice(lines).join("\n") });
+  p.ship = () => p.run("ship", [...p.args, "--story", "1"]);
+  p.built = () => facts(p).filter((one) => one.kind === "built");
+  return p;
+}
+
+test("journey hotfix-full: in Light the ship of a hotfix goes through, records built and the reviewer is called", T, (t) => {
+  const p = lightHotfix(t, 1);
+  const ship = p.ship();
+  assert.equal(ship.status, 0, say(ship));
+  assert.doesNotMatch(say(ship), /Light mode: recorded/, "the check of a Light with a builder records nothing");
+  assert.deepEqual(p.built().map((one) => one.data.commit), [gitIn(p.wt, "rev-parse", "HEAD").trim()]);
+  const next = p.run("next", [], { cwd: p.main });
+  assert.match(say(next), /card-reviewer/);
+  assert.doesNotMatch(say(next), /trickster ship/, "no second ship");
+});
+
+test("journey hotfix-full: a diff that is no hotfix gets no built fact from ship", T, (t) => {
+  const p = lightHotfix(t, 31);
+  p.ship();
+  assert.deepEqual(p.built(), []);
+});

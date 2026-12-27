@@ -21,7 +21,7 @@ test("built calls the reviewer and ships nothing; approved on green ships once",
   assert.equal(p.created().length, 1);
 });
 
-test("in Light (builders 0) a stopped ship's call names the main conversation and no agent", T, (t) => {
+test("with builders 0 a stopped ship's call names the main conversation and no agent", T, (t) => {
   const p = world(t, { ci: "local", profile: { builders: 0 } });
   p.work("two"); p.handoff();
   p.fact(1, "built", { branch: "feature/x", commit: p.head() });
@@ -29,4 +29,13 @@ test("in Light (builders 0) a stopped ship's call names the main conversation an
   const said = p.next();
   assert.match(said, /"A change" \(#1\).*main conversation/);
   assert.doesNotMatch(said, /Start trickster:(builder|test-writer|pr-shipper|ci-fixer)/);
+});
+
+test("in Light a stopped ship's call names the pr-shipper (#1078)", T, (t) => {
+  const p = world(t, { ci: "local" });
+  p.git("config", "--local", "trickster.work", "light");
+  p.work("two"); p.handoff();
+  p.fact(1, "built", { branch: "feature/x", commit: p.head() });
+  p.row({ kind: "ship", story: "1", sha: p.head(), status: "red", reason: "check red" });
+  assert.match(p.next(), /"A change" \(#1\).*trickster:pr-shipper/);
 });

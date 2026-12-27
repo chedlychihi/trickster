@@ -9,8 +9,9 @@ const { gitIn } = require("../helpers/project");
 const { shipping, put } = require("../helpers/ship");
 
 /** the shipping project with story #1 (a fix) and the branch's commits; p.facts() the facts log */
-function lightProject(t, { mode = "Light", code = true } = {}) {
-  const p = shipping(t);
+// builders 0: the main conversation builds; with a builder (the shipped 1, #1078) the check records nothing
+function lightProject(t, { mode = "Light", code = true, builders = 0 } = {}) {
+  const p = shipping(t, builders === null ? {} : { work: { profiles: { light: { builders } } } });
   const added = p.run("story", ["add", "Cart é", "--kind", "fix"], { cwd: p.main });
   assert.equal(added.status, 0, added.stderr);
   if (mode) p.git("config", "trickster.mode", mode);
@@ -56,4 +57,10 @@ test("Light mode: a tests-written fact an agent wrote is kept, never doubled", (
   p.check();
   assert.equal(kinds(p, "tests-written").length, 1);
   assert.equal(kinds(p, "tests-written")[0].data.failing, 2);
+});
+
+test("Light with its builder: a green check records no fact of its own (#1078)", (t) => {
+  const p = lightProject(t, { builders: null });
+  p.check();
+  assert.deepEqual([kinds(p, "tests-written").length, kinds(p, "built").length], [0, 0]);
 });

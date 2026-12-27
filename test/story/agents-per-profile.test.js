@@ -208,8 +208,15 @@ test("an agent list that cannot be read refuses nothing and says so", { timeout:
   assert.match(p.passes("builder", { claim: false }).said, /list/i);
 });
 
-test("in Light a builder is refused and the refusal names Light, not a wait for another builder", { timeout: 120000 }, (t) => {
+test("Light starts one builder; a second is refused with who holds the place (#1078)", { timeout: 120000 }, (t) => {
+  const p = world(t, { stories: 2, profile: "light" });
+  p.passes("builder");
+  assert.match(p.refused("builder", { story: 2 }), TAKEN(1));
+});
+
+test("in Light with builders 0 a builder is refused and the refusal names Light, not a wait for another builder", { timeout: 120000 }, (t) => {
   const p = world(t, { profile: "light" });
+  p.set("light.builders", 0);
   const why = p.refused("builder");
   assert.match(why, /light/i);
   assert.match(why, /builder/i);

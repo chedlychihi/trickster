@@ -131,9 +131,9 @@ const idleLines = (p) => {
   return ran.stdout.split("\n").filter((line) => /Idle slot: .*\(#\d+\) is ready/.test(line));
 };
 
-test("idle slot: story orchestrate prints one line per free builder slot with a ready story, by mode (Light 0, Normal 2, Turbo 3, Away 2)", { timeout: 180000 }, (t) => {
+test("idle slot: story orchestrate prints one line per free builder slot with a ready story, by mode (Light 1, Normal 2, Turbo 3, Away 2)", { timeout: 180000 }, (t) => {
   const p = ready(t);
-  for (const [name, n] of [["light", 0], ["normal", 2], ["turbo", 3], ["away", 2]]) {
+  for (const [name, n] of [["light", 1], ["normal", 2], ["turbo", 3], ["away", 2]]) {
     mode(p, name);
     assert.equal(idleLines(p).length, n, `${name}: ${n} lines`);
   }
