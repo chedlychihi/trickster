@@ -29,6 +29,11 @@ test("rule: screen files alone open nothing, and neither does no card", () => {
   }
 });
 
+test("rule: a branch already linked stays on without the switch", () => {
+  const { storyBranchOf } = lib("story", "extras.js");
+  assert.equal(storyBranchOf({ id: 1, kind: "feature", link: { storyBranch: "story/a-1-x" } }, [], {}).on, true);
+});
+
 test("rule: the owner's off beats the rule, the owner's on beats it too, and neither reads the card", () => {
   const { storyBranchOf } = lib("story", "extras.js");
   const off = storyBranchOf({ id: 1, kind: "feature", storyBranch: "off" }, [cardOf(["web/index.html"])], UI);

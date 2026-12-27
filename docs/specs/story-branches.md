@@ -12,8 +12,8 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
 
 ## Owner decisions (01-12, binding)
 
-1. Automatic by rule: a size L feature, or a story whose parts redesign screen files (`ui.files`), gets a story
-   branch. The owner turns it on or off per story (a story setting) until its first part merges.
+1. Only the owner's switch opens one (changed by [tidy-once](tidy-once.md), 26-12): on or off per story until its
+   first part merges.
 2. Parts merge into the story branch with lighter gates: tests first, the card review and the affected tests. A risky
    part keeps threats-before-tests and its own security review.
 3. After every merge into the base, the base is merged into each open story branch. A conflict goes to a pr-shipper
@@ -47,15 +47,13 @@ Builds after: the merge train (merge-train.md), parts (`story set --parts`, `mer
 
 ## Behaviour
 
-1. The setting. A story field `storyBranch`: `on`, `off` or absent (absent: the rule). The rule (pure,
-   `storyBranchOf(story, cards, config)`): `on` when the story's kind is `feature` and its size is `L`, or when any
-   saved card of the story names a file matching the screen-file patterns (`ui.files`, the same matcher as the
-   Screen comparison: `scripts/lib/ui-targets.js`); without `ui`, only the size counts. The rule is read again at
-   each card save and frozen at the first part's merge (into any branch).
+1. The setting. A story field `storyBranch`: `on`, `off` or absent. The rule (pure, `storyBranchOf(story)`): `on`
+   opens a branch, `off` and absent open none; a branch already linked keeps working while the field is absent. The
+   rule is frozen at the first part's merge (into any branch).
 2. Owner's switch: `trickster story set <id> --story-branch on|off|auto` (`auto` removes the field). Refused after
    the first part merged: `#<id>'s first part merged (PR #n); the story branch setting is fixed now`. Refused for an
    agent (`TRICKSTER_AGENT` set): it becomes a proposal, as `story delete` does today. `story show` prints one line
-   `story branch: <name> (on by rule: size L | screen files | owner)` or `story branch: off (owner)`.
+   `story branch: <name> (on by rule: owner | linked)` or `story branch: off (owner)`.
 3. Opening. The story's spec ship (decision 9) or `trickster story card brief <id>`, whichever comes first for a
    story with the setting on: creates
    `story/<ref>-<slug>` on origin at `origin/<base>`'s sha through the GitHub refs API (`gh api …/git/refs`, no local
@@ -190,8 +188,6 @@ kinds), `scripts/story/orchestrate.js` and the sweep (dropped branches, conflict
   branch would; that cost is accepted for experimental stories only.
 - Part merges are one at a time (no train into a story branch): a story's parts rarely queue together.
 - The part gate skips the audit ratchet; a part may raise a finding that the final PR's audit then blocks.
-- `ui.files` read from card Files at save time: a story whose screen files appear only after its first merge keeps
-  its frozen setting.
 - No GitHub branch protection on `story/*`: the guard is local, so an edit or merge on GitHub's page is caught only
   at the final PR (gates G11). Setup suggests a ruleset on `story/*` (require a PR, no force-push), with a bypass
   for the user's token so the refs and merges APIs still work.

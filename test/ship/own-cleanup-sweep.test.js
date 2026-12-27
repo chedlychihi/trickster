@@ -122,7 +122,9 @@ for (const [name, file, why] of [["an uncommitted change", "A/pr1.txt", "a chang
     p.age();
     const run = p.sweep();
     assert.equal(run.status, 0, p.say(run));
-    p.stays();
+    // the folder and local branch hold the work; the GitHub branch is at the merged head and goes, as before
+    assert.equal(fs.readFileSync(path.join(p.tree, file), "utf8"), "unsaved\n", p.say(run));
+    assert.ok(p.branches().includes("feature/pr1"), p.say(run));
     assert.ok(run.stdout.includes(why), p.say(run));
   });
 }
