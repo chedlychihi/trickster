@@ -82,25 +82,28 @@ An uncertain test already selected as a reader is excluded from that file's unce
 
 ## Measured
 
-Measured on 27 December 2026 in this Windows checkout: 2,612 tracked files and 902 tracked test files.
-Both selector columns apply the starting and revised reader implementations to the same working tree; these counts describe the scan's selected files, before subtracting already planned lanes.
+Measured on 27 December 2026 in this Windows checkout: 2,634 tracked files.
+The counts are the scan's selected and printed test files, before subtracting already planned lanes. The starting selector is the path follower, measured before the second round.
 
-| Changed file | Starting selector | Name selector | Printed tests | Printed helpers |
-|---|---:|---:|---:|---:|
-| `skills/orchestrate/modes.md` | 11 | 12 | 78 | 5 |
-| `skills/setup/SKILL.md` | 9 | 22 | 66 | 5 |
-| `scripts/ship/merge-gate.js` | 4 | 4 | 481 | 61 |
-| `docs/checks.md` | 2 | 3 | 224 | 31 |
-| `agents/builder.md` | 19 | 19 | 107 | 11 |
-| `README.md` | 3 | 34 | 0 | 2 |
-| `trickster.config.json` | 14 | 119 | 61 | 21 |
+| Changed file | Starting selector | Name selector | Printed tests | Printed by stem | Printed helpers |
+|---|---:|---:|---:|---:|---:|
+| `skills/orchestrate/modes.md` | 11 | 12 | 85 | 0 | 5 |
+| `skills/setup/SKILL.md` | 9 | 24 | 72 | 0 | 5 |
+| `scripts/ship/merge-gate.js` | 4 | 6 | 504 | 1 | 68 |
+| `docs/checks.md` | 2 | 3 | 592 | 4 | 89 |
+| `agents/builder.md` | 19 | 19 | 123 | 0 | 13 |
+| `README.md` | 3 | 35 | 0 | 0 | 2 |
+| `trickster.config.json` | 14 | 121 | 62 | 0 | 23 |
 
 | Measurement | Result |
 |---|---|
-| Scan and match all seven rows, fresh reader state each run | 210, 207, 207, 219 and 186 ms; median 207 ms. Modules were already loaded; test execution is excluded. |
-| Root-name frequency | 180 tests name `trickster.config.json`: 119 run and 61 are printed. |
-| Implementation size | `scripts/lanes/readers.js`: 181 → 135 physical lines, including comments and blanks. |
-| Earlier trial supplied with the card | About 0.2 s for 902 tests; selections 11, 21, 4, 3, 19 and 34 for the first six rows. The new reader regressions themselves account for the two additional named readers. |
+| Scan and match the seven rows, fresh reader state each run | 227, 200, 195, 214 and 212 ms; median 212 ms. Modules were already loaded; test execution is excluded. |
+| Raw text against comments removed, every tracked file alone | 1,523 (file, test) pairs added on 693 files, at most 28 on one file (`bin/trickster`); no pair lost. |
+| Stem form run instead of printed | 2,932 more pairs on 338 files, at most 112 on one file (`scripts/ship/merge.js`); so it is only printed. |
+| Root-name frequency | 183 tests name `trickster.config.json`: 121 run and 62 are printed. |
+| Implementation size | `scripts/lanes/readers.js`: 181 → 141 physical lines, including comments and blanks. |
+
+Known limit of the raw text: a comment counts toward the 40 of a root file, so comment mentions could push one over 40 and leave a test without a folder hint printed, not run. No tracked file does this today.
 
 Folder reports deliberately count broad walks of a top folder, including walks used by test fixtures; each report still occupies one line.
 The earlier path-rule estimates over 60 merges are superseded by these measurements; no CI duration is inferred from this local scan.
@@ -144,7 +147,7 @@ General form: whole names in raw test text as a second plan input beside helper 
 
 Wins: helper and variable forms run; uncertain walks and frequent root names are counted.
 
-Cost: median 207 ms for the measured seven-file scan; extra readers may run conservatively.
+Cost: median 212 ms for the measured seven-file scan; extra readers may run conservatively.
 
 Changeability: `readers.js` decides what names and uncertainty mean; the planner contract stays.
 
