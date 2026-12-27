@@ -22,7 +22,6 @@
 .grid-row-head{align-items:center;cursor:pointer;position:relative}
 .grid-row-head>.grid-row{grid-row:1}
 .grid-row-head>[data-chevron]{grid-column:5;grid-row:1;pointer-events:none}
-.cag:is(:hover,:focus-within){background:var(--card-h)}
 .cag .tile{display:grid;place-items:center;width:16px;height:16px;color:var(--c)}
 .role-name{display:inline-block}
 .role-name::first-letter{text-transform:uppercase}

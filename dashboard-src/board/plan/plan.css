@@ -13,12 +13,10 @@
 .plan-halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-content:start;align-items:start}
 .plan-stack{min-width:0}
 .kid.sk::before{content:"";grid-column:1/-1;height:10px;border-radius:var(--r-4);background:var(--line)}
-.kid.sk:hover{background:none}
 .prow{position:relative;box-sizing:border-box;height:51px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .prow:first-child{border-top-color:transparent}
 .gap-row:not(:first-child)>.prow:first-child{border-top-color:var(--line)}
 .gap-row:first-child:has(>.p-refused)+.gap-row>.prow:first-child{border-top-color:transparent}
-.prow:hover{background:var(--card-h)}
 .prow>.sline{height:50px}
 .p-sign,.p-tile{display:grid;place-items:center;flex:none;width:16px;color:var(--muted)}
 .p-sign,.now-sign{grid-template-columns:100%;justify-items:center}
@@ -50,7 +48,6 @@
 .plan-track-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .kid{position:relative;display:grid;grid-template-columns:16px minmax(0,1fr) auto auto;column-gap:14px;align-items:center;width:100%;height:28px;padding:0 8px 0 24px;font-size:13px;text-align:left}
 .kid>a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);text-decoration:none}
-.kid:hover{background:var(--card-h)}
 .kid:has(.sl-a:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .kw{font-size:12.5px;color:var(--muted)}
 @container (max-width:520px){.plan-track-toggle .segs{width:120px}.kid .kx{display:none}}
@@ -67,7 +64,6 @@
 .grp>.lf{padding-left:24px}
 .now-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 380px 170px 14px;column-gap:40px;align-items:center;box-sizing:border-box;height:51px;padding:0 8px 0 24px;border-top:1px solid var(--line)}
 .now-row:first-child{border-top-color:transparent}
-.now-row:hover{background:var(--card-h)}
 .now-row .sline{position:static}
 .now-row:has(.sl-a:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .now-sign{display:grid;place-items:center;flex:none;width:16px}

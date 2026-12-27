@@ -1,6 +1,6 @@
 // The Board's tools (docs/specs/new-dashboard.md, value 5; dash-1, dash-12): the search of the head, with its results under it, and the
 // filter at the right of the stage line. Both stand in the address (route.js). "/" goes to the search.
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../../shared/Icon.jsx";
 import { useFinished } from "./finished.js";
 import { FILTERS, searchRows, stageOfRow } from "../data.js";
@@ -42,17 +42,20 @@ export function Search({ rows, meta, facts, query, onQuery }) {
 
 export function FilterRow({ filter, counts, onFilter }) {
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  const pop = useRef(null);
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const close = (event) => { if (event.key === "Escape") setOpen(false); };
+    const outside = (event) => { if (!pop.current?.contains(event.target)) setOpen(false); };
     window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    document.addEventListener("pointerdown", outside, true);
+    return () => { window.removeEventListener("keydown", close); document.removeEventListener("pointerdown", outside, true); };
   }, [open]);
   const choose = (id) => { onFilter(filter === id ? "" : id); setOpen(false); };
   return (
     <div class="tools">
       {filter ? <button type="button" class="btn" data-small data-filter="clear" onClick={() => onFilter("")}>{FILTERS.find(([id]) => id === filter)[1]}<Icon name="x" size={12} /></button> : null}
-      <div class="pop">
+      <div class="pop" ref={pop}>
         <button type="button" class="btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>View</button>
         <div class="menu" role="menu" hidden={!open}>
           <h4>Show only</h4>

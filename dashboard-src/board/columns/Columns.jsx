@@ -6,6 +6,7 @@ import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { AGES } from "../data.js";
 import { useMoves, useValue } from "../../shared/motion.js";
 import { Foot } from "../../shared/Foot.jsx";
+import { useOpen } from "../../shared/Opener.jsx";
 import { give, useWheel } from "../../shared/wheel.js";
 import { Card } from "./Card.jsx";
 import { IdeaLine } from "./Ideas.jsx";
@@ -136,6 +137,7 @@ function Column({ column, now, held, line }) {
 
 export function Columns({ columns, now, frozen, line, filter, filterName, onClear, tools }) {
   const row = useRef(null), opened = useRef(false);
+  const box = useOpen(filter); // the columns come back with a new height: it glides (the cards still leave at once)
   // Place and Mark: a column's keys are its story numbers in order; ideas are lines, not cards
   const moves = useMoves(Object.fromEntries(columns.map((column) => [column.id, column.rows.filter((one) => !AGES.has(column.groups.get(one.id))).map((one) => one.id)])));
   const all = columns.reduce((sum, column) => sum + column.rows.length, 0);
@@ -156,9 +158,9 @@ export function Columns({ columns, now, frozen, line, filter, filterName, onClea
   return (
     <div class="kboard" ref={moves}>
       <StageLine columns={columns} row={row} onPick={show} tools={tools} />
-      {!all && filter
+      <div ref={box}>{!all && filter
         ? <div class="cols" data-columns data-empty="true"><div class="empty"><b>No story matches {filterName}</b><p>Nothing on the Board fits this filter.</p><button type="button" class="btn" data-filter="clear" onClick={onClear}>Show every story</button></div></div>
-        : <div class="krow" data-columns ref={row}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}
+        : <div class="krow" data-columns ref={row}>{columns.map((column) => <Column key={`${column.id}:${filter}`} column={column} now={now} held={frozen?.has(column.id)} line={line} />)}</div>}</div>
     </div>
   );
 }
