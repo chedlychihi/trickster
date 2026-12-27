@@ -52,7 +52,7 @@ Leaving and off: none: no new thing to switch off or remove
 5. A project or clone on Light or Turbo gets its numbers in `normal` (build item 2).
 ## Touches
 **Files and callers**: those of the build items; callers of `profileName` and `profileOf` need no change of their own.
-**Gone or changed**: gone `work.default` (1); gone `work.profiles.light` (1); gone `work.profiles.turbo` (1); gone `mode` (1)
+**Gone or changed**: gone `work.default` (1); gone `work.profiles.light` (1); gone `work.profiles.turbo` (1); gone `mode: "Light"` (1), the heavy slot's argument
 **Old tests**: on this branch.
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
@@ -61,7 +61,11 @@ Leaving and off: none: no new thing to switch off or remove
 | `test/story/codex-place.test.js` | update | one call-line test is left | 1 |
 | `test/install/merge-into-normal.test.js` | update | about 60 lines: the cases of the Test plan | 1 |
 | `test/unit/agents-per-profile.test.js`, `test/story/agents-per-profile.test.js`, `test/story/story-list-safety-rules.test.js`, `test/unit/workflow-self-fixes.test.js`, `test/story/start-list.test.js` | update | single cases and pinned lines of the removed extras go | 1 |
-| `test/lib/heavy-slot.test.js`, `test/lib/heavy-slot-sharing.test.js`, `test/ship/heavy-slots-config.test.js`, `test/ship/ship-gates.test.js`, `test/unit/work-profiles.test.js` | update | `pcBusy: true` becomes `heavy: 1`; the `pcBusy` checks go | 1 |
+| `test/lib/heavy-slot.test.js`, `test/lib/heavy-slot-sharing.test.js`, `test/ship/heavy-slots-config.test.js`, `test/ship/ship-gates.test.js` | update | `pcBusy: true` becomes `heavy: 1`; the `pcBusy` checks go | 1 |
+| `test/unit/work-profiles.test.js` | update | no `work.default`; `pcBusy: true` becomes `heavy: 1`, the `pcBusy` checks go | 1 |
+| `test/lib/phase2-config.test.js` | update | the `work.default` refusal and default go | 1 |
+| `test/lib/session-settings-rules.test.js` | update | `normal` in place of `work.default` | 1 |
+| `test/unit/typed-setting-chat.test.js` | update | `normal` in place of `work.profiles.light` | 1 |
 
 **Lanes**: those the files select (not tried). **Build items**: 4.
 **In flight**: #1467 deletes `test/ship/hotfix.test.js` (from the job card, not tried).
