@@ -49,7 +49,7 @@ const storyProjectOf = (t, count) => {
   return { ...p, store: require("../../scripts/story/store").openStore(p.main) };
 };
 
-test("questions counts needs, looks, a story's proposals once, plan notes, due holds, and merges only with auto merge off", T, (t) => {
+test("questions counts needs, looks, a story's proposals once, plan notes, due holds, and owner merges", T, (t) => {
   const p = storyProjectOf(t, 6);
   const { legacyMove } = require("../helpers/stage-moves");
   const { appendFact, stamp, readFacts } = require("../../scripts/story/facts");
@@ -59,7 +59,9 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   set(p.store, 2, { log: ["Split it", "Drop it"].map((text) => ({ at: new Date().toISOString(), by: "claude", type: "proposal", kind: "later", exit: "accept", text })) });
   legacyMove(p.store, 3, "look", { branch: "feature/a-3-look", pr: 13 });
   legacyMove(p.store, 4, "merge", { branch: "feature/a-4-merge", pr: 14 });
+  fact(4, "verdict", { role: "reviewer", verdict: "APPROVED", sha: "a".repeat(40) });
   fact(4, "approved", { sha: "a".repeat(40), pr: 14 });
+  require("../helpers/switch").shipsGreen(p.store.dir, [4]);
   set(p.store, 5, { hold: { reason: "waits for an answer", at: "2026-01-01", ask: "2026-01-08", days: 7 } });
   fact(6, "red", { sha: "b".repeat(40) });
   assert.equal(p.store.change(merged(() => ({ needs: [{ n: 1, text: "Pick a name", story: null, by: "claude", at: new Date().toISOString() }] }))).status, 200);
@@ -72,6 +74,14 @@ test("questions counts needs, looks, a story's proposals once, plan notes, due h
   seedState(trustDir(p.main), { autoMerge: entry("on") });
   const on = ask(p.main, { do: "state" }).out;
   assert.deepEqual([on.autoMerge, on.questions], [true, 5]);
+  set(p.store, 4, { route: { path: "risky", by: "owner" } });
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "risky merging is off");
+  const { nightEntry, ownerRefusals } = require("../helpers/switch");
+  seedState(trustDir(p.main), { autoMerge: entry("on"), nightRun: nightEntry() });
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 5, "a night allows the risky merge");
+  gitIn(p.main, "branch", "feature/a-4-merge");
+  ownerRefusals(p.store.dir, [{ id: 4, pr: 14, head: gitIn(p.main, "rev-parse", "feature/a-4-merge").trim() }]);
+  assert.equal(ask(p.main, { do: "state" }).out.questions, 6, "the owner's refusal still waits during a night");
 });
 
 test("questions is 0 on an empty list and null on one that cannot be read, and the rest of the answer stays", T, (t) => {
