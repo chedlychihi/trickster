@@ -108,17 +108,6 @@ for (const url of [HTTPS, SSH]) {
     assert.match(why, quoted);
     assert.ok(!why.includes(SECRET), why.replaceAll(SECRET, "<shown>"));
   });
-
-  test(`sending trap lines to an unreachable origin throws without the secret: ${shown}`, { timeout: 120000 }, (t) => {
-    const dir = repo(t, url);
-    if (url === SSH) fakeSsh(t, dir);
-    const traps = require("../../scripts/lib/traps");
-    const ctx = { root: dir, state: path.join(dir, ".git"), config: {} };
-    traps.add(ctx, "a made up trap line");
-    const text = thrown(() => traps.flush(ctx));
-    assert.match(text, quoted);
-    assert.ok(!text.includes(SECRET), text.replaceAll(SECRET, "<shown>"));
-  });
 }
 
 test("every script reaches the error-line cleaner through lib/error-line", () => {

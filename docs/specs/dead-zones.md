@@ -124,4 +124,5 @@ spec-reviewer 27-12 at `f3a6434b8`, 8 findings, all taken:
 Owner: agreed 27-12, values da53d2dd, main 1b8c84812
 
 ## Status
+tests first: this commit
 Rewritten 27-12 after the critique and the agreed cut. Next: build. Not tried: friends' projects; whether a night follows its end steps.

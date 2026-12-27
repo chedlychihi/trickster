@@ -1,5 +1,5 @@
 // Readers of the card (#895, "Readers of the card"): review, route, night size, kind, Targets, overlap, spec sources,
-// story branch, first use read the steps table. Old saved cards: only `## Files` and `## First real run` are still read.
+// story branch read the steps table. Old saved cards: only `## Files` is still read.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -100,25 +100,8 @@ test("ship: the File column is what the story declared", T, (t) => {
   assert.match(notes[0], /: src\/other\.js$/);
 });
 
-test("first use: the First real run row of the risk table is the thing to try", T, (t) => {
-  const { store } = stored(t, cardText());
-  assert.equal(require("../../scripts/story/first-use").realRunOf(store, 1), "a dry run on a copied cart");
-});
-
 test("old card (guard): overlap still reads its ## Files", T, () => {
   assert.ok(parseSource(oldCard(), "card").files.includes("src/cart.js"));
-});
-
-test("old card (guard): first use still reads its ## First real run", T, (t) => {
-  const { store } = stored(t, oldCard({ extra: "## First real run\n- a fresh temp project" }));
-  assert.equal(require("../../scripts/story/first-use").realRunOf(store, 1), "a fresh temp project");
-});
-
-test("first use (guard): a spec the card's Spec row names still gives the run", T, (t) => {
-  const { main, store } = stored(t, cardText({ risk: [] }));
-  fs.mkdirSync(path.join(main, "docs", "specs"), { recursive: true });
-  fs.writeFileSync(path.join(main, "docs", "specs", "cart.md"), "# Cart\n\n## First real run\n\n- try the cart é\n");
-  assert.equal(require("../../scripts/story/first-use").realRunOf(store, 1), "try the cart é");
 });
 
 test("review: a bare path in Don't touch still bars, alone or in a list (#393)", T, () => {

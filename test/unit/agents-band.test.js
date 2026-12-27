@@ -21,7 +21,7 @@ const { M, NOW, load, entry, ended, textOf, textsOf, rowLines, idsOf, lastOf, bu
 
 const two = () => [entry({ id: "a1" }), entry({ id: "a2", role: "trickster:security-reviewer", job: "Review the diff", story: "#921", started: NOW - 3 * M })];
 const drawn = async (list, view, now = NOW) => (await load("draw.mjs")).render(list, now, { surface: "terminal", width: 115, ...view });
-const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:tracker", status: "waiting" }),
+const SEVEN = () => [ended("f", "trickster:ci-fixer", 5, "failed", M), ended("s", "trickster:ux-reviewer", 5, "stopped", M), entry({ id: "w", role: "trickster:docs-checker", status: "waiting" }),
   entry({ id: "r1", started: NOW - 30 * M }), entry({ id: "r2", role: "trickster:researcher", started: NOW - 20 * M }), entry({ id: "r3", role: "trickster:qa-runner", started: NOW - 10 * M }), ended("d", "trickster:docs-checker", 5, "completed", M)];
 
 const bare = (s) => s.replace(/\x1b\[[0-9;]*m/g, "");
@@ -136,7 +136,7 @@ test("an error in the section draws nothing and throws nothing", { timeout: 1200
 function statusOut(t, columns) {
   const p = project(t);
   fs.mkdirSync(path.join(p.main, ".trickster"), { recursive: true });
-  const roles = ["builder", "tracker", "retro", "qa-runner", "ci-fixer", "researcher", "pr-shipper"];
+  const roles = ["builder", "docs-checker", "retro", "qa-runner", "ci-fixer", "researcher", "pr-shipper"];
   fs.writeFileSync(path.join(p.main, ".trickster", "agents-active.json"), JSON.stringify(roles.map((role, i) => ({ role, job: `job ${i}`, since: new Date(Date.now() - (i + 2) * M).toISOString() }))));
   const env = { ...process.env, COLUMNS: String(columns) };
   delete env.TRICKSTER_HOOK_NOW;

@@ -98,8 +98,8 @@ test("a listed agent shows its role name, the job's words with the number once a
 });
 
 test("agents are listed oldest first", T, (t) => {
-  const p = listed(t, [agent("builder", 2), agent("retro", 20), agent("tracker", 9)]);
-  assert.deepEqual(line(p.main).text.slice(1).map((one) => /builder|retro|tracker/i.exec(one)?.[0].toLowerCase()), ["retro", "tracker", "builder"]);
+  const p = listed(t, [agent("builder", 2), agent("retro", 20), agent("docs-checker", 9)]);
+  assert.deepEqual(line(p.main).text.slice(1).map((one) => /builder|retro|docs checker/i.exec(one)?.[0].toLowerCase()), ["retro", "docs checker", "builder"]);
 });
 
 test("an agent of the worktree session is read from the main checkout's list", T, (t) => {
@@ -108,11 +108,11 @@ test("an agent of the worktree session is read from the main checkout's list", T
 });
 
 test("this session's agents and those with no session are shown, another session's and entries over 12 h are not", T, (t) => {
-  const p = listed(t, [agent("builder", 4, { session_id: "s1" }), agent("retro", 4), agent("tracker", 4, { session_id: "s2" }), agent("researcher", 13 * 60)]);
+  const p = listed(t, [agent("builder", 4, { session_id: "s1" }), agent("retro", 4), agent("docs-checker", 4, { session_id: "s2" }), agent("researcher", 13 * 60)]);
   const shown = line(p.main).text.slice(1).join("\n");
   assert.match(shown, /Builder/);
   assert.match(shown, /Retro/);
-  assert.doesNotMatch(shown, /tracker|researcher/i);
+  assert.doesNotMatch(shown, /docs checker|researcher/i);
 });
 
 test("the role name takes the role's colour, and grey for a role the table does not know", T, (t) => {
@@ -134,7 +134,7 @@ test("a role that is not a plain name never reaches a file path", T, (t) => {
 });
 
 test("the age is orange from 30 minutes and red from 60", T, (t) => {
-  const p = listed(t, [agent("builder", 60), agent("retro", 30), agent("tracker", 29)]);
+  const p = listed(t, [agent("builder", 60), agent("retro", 30), agent("docs-checker", 29)]);
   const { raw } = line(p.main);
   const [red, orange, fresh] = [colourOf(raw[1], /1 ?h ?00/), colourOf(raw[2], /30 ?m/), colourOf(raw[3], /29 ?m/)];
   assert.ok(orange && orange[0] > orange[1] && orange[1] > orange[2], `orange: ${orange}`);

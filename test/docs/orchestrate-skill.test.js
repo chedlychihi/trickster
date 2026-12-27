@@ -1,7 +1,7 @@
 // #438 Fix 8 (docs/specs/workflow-simplify-part2.md "Session start"): the orchestrate skill's Session start reads the saved
 // hand-off or checkpoint, prints it in at most 12 lines, asks ONE question (`Continue the batch, start a new batch, or look
 // at the Inbox?`, at most 3 options) and goes on the answer; doctor, sync and the dashboard start stay silent steps; the
-// improvements list and the issue intake move to Batch done (batch.md). Pure file reading, no process.
+// closing jobs run at the night's end (modes.md, #1438). Pure file reading, no process.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -32,8 +32,7 @@ test("doctor, sync and the dashboard start stay silent steps", () => {
   assert.match(flat(START), /silent/i);
 });
 
-test("Line reached holds the issue intake", () => {
-  const batch = flat(read("skills", "orchestrate", "batch.md"));
-  assert.match(batch, /Line reached.{0,1500}gh issue list|gh issue list.{0,1500}Line reached/);
-  assert.match(batch, /story line after/);
+test("the night's end runs orchestrate, issue intake, learn and lessons, then the lens pair", () => {
+  const modes = flat(read("skills", "orchestrate", "modes.md"));
+  assert.match(modes, /story orchestrate`.{0,80}issue intake.{0,80}learn.{0,80}lessons.{0,80}lens pair/);
 });

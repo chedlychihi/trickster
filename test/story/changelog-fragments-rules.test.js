@@ -1,6 +1,5 @@
-// #668 changelog fragments, the rules around the join (docs/specs/changelog-fragments.md, Test plan 5-8): statusOnly with
-// the folder, the config key, two branches merging clean, the folder entries the join refuses. Interfaces: see
-// test/story/changelog-fragments.test.js and docs' interfaces note; statusOnly(file, folder) is exported by scripts/story/cloud.js.
+// #668 changelog fragments, the rules around the join (docs/specs/changelog-fragments.md): the config key, two branches
+// merging clean, the folder entries the join refuses. Interfaces: see test/story/changelog-fragments.test.js.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -9,18 +8,9 @@ const path = require("node:path");
 const { ROOT, project, minimalConfig } = require("../helpers/project");
 const { mod, cfg, g, repo, snap } = require("../helpers/changelog-repo");
 
-const statusOnly = (...args) => mod("scripts", "story", "cloud.js").statusOnly(...args);
 const FOLDER = "docs/changes";
 
-test("5. statusOnly: a fragments-only push and a fragments-plus-CHANGELOG push count; a fragment plus code does not", () => {
-  assert.equal(["docs/changes/1-a.md", "docs/changes/pr-b.md"].every((file) => statusOnly(file, FOLDER)), true);
-  assert.equal(["docs/changes/1-a.md", "CHANGELOG.md"].every((file) => statusOnly(file, FOLDER)), true);
-  assert.equal(["docs/changes/1-a.md", "scripts/x.js"].every((file) => statusOnly(file, FOLDER)), false);
-  assert.equal(statusOnly("docs/changes/1-a.md", "docs\\changes"), true, "the folder's slashes are normalised");
-  assert.equal(statusOnly("docs/changes/sub/1-a.md", FOLDER), false, "only files directly in the folder");
-});
-
-test("6. changelog.fragments false: the join refuses naming the key and statusOnly matches no folder", (t) => {
+test("6. changelog.fragments false: the join refuses naming the key", (t) => {
   const r = repo(t);
   r.add({ [r.d("1-a.md")]: "x\n" }, "a");
   const before = snap(r.root);
@@ -28,19 +18,15 @@ test("6. changelog.fragments false: the join refuses naming the key and statusOn
   assert.notEqual(done.code, 0);
   assert.match(done.text, /changelog\.fragments/);
   assert.equal(snap(r.root), before);
-  assert.equal(statusOnly("docs/changes/1-a.md", false), false);
-  assert.equal(statusOnly("CHANGELOG.md", false), true, "the other status files still count");
 });
 
-test("6b. the default folder is docs/changes; a custom folder is used by the join and statusOnly", (t) => {
+test("6b. the default folder is docs/changes; a custom folder is used by the join", (t) => {
   assert.equal(cfg().changelog.fragments, FOLDER);
   const r = repo(t, { folder: "notes ü/log" });
   r.add({ [r.d("1-a.md")]: "Custom folder.\n" }, "a");
   const done = r.run(cfg("notes ü/log"));
   assert.equal(done.code, 0, done.text);
   assert.match(r.read(), /## 0\.1\.0\n\nCustom folder\.\n\nEarlier entry\./);
-  assert.equal(statusOnly("notes ü/log/1-a.md", "notes ü/log"), true);
-  assert.equal(statusOnly("docs/changes/1-a.md", "notes ü/log"), false);
 });
 
 test("7. two branches from one base, each adding a fragment, merge without a conflict and both join", (t) => {
