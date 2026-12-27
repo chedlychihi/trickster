@@ -96,7 +96,11 @@ Journey merge-into-normal (`test/install/merge-into-normal.test.js`):
 Test files: `test/story/codex-place.test.js`, `test/install/merge-into-normal.test.js`
 ## Critique
 spec-reviewer 27-12 at 0b5d57202, 6 findings, all taken:
-- The five cuts → Spec value 2, Spec value 4
-- The faults the short version must cover → Spec value 3, Spec value 5
+- 1: no own PC busy switch → Spec value 4
+- 2: no Codex off per clone, stories stay 6 → Spec value 2
+- 3: no shortcuts for the old names → Spec value 3
+- 4: no hotfix exception when the places are full → Spec value 1
+- 5: no refusal for a Codex card, no "free at", ci-fixer keeps its place → Spec value 2
+- 6: faults the short version must cover (call line, old keys, readers, name tests) → Spec value 5
 ## Status
 27-12: cut to one part, agreed by the owner (story log). No product code; the branch's tests still hold the removed extras.
