@@ -57,6 +57,7 @@ function leaveOut(ctx, opts, plan, unapproved) {
   if (!unapproved.length || !isEndCheck(opts) || ctx.config.prGate.ci !== "github") return [];
   const names = unapproved.map((lane) => lane.name);
   plan.lanes = plan.lanes.filter((lane) => !names.includes(lane.name));
+  for (const name of names) delete plan.readers?.[name]; // else its readers bring it back
   console.log(`not run (unapproved in this clone): ${names.join(", ")}; CI runs them`);
   return names;
 }

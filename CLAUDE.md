@@ -51,7 +51,7 @@ PowerShell may block npm scripts: `npm.cmd` / `npx.cmd`. Node >= 22.5, no depend
   - A child script that writes a lot sets `process.exitCode`, never `process.exit()` (pipe writes are lost).
   - Temp folders in tests use spaces and non-ASCII letters; removal retries and never throws (a throwing cleanup
     skips the later ones, a child left alive hangs `npm test`); a test stops every child it starts.
-- Files under 260 lines; no new dependency; every text a page shows is escaped.
+- Files under 260 lines; no new dependency; every text a page shows is escaped. A check that reads project files lists them with git.
 - Tests never wait on a long-running server they did not start and stop themselves.
 
 ## Checks and CI minutes

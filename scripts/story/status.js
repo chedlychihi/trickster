@@ -27,7 +27,7 @@ function specStories(list, plan = {}) {
 }
 
 /** The model: { version, at, since, phase: { name, goal }, goal: { title, left, steps }, tracks, noTrack: { rows, open, merged }, needs, unverified, file, waits } */
-function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, drift, clone = null, waitDays = 0, pointsDays = 0 }) {
+function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], specs = new Map(), config = {}, now = Date.now(), since = null, skipped = [], withStates = false, drift, clone = null, waitDays = 0, pointsDays = 0, mergeNeedsUser }) {
   const stages = stagesOf(config?.extensions).stages;
   const labelOf = (id) => stages.find((stage) => stage.id === id)?.label || stageLabel(id);
   const extra = extensionKinds(config);
@@ -112,7 +112,7 @@ function statusModel({ list, facts = [], view = {}, plan = {}, checks = [], spec
     blockers: built.blockers.map((row) => row.text).map((name) => `${name} blocks shipping: first`), suggested: null, count: countOf(list, facts),
     tracks, free: freeLines(open, 5, titleOf), drift: drift ?? require("./drift").storyDrift({ list, plan, view }),
     noTrack: { rows: flight.map((item) => ({ id: item.id, title: titleOf(item), state: states.get(item.id) })), open: loose.length - flight.length, merged },
-    needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine }), ...lows, ...red, ...notes],
+    needs: [...needsLines(list, facts, { title: nameOf, clean: oneLine, mergeNeedsUser }), ...lows, ...red, ...notes],
     unverified, file: null, ...(pointsDays ? { points: require("./points").alarm(list, now, pointsDays) } : {}),
     waits: due(list, { now, waitDays }).map(({ id, line }) => ({ id, line })), // #1213: the holds to ask, in Away too
     next: Object.fromEntries(open.filter((item) => IN_FLIGHT_IDS.includes(states.get(item.id).id)).map((item) => [item.id, nextLine({ state: states.get(item.id), route: item.route?.path })]).filter(([, line]) => line)), // #874: the map's line a story in flight gets

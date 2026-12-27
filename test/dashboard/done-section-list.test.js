@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 
 const { HOUR, S, ago, words, need, press, ask, json, EVIL } = h;
 const { rightClick } = require("../helpers/board-sections-sample");
+const { openPage } = require("../helpers/new-page");
 
 test("part A: lines of every kind stand in New, Better, small fixes, Not described yet and the closed line, in this order", { timeout: 120000 }, async (t) => {
   const w = h.world(t);
@@ -204,4 +205,16 @@ test("one new story and a line open, then another merges: the foot's click shows
   h.need(page, `${h.S} [data-half="left"] [data-list-foot] button`).click();
   await page.untilAdvancing(() => h.rowIds(page, '[data-half="left"]').includes(id), 90, "the new story at the left");
   assert.ok(page.$(`${h.S} [data-half="right"] [data-day][data-open]`), "the day stays open");
+});
+
+test("B (#1413): a late Done read takes the room of the rows the list will show, not of one", { timeout: 120000 }, async (t) => {
+  const w = h.world(t), hold = {};
+  for (let i = 0; i < 9; i += 1) h.merged(w, `Result ${i}`, 5 + i);
+  let release;
+  hold["/api/done"] = new Promise((resolve) => { release = resolve; });
+  t.after(() => release()); // a failed assert leaves no fetch waiting
+  const page = await openPage(t, await w.server(), "/new", { hold });
+  await page.until(() => page.$(S), 6000, "the Done section");
+  await h.openDone(page, "[data-waiting]");
+  assert.equal(page.$$(`${S} [data-waiting] .sk`).length, 7);
 });

@@ -137,12 +137,13 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     const gaps = require("./gap-place").takeLines(store, item).map((line) => `. ${line}`).join(""); // #1190: taken before the round starts
     return (stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`) + gaps;
   };
-  const review = () => Review.startLines(missing, card(), start);
+  const review = () => Review.startLines(missing, card(), start, item, store, story.head);
   switch (row) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
     case "spec-unread": return `not read as its builder. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}. Pass: builder`)}`;
-    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}` : `no owner here: trickster story spec-ready ${id} --unattended`;
+    case "spec-answered": return who === "owner" ? `waits for your yes to ${spec}`
+      : require("./spec-ready").firstRound(store, item, { night: true }) ? "needs your answer: questions wait for you" : `no owner here: trickster story spec-ready ${id} --unattended`;
     case "spec-ready": return who === "test-writer" ? `spec agreed. ${start("test-writer", card())}` : `spec agreed: save its job card (trickster story card save ${id} <file>)`;
     case "tests-written": return `tests written: save its job card (trickster story card save ${id} <file>)`;
     case "card-saved": {
@@ -156,7 +157,7 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {
       const called = Review.callRound(store, facts, story.head);
-      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start)}` : builder();
+      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start, item, store, story.head)}` : builder();
     }
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
