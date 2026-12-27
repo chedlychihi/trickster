@@ -214,3 +214,13 @@ test("a local carry leaves the carry ref alone; a non-local carry whose fetch fa
   assert.equal(r.git("for-each-ref", ref), "", "non-local mode deletes the ref when its fetch fails");
 });
 
+
+// #1427: sinceBuilt (steps-ship.js) decides which approvals count, so it is a gate file (2g)
+test("an approval does not carry over an edit of scripts/story/steps-ship.js on the PR (2g)", T, (t) => {
+  const r = repo(t), file = "scripts/story/steps-ship.js";
+  r.put(file, "// as reviewed\n");
+  const from = r.commit("the gate file, as reviewed");
+  r.put(file, "// edited after the review\n");
+  const head = r.publish(r.commit("the gate file, edited"));
+  r.refused(r.carry(head, { role: "security", verdictShas: { security: from } }), "2g");
+});
