@@ -35,7 +35,7 @@ First and daily:
 - `codex collect` leaves the commits on the story's branch in its checkout. → test: workflow-gaps
 Failure and recovery:
 - a verdict call with no call-log line says which piece is missing and what to run; nothing is recorded. → test: workflow-gaps
-- the story's branch moved on after the job started: collect refuses and names both heads; the job clone is kept. → test: workflow-gaps
+- the story's branch moved on in a file the job changed: collect refuses and names both heads; the job clone is kept. → test: workflow-gaps
 Another person or machine:
 - another clone with its own `--checks` value on a shared branch reads its own value. → test: workflow-gaps
 Leaving and off:
@@ -48,7 +48,7 @@ Leaving and off:
 | R2 | `spec-ready` and `spec-agree` try the specs whose `source.ids[0]` is the story's own id first, then the chain; the parent's agreed spec is used only when the story has no spec of its own |
 | R3 | A tests-written fact is accepted for a Tests-first commit that comes after a sibling's code on the shared branch when that commit changes tests only and the story's own tests fail at it; the merge gate counts it for that story; `story refact` finds evidence rows of the story's parts too |
 | R4 | A verdict call with no call-log line is refused as today; the refusal names the missing piece; the call-log line is written for a first and a resumed reviewer call and kept as long as the agent runs |
-| R5 | `codex collect` fast-forwards the story's branch in the checkout that holds it (`merge --ff-only`); a dirty tree, a branch in use or a diverged branch refuses with both heads named, exit 1; nothing is pushed |
+| R5 | `codex collect` fast-forwards the story's branch in the checkout that holds it (`merge --ff-only`); a dirty tree, a branch in use, a rewritten branch or a file both changed refuses with both heads named, exit 1; a branch that moved on with other files is collected on top (#1283); nothing is pushed |
 
 ## Spec values
 1. One switch decides where builders check; the card, the brief and `trickster work` agree.
