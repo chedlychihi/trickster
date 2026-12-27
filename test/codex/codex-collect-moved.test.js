@@ -184,10 +184,12 @@ const DIRTY = (p) => `The story's checkout has uncommitted changes; ${p.both()}.
 /** a line of the job's test that runs git in `cwd` */
 const inLane = (args, cwd) => `require('node:child_process').execFileSync('git', ${JSON.stringify(args)}, { cwd: ${JSON.stringify(cwd)} });\n`;
 const LATE = "moved during the lanes";
+const OWN = () => `Job HEAD moved since start; review its commits before collection. ${WAY_OUT}`;
 for (const [name, held, during, text] of [
   ["a branch that moves", false, (p) => inLane(["update-ref", REF, p.git("commit-tree", `${p.base}^{tree}`, "-p", p.base, "-m", LATE).trim()], p.main), AGAIN],
   ["a checkout that commits", true, (p) => inLane(["commit", "-q", "--allow-empty", "-m", LATE], p.mine), AGAIN],
   ["a checkout that gets dirty", true, (p) => `require('node:fs').appendFileSync(${JSON.stringify(path.join(p.mine, ".gitattributes"))}, '# dirty\\n');\n`, DIRTY],
+  ["a job clone that commits", false, (p) => inLane(["commit", "-q", "--allow-empty", "-m", LATE], p.job().worktree), OWN],
 ]) {
   test(`collect refuses ${name} while the lanes run`, { timeout: 120000 }, (t) => {
     const p = doneJob(t);
@@ -199,9 +201,9 @@ for (const [name, held, during, text] of [
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.ok(run.stderr.includes(text(p)), run.stderr);
     assert.doesNotMatch(run.stderr, /Merge or rebase/);
-    if (text === DIRTY) assert.equal(p.tip(), before, "the branch did not move");
+    if (text === DIRTY || text === OWN) assert.equal(p.tip(), before, "the branch did not move");
     else assert.equal(p.git("log", "-1", "--format=%s", REF).trim(), LATE, "the branch keeps the commit that arrived");
-    assert.equal(p.inJob("rev-parse", "HEAD"), head);
+    if (text !== OWN) assert.equal(p.inJob("rev-parse", "HEAD"), head);
     assert.equal(fs.readFileSync(p.file, "utf8"), record, "the job record is unchanged");
   });
 }
@@ -231,6 +233,16 @@ for (const [name, cloneToo] of [["the branch", false], ["the branch and the job 
     assert.equal(require("../../scripts/story/facts").readFacts(p.store.factsFile).facts.find((one) => one.kind === "built")?.data.commit, head, "the story gets its built fact");
   });
 }
+
+test("collect refuses to finish an interrupted collect when the job clone's git setup changed", { timeout: 120000 }, (t) => {
+  const { p } = interrupted(t);
+  p.inJob("config", "core.pager", "other");
+  const ref = p.inJob("rev-parse", REF), record = fs.readFileSync(p.file, "utf8");
+  const run = p.collect();
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stderr, /changed its own git config/);
+  assert.deepEqual([p.inJob("rev-parse", REF), fs.readFileSync(p.file, "utf8")], [ref, record]);
+});
 
 test("collect never takes a foreign commit of the same subject and tree for its own", { timeout: 120000 }, (t) => {
   const { p } = interrupted(t), own = p.tip();
