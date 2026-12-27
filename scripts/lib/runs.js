@@ -13,6 +13,15 @@ function read(file) {
     return [];
   }
 }
+const kept = new Map(); // file -> { key, rows }
+const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
+/** The log's rows for a display: parsed again only after the file's stamp changed; a half line is skipped, nothing moved aside */
+function keptRows(file) {
+  const key = stamp(file);
+  let one = kept.get(file);
+  if (one?.key !== key) kept.set(file, one = { key, rows: require("./cost-main").rowsOf(file) });
+  return one.rows;
+}
 /** A red check or ship as retro entries (#395): one per red lane in one write; red: [{ lane, test | text }]; never throws */
 function recordRed(ctx, kind, { red, reason, story }) {
   const log = path.join(ctx.state, "runs.jsonl");
@@ -69,4 +78,4 @@ function main(args, cwd = process.cwd()) {
   return 0;
 }
 
-module.exports = { read, appendRun, main, time };
+module.exports = { read, keptRows, appendRun, main, time };

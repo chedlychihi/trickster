@@ -17,7 +17,7 @@ const named = (value) => (String(value || "").trim().toLowerCase() === "night" ?
 const resolveMode = ({ configured = "", config }) => named(configured) || cap(config.work.default);
 
 const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim();
-/** One question's settings, never shared with the next question. NUL ends a record; only its first newline divides key/value. */
+/** A fresh settings reader, refreshable after a write. NUL ends a record; only its first newline divides key/value. */
 function settingsOf(root) {
   let values;
   const refresh = () => {
@@ -31,6 +31,21 @@ function settingsOf(root) {
   };
   refresh();
   return { read: (key) => values.get(key.toLowerCase()) || "", present: (key) => values.has(key.toLowerCase()), refresh };
+}
+
+const settingsKept = new Map();
+/** This clone's settings while its common git config keeps its stamp; 60 s also catches global settings. */
+function keptSettings(root) {
+  const fs = require("node:fs"), path = require("node:path");
+  let common;
+  try { common = path.resolve(require("./main-checkout").gitCommonDir(root).trim()); } catch { return settingsOf(root); }
+  let key;
+  try { const one = fs.statSync(path.join(common, "config")); key = `${one.size}:${one.mtimeMs}`; } catch { key = "-"; }
+  const at = Date.now(), old = settingsKept.get(common);
+  if (old?.key === key && at - old.at < 60000) return old.settings;
+  const settings = settingsOf(root); // keep the stamp taken before the read: a concurrent write must invalidate it
+  settingsKept.set(common, { key, at, settings });
+  return settings;
 }
 const read = (root, key) => settingsOf(root).read(key);
 const unset = (root, key, settings) => {
@@ -222,4 +237,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
