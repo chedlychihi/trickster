@@ -26,6 +26,8 @@ Questions, options and values come from `trickster settings --ready [<set>] --js
 
 **Later** (`/trickster:settings`, or plain words like "make trickster faster", "shorter messages"): go straight to the topic, else the first
 question. A single wish is one answer (no set), then steps 3 and 4, not a round.
+In a night run or Away a change by command waits: the user sends `set <key> <value>` or `work <profile>` alone in chat; it
+applies unless it loosens a safety check.
 
 **Ship and merge** ("ask me before a merge", "stop asking"): one question, "May trickster open and merge pull requests without asking you
 each time?" Say with it: "No" stops a night run at its first pull request, and does not stop what auto merge starts by itself. No:

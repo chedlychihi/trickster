@@ -41,7 +41,7 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
     question, after 10 minutes the recommended answers.
   - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
-    the session sets neither. Both pass in Away too; a typed "auto merge on" stays.
+    the session sets neither. Both pass in Away too; a typed "auto merge on" stays. So does a typed `set …` or `work <profile>` that loosens no safety check.
   - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):

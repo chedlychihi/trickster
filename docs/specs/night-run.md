@@ -4,6 +4,9 @@
 > Superseded for the night run by [night-run-stays-normal-not-away.md](night-run-stays-normal-not-away.md) (#934): a night run is
 > not Away; it is the `nightRun` switch on the clone's own profile.
 
+> Note (#1417, [typed-setting-at-night.md](typed-setting-at-night.md)): in Away and a night run a typed setting, profile or switch that
+> loosens no safety check applies; a looser one waits.
+
 > Note (#1003, [usage-cap-profile-knob.md](usage-cap-profile-knob.md)): the night run takes a night cap again (`, cap N%`, ends with the run);
 > a clone can set or turn off the weekly stop `modes.usageCap`; the hand-off lines are `paused: night cap N% reached` and `paused: weekly stop N% reached`.
 

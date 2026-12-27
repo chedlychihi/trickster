@@ -206,6 +206,13 @@ function setProfile(root, name) {
   setKey(root, "trickster.work", name);
 }
 
+/** The owner's chat message (#1417), at most 3 s for the settings lock; only scripts/hooks/switch-chat.js may call it */
+function setProfileFromChat(root, name) {
+  require("./chat-hook").fromChat("chooses a profile");
+  const file = `${require("./main-checkout").trustDir(root)}/switches.json`;
+  require("./artifacts").withLock(file, () => setProfile(root, name), { timeoutMs: 3000 });
+}
+
 /** The clone's own profile goes, the project's counts again (#1211); away and night stay. Throws when git cannot write */
 function clearProfile(root) {
   const settings = settingsOf(root);
@@ -237,4 +244,4 @@ function isOwner({ config, user = "" }) {
 /** The playbook's owner file on the owner's clone, else null */
 const ownerPlaybook = ({ config, user }) => (isOwner({ config, user }) ? config.playbook.owner : null);
 
-module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, PROFILES, profileName, profileOf, setProfile, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };
+module.exports = { checksSetting, checksOf, setChecks, settingsOf, keptSettings, PROFILES, profileName, profileOf, setProfile, setProfileFromChat, clearProfile, startAway, statusCommand, awayEndedAt, awayEndsAt, awayHold, clearEnded, gitConfig: read, MODES, resolveMode, currentMode, setMode, endAway, nextMorning, isOwner, ownerPlaybook };

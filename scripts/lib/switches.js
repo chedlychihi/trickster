@@ -9,7 +9,7 @@ const { trustDir } = require("./main-checkout");
 const ROOT = path.join(__dirname, "..", "..");
 const isNightCap = (cap) => Number.isInteger(cap) && cap >= 1 && cap <= 100;
 const DAY_WARN_HOURS = 24;
-/** A row (awayOk: the typed word passes in Away, #1072; every other loosening is held; silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
+/** A row (awayOk: the typed word passes in Away and a night run, #1072, #1417; every other loosening is held; silent: why its reader prints nothing; doctor prints it): name, type (onoff | number with min, max), default (the safe value), owner (always true), reader (files that print the line), line(value), looser, stricter (true: turning it off adds rules, the notice says so) */
 const SWITCHES = [{
   name: "localGate", type: "onoff", default: "on", owner: true,
   reader: ["scripts/ship/merge.js", "scripts/ship/ci-merge.js"],
@@ -26,7 +26,7 @@ const SWITCHES = [{
   line: (value) => `behind ok: ${value}`,
   looser: "a PR behind its base is no longer merged when the merge is clean and shares no file: the base is merged into it first, CI runs again", stricter: true,
 }, {
-  name: "dashboardStart", type: "onoff", default: "on", owner: true,
+  name: "dashboardStart", type: "onoff", default: "on", owner: true, awayOk: true, // no safety check (#1417)
   reader: ["scripts/hooks/setup-check.js"], silent: "a session start says nothing when it is off; trickster doctor prints the switch",
   line: (value) => `dashboard start: ${value}`,
   looser: "a session start no longer starts the dashboard",
@@ -157,8 +157,7 @@ function change(root, { name, value, clear = false, agent, now = Date.now, args 
 
 /** The owner's chat message, { name, value | clear, cap? }; only scripts/hooks/switch-chat.js may call it (#998) */
 function changeFromChat(root, { name, value, clear, cap }) {
-  const real = (file) => { try { return fs.realpathSync.native(file); } catch { return null; } };
-  if (!require.main || real(require.main.filename) !== real(path.join(ROOT, "scripts", "hooks", "switch-chat.js"))) throw new Error("only the owner's chat message sets a switch from chat");
+  require("./chat-hook").fromChat("sets a switch");
   return write(root, stateOf(root), { name, value, clear, cap, via: "chat", wait: 3000 });
 }
 
