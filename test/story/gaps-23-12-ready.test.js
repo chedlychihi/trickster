@@ -48,7 +48,8 @@ for (const [what, extra] of [["a risky path in Touches", { Touches: "- `hooks/gu
     const p = agreed(t, { sheet: { ...BIG, ...extra } });
     held(p, /Pass: builder/, "unrouted and risky");
     p.spec({ values: values(3), hash: hash8(VALUES) });
-    assert.match(p.run("spec-ready", "1").stderr, /ask the critic to read the change first/);
+    const asked = p.run("spec-ready", "1");
+    assert.match(asked.stdout + asked.stderr, /ask the critic to read the change first/);
     const next = spawnSync(process.execPath, [CLI, "next"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
     assert.match(next.stdout, /not read as its builder/, next.stderr);
   });

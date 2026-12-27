@@ -88,6 +88,13 @@ const factsOf = (store, item) => {
   return { facts, worked: facts.some((one) => ["tests-written", "built"].includes(one.kind) && refs.includes(String(one.story))) };
 };
 
+/** The risky route, or no route stored yet (no card accepted) and the spec says it: a Threat model line or a risky path in Touches */
+function riskySpec(store, route, text) {
+  if (route) return route === "risky";
+  return /^\s*(?:[-*]\s*)?Threat model:/m.test(text)
+    || require("./route").riskyHit(require("./stale-specs").touchesFiles(text), store.config, store.root, { settings: true }) !== null;
+}
+
 /**
  * The first missing step as a line (null: ready) → { line } | { spec } where spec = { key, ref, text, fact, critique } is the spec that passed.
  * `owner: false`: the Owner line and its hash are not asked (the command that writes it); `exempt: false`: no route, kind or work exemption.
@@ -120,7 +127,7 @@ function assess(store, item, { route = item.route?.path, git, owner = true, exem
     if (!critic) [problem, reason] = [`no critique (start trickster:spec-reviewer on ${key})`, "no-critic"];
     else if (count > (critique?.lines ?? 0)) problem = `${count - (critique?.lines ?? 0)} of ${count} findings have no line in "## Critique" (one per finding: "- 1: <finding> → Spec value <n>" or "- 1: <finding> → declined: <why>" or "- 1: <finding> → owner: <answer>")`;
     else if (owner && !critique?.owner) [problem, reason] = ['no "Owner: agreed" line (run the Q&A round)', "no-owner"];
-    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = [`"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ${route === "risky" ? "ask the critic to read the change first; " : ""}check the four head lines too`, "values-changed"];
+    else if (owner && critique.owner.hash !== valuesHash(one.text)) [problem, reason] = [`"## Spec values" changed since the owner agreed (ask once, before and after, then write the new Owner line); ${riskySpec(store, route, one.text) ? "ask the critic to read the change first; " : ""}check the four head lines too`, "values-changed"];
     // an agreed spec is not asked again, so one agreed before the ready check passes (#987)
     const ready = sheet && !agreedOf(one) ? Ready.check(store, { text: one.text, parts: sectionOf(one.text, "Parts"), touches: sectionOf(one.text, "Touches") ?? "", branch: one.ref.replace(/^(refs\/(heads|remotes)\/)?(origin\/)?/, ""), ref: one.ref, file: one.key }) : { stops: [], warns: [] };
     warnings.push(...[...ready.warns, ...(soft ? ready.stops : [])].map((what) => `#${item.id}: ${what}`));
@@ -151,10 +158,11 @@ const REREAD = 3; // values added or changed since the builder's read make it to
  */
 function readRefusal(store, item, { route = item.route?.path, git } = {}) {
   try {
-    if (route !== "risky" || !Cards.needsTests(item, store.config)) return null;
+    if ((route && route !== "risky") || !Cards.needsTests(item, store.config)) return null;
     const { facts, worked } = factsOf(store, item);
     if (worked) return null;
     const unread = readSpecs(store, findSpecs(store, item, git).specs).find((one) => {
+      if (!riskySpec(store, route, one.text)) return false;
       const fact = facts.findLast((each) => each.kind === "critiqued" && each.data?.spec === one.key && each.data.pass === "builder");
       const then = fact && runGit(store.root, ["show", `${fact.data.commit}:${one.key}`]);
       if (then?.status !== 0) return true;
@@ -235,4 +243,4 @@ function specReady(store, item, { route, git } = {}) {
   return line ?? null;
 }
 
-module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, readRefusal, riskyHeld, firstRound, modeOf, SPEC_FILE };
+module.exports = { findSpecs, sectionOf, valuesHash, critiqueOf, critiqueProblem, SIDE, assess, notReady, specReady, riskySpec, readRefusal, riskyHeld, firstRound, modeOf, SPEC_FILE };

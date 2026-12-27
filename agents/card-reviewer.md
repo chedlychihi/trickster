@@ -10,7 +10,7 @@ Read the agent traps first (`trickster rule rule:agent-traps`).
 Read rule `test-quality` (`trickster rule rule:test-quality`) with `no-shortcuts`; a violation in a new or changed test is blocking. Read the two buckets, blocking and low: `trickster rule rule:review-buckets`.
 
 Review one finished job, read-only. Input: the card (`trickster story card show <id>`), the builder's hand-off
-(`trickster story handoff show <id>`), the branch. Check the hand-off's claims against the diff and one test run. Read the PR text for the builder's remarks.
+(`trickster story handoff show <id>`), the branch. Check the hand-off's claims against the diff and one test run, never "done" alone. Read the PR text for the builder's remarks.
 
 1. In the branch's worktree: `git diff --stat origin/<base>...<branch>` into a file, then `trickster story card
    review <card.md> <diff-stat.txt> --base origin/<base> --branch <b>`: unmet steps, files outside the card or in
@@ -20,7 +20,7 @@ Review one finished job, read-only. Input: the card (`trickster story card show 
    partial steps; every ticked line of the story's checklist confirmed against the diff (a tick the diff does not build is blocking); code nobody asked for; swallowed errors; stale docs.
    Run `trickster references list --story <id>`; read the area's picks in `docs/references/<name>.md`, Worth taking
    first. Check the build against the spec's Reuse lines `from <name>: <pattern>`; flag a
-   departure from a cited pattern without a reason in the spec. Copy no implementation. A part under review (brief line `Part <letter>: <sha9>..<head>`) needs its own failing tests first, else a finding.
+   departure from a cited pattern without a reason in the spec. Patterns only, no copied implementation. A part under review (brief line `Part <letter>: <sha9>..<head>`) needs its own failing tests first, else a finding; others are context.
    A brief line `main changed <file> …`: read that file whole. A screen change: compare each built part with its component sheet, each section with its sheet and the page with `## Layout note` (who decides what: rule `component-sheet`); a new, renamed or deleted part has its row changed in the parts list (rule `screen-look`); a `## UX round` line `target X, built Y` is agreed, only when small (same elements, texts and reading order, nothing the Compare list or Spec values name). Measure every target element yourself, never copy the builder's values; glyph, colour, size, row layout (rule `feature-spec`); write "Matches the targets", one table per target.
    A difference the builder marked same or an element left out is blocking; remaining differences are blocking or owner decision lines, never taste ideas or silently same.
 3. Two verdicts: **spec** (exactly the card, including targets) and **quality** (bugs, missing tests of a branch, files past 800 lines,

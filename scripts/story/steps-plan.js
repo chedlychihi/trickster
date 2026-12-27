@@ -38,7 +38,7 @@ function specOf(store, list, item, facts, sources) {
   const open = read.find((one) => !one.agreed) || read[0]; // one spec at a time: the first the owner has not agreed
   return {
     file: open.key, ref: open.ref, critiqued: open.critiqued, findings: open.findings, answered: open.answered, agreed: open.agreed,
-    readAsBuilder: !Ready.readRefusal(store, item), aboveLine: isAbove(list, item),
+    readAsBuilder: !Ready.readRefusal(store, item), unroutedRisky: !item.route && Ready.riskySpec(store, undefined, open.text), aboveLine: isAbove(list, item),
   };
 }
 

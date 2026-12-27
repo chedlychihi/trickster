@@ -26,7 +26,7 @@ doctor --audit`.
 Rank by what it costs now (minutes, failures a week), not by effort. Each finding: `{ id: "f1", title, evidence:
 [numbers, files, PRs], trend, proposal, gain, metric }`.
 - **Evidence**: a gathered number or a file:line / PR you read; without one, no finding.
-- **Proposal**: one change (a rule, a skill line, a script), small enough for one story; one of the five names one part to delete, with lines added and removed in
+- **Proposal**: one change (a rule, a skill line, a script), small enough for one story (may be `assess <folder>`); one of the five names one part to delete, with lines added and removed in
   scripts, hooks, skills, agents, rules (`git log --since=<date> --shortstat -- scripts hooks skills agents rules`); **gain**: what it saves.
 - **metric**: the key of `numbers` the change should move, so the next retro says whether the pick helped.
 - First, last retro's picks: did their number get better? One line each.

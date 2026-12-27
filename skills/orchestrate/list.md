@@ -30,14 +30,14 @@ A start, `card save`, `Points due on #<id>` or the status `Points:` line names `
 ## An idea or a finding
 
 Read a workflow gap beside the open ones; a second in one area gets no patch: fix or remove the shared cause. `story idea
-"<text>" --gap [--file <path>]`, then `story accept <id>` and up, at once, without a yes; `--ask "<question>"` only for what the
+"<text>" --gap [--file <path>]` places it at once, without a yes; `--ask "<question>"` only for what the
 user agreed to or a looser safety check. `card save`, `next` name gaps to take: `story put <gap> into <story>`.
 
 1. It starts as an idea (`story idea "<text>"`, which prints the tracks), never a step. Split
    mixed ideas, keep the user's words; propose a rewrite, never change them silently. Place it the same turn, unasked
    (`story set <id> --track <track>`), say `<title>: placed in <home>`; no home fits: leave it. It stays in the Inbox:
    a home is no acceptance, and the plan and night runs ignore it.
-2. Ways out, each (gaps aside) the user's yes: `story accept <id> [--track <name>]` makes it a story below the line;
+2. Ways out, each the user's yes: `story accept <id> [--track <name>]` makes it a story below the line;
    `story put <id> into <y>` makes it a line of story #y's checklist; `story end <id> answered|dropped --why "<text>"`.
    Work that speeds, cheapens or frees later stories: say so in the question, it goes early above the line.
 3. Accepted work: a bug gets a short spec, one Q&A round, a failing regression test; a feature or behaviour
