@@ -86,3 +86,48 @@ test("asking whether a risky merge waits starts no git once the settings are kep
   assert.equal(ask(), false);
   assert.deepEqual(counted(ask).starts, []);
 });
+
+/** Auto merge on, stories 1 and 2 with a green ship, and the question for each */
+function waiting(t) {
+  const where = fixture(t, { bare: true });
+  const { seedState, entry, shipsGreen } = require("../helpers/switch");
+  const { trustDir } = require("../../scripts/lib/main-checkout");
+  seedState(trustDir(where.main), { autoMerge: entry("on") });
+  shipsGreen(where.store.dir, [1, 2]);
+  const { mergeNeedsUser } = lib("story", "needs-you.js");
+  const facts = [1, 2].map((id) => ({ story: String(id), kind: "verdict", data: { verdict: "APPROVED" } }));
+  const ask = (id, more = []) => mergeNeedsUser(where.store, { id, link: { pr: id, branch: "main" } }, [...facts, ...more]);
+  return { where, ask, log: path.join(where.store.dir, "runs.jsonl") };
+}
+
+test("two waiting merges read the run log once, and again only after it changed", { timeout: 120000 }, (t) => {
+  const { ask, log } = waiting(t);
+  const readFile = fs.readFileSync;
+  let reads = 0;
+  t.mock.method(fs, "readFileSync", (target, ...args) => { if (/runs\.jsonl$/.test(String(target))) reads += 1; return readFile(target, ...args); });
+  assert.deepEqual([ask(1), ask(2)], [false, false]);
+  assert.equal(reads, 1);
+  const before = readFile(log, "utf8");
+  writeText(log, before.replaceAll('"green"', '"nogo!"'));
+  fs.utimesSync(log, new Date(), new Date(Date.now() + 5000));
+  assert.equal(ask(1), true, "same size, newer file");
+  writeText(log, `${before}{"kind":"ship","story":"1","sta`);
+  assert.equal(ask(1), false, "a half-written last line is skipped");
+  assert.ok(fs.existsSync(log), "a draw never moves the log aside");
+  fs.rmSync(log);
+  assert.equal(ask(1), true, "no log: no known ship");
+});
+
+test("a merge refused for a reason that is not the owner's still waits for the owner", { timeout: 120000 }, (t) => {
+  const { where, ask } = waiting(t);
+  const head = where.git("rev-parse", "main").trim();
+  writeText(path.join(where.store.dir, "merge-state.json"), JSON.stringify({ starts: { 1: { head, pid: 0, pr: 1 } } }));
+  assert.equal(ask(1), true);
+});
+
+test("a green ship from before the newest build does not count for that build", { timeout: 120000 }, (t) => {
+  const { ask } = waiting(t);
+  const built = (ts) => [{ story: "1", kind: "built", ts, data: {} }];
+  assert.equal(ask(1, built(new Date(Date.now() - 60000).toISOString())), false);
+  assert.equal(ask(1, built(new Date(Date.now() + 60000).toISOString())), true);
+});
