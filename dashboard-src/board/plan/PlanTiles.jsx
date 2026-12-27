@@ -44,7 +44,7 @@ const Refused = ({ command }) => <div class="p-refused"><Copy text={command} lin
 
 function DriftLine({ need, row }) {
   const { id } = need, command = need.gap === "outside-batch" ? `Take story ${id} into the plan, or put it on hold.` : `Write down what story ${id} is for.`, [state, copy] = useCopy(command), pr = row?.link?.pr;
-  return <>
+  return <div class="gap-row">
     <div class="prow" data-gap={need.gap}>
       <StoryLine copy id={id} {...nameOf(row, `#${id}`)}
         lead={pr ? <span class="prt"><small>PR</small>{pr}</span> : <span class="p-sign"><Icon name="triangle" size={16} /></span>}
@@ -52,7 +52,7 @@ function DriftLine({ need, row }) {
         end={command && <button type="button" class="p-copy" title={command} aria-label={state === "done" ? "Copied" : `Copy the fix command of #${id}`} onClick={copy}><Icon name={state === "done" ? "done" : "copy"} size={14} /></button>} />
     </div>
     {state === "refused" && <Refused command={command} />}
-  </>;
+  </div>;
 }
 
 export function DriftList({ gaps }) {
