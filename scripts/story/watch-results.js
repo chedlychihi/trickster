@@ -131,7 +131,7 @@ function openOf(store, session) {
     const waiting = () => { // a head with no ship row and none queued: counted, so the watch asks again for one that died
       const Steps = require("./steps-ship"), due = Steps.triggerOf(store, item, facts);
       if (!due || profileIn(store, once).builders === 0 /* Light starts no ship */ || shipsOf(item.id, due.fact, due.branch, due.head, runs, contains).done) return [];
-      if (due.concerns || Steps.openPart(item)) return [{ ...one, kind: "held", key: `held:${item.id}:${due.head}` }]; // never shipped by itself: no watch waits for it
+      if (due.concerns) return [{ ...one, kind: "held", key: `held:${item.id}:${due.head}` }]; // never shipped by itself: no watch waits for it
       return Steps.startsAt(item, due.head) >= 2 ? [{ ...one, kind: "red", key: `red:${item.id}:gave-up:${due.head}`, reason: "the ship died twice" }] : [{ ...one, kind: "due", key: `due:${item.id}:${due.head}` }];
     };
     const queued = branch && queue.find((entry) => entry.branch === branch);

@@ -4,7 +4,7 @@
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { openSteps } = require("./open-steps");
-const { shipMore } = require("./steps-ship");
+const { shipMore, partText } = require("./steps-ship");
 const { localIdOf } = require("./sync");
 const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
@@ -152,7 +152,8 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
       return codex ? `card saved: trickster codex run ${id}` : `card saved. ${start("builder", card())}`;
     }
     case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
-    case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
+    case "built-open": return `built with concerns: read the builder's report, then ship it (trickster ship --story ${id})`;
+    case "part-build": case "part-tick": return partText(story.part, id, story.head);
     case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${shipperCall(id, story.branch, why)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {

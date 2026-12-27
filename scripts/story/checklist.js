@@ -53,7 +53,7 @@ function mark(command, rest, { store, env, local, caller }) {
   const problem = commit && commitProblem(store, found.item, commit);
   if (problem) return { error: problem };
   const at = rest.indexOf("--by"), who = env.TRICKSTER_AGENT || (at < 0 ? undefined : rest[at + 1]) || "claude";
-  return store.change((list) => {
+  const saved = store.change((list) => {
     const item = S.find(list, target.id).item;
     const resolved = (item.steps || []).some((step) => step.id === Number(n) && noTick(step));
     if (!resolved && env.TRICKSTER_AGENT && item.agent !== env.TRICKSTER_AGENT) return { status: 409, error: `#${item.id}: an agent may tick only its own story's steps` };
@@ -67,6 +67,18 @@ function mark(command, rest, { store, env, local, caller }) {
     const next = { ...done.item, steps };
     return { ...done, item: next, list: { ...done.list, items: done.list.items.map((one) => (one.id === next.id ? next : one)) } };
   });
+  if (command === "tick" && !saved.error) lastPart(store, saved.item, Number(n));
+  return saved;
+}
+
+/** #1427: the tick that closes the last part opens the waiting draft, then asks for the merge; the tick is saved either way */
+function lastPart(store, item, step) {
+  const parts = require("./spec-parts").partSteps(item);
+  if (!parts.some((one) => one.id === step) || parts.some((one) => !one.done)) return;
+  try {
+    require("../ship/opens-green").readSaved(store);
+    require("../ship/auto-next").startMerge(store.root, store, item.id);
+  } catch (error) { process.stderr.write(`merge not asked: ${String(error.message).split("\n")[0].slice(0, 160)}\n`); }
 }
 
 /** The line ended on its own story, with what became of it */

@@ -102,4 +102,4 @@ function steps(store, item, { text }) {
 /** A night run holds a story as too big by its card's items, but never one with part steps: its parts are built one after the other (story #1164 R5) */
 const heldBig = (item) => Boolean(item.route?.tooBig) && !partSteps(item).length;
 
-module.exports = { heldBig, steps, partsLine, partSteps };
+module.exports = { heldBig, steps, partsLine, partSteps, partLetter };
