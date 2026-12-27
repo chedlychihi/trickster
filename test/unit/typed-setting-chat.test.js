@@ -6,39 +6,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { ROOT, templateSet } = require("../helpers/project");
-const { chatProject, HOOK } = require("../helpers/switch-chat");
+const { ROOT } = require("../helpers/project");
+const { HOOK } = require("../helpers/switch-chat");
+const { DONE, typed, refused, passes } = require("../helpers/typed-setting");
 
-const tpls = templateSet();
-test.after(() => { tpls.check(); tpls.dispose(); });
-
-const DONE = "Done by the hook: run nothing.";
 const SHIPS = "Trickster now also ships by itself.";
-
-/** A chat project: p.said(line) = the reply; p.value(key) the clone's own value; p.own(key, value) writes it; p.night() */
-function typed(t, config = {}, profile) {
-  const p = chatProject(t, { template: tpls, ...config });
-  const settings = path.join(p.trust, "settings.json");
-  if (profile) p.git("config", "--local", "trickster.work", profile);
-  p.settings = () => (fs.existsSync(settings) ? JSON.parse(fs.readFileSync(settings, "utf8")) : {});
-  p.value = (key) => p.settings()[key]?.value;
-  p.own = (values) => {
-    fs.mkdirSync(p.trust, { recursive: true });
-    fs.writeFileSync(settings, JSON.stringify(Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { value, at: new Date().toISOString(), by: "owner" }]))));
-  };
-  p.said = (line, extra) => { const done = p.say(line, extra); assert.equal(done.status, 0, `${line}: ${done.stderr}`); return done.context; };
-  p.night = () => { p.said("night run until 12:00"); assert.equal(p.saved()?.nightRun?.value, "12:00", "night run on"); };
-  p.profile = () => spawnSync("git", ["config", "--local", "--get", "trickster.work"], { cwd: p.main, encoding: "utf8", windowsHide: true }).stdout.trim();
-  return p;
-}
-const NIGHT = /^Not set: .+ loosens a check during a night run\. Type "night run off", or send it again after 12:00\.$/s;
-/** refused at night: the night text, and the clone's settings are as before */
-const refused = (p, line, text = NIGHT) => {
-  const before = JSON.stringify(p.settings());
-  assert.match(p.said(line), text, line);
-  assert.equal(JSON.stringify(p.settings()), before, `${line}: nothing written`);
-};
-const passes = (p, line) => assert.ok(p.said(line).includes(DONE), `${line} passes: ${JSON.stringify(p.said(line))}`);
 
 test("applies builders 0 to 1 at night, after an agent call, and says trickster now ships by itself", { timeout: 120000 }, (t) => {
   const p = typed(t, {}, "light");
@@ -136,12 +108,14 @@ test("refuses a looser line while Away with the Away text, also with a night run
   p.away();
   refused(p, "set work.specCases warn", /^Not set: .+ loosens a check while you are Away\. Type "back", then send it again\.$/s);
   passes(p, "set work.builderCheck all");
+  assert.match(p.said("work light"), /These pass: .*set work\.heavy 1/);
 });
 
 test("refuses a looser line once when Away's time has just ended", { timeout: 120000 }, (t) => {
   const p = typed(t);
   p.git("config", "--local", "trickster.awayEndedAt", new Date().toISOString());
   refused(p, "set work.specCases warn", /^Not set: .+ loosens a check and Away has just ended\. Send the line again\.$/s);
+  assert.match(p.said("work light"), /just ended.+These pass: .*set work\.heavy 1/s);
 });
 
 test("ignores a subagent's frame, another sender and a longer message", { timeout: 120000 }, (t) => {
@@ -191,8 +165,11 @@ artifacts.withLock = (file, fn, options) => { if (file.endsWith("switches.json")
   const run = spawnSync(process.execPath, ["--require", record, HOOK], { cwd: p.main, input, encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
   assert.equal(run.status, 0, run.stderr);
   assert.equal(run.stdout && JSON.parse(run.stdout).hookSpecificOutput.additionalContext, "Not set: busy. Say it again.");
-  assert.deepEqual(fs.readFileSync(waits, "utf8").trim().split("\n"), ["3000"]);
+  const work = spawnSync(process.execPath, ["--require", record, HOOK], { cwd: p.main, input: input.replace("set work.builders 1", "work normal"), encoding: "utf8", windowsHide: true, timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: p.main } });
+  assert.equal(work.stdout && JSON.parse(work.stdout).hookSpecificOutput.additionalContext, "Not set: busy. Say it again.", work.stderr);
+  assert.deepEqual(fs.readFileSync(waits, "utf8").trim().split("\n"), ["3000", "3000"]);
   assert.deepEqual(p.settings(), {});
+  assert.equal(p.profile(), "light");
   fs.rmSync(lock, { force: true });
   passes(p, "set work.builders 1");
 });
