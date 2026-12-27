@@ -82,7 +82,7 @@ Leaving and off: none: Codex off behaves as today
 | Dirty checkout | today's text |
 | Job HEAD moved | today's full line, then `. <way out>` |
 
-3. **Agents (B).** A local (`!cloud`) entry on the story (`#id`) blocks, before the lanes and before the move, when it has a live background row of its own, whatever `goneBy` says; or it is `listed()`, not `goneBy`, and showed life (`since`, `doingAt`, a logged call) within `collectQuietMinutes`. The refusal names role, job and minutes quiet.
+3. **Agents (B).** A local (`!cloud`) entry on the story (`#id`) blocks, before the lanes and before the move, when it has a live background row of its own, whatever `goneBy` says; or it is `listed()`, not `goneBy`, and showed life (`since`, `doingAt`, a logged call) within `collectQuietMinutes`. The refusal names role, job and minutes quiet. A woken agent counts as alive from its wake: the SubagentStart that drops `stoppedAt` also sets `doingAt` (`scripts/hooks/agents-status.js`).
 
 ## Parts
 
@@ -106,6 +106,7 @@ Leaving and off: none: Codex off behaves as today
 | B | `scripts/codex/collect.js` | `lanes`, the agent check |
 | B | `scripts/checks/early-tests.js`, `scripts/lanes/replay-red.js`, `scripts/lib/config-work.js` | exports, the complete-red test, the knob |
 | B | `scripts/codex/jobs.js` | `run` saves `tests` |
+| B | `scripts/hooks/agents-status.js` | a wake sets `doingAt` |
 | B | `docs/specs/codex-collect-lanes.md` | value 3 |
 
 The agent check does not change in A.
@@ -163,7 +164,7 @@ Journey part (`test/codex/codex-collect-parts.test.js`):
   1. collect with a later part's red file → line printed, no green saved, `built` has concerns
   2. Refused: a passing test broken; a helper the job broke under a later test; a lane red naming no file → red, branch untouched
   3. Refused: the tests-first stage fails in no card-named file → red
-Rules (with Journey part): each condition false alone; the two cases let through (a forgotten own test, a file that could not load) pass and are printed; a quiet, stopped or handed agent passes; a live entry or background row blocks
+Rules (with Journey part): each condition false alone; the two cases let through (a forgotten own test, a file that could not load) pass and are printed; a quiet, stopped or handed agent passes; a live entry blocks, and so does a live background row, a handed agent's too; an agent woken a minute ago with no tool call yet blocks; no green saved is tested under `builderCheck all` (`new` saves none)
 Test files: `test/codex/codex-collect-moved.test.js`, `test/codex/codex-collect-parts.test.js`, `test/codex/codex-partial.test.js`
 
 | Can fail | Test |
