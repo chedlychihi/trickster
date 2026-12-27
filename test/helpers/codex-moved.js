@@ -10,8 +10,8 @@ const BRANCH = "feature/a-1-value", REF = `refs/heads/${BRANCH}`, DOOMED = "doom
 const WAY_OUT = "Run trickster codex discard 1 --yes, then trickster codex run 1";
 
 /** A done job; `p.advance` commits on the story's branch through its own checkout, kept only when asked */
-function doneJob(t, mode = "dirty", prepare = () => {}) {
-  const p = fixture(t, true, mode);
+function doneJob(t, mode = "dirty", prepare = () => {}, extra = {}) {
+  const p = fixture(t, true, mode, extra);
   const fake = path.join(__dirname, "..", "helpers", "fake-cpu.js").split(path.sep).join("/");
   p.env = { ...p.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS || ""} --require "${fake}"`.trim(), FAKE_CPUS: "20/20", FAKE_BUSY: "10", TRICKSTER_SAMPLE_MS: "0" };
   p.mine = path.join(p.dir, "story wt é");

@@ -21,7 +21,7 @@ Notifications: the printed lines only.
 Reuse: `collect.js:lanes`, `early-tests.js:failures`, `key`, `replay-red.js:replayRed` (when a red is complete), `agent-pulse.js:listed`, `rowsOf`, `callsOf`
 Not included: matching an agent by its folder; later tests in a file the card names; `--partial`; `check`, ship and merge
 Open questions:
-1. Part B: may a collect let such tests through? Recommended: yes.
+1. Part B: may a collect let such tests through? Answered 27-12, yes: "Both allowed: red tests of a later part no longer stop a collect and are printed by name; an agent quiet for 30 minutes no longer blocks a collect".
 
 ## Checked on origin/main (read in code)
 
@@ -89,7 +89,7 @@ Leaving and off: none: Codex off behaves as today
 | Part | One concern | Build items |
 |---|---|---|
 | A | The branch moved on (value 2); goes now, loosens nothing | 2 |
-| B | One part and dead agents (values 1, 3); waits for your yes | 3 |
+| B | One part and dead agents (values 1, 3); answered yes 27-12 | 3 |
 
 ## Touches
 
@@ -196,4 +196,4 @@ Owner: recommended answers, unattended 27-12, values 4bb48acf, main c77d41abc
 
 ## Status
 
-27-12: specced, critic taken in; question 1 open. Part A can be built. Not tried: the excuse rules.
+27-12: specced, critic taken in; question 1 answered yes. Part A built. Part B: tests first, not built.
