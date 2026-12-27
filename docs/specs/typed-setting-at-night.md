@@ -258,4 +258,3 @@ None.
 | State | Work |
 |---|---|
 | Done | Spec, critique, builder's reads and the owner's usage cap answer; part A is built. Part B's implementation, usage journey and unattended preparation checks pass locally. |
-| Open | The combined skill-text check still finds the old usage line in `skills/orchestrate/notice.md`; that line follows after #1467 merges and is outside this job. |
