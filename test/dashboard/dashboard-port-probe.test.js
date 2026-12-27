@@ -85,10 +85,11 @@ test("a dashboard.port in the config is honoured and never probed: taken, it ref
   const free = start(t, a, [], { base });
   assert.equal(await free.up(), base + 7);
   await free.stop();
-  await hold(t, [base + 7]);
-  const done = run(a, [], { base });
+  const port = await holdFree(t); // chosen and held in one step: the freed base + 7 could be grabbed in between
+  const b = clone(t, { dashboard: { port } });
+  const done = run(b, [], { base });
   assert.equal(done.status, 1);
-  assert.ok(done.out.includes(`port ${base + 7} is taken by another program`) && recordOf(a)?.port !== base + 8, done.out);
+  assert.ok(done.out.includes(`port ${port} is taken by another program`) && recordOf(b) === null, done.out);
 });
 
 test("another clone's dashboard on the derived port is never stopped or adopted, and this clone starts on another port", { timeout: 90000 }, async (t) => {
@@ -119,10 +120,12 @@ test("a foreign program answering /api/ping on a probed port is skipped and neve
 test("a held block whose first pick is taken is picked again, and nothing of the failed try stays held", async (t) => {
   const taken = await holdFree(t);
   const picks = [taken - 1, await freeBase(3)]; // the first block's second port is held
-  const got = await holdFree(t, 3, { pick: () => picks.shift() });
+  const answer = () => "held by this test";
+  const got = await holdFree(t, 3, { answer, pick: () => picks.shift() ?? 20000 + Math.floor(Math.random() * 20000) });
   assert.equal(picks.length, 0, "the first pick was taken, so it picked again");
   assert.notEqual(got, taken - 1);
-  await hold(t, [taken - 1]); // released by the failed try: listening on it works
+  const text = await fetch(`http://127.0.0.1:${taken - 1}/`).then((res) => res.text(), () => "refused");
+  assert.notEqual(text, answer(), "the failed try released its first port");
 });
 
 // Spec value 7 / R4: an orphan of this clone (no pid file) on the legacy port (the base under the knob) is found by ensure.decide through the lookup
