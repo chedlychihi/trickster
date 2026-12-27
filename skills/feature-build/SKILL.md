@@ -13,7 +13,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
 
 0. **Continuing a feature?** Read its spec (`docs/specs/<feature>.md`): its `## Status` (done, next, open questions)
    and `## Test plan`, then `git log origin/<base>..` on its branch. Carry on from the Status.
-1. **Spec Q&A**: a Feature starts with its scope round (rule `feature-spec`: at most 3 questions on the goal, who it is for and what stays out); then run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
+1. **Spec Q&A**: a Feature, or a fix changing how something works, starts with its scope round (rule `feature-spec`: at most 3 questions), recorded with `--first-round`; then run `trickster references list --story <id>`. Read the area's picks (including `*`), Worth
    taking first, the rest on demand. No pick, or only dates older than `referenceMaxAgeDays` (default 180 days):
    offer suggestions with skill `references` before the first question tool round; offer new research for stale
    picks. The user picks in one round, recorded by the CLI; `trickster:researcher` runs in the background while the
@@ -24,7 +24,7 @@ An idea of the owner that joins a story (`story log … --idea`) goes back to it
    use, flow and screens, who may do what, lifecycle, reuse, edge cases), one UX round for a UI. Decide the Test plan
    from the answers (never ask about tests); show it before "build it / change something".
    The first round offers what `trickster story notes --for <id>` prints (open punch-list notes on the spec's files); a picked one is taken with `--take <list>.<n>` and its line joins the spec.
-   - Two reasonable designs and a choice costly to undo (shared structure, config format, safety gate), not on small or tiny work: suggest `assess` once per story; never start it, the owner says yes.
+   - Record the assess question's answer (rule `feature-spec`). A yes: its Done-when line first, then `trickster story step add <id> task "Assess the result" --serves <n>`.
    - A new screen: research, three rough looks, the user's pick, then section drafts, never a full page (`ux-draw.md`). A draft is critiqued before the owner sees it, then improved (`ux-round.md`). The long way (it starts with `Problems:`) runs for a change that adds or replaces a page, a section or a flow; a change inside one existing part keeps the short way. The spec's head says which ran (`Way:`); the user says what's off.
    - Design before drawing, on every screen story, even when the user only asked for "cheap": its kind needs a section
      in `ux-references` (none: skill `ux-research` first, before any drawing); the `trickster:ux-reviewer` makes the
