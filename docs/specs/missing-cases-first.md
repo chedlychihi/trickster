@@ -142,6 +142,6 @@ Owner: recommended answers, unattended 27-12, values 9c1a44a1, main c77d41abc
 None. Answered by the recommendation, unattended 27-12: finding 2 (small work too) and finding 6 (cases have their own limit of 5).
 
 ## Status
-Criticised 27-12; no code, no test. Next: Owner line, failing tests.
+Built 27-12: the four texts and the change note; tests first: 9e828594f. Next: check and card review.
 Trial on #1283 (job card, not re-run): eight cases in two minutes, one a committed test that cannot pass; it ran after the tests.
 Texts applied to a scratch copy: `test/docs` and two related files fail only as the unchanged copy does (no `.git`).

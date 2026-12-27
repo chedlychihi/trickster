@@ -25,13 +25,15 @@ function headOf(root, branch) {
   return loose || read(path.join(git, "packed-refs")).split(/\r?\n/).find((line) => line.endsWith(` ${ref}`))?.split(" ")[0] || null;
 }
 
-/** Changes when any local branch moves: the stamps only */
+/** Changes when any local or remote branch moves: the stamps only */
 function headsSignature(root) {
   const git = commonDir(root);
   if (!git) return "";
-  const heads = path.join(git, "refs", "heads");
-  const names = namesIn(heads, { recursive: true }); // none: every ref is packed
-  return [stamp(path.join(git, "packed-refs")), ...names.map((name) => `${name}=${stamp(path.join(heads, String(name)))}`)].join(",");
+  const refs = ["heads", "remotes"].flatMap((kind) => {
+    const folder = path.join(git, "refs", kind);
+    return namesIn(folder, { recursive: true }).map((name) => `${kind}/${name}=${stamp(path.join(folder, String(name)))}`);
+  });
+  return [stamp(path.join(git, "packed-refs")), ...refs].join(",");
 }
 
 const kept = new Map(); // folder and head -> that head's last three commits not on the base

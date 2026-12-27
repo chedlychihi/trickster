@@ -11,6 +11,7 @@ const USAGE = `trickster ${VERSION}
   first-push                          your one upload of the base to an origin with no branch yet (in your own terminal)
   audit [--json | --plan <file> | --stories | --check]  how this project works today, for a take over: reads only (--stories
                                       writes its stories); trickster doctor --audit measures docs and code instead
+                                      audit --topics | --record <file>: what each topic of the skill audit costs; --record stores a run and the declined rows
   tools                               the suggested tools: ✅ found, ❌ missing with its install command (you run it)
   approve <lane> | --all            record the owner's approval of one lane's command or every lane in this clone
   lanes --unapproved                  show the unapproved lane commands (main conversation); the owner's chat reply "approve lanes" approves them
@@ -19,7 +20,8 @@ const USAGE = `trickster ${VERSION}
   ship --title <title> --body <file> [--story <id>] [--base <branch>] [--part <x>]  sync, check, push and PR; prints its checks
   merge <pr> [--no-wait]              enforce the local status, required PR checks (waited for on GitHub CI), template, tests-first, Look OK and the local merge gate
   merge --train [--max <n>]           merge every ready, approved PR in order after one gate run; a red train splits in halves
-  map parts [<folder>] | uses <file or name> | touches [<files>] [--json]  who uses a part, what a change touches, what exists
+  map parts [<folder>] | uses <file or name> | touches [<files>] | unused [--json]  who uses a part, what a change touches,
+                                      what exists, code files nothing names
                                       already; reads the files at the question, writes nothing
   tests why <file> | old <story>      one test file's time and cause; old: the old tests a spec's "Gone or changed" hits, without a row
   runs [--last N]                     recent check and ship runs
