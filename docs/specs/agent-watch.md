@@ -122,7 +122,8 @@ Critic: spec-reviewer 28-12 at 33791a492, 8 findings
 Owner: agreed 28-12, values ee5c007d, main 1b8c84812
 
 ## Status
-- Not built.
+- Implemented: `TaskStop` removes its agent under the list's lock; reads and writes share the five-minute unclaimed-start test, with imported entries preserved.
+- Regression journeys added in `test/story/agent-pulse.test.js`; execution is blocked by this clone's unapproved test lane command.
 - Seen in saved transcripts: `TaskStop` with an agent's id answers "Successfully stopped task". Not tried: whether it also raises `SubagentStop`; either order ends with the entry gone.
 - Without that stop no `agent-stopped` fact is written; `scripts/story/watcher.js` clears an absent builder from its story after 10 minutes (read, not tried).
 - A start that waits over 5 minutes before it runs is dropped and listed again by `resume` (`agents-status-recover.js`; read, not tried).
