@@ -160,14 +160,14 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   const group = (kind) => {
     if (!kinds[kind]) return null;
     const inside = kind === "fixed"
-      ? <Fixes count={kinds.fixed} names={data.fixed} open={shown.fixed} toggle={toggle("fixed")} list={lists.fixed} more={() => done.more("fixed")} now={clock} onLook={onLook} />
+      ? <Fixes count={kinds.fixed} names={data.fixed} open={shown.fixed} toggle={toggle("fixed")} list={lists.fixed} more={failed ? undefined : () => done.more("fixed")} now={clock} onLook={onLook} />
       : rows(kind);
     if (kind !== "fixed" && !inside.length) return null; // its page is not read yet
     return <div data-done-group={kind} key={kind}>
       {described ? <Group name={GROUPS[kind]} count={kinds[kind]}>{inside}</Group> : inside}
     </div>;
   };
-  const closedLine = (count, name, label, grouped) => <Closed grouped={grouped} label={label} count={count} open={shown[name]} toggle={toggle(name)} list={lists[name]} more={() => done.more(name)} of="closed" />;
+  const closedLine = (count, name, label, grouped) => <Closed grouped={grouped} label={label} count={count} open={shown[name]} toggle={toggle(name)} list={lists[name]} more={failed ? undefined : () => done.more(name)} of="closed" />;
   const line = failed && <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load finished stories · <button type="button" class="lk" data-retry onClick={done.retry}>Try again</button></p>;
 
   return (

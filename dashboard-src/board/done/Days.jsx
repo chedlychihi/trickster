@@ -19,7 +19,7 @@ function Day({ day, open, onDay, lists, shown, toggle, more, failed, now, onLook
     </>}>
     <CutList all rows={20} count={lists[merged]?.rows.length || 0} total={lists[merged]?.total || day.merged} more={failed ? undefined : () => more(merged)}>{lists[merged]?.rows.map((row) => <StoryRow key={row.id} kid row={row} now={now} onLook={onLook} of="open" />)}
     </CutList>
-    {day.closed > 0 && <Closed quiet label={`${day.closed} closed without a change of their own`} count={day.closed} open={shown[closed]} toggle={toggle(closed)} list={lists[closed]} more={() => more(closed)} />}
+    {day.closed > 0 && <Closed quiet label={`${day.closed} closed without a change of their own`} count={day.closed} open={shown[closed]} toggle={toggle(closed)} list={lists[closed]} more={failed ? undefined : () => more(closed)} />}
   </Opener>;
 }
 
