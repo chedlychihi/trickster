@@ -225,7 +225,7 @@ Critic: spec-reviewer 26-12 at fee295b36, 6 findings
 - 4: the ledger had no hash, no writer and put runs in a tracked file → Spec value 6
 - 5: old tests that go red were missing or marked keep → Spec value 1
 - 6: parts C and D were not buildable, B had no test line or script → Spec value 10
-Owner: agreed 26-12, values e69a6b26, main f47d7d2de
+Owner: recommended answers, unattended 27-12, values ecd6c1ff, main f47d7d2de
 
 ## Status
 
