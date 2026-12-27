@@ -41,7 +41,7 @@ const ROWS = [
   ["approved", "trickster", { ...shipped, run: run("green"), review: "APPROVED" }, { ...shipped, run: run("green"), review: "APPROVED", merged: { recap: true } }, [{ ...shipped, run: run("green"), review: "APPROVED", refusal: "conflict" }]],
   ["merge-refused", "pr-shipper", { ...shipped, run: run("green"), review: "APPROVED", refusal: "conflict" }, { ...shipped, run: run("green"), review: "APPROVED" }, []],
   ["merged", "main", { merged: { recap: false } }, { merged: { recap: true } }, [{ merged: { recap: false, retro: true } }]],
-  ["base-red", "ci-fixer", { merged: { recap: true }, baseRun: { required: true, state: "red" } }, { merged: { recap: true }, baseRun: { required: true, state: "green" } }, [{ merged: { recap: true }, baseRun: { required: true, state: "red", superseded: true } }]],
+  ["base-red", "main", { merged: { recap: true }, baseRun: { required: true, state: "red" } }, { merged: { recap: true }, baseRun: { required: true, state: "green" } }, [{ merged: { recap: true }, baseRun: { required: true, state: "red", superseded: true } }]],
   ["base-red-optional", "ci-fixer", { merged: { recap: true }, baseRun: { required: false, state: "red" } }, { merged: { recap: true }, baseRun: { required: false, state: "red", answered: true } }, []],
 ];
 
