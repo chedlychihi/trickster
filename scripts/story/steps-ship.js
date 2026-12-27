@@ -21,36 +21,55 @@ function partMissing(item, part) {
   const Parts = require("./spec-parts"), open = openPartStep(item);
   if (!open) return null;
   if (!part) return `#${item.id} has open part steps: the built line needs part=<letter> (the first open part is ${Parts.partLetter(open)})`;
-  const all = Parts.partSteps(item).map(Parts.partLetter);
-  return all.includes(part) ? null : `part=${part} is no part of #${item.id} (${all.join(", ")})`;
+  const all = Parts.partSteps(item).map(Parts.partLetter), letter = Parts.partLetter(open);
+  if (!all.includes(part)) return `part=${part} is no part of #${item.id} (${all.join(", ")})`;
+  return part === letter ? null : `part=${part} is not the open part of #${item.id}: the built line needs part=${letter}`;
 }
 
+const isBuilt = (fact) => fact.kind === "built";
+
+/** The built fact that counts for the open part `step`, else undefined: it names the part (a story whose builts name none:
+ * any) and was written after the step was last reopened and, by name, after the parts before it were ticked */
+function builtOf(item, facts, step) {
+  const Parts = require("./spec-parts"), parts = Parts.partSteps(item), letter = Parts.partLetter(step);
+  const named = facts.some((fact) => isBuilt(fact) && fact.data?.part);
+  const before = named ? parts.slice(0, parts.findIndex((one) => one.id === step.id)).filter((one) => one.done && !noTick(one)) : [];
+  const opened = Math.max(0, ...[step.openedAt, ...before.map((one) => one.doneAt)].map((at) => Date.parse(at) || 0));
+  return facts.findLast((fact) => isBuilt(fact) && (!named || fact.data?.part === letter) && Date.parse(fact.ts) > opened);
+}
+
+/** The facts whose reviews still count: with a part open, those from the last built on (an older yes saw no such build) */
+const sinceBuilt = (item, facts) => (openPart(item) ? facts.slice(Math.max(0, facts.findLastIndex(isBuilt))) : facts);
+
 /** #1427 (docs/specs/big-story-in-parts.md): where a story with part steps stands → { state: "build"|"review"|"ship"|"tick"|
- * "merge", part?, step? }; null: no part step, or nothing built or ticked yet. A built fact names its part. A story whose builts
- * name none (from before that) covers all its parts with one approval at `head` after the last of them */
-function partState(item, facts, { local, shipped, head }) {
+ * "merge", part?, step? }; null: no part step, or nothing built or ticked yet. Done takes the part's own built (builtOf) and,
+ * after it, an approval of a commit that is or holds the built one (`contains(built, sha)`); unknown is not done. A story
+ * whose builts name no part is approved at `head` only */
+function partState(item, facts, { local, shipped, head, contains = (commit, sha) => sha.startsWith(commit) }) {
   const Parts = require("./spec-parts"), parts = Parts.partSteps(item);
-  const at = facts.findLastIndex((fact) => fact.kind === "built");
-  if (!parts.length || (at < 0 && !parts.some((step) => step.done && !noTick(step)))) return null;
+  if (!parts.length || (!facts.some(isBuilt) && !parts.some((step) => step.done && !noTick(step)))) return null;
   const open = openPartStep(item);
   if (!open) return { state: "merge" };
   const say = (state) => ({ state, part: Parts.partLetter(open), step: open.id });
-  const named = facts.filter((fact) => fact.kind === "built" && fact.data?.part);
-  if (at < 0 || (named.length && !named.some((fact) => fact.data.part === Parts.partLetter(open)))) return say("build");
-  const approved = facts.slice(at + 1).some((fact) => fact.kind === "approved" && (named.length || !head || fact.data?.sha === head()));
+  const built = builtOf(item, facts, open);
+  if (!built) return say("build");
+  const commit = String(built.data?.commit || ""), named = Boolean(built.data?.part);
+  const approved = facts.slice(facts.indexOf(built) + 1).some((fact) => fact.kind === "approved" && commit && fact.data?.sha
+    && contains(commit, String(fact.data.sha)) && (named || !head || fact.data.sha === head()));
   if (!approved && (local || shipped)) return say("review");
   return say(shipped ? "tick" : "ship");
 }
 
 /** partState over the store's run log, for an open part only, else null. Shipped: a green ship row holds the built commit */
 function partOf(store, item, facts) {
-  if (!openPartStep(item)) return null;
-  const built = facts.findLast((fact) => fact.kind === "built");
+  const open = openPartStep(item);
+  if (!open) return null;
+  const built = builtOf(item, facts, open), contains = containsIn(store.root);
   const shipped = () => shipsOf(item.id, firstOf(facts, built), built.data?.branch || item.link?.branch, String(built.data?.commit || ""),
-    require("../lib/runs").read(path.join(store.dir, "runs.jsonl")), containsIn(store.root)).done?.status === "green";
+    require("../lib/runs").read(path.join(store.dir, "runs.jsonl")), contains).done?.status === "green";
   const head = () => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", `${built?.data?.branch || item.link?.branch}^{commit}`],
     { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 20000 }).stdout?.trim();
-  return partState(item, facts, { local: store.config.prGate.ci !== "github", shipped: Boolean(built) && shipped(), head });
+  return partState(item, facts, { local: store.config.prGate.ci !== "github", shipped: Boolean(built) && shipped(), head, contains });
 }
 
 /** Why `story tick` cannot tick step `n`: an open part step is ticked only once its part is approved and shipped; else null */
@@ -91,7 +110,7 @@ function triggerOf(store, item, facts) {
 const shipMore = (store) => (item, story, facts) => {
   if (!story.built) return {};
   const local = store.config.prGate.ci !== "github";
-  const approved = local && facts.findLast((fact) => fact.kind === "approved");
+  const approved = local && sinceBuilt(item, facts).findLast((fact) => fact.kind === "approved");
   const part = partOf(store, item, facts), more = part ? { part } : {};
   if (approved && String(approved.data?.sha || "").startsWith(story.head) && !called(store, facts)) more.review = "APPROVED";
   if (!story.ship && startsAt(item, story.head) >= 2) {
@@ -102,4 +121,4 @@ const shipMore = (store) => (item, story, facts) => {
   return more;
 };
 
-module.exports = { triggerOf, shipMore, openPart, openPartStep, partMissing, tickRefusal, partState, partOf, partText, logs, startsAt };
+module.exports = { triggerOf, shipMore, openPart, openPartStep, partMissing, tickRefusal, builtOf, sinceBuilt, partState, partOf, partText, logs, startsAt };

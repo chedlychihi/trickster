@@ -64,7 +64,7 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
-    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, facts, head, needed, running);
+    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, require("./steps-ship").sinceBuilt(item, facts), head, needed, running);
     more.reviewers = called;
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });

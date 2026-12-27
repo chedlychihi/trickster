@@ -57,7 +57,7 @@ function reconciled(item, rows, now) {
     const text = require("./text").clean(`Part ${row.part}: ${row.concern}`);
     if (!gone && text === step.text) return step;
     const { doneAt, doneBy, commit, resolution: old, ...open } = step;
-    return { ...open, text, done: false };
+    return { ...open, text, done: false, openedAt: iso(now) };
   }) };
 }
 

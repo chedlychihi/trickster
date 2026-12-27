@@ -57,12 +57,12 @@ One answer: where does a story with parts stand → `scripts/story/steps-ship.js
 | State | When |
 |---|---|
 | open and merge | no part step is open |
-| build part X | no `built` fact names part X (a story whose `built` facts name no part: none exists at all) |
-| review part X | no `approved` fact after that `built`; on the GitHub route only once shipped |
+| build part X | no `built` fact names part X (a story whose `built` facts name no part: none exists), written after X was last reopened and after the parts before it were ticked |
+| review part X | no `approved` fact after that `built` at a commit that is or holds it; on the GitHub route only once shipped |
 | ship part X | not shipped at that `built`; on the local route only once approved |
 | tick part X | shipped and approved |
 
-X is the first open part step; a dropped, moved or parked step is not open. A `built` line names its part (`part=X`; refused without it). The head is not asked: a test commit or a base merge changes no state. One exception: a story whose `built` facts name no part is approved by one `approved` fact at the branch head. `story tick` refuses a part step unless X is that step and its state is tick.
+X is the first open part step; a dropped, moved or parked step is not open. A `built` line names the first open part (`part=X`; another or none is refused). While a part is open, a yes given before the last `built` counts for nothing and a fresh one writes a new `approved` fact. The head is not asked: a test commit or a base merge changes no state. One exception: a story whose `built` facts name no part is approved by one `approved` fact at the branch head. `story tick` refuses a part step unless X is that step and its state is tick; the owner's own tick on the dashboard is free.
 
 **Files and callers**, part A:
 
