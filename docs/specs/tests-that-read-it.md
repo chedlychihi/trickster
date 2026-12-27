@@ -1,136 +1,188 @@
 <!-- template: spec v4 -->
 # Every test that reads a changed file runs (#1400)
 
-Feature: every test that reads a changed file runs (#1400)
-Goal: a green pull request does not leave main red because a test that names a changed file was not planned.
-Concepts: problem missed test dependency; design none known; implementation test impact analysis; code plan input, narrowed lane
-What it is: the plan also runs each test file that names a changed file, without its whole lane.
-Why: lanes are picked by globs; PR 718 (`skills/orchestrate/modes.md`, lane lib not planned) and PR 716 (`trickster.config.json`, lane codex not planned) turned main red. Not covered: tests that reach the source through code, as on PR 711 (runs 51925902855, 51928808429).
-How it works for you: one extra CI job `_reads` appears when needed; the plan lists its files and what it could not judge.
-What changes: both cases are red before the merge.
-Who: every project with `testGlob` lanes, on each pull request.
-Use case: a changed file is read by a test of a lane the globs do not select.
+Feature: every test that names a changed file runs before the merge; uncertain readers are printed.
+Goal: a changed config or rule text runs the tests that name it, without silently dropping a possible reader.
+
+| Attribute | Rule |
+|---|---|
+| What changes | The reader scan matches whole names in test text, with comments removed. |
+| Why | PR #718 and PR #716 left readers out; two later reviews found further path spellings the path follower missed. |
+| Who | Projects with testGlob lanes or commands listing test files. |
+| Result | Extra readers run under their own lane's command; the plan prints uncertain readers and scan failures. |
+| Concepts | Test impact analysis; reader input; narrowed lane; retained green. |
 
 ## Use cases
-- An author changes a text or config and the tests that read it run → Spec value 1
+
+- An author changes a text or config and the tests that name it run → Spec value 1
 - The scan is unsure and the plan says so → Spec value 2
 
 ## User journeys
+
 First and daily:
 - 1. change a sentence a test of another lane reads 2. the plan lists that test under `_reads` and runs it → test: lane-reads
+
 Failure and recovery:
-- the scan fails or is unsure; the plan prints why and keeps today's lanes. → test: lane-reads
-Another person or machine: none: same plan from the same tree
-Leaving and off: none: no setting, `check --all` unchanged
+- the scan fails or is unsure; the plan prints why and keeps today's lanes; an unread scan makes every check red before any lane. → test: lane-reads
+
+Another person or machine: the same tree gives the same readers.
+Leaving and off: no setting; `check --all` runs every lane without scanning.
 
 ## Spec values
-1. A test file that names a changed file runs before the merge, alone, not its whole lane.
+
+1. A test file that names a changed file runs before the merge, alone, without selecting its whole lane.
 2. An uncertain read the scan sees is printed in the plan, never dropped silently.
 
 ## Behaviour
-New `scripts/lanes/readers.js`, over `scan` (`scripts/lanes/import-map.js`) of each `testGlob` or listed test file.
-- **Reads:** a test names a changed file when:
-  - a quoted or comma-joined path equals it, also from `__dirname` or a root built from it, or a required `.json` file, or the text after `${NAME}/` in a template string does (`scan` drops those);
-  - or it builds a path under the file's exact folder and quotes its base name (`read("modes.md")` in `test/lib/night-start.test.js`).
-  - A root-level file (no `/`) counts only when the path starts from `__dirname` or a constant built from it, also one imported from a test helper.
-- **Plan:** `makePlan` returns them in `readers` (`{ lane: files }`), never in `lanes`: an entry there makes `--lane` throw `no lane reads` and `jobNames` run whole lanes.
-- **Run:** `check` runs each unplanned lane's readers under that lane's own command, so approval holds.
-- **Two kinds of narrowing:** readers never make the run narrowed: it stays complete and posts, on any route, also when `profile` is null (`ship`, plain `check`). A reader run saves no green and reuses none. A planned lane whose tests read a changed file outside its globs is forced (no older green); inside them its own key covers the file. Only the profile's `only` map does what it does today; where it narrows a planned lane, that lane's readers are merged into it.
-- **CI:** `plan-line.js` adds one job `_reads` after `jobNames`; `check --lane _reads` rebuilds the plan from the diff. The name is reserved as `_all` is. It is never split. Largest today: a change of `bin/trickster.js` selects 185 files, about 8 minutes. Over the last 30 merges: median 1 extra file, p90 39 files (about 105 s).
-- **Red is safe:** a scan that fails or takes over 20 seconds, or a listed test it cannot read, plans `_reads`; every `check` and the merge gate then fail before any lane, with the reason and `no lane ran`. `check --all` does not scan.
-- **Printed, not run:** `may read <file>: <n> test files build paths under <folder>/ (first 3)`; the same for a test helper that names it, and for a root-level name not proven to be the repository's. A lane without a test list: `readers unknown: <lane>`. A scan error or over 20 seconds: `reads not scanned: <why>`, and the check is red.
-- A version file whose only change is the version string has no readers.
+
+| Concern | Rule |
+|---|---|
+| Text | Inspect each listed test and tracked JavaScript test helper once; leave line and block comments out while retaining strings and templates. |
+| Names | The changed file's full base name occurs as a whole word. A neighboring letter, digit, underscore or hyphen prevents a match. |
+| Repeated names | Count base names among all tracked files. When a name is repeated, also require the immediate folder's name as a whole word in the test. |
+| Root files | At most 40 distinct tests naming a root-level file all run. Above 40, run those also holding `__dirname` or the repository-folder helper convention `ROOT`; print the others. |
+| Root hint | `ROOT` is a conservative name hint and can add tests; roots, defaults, bindings, helper exports, joins and paths are never followed or proved. |
+| Walks and lists | A test that walks or lists folders and names the changed file's top folder may read it; print it unless it already runs as a named reader. |
+| Plan | `makePlan` returns `readers: { lane: files }` beside its selected lanes. CI adds one unsplit `_reads` job for readers outside those lanes, or an unread scan. |
+| Commands | A command whose test list includes an operator, a flag, a missing file or any other non-test word is unknown; print its lane and continue scanning the others. |
+| Run | Each extra reader runs under its lane's approved command and saves or reuses no green. Lane approval remains the existing execution gate. |
+| Narrowing | Readers keep a complete run complete and eligible to post. A profile's `only` subset also includes that planned lane's readers. |
+| Older greens | A planned lane reading a changed file outside its saved file key is forced; inside its globs that key covers the file. The `outside` rule stays. |
+| Behind the base | On the temporary merge, scan files changed since the PR head too. Every lane reading one runs again with `base changed <file>`, without retained-green or file-cache reuse. |
+| Version-only | A version file changed only in its version string adds no readers, including a version-only base change behind the PR. Missing or unreadable versions are scanned. |
+| Time and errors | A real read error or a scan over 20 seconds discards all partial readers and records `reads not scanned: <why>`. Every check, including `local: none`, and the merge gate stop red before a lane, with the reason and `no lane ran`. |
+
+The five regression forms share one table: a folder from `__dirname` plus `at("modes.md")`, an open join with a variable, a walk of `skills`, `ROOT + "/skills/x/modes.md"`, and `const HERE = __dirname`.
+The name rules run the four named readers and print the walk; `skills/setup/SKILL.md` also selects `test/install/allow-later.test.js`.
+
+| Threat class | Guard |
+|---|---|
+| A path spelling hides a reader | Match whole names without evaluating paths; exercise the five forms together. |
+| Fixture config names select excessive tests | Apply the distinct-test threshold and print every excluded root-name test count. |
+| An uncertain dependency disappears | Print top-folder walks and helper candidates with counts and three examples. |
+| An arbitrary command word becomes a scan error | Mark that lane unknown and continue scanning usable test lists. |
+| Old evidence hides a changed base dependency | Force reader lanes past both retained-green and file-cache reuse. |
+| A local skip hides an unread scan | Enforce the unread guard before profile narrowing. |
+
+## Printed, not run
+
+Counts use distinct test files across lanes, with at most three sorted examples in each line.
+An uncertain test already selected as a reader is excluded from that file's uncertain count.
+
+| Case | Printed line and outcome |
+|---|---|
+| Folder walk or list | `may read <file>: <n> test files walk or list <top>/ (<first three>)` |
+| Frequent root name without a folder hint | `may read <file>: <n> test files name it without a repository folder (<first three>)` |
+| A test helper naming the file or walking its top folder | `may read <file>: <n> test helper files name it (<first three>)` |
+| A lane without a complete real test list | `readers unknown: <lane>`; other lanes are still scanned and checked. |
+| A real read error or the time limit | `reads not scanned: <why>`; `_reads` is planned, and every check is red before any lane. |
+| A base change invalidating a reader lane | `<lane>: base changed <file>`; that lane runs again. |
 
 ## Measured
-Last 60 first-parent merges on 7b1da6ed1, today's tree. Every median, mean, p90 and max is over all 60 (no extras counts as 0). Seconds are estimates (one main run's Ubuntu lane step time divided by its test files). Scan: 0.3 s.
 
-| Rule | PRs with extras | Extra files median / mean / p90 / max | Seconds mean / p90 / max | 718, 716 |
-|---|---|---|---|---|
-| exact path only | 31 | 1 / 8 / 16 / 137 | 26 / 50 / 365 | both: 13 files 31 s, 41 files 104 s |
-| plus any folder built from the root | 41 | 19 / 27 / 66 / 160 | 77 / 158 / 420 | both |
-| any literal, no root check | 31 | 1 / 13 / 28 / 168 | 43 / 96 / 664 | both |
-| exact path, or exact folder and base name (chosen) | 31 | 1 / 8 / 16 / 137 | 27 / 50 / 365 | both: 14 files 34 s, 41 files 104 s |
+Measured on 27 December 2026 in this Windows checkout: 2,612 tracked files and 902 tracked test files.
+Both selector columns apply the starting and revised reader implementations to the same working tree; these counts describe the scan's selected files, before subtracting already planned lanes.
 
-Job start adds about 12 s.
+| Changed file | Starting selector | Name selector | Printed tests | Printed helpers |
+|---|---:|---:|---:|---:|
+| `skills/orchestrate/modes.md` | 11 | 12 | 78 | 5 |
+| `skills/setup/SKILL.md` | 9 | 22 | 66 | 5 |
+| `scripts/ship/merge-gate.js` | 4 | 4 | 481 | 61 |
+| `docs/checks.md` | 2 | 3 | 224 | 31 |
+| `agents/builder.md` | 19 | 19 | 107 | 11 |
+| `README.md` | 3 | 34 | 0 | 2 |
+| `trickster.config.json` | 14 | 119 | 61 | 21 |
+
+| Measurement | Result |
+|---|---|
+| Scan and match all seven rows, fresh reader state each run | 210, 207, 207, 219 and 186 ms; median 207 ms. Modules were already loaded; test execution is excluded. |
+| Root-name frequency | 180 tests name `trickster.config.json`: 119 run and 61 are printed. |
+| Implementation size | `scripts/lanes/readers.js`: 181 → 135 physical lines, including comments and blanks. |
+| Earlier trial supplied with the card | About 0.2 s for 902 tests; selections 11, 21, 4, 3, 19 and 34 for the first six rows. The new reader regressions themselves account for the two additional named readers. |
+
+Folder reports deliberately count broad walks of a top folder, including walks used by test fixtures; each report still occupies one line.
+The earlier path-rule estimates over 60 merges are superseded by these measurements; no CI duration is inferred from this local scan.
 
 ## Touches
-**Files and callers:** new `scripts/lanes/readers.js`; `makePlan`, `reachLines` (`scripts/lanes/plan.js`) take an optional `readers` input, like `reach`; `docs/checks.md`. Callers:
-- `scripts/lanes/check.js`: passes readers; merges the two maps, never replaces one.
-- `scripts/lanes/plan-line.js`: passes readers; adds `_reads`.
-- `scripts/lanes/unapproved.js`: passes readers; a reader lane needs approval.
-- `scripts/ship/merge-gate.js`: passes readers; runs them, saves no green.
-- `scripts/codex/collect.js:106`: does not, because it is the builder's own run; CI runs readers.
-- `scripts/story/ready-check.js:108`: does not, because it only warns, before the change exists.
-- `scripts/lanes/lane-times.js`: does not, because `jobNames` gets `lanes` only.
-**Gone or changed**: none: without the input the plan is today's
-**Old tests**: none to change; `makePlan(config, files)` keeps its result
-**Lanes**: unit
-**Build items**: 3
-**In flight:** PR 720 touches `scripts/lanes/check.js`; the later one merges main.
-**Reuse:** `scan` (`import-map.js`), the `reach` input pattern (`helper-reach.js`), the `only` map (`check.js`), `VERSION_FILES` (`scripts/lib/source.js`). No config or workflow file change. This repo's CI runs a pinned copy, so it gets the rule with the next pin.
 
-Open questions: none.
+| File or caller | Change |
+|---|---|
+| `scripts/lanes/readers.js` | Replace path following with whole names, repeated-folder disambiguation, the 40-test root threshold and counted uncertainty. Keep version filtering, the time limit and `outside`. |
+| `scripts/lanes/check.js` | Apply the unread-scan guard before profile narrowing. |
+| `scripts/ship/merge-gate.js` | Include readers of files moved on the base, force their lanes and print the cause. Share one reader state across head and base queries. |
+| `test/unit/lane-reads.test.js` | Fresh-project CLI journey for the five forms and a 180-test root fixture; preserve command approval and cache coverage. |
+| `test/unit/lane-reads-rules.test.js` | Name boundaries, comments, repeats, 40/41, unknown commands, real errors, behind-base stale greens and `local: none`. |
+| `test/unit/lane-folders.test.js` | Register the new synthetic fixture names in its existing allowance list; retain the production-path check. |
+| Existing callers | `plan-line.js`, `unapproved.js` and `plan.js` retain their reader contract. Builder collection, ready-check and lane timing remain outside reader discovery. |
 
-## Parts
-| Part | One concern | Build items |
-|---|---|---|
-| A | Tests that read a changed file run on the pull request | 3 |
+**Gone or changed**: gone path-root/default/binding/export/join following; changed reader selection and printed uncertainty; no config or state format change.
+
+**Lanes**: unit, merge.
+
+**Build items**: 5.
+
+**Reuse**: `matches`, `mergeBase`, `testParts`, `VERSION_FILES`, the planner's reader input and the existing `only` map.
 
 ## Alternatives and non-goals
-1. Add the texts to lane `files` globs: rejected. It runs whole lanes (lib alone 182 s), drifts with every new test, needs the owner's yes for the config, and helps no other project.
-2. The import map's quoted-path edges (`affected`): rejected as the selector. Its folder edges make nearly every lane reach nearly everything (`docs/specs/helper-lanes.md`), and it keeps lanes whole for non-JS files.
-3. Readers by name, run alone: chosen.
 
-Not included: tests that reach a changed source file only through code (`require`: lane globs and the import map), reads through a script the test starts, Codex's `related` run.
+| Angle | Decision |
+|---|---|
+| Tune path following | Rejected: another path spelling can still be silently missed, and roots, bindings and exports keep adding code. |
+| Match names and print uncertainty | Chosen: covers helper and variable forms, admits extra tests, and makes uncertain reads visible. |
+| Drop reader selection and run all lanes | Rejected: loses the saved execution time on each text change. |
+
+Not included: tests reaching a source only through production code or a spawned script, resolving helper exports or aliases, and Codex's `related` run.
+Full main and nightly runs remain the net for runtime-only dependencies.
 
 ## Design probe
-Uncovered: paths built from pieces, folder walks, helper reads (printed, not run); main and nightly full runs are the net → Spec value 2
-General form: "what a test reads" as a second plan input beside helper reach.
-Wins: catches both cases for a mean 27 s.
-Cost: one 0.3 s scan per plan; one job when readers exist.
-Changeability: `readers.js` decides what counts as a read.
-Loop: a changed file opens it; the `_reads` result closes it; a red main run shows a miss.
+
+Uncovered: a runtime-only dependency whose test names neither the file nor its top folder; main and nightly full runs remain the net → Spec value 2
+
+General form: whole names in comment-free test text as a second plan input beside helper reach.
+
+Wins: helper and variable forms run; uncertain walks and frequent root names are counted.
+
+Cost: median 207 ms for the measured seven-file scan; extra readers may run conservatively.
+
+Changeability: `readers.js` decides what names and uncertainty mean; the planner contract stays.
+
+Loop: a changed text opens it; `_reads`, counted uncertainty and a red unread scan close it.
 
 ## Rollout
-Next release and pin; no state or config change; reverting restores today's plan.
+
+Next release and pin; no state or config migration.
+This repository's pinned CI gets the new scanner with its next pin.
 
 ## Contract
-`makePlan(config, files, { readers })`; new `check --lane _reads`; new lines `_reads:`, `may read`, `readers unknown`, `reads not scanned`. `check --plan` may list `_reads`.
+
+`makePlan(config, files, { readers })` and `readersOf(root, lanes, { now, base })` keep their signatures.
+`_reads` and `_all` remain reserved; `check --all` bypasses discovery.
+
+| Command | Reader behaviour |
+|---|---|
+| `check --plan` | Prints selected readers, counted uncertainty and unknown lanes; an unread scan plans `_reads`. |
+| `check`, local `ship` and merge gate | Run extra readers without saving their green; unread discovery blocks every run. |
+| `check --light`, `local: none` | An unread scan is red with its reason before the local skip. |
+| `check --lane _reads` | Rebuilds the diff's readers and runs those outside selected lanes; an empty or unread scan is red. |
+| A profile narrowing a lane | Merges that lane's readers into its affected subset. |
+| Behind-base merge or train | Readers of moved base text force their lanes with `base changed <file>`. |
 
 ## Test plan
+
 Journey lane-reads (`test/unit/lane-reads.test.js`), in throwaway projects:
-  1. Case 718: a skill sentence changes, a test in another lane reads it by `join(ROOT, "skills", …)` → `check --plan` lists `_reads`; `check --lane _reads` is red.
-  2. Case 716: a lane entry of the config changes, a test in an unplanned lane reads it from the root → the same.
-  3. A fixture that only writes its own `trickster.config.json` → not run, printed.
-  4. A folder walk, a helper read, a lane without a list, a scan error → each line printed.
-  5. A version-only change adds nothing; the merge gate plans as the check does and saves no green for a reader run.
-  6. A local-route project: `check` and `ship` run a reader lane, finish, stay complete and post; no green is saved for it.
-Rules (unit tests): path and template forms, folder and base name, comments, the root check, a lane named `_reads` refused; on this repo's tree the two real changes select `test/lib/night-over-questions.test.js` and `test/codex/faster-ship.test.js`; `skills/orchestrate/modes.md` selects `test/lib/night-start.test.js`.
-Test files: `test/unit/lane-reads.test.js`, `test/unit/lane-reads-rules.test.js`
 
-## Critique
-- 1: → Spec value 1
-- 2: → Spec value 1
-- 3: → Spec value 1
-- 4: → Spec value 1
-- 5: → Spec value 2
-- 6: → Spec value 1
-- 7: → Spec value 1
-- 8: → Spec value 1
-Owner: agreed 26-12, values 9f7c1158, main f76c8e355
-
-## Commands
-The plan keeps these files beside its selected lanes, and adds one unsplit `_reads` CI job when another lane has readers.
-
-| Check | Reader behaviour |
+| Case | Proof |
 |---|---|
-| `check --plan` | Prints `_reads:` with its test files; `may read`, `readers unknown` and `reads not scanned` explain uncertain or failed scans. |
-| `check`, local `ship` and the merge gate | Run extra readers alone, without saving or reusing their green; readers keep a complete run complete and eligible to post. |
-| A profile that narrows a lane | Merges that lane's readers into its affected files; the profile still decides whether the run is narrowed. |
-| `check --lane _reads` | Rebuilds the readers from the diff and runs only readers outside selected lanes; an empty or failed scan fails with `no lane ran`. |
-| `check --all` | Runs every lane as before; version-only changes add no readers. |
+| Changed skill/config | Another lane's named reader appears under `_reads` and fails when the expected text is gone. |
+| Five spelling forms | The fresh project runs helper, open join, concatenation and alias readers; its walk is printed. |
+| 180 root-name tests | Exactly two tests with a folder hint run; 178 are counted with three examples. |
+| Unread and unknown | A real read error plans `_reads` and blocks checks; commands without a usable list are printed unknown. |
+| Cache and execution | Version-only filtering, approval refusal, complete posting, profile subsets and stale lane/file greens keep their coverage. |
 
-`_reads` and `_all` are reserved job names. The scan reports helper reads and unproven root-level names without running them.
+Rules (`test/unit/lane-reads-rules.test.js`): whole words, comments, duplicate folders, unique names, 40/41 and overlapping lanes; the 20-second limit and actual read errors; three invalid command forms; a behind-base reader rejecting retained and file-cache greens; unread discovery under `local: none`; the real modes, setup, config, JSON and stylesheet readers; one tracked snapshot and one read per test.
+Also run `test/unit/lane-folders.test.js` and the existing behind-base merge and train tests.
 
 ## Status
-Built; tests first: beb730480. Includes the reader scan, planner and callers, the `_reads` job, printed lines and `docs/checks.md`.
+
+Built for the second round of #1400: name selection replaces path following, base-changed reader lanes rerun, and unread discovery blocks narrowed checks.
+The measured results above replace the first-round path-rule estimates; the original first-round tests-first commit remains in history.

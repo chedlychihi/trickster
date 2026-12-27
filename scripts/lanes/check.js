@@ -92,6 +92,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     const configLanes = configChanges(ctx.root, base, ctx.config);
     const plan = checkPlan(ctx.config, files, { ...opts, configLanes, baseConfig: baseForPlan(ctx.root, base, ctx.config), reach: require("./helper-reach").helperReach(ctx.root, allLanes(ctx.config)),
       readers: files.length && require("./readers").readersOf(ctx.root, allLanes(ctx.config), { base }) }); reachLines(plan).forEach((line) => console.log(line));
+    if (plan.unread) require("./readers").readerRuns(ctx.root, plan, []);
     // on GitHub there are no records of earlier runs
     if (!process.env.GITHUB_EVENT_NAME) require("./heartbeat").releaseNotes(ctx, [...(plan.leftOut || []), ...(plan.fullOnly || [])]).forEach((line) => console.log(line));
     const unapproved = unapprovedLanes(ctx, { ...opts, plan });
@@ -217,7 +218,6 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
     if (ctx.cause) Object.assign(ctx.cause, { head: before.sha, output: results.map((item) => item.output || "").join("\n"), red: failed, printLog: Boolean(opts.noPost || ctx.redAlone), printBytes: ctx.config.prGate.redLogBytes });
   }
 }
-
 // A standalone check takes a heavy slot; ship's own check (runCheck) runs inside ship's slot.
 async function standalone(ctx, opts) {
   const inSlot = (work) => withSlot(ctx, opts, work);
