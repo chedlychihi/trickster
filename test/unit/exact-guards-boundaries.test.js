@@ -54,6 +54,10 @@ const MUST_STAY_REFUSED = [
   "cat <<'EOF' \\\n> .git/trickster/approvals.json\nwords\nEOF",
   "cat <<'EOF' \"\n\" > .git/trickster/approvals.json\nwords\nEOF",
   ...["cat .trickster/dashboard-key", "echo x > .git/trickster/approvals.json"].flatMap((live) => [
+    ...[";", "\n"].map((separator) => String.raw`echo $'\'' '; grep "' ; ${live} ; echo '" x' \'`.replaceAll(";", separator)),
+    `cat <<'EOF'\rx\nEOF\ncat <<'X'\nEOF\rx\n${live}\nX`,
+    `cat <<'EOF'\r\n${live}\nEOF\n`,
+    `cat <<'EOF'\n${live}\r\nEOF\r\n`,
     `cat <<'EOF' \\\r\n${live}\nwords\nEOF`,
     `cat <<'EOF'\n EOF\ncat <<'SECOND'\nEOF\n${live}\nSECOND`,
     `cat <<'EOF'\n EOF\ngrep "\nEOF\n${live}\n"`,
