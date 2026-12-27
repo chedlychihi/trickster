@@ -56,11 +56,11 @@ test("a comment's control characters never reach the terminal", { timeout: 12000
   assert.doesNotMatch(out, /[\u001b\u202e]/);
 });
 
-test("a file named like a built-in word is answered, and an unknown question names the three", { timeout: 120000 }, (t) => {
+test("a file named like a built-in word is answered, and an unknown question names the four", { timeout: 120000 }, (t) => {
   const p = sample.copy(t);
   const asked = p.run(["touches", "constructor"]);
   assert.equal(asked.status, 0, asked.stderr);
-  assert.match(p.run(["users"]).stderr, /ask parts, uses or touches$/m);
+  assert.match(p.run(["users"]).stderr, /ask parts, uses, touches or unused$/m);
 });
 
 test("a link that git lists is named as not read, never followed", { timeout: 120000 }, (t) => {

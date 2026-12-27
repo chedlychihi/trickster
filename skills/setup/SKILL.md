@@ -8,7 +8,7 @@ description: "Set up trickster in this project. Use when the user asks to instal
 The whole setup runs in the chat, never a terminal Q&A. Run each step yourself with the `trickster` command (the
 plugin puts it on your shell's PATH). One command per step; say what each did in one line.
 
-`trickster audit` asked: no `trickster.config.json`, or on `chore/trickster-takeover`: `takeover.md`; else `audit.md`,
+`trickster audit` asked: no `trickster.config.json`, or on `chore/trickster-takeover`: `takeover.md`; else skill `audit`,
 a teammate too; no `--detect`.
 "test audit" asked: skill `test-audit`.
 
