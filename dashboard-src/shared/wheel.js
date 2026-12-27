@@ -35,7 +35,9 @@ function whole(box, rows) {
   const cap = box.clientHeight;
   if (cap && box.scrollHeight > cap) {
     const pad = parseFloat(getComputedStyle(box).paddingBottom) || 0, from = box.getBoundingClientRect().top - (box.scrollTop || 0);
-    const fits = rows.map((row) => row.getBoundingClientRect().bottom - from + pad).filter((end) => end <= cap + .5);
+    const at = rows.map((row) => row.getBoundingClientRect());
+    // the padding stays only as far as it shows nothing: up to where the next row starts (log lines touch, cards have a gap)
+    const fits = at.map((one, i) => one.bottom - from + Math.min(pad, Math.max(0, i + 1 < at.length ? at[i + 1].top - one.bottom : pad))).filter((end) => end <= cap + .5);
     if (fits.length) box.style.maxHeight = `${Math.max(...fits)}px`;
   }
   box.scrollTop = top;
