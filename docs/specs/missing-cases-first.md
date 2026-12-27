@@ -57,15 +57,20 @@ After "ends with `pass=builder`.", same line:
 Cases (normal use, likeliest first, at most 5, then `left out: <n> cases`) stand in full in the returned report under `## Cases (<spec path> at <sha>)`, `none` without one; no `## Critique` line, not in `findings=`. Each: exact input or state; what should happen, quoting the words of the Spec value that decide it, with its number; why the planned tests stay green; the test file. Shapes: another input shape, another caller, a state that outlives its use, a real-sized file, a retry or two at once. A case whose quoted words do not give the result, or that changes or adds a value, is a finding instead. A list that can never be complete: say so and name the simpler design.
 ```
 
+In its `Report` line, after "details in the hand-off file", add:
+```
+; `## Cases` excepted, in full
+```
+
 `agents/test-writer.md`, step 1, at the end of the "Read the project's team playbook" line:
 ```
-Read the newest `<id>-r*-spec-reviewer.md` in the main checkout's `<handoff-dir>` (main checkout: first line of `git worktree list`) that has `## Cases (<spec path> at …)` for this spec; an older sha is normal. Each case counts as a Test plan line; one that is unclear, or whose quoted words do not give its result (`value <n> does not say it`), is a why not, and the job goes on. Before the commit, give every row and condition of the Spec values a test, then try the case shapes once on the function to change (another input shape, another caller, a state that outlives its use, a real-sized file, a retry or two at once): add what a value decides, report the rest; such a test that already passes stays, outside `failing=`. The report has `Cases: <written> of <n>; <case>: <why not>`, or `Cases: no file; <case>: <why not>` when no report has that heading.
+Read the newest `<id>-r*-spec-reviewer.md` in the main checkout's `<handoff-dir>` (main checkout: first line of `git worktree list`) that has `## Cases (<spec path> at …)` for this spec, or the cases in the brief; an older sha is normal. Each case counts as a Test plan line; one that is unclear, or whose quoted words do not give its result (`value <n> does not say it`), is a why not, and the job goes on. Before the commit, give every row and condition of the Spec values a test, then try the case shapes once on the function to change (another input shape, another caller, a state that outlives its use, a real-sized file, a retry or two at once): add what a value decides, report the rest. Any Spec value row, case or shape test that already passes stays, outside `failing=`. The report has `Cases: <written> of <n>; <case>: <why not>`, or `Cases: no file; <case>: <why not>` when no report has that heading and the brief has no cases.
 ```
-"A Test plan line that is unclear" becomes "A line of the spec's own Test plan that is unclear".
+In step 4, "Each fails for the missing behaviour" becomes "Each other test fails for the missing behaviour". "A Test plan line that is unclear" becomes "A line of the spec's own Test plan that is unclear".
 
-`agents/builder.md`, step 3, second line, after "(the hook records it; never `story fact`).":
+`agents/builder.md`, step 3, third line, after "Otherwise use the test-writer's commit; none: BLOCKED.":
 ```
-Before that commit: test every Spec values row and condition; try once, on the function to change, another input shape or caller, a state outliving its use, a real-sized file, a retry or two at once (add what a value decides); add the cases of the newest `<handoff-dir>/<id>-r*-spec-reviewer.md` (main checkout) with `## Cases` for this spec (unclear or not in its quoted words: why not, go on). Report `Cases: <written> of <n>; <case>: <why not>` (`no file`: none has it).
+Before your own tests-first commit: test every Spec values row and condition; try once, on the function to change, another input shape or caller, a state outliving its use, a real-sized file, a retry or two at once (add what a value decides); add the cases of the newest `<handoff-dir>/<id>-r*-spec-reviewer.md` (main checkout) with `## Cases` for this spec (unclear or not in its quoted words: why not, go on). Report `Cases: <written> of <n>; <case>: <why not>` (`no file`: none has it).
 ```
 Room (grows 285 of 400 bytes): delete step 6's sentence "A red check is a fix round, together with the findings of the reviewers that run beside it: one brief, one new head, one check and one review." and the last line "Hand-off and processes: rule `agent-reports`."
 
