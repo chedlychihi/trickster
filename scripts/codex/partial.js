@@ -57,8 +57,7 @@ async function discard(root, text, { env = process.env } = {}) {
   const release = acquireCoordinator(path.join(store.dir, "codex.lock"));
   try {
     const job = closable(store, item, "discard");
-    setAside(store, job);
-    return { ...job, state: "discarded" };
+    return { ...job, ...setAside(store, job), state: "discarded" };
   } finally { release(); }
 }
 

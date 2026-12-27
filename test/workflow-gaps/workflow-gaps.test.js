@@ -199,9 +199,11 @@ test("R5: collect fast-forwards the story's branch in the checkout that holds it
 });
 test("R5: a story branch that moved on after the job started refuses with both heads, the job clone kept", { timeout: 300000 }, (t) => {
   const p = collected(t);
-  put(p.mine, "moved é.txt", "the story moved on\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves");
+  put(p.mine, "value.js", "module.exports = 7;\n"); gitIn(p.mine, "add", "-A"); gitIn(p.mine, "commit", "-qm", "story moves"); // a file the job changes too (#1283)
   const { story, job } = p.heads();
-  refused(p, p.run(["collect", "1", "--yes"], 240000), story, job);
+  const run = p.run(["collect", "1", "--yes"], 240000);
+  refused(p, run, story, job);
+  assert.match(run.stderr, /both changed: value\.js/);
   assert.equal(gitIn(p.mine, "rev-parse", "HEAD").trim(), story, "never force-moved");
 });
 test("R5: a dirty story checkout refuses with both heads and changes nothing", { timeout: 300000 }, (t) => {
