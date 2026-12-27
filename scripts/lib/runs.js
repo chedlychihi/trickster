@@ -14,10 +14,10 @@ function read(file) {
   }
 }
 const kept = new Map(); // file -> { key, rows }
+const stamp = (file) => { try { const one = fs.statSync(file); return `${one.size}:${one.mtimeMs}`; } catch { return "-"; } };
 /** The log's rows for a display: parsed again only after the file's stamp changed; a half line is skipped, nothing moved aside */
 function keptRows(file) {
-  let key = "-";
-  try { const one = fs.statSync(file); key = `${one.size}:${one.mtimeMs}`; } catch { /* no log yet */ }
+  const key = stamp(file);
   let one = kept.get(file);
   if (one?.key !== key) kept.set(file, one = { key, rows: require("./cost-main").rowsOf(file) });
   return one.rows;
