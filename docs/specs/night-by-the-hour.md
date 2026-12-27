@@ -45,6 +45,7 @@ Leaving and off: none: with the night run off the list shows no hours
 5. The user, 26-12: "Ready stories start building at the phrase, also before 00:00."
 6. The user, 28-12: "The night begins when the user types the phrase, no special time before 00:00; the stock follows the usual night (middle of the last five nights, 12 when nothing is measured), no setting; spares are the ready stories beyond the plan".
 7. Agreed 28-12 (recommended answer): a story touched by a merge stays counted and is checked right before its build.
+8. The user, 28-12: "Cut done parts per area by questions, and ship the start check line to all projects". The first half is #927; the second is build item 3.
 ## Build items
 ### 1. A prepared story is a waiting story
 - Prepared: derived stage `doing`, no agent, and no fact that `startsWork` accepts. `store.js:asRead` reads it as `todo`; nothing is written.
@@ -66,7 +67,7 @@ Leaving and off: none: with the night run off the list shows no hours
 | `skills/orchestrate/modes.md` | 30 min before the end start nothing new; list done early: move the next ready stories above the line. Both join the night-end sentence of `dead-zones.md` (#1438) |
 | `skills/orchestrate/modes.md` | "The next 2-3 specs are prepared meanwhile" goes, if it is still there |
 | `skills/orchestrate/notice.md` | fewer ready than a usual night: a free agent prepares the next story in list order, one at a time |
-| `skills/orchestrate/plan.md` | "only the next three" becomes each story, right before its build |
+| `skills/orchestrate/plan.md` | "only the next three" becomes each story, right before its build: first what can go or which general rule covers it, then what merged since; a cut of an agreed point is asked |
 ## Touches
 **Files and callers**: `store.js:asRead` (every `store.read`); `spec-ready.js:riskyHeld` (`ready-list.js:rowOf`, `cards.js`, `next-start.js`); `ready-list.js:lines` (`orchestrate.js`); `night-status.js:endOf` (exported); the three texts.
 **Readers of `doing`**: `one-list.js:inFlight` also serves `needs-you.js:awayPlan` and `next-start.js`. `checkpoint.js`, `drift.js`, `status-state.js`, `plan-computed.js` and `story-view.js` then read a prepared story as not started (read only, not tried).
