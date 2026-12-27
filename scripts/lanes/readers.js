@@ -13,7 +13,6 @@ const { mergeBase, matches } = require("./plan");
 const helper = (file) => /(?:^|\/)helpers\//.test(file);
 const git = (root, ...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 5000,
   maxBuffer: 64 * 1024 * 1024, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-const uncomment = (text) => text.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g, "$1");
 const word = (text, name) => {
   for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1))
     if (!/[\w-]/.test(text[at - 1] || " ") && !/[\w-]/.test(text[at + name.length] || " ")) return true;
@@ -67,7 +66,8 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
     const helpers = tracked.filter((file) => helper(file) && /\.[cm]?js$/.test(file) && isFile(file));
     for (const file of new Set([...tests, ...helpers])) {
       withinTime();
-      const text = uncomment(fs.readFileSync(path.join(root, file), "utf8"));
+      // raw text, comments too: stripping them can drop real code, a comment only adds a run
+      const text = fs.readFileSync(path.join(root, file), "utf8");
       known.set(file, { text, root: /\b(?:__dirname|ROOT)\b/.test(text),
         walk: /\b(?:readdir(?:Sync)?|walk\w*|list\w*|glob\w*|copyTree)\b|ls-files|recursive\s*:\s*true/.test(text) });
     }
@@ -92,6 +92,10 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
         const named = (one) => word(one.text, name) && (folder === "." || (state.names.get(name) || 0) < 2 || word(one.text, parent));
         const walks = (one) => folder !== "." && one.walk && word(one.text, top);
         const naming = new Set(state.tests.filter((test) => named(state.known.get(test))));
+        const ext = path.posix.extname(name), stem = name.slice(0, name.length - ext.length);
+        // `${stem}.js`: a name built in the test. Common stems, so it is only printed.
+        const built = (one) => ext !== "" && ['"', "'", "`"].some((quote) => one.text.includes(quote + stem + quote)) &&
+          one.text.includes(ext) && (folder === "." || word(one.text, parent));
         const frequentRoot = folder === "." && naming.size > 40;
         const unsure = new Set();
         for (const lane of state.listed) for (const test of lane.tests || []) {
@@ -104,7 +108,9 @@ function readersOf(root, lanes, { now = Date.now, base = "main" } = {}) {
           } else if (naming.has(test) || walks(one)) unsure.add(test);
         }
         report(file, unsure, frequentRoot ? "test files name it without a repository folder" : `test files walk or list ${top}/`);
-        report(file, new Set(state.helpers.filter((test) => named(state.known.get(test)) || walks(state.known.get(test)))), "test helper files name it");
+        report(file, new Set(state.tests.filter((test) => !naming.has(test) && !unsure.has(test) && built(state.known.get(test)))),
+          "test files hold its stem, extension and folder");
+        report(file, new Set(state.helpers.filter((test) => [named, walks, built].some((reads) => reads(state.known.get(test))))), "test helper files name it");
       }
       withinTime();
       return { readers: Object.fromEntries(Object.entries(readers).map(([name, tests]) => [name, [...tests].sort()])), readLines, outside: [...outside] };

@@ -6,7 +6,7 @@ Goal: a changed config or rule text runs the tests that name it, without silentl
 
 | Attribute | Rule |
 |---|---|
-| What changes | The reader scan matches whole names in test text, with comments removed. |
+| What changes | The reader scan matches whole names in the raw test text, comments too. |
 | Why | PR #718 and PR #716 left readers out; two later reviews found further path spellings the path follower missed. |
 | Who | Projects with testGlob lanes or commands listing test files. |
 | Result | Extra readers run under their own lane's command; the plan prints uncertain readers and scan failures. |
@@ -37,11 +37,12 @@ Leaving and off: no setting; `check --all` runs every lane without scanning.
 
 | Concern | Rule |
 |---|---|
-| Text | Inspect each listed test and tracked JavaScript test helper once; leave line and block comments out while retaining strings and templates. |
+| Text | Inspect each listed test and tracked JavaScript test helper once; scan the raw text. Comments are not removed: stripping them can drop real code, and a name in a comment only adds a test run. |
 | Names | The changed file's full base name occurs as a whole word. A neighboring letter, digit, underscore or hyphen prevents a match. |
 | Repeated names | Count base names among all tracked files. When a name is repeated, also require the immediate folder's name as a whole word in the test. |
 | Root files | At most 40 distinct tests naming a root-level file all run. Above 40, run those also holding `__dirname` or the repository-folder helper convention `ROOT`; print the others. |
 | Root hint | `ROOT` is a conservative name hint and can add tests; roots, defaults, bindings, helper exports, joins and paths are never followed or proved. |
+| Built names | A test that holds the file's stem as a quoted word, its extension and (below the top) its folder's name, without the full name, may build it (`${name}.js`); print it, never run it for this, since stems such as `merge` are common. A test already counted for that file is not counted again. |
 | Walks and lists | A test that walks or lists folders and names the changed file's top folder may read it; print it unless it already runs as a named reader. |
 | Plan | `makePlan` returns `readers: { lane: files }` beside its selected lanes. CI adds one unsplit `_reads` job for readers outside those lanes, or an unread scan. |
 | Commands | A command whose test list includes an operator, a flag, a missing file or any other non-test word is unknown; print its lane and continue scanning the others. |
@@ -73,7 +74,8 @@ An uncertain test already selected as a reader is excluded from that file's unce
 |---|---|
 | Folder walk or list | `may read <file>: <n> test files walk or list <top>/ (<first three>)` |
 | Frequent root name without a folder hint | `may read <file>: <n> test files name it without a repository folder (<first three>)` |
-| A test helper naming the file or walking its top folder | `may read <file>: <n> test helper files name it (<first three>)` |
+| The stem, extension and folder of a file whose full name the test lacks | `may read <file>: <n> test files hold its stem, extension and folder (<first three>)` |
+| A test helper naming the file, building its name or walking its top folder | `may read <file>: <n> test helper files name it (<first three>)` |
 | A lane without a complete real test list | `readers unknown: <lane>`; other lanes are still scanned and checked. |
 | A real read error or the time limit | `reads not scanned: <why>`; `_reads` is planned, and every check is red before any lane. |
 | A base change invalidating a reader lane | `<lane>: base changed <file>`; that lane runs again. |
@@ -138,7 +140,7 @@ Full main and nightly runs remain the net for runtime-only dependencies.
 
 Uncovered: a runtime-only dependency whose test names neither the file nor its top folder; main and nightly full runs remain the net → Spec value 2
 
-General form: whole names in comment-free test text as a second plan input beside helper reach.
+General form: whole names in raw test text as a second plan input beside helper reach.
 
 Wins: helper and variable forms run; uncertain walks and frequent root names are counted.
 
@@ -179,7 +181,7 @@ Journey lane-reads (`test/unit/lane-reads.test.js`), in throwaway projects:
 | Unread and unknown | A real read error plans `_reads` and blocks checks; commands without a usable list are printed unknown. |
 | Cache and execution | Version-only filtering, approval refusal, complete posting, profile subsets and stale lane/file greens keep their coverage. |
 
-Rules (`test/unit/lane-reads-rules.test.js`): whole words, comments, duplicate folders, unique names, 40/41 and overlapping lanes; the 20-second limit and actual read errors; three invalid command forms; a behind-base reader rejecting retained and file-cache greens; unread discovery under `local: none`; the real modes, setup, config, JSON and stylesheet readers; one tracked snapshot and one read per test.
+Rules (`test/unit/lane-reads-rules.test.js`): whole words, names in comments, regex literals that look like comment openers, built stem names, duplicate folders, unique names, 40/41 and overlapping lanes; the 20-second limit and actual read errors; three invalid command forms; a behind-base reader rejecting retained and file-cache greens; unread discovery under `local: none`; the real modes, setup, config, JSON and stylesheet readers; one tracked snapshot and one read per test.
 Also run `test/unit/lane-folders.test.js` and the existing behind-base merge and train tests.
 
 ## Status
