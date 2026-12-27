@@ -190,7 +190,7 @@ async function runCheck(ctx, opts = {}, { post = true } = {}) {
       holdSource(ctx.root, false);
       try { // Light mode: a green check on committed code is the built fact
         const { store, story } = linkedStory(ctx.root, ctx.config, { id: opts.story, branch: ctx.branch });
-        if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base });
+        if (story) recordBuilt(ctx.root, store, story, { branch: ctx.branch, base: opts.base || ctx.config.branches.base, part: opts.part });
         // #715: a held APPROVED at this sha counts now (settle never throws; it writes only with its verdicts there)
         if (story && require("../hooks/review-gate").settle({ root: ctx.root, store, now: Date.now() }, story.id, before.sha, "check").written) {
           const line = require("../ship/auto-next").autoShip(ctx.root, store, story.id);

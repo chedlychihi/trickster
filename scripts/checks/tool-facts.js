@@ -7,8 +7,8 @@ const { currentMode } = require("../lib/workflow-mode");
 const { branchCommits, testsFirst, isCodeFile } = require("./feature-tests");
 
 const light = (root, config) => { try { return currentMode(root, config) === "Light"; } catch { return false; } };
-const hasFact = (store, id, kind) => require("../story/facts").readFacts(store.factsFile).facts
-  .some((one) => one.kind === kind && [String(id), `${store.clone()}-${id}`].includes(String(one.story)));
+const hasFact = (store, id, kind, part) => require("../story/facts").readFacts(store.factsFile).facts
+  .some((one) => one.kind === kind && (!part || one.data?.part === part) && [String(id), `${store.clone()}-${id}`].includes(String(one.story)));
 const withBase = (store, base) => ({ ...store, config: { ...store.config, branches: { ...store.config.branches, base } } });
 
 /** Before the gates: the Tests first commit becomes the story's tests-written fact when no agent wrote one */
@@ -25,11 +25,15 @@ function recordTestsWritten(root, store, story, { branch, base }) {
 }
 
 /** After a green check: built, when the branch has code and no agent wrote one */
-function recordBuilt(root, store, story, { branch, base }) {
-  if (!light(root, store.config) || hasFact(store, story.id, "built")) return;
+function recordBuilt(root, store, story, { branch, base, part: given }) {
+  if (!light(root, store.config)) return;
+  const item = store.read().items.find((one) => one.id === story.id), part = given?.toUpperCase();
+  const lacking = item && require("../story/steps-ship").partMissing(item, part);
+  if (lacking) return console.log(`Light mode: built not recorded: ${lacking.replace("the built line needs part=", "run the check with --part ")}`);
+  if (hasFact(store, story.id, "built", part)) return;
   const commits = branchCommits(root, withBase(store, base), "HEAD");
   if (!commits.some((one) => !one.merge && one.files.some((file) => isCodeFile(file, store.config)))) return;
-  const done = store.record({ story: String(story.id), kind: "built", by: "check", data: { branch, commit: commits.at(-1).hash } });
+  const done = store.record({ story: String(story.id), kind: "built", by: "check", data: { branch, commit: commits.at(-1).hash, ...(part ? { part } : {}) } });
   if (done.error) throw new Error(done.error);
   console.log(`Light mode: recorded built for #${story.id}`);
 }

@@ -50,7 +50,7 @@ function mark(command, rest, { store, env, local, caller }) {
   if (n === undefined) return { error: USAGE[command] };
   const found = S.find(store.read(), target.id);
   if (found.error) return found;
-  const problem = commit && commitProblem(store, found.item, commit);
+  const problem = commit && (commitProblem(store, found.item, commit) || require("./steps-ship").tickRefusal(store, found.item, Number(n)));
   if (problem) return { error: problem };
   const at = rest.indexOf("--by"), who = env.TRICKSTER_AGENT || (at < 0 ? undefined : rest[at + 1]) || "claude";
   const saved = store.change((list) => {
@@ -74,7 +74,7 @@ function mark(command, rest, { store, env, local, caller }) {
 /** #1427: the tick that closes the last part opens the waiting draft, then asks for the merge; the tick is saved either way */
 function lastPart(store, item, step) {
   const parts = require("./spec-parts").partSteps(item);
-  if (!parts.some((one) => one.id === step) || parts.some((one) => !one.done)) return;
+  if (!parts.some((one) => one.id === step) || require("./steps-ship").openPartStep(item)) return;
   try {
     require("../ship/opens-green").readSaved(store);
     require("../ship/auto-next").startMerge(store.root, store, item.id);

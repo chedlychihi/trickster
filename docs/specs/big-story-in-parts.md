@@ -57,12 +57,12 @@ One answer: where does a story with parts stand → `scripts/story/steps-ship.js
 | State | When |
 |---|---|
 | open and merge | no part step is open |
-| build part X | a part step's `doneAt` is later than the latest `built` fact |
+| build part X | no `built` fact names part X (a story whose `built` facts name no part: none exists at all) |
 | review part X | no `approved` fact after that `built`; on the GitHub route only once shipped |
 | ship part X | not shipped at that `built`; on the local route only once approved |
 | tick part X | shipped and approved |
 
-X is the first open part step. The head is not asked: a test commit or a base merge changes no state.
+X is the first open part step; a dropped, moved or parked step is not open. A `built` line names its part (`part=X`; refused without it). The head is not asked: a test commit or a base merge changes no state. One exception: a story whose `built` facts name no part is approved by one `approved` fact at the branch head. `story tick` refuses a part step unless X is that step and its state is tick.
 
 **Files and callers**, part A:
 

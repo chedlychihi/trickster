@@ -116,6 +116,8 @@ function card(rest, { store, out, err, local, cwd, env, caller }) {
       for (const line of require("../lib/config-work").startLines(profile.agents, "builder")) out(line);
       if (found.item.route?.path !== "tiny") out(`Chain: ${Cards.chainOf(store, found.item)}`);
       if (base) out(`Part base: origin/${base}`);
+      const building = require("./steps-ship").openPartStep(found.item);
+      if (building) out(`Builds Part ${require("./spec-parts").partLetter(building)}: the report's built line ends with part=${require("./spec-parts").partLetter(building)}`);
       if (!rest.includes("--cloud")) return 0;
       // a cloud build: the Windows rules, and its session recorded for the watcher
       out(`\n${Cards.cloudRules({ root: cwd, config: store.config })}`);

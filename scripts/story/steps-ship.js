@@ -9,23 +9,35 @@ const { readHandoff } = require("./handoffs");
 /** #1265: an unanswered call for a security look ends the story's `approved` fact too, as the merge gate reads it */
 const called = (store, facts) => require("../ship/accept").lookCalled(facts, facts.map((one) => String(one.story)), store.root);
 
-const openPart = (item) => (item.steps || []).some((step) => !step.done && /^Part [^\s:]+:/.test(step.text));
+// a dropped, moved or parked step is no open part and no ticked one (steps.js noTick)
+const noTick = (step) => require("./steps").noTick(step);
+const openPart = (item) => (item.steps || []).some((step) => !step.done && !noTick(step) && /^Part [^\s:]+:/.test(step.text));
 
 /** The first open part step: the X of partState */
-const openPartStep = (item) => require("./spec-parts").partSteps(item).find((step) => !step.done);
+const openPartStep = (item) => require("./spec-parts").partSteps(item).find((step) => !step.done && !noTick(step));
+
+/** Why a built of `part` cannot be recorded for a story with open parts, else null */
+function partMissing(item, part) {
+  const Parts = require("./spec-parts"), open = openPartStep(item);
+  if (!open) return null;
+  if (!part) return `#${item.id} has open part steps: the built line needs part=<letter> (the first open part is ${Parts.partLetter(open)})`;
+  const all = Parts.partSteps(item).map(Parts.partLetter);
+  return all.includes(part) ? null : `part=${part} is no part of #${item.id} (${all.join(", ")})`;
+}
 
 /** #1427 (docs/specs/big-story-in-parts.md): where a story with part steps stands → { state: "build"|"review"|"ship"|"tick"|
- * "merge", part?, step? }; null: no part step, or nothing built or ticked yet. The head is not asked: a commit changes no state */
-function partState(item, facts, { local, shipped }) {
+ * "merge", part?, step? }; null: no part step, or nothing built or ticked yet. A built fact names its part. A story whose builts
+ * name none (from before that) covers all its parts with one approval at `head` after the last of them */
+function partState(item, facts, { local, shipped, head }) {
   const Parts = require("./spec-parts"), parts = Parts.partSteps(item);
   const at = facts.findLastIndex((fact) => fact.kind === "built");
-  const ticked = parts.filter((step) => step.done && step.doneAt);
-  if (!parts.length || (at < 0 && !ticked.length)) return null;
+  if (!parts.length || (at < 0 && !parts.some((step) => step.done && !noTick(step)))) return null;
   const open = openPartStep(item);
   if (!open) return { state: "merge" };
   const say = (state) => ({ state, part: Parts.partLetter(open), step: open.id });
-  if (ticked.some((step) => Date.parse(step.doneAt) > (at < 0 ? 0 : Date.parse(facts[at].ts)))) return say("build");
-  const approved = facts.slice(at + 1).some((fact) => fact.kind === "approved");
+  const named = facts.filter((fact) => fact.kind === "built" && fact.data?.part);
+  if (at < 0 || (named.length && !named.some((fact) => fact.data.part === Parts.partLetter(open)))) return say("build");
+  const approved = facts.slice(at + 1).some((fact) => fact.kind === "approved" && (named.length || !head || fact.data?.sha === head()));
   if (!approved && (local || shipped)) return say("review");
   return say(shipped ? "tick" : "ship");
 }
@@ -36,7 +48,18 @@ function partOf(store, item, facts) {
   const built = facts.findLast((fact) => fact.kind === "built");
   const shipped = () => shipsOf(item.id, firstOf(facts, built), built.data?.branch || item.link?.branch, String(built.data?.commit || ""),
     require("../lib/runs").read(path.join(store.dir, "runs.jsonl")), containsIn(store.root)).done?.status === "green";
-  return partState(item, facts, { local: store.config.prGate.ci !== "github", shipped: Boolean(built) && shipped() });
+  const head = () => require("node:child_process").spawnSync("git", ["rev-parse", "--verify", "--quiet", `${built?.data?.branch || item.link?.branch}^{commit}`],
+    { cwd: store.root, encoding: "utf8", windowsHide: true, timeout: 20000 }).stdout?.trim();
+  return partState(item, facts, { local: store.config.prGate.ci !== "github", shipped: Boolean(built) && shipped(), head });
+}
+
+/** Why `story tick` cannot tick step `n`: an open part step is ticked only once its part is approved and shipped; else null */
+function tickRefusal(store, item, n) {
+  const Parts = require("./spec-parts"), step = Parts.partSteps(item).find((one) => one.id === n);
+  if (!step || step.done || noTick(step) || item.stage === "done") return null;
+  const now = partOf(store, item, require("./tracks").localFacts(store).filter((fact) => String(fact.story) === String(item.id)));
+  return now?.state === "tick" && now.step === n ? null
+    : `#${item.id}: Part ${Parts.partLetter(step)} is not approved yet: a part is ticked after its build, review and ship (trickster next ${item.id})`;
 }
 
 /** The line of the two part states that ask for no ship and no review, else null. `head`: the story's */
@@ -79,4 +102,4 @@ const shipMore = (store) => (item, story, facts) => {
   return more;
 };
 
-module.exports = { triggerOf, shipMore, openPart, openPartStep, partState, partOf, partText, logs, startsAt };
+module.exports = { triggerOf, shipMore, openPart, openPartStep, partMissing, tickRefusal, partState, partOf, partText, logs, startsAt };
