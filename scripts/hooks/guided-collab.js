@@ -39,7 +39,7 @@ const IDEA = /(?:^|[.!?])[ \t]*(?:new idea\b|idea[ \t]*:|i have an idea\b|what i
 const WISH = /(?:^|[.!?\n])[ \t]*(?:(?:and|also|but|so|ok|then)[ \t,]+)*(?!(?:this|that|it|i|we|you|what|which|where|when|why|how)\b)(?:[\w'-]+[ \t]+){1,4}should[ \t]+(?!i\b|we\b|be\b|not be\b)\w+(?![^.!\n]*\?)|\b(?:i have an?|one more|another|a better)\b(?:(?!\bthe\b)[^.\n]){0,20}\bidea\b/i;
 const PLAIN_COMMAND = /^\s*(?:please\s+)?(?:fix|build|file|continue|ship|merge|run)\b/i;
 const LONG_MESSAGE = 600;
-const IDEA_CONTEXT = "An idea or wish (an order, a bug, an answer or a plain question is none: ignore this line): play it back as a table and ask its 1-3 first questions, with spec now or save, in the same question-tool call; never only a yes or no. Nothing is agreed, specced or built before the answer.";
+const IDEA_CONTEXT = "An idea or wish (an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line): play it back as a table and ask its 1-3 first questions, with spec now or save, in the same question-tool call; never only a yes or no. Nothing is agreed, specced or built before the answer.";
 // Whole phrases only (single words like gn or afk never count); a question about Away or its mode is no goodbye
 const LEAVING = /\b(?:i['’]?m afk|i am afk|going afk|going gaming|going to bed|good night|call it a day|done for today|see you tomorrow|how long should i wait)\b/i;
 const LEAVING_CONTEXT = [
@@ -106,8 +106,7 @@ function promptContext(prompt) {
   if (LEAVING.test(text) && !(/\b(?:away|mode)\b/i.test(text) && (text.includes("?") || INFORMATION_REQUEST.test(text)))) return idea ? `${LEAVING_CONTEXT}\n${IDEA_CONTEXT}` : LEAVING_CONTEXT;
   if (skipped) return null;
   const request = looksLikeBrief(text) || change;
-  // the idea line may be ignored for an order: a long order or brief keeps the spec-first line beside it
-  if (idea) return request && !IDEA.test(text) ? `${IDEA_CONTEXT}\n${QA_CONTEXT}` : IDEA_CONTEXT;
+  if (idea) return IDEA_CONTEXT;
   if (INFORMATION_REQUEST.test(text)) return null;
   return request ? QA_CONTEXT : null;
 }

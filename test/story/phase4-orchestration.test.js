@@ -157,7 +157,7 @@ test("guided-collab: a wish said as \"X should …\" is an idea too, and its lin
   const long = `Please add an export feature. ${"It writes one file per day. ".repeat(30)}`;
   assert.match(promptContext(long) || "", /feature-build/, "a long order still gets the spec-first line");
   const line = promptContext("what if we add tags?");
-  assert.match(line, /an order, a bug, an answer or a plain question is none: ignore this line/, "a wrong match does no harm");
+  assert.match(line, /an order for a feature or fix goes through skill feature-build, spec first; a bug, an answer or a plain question: ignore this line/, "a wrong match does no harm");
   assert.match(line, /first questions.*same question-tool call/, "the questions come with the play-back");
   assert.match(line, /never only a yes or no/);
   const filler = "It writes one file per day. ".repeat(30);
