@@ -3,6 +3,7 @@
 
 Feature: every list on the board opens, grows, scrolls and holds still the same way.
 Targets: docs/specs/pictures/one-list-behaviour-1.png@608932b (owner confirmed); by their night answer of 26-12 ("after it take recommended screens too"), picture sent 27-12, not looked at yet. A an opened row whole, B lists at rest, one row pointed at, C the list that has the wheel, each in a wide and a narrow desktop window, D a board column at rest; the rest is today's board (`board-look.md`)
+Built: docs/specs/pictures/one-list-behaviour-built-1.png@91a60df, docs/specs/pictures/one-list-behaviour-built-2.png@5bf76c1, docs/specs/pictures/one-list-behaviour-built-3.png@b3f0ffe, docs/specs/pictures/one-list-behaviour-built-4.png@45781fe, docs/specs/pictures/one-list-behaviour-built-5.png@cf34ad6 (#1413, replaces 608932b-one-list-behaviour-1.png, 1841635-one-list-behaviour-1.html)
 Way: short
 States: full docs/specs/pictures/one-list-behaviour-1.png; empty none: a list without rows has no scroll box and stays one sentence on its line (`board-look.md`); narrow docs/specs/pictures/one-list-behaviour-1.png
 Components: variant cut-list docs/specs/pictures/one-list-behaviour-1.png@608932b (measured height, a fade, one slim bar: quiet at rest, bright with the wheel); same section header; same needs row; same done row; same list foot
