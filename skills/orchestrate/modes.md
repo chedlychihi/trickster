@@ -33,7 +33,7 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
   - "night", "until morning" or a yes to the offer: the attended block (`SKILL.md`), then in order:
     1. Round, at most 4 questions: focus (tracks or the line), how many stories, until when (else `modes.morning`), what if done
        early; recommend from the line and last night's merges. Answers go on the line (`story line after <id> --goal --until`).
-    2. Prep, until the night phrase: spec, critic and answers per story, open points in one round; a table: build order, size, ready.
+    2. Prep, until the night phrase: first questions of every planned story, then specs and critiques, then one answer session; a table: build order, size, ready.
     3. Build, from the typed phrase: ready stories only; others are specced beside, named.
   - Order (specs, builds, ships), in the focus: enabler first (others wait for it, or it slows every later one), then ready
     before not ready, small before big. A big one starts beside and holds none back. After each merge, order again.
@@ -41,16 +41,17 @@ Away or a night run: the UX round waits for no answer: breaks and `small` propos
     question, after 10 minutes the recommended answers.
   - The morning recap starts with the goal ("6 planned, 5 merged") and why the rest is not.
   - The owner types "night run until HH:MM", or with a night cap "night run until HH:MM, cap X" (the `nightRun` switch) and, to merge, "auto merge on" (the `autoMerge` switch);
-    the session sets neither. Both pass in Away too; a typed "auto merge on" stays.
+    the session sets neither. Both pass in Away too; a typed "auto merge on" stays. So does a typed `set …` or `work <profile>` that loosens no safety check.
   - It lapses at its time; "night run off" ends it sooner, as does "end the session and the night run".
     At its end time start nothing new and merge nothing until the owner's next message.
 - Unattended, in either (Away, or `nightRun` on and not past its end; a night starts at the later turn-on of those still on):
-  - do gap lists and leftovers yourself; only a big screen change, a hard decision, a drop, a decline, a `wont-do`
-    or what loosens a safety rule waits;
+  - do gap lists and leftovers yourself; only a big screen change, a hard decision, a drop, a decline, a `wont-do`,
+    what loosens a safety rule or an unanswered first round waits (a night run, after its preparation, takes the
+    recommended answer for the first two);
   - a round cap: answer it `--unattended`, once per story and night (`notice.md`);
   - proposals and new questions are `proposal` log entries (kind `later`; `story log <id> --kind proposal --exit <exit> "<text>"`), on
     the Inbox item when no story is in play; a choice the spec covers takes the recommended option as a `decision` log
-    entry (`--source "<the spec line>"`);
+    entry (`--source "unattended: <spec line>"`, never your answer);
   - never add `later: …`, `morning: …` or `Decided: …` steps;
   - never approve a lane, restart the user's dashboard or stop a process they started (in a night run no hold stops the
     first two: this rule does);

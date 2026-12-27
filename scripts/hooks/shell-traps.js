@@ -13,7 +13,7 @@ const fs = require("node:fs");
 const MESSAGES = {
   sleep: [
     "Blocked: a foreground sleep wastes the turn (agent trap `sleep`).",
-    "Start the command with run_in_background and wait for its notice, or use Monitor with an until-loop (until <check>; do sleep 2; done).",
+    "Start the command with run_in_background and wait for its notice, or call the Monitor tool with an until-loop (until <check>; do sleep 2; done).",
   ].join("\n"),
   inline: [
     "Blocked: a multi-line `node -e` or a heredoc script breaks on quotes and escaping (agent trap `inline script`).",
@@ -154,13 +154,20 @@ function promptingTrap(item, name, args) {
  * trap anywhere in the text wins over a prompting one. options.background: the call runs in the background (a sleep in
  * a waiting loop is what run_in_background is for)
  */
-function trapFor(command, { background = false } = {}) {
+function trapFor(command, { background = false, powershell = false } = {}) {
   let previous = null;
   let prompting = null;
+  let sleep = null;
   for (const item of parse(command)) {
     const { name, args } = head(item);
     const positional = args.filter((arg) => !arg.text.startsWith("-"));
-    if (!background && (name === "sleep" || name === "start-sleep")) return { trap: "sleep", message: MESSAGES.sleep };
+    if (!background && (name === "sleep" || name === "start-sleep")) {
+      if (sleep === null) {
+        try { sleep = parse(require("./shell-runs").cleaned(command, powershell)).some((one) => ["sleep", "start-sleep"].includes(head(one).name)); }
+        catch { sleep = true; } // a failed reading cannot clear a sleep found in the typed line
+      }
+      if (sleep) return { trap: "sleep", message: MESSAGES.sleep };
+    }
     if (INTERPRETERS.has(name)) {
       const evalAt = args.findIndex((arg) => EVAL_FLAGS.has(arg.text));
       const multilineEval = evalAt >= 0 && Boolean(args[evalAt + 1]?.multiline);
@@ -177,7 +184,8 @@ function trapFor(command, { background = false } = {}) {
 function gate(input) {
   let trap;
   try {
-    trap = trapFor(input?.tool_input?.command, { background: input?.tool_input?.run_in_background === true });
+    require("./git-flags-parse").clock.start = performance.now();
+    trap = trapFor(input?.tool_input?.command, { background: input?.tool_input?.run_in_background === true, powershell: /^powershell$/i.test(String(input?.tool_name)) });
   } catch {
     return { code: 0 }; // the hook keeps no state: a throw passes the command, silent
   }

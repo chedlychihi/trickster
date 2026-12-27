@@ -4,7 +4,10 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Section, Segments, HeadSign } from "../Section.jsx";
 import { Group } from "../../shared/List.jsx";
+import { waitRows } from "../../shared/Skeleton.jsx";
 import { Foot } from "../../shared/Foot.jsx";
+import { heightOf, watch } from "../../shared/measured.js";
+import { give, mark } from "../../shared/wheel.js";
 import { Splitter, halfUnit } from "../Splitter.jsx";
 import { useSize } from "../sizes.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
@@ -15,7 +18,7 @@ import { Days } from "./Days.jsx";
 import { Report, Went } from "./Went.jsx";
 import { countWords, dayName, daysWords, timeWords } from "./words.js";
 
-const HEAD = 48, ROW = 51, ROWS = 7; // a group head, a row, the rows a half starts with: the handle steps by a row
+const HEAD = 48, ROW = 51, ROWS = 7; // a group head, a row (until drawn, and a step of the handle), the rows a half starts with
 const GROUPS = { new: "New", better: "Better", fixed: "Fixed", none: "Not described yet" };
 const sinceWords = (since, now) => timeWords(since, now).replace(/^today, /, "");
 
@@ -36,12 +39,22 @@ function headOf(head, base, now) {
 /** What scrolls a half: itself, or under 1000 px the one column around both */
 const scrollerOf = (box) => {
   const pair = box.closest?.(".done-pair");
-  return pair && getComputedStyle(pair).overflowY === "auto" ? pair : box;
+  return pair && getComputedStyle(pair).display === "block" ? pair : box; // wide, the pair is no box (contents)
 };
+/** A list's own rows, an open day or group whole: not the stories inside what is open */
+const rowsOf = (list) => [...list.querySelectorAll("[data-of]")].filter((row) => !list.contains(row.closest(".op-body")))
+  .map((row) => (row.parentElement.hasAttribute("data-opener") ? row.parentElement : row));
+/** `--high` of a half, or of the one column: its first `n` rows as drawn, never one hidden row */
+function cut(list, n) {
+  if (!list) return;
+  const rows = rowsOf(list);
+  list.style.setProperty("--high", rows.length <= n + 1 ? "none" : `${heightOf(list, rows, n) ?? HEAD + n * ROW}px`);
+}
 /** What lies under the view of a half, by `data-of`, how far it is scrolled and its whole height; nothing below without a layout */
 function measure(box) {
-  const root = scrollerOf(box), view = { below: {}, top: root.scrollTop || 0, full: root.scrollHeight || 0, openHead: false };
+  const root = scrollerOf(box), view = { below: {}, top: root.scrollTop || 0, rows: 0, openHead: false };
   if (!box.getBoundingClientRect || !root.clientHeight) return view;
+  view.rows = rowsOf(box).length;
   const edge = root.getBoundingClientRect().bottom + 1, under = (row) => row.getBoundingClientRect().bottom > edge;
   for (const row of box.querySelectorAll("[data-of]")) {
     if (under(row)) view.below[row.getAttribute("data-of")] = (view.below[row.getAttribute("data-of")] || 0) + Number(row.getAttribute("data-count") ?? 1);
@@ -50,7 +63,7 @@ function measure(box) {
   view.openHead = Boolean(head) && !under(head);
   return view;
 }
-const NONE = { below: {}, top: 0, full: 0, openHead: false };
+const NONE = { below: {}, top: 0, rows: 0, openHead: false };
 
 export function Done({ meta, clock, seen, onLook, reports }) {
   const head = meta.doneHead || {};
@@ -61,7 +74,7 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   hold.current = () => scrolledAway() || Object.values(shown).some(Boolean);
   const done = useDone(fold, open, seen.base || "", head.rev, hold);
   const { data, lists, failed } = done;
-  const size = useSize("done-rows", ROWS, 1, Math.max(1, Math.ceil((Math.max(views[0].full, views[1].full) - HEAD) / ROW)));
+  const size = useSize("done-rows", ROWS, 1, data ? Math.max(1, Math.min(20, Math.max(views[0].rows, views[1].rows))) : 20); // unread: no row is counted yet
   const half = useSize("done-half", 50, 30, 70);
   const high = HEAD + size.value * ROW;
 
@@ -78,7 +91,16 @@ export function Done({ meta, clock, seen, onLook, reports }) {
     const next = boxes.map((ref) => (ref.current ? measure(ref.current) : NONE));
     if (JSON.stringify(next) !== JSON.stringify(views)) setViews(next);
   };
-  useLayoutEffect(look);
+  const rowsShown = (side) => (tall[side] ? Math.max(size.value, size.value >= 12 ? 20 : 12) : size.value);
+  useLayoutEffect(() => {
+    const measured = () => { // one column is the left half's: its foot and its words
+      cut(boxes[0].current, rowsShown(0)); cut(boxes[1].current, rowsShown(1)); cut(pair.current, rowsShown(0));
+      for (const ref of [...boxes, pair]) mark(ref.current);
+      look();
+    };
+    measured();
+    return watch(boxes.flatMap((ref) => (ref.current ? rowsOf(ref.current) : [])), measured);
+  });
   useLayoutEffect(() => { done.release(); }, [shown]);
   useLayoutEffect(() => { // the last row read comes into view: the next 20
     const watch = (box, on, rows, read) => {
@@ -108,7 +130,9 @@ export function Done({ meta, clock, seen, onLook, reports }) {
   };
   const onward = (box, say, read) => () => {
     const side=boxes.indexOf(box), el=scrollerOf(box.current);
-    if(!tall[side]) { read(); done.fresh(); } else el.scrollTop=0;
+    if(!tall[side]) { give(el); read(); done.fresh(); } else el.scrollTop=0;
+    const grown=box.current; // only this click moves the height; a measured one is set at once
+    grown.setAttribute("data-grow",""); setTimeout(()=>grown.removeAttribute("data-grow"),400);
     setTall(was=>was.map((on,at)=>at===side ? !on : on));
     look();done.release();
   };
@@ -130,31 +154,34 @@ export function Done({ meta, clock, seen, onLook, reports }) {
     if(!tall[side] && !view.top) smallSay.current[at]=say;
     return data && size.value < 20 && (smallSay.current[at] || tall[side]) && <Foot say={smallSay.current[at]} expanded={tall[side]} below={tall[side] ? Object.values(view.below).reduce((a,b)=>a+b,0) : 0} onClick={onward(box,say,read)} />;
   };
-  const height=side=>HEAD+Math.max(size.value,tall[side] ? size.value>=12 ? 20 : 12 : 0)*ROW;
 
   const rows = (kind) => (results?.rows || []).filter((row) => (row.recap ? row.recap.kind : "none") === kind)
     .map((row) => <div key={row.id} data-done-result><StoryRow row={row} now={clock} onLook={onLook} of={kind} /></div>);
   const group = (kind) => {
     if (!kinds[kind]) return null;
     const inside = kind === "fixed"
-      ? <Fixes count={kinds.fixed} names={data.fixed} open={shown.fixed} toggle={toggle("fixed")} list={lists.fixed} more={() => done.more("fixed")} now={clock} onLook={onLook} />
+      ? <Fixes count={kinds.fixed} names={data.fixed} open={shown.fixed} toggle={toggle("fixed")} list={lists.fixed} more={failed ? undefined : () => done.more("fixed")} now={clock} onLook={onLook} />
       : rows(kind);
     if (kind !== "fixed" && !inside.length) return null; // its page is not read yet
     return <div data-done-group={kind} key={kind}>
       {described ? <Group name={GROUPS[kind]} count={kinds[kind]}>{inside}</Group> : inside}
     </div>;
   };
-  const closedLine = (count, name, label, grouped) => <Closed grouped={grouped} label={label} count={count} open={shown[name]} toggle={toggle(name)} list={lists[name]} more={() => done.more(name)} of="closed" />;
+  const closedLine = (count, name, label, grouped) => <Closed grouped={grouped} label={label} count={count} open={shown[name]} toggle={toggle(name)} list={lists[name]} more={failed ? undefined : () => done.more(name)} of="closed" />;
   const line = failed && <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load finished stories · <button type="button" class="lk" data-retry onClick={done.retry}>Try again</button></p>;
 
   return (
     <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
-      size={data && size.max > 1 ? size : null} sizeSay={`${high} px high`}>
-      {!data && !failed && <div class="done-wait" aria-hidden="true"><i class="sk" /><i class="sk" /><i class="sk" /></div>}
+      size={size.max > 1 ? size : null} sizeSay={`${size.value} rows`}>
+      {!data && !failed && <div class="done-cols" data-waiting aria-hidden="true">{/* the room of the two halves' frame, from the head */}
+        {head.open?.all > 0 && <div class="done-went"><div class="went-left"><div class="went-b">{waitRows(1)}</div></div></div>}
+        <div class="done-half" data-half="left"><div class="gl" />{waitRows(Math.min(size.value, head.total || size.value))}{head.total > size.value + 1 && <div class="lf" />}</div>
+        {head.total > size.value + 1 && <div class="done-one-foot"><div class="lf" /></div>}
+      </div>}
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />
-        <div class="done-pair" style={{"--high":`${height(0)}px`}} ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
-          <div class="done-half" data-half="left" style={{"--high":`${height(0)}px`}}>
+        <div class="done-pair" ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
+          <div class="done-half" data-half="left">
             <div class="scroll" data-done-scroll data-under={left.top ? "" : undefined} ref={boxes[0]} onScroll={scrolled(readLeft)}>
               {data.report && <div class="done-report"><Report report={data.report} clock={clock} reports={reports} /></div>}
               {!today && Object.keys(GROUPS).map(group)}
@@ -168,9 +195,9 @@ export function Done({ meta, clock, seen, onLook, reports }) {
             </div>
             {foot(boxes[0], leftSay, left, readLeft)}
           </div>
-          <div class="done-half" data-half="right" style={{"--high":`${height(1)}px`}}>
+          <div class="done-half" data-half="right">
             <div class="scroll" data-done-scroll data-under={right.top ? "" : undefined} ref={boxes[1]} onScroll={scrolled(readRight)}>
-              {rest.length > 0 && <Days rows={rest} total={days.total - (today ? 1 : 0)} open={shown.day} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} now={clock} onLook={onLook} />}
+              {rest.length > 0 && <Days rows={rest} total={days.total - (today ? 1 : 0)} open={shown.day} onDay={toggleDay} lists={lists} shown={shown} toggle={toggle} more={done.more} failed={failed} now={clock} onLook={onLook} />}
             </div>
             {foot(boxes[1], rightSay, right, readRight)}
           </div>

@@ -1,3 +1,4 @@
+import { waitRows } from "../shared/Skeleton.jsx";
 import { useState } from "preact/hooks";
 import { Button } from "../shared/Button.jsx";
 import { Opener } from "../shared/Opener.jsx";
@@ -21,7 +22,7 @@ function File({ file, n, id }) {
     } catch (reason) { setError(reason.message); } finally { setBusy(false); }
   };
   return <Opener data-file={n} fold={`story:${id}:file:${n}`} onOpen={value=>{if(value) load();}} contentKey={`${busy}:${text}:${error}`} head={<><span class="file-name" title={file.path}><span>{file.path.slice(0, slash)}</span>{file.path.slice(slash)}</span><small>{file.kind === "changed" ? "" : file.kind}</small><span class="plus">{file.added ? `+${file.added}` : ""}</span><span class="minus">{file.removed ? `−${file.removed}` : ""}</span></>}>
-    {error ? <div class="err" role="alert">{error}<button type="button" class="btn" onClick={load}>Try again</button></div> : <pre class="story-diff" data-diff>{text === null ? <span class="diff-wait" aria-label="Reading the change"><i class="sk" /><i class="sk" /><i class="sk" /></span> : text.split("\n").map((line, at) => <span key={at} data-diff-line={line.startsWith("@@") || /^(diff |index |--- |\+\+\+ )/.test(line) ? "hunk" : line.startsWith("+") ? "added" : line.startsWith("-") ? "removed" : "context"}>{line}{"\n"}</span>)}</pre>}
+    {error ? <div class="err" role="alert">{error}<button type="button" class="btn" data-retry onClick={load}>Try again</button></div> : <pre class="story-diff" data-diff>{text === null ? <span class="diff-wait" aria-label="Reading the change">{waitRows(3)}</span> : text.split("\n").map((line, at) => <span key={at} data-diff-line={line.startsWith("@@") || /^(diff |index |--- |\+\+\+ )/.test(line) ? "hunk" : line.startsWith("+") ? "added" : line.startsWith("-") ? "removed" : "context"}>{line}{"\n"}</span>)}</pre>}
   </Opener>;
 }
 export function Codex({ job, id, reload, now }) {

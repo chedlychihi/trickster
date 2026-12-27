@@ -27,7 +27,7 @@ branch and PR (the others with `story put <x> into <host>`, their steps with `st
 Never keep related stories as separate jobs.
 A story grown by merging 3+ stories or over ~3 h is built in ordered parts: one part in flight, each green and
 reviewed before the next, the part the owner sees most first; the order is proposed and confirmed when the merge
-happens and written on the story; one branch and one PR for all parts (steps `Part <letter>:`), part PRs only with the owner's yes.
+happens and written on the story; one branch and one draft PR per story (steps `Part <letter>:`), never a part PR or a part merge; each part gets its tests first, its own card, CI and review on that branch; the one merge is the whole story. The PR body grows by one part each time.
 
 **Flow order** (day and night; specs, builds and ships): first the story that speeds up the next ones (enabler first), then
 shortest job first: ready before not ready, small before big (build items). A big story starts beside the small ones

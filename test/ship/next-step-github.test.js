@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { world } = require("../helpers/next-step");
+const { world, gitIn } = require("../helpers/next-step");
 
 const T = { timeout: 240000 };
 
@@ -78,7 +78,6 @@ test("built recorded by the re-read of a report ships too", T, async (t) => {
 const held = [
   ["the worktree has uncommitted changes", (p) => fs.writeFileSync(path.join(p.wt, "A", "input.txt"), "dirty"), /uncommitted changes/],
   ["another agent works on the story", (p) => { assert.equal(p.agent("test-writer").start().status, 0); }, /agent is still working/],
-  ["a part is open", (p) => { p.story("set", "1", "--done-when", "The change works"); p.story("step", "add", "1", "task", "Part B: the second half", "--serves", "1"); }, /part/i],
 ];
 for (const [name, hold, reason] of held) {
   test(`no ship while ${name}; the story's log says why, once`, T, async (t) => {
@@ -140,4 +139,28 @@ test("a dirty worktree at the builder's end is a call line, not only a log line"
   p.builds();
   await p.settle();
   assert.match(p.next(), /"A change" \(#1\).*uncommitted changes/);
+});
+
+/** the built head is on main without a ship row here: merged on GitHub's page, or from another clone (#1462) */
+const mergedElsewhere = (p) => { gitIn(p.wt, "push", "origin", "HEAD:main"); gitIn(p.main, "fetch", "origin"); };
+
+test("a built head that is already on main is not shipped again and asks for nothing; a newer commit ships", T, async (t) => {
+  const p = world(t);
+  p.work("two"); p.handoff(); mergedElsewhere(p);
+  p.builds();
+  await p.settle();
+  assert.equal(p.rows().length, 0, "a merged head is not shipped");
+  assert.doesNotMatch(p.next(), /ship/i);
+  p.work("three"); p.builds();
+  await p.settle();
+  assert.deepEqual(p.rows().map((row) => row.sha), [p.head()], "the next build ships");
+});
+
+test("a skipped ship of a head already on main is not asked for after every turn", T, async (t) => {
+  const p = world(t);
+  p.work("two"); mergedElsewhere(p); // no hand-off and no text: the ship would call the pr-shipper
+  p.builds();
+  await p.settle();
+  assert.doesNotMatch(p.next(), /ship|text/i);
+  assert.deepEqual((p.item().log || []).filter((one) => /^auto-ship/.test(one.text)), []);
 });

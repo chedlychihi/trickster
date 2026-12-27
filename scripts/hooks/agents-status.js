@@ -105,10 +105,11 @@ function begin(input, ctx) {
   let claimed = false;
   edit(ctx, (entries) => {
     const known = entries.find((entry) => entry.agentId === input.agent_id);
-    if (known) { // a message woke it: not stopped any more, also through a long first call
+    if (known) { // a message woke it: alive from now (#1283) and not stopped any more, also through a long first call
       claimed = true;
-      if (!known.stoppedAt) return null;
       delete known.stoppedAt;
+      delete known.doing;
+      known.doingAt = new Date(ctx.now).toISOString();
       return entries;
     }
     const { mine, wait } = own().find(entries, input, ctx);

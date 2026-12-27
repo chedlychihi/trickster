@@ -1,4 +1,5 @@
 // The Plan's Tracks keep their order under the pointer; stories arrive together and grow as one list.
+import { waitRows } from "../../shared/Skeleton.jsx";
 import { useRef, useState } from "preact/hooks";
 import { CopyNumber } from "../../shared/Copy.jsx";
 import { RightClick } from "../../shared/RightClick.jsx";
@@ -37,9 +38,9 @@ function Track({ track, open, toggle, long, grow, meta, names }) {
       <span class="b end"><span data-track-open>{all === 0 ? "nothing left" : `${all} open`}</span><span>{said}</span></span>
     </>}>
     <div class="plan-track-stories">
-      {loading ? Array.from({ length: Math.min(small, all) }, (_, at) => <div class="kid sk" key={at} aria-hidden="true" />)
+      {loading ? waitRows(Math.min(small, all), 32)
         : stories.map((story) => <Story key={story.id} story={story} record={meta.views?.[story.id]} names={names} />)}
-      {loading && all > small && <Foot><span class="sk" /></Foot>}
+      {loading && all > small && <Foot>{waitRows(1, 36)}</Foot>}
       {!loading && all > small && <Foot data-track-more below={long ? 0 : all - small} expanded={long} onClick={grow} />}
     </div>
   </Opener>;

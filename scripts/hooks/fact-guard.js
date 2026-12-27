@@ -51,6 +51,8 @@ function* readings(command, tool) {
 
 /** The refusal for a command a subagent typed, or null */
 function refusal(command, options) {
+  require("./git-flags-parse").clock.start = performance.now();
+  command = require("./shell-data").dataless(command, /^powershell$/i.test(String(options?.tool)));
   for (const line of readings(command, options?.tool)) {
     const why = refusalOf(line, options);
     if (why) return why;
@@ -208,9 +210,17 @@ function main(raw) {
   }
   // the pure text check first: a slow git or config step must never let a refused command through
   const command = commandOf(input.tool_input);
+  let chat = command;
+  if (/lane-ok-chat|switch-chat/i.test(chat)) {
+    try {
+      require("./git-flags-parse").clock.start = performance.now();
+      chat = require("./shell-data").dataless(chat, /^powershell$/i.test(String(input.tool_name)));
+    } catch { chat = command; } // a failed reading keeps the typed hook name
+  }
   // #972: the lane approval hook reads the owner's own message; a shell call naming it could feed it one, main conversation included
-  const feed = /lane-ok-chat/i.test(command) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
-    : /switch-chat/i.test(command) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
+  let feed = /lane-ok-chat/i.test(chat) ? "lane-ok-chat is run by Claude Code on the owner's own message: a shell call never runs it; the owner approves in chat (trickster lanes --unapproved, then \"approve lanes\")"
+    : /switch-chat/i.test(chat) ? "switch-chat is run by Claude Code on the owner's own message: a shell call never runs it; type \"auto merge on\" in chat" : null;
+  if (feed && require("./trust-guard").readersOnly(chat)) feed = null;
   // #756: the shell fills a variable in before the CLI runs, so the CLI cannot see an owner verb's value: refused for every caller
   const literal = holdsVariable(command, input.tool_name)
     ? "an owner command holds a variable the shell fills in later: run it with the literal value" : null;

@@ -10,7 +10,7 @@ const Store = require("../lib/main-checkout").cloneSettings;
 const { SETS, TOPICS, QUESTIONS } = require("./ready-table");
 const { DAY, keyOf, valueOf, valuesOf, asked, shown, changes } = require("./ready-list");
 
-const RANK = { never: 0, ask: 1, always: 2 };
+const KNOBS = Work.SCHEMA.keys.profiles.keys.normal.keys;
 /** #1260: asked only where the base checks on GitHub (before the base has a config: this one) and no place is set anywhere */
 function placeOpen(root, team) {
   let base;
@@ -30,9 +30,8 @@ const effective = (context, entries) => Settings.apply(context.team, entries);
 
 /** The stricter of the wanted and the project's value: refinement and the short way are never loosened */
 function strict(question, value, project) {
-  if (question.id === "refine") return RANK[value] >= RANK[project] ? value : project;
-  if (question.id === "short") return Math.min(value, project);
-  return value;
+  const knob = { refine: "refinement", short: "shortLines" }[question.id];
+  return knob && Work.loosens(KNOBS[knob], project, value) ? project : value;
 }
 
 /** A set's own values, per question id; every other question is the project's */
@@ -213,9 +212,9 @@ function looser(root) {
   const team = contextOf(root).team, mine = Settings.apply(team, ownEntries(root)), notes = [];
   const note = (key, value, project) => notes.push(`own value looser than the project's: ${key} is ${value}, the project says ${project} (trickster unset ${key})`);
   for (const profile of Work.NAMES) {
-    for (const [knob, isLooser] of [["refinement", (a, b) => RANK[a] < RANK[b]], ["shortLines", (a, b) => a > b]]) {
+    for (const knob of ["refinement", "shortLines"]) {
       const value = mine.work.profiles[profile][knob], project = team.work.profiles[profile][knob];
-      if (isLooser(value, project)) note(`work.profiles.${profile}.${knob}`, value, project);
+      if (Work.loosens(KNOBS[knob], project, value)) note(`work.profiles.${profile}.${knob}`, value, project);
     }
   }
   const cap = mine.modes.usageCap, project = team.modes.usageCap;

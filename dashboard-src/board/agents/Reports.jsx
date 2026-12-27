@@ -6,6 +6,7 @@ import { planDate } from "../plan/plan.js";
 import { HeadSign } from "../Section.jsx";
 import { Group } from "../../shared/List.jsx";
 import { GridRow } from "../../shared/GridRow.jsx";
+import { Waiting } from "../../shared/Skeleton.jsx";
 import { CutList } from "../../shared/Foot.jsx";
 
 import { StoryLine } from "../../shared/StoryLine.jsx";
@@ -40,7 +41,7 @@ function useDocs(url) {
 
 /** The skeleton or the failure line of a section, else null */
 function waiting(docs, bars = 3) {
-  if (docs.loading) return <div class="plan-skeleton doc-skeleton" data-docs-skeleton role="status" aria-label="Loading the documents">{Array.from({ length: bars }, (_, n) => <i key={n} />)}</div>;
+  if (docs.loading) return <Waiting rows={bars} data-docs-skeleton role="status" aria-label="Loading the documents" />;
   if (docs.failed) return <p class="doc-failed" role="alert"><Icon name="alert" size={18} /> Could not load the documents · <button type="button" class="lk" data-retry onClick={docs.retry}>Try again</button></p>;
   return null;
 }
@@ -62,7 +63,7 @@ function ReportRow({ doc, open, isNew }) {
 function AllReports({ docs, open, size, news }) {
   const rows = docs.data?.rows || [];
   return <div class="grid-rows" data-docs="all">
-    {waiting(docs, 5) || <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={size.value} failed={docs.moreFailed && <MoreFailed again={docs.again} />}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>}
+    {waiting(docs, size.value) || <CutList count={rows.length} total={docs.data.total} more={docs.more} rows={size.value} failed={docs.moreFailed && <MoreFailed again={docs.again} />}>{rows.map((doc) => <ReportRow key={`${doc.dir}/${doc.name}`} doc={doc} open={open} isNew={news.has(keyOf(doc))} />)}</CutList>}
   </div>;
 }
 

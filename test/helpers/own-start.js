@@ -87,7 +87,7 @@ const own = (t, p, extra = {}) => startAs(t, p, (pid) => ({ head: p.head(), pid,
 
 /** A row of an earlier start whose run is over, its refusal marked as by day */
 function marked(p, head = p.head()) {
-  put(p.state, "merge-state.json", JSON.stringify({ since: new Date(0).toISOString(), starts: { 1: { head, pid: 0, pr: 1, used: true, risky: true } } }));
+  put(p.state, "merge-state.json", JSON.stringify({ since: new Date(0).toISOString(), starts: { 1: { head, pid: 0, pr: 1, used: true, held: "risky" } } }));
   put(p.state, "auto-merge-1.log", "trickster: PR #1 is risky: ready, waits for the owner\n");
 }
 

@@ -99,4 +99,6 @@ test("understand-texts: an idea's play-back shows the finished result and asks i
   const text = flat(read("skills", "orchestrate", "idea.md"));
   assert.match(text, /When it is finished/, "3: the example row");
   assert.match(text, /(one|same) question-tool call/i, "6: the readings and spec now or save together");
+  assert.match(text, /first questions.*same question-tool call/i, "#1435: the first questions come with the play-back");
+  assert.match(text, /never only a yes or no/i);
 });

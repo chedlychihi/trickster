@@ -1,6 +1,7 @@
 // "How it went" (docs/specs/done-section-look.md, part 2): what was started and is not finished at the top of the left half, main at
 // the top of the right one (board-hotfix.md, value 5); the night report heads the left list. Every text is a string of the page.
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
+import { useWheel } from "../../shared/wheel.js";
 import { StoryLine } from "../../shared/StoryLine.jsx";
 import { Glyph, Icon } from "../../shared/Icon.jsx";
 import { plural, stageWord } from "../../shared/words.js";
@@ -26,14 +27,15 @@ export function Report({ report, clock, reports }) {
 const Sign = ({ row }) => <span class="went-sign" data-tone={row.waits ? "you" : undefined} style={{ "--c": row.waits ? "var(--you)" : `var(--stage-${row.stage}, var(--accent))` }}><Glyph stage={row.stage} /></span>;
 
 function Unfinished({ rows, meta }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), list = useRef(null);
+  useWheel(list, ".done-one");
   const stageOf = (row) => stageWord(meta.columns?.find((column) => column.id === row.stage) || { id: row.stage });
   const line = (row, facts, inList) => <StoryLine line={inList} id={row.id} title={row.short || row.title} full={row.title} lead={<Sign row={row} />} facts={facts} />;
   if (rows.length === 1) return <div class="went-b" data-went-open>{line(rows[0], [`#${rows[0].id}`, `not finished, in ${stageOf(rows[0])}`], false)}</div>;
   return <Opener as="div" class="went-many" data-went-open open={open} onOpen={setOpen} sign={false} headClass="went-b" head={<>
       <Open open={open} onClick={() => setOpen(!open)}><span class="b"><span>{rows.length} not finished</span><span title={rows.map((row) => `#${row.id}`).join(", ")}>{rows.map((row) => `#${row.id}`).join(", ")}</span></span></Open>
     </>}>
-    {<div class="scroll went-list">{rows.map((row) => <div key={row.id} class="done-r done-one">{line(row, [`#${row.id}`, stageOf(row)], true)}</div>)}</div>}
+    {<div class="scroll went-list" ref={list}>{rows.map((row) => <div key={row.id} class="done-r done-one">{line(row, [`#${row.id}`, stageOf(row)], true)}</div>)}</div>}
   </Opener>;
 }
 

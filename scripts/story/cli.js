@@ -1,7 +1,7 @@
 // `trickster story …`: the story list from the command line (the main checkout's <state>/stories.json, from any
 // worktree). One line per change; a refusal on stderr with exit 1.
 //   list                                  the groups (Needs you, Agents working, Next, Waiting merge, On hold), Done, the other clone's
-//   add --from-track <track>.<n> (a "still to do" line as a story) | add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you]      fields: --details --kind --stage --needs --agent --pr --branch
+//   add --from-track <track>.<n> (a "still to do" line as a story) | add "<title>" [fields] [--track <id|name>] [--step "<text>"]… [--by you] [--kind fix --repair: the repair of a red main]      fields: --details --kind --stage --needs --agent --pr --branch
 //   put <x> into <y> | end <id> answered|dropped --why "…" | accept <id>   (ends.js; #1192)
 //   set <id> [fields] [--force "<reason>"]                     [--why "<reason>"] --after <id|PR #n>…
 //                                                              --about --next-up --release --title --seen
@@ -51,7 +51,7 @@ const UNSET = { "--unrelease": "--release none" };
 /** The refusal for the first flag `add`/`set` doesn't know (#407), naming the close match; null when all are known */
 function unknownFlag(args, adding = false) {
   const values = [...VALUE_FLAGS, "--track", ...(adding ? [] : ["--why"])];
-  const known = [...values, ...SWITCHES.map(([flag]) => flag)];
+  const known = [...values, ...SWITCHES.map(([flag]) => flag), ...(adding ? ["--repair"] : [])];
   for (let at = 1; at < args.length; at++) {
     if (values.includes(args[at])) { at++; continue; }
     if (!args[at].startsWith("--") || known.includes(args[at])) continue;
@@ -77,7 +77,7 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
   const before = command === "restore" ? null : store.raw(); // refuse before any write; this one takes a damaged list
   if (command === "can-start") return require("../hooks/start-list").canStart(rest, { store, out, err }); // #1208: the hook's words, no added titles
   return require("./short").printed(({ out, err: print }) => {
-  const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised: type it as one plain command"); } };
+  const found = {}, err = (line) => { print(line); if (found.lost) /* #1172 value 8: the log holds no line of this call, only an agent near it */ { found.lost = false; print("trickster story: your own call was not recognised (a variable or a loop?): run each one as a plain command with the literal number"); } };
   const now = store.now;
   // who called: TRICKSTER_AGENT, else the agent of the logged call that holds this command (call-log.js)
   const caller = () => env.TRICKSTER_AGENT || require("./call-log").callerAgent(store.dir, startedAt, args, undefined, false, found);
@@ -137,6 +137,8 @@ function main(args, { cwd = process.cwd(), env = process.env, out = console.log,
     case "add": {
       if (!rest[0] || rest[0].startsWith("--")) return fail('Usage: trickster story add "<title>" [--details …] [--kind …] [--step "…"]…');
       if (rest.includes("--track") && !option("--track")) return fail("--track needs an active track id or name");
+      if (rest.includes("--repair") && (rest.includes("--branch") || rest.includes("--pr"))) return fail("--repair needs new work: add it without --branch and --pr, then start its new branch");
+      if (rest.includes("--repair")) return told(require("../ship/main-red").addRepair(store, { ...fields, title: rest[0] }, { by, agent: Boolean(caller()), track: option("--track") }), "Added"); // #1288
       if (store.read().line) return fail("A line is set: new work goes through story idea");
       if (all("--step").length && caller()) return fail('Agents add ideas, not steps: story idea "<text>" --from <id>');
       return told(store.change((list) => S.addStory(list, { ...fields, title: rest[0], steps: all("--step"), serves: option("--serves") }, { by, now: now(), kinds: store.kinds, config: store.config }), { placement: { agent: Boolean(caller()), track: option("--track") } }), "Added");

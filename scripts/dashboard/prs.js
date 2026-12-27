@@ -82,7 +82,7 @@ function checkRowOf(pr, opts) {
  * reads at once when the last read is over `everyMs` old and repeats every `everyMs`; `idle()` (the last stream gone) stops.
  */
 function createPrs({ root, everyMs = 60000, now = Date.now }) {
-  let prs = null, reading = null, readAt = null, timer = null, board, knowsEscapes = true;
+  let prs = null, reading = null, readAt = null, timer = null, board, knowsEscapes = true, closed = false;
   const logs = new Map(); // "<pr> <job>" -> the failed lines; a read that failed is asked again at the next poll
   const unread = new Set(); // the reads that failed: shown as such until one succeeds
   // one read a red job, shared with the kept runs; a failed one is forgotten and asked again
@@ -90,7 +90,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
   const jobs = new Map();
 
   async function logOf(repo, job) {
-    const read = (more) => ghAsync(["run", "view", "--job", job, "--log-failed", "--repo", repo, ...more], { cwd: root, timeout: 30000, maxBuffer: 1 << 24 });
+    const read = (more) => (closed ? null : ghAsync(["run", "view", "--job", job, "--log-failed", "--repo", repo, ...more], { cwd: root, timeout: 30000, maxBuffer: 1 << 24 }));
     let out = knowsEscapes ? await read(["--allow-escape-sequences"]) : null;
     if (out === null) { out = await read([]); if (out !== null) knowsEscapes = false; } // this gh does not know the flag
     return out === null ? null : linesOf(out, { github: true });
@@ -136,7 +136,7 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
         .then((out) => { try { return out === null ? null : JSON.parse(out); } catch { return null; } }); // not gh's JSON: unknown
       const dir = config?.branches.base ? stateDir(root, { config }) : null;
       // the finished runs of all branches, for the Checks page and the Done section's words for main
-      const runs = dir ? readRuns(root, repo, { base: config.branches.base, dir, prs: asked, linesOf: (job) => jobLines(repo, job), retentionDays: config.state?.retentionDays ?? 30, now }) : null;
+      const runs = dir ? readRuns(root, repo, { base: config.branches.base, dir, prs: asked, linesOf: (job) => jobLines(repo, job), retentionDays: config.state?.retentionDays ?? 30, now, closed: () => closed }) : null;
       const answer = await asked;
       const next = Array.isArray(answer) ? answer.map((pr) => ({ number: pr.number, ci: ciOf(pr.statusCheckRollup, { list, repo }),
         ...(pr.isDraft ? { draft: true, branch: pr.headRefName } : {}), ...(Array.isArray(pr.files) ? { files: pr.files.map((file) => file.path) } : {}) })) : null;
@@ -148,7 +148,10 @@ function createPrs({ root, everyMs = 60000, now = Date.now }) {
     return reading;
   }
   const idle = () => { clearInterval(timer); timer = null; };
+  // a closed server's running round starts no further gh
+  const close = () => { closed = true; idle(); forgetMain(root); };
   return {
+    close,
     list: () => prs,
     checks: () => board,
     refresh,
