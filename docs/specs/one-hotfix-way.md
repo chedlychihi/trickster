@@ -3,23 +3,23 @@
 Feature: one way for every small fix
 Targets: none (no screen changes).
 Goal: a small fix stops at a missing record, a missing story or the story limit.
-Concepts: problem standard change; design single source of truth; code merge gate.
-What it is: a small fix ships with no spec and no planned story, and git alone shows that the test came first.
+Concepts: design single source of truth; code merge gate.
+What it is: a fix ships with no spec and no planned story, and git alone shows that the test came first.
 Why: a separate record must say today what git already shows.
 How it works for you: commit the test, commit the fix, ship.
-What changes: no `tests-written` record is required anywhere.
+What changes: no record and no size rule in code.
 Who: everyone who fixes a bug.
-Use case: a small fix built without an agent ships.
+Use case: a fix built without an agent ships.
 Flow:
-  1. `trickster ship` on a `fix/` branch with no story → it makes and links the story (kind fix) and prints `Job card on story #<id>, branch <branch>` for the reviewer.
-Who can do what: as today. Created / changed: that story. Ends / cleanup: at merge. Settings: none new. Notifications: ship's lines.
-Reuse: `hotfixOf`, `testsFirst`, `addStory`, `heldBy`. Not included: a risky file. Open questions: below.
+  1. `trickster ship` on a `fix/` branch with no story → it makes and links the story, whatever its size or files, and prints `Job card on story #<id>, branch <branch>`.
+Who can do what: as today. Created / changed: that story. Ends / cleanup: at merge. Settings: `prGate.hotfixPaths` stays accepted and unused. Notifications: ship's lines.
+Reuse: `testsFirst`, `addStory`, `inFlight`. Not included: a size rule. Open questions: none.
 ## Use cases
-- A small fix ships without a plan → Spec value 1
+- A fix ships without a plan → Spec value 1
 ## User journeys
 First and daily:
 - 1. test 2. fix 3. ship 4. review 5. merge → test: small fix
-Failure and recovery: none: a fix that does not fit says why
+Failure and recovery: none: today's ship refusals stay unchanged
 Another person or machine: none: git is the same everywhere
 Leaving and off: none: nothing new to switch off
 ## Spec values
@@ -29,39 +29,38 @@ Leaving and off: none: nothing new to switch off
 ## Parts
 | Part | One concern | Build items |
 |---|---|---|
-| 1 | git order replaces the record, then the small way | 5 |
+| 1 | git order is the proof, ship makes the story | 5 |
 ## Touches
-**Files and callers** (read, not run; paths under `scripts/`):
-- `checks/feature-tests.js` (`checkFeatureTests`, `inspectFeatureTests`): delete the record, hotfix and end-check branches and `onlyUnrecorded`. This covers check, ship and merge (the special message in `ship/merge.js` goes).
-- Delete `recordTestsWritten` (`checks/tool-facts.js`, its call in `checks/cheap-gates.js`) and `testsLineAsk` (`hooks/fact-refusals.js`).
-- `story/cards.js` `testsRefusal` (builder start on a risky story) reads `testsFirst` instead of the record.
-- Keep reading the record when present: `codex/collect.js`, next steps, board history, `story/fact-check.js`.
-- `checks/hotfix.js` `NOTE` also allows `docs/specs/`.
-- `ship/story.js`: about 15 lines make and link the story when the fix is small, else ship says `Not a small fix: <why>`; `ship/ship.js` calls it on an existing line.
-- `story/one-list.js` `heldBy` skips a story that fits `hotfixOf`, as it skips short ones; no new mark.
-- `agents/card-reviewer.md` gains: "Run or read the test at the tests-first commit and say that it failed." `agents/builder.md` drops the record line.
-- `skills/orchestrate/notice.md` holds the small-fix rule; `CLAUDE.md` and the owner playbook only point to it. Playbook gap line: "a gap is accepted and moved up at once".
-**Gone or changed**: gone `missing tests-written fact` (1). **Old tests**: the record-refusal tests are dropped. **Lanes**: not tried. **Build items**: 5. **In flight**: not checked.
+**Files and callers** (paths under `scripts/`):
+- Record gone: its checks in `checks/feature-tests.js`, `recordTestsWritten` (`checks/tool-facts.js`, `checks/cheap-gates.js`), `testsLineAsk` (`hooks/fact-refusals.js`), the builder's record line; `story/cards.js` `testsRefusal` reads `testsFirst`. Codex, next steps and history still read an old record.
+- Delete `checks/hotfix.js`, its tests and helper; in `story/overlap.js` its two lines go (a fix already passes a clean trial merge there, so only the refusal's "Not a hotfix" words are lost).
+- `ship/story.js` makes the story (`by: "ship"`), called from `ship/ship.js`.
+- Limit: asked only at an agent's start and for `next`'s places, so the made story never meets it; it would count against others while its PR is open. Fix: `story/one-list.js` `inFlight` skips `by: "ship"`; `story/stories.js` `BY` gains `ship`.
+- Texts: `skills/orchestrate/notice.md` holds value 3; `CLAUDE.md` and the owner playbook point to it (gaps: accepted and moved up at once); `agents/card-reviewer.md`: "Run or read the test at the tests-first commit and say that it failed."
+
+**Gone or changed**: gone `missing tests-written fact` (1); gone `Not a hotfix` (1). **Old tests**: hotfix and record tests dropped; `test/story/overlap-draft.test.js` loses its stub. **Lanes**: not tried. **Build items**: 5. **In flight**: not checked.
 ## Alternatives and non-goals
-Ship records the fact when no agent worked: rejected by the user as a special case.
+A size rule in code (one file, 20 lines, not guarded): removed; it only excused the missing record.
 ## Design probe
-Uncovered: a builder agent still needs a story to start, so a small fix with no story is built by the main conversation → Not included.
+Uncovered: an agent's builder still needs a story to start → Not included.
 General form: git is the one proof of order.
-Wins: less code, no forced record.
-Cost: one git read at the limit, only when it is full.
-Changeability: what is small lives in `checks/hotfix.js`.
+Wins: less code, one way.
+Cost: nothing new at ship.
+Changeability: what needs a spec is one sentence in `notice.md`.
 Loop: opens at the fix branch, closes at the merge.
 ## Rollout
-No format change; old records are ignored. Undo: revert.
+No format change. Undo: revert.
 ## Contract
-`tests-written` stays a known fact, never required.
+No mechanical small-fix limit remains; what guards (paths under `scripts/`):
+- Test before code: `ship/merge.js:70`, for the kinds in `prGate.testsFirst` (fix by default).
+- Security review from the diff, not only the route: `lib/profile.js:87-88`, `ship/review-refusal.js:15,45`; needs the strict profile's review `risky` (the default).
+- Card review: `ship/review-refusal.js:62`; not asked under a profile with review `none` (quick) when the diff is not risky.
+- Green checks: `ship/merge.js:66`.
 ## Test plan
-Journey small fix (`test/ship/hotfix.test.js`):
-  1. No story: ship makes one, merge passes after review, a full limit does not hold it.
-  2. Refused: no test before the code; two code files → `Not a small fix: <why>`.
-Test files: `test/ship/hotfix.test.js`, `test/story/phase4-tests-first.test.js`.
-## Open questions
-1. "A risky file fits, with a security reviewer" cannot hold: one list marks both risky files and safety checks. Recommendation: a risky file stays a story.
-2. Here `prGate.hotfixPaths` allows only docs and dashboard styles, so a script bug is never small. Recommendation: leave it; widening loosens a check.
+Journey small fix (`test/ship/one-hotfix-way.test.js`):
+  1. No story, three files: ship makes one; merge passes after review; it holds no start.
+  2. Refused: code before the test; a risky file without the security approval.
+
+Test files: `test/ship/one-hotfix-way.test.js`.
 ## Status
-Draft, not tried. Needs a security review: the merge gate changes.
+Draft, not tried. The build changes the merge gate: security review.
