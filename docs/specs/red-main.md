@@ -92,6 +92,7 @@ Leaving and off: none: there is nothing to turn off
 3. A repair is its own new work: nothing built before the red passes as one.
 4. While main is held, somebody is called; it is never held unseen.
 5. A risky repair merges by itself (owner, 26-12). Story #1289 must merge first: today `mayMerge` in `scripts/ship/auto-merge.js` refuses it.
+6. Whether a story is the repair has one answer, read by all who ask: the mark's own red, the story's state and kind, and every commit at the PR's head (author and committer date) after that red. What cannot be judged is held. A waiting red hold has one answer too.
 
 ## Touches
 

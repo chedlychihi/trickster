@@ -104,9 +104,7 @@ async function main(args) {
           if (out.length) { console.log(out.join("\n")); return 0; } // #1382: a said green with no call to print is no end
         }
       }
-      const starts = require("./steps-merge").read(dir).starts || {};
-      const held = open.some((one) => starts[one.id]?.held === "red" && starts[one.id].head === one.head)
-        && require("../lib/switches").get(root, "autoMerge").value === "on";
+      const held = require("../ship/main-red").holdWaits(store, open).length > 0;
       const waiting = held || open.some((one) => ["ship", "due", "base"].includes(one.kind) || one.merging || one.worked || results.unsettled(one));
       const running = scan(dir, session, now).filter((one) => one.watched);
       if (!quietMinutes && !waiting && !asking) { if (!everAsked) process.stderr.write("trickster agents --watch: off (quietMinutes is 0 in this profile)\n"); return closedOr(3); }

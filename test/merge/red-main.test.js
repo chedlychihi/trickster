@@ -203,7 +203,7 @@ test("old work under the mark is refused without tests once main is green again"
 test("a mark without its red time is held, and the line says to add the repair again", T, (t) => {
   const p = repairing(t);
   approve(p, 2, repairPr(p));
-  listOf(p).change((list) => { delete list.items.find((one) => one.id === 2).repair.redSince; return list; });
+  listOf(p).change((list) => { delete list.items.find((one) => one.id === 2).repair.redSince; return { list }; });
   assert.match(held(p, 2), /#2 [^\n]*add[^\n]*--kind fix --repair/);
 });
 

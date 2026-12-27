@@ -172,7 +172,7 @@ const redAt = (store, sha, since) => require("../../scripts/ship/merge-lock").ch
   state.main = { id: 10, attempt: 1, sha, state: "red", failed: [REQUIRED[0]], redSince: ago(since), jobs: [REQUIRED[0]], tests: [], outage: false };
 });
 const add = (store) => rules().addRepair(store, { title: "Main is green again", kind: "fix" }, { by: "claude" });
-const edit = (store, fields) => store.change((list) => { Object.assign(list.items[0], fields); return list; });
+const edit = (store, fields) => store.change((list) => { Object.assign(list.items[0], fields); return { list }; });
 
 for (const [what, fields] of [["reopened", { stage: "todo", reopened: 1, reopenedAt: at(20) }], ["given another kind", { kind: "feature" }]]) {
   test("a repair " + what + " is no repair at a new red: one can be added and the call appears", T, (t) => {

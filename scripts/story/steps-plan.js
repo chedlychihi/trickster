@@ -137,7 +137,7 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     const gaps = require("./gap-place").takeLines(store, item).map((line) => `. ${line}`).join(""); // #1190: taken before the round starts
     return (stopped && by && by === session ? `${failing ? "run red and changes" : "changes"}. Message the builder (agent ${stopped}): "${brief}"` : `${failing ? "run red and changes" : "changes"}. ${start("builder", `${card()} ${brief}`)}`) + gaps;
   };
-  const review = () => Review.startLines(missing, card(), start, item);
+  const review = () => Review.startLines(missing, card(), start, item, store, story.head);
   switch (row) {
     case "spec-committed": return `spec committed, no critique. ${start("spec-reviewer", `Story #${id}: read ${spec} on ${story.branch}`)}`;
     case "spec-critiqued": return `main conversation: answer the findings in ${spec}'s Critique`;
@@ -156,7 +156,7 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {
       const called = Review.callRound(store, facts, story.head);
-      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start, item)}` : builder();
+      return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start, item, store, story.head)}` : builder();
     }
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;
     case "round-cap": return `round cap reached: your answer (trickster next ${id})`;
