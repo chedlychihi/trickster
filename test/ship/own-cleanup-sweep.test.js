@@ -27,6 +27,7 @@ test("line reached, first sweep in the clone: prints the list and the command, r
   assert.match(run.stdout, /^Line reached: /m, "orchestrate itself still ran");
   assert.match(run.stdout, FIRST);
   assert.match(run.stdout, /^worktrees: 1 removed, \d+ kept$/m, "the list says what would go");
+  assert.match(run.stdout, /^  would remove branch feature\/pr1$/m, "and names it");
   p.stays();
 });
 
@@ -90,6 +91,50 @@ test("`--dry-run` prints the same lines and removes nothing; it does not count a
   p.stays();
   assert.match(p.lineReached().stdout, FIRST, "the line reached afterwards is still the first sweep");
   p.stays();
+});
+
+// journey tidy-names (docs/specs/tidy-once.md)
+test("`--dry-run` names every folder and branch that would go, more than 5 too, and removes nothing", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  ready(p);
+  const loose = ["a", "b", "c"].map((name) => path.join(p.dir, `loose ${name} é`));
+  for (const folder of loose) { p.git("worktree", "add", "-q", "--detach", folder, p.base); p.age(folder); }
+  const run = p.sweep("--dry-run");
+  assert.equal(run.status, 0, p.say(run));
+  const real = (name) => (/^(GitHub )?branch /.test(name) ? name : fs.existsSync(name) ? fs.realpathSync.native(name) : name);
+  const named = [...run.stdout.matchAll(/^  would remove (.+?)\r?$/gm)].map((one) => real(one[1]));
+  const wanted = [p.tree, ...loose, "branch feature/pr1", "GitHub branch feature/pr1"].map(real);
+  assert.deepEqual(wanted.filter((one) => !named.includes(one)), [], p.say(run));
+  p.stays();
+  for (const folder of loose) assert.ok(fs.existsSync(folder), folder);
+});
+
+// value 4: a tip in the base is not enough on its own
+for (const [name, file, why] of [["an uncommitted change", "A/pr1.txt", "a changed file in it"], ["an untracked file", "new é.txt", "an untracked file in it"]]) {
+  test(`sweep: a local tip in the base with ${name} stays`, { timeout: 120000 }, (t) => {
+    const p = sweeping(t);
+    p.mergedOn(1);
+    const sha = p.teammate(1); // the local branch is one commit behind the merged head
+    const prs = JSON.parse(fs.readFileSync(p.file, "utf8"));
+    fs.writeFileSync(p.file, JSON.stringify([{ ...prs[0], headRefOid: sha }]));
+    p.remoteGit("update-ref", "refs/heads/main", sha);
+    fs.writeFileSync(path.join(p.tree, file), "unsaved\n");
+    p.age();
+    const run = p.sweep();
+    assert.equal(run.status, 0, p.say(run));
+    p.stays();
+    assert.ok(run.stdout.includes(why), p.say(run));
+  });
+}
+
+test("sweep: a story without a merged PR stays, though its local tip is in the base", { timeout: 120000 }, (t) => {
+  const p = sweeping(t);
+  p.remoteGit("update-ref", "refs/heads/main", p.heads[0]);
+  p.age();
+  const run = p.sweep();
+  assert.equal(run.status, 0, p.say(run));
+  p.stays();
+  assert.match(run.stdout, /PR #1 is not merged on GitHub/);
 });
 
 test("a squash merge is named, not removed: `merged as a new commit, remove by hand`", { timeout: 120000 }, (t) => {

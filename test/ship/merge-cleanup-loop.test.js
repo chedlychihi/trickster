@@ -130,14 +130,14 @@ test("sweep, cleanup local: the record goes with the folder and local branch; th
   assert.ok(!record(p).includes(p.head), record(p));
 });
 
-test("sweep: without a record the same folder stays, its local branch having moved", LIMIT, (t) => {
+// journey tidy-behind (docs/specs/tidy-once.md)
+test("sweep: without a record, a local tip one commit behind the merged head goes with its folder", LIMIT, (t) => {
   const p = recorded(t);
   fs.rmSync(path.join(p.state, "cleanup-kept.json"), { force: true });
   p.age();
   const run = p.sweep();
   say(p, run);
-  untouched(p, run);
-  assert.match(run.stdout, /local branch moved since the merge/);
+  p.gone();
 });
 
 test("sweep: a recorded story with a file changed within 2 hours stays", LIMIT, (t) => {
