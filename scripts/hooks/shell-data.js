@@ -73,6 +73,7 @@ function patternIn(words) {
 function dataless(line, powershell = false) {
   const text = String(line || "");
   if (powershell || /[<>]\(/.test(text) || (!text.includes("<<") && !/\bgrep\b/.test(text))) return text;
+  if (text.includes("\r") && !/^(?:[^\r\n]|\r\n)*$/.test(text)) return text;
   const edits = [], openers = [], pending = [];
   let simple = true, bodyStart = 0;
   for (let from = 0; from < text.length;) {
@@ -87,8 +88,8 @@ function dataless(line, powershell = false) {
         bodyStart = after;
       } else if (row.trim() === opener.word) return text;
     } else {
-      const words = tokens(row);
-      simple &&= Boolean(words) && words.every((word) => (word.operator ? SIMPLE_OPERATOR : SIMPLE_WORD).test(word.raw));
+      const words = tokens(row), pattern = words?.[0]?.raw === "grep" ? patternIn(words) : null;
+      simple &&= Boolean(words) && words.every((word) => word === pattern || (word.operator ? SIMPLE_OPERATOR : SIMPLE_WORD).test(word.raw));
       for (let at = 0; at < (words?.length || 0); at++) {
         const word = words[at];
         if (!word.operator || !word.raw.includes("<<")) continue;
@@ -102,7 +103,7 @@ function dataless(line, powershell = false) {
     }
     from = after;
   }
-  if (pending.length) return text;
+  if (!simple || pending.length) return text;
   const out = { levels: [], bodies: [], found: [] };
   scan(text, 0, null, false, out);
   const commands = new Map();
