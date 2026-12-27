@@ -80,7 +80,7 @@ function saidOf(store, item, facts, head, pr, once = {}) {
   const on = (sha) => works.some((one) => same(one, sha));
   const names = require("../lib/own-agents").reviewersOf(store.config);
   const busy = runningOn(store, item.id, once).map((one) => one.role).filter((role) => names.includes(role));
-  const verdicts = facts.filter((one) => one.kind === "verdict" && on(one.data?.sha));
+  const verdicts = require("./steps-ship").sinceBuilt(item, facts).filter((one) => one.kind === "verdict" && on(one.data?.sha));
   return {
     merged: require("./steps-merge").mergedHere(store, pr, once),
     built: facts.some((one) => one.kind === "built" && on(one.data?.commit)),

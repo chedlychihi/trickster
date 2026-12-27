@@ -171,8 +171,9 @@ function atGate(ctx, gate, store, story, pr, { local = false, unread = false, qu
     const refs = [String(story.id), refOf(story.id, store.clone())], head = String(pr.headRefOid).toLowerCase();
     const list = Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
     const called = lookCalled(list, refs, ctx.root); // #1265 value 6: ends the security approval, at the head too
-    const need = Short.READERS.filter((role) => (role === "security" && called) || Facts.verdictAt(list, refs, `${role}-reviewer`, head) !== "APPROVED");
-    const verdictShas = need.length ? approvedShas(list, refs, head, { root: ctx.root }) : {};
+    const counted = require("../story/steps-ship").sinceBuilt(story, list);
+    const need = Short.READERS.filter((role) => (role === "security" && called) || Facts.verdictAt(counted, refs, `${role}-reviewer`, head) !== "APPROVED");
+    const verdictShas = need.length ? approvedShas(counted, refs, head, { root: ctx.root }) : {};
     if (!need.some((role) => verdictShas[role])) return null;
     say(switchLine(ctx.root, "approvalCarry"));
     if (get(ctx.root, "approvalCarry").value !== "on") return null;
@@ -210,7 +211,8 @@ function atGate(ctx, gate, store, story, pr, { local = false, unread = false, qu
  */
 function approvedAt(ctx, gate, store, story, pr, { unread = false } = {}) {
   const refs = [String(story.id), refOf(story.id, store.clone())], head = String(pr.headRefOid).toLowerCase();
-  const shas = Facts.readFacts(store.factsFile).facts.filter((one) => one.kind === "approved" && one.via !== "forced" && refs.includes(String(one.story)))
+  const own = Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
+  const shas = require("../story/steps-ship").sinceBuilt(story, own).filter((one) => one.kind === "approved" && one.via !== "forced")
     .map((one) => String(one.data?.sha).toLowerCase()).filter((sha) => SHA.test(sha));
   const from = shas.at(-1) || null;
   if (shas.includes(head)) return { counts: true, from };
@@ -226,7 +228,7 @@ function staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread }) 
   const head = String(pr.headRefOid).toLowerCase(), list = Facts.readFacts(store.factsFile).facts, refs = [String(story.id), refOf(story.id, store.clone())];
   // `merge <pr>`: a forced accept is the owner's, a verdict held at the head or carried releases it; a train needs an approved fact that counts
   if (forcedAccept(list, refs, ctx.root, head, { config: gate.config, pr }) && (!approved || latestAccept(list, refs).by === "orchestrator")) return;
-  if (!approved && (carry?.roles.card || Facts.verdictAt(list, refs, "card-reviewer", head) === "APPROVED")) return;
+  if (!approved && (carry?.roles.card || Facts.verdictAt(require("../story/steps-ship").sinceBuilt(story, list.filter((one) => refs.includes(String(one.story)))), refs, "card-reviewer", head) === "APPROVED")) return;
   const at = approvedAt(ctx, gate, store, story, pr, { unread });
   if (!at.counts && at.from) throw new Error(`PR #${pr.number}: #${story.id}'s approval is at ${at.from.slice(0, 7)}, not at the PR head ${head.slice(0, 7)}: run the card-reviewer on ${head.slice(0, 7)}`);
 }
@@ -234,7 +236,8 @@ function staleRefusal(ctx, gate, store, story, pr, { approved, carry, unread }) 
 /** #730: the sha of the latest APPROVED verdict of `role` ("security") of the story, or null (a refusal names it) */
 const lastApproved = (store, story, role) => {
   const refs = [String(story.id), refOf(story.id, store.clone())];
-  return Facts.readFacts(store.factsFile).facts.findLast((one) => one.kind === "verdict" && refs.includes(String(one.story)) && one.data?.role === `${role}-reviewer` && one.data.verdict === "APPROVED")?.data.sha || null;
+  const own = require("../story/steps-ship").sinceBuilt(story, Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story))));
+  return own.findLast((one) => one.kind === "verdict" && one.data?.role === `${role}-reviewer` && one.data.verdict === "APPROVED")?.data.sha || null;
 };
 
 /** #730: the words a security refusal adds when an APPROVED of the security-reviewer sits at an older sha */

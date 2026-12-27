@@ -57,12 +57,17 @@ One answer: where does a story with parts stand → `scripts/story/steps-ship.js
 | State | When |
 |---|---|
 | open and merge | no part step is open |
-| build part X | no `built` fact names part X (a story whose `built` facts name no part: none exists), written after X was last reopened and after the parts before it were ticked |
+| build part X | no `built` fact names part X (a story whose `built` facts name no part: none exists) after X opened (rule A) |
 | review part X | no `approved` fact after that `built` at a commit that is or holds it; on the GitHub route only once shipped |
 | ship part X | not shipped at that `built`; on the local route only once approved |
 | tick part X | shipped and approved |
 
-X is the first open part step; a dropped, moved or parked step is not open. A `built` line names the first open part (`part=X`; another or none is refused). While a part is open, a yes given before the last `built` counts for nothing and a fresh one writes a new `approved` fact. The head is not asked: a test commit or a base merge changes no state. One exception: a story whose `built` facts name no part is approved by one `approved` fact at the branch head. `story tick` refuses a part step unless X is that step and its state is tick; the owner's own tick on the dashboard is free.
+X is the first open part step; a dropped, moved or parked step is not open. A `built` line names the first open part (`part=X`; another or none is refused). The head is not asked: a test commit or a base merge changes no state. One exception: a story whose `built` facts name no part is approved by one `approved` fact at the branch head. `story tick` refuses a part step unless X is that step and its state is tick; the owner's own tick on the dashboard is free.
+
+| Rule (`steps-ship.js`) | Says |
+|---|---|
+| A: when part X opened | latest of its step's `addedAt`, `openedAt` (set on a move too) and, if `built` facts name parts, the earlier parts' `doneAt`; a `built` counts only when later; an unreadable time lets none count, a missing one is skipped |
+| B: which yes counts (`sinceBuilt`) | with a part open: only a yes after the last `built`, for every reader of the current state |
 
 **Files and callers**, part A:
 
@@ -107,7 +112,7 @@ Part B:
 - A pull request per part: the owner said no.
 - Refuse by size: the finding shows a link, not a cause.
 
-Spike: one function against a patch in each row, on the read's five cases, synthetic facts, under 10 minutes, nothing kept: the function gave the expected state in 5 of 5. The patch was compared by reading only, not built: it repeats the part test in the rows of six askers. The wiring is not tried.
+Spike: one function against a patch in each row, 5 synthetic cases: the function gave 5 of 5; the patch (read only) repeats the part test for six askers. Wiring not tried.
 
 ## Design probe
 Uncovered: a shared spec's parts: Not included.
@@ -196,7 +201,7 @@ Owner: recommended answers, unattended 27-12, values 1c5d8861, main 50da02319
 Checked: 27-12 at main a05307caa, #1288 and #1401 change no behaviour of this spec; line places hold; check-github.js added as an openPart caller
 
 ## Status
-Done: spec, critique, builder's read (one answer `partState`). Built: parts A and B; the two `rules/feature-spec.md` lines of the Contract are written by #1425. Replaces "one card review, one security review" (`one-pr-per-story.md`).
+Done: spec, critique, builder's read. Built: parts A and B; the two `rules/feature-spec.md` lines of the Contract are written by #1425. Replaces "one card review, one security review" (`one-pr-per-story.md`).
 Tried by the critic (temp project): A built and ticked, B open: `card save`, `can-start --as builder` and `card brief` for B exit 0, normal and risky route. Not tried: a real agent start through the hook, a GitHub run.
 Taken: auto-ship ships the parts; `partLines` is a setting; security reads its whole list on the last part.
 A part's card review gets its commits from the brief, written by the main conversation; printing them in `next` is the later step.

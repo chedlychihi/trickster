@@ -28,17 +28,25 @@ function partMissing(item, part) {
 
 const isBuilt = (fact) => fact.kind === "built";
 
+/** When a part opened: the latest of its step's addedAt and openedAt and the doneAt of the parts `before` it. A time that is
+ * there and unreadable opens it never (fail closed); a missing one is skipped */
+function openedAt(step, before) {
+  const times = [step.addedAt, step.openedAt, ...before.map((one) => one.doneAt)].filter((at) => at != null);
+  return Math.max(0, ...times.map((at) => (Number.isNaN(Date.parse(at)) ? Infinity : Date.parse(at))));
+}
+
 /** The built fact that counts for the open part `step`, else undefined: it names the part (a story whose builts name none:
- * any) and was written after the step was last reopened and, by name, after the parts before it were ticked */
+ * any) and was written after the part opened */
 function builtOf(item, facts, step) {
   const Parts = require("./spec-parts"), parts = Parts.partSteps(item), letter = Parts.partLetter(step);
   const named = facts.some((fact) => isBuilt(fact) && fact.data?.part);
   const before = named ? parts.slice(0, parts.findIndex((one) => one.id === step.id)).filter((one) => one.done && !noTick(one)) : [];
-  const opened = Math.max(0, ...[step.openedAt, ...before.map((one) => one.doneAt)].map((at) => Date.parse(at) || 0));
+  const opened = openedAt(step, before);
   return facts.findLast((fact) => isBuilt(fact) && (!named || fact.data?.part === letter) && Date.parse(fact.ts) > opened);
 }
 
-/** The facts whose reviews still count: with a part open, those from the last built on (an older yes saw no such build) */
+/** The facts whose yes still counts (`facts`: one story's): with a part open, those from the last built on (an older yes saw no
+ * such build). Every reader of a verdict or approval for the story's current state asks this */
 const sinceBuilt = (item, facts) => (openPart(item) ? facts.slice(Math.max(0, facts.findLastIndex(isBuilt))) : facts);
 
 /** #1427 (docs/specs/big-story-in-parts.md): where a story with part steps stands → { state: "build"|"review"|"ship"|"tick"|
@@ -96,10 +104,11 @@ const startsAt = (item, head) => logs(item).filter((one) => one.text.includes(" 
 function triggerOf(store, item, facts) {
   const local = store.config.prGate.ci !== "github";
   const retentionDays = store.config.state.retentionDays ?? 30;
-  const at = facts.findLastIndex((fact) => fact.kind === (local ? "approved" : "built"));
-  const fact = facts[at];
+  const counted = local ? sinceBuilt(item, facts) : facts;
+  const at = counted.findLastIndex((fact) => fact.kind === (local ? "approved" : "built"));
+  const fact = counted[at];
   if (!fact || (local && called(store, facts)) || !snapshotOf(item, [], [], { now: store.now() })) return null;
-  if (facts.slice(at + 1).some(isWork) || store.now() - Date.parse(fact.ts) > retentionDays * 86400000) return null;
+  if (counted.slice(at + 1).some(isWork) || store.now() - Date.parse(fact.ts) > retentionDays * 86400000) return null;
   const built = facts.findLast((one) => one.kind === "built");
   const head = String((local ? fact.data?.sha : fact.data?.commit) || "");
   const branch = fact.data?.branch || built?.data?.branch || item.link?.branch || readHandoff(store.dir, item.id)?.branch || "";

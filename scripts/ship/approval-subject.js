@@ -65,7 +65,8 @@ function countsAt(ctx, store, story, role, head, read) {
   const refs = [String(story.id), refOf(story.id, store.clone())];
   const list = Facts.readFacts(store.factsFile).facts.filter((one) => refs.includes(String(one.story)));
   if (role === "security" && lookCalled(list, refs, ctx.root)) return { why: CALLED };
-  if (Facts.verdictAt(list, refs, `${role}-reviewer`, head) === "APPROVED") return { from: head };
+  const counted = require("../story/steps-ship").sinceBuilt(story, list);
+  if (Facts.verdictAt(counted, refs, `${role}-reviewer`, head) === "APPROVED") return { from: head };
   if (get(ctx.root, "approvalCarry").value !== "on") return { why: "approvalCarry is off" };
   const got = require("./approval-carry").atHead(ctx, store, story, head, read);
   return got?.roles[role] ? { from: got.roles[role] } : { why: got?.refused[role] || "the approval is not readable here or not behind the head" };

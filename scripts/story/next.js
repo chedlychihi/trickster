@@ -22,7 +22,8 @@ function staleVerdicts(store, item, facts) {
   const head = headOf(store, item);
   if (!head) return [];
   const latest = new Map();
-  for (const fact of facts) if (fact.kind === "verdict" && String(fact.story) === String(item.id) && fact.data?.role) latest.set(fact.data.role, fact.data);
+  const counted = require("./steps-ship").sinceBuilt(item, facts.filter((one) => String(one.story) === String(item.id)));
+  for (const fact of counted) if (fact.kind === "verdict" && fact.data?.role) latest.set(fact.data.role, fact.data);
   const own = [String(item.id), require("./clone").refOf(item.id, store.clone())];
   return [...latest].flatMap(([role, data]) => {
     if (data.verdict !== "APPROVED" || !data.sha) return [];

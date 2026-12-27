@@ -193,7 +193,8 @@ function judge(ctx, io, { id, role, agentId, report, mine, input, parsed, bad, c
     if (codex) { // Re-read under the same lock as the append: moved head, revoked role and concurrent runs write nothing.
       const refused = codex.validate();
       if (refused) return { refused };
-      if (Facts.readFacts(ctx.store.factsFile).facts.some((one) => one.kind === "verdict" && one.by === "codex" && refs.includes(String(one.story)) && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
+      const counted = require("../story/steps-ship").sinceBuilt(list.items.find((one) => one.id === id), Facts.readFacts(ctx.store.factsFile).facts.filter((one) => refs.includes(String(one.story))));
+      if (counted.some((one) => one.kind === "verdict" && one.by === "codex" && one.data?.role === role && one.data.sha === codex.head)) return { duplicate: true };
       result = verdictOf(ctx, { id, item: list.items.find((one) => one.id === id), role, mine, parsed, bad, findings, fixed, agentId, codex });
       if (!result?.valid) return { refused: bad.map((one) => one.why).join("; ") || WHY };
       codex.lows();

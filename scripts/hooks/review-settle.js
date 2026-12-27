@@ -86,7 +86,7 @@ function settle(ctx, id, sha, by, opts = {}) {
     const own = FULL.test(sha) && story ? Own.asked(root, base, store.config.branches.base, sha).filter(Own.stops) : [];
     const { sinceBuilt } = require("../story/steps-ship"); // #1427: with a part open, a yes from before its build counts for nothing
     const ready = (item) => open(item, sinceBuilt(item, facts()), refs, sha, carry, readers) && !AC.lookCalled(facts(), refs, root) && !AC.openChanges(facts(), refs, root, sha, { config: base || undefined }).length
-      && own.every((entry) => Own.standing(root, base, facts(), refs, entry, sha));
+      && own.every((entry) => Own.standing(root, base, sinceBuilt(item, facts()), refs, entry, sha));
     if (!FULL.test(sha) || !ready(story)) return { skipped: true };
     if (stands(sinceBuilt(story, facts()), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it
