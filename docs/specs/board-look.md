@@ -156,7 +156,7 @@ Inter, shipped with the dashboard (`inter-latin-wght-normal.woff2`, with its OFL
 | Live update | scrolled or a row open: order stays, only counts change |
 | Open rows | one day in Done, checks and tracks as many as opened; open sections and rows survive a reload |
 | Titles | whole in the HTML, CSS cuts them; whole on hover and focus |
-| Loading | grey blocks of the part, no motion. Not read: one line with "Try again", what was shown stays |
+| Loading | grey rows in the part's room, no motion. Not read: one line with "Try again", what was shown stays |
 | Focus | 2 px accent outline |
 
 ## Open check and lines view

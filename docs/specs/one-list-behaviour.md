@@ -211,3 +211,4 @@ Owner: recommended answers, unattended 27-12, values 0da82893, main f47d7d2de
 - 27-12: parts A and A2, tests first: 7875f7ae3.
 - 27-12: parts D1 and D2, tests first: d008847f2 (the wheel owner and the fade in test/dashboard/board-wheel.test.js).
 - 27-12: parts C, E and B, tests first: a54a4f115 (test/dashboard/board-row-holds.test.js, board-small.test.js, board-one-glide.test.js).
+- 27-12: parts C, E and B built, and what a look at parts D1 and D2 found: the ring by Tab only, whole rows in padded boxes, a column counts again after the window changes size.

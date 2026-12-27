@@ -74,7 +74,7 @@ One pull request, built B, A, C, then D (B keeps `from=` and `after=` working); 
    - Sign: `right`, 14 px, muted, turns 90 degrees; in the sign column, or at the row's right end where a sign stands.
    - Height glides `t-open` (160 ms), closing too, content drawn until closed; rows below move along; the clicked row stays.
    - The whole head is the target; links and buttons keep their own; Enter, Space, `aria-expanded`.
-   - Content that comes later: grey lines, one more glide. A second click turns back. Animations off: at once.
+   - Content that comes later: grey rows take its room, no second glide (`one-list-behaviour-parts.md`, B). A second click turns back. Animations off: at once.
    - Every place: data file, "Openers". The View menu, windows, quick view and story panel are no openers.
 5. **A test refuses a second version**: outside `dashboard-src/shared/`, no `<details`, no `aria-expanded` (except beside `aria-haspopup`), no `name="right"`, no `data-list-foot`, no `lfb`.
 6. **Tracks**: 24 px above a track but the first; its stories indented to its name, 13 px normal, muted facts; a chevron at its right end; "14 more" shows all at once, "Show less".
