@@ -5,10 +5,13 @@ const path = require("node:path");
 const { world, read, put } = require("./next-step");
 const { ROOT } = require("./project");
 
+// each fake is named whole: a path built from a variable makes the helper scan reach every helper (#710)
+const FAKES = { "fake-gh-draft.js": path.join(ROOT, "test/helpers/fake-gh-draft.js"), "fake-gh-vars.js": path.join(ROOT, "test/helpers/fake-gh-vars.js") };
+
 /** story #1 of session s1, built on feature/x at its head, not shipped yet */
 function built(t, extra, fake = "fake-gh-draft.js") {
   const p = world(t, { extra });
-  p.env.TRICKSTER_GH = path.join(ROOT, "test/helpers", fake);
+  p.env.TRICKSTER_GH = FAKES[fake];
   p.work("two"); p.idle();
   p.fact(1, "built", { branch: "feature/x", commit: p.head() });
   p.ship = () => { const done = p.run("ship", [...p.args, "--story", "1"]); assert.equal(done.status, 0, p.say(done)); return p.say(done); };
