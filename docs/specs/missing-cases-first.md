@@ -3,124 +3,144 @@
 
 Feature: the builder's read lists the missing cases, and they become failing tests first.
 Targets: none (no screen changes).
-Goal: more stories pass their first card review.
+Goal: more stories pass first card review.
 Concepts: problem escaped case; design shift left, edge-case analysis; implementation hand-off file; code the `Pass: builder` read
-What it is: the second reader of a plan also names the cases no test covers, so you get fewer second review rounds.
-Why: tests come from the spec's examples only, and the card reviewer is the first to try other cases, after the build.
-How it works for you: nothing to do; on big or risky work the cases reach the tests before any code.
+What it is: the cases no test covers are found early, so you get fewer second review rounds.
+Why: tests come from the spec's examples, and the card reviewer is the first to try other cases.
+How it works for you: nothing to do.
 What changes: a case is found while it is cheap.
-Who: every story that gets the builder read (risky, or over 3 build items).
-Use case: a builder's tests pass, and the first card review finds a case no test named.
-Reuse: extends the `Pass: builder` paragraph (`agents/spec-reviewer.md`), its `<job>-spec-reviewer-builder.md` hand-off, `agents/test-writer.md` step 1 and skill `feature-build` step 3. No new step, agent, setting or code.
-Not included:
-- A change to when the read runs: small and tiny stories get no cases.
-- A hook or gate that checks the cases, and a new number on a screen.
-- Code: `trickster next` and `story handoff show` name no reader's file, so the text does.
+Who: every story with tests; the builder read adds more.
+Use case: tests pass, and the first card review finds a case no test named.
+Reuse: extends four texts and the report the hook saves (`scripts/hooks/review-notes.js`, `scripts/story/handoffs.js`).
+Not included: a second read by default, a hook or gate on the cases.
 
-| Measured since 22-12 (counted by the main conversation from `.trickster/facts.jsonl`, not re-run here) | First card review passed |
-|---|---|
-| Claude builders | 38 of 117 |
-| Codex | 2 of 10 |
-| All | 40 of 127 |
+First card review passed since 22-12: 4 of 33 with a builder read, 36 of 94 without (critic's count from `.trickster/facts.jsonl`, not re-run).
 
 ## Use cases
-- A builder wants edge cases as tests on big or risky work → Spec value 1
-- A test-writer wants a clear case without another round when a Spec value already decides it → Spec value 2
-- The owner wants to be asked when a case changes what was agreed → Spec value 3
-- The owner wants a simpler design named when the cases never end → Spec value 4
+- A builder wants edge cases as tests → Spec value 1
+- The owner is asked when a case changes what was agreed → Spec value 3
+- A small story's cases are tried before the review → Spec value 6
+- Committed tests are checked too → Spec value 7
 
 ## User journeys
 First and daily:
-- 1. The builder read lists cases. 2. The tests-first writer turns them into failing tests and says so per case. → test: cases-to-tests
-Failure and recovery: a case that no longer fits the spec is reported "not written: why"; no file means today's way.
-Another person or machine: none: the hand-off stays on one PC, as every hand-off does.
-Leaving and off: none: `refinement: never` stops the offer, as today.
+- 1. The read lists cases. 2. The writer tests them. → test: cases-to-tests
+Failure and recovery: an unclear case is a why not, no report is `Cases: no file`.
+Another person or machine: none: the hand-off stays on one PC.
+Leaving and off: none: `refinement: never` stops the offer only.
 
 ## Spec values
-As agreed in chat (job card on #1424):
-1. The builder read also reads the committed spec, its Test plan and the code with its callers, and gives missing cases. Each: exact input or state, what should happen, why the planned tests would stay green, the test file. Normal use only, likeliest first, at most 8 together with the other findings.
-2. A case inside an agreed Spec value goes straight from the reader's hand-off into the tests: no new step, no extra spec commit.
-3. A case that changes or adds a value goes back as a finding, as today.
-4. When a list or a "sure" answer can never be complete, the reader says so and names the simpler design instead of more cases.
-5. The test-writer's report says for each case: test written, or why not.
+Job card on #1424 and all eight critic recommendations (unattended 27-12):
+1. The builder read also reads code and callers, and gives missing cases: input or state, result, why the tests stay green, test file.
+2. The cases stand under `## Cases (<spec path> at <sha>)` in the returned report; the writer reads the newest saved report with that heading.
+3. A case quotes the value's words that decide its result; without them it is a finding. The writer checks that.
+4. When a list or "sure" answer can never be complete, the reader names the simpler design.
+5. The writer reports per case: test written, or why not. An unclear case does not stop the job.
+6. Small work too, no extra agent: before the tests commit, every Spec values row and condition gets a test, and the case shapes are tried once.
+7. With tests already committed, the read checks those; its cases go to a test-writer before the build.
+8. Cases have their own limit of 5, beside the 8 findings; the reader names how many it left out.
+9. Judged by hand after 20 stories of each kind against the baselines above (first card-reviewer `verdict` in `.trickster/facts.jsonl`).
+10. This lands before #1397; the #1283 trial stands under Status.
+
+Value 2 in the code (read, not run): the main checkout keeps the newest 3 `spec-reviewer` reports per story, with no builder mark. Three later reports remove the cases: the writer says `Cases: no file`, and the main conversation briefs a test-writer with them.
 
 ## The texts
-| File | It says (in existing lines, no new line) |
-|---|---|
-| `agents/spec-reviewer.md`, `Pass: builder` | Besides guess, build differently, split: missing cases (value 1). Shapes to try: another input shape, another caller, a mark or state that outlives its use, a real-sized file, a retry or a second one at once. |
-| same paragraph | A case inside a value names that value's number and goes under `## Cases (<spec path> at <sha>)`; it is no finding, gets no `## Critique` line and is not in `findings=`. Any other case is a finding. Value 4. |
-| same paragraph | The hand-off is written in the main checkout's `<handoff-dir>` (first line of `git worktree list`), so another worktree finds it. |
-| `agents/test-writer.md`, step 1 | Read `<id>-spec-reviewer-builder.md` there when it exists. Each case under `## Cases` for this spec counts as a Test plan line. Its hand-off lists every case with its test or why not; the report has `Cases: <written> of <n>; <case>: <why not>`. |
-| `agents/builder.md`, step 3 | Where the builder writes the tests itself, it reads the same file and reports the same line. |
-| `skills/feature-build/SKILL.md`, step 3 | One sentence: the builder read also lists missing cases; those inside a value go straight into the tests, the rest are findings. |
+No new line.
 
-| Limit | Today |
-|---|---|
-| `agents/*.md` 40 lines (`test/docs/phase4b-docs.test.js`) | `spec-reviewer.md` 39 and `builder.md` 39 by `wc -l`, so full; `test-writer.md` 36 |
-| A changed doc over 6 KB may grow 400 bytes (rule `doc-templates`) | `SKILL.md` is 7.5 KB |
+`agents/spec-reviewer.md`, `Pass: builder` paragraph. Replace "read the spec as its builder: what you would guess, build differently or split. Same output;" with:
+```
+read the spec, its Test plan and the code with its callers as its builder: what you would guess, build
+differently or split, and the cases no test covers. Tests committed already: check those, not the Test plan; a test that can never pass is a finding. Same output;
+```
+After "ends with `pass=builder`.", same line:
+```
+Cases (normal use, likeliest first, at most 5, then `left out: <n> cases`) stand in full in the returned report under `## Cases (<spec path> at <sha>)`, `none` without one; no `## Critique` line, not in `findings=`. Each: exact input or state; what should happen, quoting the words of the Spec value that decide it, with its number; why the planned tests stay green; the test file. Shapes: another input shape, another caller, a state that outlives its use, a real-sized file, a retry or two at once. A case whose quoted words do not give the result, or that changes or adds a value, is a finding instead. A list that can never be complete: say so and name the simpler design.
+```
 
-How we see that it works: the share of stories approved at the first card review, baseline 40 of 127. No existing number gives it (`scripts/story/first-try.js` counts the first full GitHub check). Count each story's first card-reviewer `verdict` in `.trickster/facts.jsonl`.
+`agents/test-writer.md`, step 1, at the end of the "Read the project's team playbook" line:
+```
+Read the newest `<id>-r*-spec-reviewer.md` in the main checkout's `<handoff-dir>` (main checkout: first line of `git worktree list`) that has `## Cases (<spec path> at …)` for this spec; an older sha is normal. Each case counts as a Test plan line; one that is unclear, or whose quoted words do not give its result (`value <n> does not say it`), is a why not, and the job goes on. Before the commit, give every row and condition of the Spec values a test, then try the case shapes once on the function to change (another input shape, another caller, a state that outlives its use, a real-sized file, a retry or two at once): add what a value decides, report the rest; such a test that already passes stays, outside `failing=`. The report has `Cases: <written> of <n>; <case>: <why not>`, or `Cases: no file; <case>: <why not>` when no report has that heading.
+```
+"A Test plan line that is unclear" becomes "A line of the spec's own Test plan that is unclear".
+
+`agents/builder.md`, step 3, second line, after "(the hook records it; never `story fact`).":
+```
+Before that commit: test every Spec values row and condition; try once, on the function to change, another input shape or caller, a state outliving its use, a real-sized file, a retry or two at once (add what a value decides); add the cases of the newest `<handoff-dir>/<id>-r*-spec-reviewer.md` (main checkout) with `## Cases` for this spec (unclear or not in its quoted words: why not, go on). Report `Cases: <written> of <n>; <case>: <why not>` (`no file`: none has it).
+```
+Room (grows 285 of 400 bytes): delete step 6's sentence "A red check is a fix round, together with the findings of the reviewers that run beside it: one brief, one new head, one check and one review." and the last line "Hand-off and processes: rule `agent-reports`."
+
+`skills/feature-build/SKILL.md`, step 3, after "until a started ux-reviewer stops.":
+```
+The builder read also lists `## Cases` for the tests; tests already committed, or `Cases: no file` after it listed some: `trickster:test-writer` adds them first, the cases in its brief.
+```
+Room (`test/docs/one-pr-per-story-texts.test.js`: at most 7467 bytes): delete step 4's "Each test fails for the missing feature, not a typo or import." and step 5's "Affected tests on the PC first, plus the final check when the work profile's `builderCheck` says so; the card names PC or GitHub.". Keep "Never the full suite or `npm test`."
+
+## Parts
+| Part | One concern | Build items |
+|---|---|---|
+| read | the builder read lists cases | 1 |
+| writers | the writers and the skill use them | 1 |
 
 ## Touches
-**Files and callers**: the four texts above; `test/unit/refinement-round.test.js`; `docs/changes/1424-missing-cases-first.md`.
-**Gone or changed**: changed `Pass: builder` (the read's output gains `## Cases`).
+**Files and callers**: the four texts; `test/unit/refinement-round.test.js`; `docs/changes/1424-missing-cases-first.md`.
+**Gone or changed**: changed `Pass: builder` (its report gains `## Cases`).
 **Old tests**:
 
 | Test file | Do | What |
 |---|---|---|
-| test/unit/refinement-round.test.js | keep, add | stay: "critic always runs first" (step 3), "work is big", "spec-reviewer with `Pass: builder`" (would guess, build differently, split, `<job>-spec-reviewer-builder.md`) |
-| test/docs/gaps-23-12-texts.test.js | keep | `pass=builder` in `spec-reviewer.md` |
-| test/docs/phase4b-docs.test.js | keep | line caps |
+| test/unit/refinement-round.test.js | keep, add | stay as they are |
+| test/docs/one-pr-per-story-texts.test.js | keep | `SKILL.md` size |
+| test/docs/phase4b-docs.test.js | keep | agents at most 40 lines |
+| test/docs/spec-ready-docs.test.js | keep | its `Pass: builder` check |
 
-**Lanes**: those `trickster check` selects for the files above.
-**Build items**: 2 (the reader's text; the writers' and skill's texts).
+**Lanes**: as `trickster check` selects.
+**Build items**: 2.
 **In flight**:
 
-| Story | Clash | Order |
-|---|---|---|
-| #1397 | same `Pass: builder` paragraph (adds `values=`); no diff to the file yet | it lands first; this merges `origin/main`, then writes |
-| #1406 | `SKILL.md` step 1; this changes step 3 | either; merge `origin/main` |
-| #1078 | no skill diff on its branch yet | either |
+#1397 (same paragraph, only its spec so far): this lands first. #1406 and #1078 touch other steps of `SKILL.md`.
 
 ## Alternatives and non-goals
-| Way | Verdict |
-|---|---|
-| Reader's hand-off read by the test-writer | chosen: text only |
-| Main conversation writes cases into the Test plan | no: an extra spec commit |
-| A new agent or hook | no: a text does it |
+Chosen: the writer reads the saved report, text only. Not taken: cases written into the Test plan (an extra spec commit); a new agent or hook.
 
 ## Design probe
-Uncovered: stories without the builder read: Not included.
-General form: a reader's result that needs no decision goes to the next role through its hand-off file.
+Uncovered: no builder read, shapes only: Spec value 6.
+General form: a result that needs no decision reaches the next role through its saved report.
 Wins: a test instead of a review round.
-Cost: more reading in a read that already runs; no new start.
-Changeability: the case shapes are one sentence in `agents/spec-reviewer.md`.
-Loop: a builder read with cases opens it; a test or a "why not" per case closes it; the main conversation, reading a report without the `Cases:` line, notices.
+Cost: more reading and a few more tests; no new start.
+Changeability: the shapes are one sentence in three agent files, held by the text test.
+Loop: a read with cases opens it; a test or why not closes it; the main conversation notices a missing `Cases:` line.
 
 ## Rollout
-Text only: no config or state change. Nothing weakens a gate: the critic, the tests-first gate, the reviews and the merge gate stay, and the owner is still asked about a changed value. Undo: revert.
+Text only, no config or state change, no gate weakened. Undo: revert.
 
 ## Contract
-- New: `## Cases` in the builder read's hand-off; the `Cases:` line of the tests-first report.
-- Kept: the hand-off's name, the `fact:` lines, the limit of 8, when the read runs.
+New: `## Cases` in the read's report; the writer's `Cases:` line. Kept: the saved file's name, `fact:` lines, 8 findings, when the read runs.
 
 ## Test plan
 Journey cases-to-tests (test/unit/refinement-round.test.js), text tests:
-  1. `spec-reviewer.md` names missing cases: the four parts of a case, `## Cases`, a changed or added value is a finding, the never-complete answer, the main checkout.
-  2. `test-writer.md` and `builder.md` name `spec-reviewer-builder.md` and the `Cases:` line.
-  3. feature-build step 3 names the missing cases in the builder read.
+  1. `spec-reviewer.md`: `## Cases`, the quoted words, at most 5 with `left out:`, committed tests checked.
+  2. `test-writer.md` and `builder.md`: the saved report's name, every Spec values row, the shapes, the `Cases:` line, `no file`.
+  3. feature-build step 3: `## Cases` and the test-writer after committed tests.
 
-Real use: not tried.
+Real use: not tried with the new text.
 
 Test files: `test/unit/refinement-round.test.js`
 
 ## Critique
-None yet: not read by a critic.
+Critic: spec-reviewer 27-12 at aa1883e3a, 8 findings
+- 1: no builder hand-off file exists → Spec value 2
+- 2: small work gets nothing → Spec value 6
+- 3: a case can change agreed behaviour → Spec value 3
+- 4: a read after the tests loses the cases → Spec value 7
+- 5: one unclear case stops the tests job → Spec value 5
+- 6: findings can push out every case → Spec value 8
+- 7: the baseline does not measure this change → Spec value 9
+- 8: two stale lines → Spec value 10
 
 ## Open questions
-| Question | Recommendation |
-|---|---|
-| When is the share judged? | By hand at the retro after 20 stories that had a builder read. |
+None. Answered by the recommendation, unattended 27-12: finding 2 (small work too) and finding 6 (cases have their own limit of 5).
 
 ## Status
-Spec written 27-12, not tried: no code, no test. Next: critic, the owner's yes, failing tests.
+Criticised 27-12; no code, no test. Next: Owner line, failing tests.
+Trial on #1283 (job card, not re-run): eight cases in two minutes, one a committed test that cannot pass; it ran after the tests.
+Texts applied to a scratch copy: `test/docs` and two related files fail only as the unchanged copy does (no `.git`).
