@@ -190,17 +190,29 @@ test("repair age: an old own commit with new built and PR facts stays held", { t
   held(p, 2);
 });
 
-test("repair age: a PR without a branch must have a readable new creation time", { timeout: 120000 }, (t) => {
-  const p = repairing(t); repairPr(p);
-  const store = listOf(p);
-  const marked = { ...item(p, 2), link: { pr: 2 } }, main = require("../../scripts/ship/main-red").redOf(store.dir);
-  const script = path.join(p.dir, "count repair.js"), from = (file) => JSON.stringify(path.join(ROOT, "scripts", file));
-  fs.writeFileSync(script, `const s = require(${from("story/store.js")}).openStore(process.cwd()); console.log(require(${from("ship/main-red.js")}).counts(s, ${JSON.stringify(marked)}, ${JSON.stringify(main)}));`);
-  const counts = () => spawnSync(process.execPath, [script], { cwd: p.main, env: p.env, encoding: "utf8", windowsHide: true }).stdout.trim();
-  for (const [createdAt, wanted] of [[new Date().toISOString(), "true"], [new Date(Date.now() - 3600000).toISOString(), "false"], [undefined, "false"], ["unreadable", "false"]]) {
-    const prs = JSON.parse(fs.readFileSync(p.file, "utf8")); prs[1].createdAt = createdAt; fs.writeFileSync(p.file, JSON.stringify(prs));
-    assert.equal(counts(), wanted, String(createdAt));
-  }
+test("old work under the mark is refused without tests once main is green again", T, (t) => {
+  const p = repairing(t);
+  approve(p, 2, repairPr(p, { committed: new Date(Date.now() - 3600000).toISOString() }));
+  runs(p, { id: 11 }, { red: RED });
+  const done = p.merge(2);
+  assert.equal(done.status, 1, p.say(done));
+  assert.match(p.say(done), /tests-written/);
+  assert.equal(merges(p).length, 0);
+});
+
+test("a mark without its red time is held, and the line says to add the repair again", T, (t) => {
+  const p = repairing(t);
+  approve(p, 2, repairPr(p));
+  listOf(p).change((list) => { delete list.items.find((one) => one.id === 2).repair.redSince; return list; });
+  assert.match(held(p, 2), /#2 [^\n]*add[^\n]*--kind fix --repair/);
+});
+
+test("Stop asks for the watch while a red-held merge has a green run", T, (t) => {
+  const p = redWorld(t);
+  p.fact(1, "agent-started", { role: "builder", session: "s1", branch: "feature/x" });
+  runs(p, { red: RED }); autoReady(p); held(p, 1, "--auto");
+  const hook = spawnSync(process.execPath, [path.join(ROOT, "scripts/hooks/watch-ask.js")], { cwd: p.main, env: { ...p.env, CLAUDE_PROJECT_DIR: p.main }, input: JSON.stringify({ session_id: "s1" }), encoding: "utf8", windowsHide: true });
+  assert.match(hook.stdout, /waits for a green main[\s\S]*trickster agents --watch --session s1/);
 });
 
 test("watch keeps this session's red hold alive without agents and green starts it once", { timeout: 120000 }, async (t) => {
