@@ -22,11 +22,18 @@ function glide(el,from,finish,target) {
   flights.set(el,run);
   run.onfinish=()=>{if(flights.get(el)===run) {flights.delete(el);finish?.();}};
 }
-/** Measurements precede drawing, so a reversal starts at the current animated height. */
-export function useOpen(key,finish,target) {
-  const ref=useRef(null),old=useRef(key),from=useRef(null);
-  if(old.current!==key && ref.current) from.current=ref.current.getBoundingClientRect().height;
-  useLayoutEffect(()=>{if(old.current!==key) {old.current=key;if(ref.current) glide(ref.current,from.current,finish,target);}});
+const greyIn = el => Boolean(el.querySelector(".sk"));
+/** What arrives late takes the grey rows' room with no second glide; a failed read's line does glide */
+const arrived = (el,grey) => grey && !el.querySelector(".sk,[data-retry]");
+
+/** Measurements precede drawing, so a reversal starts at the current animated height. `turn`: the part of `key` the user changes; the rest is content, which may arrive late */
+export function useOpen(key,finish,target,turn=key) {
+  const ref=useRef(null),old=useRef(key),turned=useRef(turn),from=useRef(null),grey=useRef(false);
+  if(old.current!==key && ref.current) {from.current=ref.current.getBoundingClientRect().height;grey.current=greyIn(ref.current);}
+  useLayoutEffect(()=>{if(old.current===key) return;
+    const late=turned.current===turn && ref.current && arrived(ref.current,grey.current);
+    old.current=key;turned.current=turn;
+    if(late) finish?.(); else if(ref.current) glide(ref.current,from.current,finish,target);});
   useLayoutEffect(()=>{const el=ref.current;return()=>{if(el) cancel(el);};},[]);
   return ref;
 }
@@ -42,7 +49,7 @@ export function Opener({ as: Tag = "details", head, open: controlled, defaultOpe
   const [own, setOwn] = useState(() => controlled ?? restored(fold,defaultOpen)), [present, setPresent] = useState(() => controlled ?? restored(fold,defaultOpen));
   const open = controlled ?? own, state = useRef(open), sync = useRef(false), body = useRef(null);
   const close = () => { if (ref.current && !state.current) { if (Tag === "details") ref.current.open = false; setPresent(false); } };
-  const ref = useOpen(`${open}:${contentKey}`, close, () => ref.current.getBoundingClientRect().height - (open ? 0 : body.current?.getBoundingClientRect().height || 0));
+  const ref = useOpen(`${open}:${contentKey}`, close, () => ref.current.getBoundingClientRect().height - (open ? 0 : body.current?.getBoundingClientRect().height || 0), open);
   const change = (value) => {
     if (inert || state.current === value) return;
     state.current = value;
@@ -70,13 +77,11 @@ export function Opener({ as: Tag = "details", head, open: controlled, defaultOpe
   useLayoutEffect(() => {
     if (!body.current || typeof ResizeObserver === "undefined") return;
     let before = body.current.getBoundingClientRect().height;
-    const waits = () => Boolean(body.current?.querySelector(".sk"));
-    let grey = waits();
+    let grey = greyIn(body.current);
     const observer = new ResizeObserver(() => {
       const next = body.current?.getBoundingClientRect().height;
-      // what arrives late takes the grey rows' room with no second glide; a failed read's line does glide
-      const late = grey && !waits() && !body.current?.querySelector("[data-retry]");
-      grey = waits();
+      const late = body.current && arrived(body.current, grey);
+      grey = Boolean(body.current) && greyIn(body.current);
       if (!late && state.current && before !== next && allowed() && ref.current.animate) {
         const box=ref.current, current=box.getBoundingClientRect().height;
         glide(box,flights.has(box) ? current : current-next+before);

@@ -31,7 +31,7 @@ export function CutList({ count, rows = 5, total = count, more, failed, grow, al
     if (hidden !== null) setAt(was => was.seen === rows.length - hidden ? was : { ...was, seen: rows.length - hidden });
   };
   useLayoutEffect(() => { if (free) return undefined; settle(); return watch(drawn(), settle); }); // before the glide below reads the new height
-  const ref = useOpen(`${shown}:${count}:${waiting > 0}`), below = Math.max(0, total - (at.seen ?? shown));
+  const ref = useOpen(`${shown}:${count}:${waiting > 0}`, undefined, undefined, shown), below = Math.max(0, total - (at.seen ?? shown));
   const scrolled = (event) => {
     const el = event.currentTarget, hidden = under(el, drawn()) ?? Math.max(0, count - shown - Math.floor((el.scrollTop || 0) / ROW));
     setAt({ top: el.scrollTop > 0, seen: count - hidden });

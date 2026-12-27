@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Section, Segments, HeadSign } from "../Section.jsx";
 import { Group } from "../../shared/List.jsx";
-import { Waiting } from "../../shared/Skeleton.jsx";
+import { waitRows } from "../../shared/Skeleton.jsx";
 import { Foot } from "../../shared/Foot.jsx";
 import { heightOf, watch } from "../../shared/measured.js";
 import { give, mark } from "../../shared/wheel.js";
@@ -172,8 +172,12 @@ export function Done({ meta, clock, seen, onLook, reports }) {
 
   return (
     <Section name="done" title="Done" foldRef={fold} inert={head.total === 0} {...headOf(head, seen.base, clock)} onOpen={setOpen}
-      size={data && size.max > 1 ? size : null} sizeSay={`${size.value} rows`}>
-      {!data && !failed && <Waiting rows={Math.min(size.value, head.total || size.value)} aria-hidden="true" />}
+      size={size.max > 1 ? size : null} sizeSay={`${size.value} rows`}>
+      {!data && !failed && <div class="done-cols" data-waiting aria-hidden="true">{/* the room of the two halves' frame, from the head */}
+        {head.open?.all > 0 && <div class="done-went"><div class="went-left"><div class="went-b">{waitRows(1)}</div></div></div>}
+        <div class="done-half" data-half="left"><div class="gl" />{waitRows(Math.min(size.value, head.total || size.value))}{head.total > size.value + 1 && <div class="lf" />}</div>
+        {head.total > size.value + 1 && <div class="done-one-foot"><div class="lf" /></div>}
+      </div>}
       {data && <div class="done-cols" style={{ "--left": `${half.value}fr`, "--right": `${100 - half.value}fr`, "--high": `${high}px` }}>
         <Went data={data} meta={meta} clock={clock} />
         <div class="done-pair" ref={pair} onScroll={scrolled(() => { readLeft(); readRight(); })}>
