@@ -107,7 +107,7 @@ function promptContext(prompt) {
   if (skipped) return null;
   const request = looksLikeBrief(text) || change;
   // the idea line may be ignored for an order: a long order or brief keeps the spec-first line beside it
-  if (idea) return request ? `${IDEA_CONTEXT}\n${QA_CONTEXT}` : IDEA_CONTEXT;
+  if (idea) return request && !IDEA.test(text) ? `${IDEA_CONTEXT}\n${QA_CONTEXT}` : IDEA_CONTEXT;
   if (INFORMATION_REQUEST.test(text)) return null;
   return request ? QA_CONTEXT : null;
 }
