@@ -65,6 +65,14 @@ function green(ctx, repo, pr, required, store) {
   });
 }
 
+/** #1427: the letter of the part that still holds the draft of `branch`'s story, else undefined */
+function heldBy(store, branch) {
+  const item = branch && store.read().items.find((one) => one.stage !== "done" && one.link?.branch === branch);
+  const step = item && require("../story/steps-ship").openPartStep(item);
+  return step && require("../story/spec-parts").partLetter(step);
+}
+const stays = (pr, part) => `PR ${pr} stays a draft: Part ${part} is open`;
+
 /** Returns the PR, still draft on red, stale or unread proof. Opening failures never change the ship's exit code. */
 function open(ctx, repo, pr, { store = storeOf(ctx), shipping = false, required } = {}) {
   if (ctx.config.prGate.ci !== "github" || train(pr)) return pr;
@@ -82,6 +90,11 @@ function open(ctx, repo, pr, { store = storeOf(ctx), shipping = false, required 
       if (train(current) || (current.baseRefName && current.baseRefName !== ctx.config.branches.base)) return current;
       if (!current.isDraft) return observed(current);
       if (!shipping && !waits(ctx, current, store)) return current;
+      const part = heldBy(store, current.headRefName);
+      if (part) {
+        if (shipping) console.log(stays(current.number, part));
+        return { ...current, part };
+      }
       if (pr.headRefOid && current.headRefOid !== pr.headRefOid) return current;
       if (!/^[a-f0-9]{40}$/i.test(current.headRefOid)) return current;
       if (!green(ctx, repo, current, required, store)) return current;
@@ -120,6 +133,7 @@ function readSaved(store) {
   return waiting.flatMap((row) => {
     const got = open(ctx, repo, { number: row.pr, headRefName: row.branch, headRefOid: row.sha, isDraft: true }, { store });
     if (!got.isDraft || (got.state && got.state !== "OPEN")) return [];
+    if (got.part) return [{ pr: row.pr, line: stays(row.pr, got.part), waits: true }];
     const why = got.headRefOid === row.sha ? "until its check is green" : "and its branch moved since the ship: ship again";
     return [{ pr: row.pr, line: `PR ${row.pr} is a draft ${why}`, ...(got.headRefOid === row.sha && { waits: true }) }];
   });

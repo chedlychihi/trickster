@@ -62,7 +62,7 @@ function snapshotOf(item, facts, runs, { now, retentionDays = 30, contains, tip 
   const built = String(fact.data?.commit || "");
   const branch = fact.data?.branch || item.link?.branch;
   const { done, last } = shipsOf(item.id, firstOf(facts, fact), branch, built, runs, contains);
-  return { ...story, head: tip?.(branch, built) || built, built: { head: built, concerns: fact.data?.concerns === true, openPart: false }, ...(last ? { ship: { head: done ? built : last.sha, status: last.status } } : {}) };
+  return { ...story, head: tip?.(branch, built) || built, built: { head: built, concerns: fact.data?.concerns === true }, ...(last ? { ship: { head: done ? built : last.sha, status: last.status } } : {}) };
 }
 
 /** → [{ item, story (the snapshot), row, who, waits? }] over the open stories; `more(item, story, facts)`: further keys */

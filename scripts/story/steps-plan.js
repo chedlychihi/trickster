@@ -4,7 +4,7 @@
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { openSteps } = require("./open-steps");
-const { shipMore } = require("./steps-ship");
+const { shipMore, partText } = require("./steps-ship");
 const { localIdOf } = require("./sync");
 const { isAbove } = require("./one-list");
 const { oneLine } = require("./text");
@@ -55,16 +55,18 @@ function planMore(store, list, { sources = new Map(), seen = {}, unread = new Se
     const card = Cards.readCard(store.dir, item.id);
     const starts = facts.filter((one) => one.kind === "agent-started");
     const head = story.head || (starts.length ? headOf(store, branch) : ""); // git only where a start is compared with it (1000 stories)
+    const counted = require("./steps-ship").sinceBuilt(item, facts);
     const agents = [...new Set(starts.map((one) => (one.data.lens ? `${one.data.role}/${one.data.lens}` : one.data.role)))].flatMap((key) => {
       const [role, lens = ""] = key.split("/");
       const busy = running.some((one) => one.role === role && (one.lens || "") === lens);
-      return busy || resultAt(facts, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
+      const seen = /-reviewer\b/.test(role) && role !== "spec-reviewer" ? counted : facts; // the others' results are no verdicts
+      return busy || resultAt(seen, key, head) ? [{ role: key, head }] : []; // a lens's result is its own verdict
     });
     const more = { head, branch, agents, running, unattended: story.unattended || unattended, roundCap: Boolean(require("./round-cap").openOf(item)) };
     Object.assign(more, card && { card: true }, facts.some((one) => one.kind === "tests-written" && (!branch || one.data?.branch === branch)) && { testsWritten: true });
     if (!built && !story.pr && !starts.some((one) => one.data.role === "builder")) more.spec = specOf(store, list, item, facts, sources);
     if (!built) return more;
-    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, facts, head, needed, running);
+    const { needed, called } = Review.reviewersFor(store, item, story, facts, head, named), review = Review.reviewOf(store, counted, head, needed, running);
     more.reviewers = called;
     // shortcut: every shipped pull request has its turn (reviewers start beside the run); a merge order, when one exists, decides here
     Object.assign(more, review && { review }, { mergeTurn: true });
@@ -152,11 +154,12 @@ function textOf(store, { item, story, row, who, missing }, facts, session) {
       return codex ? `card saved: trickster codex run ${id}` : `card saved. ${start("builder", card())}`;
     }
     case "built": return who === "trickster" ? `built: trickster ships it` : who === "main" ? `built: ship it (trickster ship --story ${id})` : `built. ${review()}`;
-    case "built-open": return `built with ${story.built.concerns ? "concerns: read the builder's report" : "a part still open"}, then ship it (trickster ship --story ${id})`;
+    case "built-open": return `built with concerns: read the builder's report, then ship it (trickster ship --story ${id})`;
+    case "part-build": case "part-tick": return partText(story.part, id, story.head);
     case "ship-stopped": { const why = story.ship.reason ? `: ${oneLine(story.ship.reason)}` : ""; return who === "main" ? `ship stopped${why}. Ship it yourself (trickster ship --story ${id})` : `ship stopped. ${shipperCall(id, story.branch, why)}`; }
     case "shipped": return `shipped, PR #${story.pr}. ${review()}`;
     case "round-due": {
-      const called = Review.callRound(store, facts, story.head);
+      const called = Review.callRound(store, require("./steps-ship").sinceBuilt(item, facts), story.head);
       return called ? `no fix round: a card-reviewer called for a security look. ${Review.startLines(called, card(), start, item, store, story.head)}` : builder();
     }
     case "run-red": return `run red, PR #${story.pr}. ${who === "main" ? `Fix it yourself: ${red}` : start("ci-fixer", `${card()} ${red}`)}`;

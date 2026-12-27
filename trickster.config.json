@@ -83,6 +83,7 @@
       "command": "node --test --test-timeout=900000",
       "files": [
         "scripts/ship/**",
+        "scripts/story/spec-ready.js",
         "scripts/install/ci-workflow.js",
         "scripts/install/ci-workflow-legacy.js",
         "scripts/install/trickster-ci.template.yml",
@@ -102,6 +103,7 @@
       "command": "node --test --test-timeout=1200000",
       "files": [
         "scripts/ship/**",
+        "scripts/story/spec-ready.js",
         "scripts/install/ci-workflow.js",
         "scripts/install/ci-workflow-legacy.js",
         "scripts/install/trickster-ci.template.yml",

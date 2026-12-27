@@ -6,7 +6,7 @@
   At or over the night cap or the weekly stop (`modes.usageCap`) start nothing new; running agents finish; the hand-off says "paused: night cap N% reached" or "paused: weekly stop N% reached". Every usage report adds "weekly usage N%, day estimate M%" (`modes.md`).
 - How many agents run at once, and on which model and effort: the profile's `builders` and `agents.<kind>` knobs; the
   start is refused past them (big or risky work waits for a `Pass: builder` critic). The start check (`card save`, `card brief`) refuses a story on a file another in-flight story declares (`planner.overlap`); a story with nothing built only warns. Heavy jobs follow the profile's `heavy` knob (`modes.md`). A night plan starts no more check-running agents than `heavySlots` (config, default 2).
-  A story whose card has over 4 code files (and no part steps) is `too big for a night`: the plan leaves it out; the split is proposed at `card save`.
+  A story whose card has over 4 code files (and no part steps) is `too big for a night`: the plan leaves it out; the split into parts is proposed at `card save`.
 - Small changes take the tiny route at card save: docs only, or steps expecting at most `prGate.router.tinyMaxLines`
   changed lines outside tests; a safety gate's, `runtime.protected` or risky path is never tiny (`card save` prints the route).
   Only the main conversation picks one by hand (`card save --route tiny|normal|risky`). One builder (yourself in Light mode), then one `trickster:card-reviewer` at the end, started with `model: haiku` and the brief line `Route: tiny (at most <n> lines)`.
