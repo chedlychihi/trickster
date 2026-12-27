@@ -25,12 +25,12 @@ const gitStatus = (args, entries) => ok(entries.map(([code, file, from]) => (arg
  * The checking story #9 (no branch) beside the drafts `others`, one per story: { files, branch, changed, status, freed, card, remoteOnly, noTree, pushed (files origin/<branch> changes) }.
  * fail: git subcommands that fail; origin: false means no `origin` remote; prs: what gh answers (null: unread).
  */
-function scene(t, others, { fail = [], origin = true, prs = new Map() } = {}) {
+function scene(t, others, { fail = [], origin = true, prs = new Map(), kind = "chore", answer } = {}) {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "draft é ")));
   t.after(() => { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5 }); } catch {} });
   const stories = others.map((one, at) => ({ id: at + 1, files: ["src/a.js"], branch: `feature/a-${at + 1}-draft`, ...one }));
   const items = [...stories.map((one) => ({ id: one.id, title: `Draft ${one.id}`, kind: "chore", stage: "spec", link: { branch: one.branch }, ...(one.freed ? { freed: { at: "2026-12-01", why: "x" } } : {}) })),
-    { id: 9, title: "The built one", kind: "chore", stage: "building" }];
+    { id: 9, title: "The built one", kind, stage: "building" }];
   const store = { root, dir: path.join(root, "state"), config: { branches: { base: "main" }, planner: {} }, read: () => ({ items }) };
   const save = (id, ...files) => Cards.saveCard(store.dir, id, cardText(...files), { for: "either", now: Date.now() });
   const tree = (one) => path.join(root, `tree ${one.id} ü`);
@@ -43,6 +43,8 @@ function scene(t, others, { fail = [], origin = true, prs = new Map() } = {}) {
     const [command, ...rest] = args.slice(at);
     asked.push(command);
     calls.push(args);
+    const said = answer?.(command, args);
+    if (said) return said;
     if (fail.includes(command)) return failed;
     if (command === "for-each-ref") return ok(["main 1", ...stories.flatMap((one) => [`${one.remoteOnly ? "origin/" : ""}${one.branch} 2`, ...(one.pushed ? [`origin/${one.branch} 3`] : [])])].join("\n"));
     if (command === "grep") {
@@ -161,6 +163,40 @@ test("ship and end check: a file only a draft declares is one bare warning namin
   assert.deepEqual(result, { lines: [], warnings: [warningOf(1, "src/a.js")], notes: [] });
   assert.ok(!s.asked.includes("merge-tree"), "no trial merge");
 });
+
+// #1408 (docs/specs/ship-false-stops.md): what the trial merge's pass may read. Which diffs pass as short change or
+// hotfix is tested elsewhere, so those two answers are stubbed here.
+const STOPPED = /^Undeclared change: src\/a\.js is declared by #1; #9 did not declare it/;
+const CLEAN = "Undeclared change: src/a.js is declared by #1; a trial merge of feature/a-1-draft is clean";
+/** story #9 changes the file #1 declares; `copies`: what rev-parse says of the local and origin's copy (both there by default) */
+function atShip(t, how, { copies = {}, one = {}, diff } = {}) {
+  t.mock.method(require("../../scripts/checks/short-path"), "pathOf", () => ({ path: how === "short change" ? "short" : "normal" }));
+  t.mock.method(require("../../scripts/checks/hotfix"), "hotfixOf", () => (how === "hotfix" ? { fits: true } : { fits: false, why: "this story is stubbed" }));
+  const answer = (command, args) => {
+    if (command === "rev-parse") return copies[args.at(-1).startsWith("origin/") ? "origin" : "local"] || ok("x\n");
+    if (command === "merge-tree") return ok();
+    return command === "diff" ? diff : undefined;
+  };
+  const s = scene(t, [{ card: true, ...one }], { answer, kind: how === "short change" ? "chore" : "fix" });
+  return undeclaredChanges(s.store, 9, ["src/a.js"], { ...s.options, tree: s.store.root });
+}
+const stops = (result) => {
+  assert.equal(result.lines.length, 1, JSON.stringify(result));
+  assert.match(result.lines[0], STOPPED);
+  assert.deepEqual(result.warnings, []);
+};
+const goes = (result) => assert.deepEqual([result.lines, result.warnings], [[], [CLEAN]]);
+
+test("a fix passes a branch whose commits are only its spec and tests", { timeout: 120000 }, (t) => goes(atShip(t, "fix")));
+test("a copy whose rev-parse exits 1 is absent: the other copy decides", { timeout: 120000 }, (t) => goes(atShip(t, "fix", { copies: { origin: { status: 1, stdout: "", stderr: "" } } })));
+for (const how of ["fix", "short change", "hotfix"]) {
+  for (const [name, world] of [
+    ["a rev-parse that times out", { copies: { origin: { status: null, stdout: "", stderr: "", error: new Error("ETIMEDOUT") } } }],
+    ["a rev-parse that exits 128", { copies: { origin: failed } }],
+    ["a branch whose diff fails", { diff: failed }],
+    ["origin's copy whose diff fails", { one: { pushed: "unread" } }],
+  ]) test(`refused: a ${how} past ${name}`, { timeout: 120000 }, (t) => stops(atShip(t, how, world)));
+}
 
 test("journey draft: the built story saves and ships past a draft, the draft then gets main, and of two drafts one card wins", { timeout: 240000 }, async (t) => {
   const p = parallel(t);

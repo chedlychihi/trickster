@@ -170,4 +170,4 @@ Owner: agreed 27-12, values 6b51ed2f, main 7f41a6d8b
 
 ## Status
 
-Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken). Next: failing tests. Not tried: any code.
+Done: draft, critic (8 findings), both questions answered yes by the user on 27-12, last read as builder (6 points, 5 cases, taken). Tests first: this branch's "Tests first:" commit. Next: the code. Not tried: any code.
