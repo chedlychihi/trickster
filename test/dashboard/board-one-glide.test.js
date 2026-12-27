@@ -2,6 +2,7 @@
 // HOOKS: a grey waiting row is an element of class "sk" (test/helpers/drawn-heights.js gives it `size.grey`).
 // early: the last test reads every .jsx file of dashboard-src
 const h = require("../helpers/done-sample");
+const W = require("../helpers/new-story-window");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -21,9 +22,9 @@ function held(hold, address) {
 }
 
 /** Done with one new story and an earlier day of three, whose stories are not read yet */
-async function earlierDay(t) {
+async function earlierDay(t, greyRow) {
   const layout = drawn(t), log = glideLog(t), w = world(t), hold = {};
-  layout.size.grey = layout.size.kid; // a grey row of a story's own height
+  layout.size.grey = greyRow ?? layout.size.kid; // a grey row of a story's own height, unless a test says other
   merged(w, "New one", 5);
   for (let i = 0; i < 3; i += 1) merged(w, `Old ${i}`, (2 * DAY) / MIN + i);
   const page = await openPage(t, await w.server(), "/new", { storage: h.seen(Date.now() - HOUR), hold });
@@ -76,6 +77,48 @@ test("B: a late Plan read sets its height without a second glide", { timeout: 12
   await settle(page);
   const plan = need(page, '[data-section="plan"]');
   assert.equal(log.filter((el) => el === plan || el.contains(plan)).length, 0);
+});
+
+test("B: rows of another height than their grey ones are set without a second glide", { timeout: 120000 }, async (t) => {
+  const { page, log, day, release } = await earlierDay(t, 60);
+  release();
+  await page.until(() => { page.resize(); return day().querySelectorAll("[data-done-card]").length === 3; }, 6000, "the day's stories");
+  await settle(page);
+  assert.equal(log.filter((el) => day().contains(el)).length, 1);
+});
+
+test("B: a diff read late is set without a second glide", { timeout: 120000 }, async (t) => {
+  const layout = drawn(t), log = glideLog(t), hold = {};
+  layout.size.grey = 10;
+  const { where } = W.sample(t);
+  W.codexJob(t, where);
+  const { at } = await W.opened(t, await W.serve(t, where.main), { storage: new Map() });
+  const page = await openPage(t, await W.serve(t, where.main), at(1), { hold });
+  const file = () => page.$("[data-story-window] [data-file] summary")?.parentElement;
+  await page.until(file, 6000, "the changed files");
+  const release = held(hold, "/api/codex/1/diff");
+  log.length = 0;
+  file().querySelector("summary").click();
+  await page.until(() => file().querySelector(".sk"), 6000, "the grey rows");
+  await settle(page);
+  release();
+  await page.until(() => { page.resize(); return !file().querySelector(".sk"); }, 6000, "the diff");
+  await settle(page);
+  assert.equal(log.filter((el) => el === file()).length, 1);
+});
+
+test("B: the waiting Done section keeps room for its group head, its foot and the not finished row", { timeout: 120000 }, async (t) => {
+  drawn(t);
+  const w = world(t), hold = {};
+  for (let i = 0; i < 9; i += 1) merged(w, `New ${i}`, 5 + i);
+  h.unfinished(w, "Half done");
+  const page = await openPage(t, await w.server(), "/new", { storage: h.seen(Date.now() - HOUR), hold });
+  await page.until(() => page.$(S), 6000, "the Done section");
+  const release = held(hold, "/api/done");
+  await section(page, "done", "[data-waiting]");
+  const waiting = need(page, `${S} [data-waiting]`);
+  for (const part of [".went-b", ".gl", ".lf"]) assert.ok(waiting.querySelector(part), `room for ${part}`);
+  release();
 });
 
 /** A grey block a screen writes itself */
