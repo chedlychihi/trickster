@@ -70,7 +70,7 @@ Leaving and off: none: with the night run off the list shows no hours
 ## Touches
 **Files and callers**: `store.js:asRead` (every `store.read`); `spec-ready.js:riskyHeld` (`ready-list.js:rowOf`, `cards.js`, `next-start.js`); `ready-list.js:lines` (`orchestrate.js`); `night-status.js:endOf` (exported); the three texts.
 **Readers of `doing`**: `one-list.js:inFlight` also serves `needs-you.js:awayPlan` and `next-start.js`. `checkpoint.js`, `drift.js`, `status-state.js`, `plan-computed.js` and `story-view.js` then read a prepared story as not started (read only, not tried).
-**Gone or changed**: changed `doing` (no work fact now reads `todo`); changed `riskyHeld` (by day); changed `only the next three`; gone `The next 2-3 specs are prepared meanwhile`
+**Gone or changed**: changed `doing` (no work fact now reads as not started); changed `riskyHeld` (by day); changed `only the next three`; gone `The next 2-3 specs are prepared meanwhile`
 **Old tests**:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
@@ -78,6 +78,7 @@ Leaving and off: none: with the night run off the list shows no hours
 | `test/story/next-start.test.js`, `test/unit/usage-limits.test.js` | update | the `free` test and the `fixClock` lines go | A |
 | `test/story/derived-caps.test.js` | update | `doing` cases get a work fact | A |
 | `test/story/ready-list.test.js` | update | risky by day (near lines 61 and 185) | A |
+| `test/unit/red-main.test.js` | update | the by-day rows of `riskyHeld` ask for an agreed spec | A |
 **Lanes**: those the files select
 **Build items**: 3
 **In flight**: builds after #1417 (`modes.md`, `notice.md`), #1438 (`modes.md`) and #1467 (`one-list.js`, same texts).
