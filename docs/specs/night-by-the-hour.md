@@ -117,6 +117,7 @@ spec-reviewer 27-12 at `f113737db`, 6 findings:
 - 4: a prepared story counts as in flight → Spec value 4
 - 5: typed settings and night table are on main or elsewhere → declined: nothing to build here
 - 6: spares, unmeasured night, touched stories → Spec value 7
+Owner: agreed 28-12, values 5827eb5d, main 1b8c84812
 ## Status
 Done: cut to 1 part on 28-12. Failing tests of the old spec are still on the branch.
 Next: the owner's yes on these values, then tests first, after #1417, #1438 and #1467.
