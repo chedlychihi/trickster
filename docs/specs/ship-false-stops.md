@@ -166,6 +166,7 @@ Test files: `test/ship/ship-undeclared-touches.test.js`, `test/ship/hotfix.test.
 - 6: a review-fix file in a feature still stops → Spec value 1
 - 7: two parts cannot ship as two pull requests → Spec value 1 (the word checks are #1401 again)
 - 8: the file lister can pass by reading nothing → Spec value 1 (moved to #1401, `docs/specs/word-checks-read-git.md`)
+Owner: agreed 27-12, values 6b51ed2f, main 7f41a6d8b
 
 ## Status
 
