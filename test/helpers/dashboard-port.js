@@ -38,7 +38,7 @@ const closed = (server) => new Promise((resolve) => server.close(resolve));
 /** A base port with `count` free ports after it (found, then released) */
 async function freeBase(count = 30) {
   for (let tries = 0; tries < 50; tries += 1) {
-    const base = 20000 + Math.floor(Math.random() * 20000);
+    const base = randomBase();
     const held = [];
     try { for (let at = 0; at < count; at += 1) held.push(await listening(base + at)); return base; } catch { /* taken: another block */ } finally { await Promise.all(held.map(closed)); }
   }
@@ -49,17 +49,32 @@ async function freeBase(count = 30) {
 async function hold(t, ports, { answer = () => "not a dashboard" } = {}) {
   const seen = [];
   const servers = [];
-  for (const port of ports) {
-    const server = http.createServer((req, res) => {
-      seen.push({ port, url: req.url, token: req.headers["x-trickster-token"] });
-      const body = answer(req);
-      res.end(typeof body === "string" ? body : JSON.stringify(body));
-    });
-    await new Promise((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve));
-    servers.push(server);
-  }
-  t.after(() => Promise.all(servers.map((server) => { server.closeAllConnections?.(); return closed(server); })));
+  const closeAll = () => Promise.all(servers.map((server) => { server.closeAllConnections?.(); return closed(server); }));
+  try {
+    for (const port of ports) {
+      const server = http.createServer((req, res) => {
+        seen.push({ port, url: req.url, token: req.headers["x-trickster-token"] });
+        const body = answer(req);
+        res.end(typeof body === "string" ? body : JSON.stringify(body));
+      });
+      await new Promise((resolve, reject) => server.once("error", reject).listen(port, "127.0.0.1", resolve));
+      servers.push(server);
+    }
+  } catch (error) { await closeAll(); throw error; } // a server left listening keeps the test file from ending
+  t.after(closeAll);
   return seen;
+}
+
+const randomBase = () => 20000 + Math.floor(Math.random() * 20000);
+
+/** Hold `count` ports in a row and return the first: a taken one picks another block, so nothing can grab it in between */
+async function holdFree(t, count = 1, { pick = randomBase, ...options } = {}) {
+  for (let tries = 0; tries < 50; tries += 1) {
+    const base = pick();
+    try { await hold(t, Array.from({ length: count }, (_, at) => base + at), options); return base; }
+    catch (error) { if (!["EADDRINUSE", "EACCES"].includes(error.code)) throw error; }
+  }
+  throw new Error("no free block of ports");
 }
 
 const env = ({ base, span = 1000, eacces = "" }) => ({ ...process.env, TRICKSTER_DASHBOARD_PORT_BASE: String(base), TRICKSTER_DASHBOARD_PORT_SPAN: String(span),
@@ -95,4 +110,4 @@ function run(p, args, range) {
   return { status: done.status, out: `${done.stdout}${done.stderr}`, stdout: done.stdout };
 }
 
-module.exports = { CLI, freeBase, hold, env, recordOf, until, start, run, clone, atCleanup, pause };
+module.exports = { CLI, freeBase, hold, holdFree, env, recordOf, until, start, run, clone, atCleanup, pause };
