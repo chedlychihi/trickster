@@ -98,7 +98,8 @@ test("the shim outside a project says so and fails", (t) => {
   const home = temp(t);
   const reg = fakeRegistry(null);
   const { file } = shim().installShim({ home, registry: reg, broadcast: reg.broadcast });
-  const ran = runShim(file, temp(t, "no project "), ["doctor"]);
+  // A workspace-write sandbox can put its temp folders inside this checkout.
+  const ran = runShim(file, path.parse(home).root, ["doctor"]);
   assert.notEqual(ran.status, 0, ran.out);
   assert.match(ran.out, /trickster\.config\.json|trickster project/i, ran.out);
 });
@@ -119,6 +120,19 @@ function staleShim(t, platform = process.platform) {
 const homeEnv = (home) => ({ ...process.env, USERPROFILE: home, HOME: home });
 const cli = (cwd, args, home) => spawnSync(process.execPath, [path.join(ROOT, "bin", "trickster.js"), ...args], { cwd, encoding: "utf8", windowsHide: true, timeout: 120000, env: homeEnv(home) });
 const untouched = { get() { throw new Error("the user Path was read"); }, set() { throw new Error("the user Path was written"); } };
+
+test("Windows launchers keep identical capture lines, CRLF and the exit at byte 45", { timeout: 120000 }, (t) => {
+  const home = temp(t), reg = fakeRegistry(null);
+  const { file } = shim().installShim(options(home, reg));
+  const source = fs.readFileSync(path.join(ROOT, "bin", "trickster.cmd"), "utf8");
+  const installed = fs.readFileSync(file, "utf8");
+  assert.equal(installed, source.replace("trickster.js", "trickster-shim.js"));
+  for (const text of [source, installed]) {
+    assert.doesNotMatch(text.replace(/\r\n/g, ""), /[\r\n]/, "only CRLF line endings");
+    assert.ok(Buffer.from(text).subarray(45).toString().startsWith("exit /b %errorlevel%\r\n"));
+    assert.match(text, /setlocal enabledelayedexpansion\r\nset "TRICKSTER_RAW=!cmdcmdline!"\r\nsetlocal disabledelayedexpansion\r\nnode /);
+  }
+});
 
 test("refreshShim re-copies the runner and rewrites the .cmd of an installed shim, without reading or writing the user Path", (t) => {
   const { home, file, runner } = staleShim(t, "win32"); // the Windows shim on every system: refresh never touches the Path
