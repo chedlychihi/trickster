@@ -70,7 +70,7 @@ Leaving and off: none: with the night run off the list shows no hours
 ## Touches
 **Files and callers**: `store.js:asRead` (every `store.read`); `spec-ready.js:riskyHeld` (`ready-list.js:rowOf`, `cards.js`, `next-start.js`); `ready-list.js:lines` (`orchestrate.js`); `night-status.js:endOf` (exported); the three texts.
 **Readers of `doing`**: `one-list.js:inFlight` also serves `needs-you.js:awayPlan` and `next-start.js`. `checkpoint.js`, `drift.js`, `status-state.js`, `plan-computed.js` and `story-view.js` then read a prepared story as not started (read only, not tried).
-**Gone or changed**: changed `doing` (no work fact now reads as not started); changed `riskyHeld` (by day); changed `only the next three`; gone `The next 2-3 specs are prepared meanwhile`
+**Gone or changed**: changed `riskyHeld` (by day); changed `only the next three`; gone `The next 2-3 specs are prepared meanwhile`
 **Old tests**:
 | Test file | Do | What, or into which test | Part |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Leaving and off: none: with the night run off the list shows no hours
 | `test/story/next-start.test.js`, `test/unit/usage-limits.test.js` | update | the `free` test and the `fixClock` lines go | A |
 | `test/story/derived-caps.test.js` | update | `doing` cases get a work fact | A |
 | `test/story/ready-list.test.js` | update | risky by day (near lines 61 and 185) | A |
-| `test/unit/red-main.test.js` | update | the by-day rows of `riskyHeld` ask for an agreed spec | A |
+| `test/unit/red-main.test.js` | keep | its stories have no agreed spec, so `riskyHeld` still holds them | A |
 **Lanes**: those the files select
 **Build items**: 3
 **In flight**: builds after #1417 (`modes.md`, `notice.md`), #1438 (`modes.md`) and #1467 (`one-list.js`, same texts).
@@ -111,10 +111,12 @@ Rules (unit tests): the texts of build item 3 are not unit-tested.
 Test files: `test/story/derived-caps.test.js`, `test/story/next-start.test.js`, `test/story/ready-list.test.js`
 ## Critique
 spec-reviewer 27-12 at `f113737db`, 6 findings:
-- 1-3, no plan module, no stock code, no asking before 00:00 → Spec value 6
-- 4, a prepared story counts as in flight → Spec value 4
-- 5, typed settings and night table are on main or elsewhere → declined: nothing to build here
-- 6, spares, unmeasured night, touched stories → Spec value 7
+- 1: no plan module → Spec value 6
+- 2: no stock code → Spec value 6
+- 3: no asking before 00:00 → Spec value 6
+- 4: a prepared story counts as in flight → Spec value 4
+- 5: typed settings and night table are on main or elsewhere → declined: nothing to build here
+- 6: spares, unmeasured night, touched stories → Spec value 7
 ## Status
 Done: cut to 1 part on 28-12. Failing tests of the old spec are still on the branch.
 Next: the owner's yes on these values, then tests first, after #1417, #1438 and #1467.
