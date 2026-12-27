@@ -1,8 +1,7 @@
 // #438 Fix 9c (docs/specs/workflow-simplify-part3.md, "Fix 9c: night-sized stories", Test plan 9c): `story card save` counts the
-// card's distinct code files (#895); over 4 it prints `too big for a night` and a split proposal of `story add` lines and
+// card's distinct code files (#895); over 4 it prints `too big for a night`, proposes parts of the same story (#1427) and
 // marks the story; `story orchestrate` prints `#<id> left out: too big for a night` for it and the Away line omits it.
-// Real CLI children in a temp project (fake gh); each ends before the test does. Choice of these tests (not fixed by the
-// spec): the split proposal for 5 items is two child lines, each `story add "<title> (part n)"`.
+// Real CLI children in a temp project (fake gh); each ends before the test does.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -32,14 +31,13 @@ function setup(t) {
   return p;
 }
 
-test("saving a card with 5 code files prints too big for a night and a split into two stories of their own", { timeout: 120000 }, (t) => {
+test("saving a card with 5 code files prints too big for a night and proposes parts, no new story", { timeout: 120000 }, (t) => {
   const p = setup(t);
   const run = p.save(5);
   assert.equal(run.status, 0, p.say(run));
-  assert.match(run.stdout, /too big for a night/);
-  const adds = run.stdout.split(/\r?\n/).filter((line) => /story add "Chore one \(part \d\)"$/.test(line));
-  assert.equal(adds.length, 2, run.stdout);
-  assert.doesNotMatch(run.stdout, /--parent|the parent/);
+  const line = 'Chore one (#1) is too big for a night: 5 code files, at most 4 fit; split it into parts: one "## Parts" row per part in its spec, then trickster story spec-ready 1 --agreed';
+  assert.ok(run.stdout.split(/\r?\n/).includes(line), run.stdout);
+  assert.doesNotMatch(run.stdout, /story add|--parent|the parent/);
 });
 
 test("saving a card with 4 code files is not marked and proposes no split", { timeout: 120000 }, (t) => {

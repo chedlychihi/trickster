@@ -51,7 +51,8 @@ function greenAt(root, store, id, sha, { timeout = gate.budget() } = {}) {
 function open(item, list, refs, sha, carry, readers) {
   const asked = require("../checks/short-path").askedOf(readers);
   const roles = [...new Set([...asked, ...(carry?.code ? ["card"] : [])])].map((role) => `${role}-reviewer`); // #1265 value 1
-  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => carry?.roles?.[role.split("-")[0]] || Facts.verdictAt(list, refs, role, sha) === "APPROVED");
+  const yes = (role, at) => Boolean(at) && Facts.verdictAt(list, refs, role, at) === "APPROVED"; // a carried role: its source counts in `list` too
+  return Boolean(item) && item.stage !== "done" && !RC.openOf(item) && roles.every((role) => yes(role, carry?.roles?.[role.split("-")[0]]) || yes(role, sha));
 }
 
 /** A non-forced `approved` fact already stands for `sha` (a forced one never counts) */
@@ -83,10 +84,11 @@ function settle(ctx, id, sha, by, opts = {}) {
     // unread base in a project with a `stop` agent: nothing is approved (without one the local route decides, #715 row 21)
     if (!base && Own.stopNames(store.config).length) return { skipped: true };
     const own = FULL.test(sha) && story ? Own.asked(root, base, store.config.branches.base, sha).filter(Own.stops) : [];
-    const ready = (item) => open(item, facts(), refs, sha, carry, readers) && !AC.lookCalled(facts(), refs, root) && !AC.openChanges(facts(), refs, root, sha, { config: base || undefined }).length
-      && own.every((entry) => Own.standing(root, base, facts(), refs, entry, sha));
+    const { sinceBuilt } = require("../story/steps-ship"); // #1427: with a part open, a yes from before its build counts for nothing
+    const ready = (item) => open(item, sinceBuilt(item, facts()), refs, sha, carry, readers) && !AC.lookCalled(facts(), refs, root) && !AC.openChanges(facts(), refs, root, sha, { config: base || undefined }).length
+      && own.every((entry) => Own.standing(root, base, sinceBuilt(item, facts()), refs, entry, sha));
     if (!FULL.test(sha) || !ready(story)) return { skipped: true };
-    if (stands(facts(), sha)) return { stands: true };
+    if (stands(sinceBuilt(story, facts()), sha)) return { stands: true };
     const timeout = opts.timeout || gate.budget(); // codeAt and greenAt share it
     let held = null;
     if (!opts.green && (gate.triggered(facts()) || gate.codeAt({ root, store }, sha, timeout))) { // built (value 8); else no check is asked
@@ -98,7 +100,7 @@ function settle(ctx, id, sha, by, opts = {}) {
     let wrote = false;
     const done = store.change((list) => {
       const item = list.items.find((one) => one.id === id);
-      if (!ready(item) || stands(facts(), sha)) return { status: 200 };
+      if (!ready(item) || stands(sinceBuilt(item, facts()), sha)) return { status: 200 };
       const fact = held ? [] : [{ story: String(id), kind: "approved", by, ts: new Date(ctx.now).toISOString(), data: { sha, ...(carry ? { carried: carry.fact } : {}), ...(opts.agentId ? { agentId: opts.agentId } : {}) } }];
       wrote = !held;
       if (!shown) return { status: 200, list, facts: fact };
