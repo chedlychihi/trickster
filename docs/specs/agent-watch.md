@@ -119,6 +119,7 @@ Critic: spec-reviewer 28-12 at 33791a492, 8 findings
 - 6: Self-restart of the watch → owner: dropped 28-12
 - 7: Own scratch folder per agent → owner: dropped 28-12
 - 8: Old-engine fallback and the real `claude -p` run → owner: dropped 28-12
+Owner: agreed 28-12, values e748f29b, main 1b8c84812
 
 ## Status
 - Not built.
