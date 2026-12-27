@@ -227,3 +227,11 @@ Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 - Checked on today's main by text to `git-flags` `gate`, `shell-traps` `gate` and `fact-guard` `refusal` and `main`: every table row is refused; blanked forms of the heredoc and `grep` rows pass. The other fixes are not tried: not built.
 - The rows added after the builder's read: each refused by `runGates` or `main` on today's main, by text.
 - 26-12: tests first: the commit "Tests first: exact setup and sleep guards (failing)".
+- 27-12: parts A-F implemented.
+
+| Verification | Result |
+|---|---|
+| Guard tables | All 10 harmless forms pass both entries; all 58 dangerous forms stay refused, as text in a fresh temporary project. |
+| Boundaries | Quoting, option expansions, redirects, incomplete syntax and clock failures checked without executing guarded commands. |
+| Budgets | `git-flags.js` stays at 259 lines; `check` loads 108 modules. |
+| Pending | Four legacy assertions still require the removed reader or note refusals; independent card and security reviews remain. |
