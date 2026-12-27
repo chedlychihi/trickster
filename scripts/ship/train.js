@@ -77,7 +77,7 @@ function redLeft(t, left) {
 
 /** #934 R9: asked again right before a member's merge (a low, the night run's end); false after the line that says why it leaves */
 function stillMay(t, pr, head = pr.headRefOid) {
-  try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed, pr.standing); // #1151, #1192: a late low or line takes this one PR out, before mergePr could stop them all
+  try { require("./review-refusal").stillClear(pr.store, pr.story, pr.changed, pr.standing); require("./main-red").gate(t.ctx, t.gate.config, { store: pr.store, story: pr.story, pr: { ...pr, headRefOid: head } }); // #1151, #1192, #1288: this one PR leaves, before mergePr could stop them all
     if (t.auto) require("./auto-merge").mayMerge(t.ctx, t.gate, { ...pr, headRefOid: head }, pr, { train: true }); return true; } catch (error) { console.log(`PR #${pr.number} left the train: ${clean(String(error.message).replace(/\s+/g, " "))}`); return false; }
 }
 
@@ -208,7 +208,7 @@ async function main(args, cwd = process.cwd()) {
   const max = at < 0 ? null : Number(args[at + 1]);
   if (args.length !== (at < 0 ? 0 : 2) || (at >= 0 && !(Number.isInteger(max) && max >= 1))) throw new Error("merge --train [--max <n>]: n is a whole number of at least 1");
   const ctx = context(cwd);
-  ctx.caller = AM.agent(ctx, typed); // #934 R7
+  ctx.caller = AM.agent(ctx, typed); ctx.auto = auto; // #934 R7
   if (auto) require("./auto-merge").enabled(ctx); // #978
   const repo = requireRepo(ctx), started = Date.now();
   // Away may merge a train (Flow 3); a single `merge <pr>` in Away stays refused

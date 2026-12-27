@@ -75,3 +75,30 @@ test("notice.md sends the owner's first-look change to the fresh builder, never 
   all(noticeBuilt(), [/message/i, /test first/i, /fix brief/i, /no answer[^.;]*(goes on|go on|carries on|continues)/i,
     /(never|no)[^.;]{0,40}`?look-ok`?/i]);
 });
+
+// #1424 missing cases first (docs/specs/missing-cases-first.md), Test plan 1-3: decisive words only, so a rewording stays free.
+test("spec-reviewer's builder read lists at most 5 missing cases under `## Cases` and checks committed tests", { timeout: 120000 }, () => {
+  all(flat(read("agents", "spec-reviewer.md")), [/## Cases \(/, /quot\w*[^.;]{0,30}words/i, /at most 5\b/i, /left out:/, /(tests committed|committed tests)/i]);
+});
+
+test("test-writer and builder take the saved report's cases, cover every Spec values row and report a `Cases:` line", { timeout: 120000 }, () => {
+  for (const agent of ["test-writer.md", "builder.md"]) {
+    const text = flat(read("agents", agent));
+    for (const pattern of [/-r\*-spec-reviewer\.md/, /## Cases/, /every (Spec values row|row[^.;]{0,30}Spec values)/i, /`Cases: </, /no file/]) {
+      assert.match(text, pattern, agent);
+    }
+  }
+});
+
+test("spec-reviewer, test-writer and builder name the same case shapes", { timeout: 120000 }, () => {
+  for (const agent of ["spec-reviewer.md", "test-writer.md", "builder.md"]) {
+    const text = flat(read("agents", agent));
+    for (const shape of [/input shape/i, /another (input shape or )?caller/i, /outliv/i, /real-sized/i, /two at once/i]) {
+      assert.match(text, shape, agent);
+    }
+  }
+});
+
+test("feature-build step 3: with tests already committed, the read's `## Cases` go to a test-writer first", { timeout: 120000 }, () => {
+  all(specStep(), [/## Cases/, /committed[^.]*trickster:test-writer/i, /no file/]);
+});
