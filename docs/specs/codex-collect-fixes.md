@@ -190,7 +190,7 @@ Critic: builder's read for Part A, 6 findings
 - 4: refusal texts not given → Spec value 2
 - 5: `collect.js` has no room for the code → Spec value 2
 - 6: touches not split by part → Spec value 2
-Owner: recommended answers, unattended 27-12, values 99073290, main f47d7d2de
+Owner: recommended answers, unattended 27-12, values db44e345, main f47d7d2de
 
 ## Status
 
