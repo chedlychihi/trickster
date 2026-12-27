@@ -2,8 +2,9 @@
 // (`critiqued` fact with `pass=builder`), and every spec of a story must pass. Real CLI and hook in a temp project.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { storyProject } = require("../helpers/story-mgmt");
-const { readySpec, specText, critic, start, written, kinds, VALUES } = require("../helpers/spec-ready");
+const { spawnSync } = require("node:child_process");
+const { storyProject, CLI } = require("../helpers/story-mgmt");
+const { readySpec, specText, critic, start, written, kinds, VALUES, hash8 } = require("../helpers/spec-ready");
 const { commitSpec } = require("../helpers/probe-spec");
 const { scene, land } = require("../helpers/stale-specs");
 const Cards = require("../../scripts/story/cards");
@@ -40,6 +41,18 @@ function risky(p) {
 }
 const free = (p, why) => { const answer = writer(p); assert.equal(answer.blocked, false, `${why}: ${answer.text}`); return answer; };
 const held = (p, pattern, why) => { const answer = writer(p); assert.equal(answer.blocked, true, why); assert.match(answer.text, pattern, why); return answer; };
+
+// no card was accepted yet, so no route is stored: the spec itself says it is risky
+for (const [what, extra] of [["a risky path in Touches", { Touches: "- `hooks/guard.js`" }], ["a Threat model line", { Status: "Threat model: a sloppy agent." }]]) {
+  test(`ready: with no stored route, a spec with ${what} waits for the builder's read and asks the critic on changed values`, { timeout: 240000 }, (t) => {
+    const p = agreed(t, { sheet: { ...BIG, ...extra } });
+    held(p, /Pass: builder/, "unrouted and risky");
+    p.spec({ values: values(3), hash: hash8(VALUES) });
+    assert.match(p.run("spec-ready", "1").stderr, /ask the critic to read the change first/);
+    const next = spawnSync(process.execPath, [CLI, "next"], { cwd: p.main, encoding: "utf8", windowsHide: true, timeout: 60000 });
+    assert.match(next.stdout, /not read as its builder/, next.stderr);
+  });
+}
 
 test("ready: a risky story is refused with the command of the builder's read, and starts after it", { timeout: 240000 }, (t) => {
   const p = risky(agreed(t));
