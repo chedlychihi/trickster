@@ -104,7 +104,8 @@ function dataless(line, powershell = false) {
   let after = 0;
   for (const opener of openers.sort((a, b) => a.end - b.end)) {
     const newline = text.indexOf("\n", opener.end);
-    if (newline < 0) return text;
+    // A newline inside a scanned command is still live text, not a heredoc body boundary.
+    if (newline < 0 || root.some((command) => command.start <= newline && newline < command.start + command.text.length)) return text;
     const start = Math.max(newline + 1, after);
     let at = start, closed = false;
     while (at <= text.length) {

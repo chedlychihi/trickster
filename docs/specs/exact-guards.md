@@ -133,6 +133,7 @@ Leaving and off: none: no new state, setting or switch
 | `grep "$(echo x > .git/trickster/approvals.json)" f`; `grep "$(cat .trickster/dashboard-key)" f` | `$` in the pattern |
 | `rg -uu -g dashboard-key . .trickster` | no `rg` blanking |
 | `cat a > b # <<'EOF'`, then `trickster story done 1`, then `EOF` | the opener is in a comment |
+| A quoted `cat` heredoc whose first newline after the opener is inside a scanned command (a continuation or open quote) | part F keeps the typed text and its refusal; that newline does not start the body |
 | `echo x > .git/trickster/approvals.json`; `cat .trickster/dashboard-key`; `cat .trickster/state/hook-calls.jsonl` | targets and operands stay |
 | `echo x \| node scripts/hooks/switch-chat.js`; `cat scripts/hooks/switch-chat.js > a.js; node a.js` | not readers only |
 | `echo "$(echo x \| node scripts/hooks/switch-chat.js)"`; `cat <(node scripts/hooks/switch-chat.js)`; `cat $(node scripts/hooks/switch-chat.js)` | `UNMODELLED` |
@@ -211,7 +212,7 @@ Journey exact-guards (`test/unit/exact-guards.test.js`):
 - A "Must pass" row passes both; a "Must stay refused" row is refused by at least one.
 - A call the log cannot match prints the new line.
 
-Test files: `test/unit/exact-guards.test.js`
+Test files: `test/unit/exact-guards.test.js`, `test/unit/exact-guards-boundaries.test.js`
 
 ## Critique
 Critic: spec-reviewer 26-12 at c73ee79bb, 8 findings, all taken
@@ -238,4 +239,4 @@ Owner: agreed 26-12, values b78d15b4, main f47d7d2de
 | Guard tables | All 10 harmless forms pass both entries; all 58 dangerous forms stay refused, as text in a fresh temporary project. |
 | Boundaries | Quoting, option expansions, redirects, incomplete syntax and clock failures checked without executing guarded commands. |
 | Budgets | `git-flags.js` stays at 259 lines; `check` loads 108 modules. |
-| Pending | Independent card and security reviews remain. |
+| Review fixes | Continued heredoc openers stay refused; the reader, note and sleep-failure cases have separate tests. |

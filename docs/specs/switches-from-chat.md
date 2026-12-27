@@ -31,7 +31,8 @@ inherits it, so the owner is refused there too. The log says "an agent ran somet
    `profile --ci` callers all gain it. Accepted limits: an agent using Start-Process, winpty, `script` or node-pty gets a terminal.
 7. The refusal text says chat is the sure way (`type "auto merge on" in chat`), with the terminal as the second way; mintty and a
    `!` shell command do not give a TTY and stay refused.
-8. `fact-guard` refuses any shell call naming `switch-chat`; `*trickster* hook switch-chat*` joins the ask rules (a `REPAIRS` step
+8. `fact-guard` refuses shell calls that run or feed `switch-chat`; plain readers pass under
+   [exact-guards.md, part D](exact-guards.md#fix). `*trickster* hook switch-chat*` joins the ask rules (a `REPAIRS` step
    adds it to existing installs). `switches.json` stays unwritable by agents (fact-guard, trust-guard, `SWITCH_DENY`). The fact gets `via: chat`.
 
 Threat model: a sloppy or over-eager agent; classes: fed hook input, agent frame, scheduled prompt, a shell call of the hook, an

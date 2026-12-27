@@ -20,8 +20,9 @@ chat. `approve --all` also approves lanes never listed.
 4. A partial save: `Approved <k> of <n>: <name> was not saved (<reason>). Show again.`
 5. Only shown commands are approved: a command changed later asks again. Away holds the record, not the show. It
    works from a base checkout.
-6. `fact-guard` refuses any shell call naming `lane-ok-chat`, main session included; `*trickster* hook lane-ok*`
-   joins the ask rules. The list file joins DENY, `trustFile` and trust-guard's names.
+6. `fact-guard` refuses shell calls that run or feed `lane-ok-chat`, main session included; plain readers pass under
+   [exact-guards.md, part D](exact-guards.md#fix). `*trickster* hook lane-ok*` joins the ask rules.
+   The list file joins DENY, `trustFile` and trust-guard's names.
 
 Threat model: a sloppy or over-eager agent; classes: fed hook input, edited list file, agent frame, scheduled prompt,
 stale or swapped list.
